@@ -459,6 +459,9 @@ internal fun MissedCallLeaveCardPrompt(onLeaveCard: () -> Unit, onDismiss: () ->
     }
 }
 
+/** High-contrast crimson red for Decline/End call actions (>= 6:1 contrast against white). */
+internal val CallHangupCrimson = Color(0xFFC82834)
+
 @Composable
 internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
     val palette = vipiPalette()
@@ -470,8 +473,8 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
         CallRoundControlButton(
             icon = Icons.Outlined.CallEnd,
             label = stringResource(R.string.call_action_decline),
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
+            containerColor = CallHangupCrimson,
+            contentColor = Color.White,
             tag = "call-decline-button",
             onClick = onDecline,
         )
@@ -489,6 +492,7 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
 @Composable
 internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCallController) {
     val palette = vipiPalette()
+    val neutralBorder = BorderStroke(1.dp, palette.outline.copy(alpha = 0.45f))
     val routeIcon =
         if (call.audioRoute == CallAudioRoute.BLUETOOTH) Icons.Outlined.BluetoothAudio
         else Icons.AutoMirrored.Outlined.VolumeUp
@@ -513,6 +517,7 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
                 ),
             containerColor = if (call.muted) palette.ink else palette.surface,
             contentColor = if (call.muted) palette.canvas else palette.ink,
+            border = if (call.muted) null else neutralBorder,
             tag = "call-mute-button",
             onClick = controller::toggleMute,
         )
@@ -521,14 +526,15 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
             label = routeLabel,
             containerColor = if (call.speakerEnabled) palette.outgoing else palette.surface,
             contentColor = palette.ink,
+            border = if (call.speakerEnabled) null else neutralBorder,
             tag = "call-speaker-button",
             onClick = controller::toggleSpeaker,
         )
         CallRoundControlButton(
             icon = Icons.Outlined.CallEnd,
             label = stringResource(R.string.call_action_end),
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
+            containerColor = CallHangupCrimson,
+            contentColor = Color.White,
             tag = "call-end-button",
             onClick = { controller.endCall() },
         )
@@ -542,6 +548,7 @@ private fun CallRoundControlButton(
     containerColor: Color,
     contentColor: Color,
     tag: String,
+    border: BorderStroke? = null,
     onClick: () -> Unit,
 ) {
     val palette = vipiPalette()
@@ -553,6 +560,11 @@ private fun CallRoundControlButton(
             onClick = onClick,
             shape = CircleShape,
             contentPadding = PaddingValues(0.dp),
+            border = border,
+            elevation =
+                ButtonDefaults.buttonElevation(
+                    defaultElevation = if (border != null) 1.dp else 0.dp
+                ),
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = containerColor,

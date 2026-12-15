@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddLocationAlt
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -26,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,7 +46,10 @@ import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 
@@ -245,6 +252,26 @@ internal data class CollabPlanDisplaySummary(
     val detail: String? = null,
 )
 
+internal fun formatTripDateRange(startIso: String, endIso: String, locale: Locale): String? {
+    val startRaw = startIso.trim()
+    val endRaw = endIso.trim()
+    if (startRaw.isEmpty()) return null
+    val startDate = runCatching { LocalDate.parse(startRaw) }.getOrNull()
+    val endDate =
+        endRaw.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    if (startDate == null) {
+        return if (endRaw.isNotEmpty() && endRaw != startRaw) "$startRaw – $endRaw" else startRaw
+    }
+    val monthDay = DateTimeFormatter.ofPattern("MMM d", locale)
+    val monthDayYear = DateTimeFormatter.ofPattern("MMM d, yyyy", locale)
+    return when {
+        endDate == null || endDate == startDate -> startDate.format(monthDay)
+        startDate.year == endDate.year ->
+            "${startDate.format(monthDay)} – ${endDate.format(monthDay)}"
+        else -> "${startDate.format(monthDayYear)} – ${endDate.format(monthDayYear)}"
+    }
+}
+
 internal fun summarizeCollabPlan(
     obj: CollabWireObject,
     viewerZone: ZoneId,
@@ -257,8 +284,7 @@ internal fun summarizeCollabPlan(
             val sub =
                 listOfNotNull(
                         trip.destination.takeIf { it.isNotBlank() },
-                        if (trip.startDate.isNotBlank()) "${trip.startDate} – ${trip.endDate}"
-                        else null,
+                        formatTripDateRange(trip.startDate, trip.endDate, locale),
                         stopLabel,
                     )
                     .joinToString(" · ")
@@ -345,12 +371,15 @@ internal fun PlanTabSplitDetailSheet(
         onDismiss()
         return
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .navigationBarsPadding()
+                    .imePadding()
         ) {
             TabSplitSummaryCard(
                 chat = chat,

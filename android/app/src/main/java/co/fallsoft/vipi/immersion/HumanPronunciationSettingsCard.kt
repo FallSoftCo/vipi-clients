@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,10 +41,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackPackKind
+import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -80,6 +83,8 @@ internal object NativePronunciationStore {
         private set
 
     val states = mutableStateMapOf<String, PronunciationPackState>()
+
+    val catalogCoreBytes = mutableStateMapOf<String, Long>()
 
     val statesFlow: StateFlow<Map<String, PronunciationPackState>>
         get() = requireNotNull(activeCoordinator).statesFlow
@@ -126,6 +131,9 @@ internal object NativePronunciationStore {
                                 states[lang] = state
                                 if (bumpRevision) revision++
                             }
+                        },
+                        onCatalogCoreBytes = { lang, bytes ->
+                            scope.launch(uiDispatcher) { catalogCoreBytes[lang] = bytes }
                         },
                     )
                     .also {
@@ -232,6 +240,33 @@ internal object NativePronunciationStore {
     fun collectAudioAttributions(context: Context): List<PronunciationAudioAttribution> =
         instance(context).collectAudioAttributions()
 
+    fun formatPronunciationCorpusSource(source: String): String {
+        val raw = source.trim()
+        if (raw.isEmpty()) return "Open Pronunciation Corpus"
+        return when (raw.lowercase(Locale.ROOT)) {
+            "lingualibre_wikipa" -> "Lingua Libre / WikIPA"
+            "lingualibre" -> "Lingua Libre"
+            "wikipa",
+            "wiktionary",
+            "wikimedia",
+            "wikimedia_commons" -> "Wiktionary / Wikimedia Commons"
+            "cv_extracted",
+            "common_voice",
+            "commonvoice" -> "Common Voice / FLEURS"
+            "fleurs",
+            "google_fleurs" -> "Google FLEURS"
+            "shtooka" -> "Shtooka"
+            "tatoeba" -> "Tatoeba"
+            else ->
+                raw.replace('_', ' ')
+                    .split(' ')
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ") { part ->
+                        part.replaceFirstChar { ch -> ch.titlecase(Locale.US) }
+                    }
+        }
+    }
+
     fun formatAudioAttributionNotice(
         attributions: List<PronunciationAudioAttribution>
     ): List<String> {
@@ -243,23 +278,23 @@ internal object NativePronunciationStore {
             "Supported open-licensed human pronunciation corpora include Lingua Libre, " +
                 "Wikimedia Commons, Wiktionary, Shtooka, Tatoeba, Google FLEURS, and Mozilla " +
                 "Common Voice (CC0, CC-BY, and CC-BY-SA). Per-speaker attributions are read " +
-                "directly from installed offline packs and cached privacy buckets below."
+                "directly from installed offline packs and cached rare-word audio below."
         if (attributions.isEmpty()) {
             return listOf(
                 intro,
                 corpora,
-                "No human pronunciation packs or cached buckets are currently loaded on this device.",
+                "No human pronunciation packs or cached rare-word audio are currently loaded on this device.",
             )
         }
         val lines = ArrayList<String>(attributions.size + 2)
         lines.add(intro)
         lines.add(corpora)
         for (item in attributions) {
-            val packLabel =
-                if (item.packKind == VpackPackKind.CORE) "Core Pack" else "Cached Bucket"
+            val packLabel = if (item.packKind == VpackPackKind.CORE) "Core Pack" else "Cached Audio"
+            val sourceLabel = formatPronunciationCorpusSource(item.source)
             val urlPart = if (item.baseUrl.isNotBlank()) " · ${item.baseUrl}" else ""
             lines.add(
-                "[${item.language} · $packLabel] ${item.speakerName} (${item.source}) — " +
+                "[${item.language} · $packLabel] ${item.speakerName} ($sourceLabel) — " +
                     "${item.license.spdxLabel}$urlPart"
             )
         }
@@ -287,6 +322,11 @@ internal fun HumanPronunciationSettingsCard(target: String) {
     NativePronunciationStore.offlineOnlyRevision
     val state = NativePronunciationStore.stateFor(app, target)
     val offlineOnly = NativePronunciationStore.isOfflineOnly(app)
+    val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(target)
+    val catalogBytes = NativePronunciationStore.catalogCoreBytes[baseLang]
+    val sizeLabel =
+        catalogBytes?.takeIf { it > 0L }?.let { formatPackBytes(it, nonBreakingSpace = true) }
+            ?: stringResource(R.string.pronunciation_pack_size_fallback)
     val name = languageName(target)
     val installed = state as? PronunciationPackState.Installed
     val offlineSwitchLabel = stringResource(R.string.pronunciation_offline_only_title)
@@ -340,11 +380,7 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                             PronunciationPackState.Unavailable ->
                                 stringResource(R.string.pronunciation_pack_unavailable, name)
                             PronunciationPackState.Idle ->
-                                stringResource(
-                                    R.string.pronunciation_pack_prompt,
-                                    name,
-                                    NativePronunciationStore.APPROXIMATE_CORE_PACK_MB,
-                                )
+                                stringResource(R.string.pronunciation_pack_prompt, name, sizeLabel)
                             PronunciationPackState.Failed ->
                                 stringResource(R.string.pronunciation_pack_failed, name)
                         }
@@ -415,15 +451,17 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                             Modifier.fillMaxWidth().testTag("human-pronunciation-download-button"),
                     ) {
                         Text(
-                            if (state is PronunciationPackState.Failed) {
-                                stringResource(R.string.pronunciation_pack_retry_action, name)
-                            } else {
-                                stringResource(
-                                    R.string.pronunciation_pack_download_action,
-                                    name,
-                                    NativePronunciationStore.APPROXIMATE_CORE_PACK_MB,
-                                )
-                            }
+                            text =
+                                if (state is PronunciationPackState.Failed) {
+                                    stringResource(R.string.pronunciation_pack_retry_action, name)
+                                } else {
+                                    stringResource(
+                                        R.string.pronunciation_pack_download_action,
+                                        name,
+                                        sizeLabel,
+                                    )
+                                },
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -488,13 +526,17 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                 ) {
                     Text(
                         stringResource(R.string.action_remove),
-                        color = MaterialTheme.colorScheme.error,
+                        color = vipiDestructiveTextColor(),
                     )
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmRemoval = false },
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                     modifier = Modifier.testTag("human-pronunciation-cancel-remove"),
                 ) {
                     Text(stringResource(R.string.pronunciation_pack_keep_action))
@@ -504,11 +546,12 @@ internal fun HumanPronunciationSettingsCard(target: String) {
     }
 }
 
-private fun formatPackBytes(bytes: Long): String {
+internal fun formatPackBytes(bytes: Long, nonBreakingSpace: Boolean = false): String {
+    val sep = if (nonBreakingSpace) "\u00A0" else " "
     if (bytes < 1024L * 1024L) {
         val kb = maxOf(1L, bytes / 1024L)
-        return "$kb KB"
+        return "$kb${sep}KB"
     }
     val mb = bytes.toDouble() / (1024.0 * 1024.0)
-    return String.format(Locale.US, "%.1f MB", mb)
+    return String.format(Locale.US, "%.1f%sMB", mb, sep)
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -27,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +62,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.media.PhotoViewportState
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.VipiPalettes
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -296,6 +297,27 @@ internal fun PhotoTextViewportOverlay(
     }
 }
 
+/**
+ * Converts raw pixel line height to `sp` BEFORE clamping so high-DPI screens aren't capped at
+ * ~13sp.
+ */
+internal fun computeOcrOverlayFontSp(rawPx: Float, scaledDensity: Float): Float {
+    val safeScale = scaledDensity.coerceAtLeast(0.5f)
+    return (rawPx / safeScale).coerceIn(11f, 34f)
+}
+
+/**
+ * Ensures inline translated OCR cards fully mask underlying source glyphs without bleed-through.
+ */
+internal fun resolveOcrBackdropColor(appearance: OverlayAppearance): Color {
+    val base = Color(appearance.backdropArgb)
+    return when (appearance.style) {
+        OverlayRenderStyle.IN_PLACE_MATCHED_CARD -> base.copy(alpha = 1f)
+        OverlayRenderStyle.FROSTED_TRANSLUCENT_PILL -> base.copy(alpha = max(base.alpha, 0.96f))
+        OverlayRenderStyle.MINIMAL_OUTLINE_OR_PEEK -> base.copy(alpha = max(base.alpha, 0.96f))
+    }
+}
+
 @Composable
 private fun InlineQuadOverlayLayer(
     controller: PhotoTextOverlayController,
@@ -309,7 +331,7 @@ private fun InlineQuadOverlayLayer(
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = VipiPalettes.Dark.action
     val measuredSizes = remember(controller.attachmentId) { mutableStateMapOf<String, IntSize>() }
     val cardsAlpha by
         animateFloatAsState(
@@ -359,7 +381,8 @@ private fun InlineQuadOverlayLayer(
             val rawTiltDeg =
                 Math.toDegrees(atan2((tr.y - tl.y).toDouble(), (tr.x - tl.x).toDouble())).toFloat()
             val tiltDeg = if (abs(rawTiltDeg) < 1.5f) 0f else rawTiltDeg
-            val widthDp = with(density) { max(48f, screenQuadW).toDp() }
+            val widthDp = with(density) { max(48f, screenQuadW).toDp() + 8.dp }
+            val heightDp = with(density) { max(22f, screenQuadH).toDp() + 6.dp }
             val fontSp =
                 with(density) {
                     val rawPx =
@@ -368,18 +391,22 @@ private fun InlineQuadOverlayLayer(
                             transform.scale *
                             item.expansionFit.fontScale *
                             0.82f
-                    rawPx.coerceIn(10f, 34f).toSp()
+                    computeOcrOverlayFontSp(rawPx, density.density * density.fontScale).sp
                 }
             val measured = measuredSizes[item.block.id]
-            val cardW = measured?.width?.takeIf { it > 0 }?.toFloat() ?: screenQuadW
-            val cardH = measured?.height?.takeIf { it > 0 }?.toFloat() ?: screenQuadH
+            val minMaskWPx = with(density) { widthDp.toPx() }
+            val minMaskHPx = with(density) { heightDp.toPx() }
+            val cardW = measured?.width?.takeIf { it > 0 }?.toFloat() ?: minMaskWPx
+            val cardH = measured?.height?.takeIf { it > 0 }?.toFloat() ?: minMaskHPx
             val isHighlighted = item.block.id == activeQuadId
             val showReading = item.block.id in controller.showReadingIds
             val corner =
                 if (item.appearance.style == OverlayRenderStyle.IN_PLACE_MATCHED_CARD) 6.dp
                 else 12.dp
+            val backdropColor = resolveOcrBackdropColor(item.appearance)
 
             Box(
+                contentAlignment = Alignment.CenterStart,
                 modifier =
                     Modifier.offset {
                             IntOffset(
@@ -387,11 +414,12 @@ private fun InlineQuadOverlayLayer(
                                 (screenCy - cardH * 0.5f).roundToInt(),
                             )
                         }
-                        .widthIn(min = widthDp, max = widthDp * 1.18f)
+                        .defaultMinSize(minWidth = widthDp, minHeight = heightDp)
+                        .widthIn(min = widthDp, max = maxOf(widthDp * 1.18f, widthDp + 24.dp))
                         .onSizeChanged { measuredSizes[item.block.id] = it }
                         .graphicsLayer { rotationZ = tiltDeg }
                         .clip(RoundedCornerShape(corner))
-                        .background(Color(item.appearance.backdropArgb))
+                        .background(backdropColor)
                         .border(
                             width = if (isHighlighted) 1.5.dp else 0.75.dp,
                             color =
@@ -420,7 +448,7 @@ private fun InlineQuadOverlayLayer(
                                 }
                         )
                         .padding(horizontal = 6.dp, vertical = 3.dp)
-                        .testTag("photo-text-quad-${item.block.id}")
+                        .testTag("photo-text-quad-${item.block.id}"),
             ) {
                 Text(
                     text = item.displayText(showReading),
@@ -463,7 +491,7 @@ private fun SheetHighlightOverlayLayer(
     bottomPadding: Dp,
     motionEnabled: Boolean,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = VipiPalettes.Dark.action
     val density = LocalDensity.current
     Canvas(Modifier.fillMaxSize()) {
         for (item in phase.blocks) {

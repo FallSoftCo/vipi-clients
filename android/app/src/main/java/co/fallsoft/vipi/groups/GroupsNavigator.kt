@@ -3,6 +3,8 @@ package co.fallsoft.vipi.groups
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -241,7 +243,12 @@ internal fun GroupFrame(
                         }
                     },
                     navigationIcon = {
-                        TextButton(onClick = onBack) { Text(stringResource(R.string.nav_back)) }
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = stringResource(R.string.nav_back),
+                            )
+                        }
                     },
                 )
             },

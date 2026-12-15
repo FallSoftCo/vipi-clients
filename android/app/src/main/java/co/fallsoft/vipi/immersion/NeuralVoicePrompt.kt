@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -309,14 +310,16 @@ internal fun NeuralVoiceSettingsCard(target: String) {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            if (state is NeuralVoiceState.Failed)
-                                stringResource(R.string.speech_neural_retry_action, name)
-                            else
-                                stringResource(
-                                    R.string.speech_neural_download_action,
-                                    name,
-                                    spec.approximateMegabytes,
-                                )
+                            text =
+                                if (state is NeuralVoiceState.Failed)
+                                    stringResource(R.string.speech_neural_retry_action, name)
+                                else
+                                    stringResource(
+                                        R.string.speech_neural_download_action,
+                                        name,
+                                        spec.approximateMegabytes,
+                                    ),
+                            textAlign = TextAlign.Center,
                         )
                     }
                     if (NeuralVoiceStore.hasGoogleTtsEngine(app)) {

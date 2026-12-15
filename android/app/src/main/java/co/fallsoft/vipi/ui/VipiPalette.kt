@@ -10,6 +10,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -134,8 +136,11 @@ private fun increasedContrastApi34(): Boolean {
  * Use checked opaque roles for every Material surface and state. Elevation remains physical; tonal
  * overlays do not alter the measured text backgrounds.
  */
-internal fun VipiPalette.materialColors(dark: Boolean): ColorScheme =
-    (if (dark) darkColorScheme() else lightColorScheme()).copy(
+internal fun VipiPalette.materialColors(dark: Boolean): ColorScheme {
+    // Keep errorContainer distinct from surface/surfaceContainerLow so Material3's
+    // contentColorFor(surface) always resolves to onSurface (ink), never onErrorContainer.
+    val errorSurface = failed.copy(alpha = if (dark) 0.18f else 0.11f).compositeOver(surface)
+    return (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = action,
         onPrimary = onAction,
         primaryContainer = outgoing,
@@ -160,7 +165,7 @@ internal fun VipiPalette.materialColors(dark: Boolean): ColorScheme =
         inversePrimary = canvas,
         error = failed,
         onError = canvas,
-        errorContainer = surface,
+        errorContainer = errorSurface,
         onErrorContainer = failed,
         outline = outline,
         outlineVariant = separator,
@@ -173,6 +178,16 @@ internal fun VipiPalette.materialColors(dark: Boolean): ColorScheme =
         surfaceContainerHigh = incoming,
         surfaceContainerHighest = subdued,
     )
+}
+
+/**
+ * High-contrast destructive text color for dialogs so Dark Mode Delete/Remove actions stay visually
+ * distinct from neutral Cancel/Keep actions.
+ */
+@Composable
+internal fun vipiDestructiveTextColor(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFFF7A78)
+    else MaterialTheme.colorScheme.error
 
 internal fun VipiPalette.onOutgoing() =
     copy(

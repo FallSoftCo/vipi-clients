@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,9 +12,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -261,30 +265,61 @@ internal fun GroupConversationTopBar(
                     onUseDefaultLanguage,
                 )
             },
+            overflowActionCount = 2,
             back = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
                 }
             },
             overflow = {
-                Row {
-                    IconButton(
-                        onClick = onOpenSearch,
-                        modifier = Modifier.testTag("group-conversation-search"),
-                    ) {
-                        Icon(
-                            Icons.Outlined.Search,
-                            stringResource(R.string.conversation_search_action),
-                        )
-                    }
-                    IconButton(onClick = onOpenGesturesGuide) {
-                        Icon(
-                            Icons.Outlined.TouchApp,
-                            stringResource(R.string.group_message_gestures),
-                        )
-                    }
+                var groupMenuOpen by remember { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onInfo) {
                         Icon(Icons.Outlined.Groups, stringResource(R.string.group_field_info))
+                    }
+                    Box {
+                        IconButton(
+                            onClick = { groupMenuOpen = true },
+                            modifier = Modifier.testTag("group-conversation-options"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.MoreVert,
+                                stringResource(R.string.chat_options_content_desc),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = groupMenuOpen,
+                            onDismissRequest = { groupMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(stringResource(R.string.conversation_search_action))
+                                },
+                                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                                modifier = Modifier.testTag("group-conversation-search"),
+                                onClick = {
+                                    groupMenuOpen = false
+                                    onOpenSearch()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.group_message_gestures)) },
+                                leadingIcon = { Icon(Icons.Outlined.TouchApp, null) },
+                                modifier = Modifier.testTag("group-conversation-gestures"),
+                                onClick = {
+                                    groupMenuOpen = false
+                                    onOpenGesturesGuide()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.group_field_info)) },
+                                leadingIcon = { Icon(Icons.Outlined.Groups, null) },
+                                onClick = {
+                                    groupMenuOpen = false
+                                    onInfo()
+                                },
+                            )
+                        }
                     }
                 }
             },

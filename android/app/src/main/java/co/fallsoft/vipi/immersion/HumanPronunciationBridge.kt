@@ -229,8 +229,20 @@ internal class HumanPronunciationBridge(
             }
         }
 
+        /**
+         * Returns `true` only when [accent] includes an explicit regional subtag (e.g. `es-MX`,
+         * `pt-BR`), hiding redundant generic language tags like `"es"` so the badge displays
+         * cleanly as `"Human"`.
+         */
+        internal fun isRegionalAccentTag(accent: String?): Boolean {
+            val trimmed = accent?.trim().orEmpty()
+            if (trimmed.isEmpty()) return false
+            val parts = trimmed.split('-', '_')
+            return parts.size >= 2 && parts[0].isNotBlank() && parts[1].isNotBlank()
+        }
+
         fun formatModeLabel(context: Context, decision: PronunciationCycleDecision): String {
-            val accent = decision.accentLabel?.takeIf { it.isNotBlank() }
+            val accent = decision.accentLabel?.trim()?.takeIf(::isRegionalAccentTag)
             return when (decision.mode) {
                 PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
                 PronunciationPlaybackMode.HUMAN_WORDS_NORMAL ->
@@ -253,7 +265,7 @@ internal class HumanPronunciationBridge(
         }
 
         fun formatDefaultModeLabel(decision: PronunciationCycleDecision): String {
-            val accent = decision.accentLabel?.takeIf { it.isNotBlank() }
+            val accent = decision.accentLabel?.trim()?.takeIf(::isRegionalAccentTag)
             return when (decision.mode) {
                 PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
                 PronunciationPlaybackMode.HUMAN_WORDS_NORMAL ->

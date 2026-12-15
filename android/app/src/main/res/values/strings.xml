@@ -42,7 +42,7 @@
     <string name="mambo_create_account">Create account</string>
     <string name="mambo_deep_detail">Shows the full message in %1$s.</string>
     <string name="mambo_deep_heading">Deep immersion</string>
-    <string name="mambo_download_selection">Choosing a practice language starts its chat download. Continue uses the languages shown.</string>
+    <string name="mambo_download_selection">You can change languages anytime in Settings.</string>
     <string name="mambo_downloading_wifi">Waiting for Wi-Fi…</string>
     <string name="mambo_encryption">Every chat is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data.</string>
     <string name="mambo_notifications_heading" formatted="false">Know when friends reply</string>
@@ -224,7 +224,7 @@
     <string name="invitation_unavailable">This invitation is unavailable. Ask your friend for a new link.</string>
     <string name="invitation_waiting_for_friend">Your invitation is saved. You can open the chat after your friend signs up.</string>
     <string name="group_invite_link_title">Group invite link</string>
-    <string name="group_invite_link_body">Anyone with this link can join (up to 16 people). An admin approves new members securely before messages are encrypted to them.</string>
+    <string name="group_invite_link_body">Anyone with this link can join (up to %1$d people). An admin approves new members securely before messages are encrypted to them.</string>
     <string name="group_invite_link_create">Create and share invite link</string>
     <string name="group_invite_link_share">Share link</string>
     <string name="group_invite_link_copy">Copy link</string>
@@ -499,12 +499,12 @@
     <string name="speech_settings_action" formatted="false">Speech settings</string>
     <string name="speech_voices_not_ready_short" formatted="false">Voices aren’t ready.</string>
     <string name="voices_not_ready">Voices couldn’t get ready. Try again.</string>
-    <string name="speech_neural_title" formatted="false">Spoken voice</string>
+    <string name="speech_neural_title" formatted="false">Fallback spoken voice</string>
     <string name="speech_neural_downloading">Downloading natural %1$s voice… %2$d%%</string>
-    <string name="speech_neural_ready">Natural offline voice ready for %1$s.</string>
-    <string name="speech_neural_google_ready">Google offline voice ready for %1$s.</string>
-    <string name="speech_neural_prompt">Download a natural offline %1$s voice (~%2$d MB) so messages sound clear instead of robotic fallback speech.</string>
-    <string name="speech_neural_download_action">Download natural %1$s voice (~%2$d MB)</string>
+    <string name="speech_neural_ready">Natural offline voice ready for %1$s — covers rare words and fallback sentences.</string>
+    <string name="speech_neural_google_ready">Google offline voice ready for %1$s — covers rare words and fallback sentences.</string>
+    <string name="speech_neural_prompt">Download a natural offline %1$s voice (~%2$d&#160;MB) for rare words and fallback sentences.</string>
+    <string name="speech_neural_download_action">Download natural %1$s voice (~%2$d&#160;MB)</string>
     <string name="speech_neural_retry_action">Retry natural %1$s voice download</string>
     <string name="speech_neural_remove_action" formatted="false">Remove downloaded voice</string>
     <string name="speech_google_voice_prompt">Install Google’s offline %1$s voice for clear, natural pronunciation instead of basic fallback speech.</string>
@@ -712,8 +712,8 @@
     <string name="photo_vision_dismiss_prompt" formatted="false">Dismiss photo labels prompt</string>
     <string name="photo_vision_settings_title" formatted="false">Photo labels</string>
     <string name="photo_vision_settings_ready" formatted="false">On-device photo labels are ready. Objects and text on photos stay private on your device.</string>
-    <string name="photo_vision_settings_prompt">Download on-device photo labels (~%1$d MB) to tap objects in photos and hear them in your practice language.</string>
-    <string name="photo_vision_settings_download_action">Download photo labels (~%1$d MB)</string>
+    <string name="photo_vision_settings_prompt">Download on-device photo labels (~%1$d&#160;MB) to tap objects in photos and hear them in your practice language.</string>
+    <string name="photo_vision_settings_download_action">Download photo labels (~%1$d&#160;MB)</string>
     <string name="photo_vision_settings_retry_action" formatted="false">Retry photo labels download</string>
     <string name="photo_vision_settings_remove_action" formatted="false">Remove photo labels</string>
     <string name="photo_vision_action_speak" formatted="false">Speak label</string>
@@ -829,11 +829,11 @@
     <string name="voice_captions_pack_missing">On-device speech pack for %1$s isn’t installed yet. Install offline speech recognition in Android Settings to caption voice notes.</string>
     <string name="voice_captions_pack_missing_generic" formatted="false">On-device speech pack isn’t installed yet. Install offline speech recognition in Android Settings to caption voice notes.</string>
     <string name="voice_captions_opt_in_title" formatted="false">On-device voice captions</string>
-    <string name="voice_captions_opt_in_message" formatted="false">Voice captions run strictly on-device and never upload your voice notes. On some Android phones, a known Android OS issue with on-device file transcription may briefly trigger the microphone indicator or fail to transcribe on unsupported OEM builds. Enable anyway?</string>
+    <string name="voice_captions_opt_in_message" formatted="false">Voice captions run strictly on-device and never upload your voice notes. On some Android phones, a known Android OS issue with on-device file transcription may briefly trigger the microphone indicator or fail to transcribe on some devices. Enable anyway?</string>
     <string name="voice_captions_opt_in_enable" formatted="false">Enable</string>
     <string name="voice_captions_opt_in_cancel" formatted="false">Not now</string>
     <string name="settings_voice_captions" formatted="false">On-device voice note captions</string>
-    <string name="settings_voice_captions_detail" formatted="false">Strictly offline on Android 13+. Audio never leaves your phone. Some OEM builds may briefly show the microphone indicator while transcribing.</string>
+    <string name="settings_voice_captions_detail" formatted="false">Strictly offline on Android 13+. Audio never leaves your phone. Some devices may briefly show the microphone indicator while transcribing.</string>
     <string name="voice_captions_translate" formatted="false">Translate</string>
     <string name="voice_captions_show_original" formatted="false">Original</string>
     <string name="voice_captions_translated_badge">Translated · %1$s</string>
@@ -947,6 +947,9 @@
     <string name="callme_timing_label" formatted="false">When</string>
     <string name="callme_topic_hint" formatted="false">Optional topic (e.g., Quick question about dinner)</string>
     <string name="callme_send_action" formatted="false">Send callback ping</string>
+    <string name="callme_send_to_peer">Send callback ping to %1$s</string>
+    <string name="callme_banner_outgoing">Asked %1$s for a call · %2$s</string>
+    <string name="callme_banner_incoming">%1$s asked to call · %2$s</string>
     <string name="callme_call_back_action" formatted="false">Call back</string>
     <string name="callme_snooze_action" formatted="false">Snooze 30m</string>
     <string name="callme_cant_today_action" formatted="false">Can’t today</string>
@@ -1102,7 +1105,7 @@
     <string name="chat_mode_media" formatted="false">Media</string>
     <string name="plans_quick_trip" formatted="false">Trip</string>
     <string name="plans_quick_list" formatted="false">List</string>
-    <string name="plans_quick_time" formatted="false">Find a time</string>
+    <string name="plans_quick_time" formatted="false">Time</string>
     <string name="plans_quick_split" formatted="false">Split</string>
 
     <!-- Native Human Pronunciation Engine -->
@@ -1114,11 +1117,12 @@
     <string name="pronunciation_mode_neural_slow" formatted="false">Neural · Slow</string>
     <string name="pronunciation_pack_title" formatted="false">Human pronunciation pack</string>
     <string name="pronunciation_pack_downloading">Downloading human %1$s pack… %2$d%%</string>
-    <string name="pronunciation_pack_ready">Offline human recordings ready for %1$s (%2$s).</string>
-    <string name="pronunciation_pack_prompt">Download offline human %1$s recordings (~%2$d MB) for authentic word and phrase pronunciation.</string>
+    <string name="pronunciation_pack_ready">Offline human recordings ready for %1$s (%2$s). Played first before fallback voices.</string>
+    <string name="pronunciation_pack_prompt">Download offline human %1$s recordings (%2$s) — played first for authentic word and phrase pronunciation.</string>
+    <string name="pronunciation_pack_size_fallback" formatted="false">~6–20&#160;MB</string>
     <string name="pronunciation_pack_failed">Couldn’t download the human %1$s pronunciation pack. Check your connection or try again later.</string>
     <string name="pronunciation_pack_cancel_action" formatted="false">Cancel download</string>
-    <string name="pronunciation_pack_download_action">Download human %1$s pack (~%2$d MB)</string>
+    <string name="pronunciation_pack_download_action">Download human %1$s pack (%2$s)</string>
     <string name="pronunciation_pack_retry_action">Retry human %1$s pack download</string>
     <string name="pronunciation_pack_remove_action" formatted="false">Remove human pronunciation pack</string>
     <string name="pronunciation_pack_remove_confirm_title" formatted="false">Remove human pronunciation pack?</string>
@@ -1131,6 +1135,17 @@
     <string name="pronunciation_pack_ready_short">Human %1$s pronunciation ready</string>
     <string name="pronunciation_pack_downloading_short">Downloading human %1$s pronunciation… %2$d%%</string>
     <string name="pronunciation_offline_only_title" formatted="false">Offline pronunciations only</string>
-    <string name="pronunciation_offline_only_summary" formatted="false">Never fetch anonymous pronunciation buckets over the network.</string>
+    <string name="pronunciation_offline_only_summary" formatted="false">Only use saved recordings on this phone; never download rare-word audio packs online.</string>
     <string name="pronunciation_audio_notices_title" formatted="false">Third-Party Audio Notices</string>
+
+    <!-- UX Audit Polish -->
+    <string name="chat_person_fallback" formatted="false">Someone</string>
+    <string name="languages_screen_title" formatted="false">Languages</string>
+    <string name="settings_link_previews_section" formatted="false">Link previews</string>
+    <string name="group_member_actions_desc" formatted="false">Member actions</string>
+    <string name="group_members_show_all">Show all %1$d members</string>
+    <string name="group_members_show_fewer" formatted="false">Show fewer members</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Needs approval</string>
+    <string name="chat_gestures_banner_short" formatted="false">Message gestures</string>
+    <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
 </resources>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -219,48 +220,50 @@ internal fun ChatGesturesFloatingBanner(
     if (dismissed || composing || deferred || keyboard) return
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         shape = RoundedCornerShape(24.dp),
         color = colors.surfaceContainerHigh.copy(alpha = 0.96f),
-        shadowElevation = 4.dp,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(
-            Modifier.clickable(onClick = onOpenGuide)
-                .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
+            Modifier.heightIn(min = 48.dp)
+                .clickable(onClick = onOpenGuide)
+                .padding(start = 14.dp, end = 2.dp)
                 .testTag("chat-gestures-banner"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 Icons.Outlined.TouchApp,
                 contentDescription = null,
                 tint = colors.primary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
             Text(
-                "Tap · Hold · Double-tap · Swipe · React",
-                style = MaterialTheme.typography.labelMedium,
+                stringResource(R.string.chat_gestures_banner_short),
+                style = MaterialTheme.typography.labelLarge,
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
             Text(
-                "Guide",
-                style = MaterialTheme.typography.labelMedium,
+                stringResource(R.string.chat_gestures_banner_guide),
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primary,
+                maxLines = 1,
             )
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(28.dp).testTag("chat-gestures-dismiss"),
+                modifier = Modifier.size(48.dp).testTag("chat-gestures-dismiss"),
             ) {
                 Icon(
                     Icons.Outlined.Close,
                     contentDescription = stringResource(R.string.hold_hint_dismiss),
                     tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }

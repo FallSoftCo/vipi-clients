@@ -34,6 +34,7 @@ import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -49,11 +50,20 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() },
     )
+    val targetName = languageName(model.targetLanguage)
     listOf(
-            ImmersionMode.FULL_MESSAGES to R.string.immersion_mode_full,
-            ImmersionMode.NEW_WORD to R.string.immersion_mode_words_short,
+            Triple(
+                ImmersionMode.NEW_WORD,
+                R.string.immersion_mode_words_short,
+                stringResource(R.string.mambo_shallow_detail),
+            ),
+            Triple(
+                ImmersionMode.FULL_MESSAGES,
+                R.string.immersion_mode_full,
+                stringResource(R.string.mambo_deep_detail, targetName),
+            ),
         )
-        .forEach { (mode, label) ->
+        .forEach { (mode, label, detail) ->
             Row(
                 Modifier.fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -67,7 +77,14 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 RadioButton(selected = model.immersionMode == mode, onClick = null)
-                Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     LanguageDownloadsContent(
@@ -130,9 +147,6 @@ private fun PairDownloadControls(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var cellular by rememberSaveable { mutableStateOf(true) }
     var confirmRemoval by remember(pair) { mutableStateOf(false) }
-    NativePronunciationStore.revision
-    val pronunciationState = NativePronunciationStore.stateFor(context, pair.target)
-    val targetName = languageName(pair.target)
     LaunchedEffect(pair, downloads) { downloads.refresh(pair) }
     DisposableEffect(lifecycle, pair, downloads) {
         val observer = LifecycleEventObserver { _, event ->
@@ -230,28 +244,6 @@ private fun PairDownloadControls(
                             Text(stringResource(R.string.lookup_download))
                         }
                     }
-                    when (pronunciationState) {
-                        is PronunciationPackState.Downloading -> {
-                            val pct = (pronunciationState.progress * 100f).toInt().coerceIn(0, 100)
-                            Text(
-                                stringResource(
-                                    R.string.pronunciation_pack_downloading_short,
-                                    targetName,
-                                    pct,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        is PronunciationPackState.Installed -> {
-                            Text(
-                                stringResource(R.string.pronunciation_pack_ready_short, targetName),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        else -> Unit
-                    }
                     TextButton(onClick = { scope.launch { downloads.refresh(pair) } }) {
                         Text(stringResource(R.string.languages_check_downloads_action))
                     }
@@ -297,11 +289,20 @@ private fun PairDownloadControls(
                         scope.launch { downloads.remove() }
                     }
                 ) {
-                    Text(stringResource(R.string.action_remove))
+                    Text(
+                        stringResource(R.string.action_remove),
+                        color = vipiDestructiveTextColor(),
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRemoval = false }) {
+                TextButton(
+                    onClick = { confirmRemoval = false },
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                ) {
                     Text(stringResource(R.string.languages_keep_downloads_action))
                 }
             },

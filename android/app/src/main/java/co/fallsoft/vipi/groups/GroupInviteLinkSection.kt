@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,7 +62,7 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                stringResource(R.string.group_invite_link_body),
+                stringResource(R.string.group_invite_link_body, group.maxMembers),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -236,12 +238,18 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
                 ) {
                     Text(
                         stringResource(R.string.group_invite_link_revoke),
-                        color = MaterialTheme.colorScheme.error,
+                        color = vipiDestructiveTextColor(),
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRevoke = false }) {
+                TextButton(
+                    onClick = { confirmRevoke = false },
+                    colors =
+                        ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                ) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },

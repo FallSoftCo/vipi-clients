@@ -522,6 +522,7 @@ internal fun TopBar(model: VipiModel, trailing: (@Composable () -> Unit)? = null
                 when (model.screen) {
                     Screen.NEW_CHAT -> R.string.nav_new_chat
                     Screen.SETTINGS -> R.string.settings_title
+                    Screen.LANGUAGE_DOWNLOAD -> R.string.languages_screen_title
                     Screen.HELP -> R.string.nav_help
                     else -> R.string.app_wordmark
                 }

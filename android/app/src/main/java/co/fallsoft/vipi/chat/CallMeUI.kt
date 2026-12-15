@@ -19,14 +19,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PhoneCallback
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.NotificationsPaused
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -37,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,10 +94,14 @@ internal fun CallMeSheet(
             chat.streakVault?.let { CallMeStore.canSendUrgent(it, peer) } ?: true
         }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
                     .testTag("callme-sheet"),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -222,7 +232,7 @@ internal fun CallMeSheet(
                 ) {
                     Icon(Icons.Outlined.Call, null, Modifier.size(18.dp))
                     Text(
-                        " ${stringResource(R.string.callme_send_action)} to $peerName",
+                        " ${stringResource(R.string.callme_send_to_peer, peerName)}",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -302,9 +312,17 @@ internal fun CallMeBanner(
                     Column(Modifier.weight(1f)) {
                         val headline =
                             if (active.outgoing) {
-                                "Asked $peerName for a call · ${payload.urgency.label}"
+                                stringResource(
+                                    R.string.callme_banner_outgoing,
+                                    peerName,
+                                    payload.urgency.label,
+                                )
                             } else {
-                                "$peerName asked to call · ${payload.urgency.label}"
+                                stringResource(
+                                    R.string.callme_banner_incoming,
+                                    peerName,
+                                    payload.urgency.label,
+                                )
                             }
                         Text(
                             headline,
@@ -330,6 +348,15 @@ internal fun CallMeBanner(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val bannerOutline =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.42f),
+                        )
+                    val bannerOutlinedColors =
+                        ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     if (active.outgoing) {
                         OutlinedButton(
                             onClick = {
@@ -347,6 +374,8 @@ internal fun CallMeBanner(
                                     onError(ChatSession.explanation(context, failure))
                                 }
                             },
+                            border = bannerOutline,
+                            colors = bannerOutlinedColors,
                             modifier = Modifier.testTag("callme-cancel-button"),
                         ) {
                             Text(stringResource(R.string.callme_cancel_action), fontSize = 13.sp)
@@ -404,6 +433,8 @@ internal fun CallMeBanner(
                                     )
                                     .show()
                             },
+                            border = bannerOutline,
+                            colors = bannerOutlinedColors,
                             modifier = Modifier.testTag("callme-snooze-button"),
                         ) {
                             Icon(Icons.Outlined.NotificationsPaused, null, Modifier.size(15.dp))

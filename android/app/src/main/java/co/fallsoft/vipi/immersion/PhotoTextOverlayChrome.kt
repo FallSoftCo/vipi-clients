@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,13 @@ import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.VipiPalettes
 import kotlin.math.roundToInt
+
+/**
+ * Dark-chrome-safe accent so active photo viewer pills stay high-contrast in Light and Dark Mode.
+ */
+internal val PhotoOverlayChromeAccent: Color = VipiPalettes.Dark.action
 
 /**
  * On-demand `"Text"` header toggle pill shown alongside `PhotoVisionHeaderToggle` in
@@ -71,7 +76,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PhotoTextHeaderToggle(controller: PhotoTextOverlayController) {
     val active = controller.active
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = PhotoOverlayChromeAccent
     val containerColor = if (active) Color(0xD91A1A20) else Color(0x99141418)
     val borderColor = if (active) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.22f)
     val toggleDesc =
@@ -140,7 +145,7 @@ internal fun MemePeekCaptionLayer(
     motionEnabled: Boolean,
 ) {
     val view = LocalView.current
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = PhotoOverlayChromeAccent
     var showOriginalCompare by remember(controller.attachmentId) { mutableStateOf(false) }
     val speakingAll = controller.isSpeakingFullSheet()
     val anySpeakable = blocks.any { it.isSpeakableInTarget(controller.targetLanguage) }
@@ -290,7 +295,7 @@ internal fun PhotoTextPeekCard(
     onDismiss: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = PhotoOverlayChromeAccent
     var measured by remember(item.block.id) { mutableStateOf(IntSize.Zero) }
     val cardW = measured.width.takeIf { it > 0 }?.toFloat() ?: with(density) { 248.dp.toPx() }
     val cardH = measured.height.takeIf { it > 0 }?.toFloat() ?: with(density) { 96.dp.toPx() }
@@ -408,14 +413,14 @@ internal fun PhotoTextStatusBanner(
             if (loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PhotoOverlayChromeAccent,
                     strokeWidth = 2.dp,
                 )
             } else {
                 Icon(
                     imageVector = Icons.Outlined.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = PhotoOverlayChromeAccent,
                     modifier = Modifier.size(18.dp),
                 )
             }

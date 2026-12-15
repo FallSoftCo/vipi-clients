@@ -432,10 +432,12 @@ internal class ChatSession(
 
     fun savedFriends(): List<SavedFriend> = listSavedFriends()
 
-    fun name(peer: UUID) =
-        contacts[peer]?.displayName
-            ?: importedNames[peer]
-            ?: appContext.getString(R.string.nav_new_chat)
+    fun name(peer: UUID): String =
+        contacts[peer]?.displayName?.takeIf { it.isNotBlank() }
+            ?: contacts[peer]?.username?.takeIf { it.isNotBlank() }?.let { "@$it" }
+            ?: importedNames[peer]?.takeIf { it.isNotBlank() }
+            ?: groups?.cachedMemberName(peer)?.takeIf { it.isNotBlank() }
+            ?: appContext.getString(R.string.chat_person_fallback)
 
     fun blockedPeerName(peer: UUID): String =
         contacts[peer]?.displayName?.takeIf { it.isNotBlank() }

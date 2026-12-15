@@ -233,7 +233,7 @@ internal fun SettingsView(model: VipiModel) {
     }
     chat?.streakVault?.let { vault -> PrivacySettingsSection(chat, vault) }
     chat?.streakVault?.let { vault ->
-        SettingsGroup(stringResource(R.string.message_auto_links)) {
+        SettingsGroup(stringResource(R.string.settings_link_previews_section)) {
             val autoLinksScope = rememberCoroutineScope()
             val writeMutex = remember(vault) { Mutex() }
             var auto by remember(vault) { mutableStateOf(false) }

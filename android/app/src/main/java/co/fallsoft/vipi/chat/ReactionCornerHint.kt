@@ -193,24 +193,39 @@ internal fun Modifier.reactionCornerAffordance(
         }
 
         if (restingAlpha > 0.005f && size.width > 0f && size.height > 0f) {
-            val cueColor = restingTint.copy(alpha = 0.26f * restingAlpha)
-            val arcInset = 4.dp.toPx()
-            val arcDiameter = ((cornerPx - arcInset) * 2f).coerceAtLeast(9.dp.toPx())
-            val arcLeft = if (outerOnRight) size.width - arcInset - arcDiameter else arcInset
-            drawArc(
-                color = cueColor,
-                startAngle = if (outerOnRight) -72f else 198f,
-                sweepAngle = 54f,
-                useCenter = false,
-                topLeft = Offset(arcLeft, arcInset),
-                size = Size(arcDiameter, arcDiameter),
-                style = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round),
+            val badgeRadius = 6.5.dp.toPx()
+            val badgeCenter =
+                Offset(
+                    x = if (outerOnRight) size.width - 10.dp.toPx() else 10.dp.toPx(),
+                    y = 10.dp.toPx(),
+                )
+            drawCircle(
+                color = restingTint.copy(alpha = 0.10f * restingAlpha),
+                radius = badgeRadius,
+                center = badgeCenter,
             )
-            drawPlusMicroMark(
-                outerOnRight = outerOnRight,
-                color = cueColor,
-                strokePx = 1.15.dp.toPx(),
-                armSpanPx = 1.8.dp.toPx(),
+            drawCircle(
+                color = restingTint.copy(alpha = 0.24f * restingAlpha),
+                radius = badgeRadius,
+                center = badgeCenter,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+            val plusColor = restingTint.copy(alpha = 0.56f * restingAlpha)
+            val arm = 2.6.dp.toPx()
+            val strokePx = 1.25.dp.toPx()
+            drawLine(
+                color = plusColor,
+                start = Offset(badgeCenter.x - arm, badgeCenter.y),
+                end = Offset(badgeCenter.x + arm, badgeCenter.y),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = plusColor,
+                start = Offset(badgeCenter.x, badgeCenter.y - arm),
+                end = Offset(badgeCenter.x, badgeCenter.y + arm),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round,
             )
         }
     }

@@ -223,10 +223,15 @@ internal fun GroupMessageRow(
                 ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            val hasOutgoingCornerCue =
+                outgoing &&
+                    message.delivery != GroupDelivery.WITHHELD &&
+                    showReactionCornerHint &&
+                    reactions.isEmpty()
             Row(
                 Modifier.fillMaxWidth()
                     .padding(
-                        start = 12.dp,
+                        start = if (hasOutgoingCornerCue) 26.dp else 12.dp,
                         end = if (canModerate) 4.dp else 12.dp,
                         top = if (canModerate) 2.dp else 10.dp,
                     ),

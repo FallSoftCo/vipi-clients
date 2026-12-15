@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -556,13 +557,14 @@ internal fun FullMessageBubble(
         if (renderedPill != null && (activeModeLabel != null || pillAlpha > 0.01f)) {
             Popup(
                 alignment = Alignment.TopEnd,
-                offset = IntOffset(0, -with(density) { 22.dp.roundToPx() }),
+                offset = IntOffset(0, -with(density) { 26.dp.roundToPx() }),
                 properties = PopupProperties(focusable = false, clippingEnabled = true),
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = palette.surface,
-                    shadowElevation = 2.dp,
+                    color = palette.spokenFill,
+                    border = BorderStroke(0.5.dp, palette.spokenInk.copy(alpha = 0.18f)),
+                    shadowElevation = 3.dp,
                     modifier =
                         Modifier.graphicsLayer { alpha = pillAlpha }
                             .testTag("pronunciation-mode-pill")
@@ -571,6 +573,7 @@ internal fun FullMessageBubble(
                     Text(
                         text = renderedPill,
                         style = MaterialTheme.typography.labelSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                         color = palette.spokenInk,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),

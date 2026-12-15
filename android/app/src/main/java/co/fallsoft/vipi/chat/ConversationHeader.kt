@@ -48,6 +48,65 @@ private val headerGap = 4.dp
 private val avatarSize = 34.dp
 private val nameGap = 8.dp
 
+internal data class ConversationHeaderLayout(
+    val trailingTargets: Int,
+    val centerWidthDp: Float,
+    val minimumNameDp: Float,
+    val controlLabels: Boolean,
+    val secondRow: Boolean,
+    val showAvatar: Boolean,
+    val availableIdentityWidthDp: Float,
+)
+
+internal fun computeConversationHeaderLayout(
+    maxWidthDp: Float,
+    nameWidthDp: Float,
+    nameFontSizeDp: Float,
+    streak: Int,
+    streakWidthDp: Float,
+    fullActionWidthDp: Float,
+    iconActionWidthDp: Float,
+    hasCallButton: Boolean,
+    overflowActionCount: Int,
+): ConversationHeaderLayout {
+    val safeOverflow = overflowActionCount.coerceAtLeast(1)
+    val trailingTargets = 1 + safeOverflow + if (hasCallButton) 1 else 0
+    val centerWidthDp = maxWidthDp - 48f * trailingTargets
+    val readableFloor =
+        if (trailingTargets > 2 || streak >= 2) {
+            maxOf(108f, nameFontSizeDp * 5f)
+        } else {
+            nameFontSizeDp * 2f
+        }
+    val minimumNameDp = minOf(nameWidthDp, readableFloor)
+    val minimumIdentityDp = minimumNameDp + streakWidthDp + headerGap.value
+    val avatarSpaceDp = avatarSize.value + nameGap.value
+    val controlLabels = centerWidthDp >= minimumIdentityDp + avatarSpaceDp + fullActionWidthDp
+    val secondRow = centerWidthDp < minimumIdentityDp + iconActionWidthDp
+    val showAvatar =
+        secondRow || centerWidthDp >= minimumIdentityDp + avatarSpaceDp + iconActionWidthDp
+    val activeActionWidthDp =
+        if (secondRow) 0f
+        else (if (controlLabels) fullActionWidthDp else iconActionWidthDp) + headerGap.value
+    val activeAvatarWidthDp = if (showAvatar) avatarSpaceDp else 0f
+    val availableIdentityWidthDp =
+        (centerWidthDp -
+                activeAvatarWidthDp -
+                streakWidthDp -
+                activeActionWidthDp -
+                headerGap.value)
+            .coerceAtLeast(0f)
+    return ConversationHeaderLayout(
+        trailingTargets = trailingTargets,
+        centerWidthDp = centerWidthDp,
+        minimumNameDp = minimumNameDp,
+        controlLabels = controlLabels,
+        secondRow = secondRow,
+        showAvatar = showAvatar,
+        availableIdentityWidthDp = availableIdentityWidthDp,
+    )
+}
+
 @Composable
 internal fun ConversationHeader(
     name: String,
@@ -72,6 +131,7 @@ internal fun ConversationHeader(
     onLanguage: ((String) -> Unit)? = null,
     onUseDefaultLanguage: (() -> Unit)? = null,
     callButton: (@Composable () -> Unit)? = null,
+    overflowActionCount: Int = 1,
     back: @Composable () -> Unit,
     overflow: @Composable () -> Unit,
 ) {
@@ -131,23 +191,24 @@ internal fun ConversationHeader(
     val full = mode == ImmersionMode.FULL_MESSAGES
     var languageMenu by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
-        val trailingTargets = 2 + if (callButton != null) 1 else 0
-        val centerWidth = maxWidth - 48.dp * trailingTargets
-        val minimumName = minOf(nameWidth, with(density) { nameStyle.fontSize.toDp() } * 2)
-        val minimumIdentity = minimumName + streakWidth + headerGap
-        val avatarSpace = avatarSize + nameGap
-        val controlLabels = centerWidth >= minimumIdentity + avatarSpace + fullActionWidth
-        val secondRow = centerWidth < minimumIdentity + iconActionWidth
-        val showAvatar = secondRow || centerWidth >= minimumIdentity + avatarSpace + iconActionWidth
+        val headerLayout =
+            computeConversationHeaderLayout(
+                maxWidthDp = maxWidth.value,
+                nameWidthDp = nameWidth.value,
+                nameFontSizeDp = with(density) { nameStyle.fontSize.toDp().value },
+                streak = streak,
+                streakWidthDp = streakWidth.value,
+                fullActionWidthDp = fullActionWidth.value,
+                iconActionWidthDp = iconActionWidth.value,
+                hasCallButton = callButton != null,
+                overflowActionCount = overflowActionCount,
+            )
+        val controlLabels = headerLayout.controlLabels
+        val secondRow = headerLayout.secondRow
+        val showAvatar = headerLayout.showAvatar
         val fullLanguage = controlLabels
         val languageMenuWidth = (maxWidth - 16.dp).coerceIn(200.dp, 340.dp)
-        val activeActionWidth =
-            if (secondRow) 0.dp
-            else (if (controlLabels) fullActionWidth else iconActionWidth) + headerGap
-        val activeAvatarWidth = if (showAvatar) avatarSpace else 0.dp
-        val availableIdentityWidth =
-            (centerWidth - activeAvatarWidth - streakWidth - activeActionWidth - headerGap)
-                .coerceAtLeast(0.dp)
+        val availableIdentityWidth = headerLayout.availableIdentityWidthDp.dp
         val subtitleStyle = MaterialTheme.typography.labelSmall
         val resolvedSubtitle =
             when {
@@ -313,7 +374,7 @@ internal fun ConversationHeader(
             }
             if (secondRow)
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(headerGap, Alignment.End),
                     content = actions,
                 )

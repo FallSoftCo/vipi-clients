@@ -33,6 +33,7 @@ internal class PronunciationDownloadCoordinator(
         ) -> Unit =
         { _, _, _, _ ->
         },
+    private val onCatalogCoreBytes: (language: String, bytes: Long) -> Unit = { _, _ -> },
 ) {
     private val stateLock = Any()
     private val activeJobs = HashMap<String, Job>()
@@ -115,8 +116,12 @@ internal class PronunciationDownloadCoordinator(
                 val current = _statesFlow.value[baseLang]
                 if (entry == null) {
                     publishState(baseLang, PronunciationPackState.Unavailable, epoch)
-                } else if (current is PronunciationPackState.Unavailable) {
-                    publishState(baseLang, PronunciationPackState.Idle, epoch)
+                } else {
+                    if (entry.corePack.bytes > 0L)
+                        onCatalogCoreBytes(baseLang, entry.corePack.bytes)
+                    if (current is PronunciationPackState.Unavailable) {
+                        publishState(baseLang, PronunciationPackState.Idle, epoch)
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 synchronized(stateLock) { catalogProbedLanguages.remove(baseLang) }
@@ -170,11 +175,14 @@ internal class PronunciationDownloadCoordinator(
                                 )
                                 return@launch
                             }
-                        if (catalog.entry(baseLang) == null) {
+                        val entry = catalog.entry(baseLang)
+                        if (entry == null) {
                             synchronized(stateLock) { catalogProbedLanguages.add(baseLang) }
                             publishState(baseLang, PronunciationPackState.Unavailable, epoch)
                             return@launch
                         }
+                        if (entry.corePack.bytes > 0L)
+                            onCatalogCoreBytes(baseLang, entry.corePack.bytes)
                         publishState(baseLang, PronunciationPackState.Downloading(0f), epoch)
                         store.downloadCorePackFromCdn(baseLang) { progress ->
                             publishState(

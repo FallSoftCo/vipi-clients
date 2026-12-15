@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -580,7 +581,11 @@ internal fun ImmersionBrowserSheet(
         modifier = Modifier.fillMaxSize().testTag("immersion-browser-sheet"),
         color = palette.canvas,
     ) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .navigationBarsPadding()
+        ) {
             BrowserChromeBar(
                 title = displayTitle,
                 host = ImmersionBrowserUrlPolicy.displayHost(currentUrl),

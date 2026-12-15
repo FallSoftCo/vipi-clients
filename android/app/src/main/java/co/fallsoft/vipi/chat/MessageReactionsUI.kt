@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -394,6 +395,7 @@ internal fun computeReactionPillOffset(
 @Composable
 internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
     val active = gestures.actions.overlay
+    BackHandler(enabled = active != null) { active?.dismiss?.invoke() }
     LaunchedEffect(active?.id) {
         if (active != null) gestures.actions.notifyOverlayOpened()
     }

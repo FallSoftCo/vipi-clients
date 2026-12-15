@@ -118,139 +118,153 @@ internal fun BoxScope.GroupConversationTimeline(
             }
         }
     val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
-    BottomAnchoredTimeline(
-        list = list,
-        followingLatest = followingLatest,
-        hasMessages = messages.isNotEmpty(),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            Modifier.fillMaxSize().fullMessageGestures(gestures),
-            state = list,
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 44.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+    Column(Modifier.fillMaxSize()) {
+        ChatGesturesFloatingBanner(
+            dismissed = gesturesGuideDismissed,
+            composing = composerFocused,
+            deferred = deferGesturesBanner,
+            onOpenGuide = onOpenGesturesGuide,
+            onDismiss = {
+                ChatGesturesGuideStore.dismiss(session.store.vault)
+                onDismissGesturesGuide()
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally).then(rowBlurModifier),
+        )
+        BottomAnchoredTimeline(
+            list = list,
+            followingLatest = followingLatest,
+            hasMessages = messages.isNotEmpty(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            if (messages.isEmpty())
-                item(key = "group-empty") {
-                    Column(rowBlurModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize().fullMessageGestures(gestures),
+                state = list,
+                contentPadding =
+                    PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                if (messages.isEmpty())
+                    item(key = "group-empty") {
+                        Column(rowBlurModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                "Your group starts here",
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                            Text(
+                                "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                items(heldMessages, key = { "held:${it.routed.envelope.id}" }) {
+                    Column(
+                        Modifier.animateItem(
+                                fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                                placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                                fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                            )
+                            .then(rowBlurModifier)
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Text(
-                            "Your group starts here",
-                            style = MaterialTheme.typography.headlineSmall,
+                            "Message waiting for encryption review",
+                            style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
+                            "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
                             style = MaterialTheme.typography.bodyLarge,
                         )
-                        Text(
-                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        TextButton(onClick = onInfo) { Text("Review sender in Group info") }
+                        TextButton(onClick = { session.retryHeld(groupID) }) {
+                            Text("Try opening saved message")
+                        }
                     }
                 }
-            items(heldMessages, key = { "held:${it.routed.envelope.id}" }) {
-                Column(
-                    Modifier.animateItem(
+                items(timelineEntries, key = { it.stableKey }) { entry ->
+                    val itemAnimModifier =
+                        Modifier.animateItem(
                             fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
                             placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
                             fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
                         )
-                        .then(rowBlurModifier)
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        "Message waiting for encryption review",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    TextButton(onClick = onInfo) { Text("Review sender in Group info") }
-                    TextButton(onClick = { session.retryHeld(groupID) }) {
-                        Text("Try opening saved message")
-                    }
-                }
-            }
-            items(timelineEntries, key = { it.stableKey }) { entry ->
-                val itemAnimModifier =
-                    Modifier.animateItem(
-                        fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
-                        placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
-                        fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
-                    )
-                when (entry) {
-                    is TimelineDayEntry.DayDivider ->
-                        TimelineDayDivider(
-                            day = entry.day,
-                            timestampMs = entry.timestampMs,
-                            modifier = itemAnimModifier.then(rowBlurModifier),
-                            targetLanguage = translation.target,
-                            showingMeaning = gestures.meaning,
-                        )
-                    is TimelineDayEntry.UnreadDigestEntry ->
-                        UnreadDigestCard(
-                            digest = entry.digest,
-                            onJumpToMessage = { targetId ->
-                                onJumpToMessageWithSource(targetId, JumpBackSource.DIGEST)
-                            },
-                            onDismiss = onDismissUnreadDigest,
-                            modifier = itemAnimModifier.then(rowBlurModifier),
-                            motionEnabled = motionEnabled,
-                        )
-                    is TimelineDayEntry.Message -> {
-                        val message = entry.item
-                        val isSelected = gestures.actions.overlay?.id == message.id.toString()
-                        GroupMessageRow(
-                            session = session,
-                            groupID = groupID,
-                            group = group,
-                            message = message,
-                            messages = messages,
-                            people = people,
-                            revision = revision,
-                            ref = ref,
-                            translation = translation,
-                            gestures = gestures,
-                            audio = audio,
-                            draftActions = draftActions,
-                            inputFocus = inputFocus,
-                            list = list,
-                            highlight = highlight,
-                            onHighlight = onHighlight,
-                            author = author,
-                            onCopyDraft = onCopyDraft,
-                            onInfo = onInfo,
-                            onActionError = onActionError,
-                            scope = scope,
-                            heldCount = heldMessages.size,
-                            rowModifier =
-                                itemAnimModifier.then(
-                                    if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
-                                ),
-                            spotlight = isSelected,
-                            showReactionCornerHint = message.id == latestReactionHintId,
-                            quoteJumpIndex = { targetId ->
-                                timelineItemIndexForId(
-                                    timelineEntries,
-                                    targetId,
-                                    leadingItemCount = leadingItems,
-                                )
-                            },
-                            onReportMessage = onReportMessage,
-                            onReportPerson = onReportPerson,
-                            onBlockSender = onBlockSender,
-                            saved = message.id in savedMessageIds,
-                            onToggleSave = onToggleSaveMessage,
-                            onRemindMe = onRemindMessage,
-                            onJumpToQuote = { targetId ->
-                                onJumpToMessageWithSource(targetId, JumpBackSource.QUOTE_REPLY)
-                            },
-                            chat = chat,
-                            plans = plans,
-                        )
+                    when (entry) {
+                        is TimelineDayEntry.DayDivider ->
+                            TimelineDayDivider(
+                                day = entry.day,
+                                timestampMs = entry.timestampMs,
+                                modifier = itemAnimModifier.then(rowBlurModifier),
+                                targetLanguage = translation.target,
+                                showingMeaning = gestures.meaning,
+                            )
+                        is TimelineDayEntry.UnreadDigestEntry ->
+                            UnreadDigestCard(
+                                digest = entry.digest,
+                                onJumpToMessage = { targetId ->
+                                    onJumpToMessageWithSource(targetId, JumpBackSource.DIGEST)
+                                },
+                                onDismiss = onDismissUnreadDigest,
+                                modifier = itemAnimModifier.then(rowBlurModifier),
+                                motionEnabled = motionEnabled,
+                            )
+                        is TimelineDayEntry.Message -> {
+                            val message = entry.item
+                            val isSelected = gestures.actions.overlay?.id == message.id.toString()
+                            GroupMessageRow(
+                                session = session,
+                                groupID = groupID,
+                                group = group,
+                                message = message,
+                                messages = messages,
+                                people = people,
+                                revision = revision,
+                                ref = ref,
+                                translation = translation,
+                                gestures = gestures,
+                                audio = audio,
+                                draftActions = draftActions,
+                                inputFocus = inputFocus,
+                                list = list,
+                                highlight = highlight,
+                                onHighlight = onHighlight,
+                                author = author,
+                                onCopyDraft = onCopyDraft,
+                                onInfo = onInfo,
+                                onActionError = onActionError,
+                                scope = scope,
+                                heldCount = heldMessages.size,
+                                rowModifier =
+                                    itemAnimModifier.then(
+                                        if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
+                                    ),
+                                spotlight = isSelected,
+                                showReactionCornerHint = message.id == latestReactionHintId,
+                                quoteJumpIndex = { targetId ->
+                                    timelineItemIndexForId(
+                                        timelineEntries,
+                                        targetId,
+                                        leadingItemCount = leadingItems,
+                                    )
+                                },
+                                onReportMessage = onReportMessage,
+                                onReportPerson = onReportPerson,
+                                onBlockSender = onBlockSender,
+                                saved = message.id in savedMessageIds,
+                                onToggleSave = onToggleSaveMessage,
+                                onRemindMe = onRemindMessage,
+                                onJumpToQuote = { targetId ->
+                                    onJumpToMessageWithSource(targetId, JumpBackSource.QUOTE_REPLY)
+                                },
+                                chat = chat,
+                                plans = plans,
+                            )
+                        }
                     }
                 }
             }
@@ -273,16 +287,5 @@ internal fun BoxScope.GroupConversationTimeline(
         },
         modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
-    )
-    ChatGesturesFloatingBanner(
-        dismissed = gesturesGuideDismissed,
-        composing = composerFocused,
-        deferred = deferGesturesBanner,
-        onOpenGuide = onOpenGesturesGuide,
-        onDismiss = {
-            ChatGesturesGuideStore.dismiss(session.store.vault)
-            onDismissGesturesGuide()
-        },
-        modifier = Modifier.align(Alignment.TopCenter).then(rowBlurModifier),
     )
 }

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +63,7 @@ import kotlinx.coroutines.launch
 internal fun PhotoVisionHeaderToggle(state: PhotoVisionOverlayState) {
     val active = state.labelsEnabled
     val count = state.resolvedTags.size
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = PhotoOverlayChromeAccent
     val containerColor = if (active) Color(0xD91A1A20) else Color(0x99141418)
     val borderColor = if (active) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.22f)
     val toggleLabel =
@@ -379,13 +380,15 @@ internal fun PhotoVisionSettingsCard() {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            if (state is PhotoVisionPackState.Failed)
-                                stringResource(R.string.photo_vision_settings_retry_action)
-                            else
-                                stringResource(
-                                    R.string.photo_vision_settings_download_action,
-                                    PhotoVisionStore.APPROXIMATE_MEGABYTES,
-                                )
+                            text =
+                                if (state is PhotoVisionPackState.Failed)
+                                    stringResource(R.string.photo_vision_settings_retry_action)
+                                else
+                                    stringResource(
+                                        R.string.photo_vision_settings_download_action,
+                                        PhotoVisionStore.APPROXIMATE_MEGABYTES,
+                                    ),
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }

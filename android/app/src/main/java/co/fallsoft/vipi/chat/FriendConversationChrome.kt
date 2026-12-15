@@ -486,180 +486,194 @@ internal fun BoxScope.FriendConversationTimeline(
         waterClock,
         plainBackground = prefersIncreasedContrast(),
     )
-    LazyColumn(
-        state = list,
-        modifier =
-            Modifier.fillMaxSize()
-                .fullMessageGestures(gestures)
-                .testTag("conversation-timeline")
-                .semantics {
-                    scrollToIndex { index ->
-                        if (index !in 0 until list.layoutInfo.totalItemsCount) false
-                        else {
-                            // Accessibility jumps can complete within one frame,
-                            // before a scroll-in-progress observer sees the choice.
-                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                onFollowingLatestChange(
-                                    index == list.layoutInfo.totalItemsCount - 1
-                                )
-                                list.scrollToItem(index)
+    Column(Modifier.fillMaxSize()) {
+        ChatGesturesFloatingBanner(
+            dismissed = gesturesGuideDismissed,
+            composing = composing,
+            deferred = deferGesturesBanner,
+            onOpenGuide = onOpenGesturesGuide,
+            onDismiss = {
+                ChatGesturesGuideStore.dismiss(chat.streakVault)
+                onDismissGesturesGuide()
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally).then(rowBlurModifier),
+        )
+        LazyColumn(
+            state = list,
+            modifier =
+                Modifier.weight(1f)
+                    .fillMaxWidth()
+                    .fullMessageGestures(gestures)
+                    .testTag("conversation-timeline")
+                    .semantics {
+                        scrollToIndex { index ->
+                            if (index !in 0 until list.layoutInfo.totalItemsCount) false
+                            else {
+                                // Accessibility jumps can complete within one frame,
+                                // before a scroll-in-progress observer sees the choice.
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    onFollowingLatestChange(
+                                        index == list.layoutInfo.totalItemsCount - 1
+                                    )
+                                    list.scrollToItem(index)
+                                }
+                                true
                             }
-                            true
                         }
+                    },
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "history-header") {
+                ConversationTranscriptItem(rowBlurModifier) {
+                    Column {
+                        if (isMessageRequest) {
+                            MessageRequestInfoBanner(
+                                peer = peer,
+                                name = chat.name(peer),
+                                username = chat.contacts[peer]?.username,
+                                sharedGroups = chat.sharedGroupTitles(peer),
+                            )
+                        }
+                        if (earlierAvailable)
+                            TextButton(
+                                onClick = onLoadEarlier,
+                                colors =
+                                    ButtonDefaults.textButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.background
+                                    ),
+                            ) {
+                                Text(stringResource(R.string.chat_earlier_messages))
+                            }
+                        if (messages.isEmpty())
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .background(
+                                        MaterialTheme.colorScheme.background,
+                                        RoundedCornerShape(20.dp),
+                                    )
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(Icons.Outlined.Lock, null)
+                                Text(
+                                    stringResource(R.string.chat_empty_title),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    stringResource(R.string.chat_empty_encrypted_prompt),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                     }
-                },
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 44.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item(key = "history-header") {
-            ConversationTranscriptItem(rowBlurModifier) {
-                Column {
-                    if (isMessageRequest) {
-                        MessageRequestInfoBanner(
+                }
+            }
+            items(timelineEntries, key = { it.stableKey }) { entry ->
+                val itemAnimModifier =
+                    Modifier.animateItem(
+                        fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                        placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                        fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                    )
+                when (entry) {
+                    is TimelineDayEntry.DayDivider ->
+                        TimelineDayDivider(
+                            day = entry.day,
+                            timestampMs = entry.timestampMs,
+                            modifier = itemAnimModifier.then(rowBlurModifier),
+                            targetLanguage = translation?.target,
+                            showingMeaning = gestures.meaning,
+                        )
+                    is TimelineDayEntry.UnreadDigestEntry ->
+                        UnreadDigestCard(
+                            digest = entry.digest,
+                            onJumpToMessage = { qolActions?.jumpFromDigest?.invoke(it) },
+                            onDismiss = { qol.unreadDigestDismissed = true },
+                            modifier = itemAnimModifier.then(rowBlurModifier),
+                            motionEnabled = motionEnabled,
+                        )
+                    is TimelineDayEntry.Message -> {
+                        val item = entry.item
+                        val isSelected = gestures.actions.overlay?.id == item.id.toString()
+                        FriendConversationRow(
+                            chat = chat,
                             peer = peer,
-                            name = chat.name(peer),
-                            username = chat.contacts[peer]?.username,
-                            sharedGroups = chat.sharedGroupTitles(peer),
+                            conversation = conversation,
+                            item = item,
+                            photoOwner = photoOwner,
+                            photoRepository = photoRepository,
+                            blocked = blocked,
+                            isMessageRequest = isMessageRequest,
+                            onAcceptRequest = onAcceptRequest,
+                            highlighted = highlight == item.id,
+                            spotlight = isSelected,
+                            showReactionCornerHint = item.id == latestReactionHintId,
+                            rowModifier =
+                                itemAnimModifier.then(
+                                    if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
+                                ),
+                            isScrolling = list.isScrollInProgress,
+                            translation = translation,
+                            gestures = gestures,
+                            audio = audio,
+                            draftActions = draftActions,
+                            inputFocus = inputFocus,
+                            scope = scope,
+                            author = author,
+                            saved = item.id in savedMessageIds,
+                            onToggleSave = qolActions?.toggleSave,
+                            onRemindMe = qolActions?.remind,
+                            autoPlayVoiceTrigger =
+                                if (qol.autoPlayVoiceMessageId == item.id) qol.autoPlayVoiceTrigger
+                                else 0,
+                            onVoiceNoteCompleted = { qolActions?.onVoiceCompleted?.invoke(it) },
+                            onReportMessage = onReportMessage,
+                            onJumpToQuote = onJumpToQuote,
+                            onOpenSecurityNumber = onOpenSecurityNumber,
+                            onSplitReceipt = onSplitReceipt,
+                            plans = plans,
+                            onError = onError,
                         )
                     }
-                    if (earlierAvailable)
-                        TextButton(
-                            onClick = onLoadEarlier,
-                            colors =
-                                ButtonDefaults.textButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.background
-                                ),
-                        ) {
-                            Text(stringResource(R.string.chat_earlier_messages))
-                        }
-                    if (messages.isEmpty())
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .background(
-                                    MaterialTheme.colorScheme.background,
-                                    RoundedCornerShape(20.dp),
+                }
+            }
+            if (typingVisibleState.currentState || typingVisibleState.targetState)
+                item(key = "peer-typing") {
+                    AnimatedVisibility(
+                        visibleState = typingVisibleState,
+                        enter =
+                            expandVertically(
+                                animationSpec = VipiMotion.smoothIntSize(motionEnabled),
+                                expandFrom = Alignment.Bottom,
+                            ) + fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+                        exit =
+                            shrinkVertically(
+                                animationSpec = VipiMotion.exitFastIntSize(motionEnabled),
+                                shrinkTowards = Alignment.Bottom,
+                            ) + fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+                        modifier =
+                            Modifier.animateItem(
+                                    fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                                    placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                                    fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
                                 )
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(Icons.Outlined.Lock, null)
-                            Text(
-                                stringResource(R.string.chat_empty_title),
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                stringResource(R.string.chat_empty_encrypted_prompt),
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                                .then(rowBlurModifier),
+                    ) {
+                        TypingIndicatorBubble(
+                            peerName = chat.name(peer),
+                            motionEnabled = motionEnabled,
+                        )
+                    }
                 }
-            }
+            item(key = "history-bottom") { Spacer(Modifier.height(1.dp)) }
         }
-        items(timelineEntries, key = { it.stableKey }) { entry ->
-            val itemAnimModifier =
-                Modifier.animateItem(
-                    fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
-                    placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
-                    fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
-                )
-            when (entry) {
-                is TimelineDayEntry.DayDivider ->
-                    TimelineDayDivider(
-                        day = entry.day,
-                        timestampMs = entry.timestampMs,
-                        modifier = itemAnimModifier.then(rowBlurModifier),
-                        targetLanguage = translation?.target,
-                        showingMeaning = gestures.meaning,
-                    )
-                is TimelineDayEntry.UnreadDigestEntry ->
-                    UnreadDigestCard(
-                        digest = entry.digest,
-                        onJumpToMessage = { qolActions?.jumpFromDigest?.invoke(it) },
-                        onDismiss = { qol.unreadDigestDismissed = true },
-                        modifier = itemAnimModifier.then(rowBlurModifier),
-                        motionEnabled = motionEnabled,
-                    )
-                is TimelineDayEntry.Message -> {
-                    val item = entry.item
-                    val isSelected = gestures.actions.overlay?.id == item.id.toString()
-                    FriendConversationRow(
-                        chat = chat,
-                        peer = peer,
-                        conversation = conversation,
-                        item = item,
-                        photoOwner = photoOwner,
-                        photoRepository = photoRepository,
-                        blocked = blocked,
-                        isMessageRequest = isMessageRequest,
-                        onAcceptRequest = onAcceptRequest,
-                        highlighted = highlight == item.id,
-                        spotlight = isSelected,
-                        showReactionCornerHint = item.id == latestReactionHintId,
-                        rowModifier =
-                            itemAnimModifier.then(
-                                if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
-                            ),
-                        isScrolling = list.isScrollInProgress,
-                        translation = translation,
-                        gestures = gestures,
-                        audio = audio,
-                        draftActions = draftActions,
-                        inputFocus = inputFocus,
-                        scope = scope,
-                        author = author,
-                        saved = item.id in savedMessageIds,
-                        onToggleSave = qolActions?.toggleSave,
-                        onRemindMe = qolActions?.remind,
-                        autoPlayVoiceTrigger =
-                            if (qol.autoPlayVoiceMessageId == item.id) qol.autoPlayVoiceTrigger
-                            else 0,
-                        onVoiceNoteCompleted = { qolActions?.onVoiceCompleted?.invoke(it) },
-                        onReportMessage = onReportMessage,
-                        onJumpToQuote = onJumpToQuote,
-                        onOpenSecurityNumber = onOpenSecurityNumber,
-                        onSplitReceipt = onSplitReceipt,
-                        plans = plans,
-                        onError = onError,
-                    )
-                }
-            }
-        }
-        if (typingVisibleState.currentState || typingVisibleState.targetState)
-            item(key = "peer-typing") {
-                AnimatedVisibility(
-                    visibleState = typingVisibleState,
-                    enter =
-                        expandVertically(
-                            animationSpec = VipiMotion.smoothIntSize(motionEnabled),
-                            expandFrom = Alignment.Bottom,
-                        ) + fadeIn(VipiMotion.fadeSpec(motionEnabled)),
-                    exit =
-                        shrinkVertically(
-                            animationSpec = VipiMotion.exitFastIntSize(motionEnabled),
-                            shrinkTowards = Alignment.Bottom,
-                        ) + fadeOut(VipiMotion.fadeSpec(motionEnabled)),
-                    modifier =
-                        Modifier.animateItem(
-                                fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
-                                placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
-                                fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
-                            )
-                            .then(rowBlurModifier),
-                ) {
-                    TypingIndicatorBubble(
-                        peerName = chat.name(peer),
-                        motionEnabled = motionEnabled,
-                    )
-                }
-            }
-        item(key = "history-bottom") { Spacer(Modifier.height(1.dp)) }
     }
     TimelineFloatingControlsBar(
         jumpBackAnchor = qol.jumpBackAnchor,
@@ -670,16 +684,5 @@ internal fun BoxScope.FriendConversationTimeline(
         onJumpToLatest = onJumpToLatest,
         modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
-    )
-    ChatGesturesFloatingBanner(
-        dismissed = gesturesGuideDismissed,
-        composing = composing,
-        deferred = deferGesturesBanner,
-        onOpenGuide = onOpenGesturesGuide,
-        onDismiss = {
-            ChatGesturesGuideStore.dismiss(chat.streakVault)
-            onDismissGesturesGuide()
-        },
-        modifier = Modifier.align(Alignment.TopCenter).then(rowBlurModifier),
     )
 }
