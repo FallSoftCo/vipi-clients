@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
+import co.fallsoft.vipi.groups.GroupsV2Policy
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -112,7 +113,12 @@ internal fun TabSplitSheet(
                     } ?: ""
             )
         }
-    var selectedIds by remember(participants) { mutableStateOf(participants.map { it.id }.toSet()) }
+    val boundedParticipants =
+        remember(participants) { participants.take(GroupsV2Policy.MAX_TAB_SPLIT_PARTICIPANTS) }
+    var selectedIds by
+        remember(boundedParticipants) {
+            mutableStateOf(boundedParticipants.map { it.id }.toSet())
+        }
 
     // Custom mode state (exact amounts vs share multipliers)
     var customByWeights by remember { mutableStateOf(false) }
@@ -290,8 +296,14 @@ internal fun TabSplitSheet(
                                 selected = selected,
                                 onClick = {
                                     selectedIds =
-                                        if (selected && selectedIds.size > 1) selectedIds - p.id
-                                        else selectedIds + p.id
+                                        when {
+                                            selected && selectedIds.size > 1 -> selectedIds - p.id
+                                            !selected &&
+                                                selectedIds.size <
+                                                    GroupsV2Policy.MAX_TAB_SPLIT_PARTICIPANTS ->
+                                                selectedIds + p.id
+                                            else -> selectedIds
+                                        }
                                 },
                                 label = { Text(p.name) },
                             )

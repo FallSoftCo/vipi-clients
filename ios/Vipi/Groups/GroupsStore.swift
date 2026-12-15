@@ -516,9 +516,13 @@ final class GroupsStore: @unchecked Sendable {
             "group-control-outgoing", "group-control-outgoing-change", "group-control-logical",
             "group-control-pending", "group-join-plan", "group-logical", "group-quarantine",
             "group-recovery-descriptor", "group-recovery-links", "group-recovery-receipt",
-            "group-recovery-archive", "group-recovery-archived-record"
+            "group-recovery-archive", "group-recovery-archived-record", "group-sk-quarantine"
         ] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: prefix)
+        }
+        let senderKeySuffix = "/" + groupKey
+        for key in try vault.ids("sender-key") where key.hasSuffix(senderKeySuffix) {
+            try vault.remove("sender-key", key)
         }
         for key in try vault.ids("group-mutation") where key.contains(groupKey) {
             try vault.remove("group-mutation", key)
@@ -560,6 +564,8 @@ final class GroupsStore: @unchecked Sendable {
         try vault.remove("group-last-rejection", groupKey)
         try vault.remove("group-invite-link", groupKey)
         try vault.remove("group-title-key", groupKey)
+        try vault.remove("group-sk-meta", groupKey)
+        try vault.remove("group-broadcast-cursor", groupKey)
         try PeerLearningStore.wipeGroupInTransaction(vault, group: group)
         let storageKey = ConversationRef.group(group).storageKey
         try vault.remove("compose-features", storageKey)

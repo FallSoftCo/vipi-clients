@@ -76,9 +76,10 @@ internal fun GroupCreateScreen(
                             Modifier.fillMaxWidth().onFocusChanged { editingName = it.isFocused },
                     )
                 }
+                val maxMembers = GroupsUpgrade.maximumPeopleFor(session.serverProtocolVersion)
                 item {
                     Text(
-                        stringResource(R.string.group_field_limit),
+                        stringResource(R.string.group_field_limit_dynamic, maxMembers),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
@@ -91,7 +92,11 @@ internal fun GroupCreateScreen(
                 }
                 item {
                     Text(
-                        stringResource(R.string.group_field_selected, selected.size + 1),
+                        stringResource(
+                            R.string.group_field_selected_dynamic,
+                            selected.size + 1,
+                            maxMembers,
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
@@ -108,6 +113,7 @@ internal fun GroupCreateScreen(
                         saved = false
                     },
                     { error = it },
+                    maxMembers = maxMembers,
                 )
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {

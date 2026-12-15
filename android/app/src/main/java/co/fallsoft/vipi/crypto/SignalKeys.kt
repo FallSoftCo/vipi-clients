@@ -60,8 +60,27 @@ internal class SignalKeys(
         return now - old.timestamp >= SIGNED_PREKEY_ROTATION_MS
     }
 
-    fun publication(now: Long, count: Int = 20): JSONObject = vault.transaction {
-        require(now >= 0 && count in 0..20)
+    fun needsLastResortKem(): Boolean = vault.transaction { needsLastResortKemInTransaction() }
+
+    fun needsLastResortKemInTransaction(): Boolean = integer("last_resort_kem") == 0
+
+    fun lastResortKemNeedsRotation(now: Long): Boolean = vault.transaction {
+        lastResortKemNeedsRotationInTransaction(now)
+    }
+
+    fun lastResortKemNeedsRotationInTransaction(now: Long): Boolean {
+        val previous = integer("last_resort_kem")
+        if (previous == 0) return true
+        val old = store.loadKyberPreKey(previous)
+        return now - old.timestamp >= SIGNED_PREKEY_ROTATION_MS
+    }
+
+    fun publication(
+        now: Long,
+        count: Int = DEFAULT_PREKEY_BATCH,
+        forceLastResortPublish: Boolean = false,
+    ): JSONObject = vault.transaction {
+        require(now >= 0 && count in 0..MAX_PREKEY_BATCH)
         vault.get("key-directory", "pending")?.let {
             return@transaction JSONObject(it.toString(Charsets.UTF_8))
         }
@@ -69,8 +88,13 @@ internal class SignalKeys(
         val previousSigned = integer("signed")
         val old = if (previousSigned == 0) null else store.loadSignedPreKey(previousSigned)
         val rotatingSigned = old == null || now - old.timestamp >= SIGNED_PREKEY_ROTATION_MS
-        require(count > 0 || rotatingSigned) {
-            "Empty one-time prekey publication is only valid during Signed Pre-Key rotation"
+        val previousLastResort = integer("last_resort_kem")
+        val oldLastResort =
+            if (previousLastResort == 0) null else store.loadKyberPreKey(previousLastResort)
+        val rotatingLastResort =
+            oldLastResort == null || now - oldLastResort.timestamp >= SIGNED_PREKEY_ROTATION_MS
+        require(count > 0 || rotatingSigned || rotatingLastResort || forceLastResortPublish) {
+            "Empty one-time prekey publication is only valid during Signed Pre-Key or Last-Resort KEM rotation"
         }
         val signed =
             if (rotatingSigned) {
@@ -87,6 +111,18 @@ internal class SignalKeys(
                         setInteger("signed", id)
                     }
             } else old
+        val lastResort =
+            if (rotatingLastResort) {
+                val kem = KEMKeyPair.generate(KEMKeyType.KYBER_1024)
+                val id =
+                    if (previousLastResort == 0) LAST_RESORT_KEM_ID_BASE + 1
+                    else Math.addExact(previousLastResort, 1)
+                val sig = identity.privateKey.calculateSignature(kem.publicKey.serialize())
+                KyberPreKeyRecord(id, now, kem, sig).also {
+                    store.storeLastResortKyberPreKey(id, it)
+                    setInteger("last_resort_kem", id)
+                }
+            } else oldLastResort
         val keys = JSONArray()
         if (count > 0) {
             val first = Math.addExact(integer("high"), 1)
@@ -120,6 +156,13 @@ internal class SignalKeys(
                         .put("signature", signed.signature.b64()),
                 )
                 .put("one_time", keys)
+                .put(
+                    "last_resort_kem",
+                    JSONObject()
+                        .put("key_id", lastResort.id)
+                        .put("public_key", lastResort.keyPair.publicKey.serialize().b64())
+                        .put("signature", lastResort.signature.b64()),
+                )
         vault.put("key-directory", "pending", body.toString().toByteArray(Charsets.UTF_8))
         body
     }
@@ -150,56 +193,142 @@ internal class SignalKeys(
         val device = UUID.fromString(response.getString("device_id"))
         val registration = response.getInt("registration_id")
         require(registration in 1..16380)
+        val identityBytes = bytes(response, "identity_key", 33)
         val signed = response.getJSONObject("signed")
-        val one = response.getJSONObject("one_time")
         val sid = signed.getInt("id")
-        val kid = one.getInt("id")
-        require(sid > 0 && kid > 0)
-        val bundle =
-            PreKeyBundle(
-                registration,
-                1,
-                kid,
-                ECPublicKey(bytes(one, "ec_key", 33)),
-                sid,
-                ECPublicKey(bytes(signed, "key", 33)),
-                bytes(signed, "signature", 64),
-                IdentityKey(bytes(response, "identity_key", 33)),
-                kid,
-                KEMPublicKey(bytes(one, "key", 1569)),
-                bytes(one, "signature", 64),
-            )
-        // Digest semantic fields, not JSON property order. Persist alongside the
-        // resulting ratchet so a delayed HTTP retry cannot reset its session.
+        val signedKeyBytes = bytes(signed, "key", 33)
+        val signedSigBytes = bytes(signed, "signature", 64)
+        require(sid > 0)
+
+        val one = response.optJSONObject("one_time")
+        val bundle: PreKeyBundle
         val digest = MessageDigest.getInstance("SHA-256")
-        digest.update("$peer/$device/$registration/$sid/$kid/".toByteArray())
-        listOf(
-                bytes(response, "identity_key", 33),
-                bytes(signed, "key", 33),
-                bytes(signed, "signature", 64),
-                bytes(one, "ec_key", 33),
-                bytes(one, "key", 1569),
-                bytes(one, "signature", 64),
-            )
-            .forEach(digest::update)
+        if (one != null) {
+            val kid = one.getInt("id")
+            require(kid > 0)
+            val ecKeyBytes = bytes(one, "ec_key", 33)
+            val kemKeyBytes = bytes(one, "key", 1569)
+            val kemSigBytes = bytes(one, "signature", 64)
+            bundle =
+                PreKeyBundle(
+                    registration,
+                    1,
+                    kid,
+                    ECPublicKey(ecKeyBytes),
+                    sid,
+                    ECPublicKey(signedKeyBytes),
+                    signedSigBytes,
+                    IdentityKey(identityBytes),
+                    kid,
+                    KEMPublicKey(kemKeyBytes),
+                    kemSigBytes,
+                )
+            // Digest semantic fields, not JSON property order. Persist alongside the
+            // resulting ratchet so a delayed HTTP retry cannot reset its session.
+            digest.update("$peer/$device/$registration/$sid/$kid/".toByteArray())
+            listOf(
+                    identityBytes,
+                    signedKeyBytes,
+                    signedSigBytes,
+                    ecKeyBytes,
+                    kemKeyBytes,
+                    kemSigBytes,
+                )
+                .forEach(digest::update)
+            require(bundle.identityKey.publicKey.verifySignature(signedKeyBytes, signedSigBytes))
+            require(bundle.identityKey.publicKey.verifySignature(kemKeyBytes, kemSigBytes))
+        } else {
+            val oneTimeValue = response.opt("one_time")
+            require(
+                oneTimeValue == null || oneTimeValue == false || oneTimeValue == JSONObject.NULL
+            ) {
+                "Invalid one_time field in prekey claim response"
+            }
+            val lastResort =
+                requireNotNull(response.optJSONObject("last_resort_kem")) {
+                    "Missing one_time or last_resort_kem prekey bundle"
+                }
+            val lrId = lastResort.getInt("key_id")
+            require(lrId > 0)
+            val lrPubBytes = bytes(lastResort, "public_key", 1569)
+            val lrSigBytes = bytes(lastResort, "signature", 64)
+            bundle =
+                PreKeyBundle(
+                    registration,
+                    1,
+                    PreKeyBundle.NULL_PRE_KEY_ID,
+                    null,
+                    sid,
+                    ECPublicKey(signedKeyBytes),
+                    signedSigBytes,
+                    IdentityKey(identityBytes),
+                    lrId,
+                    KEMPublicKey(lrPubBytes),
+                    lrSigBytes,
+                )
+            digest.update("$peer/$device/$registration/$sid/lr:$lrId/".toByteArray())
+            listOf(identityBytes, signedKeyBytes, signedSigBytes, lrPubBytes, lrSigBytes)
+                .forEach(digest::update)
+            require(bundle.identityKey.publicKey.verifySignature(signedKeyBytes, signedSigBytes))
+            require(bundle.identityKey.publicKey.verifySignature(lrPubBytes, lrSigBytes))
+        }
         val fingerprint = digest.digest()
-        require(
-            bundle.identityKey.publicKey.verifySignature(
-                bytes(signed, "key", 33),
-                bytes(signed, "signature", 64),
-            )
-        )
-        require(
-            bundle.identityKey.publicKey.verifySignature(
-                bytes(one, "key", 1569),
-                bytes(one, "signature", 64),
-            )
-        )
         return Parsed(device, bundle, fingerprint)
     }
 
     fun establish(peer: UUID, requestID: UUID, response: JSONObject): UUID = vault.transaction {
         establishInTransaction(peer, requestID, parse(peer, requestID, response))
+    }
+
+    /**
+     * Establishes or re-establishes a pairwise Signal session for a group peer from a batch key
+     * claim (`POST /v1/groups/{id}/keys/claim`), supporting both one-time and `last_resort_kem`
+     * PQXDH bundles.
+     *
+     * Explicitly verified contacts always fail closed with [PeerIdentityChanged] on key rotation;
+     * in large groups (`> 25`), unverified co-member reinstalls may auto-accept so one peer never
+     * stalls the room.
+     */
+    fun establishGroupPeer(
+        peer: UUID,
+        requestID: UUID,
+        response: JSONObject,
+        autoAcceptUnverifiedChange: Boolean = false,
+    ): UUID = vault.transaction {
+        val parsed = parse(peer, requestID, response)
+        val (device, bundle, fingerprint) = parsed
+        vault.get("key-claim", requestID.toString())?.let {
+            require(it.contentEquals(fingerprint))
+            return@transaction device
+        }
+        val address = SignalProtocolAddress(peer.toString(), 1)
+        val existingDevice = vault.get("peer-device", peer.toString())?.toString(Charsets.UTF_8)
+        val existingIdentity = store.getIdentity(address)
+        val identityMatches = existingIdentity == null || existingIdentity == bundle.identityKey
+        val deviceMatches = existingDevice == null || existingDevice == device.toString()
+        if (store.containsSession(address) && deviceMatches && identityMatches) {
+            vault.put("key-claim", requestID.toString(), fingerprint)
+            return@transaction device
+        }
+        if (!deviceMatches || !identityMatches) {
+            val explicitlyVerified = vault.get("identity-verification", peer.toString()) != null
+            if (explicitlyVerified || !autoAcceptUnverifiedChange) {
+                throw PeerIdentityChanged(peer)
+            }
+            store.deleteSession(address)
+            vault.remove("identity", "$peer/1")
+            vault.remove("peer-device", peer.toString())
+            vault.remove("pending-claim", peer.toString())
+            if (existingDevice != null && existingDevice != device.toString()) {
+                vault.put("retired-peer-device", "$peer/$existingDevice", byteArrayOf(1))
+            }
+            recordPeerIdentityRecoveredInTransaction(vault, peer)
+        }
+        SessionBuilder(store, address, SignalProtocolAddress(vault.account.toString(), 1))
+            .process(bundle)
+        vault.put("peer-device", peer.toString(), device.toString().toByteArray())
+        vault.put("key-claim", requestID.toString(), fingerprint)
+        device
     }
 
     private fun establishInTransaction(peer: UUID, requestID: UUID, parsed: Parsed): UUID {
@@ -394,6 +523,11 @@ internal class SignalKeys(
     }
 
     companion object {
+        internal const val DEFAULT_PREKEY_BATCH = 50
+        internal const val MAX_PREKEY_BATCH = 100
+        internal const val MAX_PREKEY_POOL = 500
+        internal const val PREKEY_REPLENISH_THRESHOLD = 25
+        internal const val LAST_RESORT_KEM_ID_BASE = 1_000_000_000
         internal const val SENDER_CERT_REFRESH_THRESHOLD_MS = 12L * 3_600_000L
         internal const val SIGNED_PREKEY_ROTATION_MS = 7L * 86_400_000L
 

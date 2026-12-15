@@ -480,6 +480,30 @@ internal class AttachmentRepository(
         }
     }
 
+    /**
+     * Enforces thumbnail-first lazy media download in large rooms (`> 25` members): fetches only
+     * the compact encrypted thumbnail when [requireThumbnailFirst] is true, deferring full-size
+     * ciphertext downloads until an explicit user tap.
+     */
+    suspend fun prefetchForConversation(
+        manifest: AttachmentManifest,
+        requireThumbnailFirst: Boolean,
+        bytes: CiphertextTransport,
+        device: DeviceCredential,
+    ): Bitmap? {
+        manifest.validate()
+        if (requireThumbnailFirst) {
+            return if (manifest.thumbnail != null) fetchPhotoThumbnail(manifest, bytes, device)
+            else null
+        }
+        return if (manifest.kind == AttachmentKind.PHOTO && manifest.thumbnail != null) {
+            fetchPhotoThumbnail(manifest, bytes, device)
+        } else {
+            open(manifest, thumbnail = false, bytes = bytes, device = device)
+            null
+        }
+    }
+
     private suspend fun decodeThumbnailFile(
         file: File,
         manifest: AttachmentManifest,

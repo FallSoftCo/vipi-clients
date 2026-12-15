@@ -60,7 +60,7 @@ import XCTest
     func testProtocolNegotiatesOnlyExactSelfProfileVersionAndScopedEnvelopeRequests() throws {
         let id = UUID().uuidString.lowercased()
         let cases: [(Any?, Bool)] = [
-            (nil, false), (NSNull(), false), (0, false), (1, true), (2, false), ("1", false), (true, false)
+            (nil, false), (NSNull(), false), (0, false), (1, true), (2, true), (3, false), ("1", false), (true, false)
         ]
         for (version, expected) in cases {
             var response: [String: Any] = ["id": id, "username": "friend", "display_name": "Friend"]

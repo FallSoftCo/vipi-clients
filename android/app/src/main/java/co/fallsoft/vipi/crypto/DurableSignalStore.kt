@@ -39,7 +39,7 @@ internal class DurableSignalStore(val vault: MessageVault) : SignalProtocolStore
     }
 
     private fun address(value: SignalProtocolAddress): String =
-        "${UUID.fromString(value.name)}/${value.deviceId}"
+        "${UUID.fromString(value.name).toString().lowercase(java.util.Locale.ROOT)}/${value.deviceId}"
 
     private fun required(kind: String, id: String): ByteArray =
         vault.get(kind, id) ?: throw InvalidKeyIdException("Missing local key record")
@@ -134,6 +134,14 @@ internal class DurableSignalStore(val vault: MessageVault) : SignalProtocolStore
     override fun storeKyberPreKey(id: Int, record: KyberPreKeyRecord) =
         vault.put("kyber-prekey", id.toString(), record.serialize())
 
+    fun storeLastResortKyberPreKey(id: Int, record: KyberPreKeyRecord) {
+        vault.put("kyber-prekey", id.toString(), record.serialize())
+        vault.put("kyber-last-resort", id.toString(), byteArrayOf(1))
+    }
+
+    fun isLastResortKyberPreKey(id: Int): Boolean =
+        vault.get("kyber-last-resort", id.toString()) != null
+
     override fun markKyberPreKeyUsed(id: Int, signedPreKeyId: Int, baseKey: ECPublicKey) {
         if (vault.get("kyber-last-resort", id.toString()) == null) {
             vault.remove("kyber-prekey", id.toString())
@@ -160,4 +168,7 @@ internal class DurableSignalStore(val vault: MessageVault) : SignalProtocolStore
         distributionId: UUID,
     ): SenderKeyRecord? =
         vault.get("sender-key", "${address(sender)}/$distributionId")?.let(::SenderKeyRecord)
+
+    fun deleteSenderKey(sender: SignalProtocolAddress, distributionId: UUID) =
+        vault.remove("sender-key", "${address(sender)}/$distributionId")
 }

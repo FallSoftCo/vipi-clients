@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -15,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,8 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +43,10 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
     val summary = group.inviteLink
     val localUrl = session.localInviteLinkUrl(group)
     var copied by remember(localUrl) { mutableStateOf(false) }
+    var instantJoin by
+        remember(group.id, summary?.id) {
+            mutableStateOf(summary?.instantJoin ?: false)
+        }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
 
@@ -56,20 +64,55 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (group.isV2) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            stringResource(R.string.group_invite_link_instant_join_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            stringResource(R.string.group_invite_link_instant_join_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = instantJoin,
+                        onCheckedChange = { instantJoin = it },
+                        enabled = !session.busy,
+                        modifier = Modifier.testTag("group-invite-link-instant-join-switch"),
+                    )
+                }
+            }
             if (summary == null) {
                 Button(
                     onClick = {
                         scope.launch {
-                            session.createOrResetInviteLink(group)?.let { url ->
+                            session.createOrResetInviteLink(group, instantJoin)?.let { url ->
                                 shareGroupInviteLink(context, group.title, url)
                             }
                         }
                     },
-                    enabled = !session.busy && group.members.size < GroupsUpgrade.maximumPeople,
+                    enabled = !session.busy && group.effectiveMemberCount < group.maxMembers,
                 ) {
                     Text(stringResource(R.string.group_invite_link_create))
                 }
             } else {
+                if (group.isV2) {
+                    Text(
+                        stringResource(
+                            if (summary.instantJoin) R.string.group_invite_link_mode_instant
+                            else R.string.group_invite_link_mode_approval
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 if (localUrl != null) {
                     Text(
                         localUrl,
@@ -156,7 +199,7 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
                         confirmReset = false
                         copied = false
                         scope.launch {
-                            session.createOrResetInviteLink(group)?.let { url ->
+                            session.createOrResetInviteLink(group, instantJoin)?.let { url ->
                                 shareGroupInviteLink(context, group.title, url)
                             }
                         }

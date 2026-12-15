@@ -80,7 +80,8 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
                 "/v1/devices",
                 JSONObject()
                     .put("device_id", activeCore.device.id)
-                    .put("secret", activeCore.device.secret),
+                    .put("secret", activeCore.device.secret)
+                    .put("group_protocol_version", 2),
             )
         check(
             result.getBoolean("active") &&
@@ -102,10 +103,29 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
     val inventory = sessionRequest("GET", "/v1/keys", device = activeCore.device)
     val hasPending = store.transaction { store.get("key-directory", "pending") != null }
     val remaining = inventory.getInt("remaining")
+    val serverHasLastResort = inventory.optBoolean("has_last_resort_kem", false)
     val spkNeedsRotation = activeCore.keys.signedPreKeyNeedsRotation(nowWall)
-    if (hasPending || remaining < 10 || spkNeedsRotation) {
-        val count = if (remaining >= 20) 0 else (20 - remaining).coerceIn(1, 20)
-        val publication = activeCore.keys.publication(nowWall, count = count)
+    val lrNeedsPublish = !serverHasLastResort || activeCore.keys.lastResortKemNeedsRotation(nowWall)
+    if (
+        hasPending ||
+            remaining < SignalKeys.PREKEY_REPLENISH_THRESHOLD ||
+            spkNeedsRotation ||
+            lrNeedsPublish
+    ) {
+        val count =
+            if (remaining >= SignalKeys.MAX_PREKEY_POOL) 0
+            else if (remaining >= SignalKeys.DEFAULT_PREKEY_BATCH) 0
+            else
+                minOf(
+                    SignalKeys.DEFAULT_PREKEY_BATCH,
+                    SignalKeys.MAX_PREKEY_POOL - remaining,
+                )
+        val publication =
+            activeCore.keys.publication(
+                nowWall,
+                count = count,
+                forceLastResortPublish = !serverHasLastResort,
+            )
         val result = sessionRequest("PUT", "/v1/keys", publication, activeCore.device)
         activeCore.keys.published(result.getInt("revision"))
     }
@@ -179,7 +199,8 @@ internal suspend fun ChatSession.runDeviceReplacement() {
                 JSONObject()
                     .put("device_id", next.id)
                     .put("secret", next.secret)
-                    .put("replace_active", true),
+                    .put("replace_active", true)
+                    .put("group_protocol_version", 2),
             )
         check(result.getBoolean("active") && UUID.fromString(result.getString("id")) == next.id)
         DeviceRecovery.commit(store, old.device, next)

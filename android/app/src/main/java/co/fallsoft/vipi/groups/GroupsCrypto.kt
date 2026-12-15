@@ -81,7 +81,7 @@ internal data class GroupIncoming(
             require(fields.all { o.has(it) && !o.isNull(it) })
             val kind = o.getString("group_kind")
             val epoch = o.strictInt("group_epoch")
-            require(kind in setOf("message", "control") && epoch > 0)
+            require(kind in setOf("message", "control", "skdm") && epoch > 0)
             return GroupIncoming(
                 RoutedMessage.received(o, account),
                 o.uuid("group_id"),
@@ -208,16 +208,21 @@ internal class GroupsCrypto(
                         peerDevice = device.toString(),
                         messageId = id,
                     )
-                    Wave6BChatHooks.onGroupPreparePayloadInTransaction(
-                        vault = vault,
-                        payload = payload,
-                        groupId = roster.id,
-                        peer = member.id,
-                        peerDevice = device.toString(),
-                        messageId = id,
-                        features = message.features,
-                        nowMs = now,
-                    )
+                    if (
+                        GroupsV2Policy.behaviorFor(roster.effectiveMemberCount)
+                            .broadcastPaymentProfile
+                    ) {
+                        Wave6BChatHooks.onGroupPreparePayloadInTransaction(
+                            vault = vault,
+                            payload = payload,
+                            groupId = roster.id,
+                            peer = member.id,
+                            peerDevice = device.toString(),
+                            messageId = id,
+                            features = message.features,
+                            nowMs = now,
+                        )
+                    }
                 }
                 val cipher =
                     SessionCipher(core.store, local, SignalProtocolAddress(member.id.toString(), 1))

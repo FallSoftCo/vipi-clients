@@ -20,6 +20,11 @@ extension ChatSession {
                 self.translationFor(.group(message.groupID))?.warmStored(id: message.renderID) { [weak self] in
                     self?.groups?.messageOriginal(message.id, group: message.groupID)
                 }
+            },
+            blockedPeersProvider: { [weak self] in self?.blockedPeers ?? [] },
+            uploadGroupAttachments: { [weak self] manifests in
+                guard let self, let core = self.core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+                try await self.uploadAttachments(manifests, core: core)
             })
     }
     func open(_ value: ChatProfile) throws {
@@ -87,7 +92,9 @@ extension ChatSession {
         try open(response.profile)
         nextUsernameChangeAt = response.nextUsernameChangeAt
         if response.supportsGroups, let vault, let core {
+            (api as? ServiceClient)?.advertisedGroupProtocolVersion = response.groupProtocolVersion
             try openGroups(vault, core: core)
+            groups?.negotiatedProtocolVersion = response.groupProtocolVersion
         } else {
             closeGroups()
         }
@@ -272,7 +279,8 @@ extension ChatSession {
                 "POST", "/v1/devices",
                 body: body([
                     "device_id": core.device.id.uuidString.lowercased(), "secret": core.device.secret,
-                    "replace_active": replacement
+                    "replace_active": replacement,
+                    "group_protocol_version": GroupsUpgrade.protocolVersion
                 ]))
             guard value.active, value.id == core.device.id else { throw MessageJournal.Failure.invalidMessage }
             try vault.transaction {

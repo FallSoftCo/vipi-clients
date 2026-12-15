@@ -4,6 +4,8 @@ import CoreFoundation
 
 enum ChatForegroundEvent: Equatable {
     case inbox, typing(UUID, Bool), receipts(UUID)
+    case groupChanged(groupID: UUID, seq: Int, epoch: Int)
+    case skdmRequested(groupID: UUID, requesterID: UUID, requesterDeviceID: UUID)
 
     static func decode(_ text: String) -> Self? {
         guard text.utf8.count <= 512,
@@ -11,6 +13,29 @@ enum ChatForegroundEvent: Equatable {
             let event = object["event"] as? String
         else { return nil }
         if event == "inbox_changed" { return object.count == 1 ? .inbox : nil }
+        if event == "group_changed" {
+            guard object.count == 4,
+                let rawGroup = object["group_id"] as? String, let groupID = UUID(uuidString: rawGroup),
+                groupID.uuidString.lowercased() == rawGroup,
+                let seqNum = object["seq"] as? NSNumber, CFGetTypeID(seqNum) != CFBooleanGetTypeID(),
+                let epochNum = object["epoch"] as? NSNumber, CFGetTypeID(epochNum) != CFBooleanGetTypeID(),
+                seqNum.intValue >= 0, epochNum.intValue >= 1
+            else { return nil }
+            return .groupChanged(groupID: groupID, seq: seqNum.intValue, epoch: epochNum.intValue)
+        }
+        if event == "skdm_requested" {
+            guard object.count == 4,
+                let rawGroup = object["group_id"] as? String, let groupID = UUID(uuidString: rawGroup),
+                groupID.uuidString.lowercased() == rawGroup,
+                let rawRequester = object["requester_id"] as? String,
+                let requesterID = UUID(uuidString: rawRequester),
+                requesterID.uuidString.lowercased() == rawRequester,
+                let rawDevice = object["requester_device_id"] as? String,
+                let requesterDeviceID = UUID(uuidString: rawDevice),
+                requesterDeviceID.uuidString.lowercased() == rawDevice
+            else { return nil }
+            return .skdmRequested(groupID: groupID, requesterID: requesterID, requesterDeviceID: requesterDeviceID)
+        }
         guard let raw = object["peer"] as? String, let peer = UUID(uuidString: raw),
             peer.uuidString.lowercased() == raw
         else { return nil }
@@ -131,6 +156,7 @@ private actor ChatReadLedger {
         switch event {
         case .inbox: wake()
         case let .receipts(peer): if peer == currentPeer { wake() }
+        case .groupChanged, .skdmRequested: break
         case let .typing(peer, active):
             remote.removeValue(forKey: peer)?.cancel()
             if active && peer == currentPeer && eligible(peer) {

@@ -302,11 +302,15 @@ internal fun GroupConversationScreen(
             notificationPrompts?.offerForReceivedMessage(group?.title.orEmpty(), isGroup = true)
         },
     )
-    DisposableEffect(lifecycle, audio, session, groupID, chat) {
+    DisposableEffect(lifecycle, audio, session, groupID, chat, group?.effectiveMemberCount) {
         val owner = Any()
+        val autoplayAllowed = GroupsV2LargeRoomGuard.allowsContinuousTtsAutoplay(group)
+        if (!autoplayAllowed && audio.enabled) audio.setAutoplayEnabled(false)
         session.observe(owner) { message ->
             if (
-                GroupSafetyFilter.shouldAutoplay(message, groupID, chat.blockedPeers) && foreground
+                autoplayAllowed &&
+                    GroupSafetyFilter.shouldAutoplay(message, groupID, chat.blockedPeers) &&
+                    foreground
             ) {
                 val id = message.id
                 audio.offerStored(message.renderID) { session.messageOriginal(groupID, id) }

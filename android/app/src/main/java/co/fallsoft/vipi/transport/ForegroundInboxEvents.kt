@@ -29,6 +29,10 @@ internal class ForegroundInboxEvents(
     },
     private val randomLong: (Long, Long) -> Long = { from, until -> Random.nextLong(from, until) },
     private val clockMs: () -> Long = System::currentTimeMillis,
+    private val onGroupChanged: (java.util.UUID, Long, Int) -> Unit = { _, _, _ -> },
+    private val onSkdmRequested: (java.util.UUID, java.util.UUID, java.util.UUID) -> Unit =
+        { _, _, _ ->
+        },
 ) : AutoCloseable {
     private val base =
         endpoint.toHttpUrl().also {
@@ -94,6 +98,7 @@ internal class ForegroundInboxEvents(
                                 .header("X-Vipi-Device-ID", currentDevice.id.toString())
                                 .header("X-Vipi-Device-Secret", currentDevice.secret)
                                 .header("X-Vipi-Chat-Events", "1")
+                                .header("X-Vipi-Group-Protocol", "2")
                                 .build()
                         val ended = connection(request, signals)
                         if (ended.code in setOf(403, 4403)) {
@@ -196,6 +201,36 @@ internal class ForegroundInboxEvents(
                                             if (done.isActive && job?.isActive == true)
                                                 onReceipts(peer)
                                         }
+                                    }
+                                }
+                                "group_changed" -> {
+                                    val rawGroup = value.getString("group_id")
+                                    val groupId = java.util.UUID.fromString(rawGroup)
+                                    require(groupId.toString() == rawGroup)
+                                    val seq = value.getLong("seq")
+                                    val epoch = value.getInt("epoch")
+                                    require(seq >= 0L && epoch >= 1)
+                                    signals.trySend(Unit)
+                                    scope.launch {
+                                        if (done.isActive && job?.isActive == true)
+                                            onGroupChanged(groupId, seq, epoch)
+                                    }
+                                }
+                                "skdm_requested" -> {
+                                    val rawGroup = value.getString("group_id")
+                                    val rawReq = value.getString("requester_id")
+                                    val rawDev = value.getString("requester_device_id")
+                                    val groupId = java.util.UUID.fromString(rawGroup)
+                                    val requesterId = java.util.UUID.fromString(rawReq)
+                                    val requesterDeviceId = java.util.UUID.fromString(rawDev)
+                                    require(
+                                        groupId.toString() == rawGroup &&
+                                            requesterId.toString() == rawReq &&
+                                            requesterDeviceId.toString() == rawDev
+                                    )
+                                    scope.launch {
+                                        if (done.isActive && job?.isActive == true)
+                                            onSkdmRequested(groupId, requesterId, requesterDeviceId)
                                     }
                                 }
                                 else -> throw IllegalArgumentException()

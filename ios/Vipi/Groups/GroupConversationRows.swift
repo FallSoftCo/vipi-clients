@@ -29,8 +29,9 @@ extension GroupConversationView {
         return MessageActionFooter(
             target: target, account: groups.account, entries: entries,
             allowReaction: groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
-                && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
-                    == true,
+                && (group?.isV2 == true
+                    || group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
+                        == true),
             metadataLabel: status(message), name: authorName,
             outgoing: message.sender == groups.account, copyText: message.text,
             onReport: canReport
@@ -149,7 +150,9 @@ extension GroupConversationView {
         let hasReactions = reactionEntries.contains(where: { $0.emoji != nil })
         let allowReaction =
             groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
-            && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 }) == true
+            && (group?.isV2 == true
+                || group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
+                    == true)
         let isActionTarget = selectedActions == message.id && message.delivery != .withheld
         let isPressed = state.chatReading.pressedMessageID == message.renderID
         let isCornerArming =
@@ -338,7 +341,8 @@ extension GroupConversationView {
     func status(_ message: GroupMessage) -> String {
         switch message.delivery {
         case .queued, .sending: return "Saved on this device · Waiting to send"
-        case .accepted: return "Sent to the group"
+        case .accepted:
+            return group?.largeRoomBehavior.perMemberDeliveryReceiptsEnabled == false ? "Sent" : "Sent to the group"
         case .failed: return "Couldn’t send to everyone"
         case .expired: return "Not sent · Message expired"
         case .membershipChanged: return "Not sent · Group changed"

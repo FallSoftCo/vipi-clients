@@ -60,12 +60,16 @@ struct TabSplitSheet: View {
         let ownProfile = chat.ownPaymentProfile()
         let defaultCur = initialReceipt?.currency ?? ownProfile.defaultCurrency
         _currency = State(initialValue: defaultCur)
-        _selectedParticipants = State(initialValue: Set(participants.map(\.id)))
+        let cappedInitial = Array(
+            participants.sorted { ($0.isSelf ? 0 : 1) < ($1.isSelf ? 0 : 1) }
+                .prefix(GroupsV2Policy.maxTabSplitParticipants)
+        )
+        _selectedParticipants = State(initialValue: Set(cappedInitial.map(\.id)))
         if let receipt = initialReceipt, !receipt.items.isEmpty {
             _mode = State(initialValue: .receipt)
             _receiptItems = State(initialValue: receipt.items)
             var initialClaims: [String: Set<String>] = [:]
-            let allKeys = Set(participants.map { $0.id.uuidString.lowercased() })
+            let allKeys = Set(cappedInitial.map { $0.id.uuidString.lowercased() })
             for item in receipt.items {
                 initialClaims[item.id] = allKeys
             }
@@ -153,6 +157,7 @@ struct TabSplitSheet: View {
 
     private var canSubmit: Bool {
         !busy && computedTotalMinor > 0 && nonCreditorDebtorCount > 0 && selfID != nil
+            && computedShares.count <= GroupsV2Policy.maxTabSplitParticipants
     }
 
     var body: some View {
@@ -252,16 +257,22 @@ struct TabSplitSheet: View {
                 .accessibilityIdentifier("tabsplit-total-field")
         }
 
-        Section("Split between") {
+        Section {
             ForEach(participants) { person in
                 let included = selectedParticipants.contains(person.id)
                 Button {
                     if included {
                         if selectedParticipants.count > 1 {
                             selectedParticipants.remove(person.id)
+                            errorNotice = nil
                         }
+                    } else if selectedParticipants.count >= GroupsV2Policy.maxTabSplitParticipants {
+                        errorNotice = String(
+                            localized:
+                                "Split a tab with up to \(GroupsV2Policy.maxTabSplitParticipants) people at a time.")
                     } else {
                         selectedParticipants.insert(person.id)
+                        errorNotice = nil
                     }
                 } label: {
                     HStack {
@@ -278,6 +289,14 @@ struct TabSplitSheet: View {
                     }
                 }
                 .buttonStyle(.plain)
+            }
+        } header: {
+            Text("Split between")
+        } footer: {
+            if participants.count > GroupsV2Policy.maxTabSplitParticipants {
+                Text(
+                    "Select up to \(GroupsV2Policy.maxTabSplitParticipants) people (\(selectedParticipants.count) selected)."
+                )
             }
         }
     }

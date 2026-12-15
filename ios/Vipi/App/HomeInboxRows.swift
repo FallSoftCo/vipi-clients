@@ -52,7 +52,7 @@ struct HomeGroupInboxRow: View {
                         if let line = summary?.latest?.line, !line.isEmpty {
                             Text(verbatim: line)
                         } else {
-                            Text("\(group.members.count) people")
+                            Text("\(group.effectiveMemberCount) people")
                         }
                     }
                     .font(.subheadline).foregroundStyle(VipiDesign.secondary)

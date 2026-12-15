@@ -69,6 +69,7 @@ internal fun GroupInviteScreen(
                         notice = null
                     },
                     { notice = it },
+                    maxMembers = group.maxMembers,
                 )
                 item {
                     AnimatedVisibility(

@@ -102,6 +102,7 @@ internal fun GroupInfoScreen(
             ?: session.savedSenderName(groupID, id)
             ?: fallbackMemberName
     var name by remember(groupID) { mutableStateOf(group?.title ?: "") }
+    var memberSearch by remember(groupID) { mutableStateOf("") }
     var confirmation by remember { mutableStateOf<GroupConfirmation?>(null) }
     var bootstrap by remember { mutableStateOf<GroupPendingControl?>(null) }
     var choosingReport by remember(groupID) { mutableStateOf(false) }
@@ -111,6 +112,7 @@ internal fun GroupInfoScreen(
     var safetyNotice by remember(groupID) { mutableStateOf<String?>(null) }
     var showMediaDrawer by remember(groupID) { mutableStateOf(false) }
     var mediaCounts by remember(groupID) { mutableStateOf<DrawerCountsState?>(null) }
+    LaunchedEffect(groupID) { session.ensureFullRoster(groupID) }
     LaunchedEffect(revision, groupID, showMediaDrawer) {
         mediaCounts =
             withContext(Dispatchers.IO) {
@@ -221,7 +223,15 @@ internal fun GroupInfoScreen(
                                 }
                             } else
                                 Text(group.title, style = MaterialTheme.typography.headlineMedium)
-                            if (GroupsUpgrade.muteDeliveryQualified) {
+                            if (session.isActive(groupID) && group.isV2) {
+                                GroupPushLevelCard(
+                                    group = group,
+                                    busy = session.busy,
+                                    onSelect = { level ->
+                                        scope.launch { session.setPushLevel(group, level) }
+                                    },
+                                )
+                            } else if (GroupsUpgrade.muteDeliveryQualified) {
                                 Row {
                                     Text(
                                         "Mute this group",
@@ -236,6 +246,23 @@ internal fun GroupInfoScreen(
                                 Text(
                                     "Muted groups keep unread counts. Your device won’t alert you about new messages from this group.",
                                     style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                            if (
+                                session.isActive(groupID) &&
+                                    group.manages(session.account) &&
+                                    group.joinRequests.isNotEmpty()
+                            ) {
+                                GroupPendingJoinRequestsCard(
+                                    requests = group.joinRequests,
+                                    busy = session.busy,
+                                    displayNameFor = ::memberDisplayName,
+                                    onApproveAll = { ids ->
+                                        scope.launch { session.approveJoinRequests(group, ids) }
+                                    },
+                                    onDecline = { reqId ->
+                                        scope.launch { session.declineJoinRequest(group, reqId) }
+                                    },
                                 )
                             }
                             Text(
@@ -266,9 +293,21 @@ internal fun GroupInfoScreen(
                                 )
                             }
                             Text(
-                                "People · ${group.members.size} of 16",
+                                "People · ${group.effectiveMemberCount} of ${group.maxMembers}",
                                 style = MaterialTheme.typography.titleLarge,
                             )
+                            if (group.members.size > 20) {
+                                OutlinedTextField(
+                                    value = memberSearch,
+                                    onValueChange = { memberSearch = it },
+                                    label = {
+                                        Text(stringResource(R.string.group_member_search_label))
+                                    },
+                                    singleLine = true,
+                                    modifier =
+                                        Modifier.fillMaxWidth().testTag("group-member-search"),
+                                )
+                            }
                         }
                     }
                     items(
@@ -325,7 +364,14 @@ internal fun GroupInfoScreen(
                                 )
                         }
                     }
-                    items(group.members, key = { it.id }) { member ->
+                    val visibleMembers =
+                        if (memberSearch.isBlank()) group.members
+                        else
+                            group.members.filter {
+                                it.name.contains(memberSearch, ignoreCase = true) ||
+                                    it.username.contains(memberSearch, ignoreCase = true)
+                            }
+                    items(visibleMembers, key = { it.id }) { member ->
                         OutlinedCard(Modifier.fillMaxWidth()) {
                             Column(
                                 Modifier.padding(18.dp),
@@ -487,7 +533,10 @@ internal fun GroupInfoScreen(
                     if (session.isActive(groupID) && group.manages(session.account))
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Button(onClick = onInvite, enabled = group.members.size < 16) {
+                                Button(
+                                    onClick = onInvite,
+                                    enabled = group.effectiveMemberCount < group.maxMembers,
+                                ) {
                                     Text(stringResource(R.string.group_field_invite))
                                 }
                                 GroupInviteLinkCard(session, group)

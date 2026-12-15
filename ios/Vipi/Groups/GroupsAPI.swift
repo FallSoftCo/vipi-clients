@@ -91,11 +91,12 @@ import Foundation
     func sendControl(_ fanout: GroupFanout) async throws -> GroupFanout.Acceptance {
         try await transport.request("POST", path(fanout.groupID) + "/controls", body: fanout.body, device: device)
     }
-    func createInviteLink(_ id: UUID, claimTokenHash: String, encryptedPreview: Data?) async throws
-        -> GroupInviteLinkSummary
-    {
+    func createInviteLink(
+        _ id: UUID, claimTokenHash: String, encryptedPreview: Data?, instantJoin: Bool = false
+    ) async throws -> GroupInviteLinkSummary {
         var body: [String: Any] = ["claim_token_hash": claimTokenHash]
         if let encryptedPreview { body["encrypted_preview"] = encryptedPreview.base64EncodedString() }
+        if instantJoin { body["instant_join"] = true }
         return try await transport.request("POST", path(id) + "/invite-links", body: data(body), device: device)
     }
     func revokeInviteLinks(_ id: UUID) async throws {

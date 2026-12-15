@@ -14,35 +14,43 @@ internal fun GroupsSession.localInviteLinkUrl(group: GroupSnapshot): String? {
     return runCatching { FriendInvitationLink.groupUrl(stored.token) }.getOrNull()
 }
 
-internal suspend fun GroupsSession.createOrResetInviteLink(group: GroupSnapshot): String? =
-    perform {
-        val linkToken = GroupInviteLinkCrypto.generateToken()
-        val claim = GroupInviteLinkCrypto.claimToken(linkToken)
-        val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
-        val titleKey = GroupTitleCrypto.loadRecord(group.id, store.vault)?.key
-        val encryptedPreview = runCatching {
-            GroupInviteLinkCrypto.encryptPreview(
-                groupId = group.id,
-                epoch = group.epoch,
-                title = group.title,
-                titleKey = titleKey,
-                linkToken = linkToken,
-            )
-        }
-            .getOrNull()
-        val summary = api.createInviteLink(group.id, claimHash, encryptedPreview)
-        GroupInviteLinkCrypto.saveStoredLink(
-            store.vault,
-            StoredGroupInviteLink(
-                id = summary.id,
-                groupId = group.id,
-                token = linkToken,
-                expiresAt = summary.expiresAt,
-            ),
+internal suspend fun GroupsSession.createOrResetInviteLink(
+    group: GroupSnapshot,
+    instantJoin: Boolean = false,
+): String? = perform {
+    val linkToken = GroupInviteLinkCrypto.generateToken()
+    val claim = GroupInviteLinkCrypto.claimToken(linkToken)
+    val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
+    val titleKey = GroupTitleCrypto.loadRecord(group.id, store.vault)?.key
+    val encryptedPreview = runCatching {
+        GroupInviteLinkCrypto.encryptPreview(
+            groupId = group.id,
+            epoch = group.epoch,
+            title = group.title,
+            titleKey = titleKey,
+            linkToken = linkToken,
         )
-        put(group.copy(inviteLink = summary))
-        FriendInvitationLink.groupUrl(linkToken)
     }
+        .getOrNull()
+    val summary =
+        api.createInviteLink(
+            group = group.id,
+            claimTokenHash = claimHash,
+            encryptedPreview = encryptedPreview,
+            instantJoin = instantJoin && group.isV2,
+        )
+    GroupInviteLinkCrypto.saveStoredLink(
+        store.vault,
+        StoredGroupInviteLink(
+            id = summary.id,
+            groupId = group.id,
+            token = linkToken,
+            expiresAt = summary.expiresAt,
+        ),
+    )
+    put(group.copy(inviteLink = summary))
+    FriendInvitationLink.groupUrl(linkToken)
+}
 
 internal suspend fun GroupsSession.revokeInviteLink(group: GroupSnapshot): Boolean =
     perform {
@@ -82,16 +90,25 @@ internal suspend fun GroupsSession.joinGroupInviteLink(
     val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
     val scope = "join-link/$claimHash"
     val requestId = operation(scope, mapOf("claim_hash" to claimHash))
-    val snapshot = api.joinInviteLink(claim, requestId)
-    preview?.titleKey?.let { key ->
-        GroupTitleCrypto.saveKey(
-            key,
-            maxOf(preview.previewEpoch, snapshot.epoch),
-            snapshot.id,
-            store.vault,
-        )
+    when (val result = api.joinInviteLinkV2(claim, requestId)) {
+        is GroupInviteLinkJoinResult.PendingApproval -> {
+            completed(scope)
+            notice = "Join request sent. An admin will approve your request soon."
+            null
+        }
+        is GroupInviteLinkJoinResult.Joined -> {
+            val snapshot = result.snapshot
+            preview?.titleKey?.let { key ->
+                GroupTitleCrypto.saveKey(
+                    key,
+                    maxOf(preview.previewEpoch, snapshot.epoch),
+                    snapshot.id,
+                    store.vault,
+                )
+            }
+            put(snapshot)
+            completed(scope)
+            group(snapshot.id) ?: snapshot
+        }
     }
-    put(snapshot)
-    completed(scope)
-    group(snapshot.id) ?: snapshot
 }

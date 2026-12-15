@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.groups.GroupsV2Policy
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -39,7 +40,65 @@ internal object VipiCollabStore {
                 is String -> raw
                 else -> return null
             }
-        return CollabWireObject.parseJson(jsonStr)
+        CollabWireObject.parseJson(jsonStr)?.let {
+            return it
+        }
+        return parseLargePollOrRsvpJson(jsonStr)
+    }
+
+    /**
+     * Lifts the actor cap up to [GroupsV2Policy.MAX_POLL_OR_RSVP_ACTORS] (`500`) for large-group
+     * `decision` (polls) and `availability` (RSVPs) objects while keeping `tab_split` (`<= 32`) and
+     * collaborative lists tightly bounded.
+     */
+    private fun parseLargePollOrRsvpJson(jsonStr: String): CollabWireObject? {
+        val root = CollabJsonValue.parse(jsonStr) as? CollabJsonValue.Obj ?: return null
+        val entries = root.entries
+        if (entries["version"]?.asLongOrNull() != CollabWireObject.VERSION.toLong()) return null
+        val kind = CollabKind.fromWire(entries["kind"]?.asStringOrNull()) ?: return null
+        if (kind != CollabKind.DECISION && kind != CollabKind.AVAILABILITY) return null
+        val rawActors = entries["actor_state"] as? CollabJsonValue.Obj ?: return null
+        if (
+            rawActors.entries.size !in
+                (CollabWireObject.MAX_ACTORS_COUNT + 1)..GroupsV2Policy.MAX_POLL_OR_RSVP_ACTORS
+        ) {
+            return null
+        }
+        val strippedRoot =
+            CollabJsonValue.Obj(
+                entries.toMutableMap().apply {
+                    put("actor_state", CollabJsonValue.Obj(emptyMap()))
+                    put("digest", CollabJsonValue.Str(""))
+                }
+            )
+        val base = CollabWireObject.fromJsonValue(strippedRoot) ?: return null
+        val actorState =
+            LinkedHashMap<String, Map<String, CollabLwwRegister>>(rawActors.entries.size)
+        for ((actorId, actorVal) in rawActors.entries) {
+            val normalizedActor = actorId.lowercase()
+            if (
+                normalizedActor.isEmpty() ||
+                    normalizedActor.length > CollabWireObject.MAX_KEY_LENGTH
+            ) {
+                return null
+            }
+            val actorObj = actorVal as? CollabJsonValue.Obj ?: return null
+            if (actorObj.entries.size > CollabWireObject.MAX_ACTOR_ENTRIES_COUNT) return null
+            val regs = LinkedHashMap<String, CollabLwwRegister>(actorObj.entries.size)
+            for ((k, v) in actorObj.entries) {
+                if (k.isEmpty() || k.length > CollabWireObject.MAX_KEY_LENGTH) return null
+                val regObj = v as? CollabJsonValue.Obj ?: return null
+                val regVal = regObj.entries["v"] ?: return null
+                val regHlc = CollabHlc.parse(regObj.entries["hlc"]?.asStringOrNull()) ?: return null
+                regs[k] = CollabLwwRegister(value = regVal, hlc = regHlc)
+            }
+            if (regs.isNotEmpty()) actorState[normalizedActor] = regs
+        }
+        val rawDigest = entries["digest"]?.asStringOrNull()?.lowercase()?.trim().orEmpty()
+        val full = base.copy(actorState = actorState, digest = rawDigest)
+        val computed = VipiCollabCore.computeDigest(full)
+        if (rawDigest.isNotEmpty() && rawDigest != computed) return null
+        return full.copy(digest = computed)
     }
 
     fun writeWireIfFits(payload: JSONObject, obj: CollabWireObject): Boolean {
@@ -337,7 +396,7 @@ internal object VipiCollabStore {
 
     private fun readKeyInTransaction(vault: VaultStore, key: String): CollabWireObject? {
         val bytes = vault.get(KIND_OBJECT, key) ?: return null
-        return CollabWireObject.parseJson(bytes.toString(Charsets.UTF_8))
+        return parseJson(bytes.toString(Charsets.UTF_8))
     }
 
     private fun writeKeyInTransaction(vault: VaultStore, key: String, obj: CollabWireObject) {

@@ -436,10 +436,12 @@ struct HomeView: View {
                 let detail =
                     preview.member_count >= preview.max_members
                     ? String(localized: "This group is full.")
-                    : String(
-                        localized:
-                            "Messages are end-to-end encrypted. A group admin will approve your device before messages are encrypted to you."
-                    )
+                    : preview.instant_join == true
+                        ? String(localized: "Messages are end-to-end encrypted. You’ll join right away.")
+                        : String(
+                            localized:
+                                "Messages are end-to-end encrypted. A group admin will approve your request before you join."
+                        )
                 Text("\(header)\n\n\(detail)")
             }
             .onChange(of: groupSession?.account) { _, _ in
@@ -600,11 +602,7 @@ struct HomeView: View {
                     await groups.refresh()
                     guard current() else { return }
                     try state.invitations.discard(invite)
-                    showingInvite = false
-                    showingSettings = false
-                    choosingLanguage = false
-                    showingAccount = false
-                    path = [.group(preview.group_id)]
+                    dismissOverlaysAndOpen(.group(preview.group_id))
                 } else {
                     pendingGroupJoin = PendingGroupInviteJoin(id: invite.id, invite: invite, preview: preview)
                 }
@@ -613,11 +611,7 @@ struct HomeView: View {
             let peer = try await awaitInviter(invite, chat: chat, isCurrent: current)
             guard current() else { return }
             try state.invitations.discard(invite)
-            showingInvite = false
-            showingSettings = false
-            choosingLanguage = false
-            showingAccount = false
-            path = [.friend(peer)]
+            dismissOverlaysAndOpen(.friend(peer))
         } catch is CancellationError {
             return
         } catch {
@@ -630,14 +624,16 @@ struct HomeView: View {
         joiningGroupByLink = true
         defer { joiningGroupByLink = false }
         do {
-            let snapshot = try await groups.joinGroupInviteLink(
+            let outcome = try await groups.joinGroupInviteLinkOutcome(
                 linkToken: pending.invite.token, preview: pending.preview)
             try? state.invitations.discard(pending.invite)
-            showingInvite = false
-            showingSettings = false
-            choosingLanguage = false
-            showingAccount = false
-            path = [.group(snapshot.id)]
+            switch outcome {
+            case .joined(let snapshot):
+                dismissOverlaysAndOpen(.group(snapshot.id))
+            case .pendingApproval:
+                state.invitations.notice = String(
+                    localized: "Join request sent. An admin will approve your request.")
+            }
         } catch is CancellationError {
             return
         } catch {
@@ -669,6 +665,13 @@ struct HomeView: View {
             && state.invitationUsername == nil && state.invitations.pending == nil
             && pendingGroupJoin == nil && !joiningGroupByLink
             && PushNotifications.shared.inboxPresentation == nil
+    }
+    private func dismissOverlaysAndOpen(_ destination: HomeDestination) {
+        showingInvite = false
+        showingSettings = false
+        choosingLanguage = false
+        showingAccount = false
+        path = [destination]
     }
     private func openCreatedGroup(_ id: UUID) {
         showingInvite = false

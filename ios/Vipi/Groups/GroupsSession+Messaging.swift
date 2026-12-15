@@ -5,6 +5,7 @@ extension GroupsSession {
     func send(
         _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil,
         collabObj: VipiCollabPayload? = nil, silent: Bool = false, messageID: UUID = UUID(),
+        attachments: [AttachmentManifest]? = nil, mentionUserIDs: [UUID] = [],
         onEnqueued: ((GroupMessage) -> Void)? = nil
     ) async
         -> Bool
@@ -19,12 +20,14 @@ extension GroupsSession {
             return false
         }
         let effectiveSilent = silent || validCollab?.op == .patch
+        let hasAttachments = !(attachments ?? []).isEmpty
         var value = GroupMessage(
             id: messageID, groupID: group.id, epoch: group.epoch, membershipRevision: approved.revision,
             sender: account, text: text,
             createdAt: Int64(Date().timeIntervalSince1970 * 1000), delivery: .queued, features: features,
-            collabObj: validCollab, silent: effectiveSilent ? true : nil)
-        guard features == features?.validated(in: text), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
+        guard features == features?.validated(in: text),
+            (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments),
             text.utf8.count <= 32768
         else {
             notice = Self.explanation(GroupsFailure.invalidMessage)
@@ -40,32 +43,38 @@ extension GroupsSession {
             notice = Self.explanation(error)
             return false
         }
-        await retry(value)
+        await retry(value, mentionUserIDs: mentionUserIDs)
         return true  // Queued locally, never implies delivered.
     }
     func sendReaction(_ group: GroupSnapshot, target: GroupMessage, emoji: String?) async throws -> UUID {
         guard !closed, isActive(group.id), target.groupID == group.id, target.features?.reaction == nil,
             [.accepted, .received].contains(target.delivery)
         else { throw GroupsFailure.invalidMessage }
-        let roster = try await api.detail(group.id)
-        try put(roster)
-        guard roster.epoch == group.epoch,
-            roster.members.filter({ $0.id != account }).allSatisfy({
-                $0.chat_features_version == 1 && $0.device_id != nil
-            })
-        else { throw GroupsFailure.reactionsUnavailable }
+        let roster: GroupSnapshot
+        if group.isV2 {
+            roster = group
+        } else {
+            let fetched = try await api.detail(group.id)
+            try put(fetched)
+            guard fetched.epoch == group.epoch,
+                fetched.members.filter({ $0.id != account }).allSatisfy({
+                    $0.chat_features_version == 1 && $0.device_id != nil
+                })
+            else { throw GroupsFailure.reactionsUnavailable }
+            roster = fetched
+        }
         let sequence = try MessageReactions.next(
             store.vault, scope: .group, conversation: group.id, target: target.id, author: target.sender,
             device: crypto.messagingCore.device.id)
         let features = ChatFeatures(
             reaction: .init(message_id: target.id, target_sender_id: target.sender, sequence: sequence, emoji: emoji))
         let id = UUID()
-        guard await send(roster, text: "Reaction", features: features, messageID: id) else {
+        guard await send(roster, text: "Reaction", features: features, silent: group.isV2, messageID: id) else {
             throw GroupsFailure.invalidMessage
         }
         return id
     }
-    func retry(_ value: GroupMessage) async {
+    func retry(_ value: GroupMessage, mentionUserIDs: [UUID] = []) async {
         _ = await perform {
             guard isActive(value.groupID), var roster = snapshot(value.groupID), roster.role(for: account) != nil else {
                 throw GroupsFailure.notMember
@@ -77,6 +86,34 @@ extension GroupsSession {
                 try store.saveMessage(expired)
                 revision += 1
                 return false
+            }
+            if roster.isV2 {
+                if roster.isCompactSummary {
+                    roster = try await v2.syncRosterDelta(cached: roster)
+                    try put(roster)
+                }
+                do {
+                    _ = try await v2.sendBroadcastMessage(value, roster: roster, mentionUserIDs: mentionUserIDs)
+                } catch let failure as ServiceFailure {
+                    var terminal = value
+                    if failure.code == "chat_features_unavailable" {
+                        terminal.delivery = .failed
+                    } else if [
+                        "group_epoch_changed", "group_recipients_changed", "group_unavailable",
+                        "group_member_unavailable"
+                    ].contains(failure.code) {
+                        terminal.delivery = .membershipChanged
+                    } else if ["recipient_identity_changed", "peer_identity_review_required"].contains(failure.code) {
+                        terminal.delivery = .identityChanged
+                    }
+                    if terminal.delivery != value.delivery {
+                        try store.saveMessage(terminal)
+                        revision += 1
+                    }
+                    throw failure
+                }
+                revision += 1
+                return true
             }
             let saved = try crypto.pending(value.groupID, value.id)
             let fanout: GroupFanout
@@ -134,16 +171,29 @@ extension GroupsSession {
     }
     func historyForImmersion() -> [GroupMessage] {
         guard !closed else { return [] }
-        return (groups + departedGroups).flatMap { messages($0.id) }.filter { $0.delivery != .withheld }.sorted {
-            ($0.createdAt, $0.renderID) < ($1.createdAt, $1.renderID)
-        }
+        return (groups + departedGroups).flatMap { recentMessages($0.id, limit: 100) }
+            .filter { $0.delivery != .withheld }
+            .sorted { ($0.createdAt, $0.renderID) < ($1.createdAt, $1.renderID) }
     }
     func pendingReceipts() throws -> [UUID] { try crypto.receipts() }
     func receiptAccepted(_ id: UUID) throws { try crypto.receiptAccepted(id) }
     func synchronize() async {
         await refresh()
         guard !closed else { return }
-        for group in groups { retryHeld(group.id) }
+        for group in groups {
+            if group.isV2 {
+                if let result = try? await v2.syncBroadcasts(for: group),
+                    !result.receivedMessages.isEmpty || result.appliedControls > 0
+                {
+                    revision += 1
+                    for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received
+                    {
+                        for callback in Array(arrivals.values) { callback(msg) }
+                    }
+                }
+            }
+            retryHeld(group.id)
+        }
         let activeIDs = Set(groups.map(\.id))
         let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
         for message in queued {
@@ -287,6 +337,10 @@ extension GroupsSession {
         } catch { notice = Self.explanation(error) }
     }
     func approveJoin(_ group: GroupSnapshot, person: UUID) async {
+        if group.isV2 {
+            await approveJoinV2(group, person: person)
+            return
+        }
         _ = await perform {
             let scope = group.id.uuidString.lowercased() + "/" + person.uuidString.lowercased()
             let plan: GroupJoinApprovalPlan = try store.vault.transaction {

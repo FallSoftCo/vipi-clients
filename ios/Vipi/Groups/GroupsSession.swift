@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import VipiCore
 
 /// Ownership: Group conversation state machine owning active/departed snapshots,
 /// pending invitations, control-plane approval transitions, and message fanout.
@@ -15,6 +16,8 @@ import Observation
     let membership: GroupsMembership
     let controls: GroupsControlCrypto
     let recovery: GroupsRecoveryJournal
+    let v2: GroupsV2Coordinator
+    var negotiatedProtocolVersion: Int = GroupsUpgrade.protocolVersion
     let preparePeer: (UUID) async throws -> Void
     let identityReview: (UUID) -> Bool
     @ObservationIgnored let committed: (GroupMessage) -> Void
@@ -61,18 +64,25 @@ import Observation
     init(
         account: UUID, api: GroupsAPI, store: GroupsStore, crypto: GroupsCrypto,
         preparePeer: @escaping (UUID) async throws -> Void, identityReview: @escaping (UUID) -> Bool,
-        committed: @escaping (GroupMessage) -> Void = { _ in }
+        committed: @escaping (GroupMessage) -> Void = { _ in },
+        blockedPeersProvider: @escaping () -> Set<UUID> = { [] },
+        uploadGroupAttachments: @escaping ([AttachmentManifest]) async throws -> Void = { _ in }
     ) throws {
         self.account = account
         self.api = api
         self.store = store
         self.crypto = crypto
-        membership = GroupsMembership(vault: store.vault)
+        let membershipStore = GroupsMembership(vault: store.vault)
+        membership = membershipStore
         self.preparePeer = preparePeer
         self.identityReview = identityReview
         self.committed = committed
         controls = GroupsControlCrypto(vault: store.vault, core: crypto.messagingCore)
         recovery = GroupsRecoveryJournal(vault: store.vault)
+        v2 = GroupsV2Coordinator(
+            account: account, api: api, store: store, membership: membershipStore,
+            core: crypto.messagingCore, blockedPeersProvider: blockedPeersProvider,
+            uploadAttachments: uploadGroupAttachments, onCommitted: committed)
         let cached = try store.snapshots(), active = try store.activeIDs()
         groups = cached.filter { active?.contains($0.id) ?? true }
         departedGroups = cached.filter { active?.contains($0.id) == false }
@@ -185,6 +195,27 @@ import Observation
             guard !closed else { return }
             var resolvedGroups: [GroupSnapshot] = []
             for var group in result.groups {
+                if group.isCompactSummary {
+                    if let cached = snapshot(group.id), !cached.isCompactSummary, cached.epoch == group.epoch {
+                        group.members = cached.members
+                        group.invitations = cached.invitations
+                        group.join_requests = cached.join_requests
+                    } else if let fetched = try? await api.detail(group.id) {
+                        if let cached = snapshot(group.id), !cached.members.isEmpty {
+                            let departed = Set(cached.members.map(\.user_id))
+                                .subtracting(Set(fetched.members.map(\.user_id)))
+                            for uid in departed {
+                                try? v2.senderKeys.markRotationNeeded(groupID: fetched.id, removedUserID: uid)
+                            }
+                        }
+                        group = fetched
+                    }
+                } else if let cached = snapshot(group.id), !cached.members.isEmpty {
+                    let departed = Set(cached.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
+                    for uid in departed {
+                        try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
+                    }
+                }
                 GroupTitleCrypto.resolve(&group, in: store.vault)
                 if group.title.isEmpty, let cached = snapshot(group.id)?.title, !cached.isEmpty {
                     group.title = cached
@@ -309,7 +340,12 @@ import Observation
         _ group: GroupSnapshot, method: String, suffix: String = "", fields: [String: String] = [:],
         titleKey: Data? = nil
     ) async -> Bool {
-        await perform {
+        if group.isV2,
+            (method == "PATCH" && suffix.isEmpty) || suffix.hasPrefix("/members/")
+        {
+            return await changeV2(group, method: method, suffix: suffix, fields: fields, titleKey: titleKey)
+        }
+        return await perform {
             let scope = group.id.uuidString.lowercased() + suffix + method
             let plan: GroupMutationPlan = try store.vault.transaction {
                 if let data = try store.vault.get("group-mutation", scope) {
@@ -409,6 +445,9 @@ import Observation
         }
     }
     func leave(_ group: GroupSnapshot) async -> Bool {
+        if group.isV2 {
+            return await leaveV2(group)
+        }
         let scope = "leave/" + group.id.uuidString.lowercased()
         let unbootstrapped =
             (try? store.vault.readTransaction {
@@ -478,7 +517,10 @@ import Observation
         } ?? false
     }
     func sendResyncToMember(group groupID: UUID, target: UUID) async -> Bool {
-        await perform {
+        if snapshot(groupID)?.isV2 == true {
+            return await resyncMemberV2(group: groupID, target: target)
+        }
+        return await perform {
             guard target != account else { throw GroupsFailure.noPermission }
             let roster = try await api.detail(groupID)
             try put(roster)
@@ -530,7 +572,7 @@ import Observation
             switch failure.code {
             case "group_epoch_changed", "group_recipients_changed":
                 return "The group changed. Refresh to review the people, then send your message again."
-            case "group_full": return "This group already has 16 people, including its creator."
+            case "group_full": return "This group is full."
             case "groups_not_available": return "Groups aren’t available on this service yet."
             case "recipient_identity_changed", "peer_identity_review_required":
                 return "Someone’s encryption identity changed. Review their encryption details before sending."
@@ -552,7 +594,7 @@ import Observation
             return
                 "Review the group roles. If you’re the owner, transfer ownership before leaving. Resume any pending change before starting another."
         case GroupsFailure.invalidName: return "Give your group a name with 1–80 characters."
-        case GroupsFailure.groupFull: return "Choose up to 15 other people. The limit of 16 includes you."
+        case GroupsFailure.groupFull: return "This group has reached its member limit."
         case GroupsFailure.membershipChanged:
             return "The people or settings in this group changed. Review Group info and send again."
         case GroupsFailure.identityChanged:

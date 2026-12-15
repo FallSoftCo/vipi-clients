@@ -6,9 +6,15 @@ extension ChatSession {
         let inventory: Inventory = try await request("GET", "/v1/keys", device: core.device)
         let hasPending = try vault.transaction { try vault.get("key-directory", "pending") != nil }
         let spkStale = try core.keys.needsSignedPreKeyRotation(now: now)
-        if hasPending || inventory.remaining < 10 || spkStale {
-            let count = inventory.remaining < 10 ? 20 : 0
-            let publication = try core.keys.publication(now: now, count: count)
+        let needsLocalKem = try core.keys.needsLastResortKem()
+        let missingLastResort =
+            inventory.has_last_resort_kem == false
+            || (groups != nil && inventory.has_last_resort_kem != true && needsLocalKem)
+        if hasPending || inventory.remaining < SignalKeys.replenishmentThreshold || spkStale || missingLastResort {
+            let count =
+                inventory.remaining < SignalKeys.replenishmentThreshold ? SignalKeys.defaultReplenishmentBatch : 0
+            let publication = try core.keys.publication(
+                now: now, count: count, forceLastResortKem: missingLastResort)
             let response: Inventory = try await request(
                 "PUT", "/v1/keys", body: JSONEncoder().encode(publication), device: core.device)
             try core.keys.published(revision: response.revision)
@@ -107,7 +113,9 @@ extension ChatSession {
                                             && savedDevice != Data(senderDeviceID.uuidString.lowercased().utf8)
                                     }
                                     if changedRoute { try recordIdentityChange(senderID) }
-                                    if incoming.group_kind == "control" {
+                                    if incoming.group_kind == "skdm" {
+                                        try groups.receivedSKDM(incoming)
+                                    } else if incoming.group_kind == "control" {
                                         try groups.receivedControl(incoming)
                                     } else {
                                         _ = try groups.received(incoming)

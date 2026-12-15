@@ -399,6 +399,8 @@ internal constructor(
                 onTyping = current::peerTypingEvent,
                 onReceipts = current::receiptEvent,
                 onConnected = current::eventConnected,
+                onGroupChanged = current::groupChangedEvent,
+                onSkdmRequested = current::skdmRequestedEvent,
             )
 
     internal fun beginDeletion() {

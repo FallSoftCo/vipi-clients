@@ -293,23 +293,7 @@ struct GroupConversationView: View {
                     source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
             }
             .neuralVoiceHotReload(target: languageSelection.target, speech: speech)
-            .task {
-                text = groups.preferences(groupID).draft
-                actionDraft.restore(
-                    MessageComposerContext.saved(groups.store.vault, conversation: conversationRef.storageKey))
-                if let arrivalObserver { groups.removeObserver(arrivalObserver) }
-                arrivalObserver = groups.observe { message in
-                    guard message.groupID == groupID, !chat.blockedPeers.contains(message.sender) else { return }
-                    let id = message.id
-                    autoplay.arrived(
-                        .init(id: message.renderID, load: { groups.messageOriginal(id, group: groupID) }),
-                        immersion: immersion, speech: speech,
-                        foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
-                }
-                await groups.refresh()
-                await Task.yield()
-                animateMessageInsertions = true
-            }
+            .task { await startConversationTask() }
             .onChange(of: text) { _, value in groups.saveDraft(groupID, value) }
             .onChange(of: messages) { _, value in immersion.warm(value.map { (id: $0.renderID, text: $0.text) }) }
             .onChange(of: messages) { _, _ in
@@ -356,6 +340,28 @@ struct GroupConversationView: View {
                 state.chatReading.cancelInteractions()
             }
     }
+    private func startConversationTask() async {
+        text = groups.preferences(groupID).draft
+        actionDraft.restore(
+            MessageComposerContext.saved(groups.store.vault, conversation: conversationRef.storageKey))
+        if let arrivalObserver { groups.removeObserver(arrivalObserver) }
+        arrivalObserver = groups.observe { message in
+            guard message.groupID == groupID, !chat.blockedPeers.contains(message.sender) else { return }
+            guard group?.largeRoomBehavior.continuousTtsAutoplayAllowed != false else { return }
+            let id = message.id
+            autoplay.arrived(
+                .init(id: message.renderID, load: { groups.messageOriginal(id, group: groupID) }),
+                immersion: immersion, speech: speech,
+                foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
+        }
+        if group?.isV2 == true {
+            await groups.syncGroupDelta(groupID)
+        } else {
+            await groups.refresh()
+        }
+        await Task.yield()
+        animateMessageInsertions = true
+    }
     @ViewBuilder var conversationScroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -389,9 +395,10 @@ struct GroupConversationView: View {
                         Date(timeIntervalSince1970: Double($0.createdAt) / 1000)
                     }
                     let supportsGroupReactions =
-                        group?.members
-                        .filter { $0.id != groups.account }
-                        .allSatisfy { $0.chat_features_version == 1 } == true
+                        group?.isV2 == true
+                        || group?.members
+                            .filter { $0.id != groups.account }
+                            .allSatisfy { $0.chat_features_version == 1 } == true
                     let restingCornerHintID: UUID? =
                         reactionCornerRetired
                         ? nil
@@ -651,7 +658,7 @@ struct GroupConversationView: View {
                     }
                 ) { _ in
                     let summary = chat.groupLanguageSummary(group: group, mode: state.immersionMode)
-                    let countMembers = group?.members.count ?? 0
+                    let countMembers = group?.effectiveMemberCount ?? 0
                     ConversationStreakLabel(
                         count: count, scope: .group, headerName: group?.title ?? String(localized: "Group"),
                         headerSubtitle: PeerLearningCopy.groupHeaderSubtitle(

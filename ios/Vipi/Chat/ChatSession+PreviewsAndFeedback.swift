@@ -85,7 +85,21 @@ extension ChatSession {
     func visibleMessages(_ peer: UUID, incoming: [UUID], outgoing: [UUID]) {
         activity?.visible(peer, incoming: incoming, outgoing: outgoing)
     }
-    func peerActivityEvent(_ event: ChatForegroundEvent) { activity?.event(event) }
+    func peerActivityEvent(_ event: ChatForegroundEvent) {
+        switch event {
+        case let .groupChanged(groupID, seq, epoch):
+            Task { @MainActor [weak self] in
+                await self?.groups?.handleGroupChangedEvent(groupID: groupID, seq: seq, epoch: epoch)
+            }
+        case let .skdmRequested(groupID, requesterID, requesterDeviceID):
+            Task { @MainActor [weak self] in
+                await self?.groups?.handleSKDMRequestedEvent(
+                    groupID: groupID, requesterID: requesterID, requesterDeviceID: requesterDeviceID)
+            }
+        default:
+            activity?.event(event)
+        }
+    }
     func configureActivity(_ vault: MessageVault) {
         activity = ChatActivityEvents(
             vault: vault,

@@ -144,7 +144,10 @@ internal fun ChatSession.applyServerProfile(response: JSONObject) {
     // A cached contact/profile or a lenient JSON string conversion cannot negotiate the wire
     // protocol.
     val protocol = response.opt("group_protocol_version")
-    requireNotNull(groups).remoteAvailable = protocol == 1 || protocol == 1L
+    val protocolInt = (protocol as? Number)?.toInt() ?: 0
+    val groupSession = requireNotNull(groups)
+    groupSession.serverProtocolVersion = protocolInt
+    groupSession.remoteAvailable = protocolInt >= 1
 }
 
 internal fun ChatSession.createGroupSession(
@@ -184,6 +187,14 @@ internal fun ChatSession.createGroupSession(
         onGroupLeft = { groupId ->
             MessageReminderWorker.cancelConversation(appContext, ConversationRef.Group(groupId))
         },
+        blockedPeersProvider = { blockedPeers },
+        uploadAttachment =
+            sessionMediaTransport?.let { mediaTransport ->
+                { manifest ->
+                    AttachmentRepository(appContext, account)
+                        .ensureUploaded(manifest, sessionApi, mediaTransport, currentCore.device)
+                }
+            },
     )
 }
 
@@ -401,7 +412,8 @@ internal suspend fun ChatSession.performSessionRequest(
                     device != null &&
                     GroupInboxProtocol.supports(method, path)
             ) {
-                sessionApi.groupInboxRequest(method, path, body, device, query)
+                val negotiated = (groups?.serverProtocolVersion ?: 1).coerceIn(1, 2)
+                sessionApi.groupInboxRequest(method, path, body, device, query, negotiated)
             } else sessionApi.request(method, path, body, device, query)
         if (method == "POST" && path == "/v1/messages") notice = null
         ensureSessionOpen()

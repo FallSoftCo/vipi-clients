@@ -3,6 +3,7 @@ import CryptoKit
 import ImageIO
 import CoreGraphics
 import UniformTypeIdentifiers
+import VipiCore
 @preconcurrency import AVFoundation
 
 /// Ownership: Per-account encrypted media attachment store managing local
@@ -390,6 +391,27 @@ final class AttachmentRepository: Sendable {
             source: source,
             destination: verified.appendingPathComponent("\(manifest.id).\(part.role).verified.\(suffix)"),
             key: manifest.key, attachment: manifest.id, part: part)
+    }
+
+    /// Returns `false` for groups above 25 members (`GroupsV2Policy.largeGroupUxThreshold`),
+    /// enforcing thumbnail-first lazy media downloads to protect bandwidth and Bunny CDN egress.
+    static func shouldAutoDownloadOriginal(groupMemberCount: Int) -> Bool {
+        !GroupsV2Policy.behavior(for: groupMemberCount).requireThumbnailFirstMedia
+    }
+
+    /// Group-aware attachment opener enforcing thumbnail-first lazy downloads above 25 members
+    /// unless the user explicitly tapped to download the full original media.
+    func openForGroup(
+        _ manifest: AttachmentManifest,
+        memberCount: Int,
+        userRequestedFull: Bool,
+        bytes: CiphertextTransport,
+        device: DeviceCredential
+    ) async throws -> URL {
+        let preferThumbnail =
+            !userRequestedFull && !Self.shouldAutoDownloadOriginal(groupMemberCount: memberCount)
+            && manifest.thumbnail != nil
+        return try await open(manifest, thumbnail: preferThumbnail, bytes: bytes, device: device)
     }
 
     /// Decrypts a locally cached thumbnail (or locally cached original) without ever hitting the network.

@@ -8,25 +8,31 @@ import LibSignalClient
 /// revisions idempotently across network retries and app restarts.
 /// Security: Generates keys on-device via `LibSignalClient`, verifies signed bundles
 /// before session establishment, and never exports private key material.
-struct SignedPublicKey: Codable, Equatable {
+struct SignedPublicKey: Codable, Equatable, Sendable {
     let id: UInt32
     let key: Data
     let signature: Data
 }
-struct OneTimePublicKey: Codable, Equatable {
+struct OneTimePublicKey: Codable, Equatable, Sendable {
     let id: UInt32
     let ec_key: Data
     let key: Data
     let signature: Data
 }
-struct KeyPublication: Codable {
+struct LastResortKemPublicKey: Codable, Equatable, Sendable {
+    let key_id: UInt32
+    let public_key: Data
+    let signature: Data
+}
+struct KeyPublication: Codable, Equatable, Sendable {
     let revision: UInt32
     let registration_id: UInt32
     let identity_key: Data
     let signed: SignedPublicKey
     let one_time: [OneTimePublicKey]
+    var last_resort_kem: LastResortKemPublicKey? = nil
 }
-struct ClaimedKeys: Codable, Equatable {
+struct ClaimedKeys: Codable, Equatable, Sendable {
     let request_id: UUID
     let user_id: UUID
     let device_id: UUID
@@ -34,7 +40,67 @@ struct ClaimedKeys: Codable, Equatable {
     let registration_id: UInt32
     let identity_key: Data
     let signed: SignedPublicKey
-    let one_time: OneTimePublicKey
+    let one_time: OneTimePublicKey?
+    let last_resort_kem: LastResortKemPublicKey?
+
+    init(
+        request_id: UUID, user_id: UUID, device_id: UUID, signal_device_id: UInt32,
+        registration_id: UInt32, identity_key: Data, signed: SignedPublicKey,
+        one_time: OneTimePublicKey? = nil, last_resort_kem: LastResortKemPublicKey? = nil
+    ) {
+        self.request_id = request_id
+        self.user_id = user_id
+        self.device_id = device_id
+        self.signal_device_id = signal_device_id
+        self.registration_id = registration_id
+        self.identity_key = identity_key
+        self.signed = signed
+        self.one_time = one_time
+        self.last_resort_kem = last_resort_kem
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case request_id, user_id, device_id, signal_device_id, registration_id, identity_key, signed,
+            one_time, last_resort_kem
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        request_id = try c.decode(UUID.self, forKey: .request_id)
+        user_id = try c.decode(UUID.self, forKey: .user_id)
+        device_id = try c.decode(UUID.self, forKey: .device_id)
+        signal_device_id = try c.decode(UInt32.self, forKey: .signal_device_id)
+        registration_id = try c.decode(UInt32.self, forKey: .registration_id)
+        identity_key = try c.decode(Data.self, forKey: .identity_key)
+        signed = try c.decode(SignedPublicKey.self, forKey: .signed)
+        if let flag = try? c.decode(Bool.self, forKey: .one_time) {
+            guard !flag else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .one_time, in: c, debugDescription: "one_time cannot be true")
+            }
+            one_time = nil
+        } else {
+            one_time = try c.decodeIfPresent(OneTimePublicKey.self, forKey: .one_time)
+        }
+        last_resort_kem = try c.decodeIfPresent(LastResortKemPublicKey.self, forKey: .last_resort_kem)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(request_id, forKey: .request_id)
+        try c.encode(user_id, forKey: .user_id)
+        try c.encode(device_id, forKey: .device_id)
+        try c.encode(signal_device_id, forKey: .signal_device_id)
+        try c.encode(registration_id, forKey: .registration_id)
+        try c.encode(identity_key, forKey: .identity_key)
+        try c.encode(signed, forKey: .signed)
+        if let one_time {
+            try c.encode(one_time, forKey: .one_time)
+        } else if last_resort_kem != nil {
+            try c.encode(false, forKey: .one_time)
+        }
+        try c.encodeIfPresent(last_resort_kem, forKey: .last_resort_kem)
+    }
 }
 
 struct PeerIdentityChange {
@@ -49,6 +115,10 @@ struct PeerIdentityChange {
 final class SignalKeys {
     static let senderCertRefreshThresholdMs: Int64 = 12 * 3_600_000
     static let signedPreKeyRotationMs: UInt64 = 7 * 86_400_000
+    static let defaultReplenishmentBatch = 50
+    static let replenishmentThreshold = 20
+    static let maxPublicationBatch = 100
+    static let lastResortKemBaseID: UInt32 = 2_000_000_000
     static func defaultMonoClockMs() -> Int64 {
         Int64((ProcessInfo.processInfo.systemUptime * 1000).rounded())
     }
@@ -137,9 +207,18 @@ final class SignalKeys {
             return UInt64(max(0, now)) >= old.timestamp + Self.signedPreKeyRotationMs
         }
     }
-    func publication(now: Int64, count: Int = 20) throws -> KeyPublication {
+    func needsLastResortKem() throws -> Bool {
+        try vault.readTransaction {
+            let previous = try integer("last-resort-kem")
+            guard previous > 0 else { return true }
+            return (try? store.loadKyberPreKey(id: previous, context: context)) == nil
+        }
+    }
+    func publication(
+        now: Int64, count: Int = SignalKeys.defaultReplenishmentBatch, forceLastResortKem: Bool = false
+    ) throws -> KeyPublication {
         try vault.transaction {
-            guard now >= 0, (0...20).contains(count) else { throw Failure.invalidBundle }
+            guard now >= 0, (0...Self.maxPublicationBatch).contains(count) else { throw Failure.invalidBundle }
             if let data = try vault.get("key-directory", "pending") {
                 return try JSONDecoder().decode(KeyPublication.self, from: data)
             }
@@ -158,11 +237,35 @@ final class SignalKeys {
                 try store.storeSignedPreKey(signed, id: id, context: context)
                 try setInteger("signed", id)
             }
-            guard count > 0 || (old != nil && signed.id != old?.id) else {
+            let spkRotated = old != nil && signed.id != old?.id
+            let previousLastResort = try integer("last-resort-kem")
+            let existingLastResort =
+                previousLastResort == 0
+                ? nil : (try? store.loadKyberPreKey(id: previousLastResort, context: context))
+            let lastResortRecord: KyberPreKeyRecord
+            let generatedLastResort: Bool
+            if let existingLastResort, !spkRotated {
+                lastResortRecord = existingLastResort
+                generatedLastResort = false
+            } else {
+                let nextID = previousLastResort == 0 ? Self.lastResortKemBaseID + 1 : previousLastResort + 1
+                guard nextID <= UInt32(Int32.max) else { throw Failure.revisionConflict }
+                let kem = KEMKeyPair.generate()
+                let signature = identity.privateKey.generateSignature(message: kem.publicKey.serialize())
+                let created = try KyberPreKeyRecord(
+                    id: nextID, timestamp: UInt64(now), keyPair: kem, signature: signature)
+                try store.storeLastResortKyberPreKey(created, id: nextID, context: context)
+                try setInteger("last-resort-kem", nextID)
+                lastResortRecord = created
+                generatedLastResort = true
+            }
+            guard count > 0 || spkRotated || generatedLastResort || forceLastResortKem else {
                 throw Failure.invalidBundle
             }
             let high = try integer("high"), revision = try integer("revision")
-            guard high <= UInt32(Int32.max) - UInt32(count), revision < Int32.max else {
+            guard high <= UInt32(Int32.max) - UInt32(count), high + UInt32(count) < Self.lastResortKemBaseID,
+                revision < Int32.max
+            else {
                 throw Failure.revisionConflict
             }
             var keys: [OneTimePublicKey] = []
@@ -180,11 +283,16 @@ final class SignalKeys {
                             signature: signature))
                 }
             }
+            let lastResortPublic = LastResortKemPublicKey(
+                key_id: lastResortRecord.id,
+                public_key: try lastResortRecord.publicKey().serialize(),
+                signature: lastResortRecord.signature)
             let body = KeyPublication(
                 revision: revision + 1, registration_id: try store.localRegistrationId(context: context),
                 identity_key: identity.identityKey.serialize(),
                 signed: SignedPublicKey(
-                    id: signed.id, key: try signed.publicKey().serialize(), signature: signed.signature), one_time: keys
+                    id: signed.id, key: try signed.publicKey().serialize(), signature: signed.signature),
+                one_time: keys, last_resort_kem: lastResortPublic
             )
             try setInteger("high", high + UInt32(count))
             try vault.put("key-directory", "pending", JSONEncoder().encode(body))
@@ -204,21 +312,38 @@ final class SignalKeys {
     private func validatedBundle(peer: UUID, requestID: UUID, response r: ClaimedKeys) throws -> PreKeyBundle {
         guard peer != vault.account, r.user_id == peer, r.request_id == requestID, r.signal_device_id == 1,
             (1...16380).contains(r.registration_id), (1...UInt32(Int32.max)).contains(r.signed.id),
-            (1...UInt32(Int32.max)).contains(r.one_time.id),
-            r.identity_key.count == 33, r.signed.key.count == 33, r.signed.signature.count == 64,
-            r.one_time.ec_key.count == 33, r.one_time.key.count == 1569, r.one_time.signature.count == 64
+            r.identity_key.count == 33, r.signed.key.count == 33, r.signed.signature.count == 64
         else { throw Failure.invalidBundle }
         let identity = try IdentityKey(bytes: r.identity_key)
-        guard try identity.publicKey.verifySignature(message: r.signed.key, signature: r.signed.signature),
-            try identity.publicKey.verifySignature(message: r.one_time.key, signature: r.one_time.signature)
-        else { throw Failure.invalidBundle }
-        return try PreKeyBundle(
-            registrationId: r.registration_id, deviceId: 1, prekeyId: r.one_time.id,
-            prekey: PublicKey(r.one_time.ec_key),
-            signedPrekeyId: r.signed.id, signedPrekey: PublicKey(r.signed.key),
-            signedPrekeySignature: r.signed.signature, identity: IdentityKey(bytes: r.identity_key),
-            kyberPrekeyId: r.one_time.id, kyberPrekey: KEMPublicKey(r.one_time.key),
-            kyberPrekeySignature: r.one_time.signature)
+        guard try identity.publicKey.verifySignature(message: r.signed.key, signature: r.signed.signature) else {
+            throw Failure.invalidBundle
+        }
+        if let oneTime = r.one_time {
+            guard (1...UInt32(Int32.max)).contains(oneTime.id),
+                oneTime.ec_key.count == 33, oneTime.key.count == 1569, oneTime.signature.count == 64,
+                try identity.publicKey.verifySignature(message: oneTime.key, signature: oneTime.signature)
+            else { throw Failure.invalidBundle }
+            return try PreKeyBundle(
+                registrationId: r.registration_id, deviceId: 1, prekeyId: oneTime.id,
+                prekey: PublicKey(oneTime.ec_key),
+                signedPrekeyId: r.signed.id, signedPrekey: PublicKey(r.signed.key),
+                signedPrekeySignature: r.signed.signature, identity: identity,
+                kyberPrekeyId: oneTime.id, kyberPrekey: KEMPublicKey(oneTime.key),
+                kyberPrekeySignature: oneTime.signature)
+        }
+        if let lastResort = r.last_resort_kem {
+            guard (1...UInt32(Int32.max)).contains(lastResort.key_id),
+                lastResort.public_key.count == 1569, lastResort.signature.count == 64,
+                try identity.publicKey.verifySignature(message: lastResort.public_key, signature: lastResort.signature)
+            else { throw Failure.invalidBundle }
+            return try PreKeyBundle(
+                registrationId: r.registration_id, deviceId: 1,
+                signedPrekeyId: r.signed.id, signedPrekey: PublicKey(r.signed.key),
+                signedPrekeySignature: r.signed.signature, identity: identity,
+                kyberPrekeyId: lastResort.key_id, kyberPrekey: KEMPublicKey(lastResort.public_key),
+                kyberPrekeySignature: lastResort.signature)
+        }
+        throw Failure.invalidBundle
     }
     func reviewReplacement(peer: UUID, requestID: UUID, response r: ClaimedKeys) throws -> PeerIdentityChange {
         try vault.transaction {
@@ -242,14 +367,25 @@ final class SignalKeys {
         try vault.transaction {
             let bundle = try validatedBundle(peer: peer, requestID: requestID, response: r)
             var digest = SHA256()
-            digest.update(
-                data: Data(
-                    "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/\(r.one_time.id)/"
-                        .utf8))
-            for data in [
-                r.identity_key, r.signed.key, r.signed.signature, r.one_time.ec_key, r.one_time.key,
-                r.one_time.signature
-            ] { digest.update(data: data) }
+            if let oneTime = r.one_time {
+                digest.update(
+                    data: Data(
+                        "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/\(oneTime.id)/"
+                            .utf8))
+                for data in [
+                    r.identity_key, r.signed.key, r.signed.signature, oneTime.ec_key, oneTime.key, oneTime.signature
+                ] { digest.update(data: data) }
+            } else if let lr = r.last_resort_kem {
+                digest.update(
+                    data: Data(
+                        "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/lr/\(lr.key_id)/"
+                            .utf8))
+                for data in [
+                    r.identity_key, r.signed.key, r.signed.signature, lr.public_key, lr.signature
+                ] { digest.update(data: data) }
+            } else {
+                throw Failure.invalidBundle
+            }
             let fingerprint = Data(digest.finalize()), request = requestID.uuidString.lowercased()
             if let saved = try vault.get("key-claim", request) {
                 guard reviewed == nil, saved == fingerprint else { throw Failure.invalidBundle }

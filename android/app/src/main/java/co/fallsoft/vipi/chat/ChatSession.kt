@@ -263,6 +263,16 @@ internal class ChatSession(
         sessionActivity?.reconnected()
     }
 
+    internal fun groupChangedEvent(groupId: UUID, seq: Long, epoch: Int) {
+        val controller = groups?.takeIf { it.remoteAvailable } ?: return
+        sessionMediaScope.launch { controller.handleGroupChangedEvent(groupId, seq, epoch) }
+    }
+
+    internal fun skdmRequestedEvent(groupId: UUID, requesterId: UUID, requesterDeviceId: UUID) {
+        val controller = groups?.takeIf { it.remoteAvailable } ?: return
+        sessionMediaScope.launch { controller.handleSkdmRequestedEvent(groupId, requesterId) }
+    }
+
     internal fun observeNewMessages(owner: Any, peer: UUID, action: (String, String) -> Unit) {
         newMessageObservers[owner] = peer to action
         MessageAudioQualification.emit(

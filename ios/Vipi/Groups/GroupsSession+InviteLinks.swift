@@ -10,7 +10,7 @@ extension GroupsSession {
         return InvitationContinuation.groupURL(token: stored.token)
     }
 
-    func createOrResetInviteLink(_ group: GroupSnapshot) async -> URL? {
+    func createOrResetInviteLink(_ group: GroupSnapshot, instantJoin: Bool = false) async -> URL? {
         await perform {
             let linkToken = try GroupInviteLinkCrypto.generateToken()
             let claim = GroupInviteLinkCrypto.claimToken(for: linkToken)
@@ -19,7 +19,8 @@ extension GroupsSession {
             let encryptedPreview = try? GroupInviteLinkCrypto.encryptPreview(
                 groupID: group.id, epoch: group.epoch, title: group.title, titleKey: titleKey, linkToken: linkToken)
             let summary = try await api.createInviteLink(
-                group.id, claimTokenHash: claimHash, encryptedPreview: encryptedPreview)
+                group.id, claimTokenHash: claimHash, encryptedPreview: encryptedPreview,
+                instantJoin: group.isV2 && instantJoin)
             try GroupInviteLinkCrypto.saveStoredLink(
                 StoredGroupInviteLink(
                     id: summary.id, group_id: group.id, token: linkToken, expires_at: summary.expires_at),
@@ -66,22 +67,43 @@ extension GroupsSession {
         return raw
     }
 
-    func joinGroupInviteLink(linkToken: String, preview: GroupInviteLinkPreview?) async throws -> GroupSnapshot {
+    func joinGroupInviteLinkOutcome(
+        linkToken: String, preview: GroupInviteLinkPreview?
+    ) async throws -> GroupInviteLinkJoinResult {
         guard !closed else { throw CancellationError() }
         let claim = GroupInviteLinkCrypto.claimToken(for: linkToken)
         let claimHash = GroupInviteLinkCrypto.claimTokenHashHex(for: claim)
         let scope = "join-link/" + claimHash
         let requestID = try operation(scope, body: ["claim_hash": claimHash])
-        var value = try await api.joinInviteLink(claimToken: claim, request: requestID)
+        let outcome = try await api.joinInviteLinkOutcome(claimToken: claim, request: requestID)
         guard !closed else { throw CancellationError() }
-        if let key = preview?.titleKey {
-            try GroupTitleCrypto.saveKey(
-                key, epoch: max(preview?.previewEpoch ?? 1, value.epoch), for: value.id, in: store.vault)
-        } else if value.title.isEmpty, let previewTitle = preview?.title, !previewTitle.isEmpty {
-            value.title = previewTitle
+        switch outcome {
+        case .joined(var value):
+            if let key = preview?.titleKey {
+                try GroupTitleCrypto.saveKey(
+                    key, epoch: max(preview?.previewEpoch ?? 1, value.epoch), for: value.id, in: store.vault)
+            } else if value.title.isEmpty, let previewTitle = preview?.title, !previewTitle.isEmpty {
+                value.title = previewTitle
+            }
+            try put(value)
+            try completed(scope)
+            return .joined(snapshot(value.id) ?? value)
+        case .pendingApproval(let pending):
+            if let key = preview?.titleKey {
+                try? GroupTitleCrypto.saveKey(
+                    key, epoch: preview?.previewEpoch ?? 1, for: pending.group_id, in: store.vault)
+            }
+            try completed(scope)
+            return .pendingApproval(pending)
         }
-        try put(value)
-        try completed(scope)
-        return snapshot(value.id) ?? value
+    }
+
+    func joinGroupInviteLink(linkToken: String, preview: GroupInviteLinkPreview?) async throws -> GroupSnapshot {
+        switch try await joinGroupInviteLinkOutcome(linkToken: linkToken, preview: preview) {
+        case .joined(let value):
+            return value
+        case .pendingApproval:
+            throw GroupsFailure.unapprovedMembership
+        }
     }
 }

@@ -25,6 +25,7 @@ struct ChatProfile: Codable, Identifiable, Hashable {
 /// Only an authenticated self-profile response can negotiate the groups protocol.
 struct AuthenticatedChatProfile: Decodable {
     let profile: ChatProfile
+    let groupProtocolVersion: Int
     let supportsGroups: Bool
     let nextUsernameChangeAt: Date?
     private enum CodingKeys: String, CodingKey {
@@ -34,8 +35,14 @@ struct AuthenticatedChatProfile: Decodable {
     init(from decoder: Decoder) throws {
         profile = try ChatProfile(from: decoder)
         let fields = try decoder.container(keyedBy: CodingKeys.self)
-        supportsGroups =
-            (try? fields.decode(Int.self, forKey: .group_protocol_version)) == GroupsUpgrade.protocolVersion
+        let rawVersion = try? fields.decode(Int.self, forKey: .group_protocol_version)
+        if let rawVersion, GroupsUpgrade.supportedProtocolVersions.contains(rawVersion) {
+            groupProtocolVersion = rawVersion
+            supportsGroups = true
+        } else {
+            groupProtocolVersion = 0
+            supportsGroups = false
+        }
         if let raw = try? fields.decodeIfPresent(String.self, forKey: .next_username_change_at) {
             nextUsernameChangeAt = Self.parseISO8601(raw)
         } else {
@@ -61,6 +68,7 @@ struct AuthenticatedChatProfile: Decodable {
     struct Inventory: Decodable {
         let revision: UInt32
         let remaining: Int
+        var has_last_resort_kem: Bool? = nil
     }
     struct Status: Decodable { let state: String }
     struct CertificateResult: Decodable {

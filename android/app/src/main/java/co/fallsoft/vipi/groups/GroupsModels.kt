@@ -2,13 +2,21 @@ package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.MessageAttachments
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
 internal object GroupsUpgrade {
     const val maximumPeople = 16
-    const val muteDeliveryQualified = false
+    const val maximumPeopleV2 = GroupsV2Policy.MAX_GROUP_MEMBERS_DEFAULT
+    const val maximumPeopleHardCap = GroupsV2Policy.MAX_GROUP_MEMBERS_HARD_CAP
+    const val muteDeliveryQualified = true
+
+    fun maximumPeopleFor(protocolVersion: Int): Int =
+        if (protocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2) maximumPeopleV2
+        else maximumPeople
 }
 
 internal enum class GroupRole(val wire: String) {
@@ -78,6 +86,33 @@ internal data class GroupInvitation(
     }
 }
 
+internal data class GroupJoinRequest(
+    val id: UUID,
+    val userId: UUID,
+    val createdAtMs: Long,
+    val expiresAt: String,
+    val state: String,
+) {
+    fun json(): JSONObject =
+        JSONObject()
+            .put("id", id)
+            .put("user_id", userId)
+            .put("created_at_ms", createdAtMs)
+            .put("expires_at", expiresAt)
+            .put("state", state)
+
+    companion object {
+        fun parse(o: JSONObject) =
+            GroupJoinRequest(
+                id = o.uuid("id"),
+                userId = o.uuid("user_id"),
+                createdAtMs = o.optLong("created_at_ms", 0L),
+                expiresAt = o.getString("expires_at"),
+                state = o.optString("state", "join_requested"),
+            )
+    }
+}
+
 internal data class GroupInviteLinkSummary(
     val id: UUID,
     val groupId: UUID,
@@ -85,6 +120,7 @@ internal data class GroupInviteLinkSummary(
     val createdAt: String,
     val expiresAt: String,
     val useCount: Int,
+    val instantJoin: Boolean = false,
 ) {
     fun json(): JSONObject =
         JSONObject()
@@ -94,6 +130,7 @@ internal data class GroupInviteLinkSummary(
             .put("created_at", createdAt)
             .put("expires_at", expiresAt)
             .put("use_count", useCount)
+            .put("instant_join", instantJoin)
 
     companion object {
         fun parse(o: JSONObject) =
@@ -104,6 +141,7 @@ internal data class GroupInviteLinkSummary(
                 o.getString("created_at"),
                 o.getString("expires_at"),
                 o.optInt("use_count", 0),
+                o.optBoolean("instant_join", false),
             )
     }
 }
@@ -120,6 +158,8 @@ internal data class GroupInviteLinkPreview(
     val groupEncryptedTitle: ByteArray? = null,
     val titleKey: ByteArray? = null,
     val previewEpoch: Int = 1,
+    val protocolVersion: Int = 1,
+    val instantJoin: Boolean = false,
 ) {
     companion object {
         fun parse(o: JSONObject): GroupInviteLinkPreview {
@@ -130,16 +170,19 @@ internal data class GroupInviteLinkPreview(
                 o.optString("group_encrypted_title", "")
                     .takeIf { it.isNotEmpty() }
                     ?.let(dec::decode)
+            val proto = o.optInt("protocol_version", 1)
             return GroupInviteLinkPreview(
                 groupId = o.uuid("group_id"),
                 title = o.optString("title", ""),
                 memberCount = o.getInt("member_count"),
-                maxMembers = o.optInt("max_members", GroupsUpgrade.maximumPeople),
+                maxMembers = o.optInt("max_members", GroupsUpgrade.maximumPeopleFor(proto)),
                 alreadyMember = o.optBoolean("already_member", false),
                 expiresAt = o.getString("expires_at"),
                 inviter = ChatProfile.parse(o.getJSONObject("inviter")),
                 encryptedPreview = encPreview,
                 groupEncryptedTitle = grpEnc,
+                protocolVersion = proto,
+                instantJoin = o.optBoolean("instant_join", false),
             )
         }
     }
@@ -154,7 +197,26 @@ internal data class GroupSnapshot(
     val invitations: List<GroupPendingInvitation>,
     val encryptedTitle: ByteArray? = null,
     val inviteLink: GroupInviteLinkSummary? = null,
+    val protocolVersion: Int = 1,
+    val broadcastSeq: Long = 0L,
+    val lastAckedSeq: Long = 0L,
+    val joinedSeq: Long = 0L,
+    val pushLevel: GroupPushLevel = GroupsV2Policy.behaviorFor(members.size).defaultPushLevel,
+    val memberCount: Int = members.size,
+    val maxMembers: Int = GroupsUpgrade.maximumPeopleFor(protocolVersion),
+    val myRole: GroupRole? = null,
+    val joinRequests: List<GroupJoinRequest> = emptyList(),
+    val isCompactSummary: Boolean = false,
 ) {
+    val isV2: Boolean
+        get() = protocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2
+
+    val effectiveMemberCount: Int
+        get() = if (isCompactSummary) memberCount else members.size
+
+    val largeRoomBehavior: GroupLargeRoomBehavior
+        get() = GroupsV2Policy.behaviorFor(effectiveMemberCount)
+
     override fun equals(other: Any?): Boolean =
         other is GroupSnapshot &&
             id == other.id &&
@@ -164,7 +226,17 @@ internal data class GroupSnapshot(
             members == other.members &&
             invitations == other.invitations &&
             encryptedTitle.contentEquals(other.encryptedTitle) &&
-            inviteLink == other.inviteLink
+            inviteLink == other.inviteLink &&
+            protocolVersion == other.protocolVersion &&
+            broadcastSeq == other.broadcastSeq &&
+            lastAckedSeq == other.lastAckedSeq &&
+            joinedSeq == other.joinedSeq &&
+            pushLevel == other.pushLevel &&
+            memberCount == other.memberCount &&
+            maxMembers == other.maxMembers &&
+            myRole == other.myRole &&
+            joinRequests == other.joinRequests &&
+            isCompactSummary == other.isCompactSummary
 
     override fun hashCode(): Int {
         var result = id.hashCode()
@@ -175,10 +247,21 @@ internal data class GroupSnapshot(
         result = 31 * result + invitations.hashCode()
         result = 31 * result + (encryptedTitle?.contentHashCode() ?: 0)
         result = 31 * result + (inviteLink?.hashCode() ?: 0)
+        result = 31 * result + protocolVersion
+        result = 31 * result + broadcastSeq.hashCode()
+        result = 31 * result + lastAckedSeq.hashCode()
+        result = 31 * result + joinedSeq.hashCode()
+        result = 31 * result + pushLevel.hashCode()
+        result = 31 * result + memberCount
+        result = 31 * result + maxMembers
+        result = 31 * result + (myRole?.hashCode() ?: 0)
+        result = 31 * result + joinRequests.hashCode()
+        result = 31 * result + isCompactSummary.hashCode()
         return result
     }
 
-    fun role(user: UUID) = members.firstOrNull { it.id == user }?.role
+    fun role(user: UUID) =
+        members.firstOrNull { it.id == user }?.role ?: if (isCompactSummary) myRole else null
 
     fun manages(user: UUID) = role(user) in setOf(GroupRole.OWNER, GroupRole.ADMIN)
 
@@ -190,11 +273,18 @@ internal data class GroupSnapshot(
 
     fun validate() {
         val validPlain = title.isNotBlank() && title.codePointCount(0, title.length) <= 80
-        require(epoch > 0 && (encryptedTitle != null || validPlain) && members.size <= 16)
-        require(
-            members.map { it.id }.distinct().size == members.size &&
-                members.count { it.role == GroupRole.OWNER } == 1
-        )
+        val cap =
+            if (isV2) minOf(maxMembers, GroupsV2Policy.MAX_GROUP_MEMBERS_HARD_CAP)
+            else GroupsUpgrade.maximumPeople
+        require(epoch > 0 && (encryptedTitle != null || validPlain) && effectiveMemberCount <= cap)
+        if (!isCompactSummary) {
+            require(
+                members.map { it.id }.distinct().size == members.size &&
+                    members.count { it.role == GroupRole.OWNER } == 1
+            )
+        } else {
+            require(memberCount in 1..cap)
+        }
     }
 
     fun json() =
@@ -203,53 +293,69 @@ internal data class GroupSnapshot(
             .put("title", title)
             .put("epoch", epoch)
             .put("state", state)
+            .put("protocol_version", protocolVersion)
+            .put("broadcast_seq", broadcastSeq)
+            .put("last_acked_seq", lastAckedSeq)
+            .put("joined_seq", joinedSeq)
+            .put("push_level", pushLevel.wire)
+            .put("member_count", effectiveMemberCount)
+            .put("max_members", maxMembers)
             .also { obj ->
                 encryptedTitle?.let {
                     obj.put("encrypted_title", java.util.Base64.getEncoder().encodeToString(it))
                 }
                 inviteLink?.let { obj.put("invite_link", it.json()) }
+                myRole?.let { obj.put("my_role", it.wire) }
+                if (joinRequests.isNotEmpty()) {
+                    obj.put("join_requests", JSONArray(joinRequests.map { it.json() }))
+                }
+                if (isCompactSummary) {
+                    obj.put("compact_summary", true)
+                }
             }
-            .put(
-                "members",
-                JSONArray().apply {
-                    members.forEach {
-                        put(
-                            JSONObject()
-                                .put("user_id", it.id)
-                                .put("display_name", it.name)
-                                .put("username", it.username)
-                                .put("role", it.role.wire)
-                                .put("chat_features_version", it.chatFeaturesVersion)
-                                .put("joined_epoch", it.joinedEpoch)
-                                .put("device_id", it.device ?: JSONObject.NULL)
-                        )
-                    }
-                },
-            )
-            .put(
-                "invitations",
-                JSONArray().apply {
-                    invitations.forEach {
-                        put(
-                            JSONObject()
-                                .put("id", it.id)
-                                .put("user_id", it.user)
-                                .put("invited_by", it.invitedBy)
-                                .put("expires_at", it.expiresAt)
-                                .put("state", it.state)
-                        )
-                    }
-                },
-            )
+            .also { obj ->
+                if (!isCompactSummary) {
+                    obj.put(
+                        "members",
+                        JSONArray().apply {
+                            members.forEach {
+                                put(
+                                    JSONObject()
+                                        .put("user_id", it.id)
+                                        .put("display_name", it.name)
+                                        .put("username", it.username)
+                                        .put("role", it.role.wire)
+                                        .put("chat_features_version", it.chatFeaturesVersion)
+                                        .put("joined_epoch", it.joinedEpoch)
+                                        .put("device_id", it.device ?: JSONObject.NULL)
+                                )
+                            }
+                        },
+                    )
+                    obj.put(
+                        "invitations",
+                        JSONArray().apply {
+                            invitations.forEach {
+                                put(
+                                    JSONObject()
+                                        .put("id", it.id)
+                                        .put("user_id", it.user)
+                                        .put("invited_by", it.invitedBy)
+                                        .put("expires_at", it.expiresAt)
+                                        .put("state", it.state)
+                                )
+                            }
+                        },
+                    )
+                }
+            }
 
     companion object {
         fun parse(o: JSONObject): GroupSnapshot {
-            val value =
-                GroupSnapshot(
-                    o.uuid("id"),
-                    o.getString("title"),
-                    o.getInt("epoch"),
-                    o.getString("state"),
+            val proto = o.optInt("protocol_version", 1)
+            val hasMembers = o.has("members") && !o.isNull("members")
+            val members =
+                if (hasMembers) {
                     o.getJSONArray("members").objects().map {
                         GroupMember(
                             it.uuid("user_id"),
@@ -260,7 +366,10 @@ internal data class GroupSnapshot(
                             if (it.isNull("device_id")) null else it.uuid("device_id"),
                             it.optInt("chat_features_version", 0),
                         )
-                    },
+                    }
+                } else emptyList()
+            val invitations =
+                if (o.has("invitations") && !o.isNull("invitations")) {
                     o.getJSONArray("invitations").objects().map {
                         GroupPendingInvitation(
                             it.uuid("id"),
@@ -269,11 +378,47 @@ internal data class GroupSnapshot(
                             it.getString("expires_at"),
                             it.getString("state"),
                         )
-                    },
-                    o.optString("encrypted_title", "")
-                        .takeIf { it.isNotEmpty() }
-                        ?.let(java.util.Base64.getDecoder()::decode),
-                    o.optJSONObject("invite_link")?.let(GroupInviteLinkSummary::parse),
+                    }
+                } else emptyList()
+            val joinRequests =
+                if (o.has("join_requests") && !o.isNull("join_requests")) {
+                    o.getJSONArray("join_requests").objects().map(GroupJoinRequest::parse)
+                } else emptyList()
+            val count = o.optInt("member_count", members.size).coerceAtLeast(members.size)
+            val defaultMax = GroupsUpgrade.maximumPeopleFor(proto)
+            val maxMembers =
+                o.optInt("max_members", defaultMax).coerceIn(2, GroupsUpgrade.maximumPeopleHardCap)
+            val pushLevel =
+                o.optString("push_level", "")
+                    .takeIf { it.isNotEmpty() }
+                    ?.let(GroupPushLevel::fromWire)
+                    ?: GroupsV2Policy.behaviorFor(count).defaultPushLevel
+            val myRole =
+                o.optString("my_role", "").takeIf { it.isNotEmpty() }?.let(GroupRole::parse)
+            val compact = !hasMembers || o.optBoolean("compact_summary", false)
+            val value =
+                GroupSnapshot(
+                    id = o.uuid("id"),
+                    title = o.optString("title", ""),
+                    epoch = o.getInt("epoch"),
+                    state = o.optString("state", "active"),
+                    members = members,
+                    invitations = invitations,
+                    encryptedTitle =
+                        o.optString("encrypted_title", "")
+                            .takeIf { it.isNotEmpty() }
+                            ?.let(java.util.Base64.getDecoder()::decode),
+                    inviteLink = o.optJSONObject("invite_link")?.let(GroupInviteLinkSummary::parse),
+                    protocolVersion = proto,
+                    broadcastSeq = o.optLong("broadcast_seq", 0L).coerceAtLeast(0L),
+                    lastAckedSeq = o.optLong("last_acked_seq", 0L).coerceAtLeast(0L),
+                    joinedSeq = o.optLong("joined_seq", 0L).coerceAtLeast(0L),
+                    pushLevel = pushLevel,
+                    memberCount = count,
+                    maxMembers = maxMembers,
+                    myRole = myRole,
+                    joinRequests = joinRequests,
+                    isCompactSummary = compact,
                 )
             value.validate()
             return value
@@ -305,6 +450,8 @@ internal data class GroupMessage(
     val features: ChatFeatures = ChatFeatures.EMPTY,
     val actionDevice: UUID? = null,
     val silent: Boolean = false,
+    val attachments: List<AttachmentManifest> = emptyList(),
+    val broadcastSeq: Long? = null,
 ) {
     val renderID
         get() = "group:$group:$id"
@@ -324,6 +471,9 @@ internal data class GroupMessage(
                 features.write(it)
                 actionDevice?.let { device -> it.put("action_device", device) }
                 if (silent) it.put("silent", true)
+                if (attachments.isNotEmpty())
+                    it.put("attachments", MessageAttachments.json(attachments))
+                broadcastSeq?.let { seq -> it.put("broadcast_seq", seq) }
             }
 
     companion object {
@@ -341,6 +491,12 @@ internal data class GroupMessage(
                 ChatFeatures.parse(o, o.getString("text")),
                 if (o.isNull("action_device")) null else o.uuid("action_device"),
                 o.optBoolean("silent", false),
+                if (o.has("attachments") && !o.isNull("attachments")) {
+                    MessageAttachments.parse(o)
+                } else emptyList(),
+                if (o.has("broadcast_seq") && !o.isNull("broadcast_seq")) {
+                    o.getLong("broadcast_seq")
+                } else null,
             )
     }
 }
@@ -382,11 +538,13 @@ internal object GroupSelection {
         selected: Set<UUID>,
         account: UUID,
         occupied: Set<UUID> = emptySet(),
+        maxMembers: Int = GroupsUpgrade.maximumPeople,
     ): Set<UUID> {
         require(person != account && person !in occupied)
         if (person in selected) return selected - person
-        require(selected.size + occupied.size + 1 < 16) {
-            "Choose up to 15 other people. The limit of 16 includes you."
+        val limit = maxMembers.coerceIn(2, GroupsV2Policy.MAX_GROUP_MEMBERS_HARD_CAP)
+        require(selected.size + occupied.size + 1 < limit) {
+            "Choose up to ${limit - 1} other people. The limit of $limit includes you."
         }
         return selected + person
     }

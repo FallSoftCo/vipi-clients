@@ -26,7 +26,16 @@ struct GroupInfoView: View {
     @State private var chosenReportMessage: GroupMessage?
     @State private var blockingMember: GroupMemberBlockTarget?
     @State private var blockBusy = false
+    @State private var memberSearch = ""
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
+    private func filteredMembers(_ group: GroupSnapshot) -> [GroupMember] {
+        let trimmed = memberSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return group.members }
+        return group.members.filter {
+            $0.display_name.localizedCaseInsensitiveContains(trimmed)
+                || $0.username.localizedCaseInsensitiveContains(trimmed)
+        }
+    }
     private var reportableMessages: [GroupMessage] {
         groups.messages(groupID).filter {
             $0.sender != groups.account && $0.delivery == .received && $0.features?.reaction == nil
@@ -164,17 +173,10 @@ struct GroupInfoView: View {
                         Text(group.title).font(.title2.bold())
                     }
                 }
+                if groups.isActive(groupID) {
+                    GroupPushLevelSection(groups: groups, group: group)
+                }
                 Section {
-                    if GroupsUpgrade.muteDeliveryQualified {
-                        Toggle(
-                            "Mute this group",
-                            isOn: Binding(
-                                get: { groups.preferences(groupID).muted }, set: { groups.setMuted(groupID, $0) })
-                        ).font(.body)
-                        Text(
-                            "Muted groups keep unread counts. Your device won’t alert you about new messages from this group."
-                        ).font(.body)
-                    }
                     Text(
                         "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation."
                     ).font(.body)
@@ -237,8 +239,16 @@ struct GroupInfoView: View {
                         GroupLanguagesPillStrip(summary: languageSummary)
                     }
                 }
-                Section("People · \(group.members.count) of 16") {
-                    ForEach(group.members) { member in
+                GroupPendingJoinRequestsSection(groups: groups, group: group, people: people)
+                Section("People · \(group.effectiveMemberCount) of \(group.effectiveMaxMembers)") {
+                    if group.members.count > 20 {
+                        TextField("Search members", text: $memberSearch)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .font(.body)
+                            .accessibilityIdentifier("group-info-member-search")
+                    }
+                    ForEach(filteredMembers(group)) { member in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(member.display_name + (member.id == groups.account ? " (you)" : "")).font(.headline)
                             Text("@\(member.username) · \(member.role.rawValue.capitalized)").font(.body)
@@ -337,7 +347,8 @@ struct GroupInfoView: View {
                         }.padding(.vertical, 8)
                     }
                     if groups.isActive(groupID) && group.canManage(groups.account) {
-                        Button("Invite people") { adding = true }.disabled(group.members.count >= 16)
+                        Button("Invite people") { adding = true }
+                            .disabled(group.effectiveMemberCount >= group.effectiveMaxMembers)
                     }
                 }
                 if groups.isActive(groupID) && group.canManage(groups.account) {
@@ -372,7 +383,9 @@ struct GroupInfoView: View {
                         "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages."
                     ).font(.body)
                     Text(
-                        "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share."
+                        group.isV2
+                            ? "Removing someone or leaving can’t erase copies already delivered. Blocking someone hides their messages in this group without forcing you to leave."
+                            : "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share."
                     ).font(.body)
                     Button("Leave group", role: .destructive) {
                         confirmation = .init(
@@ -472,6 +485,7 @@ private struct GroupInviteView: View {
                     people: people, account: groups.account,
                     occupied: Set(
                         group.members.filter { $0.id != groups.account }.map(\.id) + group.invitations.map(\.user_id)),
+                    maxMembers: group.effectiveMaxMembers,
                     selected: $selected, notice: $notice)
                 if let message = activeNotice {
                     Text(message).font(.body).foregroundStyle(VipiDesign.destructive)

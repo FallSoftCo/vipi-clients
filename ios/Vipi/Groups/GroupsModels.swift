@@ -2,7 +2,8 @@ import Foundation
 import VipiCore
 
 enum GroupsUpgrade {
-    static let protocolVersion = 1
+    static let protocolVersion = GroupProtocolNegotiation.protocolV2
+    static let supportedProtocolVersions = GroupProtocolNegotiation.protocolV1...GroupProtocolNegotiation.protocolV2
     static func isEnvelopeRequest(method: String, path: String) -> Bool {
         if method == "GET", path == "/v1/messages/pending" { return true }
         let parts = path.split(separator: "/")
@@ -10,11 +11,18 @@ enum GroupsUpgrade {
         else { return false }
         return (method == "GET" && parts.count == 3) || (method == "POST" && parts.count == 4 && parts[3] == "receipt")
     }
+    static func isProtocolAdvertisementRequest(method: String, path: String) -> Bool {
+        if path == "/v1/groups" || path.hasPrefix("/v1/groups/") { return true }
+        if method == "POST", path == "/v1/devices" { return true }
+        if method == "PUT", path == "/v1/keys" { return true }
+        return false
+    }
     static let maximumPeople = 16
-    static let muteDeliveryQualified = false
+    static let maximumPeopleV2 = GroupsV2Policy.maxGroupMembersDefault
+    static let muteDeliveryQualified = true
 }
-enum GroupRole: String, Codable, Hashable { case owner, admin, member }
-struct GroupMember: Codable, Identifiable, Equatable {
+enum GroupRole: String, Codable, Hashable, Sendable { case owner, admin, member }
+struct GroupMember: Codable, Identifiable, Equatable, Sendable {
     var id: UUID { user_id }
     let user_id: UUID
     let display_name: String
@@ -24,7 +32,14 @@ struct GroupMember: Codable, Identifiable, Equatable {
     let device_id: UUID?
     var chat_features_version: Int? = nil
 }
-struct GroupInvitation: Codable, Identifiable, Equatable {
+struct GroupJoinRequest: Codable, Identifiable, Equatable, Sendable {
+    let id: UUID
+    let user_id: UUID
+    var created_at_ms: Int64? = nil
+    let expires_at: String
+    let state: String
+}
+struct GroupInvitation: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let group_id: UUID
     var title: String
@@ -42,6 +57,7 @@ struct GroupInviteLinkSummary: Codable, Equatable, Sendable {
     let created_at: String
     let expires_at: String
     let use_count: Int
+    var instant_join: Bool? = nil
 }
 
 struct GroupInviteLinkPreview: Decodable, Equatable, Sendable {
@@ -54,24 +70,105 @@ struct GroupInviteLinkPreview: Decodable, Equatable, Sendable {
     let inviter: ChatProfile
     let encrypted_preview: Data?
     let group_encrypted_title: Data?
+    var protocol_version: Int? = nil
+    var instant_join: Bool? = nil
     var titleKey: Data? = nil
     var previewEpoch: Int = 1
 
     private enum CodingKeys: String, CodingKey {
         case group_id, title, member_count, max_members, already_member, expires_at, inviter, encrypted_preview,
-            group_encrypted_title
+            group_encrypted_title, protocol_version, instant_join
     }
 }
 
-struct GroupSnapshot: Codable, Identifiable, Equatable {
+struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     var title: String
     let epoch: Int
     let state: String
-    let members: [GroupMember]
-    let invitations: [GroupPendingInvitation]
+    var members: [GroupMember]
+    var invitations: [GroupPendingInvitation]
     var encrypted_title: Data? = nil
     var invite_link: GroupInviteLinkSummary? = nil
+    var protocol_version: Int? = nil
+    var broadcast_seq: Int? = nil
+    var last_acked_seq: Int? = nil
+    var joined_seq: Int? = nil
+    var push_level: String? = nil
+    var member_count: Int? = nil
+    var max_members: Int? = nil
+    var my_role: GroupRole? = nil
+    var join_requests: [GroupJoinRequest]? = nil
+
+    init(
+        id: UUID, title: String, epoch: Int, state: String, members: [GroupMember],
+        invitations: [GroupPendingInvitation], encrypted_title: Data? = nil,
+        invite_link: GroupInviteLinkSummary? = nil, protocol_version: Int? = nil,
+        broadcast_seq: Int? = nil, last_acked_seq: Int? = nil, joined_seq: Int? = nil,
+        push_level: String? = nil, member_count: Int? = nil, max_members: Int? = nil,
+        my_role: GroupRole? = nil, join_requests: [GroupJoinRequest]? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.epoch = epoch
+        self.state = state
+        self.members = members
+        self.invitations = invitations
+        self.encrypted_title = encrypted_title
+        self.invite_link = invite_link
+        self.protocol_version = protocol_version
+        self.broadcast_seq = broadcast_seq
+        self.last_acked_seq = last_acked_seq
+        self.joined_seq = joined_seq
+        self.push_level = push_level
+        self.member_count = member_count
+        self.max_members = max_members
+        self.my_role = my_role
+        self.join_requests = join_requests
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, epoch, state, members, invitations, encrypted_title, invite_link,
+            protocol_version, broadcast_seq, last_acked_seq, joined_seq, push_level,
+            member_count, max_members, my_role, join_requests
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        epoch = try c.decode(Int.self, forKey: .epoch)
+        state = try c.decode(String.self, forKey: .state)
+        members = try c.decodeIfPresent([GroupMember].self, forKey: .members) ?? []
+        invitations = try c.decodeIfPresent([GroupPendingInvitation].self, forKey: .invitations) ?? []
+        encrypted_title = try c.decodeIfPresent(Data.self, forKey: .encrypted_title)
+        invite_link = try c.decodeIfPresent(GroupInviteLinkSummary.self, forKey: .invite_link)
+        protocol_version = try c.decodeIfPresent(Int.self, forKey: .protocol_version)
+        broadcast_seq = try c.decodeIfPresent(Int.self, forKey: .broadcast_seq)
+        last_acked_seq = try c.decodeIfPresent(Int.self, forKey: .last_acked_seq)
+        joined_seq = try c.decodeIfPresent(Int.self, forKey: .joined_seq)
+        push_level = try c.decodeIfPresent(String.self, forKey: .push_level)
+        member_count = try c.decodeIfPresent(Int.self, forKey: .member_count)
+        max_members = try c.decodeIfPresent(Int.self, forKey: .max_members)
+        my_role = try c.decodeIfPresent(GroupRole.self, forKey: .my_role)
+        join_requests = try c.decodeIfPresent([GroupJoinRequest].self, forKey: .join_requests)
+    }
+
+    var effectiveProtocolVersion: Int { protocol_version ?? GroupProtocolNegotiation.protocolV1 }
+    var isV2: Bool { effectiveProtocolVersion >= GroupProtocolNegotiation.protocolV2 }
+    var isCompactSummary: Bool { members.isEmpty && (member_count ?? 0) > 0 }
+    var effectiveMemberCount: Int { max(members.count, member_count ?? 0) }
+    var effectiveMaxMembers: Int {
+        let fallback = isV2 ? GroupsV2Policy.maxGroupMembersDefault : GroupsUpgrade.maximumPeople
+        return min(max_members ?? fallback, GroupsV2Policy.maxGroupMembersHardCap)
+    }
+    var largeRoomBehavior: GroupLargeRoomBehavior {
+        GroupsV2Policy.behavior(for: effectiveMemberCount)
+    }
+    var resolvedPushLevel: GroupPushLevel {
+        push_level.flatMap(GroupPushLevel.init(rawValue:)) ?? largeRoomBehavior.defaultPushLevel
+    }
+
     func role(for user: UUID) -> GroupRole? { members.first { $0.user_id == user }?.role }
     func canManage(_ user: UUID) -> Bool { role(for: user) == .owner || role(for: user) == .admin }
     func canRemove(_ actor: UUID, _ subject: UUID) -> Bool {
@@ -81,21 +178,30 @@ struct GroupSnapshot: Codable, Identifiable, Equatable {
     func validate() throws {
         let validPlainTitle =
             !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && title.unicodeScalars.count <= 80
-        guard epoch >= 1, encrypted_title != nil || validPlainTitle,
-            members.count <= GroupsUpgrade.maximumPeople,
+        let cap = effectiveMaxMembers
+        guard epoch >= 1, encrypted_title != nil || validPlainTitle, cap >= 2,
+            cap <= GroupsV2Policy.maxGroupMembersHardCap
+        else { throw GroupsFailure.invalidResponse }
+        if isCompactSummary {
+            guard effectiveMemberCount >= 1, effectiveMemberCount <= cap else {
+                throw GroupsFailure.invalidResponse
+            }
+            return
+        }
+        guard members.count <= cap,
             Set(members.map(\.user_id)).count == members.count,
             members.filter({ $0.role == .owner }).count == 1
         else { throw GroupsFailure.invalidResponse }
     }
 }
-struct GroupPendingInvitation: Codable, Identifiable, Equatable {
+struct GroupPendingInvitation: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let user_id: UUID
     let invited_by: UUID
     let expires_at: String
     let state: String
 }
-enum GroupDelivery: String, Codable {
+enum GroupDelivery: String, Codable, Sendable {
     case queued, sending, accepted, failed, expired, membershipChanged, identityChanged, received, withheld
 }
 struct GroupMessage: Codable, Identifiable, Equatable {
@@ -111,6 +217,8 @@ struct GroupMessage: Codable, Identifiable, Equatable {
     var features: ChatFeatures? = nil
     var collabObj: VipiCollabPayload? = nil
     var silent: Bool? = nil
+    var attachments: [AttachmentManifest]? = nil
+    var broadcastSeq: Int? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
 }
 struct GroupLocalPreferences: Codable, Equatable {
@@ -279,13 +387,15 @@ enum GroupsFailure: Error {
 /// UI policy shared by creation and invite pickers. Pending invitations reserve
 /// seats on the server; these checks only provide immediate local feedback.
 enum GroupSelection {
-    static func toggled(_ person: UUID, in selected: Set<UUID>, account: UUID, occupied: Set<UUID> = []) throws -> Set<
-        UUID
-    > {
+    static func toggled(
+        _ person: UUID, in selected: Set<UUID>, account: UUID, occupied: Set<UUID> = [],
+        maxMembers: Int = GroupsUpgrade.maximumPeople
+    ) throws -> Set<UUID> {
         guard person != account, !occupied.contains(person) else { throw GroupsFailure.noPermission }
         var next = selected
         if next.remove(person) != nil { return next }
-        guard selected.count + occupied.count + 1 < GroupsUpgrade.maximumPeople else { throw GroupsFailure.groupFull }
+        let cap = min(max(2, maxMembers), GroupsV2Policy.maxGroupMembersHardCap)
+        guard selected.count + occupied.count + 1 < cap else { throw GroupsFailure.groupFull }
         next.insert(person)
         return next
     }
@@ -301,7 +411,7 @@ enum GroupSelection {
 extension RoutedMessage.Received {
     func groupIncoming() throws -> GroupIncoming {
         guard let sender_id, let sender_device_id, let group_id, let group_epoch, group_epoch > 0,
-            let group_message_id, let group_kind, ["message", "control"].contains(group_kind)
+            let group_message_id, let group_kind, ["message", "control", "skdm"].contains(group_kind)
         else { throw GroupsFailure.invalidResponse }
         return GroupIncoming(
             id: id, sender_id: sender_id, sender_device_id: sender_device_id, recipient_device_id: recipient_device_id,

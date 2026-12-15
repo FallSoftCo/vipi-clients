@@ -63,12 +63,22 @@ internal class ServiceFailure(
  * account binding prevents cross-account retry.
  */
 internal object GroupInboxProtocol {
+    const val VERSION_V1 = 1
+    const val VERSION_V2 = 2
     private val message = Regex("/v1/messages/[0-9a-fA-F-]{36}")
     private val receipt = Regex("/v1/messages/[0-9a-fA-F-]{36}/receipt")
 
     fun supports(method: String, path: String) =
         method == "GET" && (path == "/v1/messages/pending" || message.matches(path)) ||
             method == "POST" && receipt.matches(path)
+
+    fun advertisesV2(path: String): Boolean =
+        path == "/v1/groups" ||
+            path.startsWith("/v1/groups/") ||
+            path == "/v1/devices" ||
+            path.startsWith("/v1/devices/") ||
+            path == "/v1/keys" ||
+            path.startsWith("/v1/keys/")
 }
 
 internal interface ChatTransport {
@@ -78,6 +88,7 @@ internal interface ChatTransport {
         body: JSONObject?,
         device: DeviceCredential,
         query: Map<String, String>,
+        protocolVersion: Int = GroupInboxProtocol.VERSION_V2,
     ): JSONObject = request(method, path, body, device, query)
 
     suspend fun request(
@@ -125,7 +136,16 @@ internal class ServiceClient(
         body: JSONObject?,
         device: DeviceCredential?,
         query: Map<String, String>,
-    ) = exchange(method, path, body, device, query, groupProtocol = false)
+    ) =
+        exchange(
+            method,
+            path,
+            body,
+            device,
+            query,
+            groupProtocolVersion =
+                if (GroupInboxProtocol.advertisesV2(path)) GroupInboxProtocol.VERSION_V2 else null,
+        )
 
     suspend fun draftInvitation(): JSONObject =
         exchange(
@@ -134,7 +154,7 @@ internal class ServiceClient(
             null,
             null,
             emptyMap(),
-            groupProtocol = false,
+            groupProtocolVersion = null,
             authenticated = false,
         )
 
@@ -145,7 +165,7 @@ internal class ServiceClient(
             JSONObject().put("email", email.trim().lowercase()),
             null,
             emptyMap(),
-            groupProtocol = false,
+            groupProtocolVersion = null,
             authenticated = false,
         )
 
@@ -156,7 +176,7 @@ internal class ServiceClient(
             JSONObject().put("email", email.trim().lowercase()).put("code", code.trim()),
             null,
             emptyMap(),
-            groupProtocol = false,
+            groupProtocolVersion = null,
             authenticated = false,
         )
 
@@ -169,9 +189,21 @@ internal class ServiceClient(
         body: JSONObject?,
         device: DeviceCredential,
         query: Map<String, String>,
+        protocolVersion: Int,
     ): JSONObject {
         require(GroupInboxProtocol.supports(method, path))
-        return exchange(method, path, body, device, query, groupProtocol = true)
+        return exchange(
+            method,
+            path,
+            body,
+            device,
+            query,
+            groupProtocolVersion =
+                protocolVersion.coerceIn(
+                    GroupInboxProtocol.VERSION_V1,
+                    GroupInboxProtocol.VERSION_V2,
+                ),
+        )
     }
 
     private suspend fun exchange(
@@ -180,7 +212,7 @@ internal class ServiceClient(
         body: JSONObject?,
         device: DeviceCredential?,
         query: Map<String, String>,
-        groupProtocol: Boolean,
+        groupProtocolVersion: Int?,
         authenticated: Boolean = true,
     ): JSONObject {
         require(
@@ -224,7 +256,9 @@ internal class ServiceClient(
                     token?.let { builder.header("Authorization", "Bearer $it") }
                     if (method == "GET" && path == "/v1/messages/pending" && device != null)
                         builder.header("X-Vipi-Chat-Features", "1")
-                    if (groupProtocol) builder.header("X-Vipi-Group-Protocol", "1")
+                    groupProtocolVersion?.let {
+                        builder.header("X-Vipi-Group-Protocol", it.toString())
+                    }
                     device?.let {
                         builder
                             .header("X-Vipi-Device-ID", it.id.toString())

@@ -46,7 +46,7 @@ struct GroupsHomeView: View {
                         Text("No groups yet").font(.title2.bold())
                             .modifier(ScreenSpot(asset: "SpotNewGroup"))
                         Text(
-                            "Create a group for up to 16 people, including you. Everyone keeps their own language practice settings."
+                            "Create a group for up to \(groups.defaultMaxMembers) people, including you. Everyone keeps their own language practice settings."
                         ).font(.body)
                     }.padding(.vertical, 18)
                 }
@@ -62,12 +62,12 @@ struct GroupsHomeView: View {
                                 ConversationStreakBadge(
                                     vault: groups.store.vault, scope: .group, id: group.id, revision: groups.revision)
                                 Spacer()
-                                if GroupsUpgrade.muteDeliveryQualified && groups.preferences(group.id).muted {
+                                if group.resolvedPushLevel == .muted || groups.preferences(group.id).muted {
                                     Image(systemName: "bell.slash").accessibilityLabel("Muted")
                                 }
                             }
                             HStack {
-                                Text("\(group.members.count) people").font(.body)
+                                Text("\(group.effectiveMemberCount) people").font(.body)
                                 let unread = groups.unread(group.id)
                                 if unread > 0 {
                                     InboxUnreadBadge(

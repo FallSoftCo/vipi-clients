@@ -142,8 +142,13 @@ private suspend fun ChatSession.handleGroupPacket(
     val accountId = requireNotNull(profile).id
     val store = requireNotNull(sessionVault)
     val incoming = GroupIncoming.parse(raw, accountId)
-    require(incoming.kind in setOf("message", "control"))
+    require(incoming.kind in setOf("message", "control", "skdm"))
     val sender = incoming.routed.envelope.sender
+    if (incoming.kind == "skdm") {
+        withContext(Dispatchers.IO) { controller.receiveSkdm(incoming) }
+        if (sender !in contacts && unknownSenders.size < 20) unknownSenders.add(sender)
+        return
+    }
     val changedRoute =
         withContext(Dispatchers.IO) {
             store.transaction {

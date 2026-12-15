@@ -10,6 +10,7 @@ import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -20,7 +21,8 @@ import org.json.JSONObject
  * fanout, and inbox synchronization. Caller serializes lifecycle with [ChatSession] and closes
  * before the shared account [MessageVault] closes. Roster mutations live in
  * [GroupsMutationCoordinator.kt]; uncertain-mutation recovery lives in
- * [GroupsRecoveryCoordinator.kt].
+ * [GroupsRecoveryCoordinator.kt]; Groups v2 Sender Keys broadcast/sync lives in
+ * [GroupsV2Coordinator.kt].
  */
 internal class GroupsSession(
     val account: UUID,
@@ -31,8 +33,13 @@ internal class GroupsSession(
     internal val needsIdentityReview: (UUID) -> Boolean,
     internal val committed: (GroupMessage) -> Unit = {},
     internal val onGroupLeft: (UUID) -> Unit = {},
+    internal val blockedPeersProvider: () -> Set<UUID> = { emptySet() },
+    internal val uploadAttachment: (suspend (AttachmentManifest) -> Unit)? = null,
 ) {
     var remoteAvailable by mutableStateOf(false)
+        internal set
+
+    var serverProtocolVersion by mutableIntStateOf(1)
         internal set
 
     private val cached = store.snapshots()
@@ -61,6 +68,7 @@ internal class GroupsSession(
     internal val membership = GroupsMembership(store.vault)
     internal val controls = GroupsControlCrypto(store.vault, crypto.messagingCore)
     internal val recovery = GroupsRecoveryJournal(store.vault)
+    internal val v2 = GroupsV2Coordinator(account, api, store, crypto.messagingCore, membership)
     var recoveryReview by mutableStateOf<GroupRecoveryReview?>(null)
         internal set
 
@@ -128,11 +136,21 @@ internal class GroupsSession(
             val nowMs = System.currentTimeMillis()
             val resolvedGroups =
                 listing.groups.map { raw ->
+                    val previous = group(raw.id)
+                    v2.detectDepartureAndMarkRotation(previous, raw)
                     val resolved = GroupTitleCrypto.resolve(raw, store.vault)
-                    if (resolved.title.isEmpty()) {
-                        val cachedTitle = group(raw.id)?.title?.takeIf { it.isNotEmpty() }
-                        resolved.copy(title = cachedTitle ?: "Encrypted group")
-                    } else resolved
+                    val titled =
+                        if (resolved.title.isEmpty()) {
+                            val cachedTitle = previous?.title?.takeIf { it.isNotEmpty() }
+                            resolved.copy(title = cachedTitle ?: "Encrypted group")
+                        } else resolved
+                    if (
+                        !titled.isV2 &&
+                            serverProtocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2
+                    ) {
+                        runCatching { v2.maybeUpgradeToV2(titled, serverProtocolVersion) }
+                            .getOrNull() ?: titled
+                    } else titled
                 }
             val resolvedInvitations =
                 listing.invitations.map { inv ->
@@ -169,10 +187,12 @@ internal class GroupsSession(
                     } else inv
                 }
             resolvedGroups.forEach(store::save)
-            store.saveActiveIDs(resolvedGroups.map { it.id }.toSet())
+            val savedById = store.snapshots().associateBy { it.id }
+            val mergedActive = resolvedGroups.map { savedById[it.id] ?: it }
+            store.saveActiveIDs(mergedActive.map { it.id }.toSet())
             departedGroups =
-                store.snapshots().filter { cached -> resolvedGroups.none { it.id == cached.id } }
-            groups = resolvedGroups
+                store.snapshots().filter { cached -> mergedActive.none { it.id == cached.id } }
+            groups = mergedActive
             invitations = resolvedInvitations
             loaded = true
             revision++
@@ -285,69 +305,18 @@ internal class GroupsSession(
         } ?: false
 
     suspend fun sendResyncToMember(groupId: UUID, targetUserId: UUID): Boolean =
-        perform {
-            require(targetUserId != account) { "Choose another group member to resync." }
-            val roster = api.detail(groupId)
-            put(roster)
-            val previous =
-                requireNotNull(membership.current(groupId)) {
-                    "Authenticated group membership is missing."
-                }
-            require(previous.matches(roster) && previous.contains(targetUserId)) {
-                "Authenticated group membership does not match this group."
-            }
-            val targetMember =
-                requireNotNull(roster.members.firstOrNull { it.id == targetUserId }) {
-                    "This person is not in the group."
-                }
-            require(targetMember.device != null) {
-                "This person needs to reconnect their device before resyncing."
-            }
-            val titleKey = GroupTitleCrypto.loadRecord(groupId, store.vault)?.key
-            val change =
-                GroupRosterTransition(
-                    actor = account,
-                    action = GroupControlAction.RESYNC,
-                    target = targetUserId,
-                    fromRevision = previous.revision,
-                    toRevision = previous.revision,
-                    serverEpoch = roster.epoch,
-                    previousMembers = previous.members,
-                    members = previous.members,
-                    titleKey = titleKey,
-                )
-            change.validated(groupId, previous, account)
-            roster.members
-                .filter { it.id != account && it.device != null }
-                .forEach { member ->
-                    if (needsIdentityReview(member.id)) throw PeerIdentityChanged(member.id)
-                    preparePeer(member.id)
-                }
-            val fanout =
-                controls.prepare(UUID.randomUUID(), roster, change, System.currentTimeMillis())
-            try {
-                val accepted = api.sendControl(fanout)
-                store.vault.transaction {
-                    controls.acceptedInTransaction(accepted, fanout)
-                    controls.reconciledInTransaction(fanout)
-                }
-            } catch (error: Exception) {
-                runCatching { controls.reconciled(fanout) }
-                throw error
-            }
-            revision++
-            true
-        } ?: false
+        resyncGroupMember(groupId, targetUserId)
 
     suspend fun react(group: GroupSnapshot, target: UUID, sender: UUID, emoji: String?): UUID {
-        val roster = api.detail(group.id)
+        val roster = if (group.isV2) v2.syncRosterDelta(group).also(::put) else api.detail(group.id)
         require(
             roster.epoch == group.epoch &&
                 isActive(group.id) &&
                 roster.role(account) != null &&
-                roster.members
-                    .filter { it.id != account }
-                    .all { it.device != null && it.chatFeaturesVersion >= 1 }
+                (roster.isV2 ||
+                    roster.members
+                        .filter { it.id != account }
+                        .all { it.device != null && it.chatFeaturesVersion >= 1 })
         )
         val targetMessage = store.message(group.id, target)
         require(
@@ -356,8 +325,9 @@ internal class GroupsSession(
                 targetMessage.sender == sender &&
                 targetMessage.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)
         )
-        val approved = requireNotNull(membership.current(group.id))
-        require(approved.matches(roster))
+        val approved = membership.current(group.id)
+        if (!roster.isV2) require(approved != null && approved.matches(roster))
+        val rev = approved?.revision ?: 1
         val event =
             store.vault.transaction {
                 val change =
@@ -373,7 +343,7 @@ internal class GroupsSession(
                         UUID.randomUUID(),
                         group.id,
                         group.epoch,
-                        approved.revision,
+                        rev,
                         account,
                         ChatFeatures.EVENT_BODY,
                         System.currentTimeMillis(),
@@ -393,14 +363,19 @@ internal class GroupsSession(
         text: String,
         features: ChatFeatures = ChatFeatures.EMPTY,
         silent: Boolean = false,
+        attachments: List<AttachmentManifest> = emptyList(),
+        mentionUserIds: List<UUID> = emptyList(),
         onCommitted: (GroupMessage) -> Unit = {},
     ): Boolean {
-        if (text.isBlank() || text.toByteArray(Charsets.UTF_8).size > 32768) {
+        val hasAttachments = attachments.isNotEmpty() && group.isV2
+        if ((!hasAttachments && text.isBlank()) || text.toByteArray(Charsets.UTF_8).size > 32768) {
             notice = "Write a message up to 32 KB before sending."
             return false
         }
         val approved = membership.current(group.id)
-        if (!isActive(group.id) || approved == null || !approved.matches(group)) {
+        if (
+            !isActive(group.id) || (!group.isV2 && (approved == null || !approved.matches(group)))
+        ) {
             notice =
                 "The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending."
             return false
@@ -412,13 +387,16 @@ internal class GroupsSession(
                 UUID.randomUUID(),
                 group.id,
                 group.epoch,
-                approved.revision,
+                approved?.revision ?: 1,
                 account,
                 text,
                 System.currentTimeMillis(),
                 GroupDelivery.QUEUED,
                 features = features,
                 silent = effectiveSilent,
+                attachments =
+                    if (group.isV2) attachments.take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)
+                    else emptyList(),
             )
         store.vault.transaction {
             store.saveMessageInTransaction(message)
@@ -432,13 +410,14 @@ internal class GroupsSession(
             committed(message)
         }
         revision++
-        retry(message)
+        retry(message, mentionUserIds)
         return true
     }
 
-    suspend fun retry(message: GroupMessage) {
+    suspend fun retry(message: GroupMessage, mentionUserIds: List<UUID> = emptyList()) {
         perform {
-            require(isActive(message.group) && group(message.group)?.role(account) != null) {
+            val activeGroup = group(message.group)
+            require(isActive(message.group) && activeGroup?.role(account) != null) {
                 "You’re no longer in this group. Your saved messages remain on this device."
             }
             val now = System.currentTimeMillis()
@@ -446,6 +425,31 @@ internal class GroupsSession(
                 store.saveMessage(message.copy(delivery = GroupDelivery.EXPIRED))
                 revision++
                 return@perform false
+            }
+            if (activeGroup.isV2) {
+                try {
+                    val synced = v2.syncRosterDelta(activeGroup).also(::put)
+                    v2.sendBroadcastMessage(
+                        group = synced,
+                        message = message,
+                        blockedPeers = blockedPeersProvider(),
+                        mentionUserIds = mentionUserIds,
+                        uploadAttachment = uploadAttachment,
+                        nowMs = now,
+                    )
+                } catch (failure: ServiceFailure) {
+                    if (failure.code == "group_epoch_changed") {
+                        runCatching { v2.syncRosterDelta(activeGroup).also(::put) }
+                    }
+                    val state = mapSendFailure(failure, message.delivery)
+                    if (state != message.delivery) {
+                        store.saveMessage(message.copy(delivery = state))
+                        revision++
+                    }
+                    throw failure
+                }
+                revision++
+                return@perform true
             }
             val saved = crypto.pending(message.group, message.id)
             val fanout =
@@ -475,17 +479,7 @@ internal class GroupsSession(
             try {
                 crypto.accepted(api.send(fanout), fanout)
             } catch (failure: ServiceFailure) {
-                val state =
-                    when (failure.code) {
-                        "group_epoch_changed",
-                        "group_recipients_changed",
-                        "group_unavailable",
-                        "group_member_unavailable" -> GroupDelivery.MEMBERSHIP_CHANGED
-                        "recipient_identity_changed",
-                        "peer_identity_review_required" -> GroupDelivery.IDENTITY_CHANGED
-                        "chat_features_unavailable" -> GroupDelivery.FAILED
-                        else -> message.delivery
-                    }
+                val state = mapSendFailure(failure, message.delivery)
                 if (state != message.delivery) {
                     store.saveMessage(message.copy(delivery = state))
                     revision++
@@ -496,6 +490,20 @@ internal class GroupsSession(
             true
         }
     }
+
+    private fun mapSendFailure(failure: ServiceFailure, fallback: GroupDelivery): GroupDelivery =
+        when (failure.code) {
+            "group_epoch_changed",
+            "group_recipients_changed",
+            "group_unavailable",
+            "group_member_unavailable" -> GroupDelivery.MEMBERSHIP_CHANGED
+            "recipient_identity_changed",
+            "peer_identity_review_required" -> GroupDelivery.IDENTITY_CHANGED
+            "chat_features_unavailable",
+            "media_unavailable",
+            "media_not_ready" -> GroupDelivery.FAILED
+            else -> fallback
+        }
 
     fun savedSenderName(group: UUID, person: UUID): String? =
         if (closed) null else store.cachedName(group, person)
@@ -535,13 +543,82 @@ internal class GroupsSession(
     suspend fun synchronize() {
         refresh()
         if (closed) return
-        groups.forEach { retryHeld(it.id) }
+        val blocked = blockedPeersProvider()
+        groups.forEach { g ->
+            retryHeld(g.id)
+            if (g.isV2 && !closed) {
+                runCatching {
+                    val synced =
+                        v2.syncGroupBroadcasts(g, blocked) { msg ->
+                            committed(msg)
+                            arrivals.values.toList().forEach { it(msg) }
+                        }
+                    if (synced.isNotEmpty()) revision++
+                }
+            }
+        }
         val queued =
             groups
                 .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
                 .sortedBy { it.createdAt }
                 .take(50)
         queued.forEach { if (!closed) retry(it) }
+    }
+
+    suspend fun ensureFullRoster(groupId: UUID): GroupSnapshot? =
+        group(groupId)?.let { current -> perform { v2.ensureFullRoster(current).also(::put) } }
+
+    suspend fun setPushLevel(group: GroupSnapshot, level: GroupPushLevel): Boolean =
+        perform {
+            put(v2.setPushLevel(group, level))
+            true
+        } ?: false
+
+    suspend fun approveJoinRequests(group: GroupSnapshot, joinRequestIds: List<UUID>): Boolean =
+        perform {
+            put(v2.approveJoinRequests(group, joinRequestIds, blockedPeersProvider()))
+            true
+        } ?: false
+
+    suspend fun declineJoinRequest(group: GroupSnapshot, joinRequestId: UUID): Boolean =
+        perform {
+            put(v2.declineJoinRequest(group, joinRequestId))
+            true
+        } ?: false
+
+    fun receiveSkdm(item: GroupIncoming) {
+        check(!closed)
+        v2.receiveSkdmEnvelope(item, group(item.group)) { msg ->
+            committed(msg)
+            arrivals.values.toList().forEach { it(msg) }
+        }
+        revision++
+    }
+
+    suspend fun handleGroupChangedEvent(groupId: UUID, seq: Long, epoch: Int) {
+        if (closed) return
+        val current = group(groupId) ?: return
+        val synced =
+            if (epoch > current.epoch)
+                runCatching { v2.syncRosterDelta(current).also(::put) }.getOrDefault(current)
+            else current
+        if (synced.isV2 && seq > v2.senderKeys.broadcastCursor(groupId)) {
+            val received = runCatching {
+                v2.syncGroupBroadcasts(synced, blockedPeersProvider()) { msg ->
+                    committed(msg)
+                    arrivals.values.toList().forEach { it(msg) }
+                }
+            }
+                .getOrDefault(emptyList())
+            if (received.isNotEmpty()) revision++
+        }
+    }
+
+    suspend fun handleSkdmRequestedEvent(groupId: UUID, requesterId: UUID) {
+        if (!closed)
+            group(groupId)?.let {
+                runCatching { v2.handleSkdmRequested(it, requesterId, blockedPeersProvider()) }
+            }
     }
 
     fun heldMessages(group: UUID): List<GroupIncoming> {

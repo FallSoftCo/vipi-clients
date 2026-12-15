@@ -118,8 +118,21 @@ internal fun GroupsHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         GroupStreakTitle(group.title, streaks[group.id] ?: 0)
+                        val mutedBadge =
+                            if (group.isV2) {
+                                when (group.pushLevel) {
+                                    GroupPushLevel.MUTED -> " · Muted"
+                                    GroupPushLevel.MENTIONS -> " · Mentions"
+                                    GroupPushLevel.ALL -> ""
+                                }
+                            } else if (
+                                GroupsUpgrade.muteDeliveryQualified &&
+                                    session.preferences(group.id).muted
+                            )
+                                " · Muted"
+                            else ""
                         Text(
-                            "${group.members.size} people${if (GroupsUpgrade.muteDeliveryQualified && session.preferences(group.id).muted) " · Muted" else ""}",
+                            "${group.effectiveMemberCount} people$mutedBadge",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         val unread = session.unread(group.id)
@@ -184,6 +197,7 @@ internal fun LazyListScope.groupPeoplePicker(
     onSearch: (String) -> Unit,
     onChange: (Set<UUID>) -> Unit,
     onError: (String) -> Unit,
+    maxMembers: Int = GroupsUpgrade.maximumPeople,
 ) {
     item {
         OutlinedTextField(
@@ -232,11 +246,13 @@ internal fun LazyListScope.groupPeoplePicker(
         Surface(
             onClick = {
                 try {
-                    onChange(GroupSelection.toggle(person.id, selected, account, occupied))
+                    onChange(
+                        GroupSelection.toggle(person.id, selected, account, occupied, maxMembers)
+                    )
                     VipiHaptics.selectionTick(view)
                 } catch (e: IllegalArgumentException) {
                     VipiHaptics.actionReject(view)
-                    onError(e.message ?: "You can choose up to 15 other people.")
+                    onError(e.message ?: "You can choose up to ${maxMembers - 1} other people.")
                 }
             },
             modifier =

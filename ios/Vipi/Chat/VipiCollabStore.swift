@@ -9,6 +9,9 @@ import VipiCore
 /// and pending identity-change reviews; atomically purged on conversation/group/account deletion.
 enum VipiCollabStore {
     static let objectKind = "collab-object"
+    static let largeVoteKind = "collab-large-votes"
+    static let maxPollOrRsvpActors = GroupsV2Policy.maxPollOrRsvpActors
+    static let maxTabSplitParticipants = GroupsV2Policy.maxTabSplitParticipants
 
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
@@ -142,9 +145,21 @@ enum VipiCollabStore {
         authenticatedSenderID: String,
         now: Int64
     ) throws -> VipiCollabObject? {
+        if payload.kind == .tabSplit {
+            let shareCount = payload.items.keys.filter { $0.hasPrefix("share:") }.count
+            if shareCount > maxTabSplitParticipants {
+                return nil
+            }
+        }
         let key = recordKey(scopeKey: scopeKey, objectID: payload.id)
         let existing = try vault.get(objectKind, key).flatMap {
             try? decoder.decode(VipiCollabObject.self, from: $0)
+        }
+        if let existing, !payload.actorState.isEmpty,
+            existing.actorState[authenticatedSenderID] == nil,
+            existing.actorState.count >= maxPollOrRsvpActors
+        {
+            return existing
         }
         guard
             let merged = VipiCollabReducer.merge(
@@ -299,6 +314,69 @@ enum VipiCollabStore {
 
     static func purgeGroupInTransaction(_ vault: MessageVault, group: UUID) throws {
         try purgePrefixInTransaction(vault, prefix: ConversationRef.group(group).storageKey + "/")
+        try purgeLargeVotesPrefixInTransaction(vault, prefix: ConversationRef.group(group).storageKey + "/")
+    }
+
+    /// Records a poll/RSVP actor vote inside `MessageVault`, supporting up to
+    /// `GroupsV2Policy.maxPollOrRsvpActors` (`500`) distinct voters in Groups v2 rooms.
+    @discardableResult
+    static func recordLargeGroupVoteInTransaction(
+        _ vault: MessageVault,
+        ref: ConversationRef,
+        objectID: String,
+        actorID: UUID,
+        choice: String,
+        nowMs: Int64
+    ) throws -> [String: String] {
+        guard !choice.isEmpty, choice.utf8.count <= 64 else { return [:] }
+        let key = recordKey(ref: ref, objectID: objectID)
+        struct VoteEntry: Codable {
+            var choice: String
+            var updatedAtMs: Int64
+        }
+        var votes =
+            try vault.get(largeVoteKind, key).flatMap {
+                try? decoder.decode([String: VoteEntry].self, from: $0)
+            } ?? [:]
+        let actorKey = actorID.uuidString.lowercased()
+        if votes[actorKey] == nil, votes.count >= maxPollOrRsvpActors {
+            return votes.mapValues(\.choice)
+        }
+        if let existing = votes[actorKey], existing.updatedAtMs > nowMs {
+            return votes.mapValues(\.choice)
+        }
+        votes[actorKey] = VoteEntry(choice: choice, updatedAtMs: nowMs)
+        try vault.put(largeVoteKind, key, encoder.encode(votes))
+        return votes.mapValues(\.choice)
+    }
+
+    static func loadLargeGroupVotes(
+        _ vault: MessageVault, ref: ConversationRef, objectID: String
+    ) -> [String: String] {
+        struct VoteEntry: Codable {
+            var choice: String
+            var updatedAtMs: Int64
+        }
+        let key = recordKey(ref: ref, objectID: objectID)
+        return
+            (try? vault.readTransaction {
+                try vault.get(largeVoteKind, key).flatMap {
+                    try? decoder.decode([String: VoteEntry].self, from: $0).mapValues(\.choice)
+                }
+            }) ?? [:]
+    }
+
+    private static func purgeLargeVotesPrefixInTransaction(_ vault: MessageVault, prefix: String) throws {
+        var before: String? = nil
+        while true {
+            let page = try vault.pageIDs(largeVoteKind, prefix: prefix, before: before, limit: 100)
+            if page.isEmpty { break }
+            for key in page {
+                try vault.remove(largeVoteKind, key)
+            }
+            if page.count < 100 { break }
+            before = page.last
+        }
     }
 
     private static func purgePrefixInTransaction(_ vault: MessageVault, prefix: String) throws {

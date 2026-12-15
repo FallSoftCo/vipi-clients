@@ -39,7 +39,7 @@ internal data class GroupApprovedRoster(
     fun validate(allowEmpty: Boolean = false) {
         require(
             revision > 0 &&
-                members.size <= 16 &&
+                members.size <= GroupsV2Policy.MAX_GROUP_MEMBERS_HARD_CAP &&
                 members.map { it.id }.distinct().size == members.size
         )
         require(
@@ -47,6 +47,29 @@ internal data class GroupApprovedRoster(
                 if (allowEmpty && members.isEmpty()) 0 else 1
         )
     }
+
+    fun toV2Roster(
+        epoch: Int,
+        maxMembers: Int = GroupsV2Policy.MAX_GROUP_MEMBERS_DEFAULT,
+    ): GroupsV2Roster =
+        GroupsV2Roster(
+            groupId = group.toString().lowercase(),
+            epoch = epoch,
+            revision = revision,
+            members =
+                members.map {
+                    GroupsV2Member(
+                        userId = it.id.toString().lowercase(),
+                        role =
+                            when (it.role) {
+                                GroupRole.OWNER -> GroupsV2Role.OWNER
+                                GroupRole.ADMIN -> GroupsV2Role.ADMIN
+                                GroupRole.MEMBER -> GroupsV2Role.MEMBER
+                            },
+                    )
+                },
+            maxMembers = maxMembers,
+        )
 
     fun json() =
         JSONObject()
@@ -386,6 +409,101 @@ internal class GroupsMembership(private val vault: VaultStore) {
                 vault,
             )
         }
+    }
+
+    /**
+     * Applies a Groups v2 hash-chained [CompactGroupControl] using `:core`'s
+     * [GroupsV2ControlValidator] and persists the updated approved roster & optional rotated title
+     * key atomically inside the caller's vault transaction.
+     */
+    fun applyCompactControlInTransaction(
+        control: CompactGroupControl,
+        group: UUID,
+        currentEpoch: Int,
+        authenticatedSender: UUID,
+        maxMembers: Int = GroupsV2Policy.MAX_GROUP_MEMBERS_DEFAULT,
+    ): GroupApprovedRoster {
+        val current =
+            requireNotNull(currentInTransaction(group)) {
+                "Authenticated group membership is missing."
+            }
+        val currentV2 = current.toV2Roster(epoch = currentEpoch, maxMembers = maxMembers)
+        val nextV2 =
+            GroupsV2ControlValidator.applyCompactControl(
+                currentRoster = currentV2,
+                control = control,
+                authenticatedSender = authenticatedSender.toString().lowercase(),
+            )
+        val nextApproved =
+            GroupApprovedRoster(
+                group = group,
+                revision = nextV2.revision,
+                members =
+                    nextV2.members.map { m ->
+                        GroupApprovedPerson(
+                            id = UUID.fromString(m.canonicalUserId),
+                            role =
+                                when (m.role) {
+                                    GroupsV2Role.OWNER -> GroupRole.OWNER
+                                    GroupsV2Role.ADMIN -> GroupRole.ADMIN
+                                    GroupsV2Role.MEMBER -> GroupRole.MEMBER
+                                },
+                        )
+                    },
+            )
+        putInTransaction(nextApproved)
+        control.titleKeyB64?.let { b64 ->
+            val key = java.util.Base64.getDecoder().decode(b64)
+            GroupTitleCrypto.saveKeyInTransaction(
+                key,
+                maxOf(control.epoch, control.toRevision),
+                group,
+                vault,
+            )
+        }
+        return nextApproved
+    }
+
+    /**
+     * Bootstraps a newly joining or reinstalled member's locally verified roster from an
+     * admin-delivered [BootstrapRosterPacket] already verified via [GroupsV2RosterHash].
+     */
+    fun bootstrapFromPacketInTransaction(packet: BootstrapRosterPacket): GroupApprovedRoster {
+        val group = UUID.fromString(packet.groupId)
+        val roster =
+            GroupApprovedRoster(
+                group = group,
+                revision = packet.revision,
+                members =
+                    packet.members.map { m ->
+                        GroupApprovedPerson(
+                            id = UUID.fromString(m.canonicalUserId),
+                            role =
+                                when (m.role) {
+                                    GroupsV2Role.OWNER -> GroupRole.OWNER
+                                    GroupsV2Role.ADMIN -> GroupRole.ADMIN
+                                    GroupsV2Role.MEMBER -> GroupRole.MEMBER
+                                },
+                        )
+                    },
+            )
+        require(roster.contains(vault.account)) {
+            "Bootstrap roster does not include local account"
+        }
+        val existing = currentInTransaction(group)
+        if (existing == null || roster.revision >= existing.revision) {
+            putInTransaction(roster)
+        }
+        packet.titleKeyB64?.let { b64 ->
+            val key = java.util.Base64.getDecoder().decode(b64)
+            GroupTitleCrypto.saveKeyInTransaction(
+                key,
+                maxOf(packet.epoch, packet.revision),
+                group,
+                vault,
+            )
+        }
+        return roster
     }
 }
 

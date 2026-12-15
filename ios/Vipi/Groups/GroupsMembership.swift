@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 /// Ownership: Locally authenticated group membership chain (`GroupsMembership`)
 /// authorizing plaintext fanout and validating every inbound group sender.
@@ -30,15 +31,53 @@ struct GroupApprovedRoster: Codable, Equatable {
     let group_id: UUID
     let revision: Int
     let members: [GroupApprovedPerson]
+    var epoch: Int? = nil
+
+    init(group_id: UUID, revision: Int, members: [GroupApprovedPerson], epoch: Int? = nil) {
+        self.group_id = group_id
+        self.revision = revision
+        self.members = members
+        self.epoch = epoch
+    }
+
+    var effectiveEpoch: Int { epoch ?? revision }
+
     func contains(_ user: UUID) -> Bool { members.contains { $0.user_id == user } }
     func matches(_ snapshot: GroupSnapshot) -> Bool {
         snapshot.id == group_id
             && Set(members) == Set(snapshot.members.map { GroupApprovedPerson(user_id: $0.id, role: $0.role) })
     }
-    func validate(allowEmpty: Bool = false) throws {
-        guard revision > 0, members.count <= 16, Set(members.map(\.user_id)).count == members.count,
+    func validate(allowEmpty: Bool = false, maxMembers: Int = GroupsV2Policy.maxGroupMembersHardCap) throws {
+        guard revision > 0, members.count <= maxMembers, Set(members.map(\.user_id)).count == members.count,
             members.filter({ $0.role == .owner }).count == (allowEmpty && members.isEmpty ? 0 : 1)
         else { throw GroupsFailure.invalidResponse }
+    }
+    func toV2Roster(epoch overrideEpoch: Int? = nil, maxMembers: Int = GroupsV2Policy.maxGroupMembersDefault)
+        -> GroupsV2Roster
+    {
+        GroupsV2Roster(
+            groupID: group_id.uuidString.lowercased(),
+            epoch: overrideEpoch ?? effectiveEpoch,
+            revision: revision,
+            members: members.map {
+                GroupsV2Member(
+                    userID: $0.user_id.uuidString.lowercased(),
+                    role: GroupsV2Role(rawValue: $0.role.rawValue) ?? .member)
+            },
+            maxMembers: maxMembers)
+    }
+    static func fromV2Roster(_ roster: GroupsV2Roster) throws -> GroupApprovedRoster {
+        guard let groupID = UUID(uuidString: roster.groupID) else { throw GroupsFailure.invalidResponse }
+        let people: [GroupApprovedPerson] = try roster.members.map { member in
+            guard let uid = UUID(uuidString: member.userID),
+                let role = GroupRole(rawValue: member.role.rawValue)
+            else { throw GroupsFailure.invalidResponse }
+            return GroupApprovedPerson(user_id: uid, role: role)
+        }
+        let result = GroupApprovedRoster(
+            group_id: groupID, revision: roster.revision, members: people, epoch: roster.epoch)
+        try result.validate(allowEmpty: true)
+        return result
     }
 }
 enum GroupControlAction: String, Codable { case add, remove, role, transfer, leave, rename, resync }
@@ -192,7 +231,9 @@ final class GroupsMembership {
         let data = try encoder.encode(roster), key = roster.group_id.uuidString.lowercased()
         let historyID = key + "/" + String(roster.revision)
         if let bytes = try vault.get("group-approved-history", historyID) {
-            guard try decoder.decode(GroupApprovedRoster.self, from: bytes) == roster else {
+            let prior = try decoder.decode(GroupApprovedRoster.self, from: bytes)
+            guard prior.group_id == roster.group_id, prior.revision == roster.revision, prior.members == roster.members
+            else {
                 throw MessageJournal.Failure.conflict
             }
         }
@@ -207,7 +248,10 @@ final class GroupsMembership {
         try vault.transaction {
             guard try currentInTransaction(snapshot.id) == nil else { return }
             try putInTransaction(
-                .init(group_id: snapshot.id, revision: 1, members: [.init(user_id: vault.account, role: .owner)]))
+                .init(
+                    group_id: snapshot.id, revision: 1,
+                    members: [.init(user_id: vault.account, role: .owner)],
+                    epoch: snapshot.epoch))
         }
     }
     func applyInTransaction(_ change: GroupRosterTransition, group: UUID, authenticatedSender: UUID) throws {
@@ -263,5 +307,67 @@ final class GroupsMembership {
             try GroupTitleCrypto.saveKeyInTransaction(
                 titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
         }
+    }
+
+    /// Applies a hash-chained `VipiCore.CompactGroupControl` transition atomically inside a transaction.
+    @discardableResult
+    func applyCompactControlInTransaction(
+        _ control: CompactGroupControl,
+        currentEpoch: Int,
+        maxMembers: Int = GroupsV2Policy.maxGroupMembersDefault,
+        authenticatedSender: UUID
+    ) throws -> GroupApprovedRoster {
+        guard let groupID = UUID(uuidString: control.groupID) else { throw GroupsFailure.invalidResponse }
+        guard let current = try currentInTransaction(groupID) else { throw GroupsFailure.retryRequiresReview }
+        if current.revision >= control.toRevision, control.action != .resync {
+            if let existing = try historyInTransaction(groupID, revision: control.toRevision) {
+                let existingHash = GroupsV2RosterHash.compute(
+                    roster: existing.toV2Roster(epoch: existing.epoch ?? control.epoch, maxMembers: maxMembers))
+                guard existingHash == control.nextRosterHash else { throw MessageJournal.Failure.conflict }
+                if let tkB64 = control.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
+                    try GroupTitleCrypto.saveKeyInTransaction(
+                        tkData, epoch: max(control.epoch, control.toRevision), for: groupID, in: vault)
+                }
+                return existing
+            }
+            return current
+        }
+        guard let previous = try historyInTransaction(groupID, revision: control.fromRevision) else {
+            throw GroupsFailure.retryRequiresReview
+        }
+        let previousV2 = previous.toV2Roster(epoch: previous.epoch ?? currentEpoch, maxMembers: maxMembers)
+        let validatedV2 = try GroupsV2ControlValidator.applyCompactControl(
+            currentRoster: previousV2,
+            control: control,
+            authenticatedSender: authenticatedSender.uuidString.lowercased())
+        let next = try GroupApprovedRoster.fromV2Roster(validatedV2)
+        if let existing = try historyInTransaction(groupID, revision: next.revision) {
+            guard Set(existing.members) == Set(next.members) else { throw MessageJournal.Failure.conflict }
+        } else {
+            guard current.revision == control.fromRevision else { throw GroupsFailure.retryRequiresReview }
+            try putInTransaction(next)
+        }
+        if let tkB64 = control.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
+            try GroupTitleCrypto.saveKeyInTransaction(
+                tkData, epoch: max(control.epoch, control.toRevision), for: groupID, in: vault)
+        }
+        return next
+    }
+
+    /// Bootstraps local approved membership from a hash-verified `BootstrapRosterPacket` received over
+    /// an authenticated pairwise Signal session from an existing member/admin.
+    @discardableResult
+    func bootstrapFromPacketInTransaction(_ packet: BootstrapRosterPacket) throws -> GroupApprovedRoster {
+        let roster = try GroupApprovedRoster.fromV2Roster(packet.toRoster())
+        guard roster.contains(vault.account) else { throw GroupsFailure.noPermission }
+        if let existing = try currentInTransaction(roster.group_id), existing.revision > roster.revision {
+            return existing
+        }
+        try putInTransaction(roster)
+        if let tkB64 = packet.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
+            try GroupTitleCrypto.saveKeyInTransaction(
+                tkData, epoch: max(packet.epoch, packet.revision), for: roster.group_id, in: vault)
+        }
+        return roster
     }
 }

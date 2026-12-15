@@ -6,11 +6,13 @@ import java.util.UUID
 import org.json.JSONObject
 
 internal class GroupsAPI(
-    private val transport: ChatTransport,
-    private val device: DeviceCredential,
+    internal val transport: ChatTransport,
+    internal val device: DeviceCredential,
 ) {
     val originalDeviceID: UUID
         get() = device.id
+
+    val v2: GroupsV2Api = GroupsV2Api(transport, device)
 
     data class Listing(val groups: List<GroupSnapshot>, val invitations: List<GroupInvitation>)
 
@@ -96,6 +98,17 @@ internal class GroupsAPI(
         return response.getJSONObject("control_acceptance")
     }
 
+    suspend fun leaveV2(group: GroupSnapshot, request: UUID) {
+        val response =
+            transport.request(
+                "POST",
+                "/v1/groups/${group.id}/leave",
+                JSONObject().put("request_id", request).put("expected_epoch", group.epoch),
+                device,
+            )
+        require(response.getBoolean("left"))
+    }
+
     suspend fun recoverLeave(group: GroupSnapshot, request: UUID) {
         val response =
             transport.request(
@@ -138,13 +151,20 @@ internal class GroupsAPI(
         group: UUID,
         claimTokenHash: String,
         encryptedPreview: ByteArray?,
+        instantJoin: Boolean = false,
     ): GroupInviteLinkSummary {
         val body =
-            JSONObject().put("claim_token_hash", claimTokenHash).also { obj ->
-                encryptedPreview?.let {
-                    obj.put("encrypted_preview", java.util.Base64.getEncoder().encodeToString(it))
+            JSONObject()
+                .put("claim_token_hash", claimTokenHash)
+                .put("instant_join", instantJoin)
+                .also { obj ->
+                    encryptedPreview?.let {
+                        obj.put(
+                            "encrypted_preview",
+                            java.util.Base64.getEncoder().encodeToString(it),
+                        )
+                    }
                 }
-            }
         return GroupInviteLinkSummary.parse(
             transport.request("POST", "/v1/groups/$group/invite-links", body, device)
         )
@@ -173,4 +193,22 @@ internal class GroupsAPI(
                 device,
             )
         )
+
+    suspend fun joinInviteLinkV2(claimToken: String, request: UUID): GroupInviteLinkJoinResult {
+        val response =
+            transport.request(
+                "POST",
+                "/v1/groups/invite-links/join",
+                JSONObject().put("claim_token", claimToken).put("request_id", request),
+                device,
+            )
+        return if (response.optString("status", "") == "pending_approval") {
+            GroupInviteLinkJoinResult.PendingApproval(
+                groupId = response.uuid("group_id"),
+                requestId = response.uuid("request_id"),
+            )
+        } else {
+            GroupInviteLinkJoinResult.Joined(GroupSnapshot.parse(response))
+        }
+    }
 }

@@ -317,6 +317,11 @@ extension GroupConversationView {
 
     func toggleAutoplay() {
         state.chatReading.cancelPendingPlayback()
+        if group?.largeRoomBehavior.continuousTtsAutoplayAllowed == false {
+            autoplay.stop(speech: speech)
+            showGroupQoLToast(String(localized: "Tap any message to hear it in large groups."))
+            return
+        }
         autoplay.toggle(
             snapshot: messages.map { .init(id: $0.renderID, text: $0.text) },
             immersion: immersion, speech: speech)

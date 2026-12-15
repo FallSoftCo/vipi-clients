@@ -15,6 +15,7 @@ struct GroupCreateView: View {
     @State private var selectionNotice: String?
     @State private var submitting = false
     @State private var loaded = false
+    private var maxMembers: Int { groups?.defaultMaxMembers ?? GroupsUpgrade.maximumPeopleV2 }
     private var candidates: Set<UUID> { Set(people.map(\.id)).subtracting([drafts.vault.account]) }
     private var canCreate: Bool {
         loaded && !submitting && groups?.busy != true && (try? GroupSelection.name(title)) != nil
@@ -38,8 +39,8 @@ struct GroupCreateView: View {
             }
             Section {
                 if groups == nil { Text("Reconnect to start a group chat.") }
-                Text("Maximum 16 people").font(.body)
-                Text("\(selected.count + 1) of 16 people selected, including you").font(.headline)
+                Text("Maximum \(maxMembers) people").font(.body)
+                Text("\(selected.count + 1) of \(maxMembers) people selected, including you").font(.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(selected.count + 1)))
                     .vipiAnimation(VipiMotion.bouncyMicro, reduced: VipiMotion.reducedFade, value: selected.count)
@@ -50,7 +51,8 @@ struct GroupCreateView: View {
                 }
             }
             GroupPeoplePicker(
-                people: people, account: drafts.vault.account, selected: $selected, notice: $selectionNotice)
+                people: people, account: drafts.vault.account, maxMembers: maxMembers,
+                selected: $selected, notice: $selectionNotice)
             if let notice = activeNotice {
                 Section {
                     Text(notice).font(.body).foregroundStyle(VipiDesign.destructive)
@@ -137,6 +139,7 @@ struct GroupPeoplePicker: View {
     let people: [ChatProfile]
     let account: UUID
     var occupied = Set<UUID>()
+    var maxMembers = GroupsUpgrade.maximumPeopleV2
     @Binding var selected: Set<UUID>
     @Binding var notice: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -165,7 +168,7 @@ struct GroupPeoplePicker: View {
                 Button {
                     do {
                         selected = try GroupSelection.toggled(
-                            person.id, in: selected, account: account, occupied: occupied)
+                            person.id, in: selected, account: account, occupied: occupied, maxMembers: maxMembers)
                         notice = nil
                         selectionTrigger += 1
                     } catch { notice = GroupsSession.explanation(error) }

@@ -209,10 +209,10 @@ internal fun GroupConversationTopBar(
             groupMemberContexts.values.mapNotNull { it.practice }.distinct().size
         }
     val groupHeaderSubtitle =
-        remember(context, group?.members?.size, groupLanguageCount) {
+        remember(context, group?.effectiveMemberCount, groupLanguageCount) {
             formatGroupHeaderSubtitle(
                 context,
-                memberCount = group?.members?.size ?: 0,
+                memberCount = group?.effectiveMemberCount ?: 0,
                 sharedLanguageCount = groupLanguageCount,
             )
         }
@@ -230,7 +230,13 @@ internal fun GroupConversationTopBar(
                 streakCounts(session.store.vault, true, listOf(groupID), session.revision)[groupID]
                     ?: 0,
             groupStreak = true,
-            onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
+            onAutoplay = {
+                if (GroupsV2LargeRoomGuard.allowsContinuousTtsAutoplay(group)) {
+                    audio.setAutoplayEnabled(!audio.enabled)
+                } else {
+                    audio.setAutoplayEnabled(false)
+                }
+            },
             mode = translation.mode,
             onMode = {
                 audio.stopPlayback()
@@ -313,14 +319,16 @@ internal fun GroupConversationQolOverlays(
     val locale = LocalConfiguration.current.locales[0]
     val activeScope = scope ?: androidx.compose.runtime.rememberCoroutineScope()
     if (qol.showTabSplitSheet && group != null) {
-        val participants =
-            group.members.map { m ->
-                TabSplitParticipant(
-                    id = m.id,
-                    name = if (m.id == session.account) author(m.id) else m.name,
-                    isSelf = m.id == session.account,
-                )
-            }
+        val tabSplitCap = GroupsV2LargeRoomGuard.maxTabSplitParticipants(group)
+        val orderedMembers =
+            group.members.sortedByDescending { it.id == session.account }.take(tabSplitCap)
+        val participants = orderedMembers.map { m ->
+            TabSplitParticipant(
+                id = m.id,
+                name = if (m.id == session.account) author(m.id) else m.name,
+                isSelf = m.id == session.account,
+            )
+        }
         TabSplitSheet(
             chat = chat,
             participants = participants,

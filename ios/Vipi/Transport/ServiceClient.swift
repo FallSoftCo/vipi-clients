@@ -261,6 +261,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     private let authentication: any ChatAccessTokenSource
     let userID: String
     var acceptsGroupEnvelopes = false
+    var advertisedGroupProtocolVersion = GroupsUpgrade.protocolVersion
     private let endpoint: URL
     private let http: URLSession
     private let eventHTTP: URLSession
@@ -317,6 +318,9 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         request.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Events")
+        if acceptsGroupEnvelopes {
+            request.setValue(String(advertisedGroupProtocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
+        }
         return NativeEventSocket(task: eventHTTP.webSocketTask(with: request), delegate: eventDelegate) {
             [authentication, userID] in
             _ = try await authentication.accessToken(for: userID, rejected: token)
@@ -345,6 +349,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Features")
             }
             if device != nil, acceptsGroupEnvelopes, GroupsUpgrade.isEnvelopeRequest(method: method, path: path) {
+                request.setValue(String(advertisedGroupProtocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
+            } else if GroupsUpgrade.isProtocolAdvertisementRequest(method: method, path: path) {
                 request.setValue(String(GroupsUpgrade.protocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
             }
             if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }

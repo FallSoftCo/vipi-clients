@@ -40,7 +40,10 @@ internal class GroupsStore(val vault: VaultStore) {
     }
 
     fun saveCreationDraftInTransaction(draft: GroupCreationDraft) {
-        require(draft.people.size <= 15 && vault.account !in draft.people)
+        require(
+            draft.people.size < GroupsV2Policy.MAX_GROUP_MEMBERS_HARD_CAP &&
+                vault.account !in draft.people
+        )
         val fields =
             JSONObject()
                 .put("title", draft.title)
@@ -79,28 +82,45 @@ internal class GroupsStore(val vault: VaultStore) {
 
     fun saveInTransaction(group: GroupSnapshot) {
         group.validate()
-        vault.get("group-roster", group.id.toString())?.let {
-            require(GroupSnapshot.parse(json(it)).epoch <= group.epoch) {
+        val previous =
+            vault.get("group-roster", group.id.toString())?.let { GroupSnapshot.parse(json(it)) }
+        if (previous != null) {
+            require(previous.epoch <= group.epoch) {
                 "The group changed. Refresh and review the people."
             }
         }
-        val statusIdxMarker = "$GROUP_STATUS_INDEX_PREFIX${group.id}"
+        val effective =
+            if (
+                group.isCompactSummary &&
+                    previous != null &&
+                    !previous.isCompactSummary &&
+                    previous.epoch == group.epoch
+            ) {
+                group.copy(
+                    members = previous.members,
+                    invitations = previous.invitations,
+                    joinRequests = previous.joinRequests,
+                    isCompactSummary = false,
+                )
+            } else group
+        val statusIdxMarker = "$GROUP_STATUS_INDEX_PREFIX${effective.id}"
         val hasExistingMessages by lazy {
-            vault.pageIDs("group-message", "${group.id}/", null, 1).isNotEmpty()
+            vault.pageIDs("group-message", "${effective.id}/", null, 1).isNotEmpty()
         }
         if (vault.get("metadata", statusIdxMarker) == null && !hasExistingMessages) {
             vault.put("metadata", statusIdxMarker, byteArrayOf(1))
         }
         if (
-            vault.get(GROUP_HISTORY_META_KIND, group.id.toString()) == null && !hasExistingMessages
+            vault.get(GROUP_HISTORY_META_KIND, effective.id.toString()) == null &&
+                !hasExistingMessages
         ) {
-            vault.put(GROUP_HISTORY_META_KIND, group.id.toString(), byteArrayOf(1))
+            vault.put(GROUP_HISTORY_META_KIND, effective.id.toString(), byteArrayOf(1))
         }
-        vault.put("group-roster", group.id.toString(), bytes(group.json()))
-        group.members.forEach { person ->
+        vault.put("group-roster", effective.id.toString(), bytes(effective.json()))
+        effective.members.forEach { person ->
             vault.put(
                 "group-member",
-                "${group.id}/${person.id}",
+                "${effective.id}/${person.id}",
                 bytes(
                     JSONObject()
                         .put("id", person.id)
@@ -628,6 +648,7 @@ internal class GroupsStore(val vault: VaultStore) {
         const val GROUP_QUEUED_KIND = "group-queued"
         const val GROUP_QUARANTINE_KIND = "group-quarantine"
         const val GROUP_DRAFT_KIND = "group-draft"
+        const val GROUP_V2_CURSOR_KIND = "group-broadcast-cursor"
         private const val GROUP_STATUS_INDEX_PREFIX = "group-status-idx-"
         private const val MAX_RETAINED_GAP_READ_IDS = 2048
 
@@ -737,6 +758,7 @@ internal class GroupsStore(val vault: VaultStore) {
             vault.remove(GROUP_HISTORY_META_KIND, group.toString())
             vault.remove(GROUP_HISTORY_META_KIND, "cursor/$group")
             vault.remove(GROUP_DRAFT_KIND, group.toString())
+            GroupsV2SenderKeys.purgeGroupMetadataInTransaction(vault, group)
             vault.remove("metadata", "$GROUP_STATUS_INDEX_PREFIX$group")
         }
 
@@ -756,6 +778,10 @@ internal class GroupsStore(val vault: VaultStore) {
                     GROUP_QUEUED_KIND,
                     GROUP_QUARANTINE_KIND,
                     GROUP_DRAFT_KIND,
+                    GROUP_V2_CURSOR_KIND,
+                    GroupsV2SenderKeys.KIND_SK_META,
+                    GroupsV2SenderKeys.KIND_SK_PEER,
+                    GroupsV2SenderKeys.KIND_V2_QUARANTINE,
                 )) {
                 for (id in vault.ids(kind)) {
                     vault.remove(kind, id)

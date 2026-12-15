@@ -8,6 +8,7 @@ struct GroupInviteLinkSection: View {
     @State private var draft: InviteDraft?
     @State private var confirmReset = false
     @State private var confirmRevoke = false
+    @State private var instantJoin = false
 
     private var summary: GroupInviteLinkSummary? { group.invite_link }
     private var localURL: URL? { groups.localInviteLinkURL(for: group) }
@@ -21,6 +22,11 @@ struct GroupInviteLinkSection: View {
 
     var body: some View {
         Section {
+            if group.isV2 {
+                Toggle("Allow instant join", isOn: $instantJoin)
+                    .disabled(groups.busy)
+                    .accessibilityIdentifier("group-invite-link-instant-join")
+            }
             if let summary {
                 if let localURL {
                     Text(localURL.absoluteString)
@@ -52,27 +58,34 @@ struct GroupInviteLinkSection: View {
             } else {
                 Button("Create and share invite link", systemImage: "link.badge.plus") {
                     Task {
-                        if let url = await groups.createOrResetInviteLink(group) {
+                        if let url = await groups.createOrResetInviteLink(
+                            group, instantJoin: group.isV2 && instantJoin)
+                        {
                             copied = false
                             draft = .make(channel: .share, body: shareMessage(for: url))
                         }
                     }
                 }
-                .disabled(groups.busy || group.members.count >= GroupsUpgrade.maximumPeople)
+                .disabled(groups.busy || group.effectiveMemberCount >= group.effectiveMaxMembers)
             }
         } header: {
             Text("Group invite link")
         } footer: {
             Text(
-                "Anyone with this link can join (up to 16 people). An admin approves new members securely before messages are encrypted to them."
+                group.isV2 && instantJoin
+                    ? "Anyone with this link can join right away (up to \(group.effectiveMaxMembers) people)."
+                    : "Anyone with this link can request to join (up to \(group.effectiveMaxMembers) people). An admin approves new members before they join."
             )
+        }
+        .task(id: summary?.id) {
+            instantJoin = summary?.instant_join ?? false
         }
         .sheet(item: $draft) { SystemInviteComposer(draft: $0) }
         .alert("Reset this group invite link?", isPresented: $confirmReset) {
             Button("Reset link") {
                 copied = false
                 Task {
-                    if let url = await groups.createOrResetInviteLink(group) {
+                    if let url = await groups.createOrResetInviteLink(group, instantJoin: group.isV2 && instantJoin) {
                         draft = .make(channel: .share, body: shareMessage(for: url))
                     }
                 }

@@ -284,7 +284,7 @@ class AppBranchCoverageUnitTest {
             runLocalServer(
                 handler = { method, path, headers, attempt ->
                     seenAuthHeaders += headers["authorization"]
-                    if (headers["x-vipi-group-protocol"] == "1") seenGroupHeader = true
+                    if (headers["x-vipi-group-protocol"] == "2") seenGroupHeader = true
                     if (headers["x-vipi-chat-features"] == "1") seenFeaturesHeader = true
                     when {
                         path.startsWith("/v1/messages/pending") -> 200 to """{"messages":[]}"""

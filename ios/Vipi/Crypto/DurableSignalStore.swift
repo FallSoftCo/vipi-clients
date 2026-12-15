@@ -123,4 +123,7 @@ final class DurableSignalStore: IdentityKeyStore, PreKeyStore, SignedPreKeyStore
             try SenderKeyRecord(bytes: $0)
         }
     }
+    func removeSenderKey(from sender: ProtocolAddress, distributionId: UUID) throws {
+        try vault.remove("sender-key", "\(address(sender))/\(distributionId.uuidString.lowercased())")
+    }
 }
