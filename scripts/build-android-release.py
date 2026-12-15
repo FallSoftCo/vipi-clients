@@ -91,8 +91,32 @@ def signing_inputs(manifest, firebase, read_passwords):
     return inputs
 
 
+def resolve_default_state_path(env_var, candidates):
+    override = os.environ.get(env_var)
+    if override:
+        return Path(override)
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return candidates[0]
+
+
 def main():
     state = Path.home() / ".local/state/vipi"
+    default_signing_manifest = resolve_default_state_path(
+        "VIPI_ANDROID_SIGNING_MANIFEST",
+        (
+            state / "android-signing/release-input-paths.json",
+            state / "android-signing-20261107/release-input-paths.json",
+        ),
+    )
+    default_firebase_config = resolve_default_state_path(
+        "VIPI_FIREBASE_CONFIG",
+        (
+            state / "firebase/google-services.json",
+            state / "firebase-20261107/google-services.json",
+        ),
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check", action="store_true", help="Check input paths and modes only"
@@ -118,22 +142,12 @@ def main():
     parser.add_argument(
         "--signing-manifest",
         type=Path,
-        default=Path(
-            os.environ.get(
-                "VIPI_ANDROID_SIGNING_MANIFEST",
-                str(state / "android-signing/release-input-paths.json"),
-            )
-        ),
+        default=default_signing_manifest,
     )
     parser.add_argument(
         "--firebase-config",
         type=Path,
-        default=Path(
-            os.environ.get(
-                "VIPI_FIREBASE_CONFIG",
-                str(state / "firebase/google-services.json"),
-            )
-        ),
+        default=default_firebase_config,
     )
     args = parser.parse_args()
     try:

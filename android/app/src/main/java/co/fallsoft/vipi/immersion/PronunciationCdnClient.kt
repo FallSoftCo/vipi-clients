@@ -1,8 +1,13 @@
 package co.fallsoft.vipi.immersion
 
 import co.fallsoft.vipi.pronunciation.ByteBufferSource
+import co.fallsoft.vipi.pronunciation.PronunciationCatalogParser
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackBloomFilter
+import co.fallsoft.vipi.pronunciation.VpackCatalogBloom
+import co.fallsoft.vipi.pronunciation.VpackCatalogBuckets
+import co.fallsoft.vipi.pronunciation.VpackCatalogCorePack
+import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import co.fallsoft.vipi.pronunciation.VpackPackKind
 import co.fallsoft.vipi.pronunciation.VpackReader
 import co.fallsoft.vipi.transport.VipiHttpClients
@@ -29,7 +34,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import org.json.JSONObject
 
 /*
  * PronunciationCdnClient — strictly unauthenticated, cookie-free CDN transport for Vipi's Stage 1
@@ -41,119 +45,11 @@ import org.json.JSONObject
  * - Derived from `VipiHttpClients.pronunciationCdnClient(...)` (shared pooled dispatcher,
  *   `CookieJar.NO_COOKIES`, redirects disabled, zero `Authorization` / `Cookie` / `X-Vipi-*`
  *   headers, TLS HTTPS-only except explicit loopback tests).
+ * - Parses `v1/catalog-v1.json` through `:core`'s canonical [PronunciationCatalogParser] so Android
+ *   and iOS enforce 100% identical fail-closed schema validation.
  * - Never transmits user text, lemmas, search tokens, or account identifiers in URLs or headers.
  * - Verifies SHA-256 and `VpackReader` CRC32C/license allowlist before atomically publishing files.
  */
-internal data class PronunciationCorePackSpec(
-    val path: String,
-    val bytes: Long,
-    val sha256: String,
-    val terms: Int,
-    val clips: Int,
-    val speakers: Int,
-)
-
-internal data class PronunciationBucketsSpec(val numBuckets: Int, val urlTemplate: String)
-
-internal data class PronunciationBloomSpec(val path: String, val bytes: Long, val sha256: String)
-
-internal data class PronunciationLanguageManifest(
-    val language: String,
-    val packRevision: Long,
-    val corePack: PronunciationCorePackSpec,
-    val buckets: PronunciationBucketsSpec,
-    val bloom: PronunciationBloomSpec?,
-)
-
-internal data class PronunciationCatalogManifest(
-    val schemaVersion: Int,
-    val cdnBaseUrl: String,
-    val languages: Map<String, PronunciationLanguageManifest>,
-) {
-    companion object {
-        fun parse(jsonText: String): PronunciationCatalogManifest {
-            val root = JSONObject(jsonText)
-            val version = root.optInt("schema_version", 0)
-            require(version == 1) { "Unsupported pronunciation catalog schema_version=$version" }
-            val cdnBase =
-                root
-                    .optString("cdn_base_url", PronunciationCdnClient.DEFAULT_BASE_URL)
-                    .trim()
-                    .trimEnd('/')
-            val arr = root.getJSONArray("languages")
-            val byLang = LinkedHashMap<String, PronunciationLanguageManifest>(arr.length())
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val lang = PronunciationTextNormalizer.canonicalizeLanguage(obj.getString("lang"))
-                require(PronunciationCdnClient.isSafeLangCode(lang)) {
-                    "Invalid catalog language code: $lang"
-                }
-                val packRev = obj.optLong("pack_rev", 1L)
-                val core = obj.getJSONObject("core_pack")
-                val corePath = PronunciationCdnClient.sanitizeRelativePath(core.getString("path"))
-                val coreSha = core.getString("sha256").trim().lowercase()
-                require(PronunciationCdnClient.isValidSha256Hex(coreSha)) {
-                    "Invalid core pack sha256 for $lang"
-                }
-                val coreBytes = core.getLong("bytes")
-                require(coreBytes in 64L..PronunciationCdnClient.MAX_CORE_PACK_BYTES) {
-                    "Core pack size out of bounds for $lang: $coreBytes"
-                }
-
-                val bucketsObj = obj.getJSONObject("buckets")
-                val numBuckets = bucketsObj.getInt("num_buckets")
-                require(numBuckets in 1..65_536 && (numBuckets and (numBuckets - 1)) == 0) {
-                    "Invalid bucket count for $lang: $numBuckets"
-                }
-                val urlTemplate =
-                    PronunciationCdnClient.sanitizeRelativePath(
-                        bucketsObj.getString("url_template")
-                    )
-
-                val bloomSpec =
-                    obj.optJSONObject("bloom")?.let { b ->
-                        val bPath = PronunciationCdnClient.sanitizeRelativePath(b.getString("path"))
-                        val bBytes = b.getLong("bytes")
-                        val bSha = b.getString("sha256").trim().lowercase()
-                        require(bBytes in 16L..PronunciationCdnClient.MAX_BLOOM_BYTES) {
-                            "Bloom size out of bounds for $lang: $bBytes"
-                        }
-                        require(PronunciationCdnClient.isValidSha256Hex(bSha)) {
-                            "Invalid bloom sha256 for $lang"
-                        }
-                        PronunciationBloomSpec(path = bPath, bytes = bBytes, sha256 = bSha)
-                    }
-
-                byLang[lang] =
-                    PronunciationLanguageManifest(
-                        language = lang,
-                        packRevision = packRev,
-                        corePack =
-                            PronunciationCorePackSpec(
-                                path = corePath,
-                                bytes = coreBytes,
-                                sha256 = coreSha,
-                                terms = core.optInt("terms", 0),
-                                clips = core.optInt("clips", 0),
-                                speakers = core.optInt("speakers", 0),
-                            ),
-                        buckets =
-                            PronunciationBucketsSpec(
-                                numBuckets = numBuckets,
-                                urlTemplate = urlTemplate,
-                            ),
-                        bloom = bloomSpec,
-                    )
-            }
-            return PronunciationCatalogManifest(
-                schemaVersion = version,
-                cdnBaseUrl = cdnBase,
-                languages = byLang,
-            )
-        }
-    }
-}
-
 internal class PronunciationCdnClient(
     baseUrl: String = DEFAULT_BASE_URL,
     private val allowCleartextLoopback: Boolean = false,
@@ -166,7 +62,7 @@ internal class PronunciationCdnClient(
         validateEndpointUrl(normalizedBaseUrl, allowCleartextLoopback)
     }
 
-    suspend fun fetchCatalog(): PronunciationCatalogManifest =
+    suspend fun fetchCatalog(): VpackCatalogManifest =
         withContext(Dispatchers.IO) {
             val bytes =
                 getBytes(
@@ -174,12 +70,12 @@ internal class PronunciationCdnClient(
                     maxBytes = MAX_CATALOG_BYTES,
                     allow404 = false,
                 ) ?: throw IOException("Catalog manifest missing")
-            PronunciationCatalogManifest.parse(bytes.toString(Charsets.UTF_8))
+            PronunciationCatalogParser.parse(bytes, allowLoopbackHttp = allowCleartextLoopback)
         }
 
     suspend fun downloadVerifiedCorePack(
         language: String,
-        spec: PronunciationCorePackSpec,
+        spec: VpackCatalogCorePack,
         targetFile: File,
         onProgress: (Float) -> Unit = {},
     ): VpackReader =
@@ -261,7 +157,7 @@ internal class PronunciationCdnClient(
             }
         }
 
-    suspend fun fetchBloomFilter(spec: PronunciationBloomSpec): ByteArray =
+    suspend fun fetchBloomFilter(spec: VpackCatalogBloom): ByteArray =
         withContext(Dispatchers.IO) {
             val safePath = sanitizeRelativePath(spec.path)
             val bytes =
@@ -278,19 +174,22 @@ internal class PronunciationCdnClient(
             bytes
         }
 
-    suspend fun fetchBucket(language: String, bucketHex: String): ByteArray? =
+    suspend fun fetchBucket(
+        language: String,
+        bucketHex: String,
+        bucketsSpec: VpackCatalogBuckets? = null,
+    ): ByteArray? =
         withContext(Dispatchers.IO) {
             val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
             require(isSafeLangCode(baseLang)) { "Invalid language code: $language" }
             val normalizedHex = bucketHex.trim().lowercase()
-            require(BUCKET_HEX_PATTERN.matches(normalizedHex)) {
+            require(PronunciationCatalogParser.isValidBucketHex(normalizedHex)) {
                 "Invalid bucket hex id: $bucketHex"
             }
-            getBytes(
-                relativePath = "v1/$baseLang/b/$normalizedHex.vpack",
-                maxBytes = MAX_BUCKET_BYTES,
-                allow404 = true,
-            )
+            val relativePath =
+                bucketsSpec?.resolveBucketPath(normalizedHex)
+                    ?: "v1/$baseLang/b/$normalizedHex.vpack"
+            getBytes(relativePath = relativePath, maxBytes = MAX_BUCKET_BYTES, allow404 = true)
         }
 
     private suspend fun executeCancellable(request: Request): Response =
@@ -367,34 +266,20 @@ internal class PronunciationCdnClient(
     }
 
     companion object {
-        const val DEFAULT_BASE_URL = "https://voices.vipi.app"
-        const val MAX_CATALOG_BYTES = 512L * 1024L
-        const val MAX_BLOOM_BYTES = 4L * 1024L * 1024L
+        const val DEFAULT_BASE_URL = PronunciationCatalogParser.DEFAULT_CDN_BASE_URL
+        const val MAX_CATALOG_BYTES = PronunciationCatalogParser.MAX_CATALOG_BYTES.toLong()
+        const val MAX_BLOOM_BYTES = PronunciationCatalogParser.MAX_BLOOM_BYTES
         const val MAX_BUCKET_BYTES = 2L * 1024L * 1024L
         const val MAX_CORE_PACK_BYTES = 25L * 1024L * 1024L
 
-        private val LANG_CODE_PATTERN = Regex("^[a-z]{2,8}$")
-        private val BUCKET_HEX_PATTERN = Regex("^[0-9a-f]{2,4}$")
-        private val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
+        internal fun isSafeLangCode(code: String): Boolean =
+            PronunciationCatalogParser.isSafeLanguageCode(code)
 
-        internal fun isSafeLangCode(code: String): Boolean = LANG_CODE_PATTERN.matches(code)
+        internal fun isValidSha256Hex(value: String): Boolean =
+            PronunciationCatalogParser.isValidSha256Hex(value)
 
-        internal fun isValidSha256Hex(value: String): Boolean = SHA256_PATTERN.matches(value)
-
-        internal fun sanitizeRelativePath(path: String): String {
-            val trimmed = path.trim().trimStart('/')
-            require(
-                trimmed.isNotEmpty() &&
-                    !trimmed.contains("..") &&
-                    !trimmed.contains('\\') &&
-                    !trimmed.contains('?') &&
-                    !trimmed.contains('#') &&
-                    !trimmed.contains("://")
-            ) {
-                "Unsafe CDN relative path: $path"
-            }
-            return trimmed
-        }
+        internal fun sanitizeRelativePath(path: String): String =
+            PronunciationCatalogParser.sanitizeRelativePath(path)
 
         internal fun validateEndpointUrl(url: String, allowCleartextLoopback: Boolean) {
             val parsed =
@@ -410,5 +295,140 @@ internal class PronunciationCdnClient(
             MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
                 "%02x".format(it)
             }
+    }
+}
+
+internal object PronunciationPackDiskOps {
+    private val BUCKET_HEX_REGEX = Regex("^[0-9a-f]{2,4}$")
+
+    fun openMmapVerified(file: File): VpackReader {
+        val length = file.length()
+        if (length < VpackReader.HEADER_BYTES.toLong() || length > Int.MAX_VALUE.toLong()) {
+            throw IOException("Invalid .vpack file size: $length")
+        }
+        val mapped =
+            FileChannel.open(file.toPath(), StandardOpenOption.READ).use { channel ->
+                channel.map(FileChannel.MapMode.READ_ONLY, 0L, length)
+            }
+        return VpackReader.openVerified(ByteBufferSource(mapped))
+    }
+
+    fun atomicWrite(target: File, bytes: ByteArray) {
+        val parent = target.parentFile ?: throw IOException("Missing parent directory")
+        check(parent.isDirectory || parent.mkdirs()) { "Could not create directory ${parent.path}" }
+        val tmp = File(parent, "${target.name}.tmp-${java.util.UUID.randomUUID()}")
+        try {
+            FileOutputStream(tmp).use { out ->
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
+            try {
+                Files.move(
+                    tmp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            if (tmp.exists()) tmp.delete()
+        }
+    }
+
+    fun isOrphanTempName(name: String): Boolean =
+        name.endsWith(".partial") || name.contains(".partial-") || name.contains(".tmp-")
+
+    fun sweepOrphanTempFiles(dirs: List<File>, protectedPaths: Set<String>): Int {
+        var removed = 0
+        fun sweep(dir: File) {
+            if (!dir.isDirectory) return
+            for (child in dir.listFiles().orEmpty()) {
+                if (child.isDirectory) {
+                    sweep(child)
+                } else if (child.isFile && isOrphanTempName(child.name)) {
+                    if (child.absolutePath !in protectedPaths && child.delete()) {
+                        removed++
+                    }
+                }
+            }
+        }
+        dirs.forEach(::sweep)
+        return removed
+    }
+
+    fun collectAudioAttributions(
+        coreDir: File,
+        bucketsRootDir: File,
+        cachedCoreReader: (String) -> VpackReader?,
+    ): List<PronunciationAudioAttribution> {
+        val seen = LinkedHashMap<String, PronunciationAudioAttribution>()
+        fun addFromReader(reader: VpackReader) {
+            for (speaker in reader.speakers) {
+                val dedupKey =
+                    "${reader.header.language}|${reader.header.packKind.name}|" +
+                        "${speaker.name}|${speaker.source}|${speaker.license.spdxLabel}|${speaker.baseUrl}"
+                seen.putIfAbsent(
+                    dedupKey,
+                    PronunciationAudioAttribution(
+                        language = reader.header.language,
+                        packKind = reader.header.packKind,
+                        speakerName = speaker.name,
+                        source = speaker.source,
+                        baseUrl = speaker.baseUrl,
+                        license = speaker.license,
+                    ),
+                )
+            }
+        }
+        if (coreDir.isDirectory) {
+            for (file in coreDir.listFiles().orEmpty().sortedBy { it.name }) {
+                if (!file.isFile || !file.name.endsWith("-core-v1.vpack")) continue
+                val lang = file.name.removeSuffix("-core-v1.vpack")
+                if (!PronunciationCdnClient.isSafeLangCode(lang)) continue
+                val reader =
+                    cachedCoreReader(lang)
+                        ?: runCatching {
+                            openMmapVerified(file).also {
+                                require(
+                                    it.header.packKind == VpackPackKind.CORE &&
+                                        it.header.language == lang
+                                )
+                            }
+                        }
+                            .getOrNull()
+                reader?.let(::addFromReader)
+            }
+        }
+        if (bucketsRootDir.isDirectory) {
+            for (langDir in bucketsRootDir.listFiles().orEmpty().sortedBy { it.name }) {
+                if (!langDir.isDirectory) continue
+                val lang = langDir.name
+                if (!PronunciationCdnClient.isSafeLangCode(lang)) continue
+                for (file in langDir.listFiles().orEmpty().sortedBy { it.name }) {
+                    if (!file.isFile || !file.name.endsWith(".vpack")) continue
+                    val hex = file.name.removeSuffix(".vpack")
+                    if (!BUCKET_HEX_REGEX.matches(hex)) continue
+                    val reader = runCatching {
+                        openMmapVerified(file).also {
+                            require(
+                                it.header.packKind == VpackPackKind.BUCKET &&
+                                    it.header.language == lang
+                            )
+                        }
+                    }
+                        .getOrNull()
+                    reader?.let(::addFromReader)
+                }
+            }
+        }
+        return seen.values.sortedWith(
+            compareBy<PronunciationAudioAttribution> { it.language }
+                .thenBy { it.packKind.wireValue }
+                .thenBy { it.source }
+                .thenBy { it.speakerName }
+        )
     }
 }

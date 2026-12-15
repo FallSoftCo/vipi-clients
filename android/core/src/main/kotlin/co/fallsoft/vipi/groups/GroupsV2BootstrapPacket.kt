@@ -96,7 +96,17 @@ data class BootstrapRosterPacket(
                 )
             }
             val rawBytes =
-                if (payload[0] == '{'.code.toByte()) payload else inflateZlibBounded(payload)
+                if (payload[0] == '{'.code.toByte()) {
+                    if (payload.size > MAX_DECOMPRESSED_BYTES) {
+                        throw GroupsV2ValidationException(
+                            GroupsV2ValidationError.INVALID_COMPRESSION,
+                            "Raw bootstrap packet exceeds $MAX_DECOMPRESSED_BYTES bytes",
+                        )
+                    }
+                    payload
+                } else {
+                    inflateZlibBounded(payload)
+                }
             val obj =
                 CollabJsonValue.parse(rawBytes.toString(Charsets.UTF_8)) as? CollabJsonValue.Obj
                     ?: throw GroupsV2ValidationException(
@@ -104,12 +114,7 @@ data class BootstrapRosterPacket(
                         "Malformed bootstrap JSON",
                     )
 
-            val version =
-                obj.entries["version"]?.asLongOrNull()?.toInt()
-                    ?: throw GroupsV2ValidationException(
-                        GroupsV2ValidationError.INVALID_JSON,
-                        "Missing version",
-                    )
+            val version = requireExactInt(obj, "version")
             if (version != VERSION) {
                 throw GroupsV2ValidationException(
                     GroupsV2ValidationError.UNSUPPORTED_VERSION,
@@ -122,37 +127,48 @@ data class BootstrapRosterPacket(
                         GroupsV2ValidationError.INVALID_JSON,
                         "Missing group_id",
                     )
-            val epoch =
-                obj.entries["epoch"]?.asLongOrNull()?.toInt()
-                    ?: throw GroupsV2ValidationException(
-                        GroupsV2ValidationError.INVALID_JSON,
-                        "Missing epoch",
-                    )
-            val revision =
-                obj.entries["revision"]?.asLongOrNull()?.toInt()
-                    ?: throw GroupsV2ValidationException(
-                        GroupsV2ValidationError.INVALID_JSON,
-                        "Missing revision",
-                    )
-            val keyGen =
-                obj.entries["key_generation"]?.asLongOrNull()?.toInt()
-                    ?: throw GroupsV2ValidationException(
-                        GroupsV2ValidationError.INVALID_JSON,
-                        "Missing key_generation",
-                    )
+            val epoch = requireExactInt(obj, "epoch")
+            val revision = requireExactInt(obj, "revision")
+            val keyGen = requireExactInt(obj, "key_generation")
             val maxMembers =
-                obj.entries["max_members"]?.asLongOrNull()?.toInt()
-                    ?: GroupsV2Policy.MAX_GROUP_MEMBERS_DEFAULT
+                when (val rawMax = obj.entries["max_members"]) {
+                    null,
+                    CollabJsonValue.Null -> GroupsV2Policy.MAX_GROUP_MEMBERS_DEFAULT
+                    is CollabJsonValue.IntNum -> {
+                        if (rawMax.value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) {
+                            throw GroupsV2ValidationException(
+                                GroupsV2ValidationError.INVALID_JSON,
+                                "max_members out of Int range",
+                            )
+                        }
+                        rawMax.value.toInt()
+                    }
+                    else ->
+                        throw GroupsV2ValidationException(
+                            GroupsV2ValidationError.INVALID_JSON,
+                            "max_members must be an integer",
+                        )
+                }
             val rosterHash =
                 obj.entries["roster_hash"]?.asStringOrNull()
                     ?: throw GroupsV2ValidationException(
                         GroupsV2ValidationError.INVALID_JSON,
                         "Missing roster_hash",
                     )
-            val titleKey = obj.entries["title_key_b64"]?.asStringOrNull()
-            if (titleKey != null) {
-                validateTitleKeyB64(titleKey)
-            }
+            val titleKey =
+                when (val rawTitleKey = obj.entries["title_key_b64"]) {
+                    null,
+                    CollabJsonValue.Null -> null
+                    is CollabJsonValue.Str -> {
+                        validateTitleKeyB64(rawTitleKey.value)
+                        rawTitleKey.value
+                    }
+                    else ->
+                        throw GroupsV2ValidationException(
+                            GroupsV2ValidationError.INVALID_JSON,
+                            "title_key_b64 must be a string or null",
+                        )
+                }
             if (!GroupsV2Policy.isValidMemberLimit(maxMembers)) {
                 throw GroupsV2ValidationException(
                     GroupsV2ValidationError.GROUP_CAPACITY_EXCEEDED,
@@ -229,6 +245,17 @@ data class BootstrapRosterPacket(
                 members = members.sortedBy { it.canonicalUserId },
                 titleKeyB64 = titleKey,
             )
+        }
+
+        private fun requireExactInt(obj: CollabJsonValue.Obj, key: String): Int {
+            val value = obj.entries[key]
+            if (value !is CollabJsonValue.IntNum || value.value !in Int.MIN_VALUE..Int.MAX_VALUE) {
+                throw GroupsV2ValidationException(
+                    GroupsV2ValidationError.INVALID_JSON,
+                    "Missing or non-integer $key",
+                )
+            }
+            return value.value.toInt()
         }
 
         private fun inflateZlibBounded(compressed: ByteArray): ByteArray {

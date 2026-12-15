@@ -31,11 +31,20 @@ internal class GroupsV2Coordinator(
     private val account: UUID,
     private val api: GroupsAPI,
     private val store: GroupsStore,
-    private val core: MessagingCore,
     private val membership: GroupsMembership,
-    val senderKeys: GroupsV2SenderKeys = GroupsV2SenderKeys(store.vault, core.store, core),
+    val senderKeys: GroupsV2SenderKeys,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    constructor(
+        account: UUID,
+        api: GroupsAPI,
+        store: GroupsStore,
+        core: MessagingCore,
+        membership: GroupsMembership,
+        senderKeys: GroupsV2SenderKeys = GroupsV2SenderKeys(store.vault, core.store, core),
+        workDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ) : this(account, api, store, membership, senderKeys, workDispatcher)
+
     private val v2Api: GroupsV2Api
         get() = api.v2
 
@@ -76,50 +85,13 @@ internal class GroupsV2Coordinator(
         if (!group.isCompactSummary && group.members.isNotEmpty()) group
         else syncRosterDelta(group.copy(isCompactSummary = true))
 
-    internal fun detectDepartureAndMarkRotation(previous: GroupSnapshot?, next: GroupSnapshot) {
-        if (!next.isV2) return
-        if (next.isCompactSummary) {
-            val priorCount =
-                previous?.effectiveMemberCount ?: membership.current(next.id)?.members?.size
-            val epochAdvanced = previous != null && next.epoch > previous.epoch
-            val countShrank = priorCount != null && next.effectiveMemberCount < priorCount
-            if (countShrank || epochAdvanced) {
-                senderKeys.markRotationRequired(
-                    next.id,
-                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
-                )
-            }
-            return
-        }
-        val nextIds = next.members.mapTo(HashSet()) { it.id }
-        val prevFullIds =
-            previous
-                ?.takeIf { !it.isCompactSummary && it.members.isNotEmpty() }
-                ?.members
-                ?.mapTo(HashSet()) { it.id }
-        val approvedIds = membership.current(next.id)?.members?.mapTo(HashSet()) { it.id }
-        val knownPrevIds =
-            when {
-                prevFullIds != null && approvedIds != null -> prevFullIds + approvedIds
-                prevFullIds != null -> prevFullIds
-                approvedIds != null -> approvedIds
-                else -> null
-            }
-        if (knownPrevIds == null) {
-            if (
-                previous?.isCompactSummary == true || senderKeys.meta(next.id)?.hasLocalKey == true
-            ) {
-                senderKeys.markRotationRequired(
-                    next.id,
-                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
-                )
-            }
-            return
-        }
-        if ((knownPrevIds - nextIds).isNotEmpty()) {
-            senderKeys.markRotationRequired(next.id, SenderKeyRotationReason.MEMBER_REMOVED.wire)
-        }
-    }
+    internal fun detectDepartureAndMarkRotation(previous: GroupSnapshot?, next: GroupSnapshot) =
+        GroupsV2BroadcastCodec.detectDepartureAndMarkRotation(
+            membership = membership,
+            senderKeys = senderKeys,
+            previous = previous,
+            next = next,
+        )
 
     /**
      * Best-effort, non-blocking SKDM distribution to every active roster member whose current
@@ -162,9 +134,7 @@ internal class GroupsV2Coordinator(
                         store.vault.transaction {
                             targets.filter { member ->
                                 val targetDevice = member.device?.toString()
-                                !core.store.containsSession(
-                                    GroupsV2SenderKeys.senderAddress(member.id)
-                                ) ||
+                                !senderKeys.backend.containsPeerSessionInTransaction(member.id) ||
                                     store.vault
                                         .get("peer-device", member.id.toString())
                                         ?.toString(Charsets.UTF_8) != targetDevice
@@ -182,6 +152,7 @@ internal class GroupsV2Coordinator(
         var localFailures = 0
         val blockedSkips = mutableListOf<Triple<UUID, UUID, String>>()
         val backoffSkips = mutableListOf<Triple<UUID, UUID, String>>()
+        val claimSkippedIds = HashSet<UUID>()
 
         for (chunk in needKeyClaim.chunked(GroupsV2Api.MAX_KEY_CLAIM_BATCH)) {
             val claims = chunk.map { it.id to UUID.randomUUID() }
@@ -205,7 +176,7 @@ internal class GroupsV2Coordinator(
                         val peerId = runCatching { bundle.uuid("user_id") }.getOrNull() ?: continue
                         val reqId = requestByUser[peerId] ?: continue
                         runCatching {
-                            core.keys.establishGroupPeer(
+                            senderKeys.backend.establishGroupPeer(
                                 peer = peerId,
                                 requestID = reqId,
                                 response = bundle,
@@ -225,6 +196,7 @@ internal class GroupsV2Coordinator(
             localFailures += chunkFailures
             for (skipped in claimed.skipped) {
                 localFailures++
+                claimSkippedIds += skipped.userId
                 val dev = deviceByMember[skipped.userId] ?: continue
                 if (skipped.reason == SkdmPeerSkipState.REASON_BLOCKED) {
                     blockedSkips += Triple(skipped.userId, dev, SkdmPeerSkipState.REASON_BLOCKED)
@@ -243,8 +215,9 @@ internal class GroupsV2Coordinator(
                 val sealed = ArrayList<Pair<GroupMember, JSONObject>>(missing.size)
                 var failed = 0
                 for (member in missing) {
+                    if (member.id in claimSkippedIds) continue
                     val deviceId = member.device ?: continue
-                    if (!core.hasSession(member.id)) {
+                    if (!senderKeys.backend.hasPeerSession(member.id)) {
                         failed++
                         backoffSkips +=
                             Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
@@ -320,8 +293,9 @@ internal class GroupsV2Coordinator(
 
         if (blockedSkips.isNotEmpty() || backoffSkips.isNotEmpty()) {
             withContext(workDispatcher) {
-                senderKeys.recordPeerSkips(full.id, blockedSkips, blocked = true, nowMs = nowMs)
+                // Record transient backoffs first so terminal blocked skips always take precedence.
                 senderKeys.recordPeerSkips(full.id, backoffSkips, blocked = false, nowMs = nowMs)
+                senderKeys.recordPeerSkips(full.id, blockedSkips, blocked = true, nowMs = nowMs)
             }
         }
 
@@ -406,10 +380,25 @@ internal class GroupsV2Coordinator(
                 store.saveMessageInTransaction(
                     message.copy(delivery = GroupDelivery.ACCEPTED, broadcastSeq = receipt.seq)
                 )
-                senderKeys.saveBroadcastCursorInTransaction(current.id, receipt.seq)
+                advanceLocalCursorAfterOwnSendInTransaction(current.id, receipt.seq)
             }
         }
         return receipt
+    }
+
+    /**
+     * Never fast-forwards the local broadcast cursor past unsynced peer items. Advances to
+     * [sentSeq] ONLY when already contiguous (`localCursor == sentSeq - 1`); otherwise leaves
+     * `localCursor` intact (pinning even `0L`) so the next sync fetches and applies intervening
+     * peer broadcasts/controls in order and deduplicates our own `sentSeq`.
+     */
+    private fun advanceLocalCursorAfterOwnSendInTransaction(groupId: UUID, sentSeq: Long) {
+        val localCursor = senderKeys.broadcastCursorInTransaction(groupId)
+        if (sentSeq == localCursor + 1L) {
+            senderKeys.saveBroadcastCursorInTransaction(groupId, sentSeq)
+        } else if (sentSeq > localCursor + 1L) {
+            senderKeys.pinBroadcastCursorInTransaction(groupId, localCursor)
+        }
     }
 
     /**
@@ -448,17 +437,24 @@ internal class GroupsV2Coordinator(
                 val clear = control.toCanonicalJson().toByteArray(Charsets.UTF_8)
                 senderKeys.encryptBroadcast(group.id, clear, nowMs)
             }
-        return v2Api.sendBroadcast(
-            group.id,
-            BroadcastSendRequest(
-                messageId = UUID.randomUUID(),
-                expectedEpoch = group.epoch,
-                kind = "control",
-                ciphertext = ciphertext,
-                silent = true,
-                createdAtMs = nowMs,
-            ),
-        )
+        val receipt =
+            v2Api.sendBroadcast(
+                group.id,
+                BroadcastSendRequest(
+                    messageId = UUID.randomUUID(),
+                    expectedEpoch = group.epoch,
+                    kind = "control",
+                    ciphertext = ciphertext,
+                    silent = true,
+                    createdAtMs = nowMs,
+                ),
+            )
+        withContext(workDispatcher) {
+            store.vault.transaction {
+                advanceLocalCursorAfterOwnSendInTransaction(group.id, receipt.seq)
+            }
+        }
+        return receipt
     }
 
     /**
@@ -476,7 +472,7 @@ internal class GroupsV2Coordinator(
         var current = group
         var cursor =
             withContext(workDispatcher) {
-                maxOf(senderKeys.broadcastCursor(current.id), current.lastAckedSeq)
+                senderKeys.broadcastCursorOrNull(current.id) ?: current.lastAckedSeq
             }
         var authState = withContext(workDispatcher) { loadSyncAuthState(current.id) }
         val newlyReceived = mutableListOf<GroupMessage>()
@@ -513,8 +509,13 @@ internal class GroupsV2Coordinator(
                         when (outcome) {
                             is AtomicBroadcastOutcome.CommittedMessage ->
                                 committedPage += outcome.message
-                            is AtomicBroadcastOutcome.ControlHandled ->
+                            is AtomicBroadcastOutcome.ControlHandled -> {
                                 authState = loadSyncAuthState(current.id)
+                                val (replayed, nextAuth) =
+                                    replayQuarantinedItems(current, authState, null, nowMs)
+                                committedPage += replayed
+                                authState = nextAuth
+                            }
                             is AtomicBroadcastOutcome.MissingKey ->
                                 missingKeySenders += outcome.senderId
                             is AtomicBroadcastOutcome.Duplicate,
@@ -534,9 +535,10 @@ internal class GroupsV2Coordinator(
 
         val shouldAck =
             withContext(workDispatcher) {
-                if (cursor > senderKeys.broadcastCursor(current.id)) {
+                val saved = senderKeys.broadcastCursorOrNull(current.id)
+                if (saved == null || cursor > saved) {
                     senderKeys.saveBroadcastCursor(current.id, cursor)
-                    true
+                    cursor > 0L
                 } else false
             }
         if (shouldAck) {
@@ -613,41 +615,36 @@ internal class GroupsV2Coordinator(
         }
 
         if (activeGroup == null) return emptyList()
-        var authState = loadSyncAuthState(item.group)
-        if (
-            authState.hasConflict || authState.approved == null || account !in authState.approvedIds
-        ) {
-            return emptyList()
-        }
-        val quarantined =
-            if (bootstrappedNow) senderKeys.allQuarantined(item.group)
-            else senderKeys.quarantinedForSender(item.group, opened.senderId)
-        val recovered = mutableListOf<GroupMessage>()
-        for (q in quarantined) {
-            if (q.senderId !in authState.approvedIds) continue
-            val broadcastItem = GroupsV2BroadcastCodec.toBroadcastItem(q)
-            when (
-                val outcome = processBroadcastItem(activeGroup, broadcastItem, authState, nowMs)
-            ) {
-                is AtomicBroadcastOutcome.CommittedMessage -> {
-                    recovered += outcome.message
-                    if (!outcome.message.features.isNonTimelineEvent) onCommitted(outcome.message)
-                    senderKeys.removeQuarantined(q.groupId, q.seq)
-                }
-                is AtomicBroadcastOutcome.ControlHandled -> {
-                    senderKeys.removeQuarantined(q.groupId, q.seq)
-                    authState = loadSyncAuthState(item.group)
-                    if (authState.hasConflict) break
-                }
-                is AtomicBroadcastOutcome.Duplicate -> {
-                    senderKeys.removeQuarantined(q.groupId, q.seq)
-                }
-                is AtomicBroadcastOutcome.MissingKey,
-                is AtomicBroadcastOutcome.Ignored -> Unit
-            }
+        val authState = loadSyncAuthState(item.group)
+        val (recovered, _) =
+            replayQuarantinedItems(
+                activeGroup = activeGroup,
+                initialAuthState = authState,
+                onlySenderId = if (bootstrappedNow) null else opened.senderId,
+                nowMs = nowMs,
+            )
+        for (msg in recovered) {
+            if (!msg.features.isNonTimelineEvent) onCommitted(msg)
         }
         return recovered
     }
+
+    private fun replayQuarantinedItems(
+        activeGroup: GroupSnapshot,
+        initialAuthState: BroadcastSyncAuthState,
+        onlySenderId: UUID?,
+        nowMs: Long,
+    ): Pair<List<GroupMessage>, BroadcastSyncAuthState> =
+        GroupsV2BroadcastCodec.replayQuarantinedItems(
+            account = account,
+            store = store,
+            membership = membership,
+            senderKeys = senderKeys,
+            activeGroup = activeGroup,
+            initialAuthState = initialAuthState,
+            onlySenderId = onlySenderId,
+            nowMs = nowMs,
+        )
 
     /** Responds to a WebSocket `skdm_requested` wakeup by re-sending our SKDM to the requester. */
     suspend fun handleSkdmRequested(
@@ -776,7 +773,7 @@ internal class GroupsV2Coordinator(
     ): GroupV2BroadcastPayload =
         GroupsV2BroadcastCodec.buildBroadcastPayload(
             account,
-            core.device.id,
+            senderKeys.localDeviceId,
             store,
             group,
             message,

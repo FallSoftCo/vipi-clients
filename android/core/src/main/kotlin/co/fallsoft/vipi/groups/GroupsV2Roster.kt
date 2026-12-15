@@ -219,26 +219,26 @@ data class CompactGroupControl(
                         GroupsV2ValidationError.INVALID_DELTA,
                         "Missing delta object",
                     )
-            val added =
-                (deltaObj.entries["added"] as? CollabJsonValue.Arr)?.items.orEmpty().map { item ->
-                    val m =
-                        item as? CollabJsonValue.Obj
+            val addedItems = optionalArray(deltaObj, "added")
+            val added = addedItems.map { item ->
+                val m =
+                    item as? CollabJsonValue.Obj
+                        ?: throw GroupsV2ValidationException(
+                            GroupsV2ValidationError.INVALID_DELTA,
+                            "Malformed added member",
+                        )
+                GroupsV2Member(
+                    userId = requireStr(m, "user_id"),
+                    role =
+                        m.entries["role"]?.asStringOrNull()?.let(GroupsV2Role::fromWire)
                             ?: throw GroupsV2ValidationException(
                                 GroupsV2ValidationError.INVALID_DELTA,
-                                "Malformed added member",
-                            )
-                    GroupsV2Member(
-                        userId = requireStr(m, "user_id"),
-                        role =
-                            m.entries["role"]?.asStringOrNull()?.let(GroupsV2Role::fromWire)
-                                ?: throw GroupsV2ValidationException(
-                                    GroupsV2ValidationError.INVALID_DELTA,
-                                    "Invalid role",
-                                ),
-                    )
-                }
+                                "Invalid role",
+                            ),
+                )
+            }
             val removed =
-                (deltaObj.entries["removed"] as? CollabJsonValue.Arr)?.items.orEmpty().map { item ->
+                optionalArray(deltaObj, "removed").map { item ->
                     item.asStringOrNull()
                         ?: throw GroupsV2ValidationException(
                             GroupsV2ValidationError.INVALID_DELTA,
@@ -246,8 +246,7 @@ data class CompactGroupControl(
                         )
                 }
             val roleChanges =
-                (deltaObj.entries["role_changed"] as? CollabJsonValue.Arr)?.items.orEmpty().map {
-                    item ->
+                optionalArray(deltaObj, "role_changed").map { item ->
                     val rc =
                         item as? CollabJsonValue.Obj
                             ?: throw GroupsV2ValidationException(
@@ -265,6 +264,18 @@ data class CompactGroupControl(
                     )
                 }
 
+            val titleKeyB64 =
+                when (val rawTk = obj.entries["title_key_b64"]) {
+                    null,
+                    CollabJsonValue.Null -> null
+                    is CollabJsonValue.Str -> rawTk.value
+                    else ->
+                        throw GroupsV2ValidationException(
+                            GroupsV2ValidationError.INVALID_JSON,
+                            "Field 'title_key_b64' must be a string or null",
+                        )
+                }
+
             return CompactGroupControl(
                 version = version,
                 groupId = groupId,
@@ -279,21 +290,49 @@ data class CompactGroupControl(
                         added = added,
                         removed = removed,
                         roleChanges = roleChanges,
-                        titleRotated = deltaObj.entries["title_rotated"]?.asBoolOrNull() ?: false,
-                        resync = deltaObj.entries["resync"]?.asBoolOrNull() ?: false,
+                        titleRotated = optionalBool(deltaObj, "title_rotated"),
+                        resync = optionalBool(deltaObj, "resync"),
                     ),
                 actorId = requireStr(obj, "actor_id"),
-                titleKeyB64 = obj.entries["title_key_b64"]?.asStringOrNull(),
-                rotateSenderKey = obj.entries["rotate_sender_key"]?.asBoolOrNull() ?: false,
+                titleKeyB64 = titleKeyB64,
+                rotateSenderKey = optionalBool(obj, "rotate_sender_key"),
             )
         }
 
-        private fun requireInt(obj: CollabJsonValue.Obj, key: String): Int =
-            obj.entries[key]?.asLongOrNull()?.toInt()
-                ?: throw GroupsV2ValidationException(
+        private fun requireInt(obj: CollabJsonValue.Obj, key: String): Int {
+            val value = obj.entries[key]
+            if (value !is CollabJsonValue.IntNum || value.value !in Int.MIN_VALUE..Int.MAX_VALUE) {
+                throw GroupsV2ValidationException(
                     GroupsV2ValidationError.INVALID_JSON,
-                    "Missing $key",
+                    "Missing or non-integer $key",
                 )
+            }
+            return value.value.toInt()
+        }
+
+        private fun optionalBool(obj: CollabJsonValue.Obj, key: String): Boolean =
+            when (val value = obj.entries[key]) {
+                null,
+                CollabJsonValue.Null -> false
+                is CollabJsonValue.Bool -> value.value
+                else ->
+                    throw GroupsV2ValidationException(
+                        GroupsV2ValidationError.INVALID_JSON,
+                        "Field '$key' must be a boolean",
+                    )
+            }
+
+        private fun optionalArray(obj: CollabJsonValue.Obj, key: String): List<CollabJsonValue> =
+            when (val value = obj.entries[key]) {
+                null,
+                CollabJsonValue.Null -> emptyList()
+                is CollabJsonValue.Arr -> value.items
+                else ->
+                    throw GroupsV2ValidationException(
+                        GroupsV2ValidationError.INVALID_DELTA,
+                        "Field '$key' must be a JSON array",
+                    )
+            }
 
         private fun requireStr(obj: CollabJsonValue.Obj, key: String): String =
             obj.entries[key]?.asStringOrNull()

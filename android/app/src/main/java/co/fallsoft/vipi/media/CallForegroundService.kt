@@ -87,7 +87,7 @@ internal class CallForegroundService : Service() {
         internal fun buildNotification(context: Context): Notification {
             val launchIntent =
                 Intent()
-                    .setClassName(context, "${context.packageName}.MainActivity")
+                    .setClassName(context.packageName, "co.fallsoft.vipi.MainActivity")
                     .setAction(ACTION_OPEN_CALL)
                     .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             val pending =

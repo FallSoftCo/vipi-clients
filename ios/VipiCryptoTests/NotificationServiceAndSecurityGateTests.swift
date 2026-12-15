@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import LibSignalClient
 import UIKit
@@ -535,6 +536,107 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         )
     }
 
+    private static func currentPhysFootprintBytes() -> UInt64 {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) { ptr in
+            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), intPtr, &count)
+            }
+        }
+        return kr == KERN_SUCCESS ? info.phys_footprint : 0
+    }
+
+    func testNSERejectsGroupsV2PayloadsHasGroupContextAndStaysWithin24MBMemoryDelta() async throws {
+        let env = try makeFixture(acceptOnBob: true)
+        defer {
+            NotificationServiceMockProtocol.state.reset(handler: nil)
+            env.cleanup()
+        }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let grant = env.grant
+        let bobDir = env.bobDir
+        let processor = NotificationServiceProcessor(
+            sessionFactory: makeMockSessionFactory(),
+            grantProvider: { grant },
+            rootProvider: { bobDir },
+            nowMs: { now }
+        )
+
+        // 1. Groups v2 APNs payload (`{"kind": "inbox_changed"}` with NO `preview` key) MUST make ZERO network calls
+        //    and preserve generic notification text untouched!
+        NotificationServiceMockProtocol.state.reset { _ in
+            XCTFail("Groups v2 push payload without preview ticket must never trigger network fetch")
+            return NotificationServiceMockProtocol.MockResponse(statusCode: 500)
+        }
+        let groupPushContent = UNMutableNotificationContent()
+        groupPushContent.title = "Vipi"
+        groupPushContent.body = "You have a new message."
+        groupPushContent.userInfo = ["kind": "inbox_changed"]
+        let groupPushRequest = UNNotificationRequest(
+            identifier: UUID().uuidString, content: groupPushContent, trigger: nil)
+        let groupDelivered = await deliver(processor, request: groupPushRequest)
+        XCTAssertEqual(groupDelivered.title, "Vipi")
+        XCTAssertEqual(groupDelivered.body, "You have a new message.")
+        XCTAssertNil(groupDelivered.localPeer)
+        XCTAssertTrue(NotificationServiceMockProtocol.state.urls().isEmpty)
+
+        // 2. Relay returning group_id != nil / group_kind == "skdm" / cipher_type == 7 MUST fail closed!
+        let routed = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Group leak attempt", createdAt: now, now: now, silent: false)
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let groupID = UUID()
+        let groupContextPayload: [String: Any] = [
+            "id": routed.envelope.id.uuidString.lowercased(),
+            "peer": env.alice.uuidString.lowercased(),
+            "display_name": "Alice",
+            "accepted_at": Double(now) / 1000.0,
+            "messages": [
+                [
+                    "id": routed.envelope.id.uuidString.lowercased(),
+                    "sender_id": env.alice.uuidString.lowercased(),
+                    "sender_device_id": routed.senderDevice.uuidString.lowercased(),
+                    "recipient_device_id": routed.recipientDevice.uuidString.lowercased(),
+                    "created_at": iso.string(from: Date(timeIntervalSince1970: Double(now) / 1000.0)),
+                    "cipher_type": GroupsV2SenderKeys.senderKeyCipherType,
+                    "ciphertext": routed.envelope.ciphertext.base64EncodedString(),
+                    "group_id": groupID.uuidString.lowercased(),
+                    "group_epoch": 2,
+                    "group_message_id": UUID().uuidString.lowercased(),
+                    "group_kind": "skdm"
+                ]
+            ]
+        ]
+        let groupEnvData = try JSONSerialization.data(withJSONObject: groupContextPayload)
+        let decodedEnv = try JSONDecoder().decode(NotificationEnvelope.self, from: groupEnvData)
+        XCTAssertTrue(decodedEnv.messages[0].hasGroupContext)
+        let extVault = try MessageVault(account: env.bob, directory: bobDir, previewKey: grant.key)
+        defer { try? extVault.close() }
+        XCTAssertThrowsError(
+            try decodedEnv.previewWithPeer(
+                grant: grant, vault: extVault, device: env.bobCore.device, nowMs: now
+            ) { grant },
+            "NotificationEnvelope must fail closed on any message with hasGroupContext == true"
+        )
+
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: groupEnvData)
+        }
+        let footprintBefore = Self.currentPhysFootprintBytes()
+        let rejectedResp = await deliver(
+            processor, request: makeNotificationRequest(body: "Generic group fallback"))
+        let footprintAfter = Self.currentPhysFootprintBytes()
+        XCTAssertEqual(rejectedResp.body, "Generic group fallback")
+        XCTAssertNil(rejectedResp.localPeer)
+
+        // 3. Resident memory delta during NSE processing must remain well below the 24 MB iOS NSE Jetsam cap!
+        let deltaBytes = footprintAfter > footprintBefore ? (footprintAfter - footprintBefore) : 0
+        XCTAssertLessThan(
+            deltaBytes, 24 * 1024 * 1024,
+            "NSE processing delta memory (\(deltaBytes) B) must stay strictly below 24 MB Jetsam limit")
+    }
+
     // MARK: - 2. VipiCollabStore.loadTabSplit Trusted Non-Member Regression + Blocked/Identity-Change Gates
 
     func testLoadTabSplitRejectsTrustedNonMemberAndAllowsApprovedMemberOnly() throws {
@@ -728,6 +830,11 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
             KeychainStore.delete(account: "messages-" + otherAccount.uuidString.lowercased())
             KeychainStore.delete(account: "profile-" + targetUser)
             KeychainStore.delete(account: "profile-" + otherUser)
+            NativePronunciationStore.shared.clearTransientCache()
+            UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")
+            UserDefaults.standard.removeObject(forKey: "invitationUsername")
+            UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")
+            UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
             if let previousGrant {
                 try? NotificationAccess.authorize(previousGrant)
             } else {
@@ -735,11 +842,44 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
             }
         }
 
-        // 1. Seed vaults & Keychain profile entries
-        try targetVault.transaction { try targetVault.put("test", "k", Data("target".utf8)) }
-        try otherVault.transaction { try otherVault.put("test", "k", Data("keep".utf8)) }
+        // 1. Seed vaults (including ALL Groups v2 vault kinds!) & Keychain profile entries
+        let allGroupsV2Kinds = GroupsV2SenderKeys.allDeviceVaultKinds + ["group-approved", "group-approved-history"]
+        let seededGroupID = UUID().uuidString.lowercased()
+        try targetVault.transaction {
+            try targetVault.put("test", "k", Data("target".utf8))
+            for kind in allGroupsV2Kinds {
+                try targetVault.put(kind, "\(seededGroupID)/item", Data("target-\(kind)".utf8))
+            }
+        }
+        try otherVault.transaction {
+            try otherVault.put("test", "k", Data("keep".utf8))
+            for kind in allGroupsV2Kinds {
+                try otherVault.put(kind, "\(seededGroupID)/item", Data("keep-\(kind)".utf8))
+            }
+        }
         try KeychainStore.save(Data("p1".utf8), account: "profile-" + targetUser)
         try KeychainStore.save(Data("p2".utf8), account: "profile-" + otherUser)
+
+        // 1B. Seed UserDefaults keys + Stage 2 pronunciation .vpack bucket/bloom/orphan files on shared store
+        UserDefaults.standard.set(true, forKey: "voiceNoteCaptionsEnabled")
+        UserDefaults.standard.set("invited_friend_handle", forKey: "invitationUsername")
+        UserDefaults.standard.set(true, forKey: "pendingNotificationPreviews")
+        UserDefaults.standard.set(true, forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+        let pronShared = NativePronunciationStore.shared
+        let pronBloom = VpackBloomFilter.build(language: "es", canonicalKeys: ["hola"], bitCount: 1_024, hashCount: 5)
+        try pronShared.installBloomFilterData(pronBloom.encode(), language: "es", bucketCount: 512)
+        let bucketRoot = try pronShared.storage.bucketCacheDirectory()
+        let seededBucketDir = bucketRoot.appendingPathComponent("es", isDirectory: true)
+        try FileManager.default.createDirectory(at: seededBucketDir, withIntermediateDirectories: true)
+        let seededBucketVpack = seededBucketDir.appendingPathComponent("0a.vpack")
+        let seededCoreOrphan = try pronShared.storage.corePacksDirectory()
+            .appendingPathComponent(".es-core-v1.partial-erase-test")
+        try FileManager.default.createDirectory(
+            at: seededCoreOrphan.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("bucket-vpack-bytes".utf8).write(to: seededBucketVpack)
+        try Data("partial-orphan".utf8).write(to: seededCoreOrphan)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: seededBucketVpack.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: seededCoreOrphan.path))
 
         // 2. Seed NotificationAccess.grant() for targetAccount
         let targetKey = try XCTUnwrap(KeychainStore.read(account: "messages-" + targetAccount.uuidString.lowercased()))
@@ -823,6 +963,14 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: targetAttURL.path))
         XCTAssertNil(try KeychainStore.read(account: "messages-" + targetAccount.uuidString.lowercased()))
         XCTAssertNil(try KeychainStore.read(account: "profile-" + targetUser))
+        XCTAssertNil(UserDefaults.standard.object(forKey: "voiceNoteCaptionsEnabled"))
+        XCTAssertNil(UserDefaults.standard.object(forKey: "invitationUsername"))
+        XCTAssertNil(UserDefaults.standard.object(forKey: "pendingNotificationPreviews"))
+        XCTAssertNil(UserDefaults.standard.object(forKey: NativePronunciationStore.offlineOnlyDefaultsKey))
+        XCTAssertFalse(pronShared.hasCachedCatalog)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: seededBucketVpack.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: bucketRoot.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: seededCoreOrphan.path))
 
         let transcriptPurgedAfter = await VoiceTranscriptCoordinator.shared.isPurged(seededAttID)
         XCTAssertFalse(transcriptPurgedAfter)
@@ -836,8 +984,15 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         XCTAssertFalse(remainingPending.contains(targetRem.record.notificationIdentifier))
         XCTAssertFalse(remainingPending.contains(targetSnoozeID))
 
-        // Assert otherAccount's data, files, keys, and reminders remain 100% INTACT!
+        // Assert otherAccount's data (including ALL Groups v2 vault kinds!), files, keys, and reminders remain 100% INTACT!
         XCTAssertEqual(try otherVault.transaction { try otherVault.get("test", "k") }, Data("keep".utf8))
+        try otherVault.readTransaction {
+            for kind in allGroupsV2Kinds {
+                XCTAssertEqual(
+                    try otherVault.get(kind, "\(seededGroupID)/item"), Data("keep-\(kind)".utf8),
+                    "Other account's Groups v2 '\(kind)' data must remain untouched")
+            }
+        }
         XCTAssertTrue(FileManager.default.fileExists(atPath: otherBackup.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: otherAttURL.path))
         XCTAssertEqual(try KeychainStore.read(account: "profile-" + otherUser), Data("p2".utf8))

@@ -1,4 +1,5 @@
 import AVFoundation
+import CryptoKit
 import Foundation
 import Network
 import VipiCore
@@ -249,7 +250,8 @@ import XCTest
     private func makeIsolatedStore(
         baseURL: URL = PronunciationCdnClient.defaultBaseURL,
         allowLoopbackHTTP: Bool = false,
-        maxBucketCacheBytes: Int64 = NativePronunciationStorage.defaultMaxBucketCacheBytes
+        maxBucketCacheBytes: Int64 = NativePronunciationStorage.defaultMaxBucketCacheBytes,
+        clock: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) throws -> (store: NativePronunciationStore, root: URL, suiteName: String) {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("vipi-pron-hw-\(UUID().uuidString)", isDirectory: true)
@@ -263,7 +265,8 @@ import XCTest
             maxBucketCacheBytes: maxBucketCacheBytes
         )
         let client = PronunciationCdnClient(baseURL: baseURL, allowLoopbackHTTP: allowLoopbackHTTP)
-        let store = NativePronunciationStore(storage: storage, cdnClient: client, defaults: defaults)
+        let store = NativePronunciationStore(
+            storage: storage, cdnClient: client, defaults: defaults, clock: clock)
         return (store, root, suite)
     }
 
@@ -866,7 +869,7 @@ import XCTest
 
         // 2. Catalog path traversal & host/query/fragment hijack rejection.
         let prodClient = PronunciationCdnClient(
-            baseURL: URL(string: "https://voices.vipi.app")!, allowLoopbackHTTP: false)
+            baseURL: URL(string: "https://voices.mambovipi.app")!, allowLoopbackHTTP: false)
         for badPath in [
             "https://evil.example/v1/es/core.vpack",
             "http://evil.example/v1/es/core.vpack",
@@ -881,9 +884,9 @@ import XCTest
             }
         }
         XCTAssertFalse(prodClient.isAllowedURL(URL(string: "https://evil.example/v1/es/core.vpack")!))
-        XCTAssertFalse(prodClient.isAllowedURL(URL(string: "https://voices.vipi.app:8443/v1/es/core.vpack")!))
-        XCTAssertTrue(prodClient.isAllowedURL(URL(string: "https://voices.vipi.app/v1/es/core.vpack")!))
-        XCTAssertTrue(prodClient.isAllowedURL(URL(string: "https://voices.vipi.app:443/v1/es/core.vpack")!))
+        XCTAssertFalse(prodClient.isAllowedURL(URL(string: "https://voices.mambovipi.app:8443/v1/es/core.vpack")!))
+        XCTAssertTrue(prodClient.isAllowedURL(URL(string: "https://voices.mambovipi.app/v1/es/core.vpack")!))
+        XCTAssertTrue(prodClient.isAllowedURL(URL(string: "https://voices.mambovipi.app:443/v1/es/core.vpack")!))
 
         // 3. Live loopback HTTP server serving 302 redirect (both cross-origin AND same-origin) -> HARD REJECTED!
         let server = try LoopbackCdnServer()
@@ -971,6 +974,381 @@ import XCTest
         XCTAssertLessThan(
             cancelElapsed, 0.8,
             "Rapid-tap cancellation must unblock prefetchStage2Buckets immediately (took \(cancelElapsed)s)")
+    }
+
+    // MARK: - 9. Production P1-2 & Test Audit P1-1: VipiCore Catalog Parser, Optional Bloom, Fail-Closed & TTL Reset
+
+    func testCdnCatalogParserValidationOptionalBloomFailClosedUnpinnedAndTTLReset() async throws {
+        let server = try LoopbackCdnServer()
+        let baseURL = try await server.start()
+        defer { server.stop() }
+
+        let (esData, _) = try loadValidFixture(named: "es_core_two_accents")
+        let esSha = SHA256.hash(data: esData).map { String(format: "%02x", $0) }.joined()
+        let bloomBytes = VpackBloomFilter.build(
+            language: "es", canonicalKeys: ["cafetería"], bitCount: 2_048, hashCount: 7
+        ).encode()
+        let bloomSha = SHA256.hash(data: bloomBytes).map { String(format: "%02x", $0) }.joined()
+
+        server.setRoute("/v1/es/es-core-v1.vpack", body: esData)
+        server.setRoute("/v1/es/bloom-v1.bin", body: bloomBytes)
+
+        let client = PronunciationCdnClient(baseURL: baseURL, allowLoopbackHTTP: true)
+
+        // 1. Valid catalog WITH optional bloom + valid catalog WITH bloom == null (omitted).
+        let validCatalogWithBloom: [String: Any] = [
+            "schema_version": 1,
+            "cdn_base_url": baseURL.absoluteString,
+            "languages": [
+                [
+                    "lang": "es",
+                    "pack_rev": 1,
+                    "core_pack": [
+                        "path": "v1/es/es-core-v1.vpack",
+                        "bytes": esData.count,
+                        "sha256": esSha,
+                        "terms": 4,
+                        "clips": 6,
+                        "speakers": 2
+                    ],
+                    "buckets": [
+                        "num_buckets": 512,
+                        "url_template": "v1/es/b/{bucket_hex}.vpack"
+                    ],
+                    "bloom": [
+                        "path": "v1/es/bloom-v1.bin",
+                        "bytes": bloomBytes.count,
+                        "sha256": bloomSha
+                    ]
+                ],
+                [
+                    "lang": "de",
+                    "pack_rev": 1,
+                    "core_pack": [
+                        "path": "v1/de/de-core-v1.vpack",
+                        "bytes": esData.count,
+                        "sha256": esSha
+                    ],
+                    "buckets": [
+                        "num_buckets": 256
+                    ],
+                    "bloom": NSNull(),
+                    "future_extra_key": "ignored_for_forward_compat"
+                ]
+            ]
+        ]
+        server.setRoute(
+            "/v1/catalog-v1.json", contentType: "application/json",
+            body: try JSONSerialization.data(withJSONObject: validCatalogWithBloom))
+
+        let parsed = try await client.fetchCatalog()
+        XCTAssertEqual(parsed.schemaVersion, 1)
+        let esEntry = try XCTUnwrap(parsed.entry(for: "es-MX"))
+        XCTAssertEqual(esEntry.buckets.numBuckets, 512)
+        XCTAssertEqual(esEntry.bloom?.path, "v1/es/bloom-v1.bin")
+        let deEntry = try XCTUnwrap(parsed.entry(for: "de"))
+        XCTAssertNil(deEntry.bloom, "Catalog must accept bloom == null cleanly")
+        XCTAssertEqual(deEntry.buckets.urlTemplate, "v1/de/b/{bucket_hex}.vpack")
+
+        // 2. Direct fetchBloomFilter + downloadCorePack verification (checksum pass & mismatch fail).
+        let fetchedBloom = try await client.fetchBloomFilter(
+            language: "es", relativePath: "v1/es/bloom-v1.bin",
+            expectedBytes: Int64(bloomBytes.count), expectedSha256: bloomSha)
+        XCTAssertEqual(fetchedBloom, bloomBytes)
+
+        let tmpPack = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-direct-core-\(UUID().uuidString).vpack")
+        defer { try? FileManager.default.removeItem(at: tmpPack) }
+        try await client.downloadCorePack(
+            relativePath: "v1/es/es-core-v1.vpack", to: tmpPack,
+            expectedBytes: Int64(esData.count), expectedSha256: esSha, onProgress: { _ in })
+        XCTAssertEqual(try Data(contentsOf: tmpPack), esData)
+
+        // Wrong SHA-256 or non-64-hex SHA-256 MUST fail closed!
+        do {
+            try await client.downloadCorePack(
+                relativePath: "v1/es/es-core-v1.vpack", to: tmpPack,
+                expectedBytes: Int64(esData.count), expectedSha256: String(repeating: "0", count: 64),
+                onProgress: { _ in })
+            XCTFail("Checksum mismatch must throw")
+        } catch let err as PronunciationCdnError {
+            XCTAssertEqual(err, .checksumMismatch)
+        }
+        do {
+            try await client.downloadCorePack(
+                relativePath: "v1/es/es-core-v1.vpack", to: tmpPack,
+                expectedBytes: Int64(esData.count), expectedSha256: "not-a-valid-sha",
+                onProgress: { _ in })
+            XCTFail("Invalid SHA-256 format must throw")
+        } catch let err as PronunciationCdnError {
+            XCTAssertEqual(err, .invalidPayload)
+        }
+
+        // 3. Malicious / malformed catalogs rejected cleanly (NEVER SIGTRAP!).
+        let invalidCatalogs: [(String, [String: Any], PronunciationCatalogError)] = [
+            (
+                "wrong_schema",
+                ["schema_version": 2, "cdn_base_url": baseURL.absoluteString, "languages": []],
+                .unsupportedSchemaVersion
+            ),
+            (
+                "non_power_of_2_buckets",
+                [
+                    "schema_version": 1, "cdn_base_url": baseURL.absoluteString,
+                    "languages": [
+                        [
+                            "lang": "es", "pack_rev": 1,
+                            "core_pack": ["path": "v1/es/core.vpack", "bytes": 1024, "sha256": esSha],
+                            "buckets": ["num_buckets": 300]
+                        ]
+                    ]
+                ],
+                .invalidBucketCount
+            ),
+            (
+                "zero_buckets",
+                [
+                    "schema_version": 1, "cdn_base_url": baseURL.absoluteString,
+                    "languages": [
+                        [
+                            "lang": "es", "pack_rev": 1,
+                            "core_pack": ["path": "v1/es/core.vpack", "bytes": 1024, "sha256": esSha],
+                            "buckets": ["num_buckets": 0]
+                        ]
+                    ]
+                ],
+                .invalidBucketCount
+            ),
+            (
+                "bad_sha256",
+                [
+                    "schema_version": 1, "cdn_base_url": baseURL.absoluteString,
+                    "languages": [
+                        [
+                            "lang": "es", "pack_rev": 1,
+                            "core_pack": ["path": "v1/es/core.vpack", "bytes": 1024, "sha256": "xyz"],
+                            "buckets": ["num_buckets": 512]
+                        ]
+                    ]
+                ],
+                .invalidSha256
+            ),
+            (
+                "path_traversal",
+                [
+                    "schema_version": 1, "cdn_base_url": baseURL.absoluteString,
+                    "languages": [
+                        [
+                            "lang": "es", "pack_rev": 1,
+                            "core_pack": ["path": "../evil.vpack", "bytes": 1024, "sha256": esSha],
+                            "buckets": ["num_buckets": 512]
+                        ]
+                    ]
+                ],
+                .unsafePath
+            )
+        ]
+        for (label, payload, expectedErr) in invalidCatalogs {
+            server.setRoute(
+                "/v1/catalog-v1.json", contentType: "application/json",
+                body: try JSONSerialization.data(withJSONObject: payload))
+            do {
+                _ = try await client.fetchCatalog()
+                XCTFail("Malformed catalog \(label) must be rejected")
+            } catch let err as PronunciationCatalogError {
+                XCTAssertEqual(err, expectedErr, "Wrong error code for \(label)")
+            }
+        }
+
+        // 4. NativePronunciationStore: setBucketCount guards against non-power-of-2, missing language fails closed
+        //    with ZERO unpinned fallback request, optional bloom succeeds, TTL re-fetches, and reset clears cache!
+        let catalogNoBloomEs: [String: Any] = [
+            "schema_version": 1,
+            "cdn_base_url": baseURL.absoluteString,
+            "languages": [
+                [
+                    "lang": "es",
+                    "pack_rev": 1,
+                    "core_pack": [
+                        "path": "v1/es/es-core-v1.vpack",
+                        "bytes": esData.count,
+                        "sha256": esSha
+                    ],
+                    "buckets": ["num_buckets": 512]
+                ]
+            ]
+        ]
+        server.setRoute(
+            "/v1/catalog-v1.json", contentType: "application/json",
+            body: try JSONSerialization.data(withJSONObject: catalogNoBloomEs))
+
+        let clock = MutableClock(100.0)
+        let (store, root, suite) = try makeIsolatedStore(
+            baseURL: baseURL, allowLoopbackHTTP: true, clock: { clock.now })
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        // Non-power-of-2 bucket count must NEVER trap!
+        store.setBucketCount(300, for: "es")
+        store.setBucketCount(0, for: "es")
+        XCTAssertEqual(store.bucketCount(for: "es"), NativePronunciationStore.defaultBucketCount)
+        XCTAssertNil(store.cachedLookupTerm(rawText: "hola", language: "es"))
+
+        // Language absent from catalog ("fr") MUST fail closed without synthesizing an unpinned URL!
+        XCTAssertTrue(store.startCorePackDownload(language: "fr"))
+        let frDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while store.corePackState(for: "fr") != .failed && ContinuousClock.now < frDeadline {
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        XCTAssertEqual(store.corePackState(for: "fr"), .failed)
+        XCTAssertTrue(store.hasCachedCatalog)
+        XCTAssertFalse(
+            server.recordedRequests().contains(where: { $0.path.contains("/fr/") }),
+            "Missing language must fail closed and NEVER attempt an unpinned core pack download")
+
+        // Language present in catalog with omitted `bloom` downloads & installs cleanly reusing cached catalog!
+        let catalogFetchesBefore = server.recordedRequests().filter { $0.path == "/v1/catalog-v1.json" }.count
+        XCTAssertTrue(store.startCorePackDownload(language: "es"))
+        let esDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while ContinuousClock.now < esDeadline {
+            if case .installed = store.corePackState(for: "es") { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        guard case .installed(let termCount, _) = store.corePackState(for: "es") else {
+            return XCTFail("Expected es core pack installed (got \(store.corePackState(for: "es")))")
+        }
+        XCTAssertGreaterThan(termCount, 0)
+        let catalogFetchesWhileFresh = server.recordedRequests().filter { $0.path == "/v1/catalog-v1.json" }.count
+        XCTAssertEqual(catalogFetchesWhileFresh, catalogFetchesBefore, "Fresh cachedCatalog must be reused within TTL")
+
+        // Advance clock past TTL -> next download triggers fresh catalog fetch!
+        clock.now += NativePronunciationStore.catalogCacheTTLSeconds + 10.0
+        XCTAssertTrue(store.startCorePackDownload(language: "it"))
+        let itDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while store.corePackState(for: "it") != .failed && ContinuousClock.now < itDeadline {
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        let catalogFetchesAfterTTL = server.recordedRequests().filter { $0.path == "/v1/catalog-v1.json" }.count
+        XCTAssertEqual(catalogFetchesAfterTTL, catalogFetchesBefore + 1, "Expired cachedCatalog must refresh after TTL")
+
+        // resetForAccountDeletion clears cachedCatalog cleanly!
+        XCTAssertTrue(store.hasCachedCatalog)
+        store.resetForAccountDeletion()
+        XCTAssertFalse(store.hasCachedCatalog)
+    }
+
+    // MARK: - 10. Test Audit P2-3 & P2-4: Orphan .partial Sweep, Corrupt Self-Delete, Interruption Cadence Reset & Notices
+
+    func testColdStartOrphanPartialSweepCorruptSelfDeleteAudioInterruptionCadenceResetAndNotices() async throws {
+        let (store, root, suite) = try makeIsolatedStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let (esData, _) = try loadValidFixture(named: "es_core_two_accents")
+        let (arData, _) = try loadValidFixture(named: "ar_bucket_single_term")
+
+        try store.installCorePackData(esData, language: "es")
+        let bloom = VpackBloomFilter.build(language: "ar", canonicalKeys: ["نعم"], bitCount: 2_048, hashCount: 7)
+        try store.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
+        _ = try store.storage.storeVerifiedBucket(arData, language: "ar", bucketHex: "1b9")
+
+        // 1. Seed orphan .partial and .tmp-* files in BOTH PronunciationPacks and PronunciationBuckets -> swept cleanly!
+        let coreDir = try store.storage.corePacksDirectory()
+        let arBucketDir = try store.storage.bucketCacheDirectory().appendingPathComponent("ar", isDirectory: true)
+        let orphans = [
+            coreDir.appendingPathComponent(".es-core-v1.partial-deadbeef"),
+            coreDir.appendingPathComponent("es-core-v1.vpack.tmp-12345"),
+            arBucketDir.appendingPathComponent(".1b9.partial-cafebabe"),
+            arBucketDir.appendingPathComponent("stale.tmp-999")
+        ]
+        for file in orphans {
+            try Data("orphan".utf8).write(to: file)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        }
+        let removedCount = store.storage.sweepOrphanTemporaryFiles()
+        XCTAssertEqual(removedCount, orphans.count)
+        for file in orphans {
+            XCTAssertFalse(
+                FileManager.default.fileExists(atPath: file.path), "Orphan \(file.lastPathComponent) must be swept")
+        }
+        // Valid packs remain intact after sweep!
+        XCTAssertNotNil(store.storage.loadCorePack(language: "es"))
+        XCTAssertNotNil(store.storage.loadCachedBucket(language: "ar", bucketHex: "1b9"))
+
+        // 2. Corrupt on-disk .vpack & bloom files MUST auto-delete on load failure so user is never permanently stuck!
+        let coreURL = try store.storage.corePackURL(for: "es")
+        let bloomURL = try store.storage.bloomFilterURL(for: "ar")
+        let bucketURL = try store.storage.bucketURL(language: "ar", bucketHex: "1b9")
+        try Data("corrupted-vpack-bytes".utf8).write(to: coreURL)
+        try Data("corrupted-bloom-bytes".utf8).write(to: bloomURL)
+        try Data("corrupted-bucket-bytes".utf8).write(to: bucketURL)
+
+        XCTAssertNil(store.storage.loadCorePack(language: "es"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: coreURL.path), "Corrupt core pack must self-delete")
+        XCTAssertNil(store.storage.loadBloomFilter(language: "ar"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: bloomURL.path), "Corrupt bloom filter must self-delete")
+        XCTAssertNil(store.storage.loadCachedBucket(language: "ar", bucketHex: "1b9"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: bucketURL.path), "Corrupt bucket must self-delete")
+
+        // 3. Audio interruption & Bluetooth disconnect MUST stop playback AND reset cycle cadence to step 0!
+        try store.installCorePackData(esData, language: "es")
+        let testClock = MutableClock(2_000.0)
+        let speech = SpeechPlayback(pronunciationStore: store, clock: { testClock.now })
+        defer { speech.close() }
+        speech.prepare(source: "es", target: "es", warmups: ["es": "Hola."])
+        try await waitForNativeVoicePreparation(speech)
+
+        let spans = [(text: "¿Cómo estás?", language: "es")]
+        // Tap 1 -> step 0 (humanPhraseNormal), then simulate phone call interruption (.began)!
+        speech.cycleTap(message: "int-bubble", spans: spans)
+        XCTAssertEqual(speech.activePronunciationDecision?.mode, .humanPhraseNormal)
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue])
+        let intDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while speech.activeMessage != nil && ContinuousClock.now < intDeadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNil(speech.activeMessage)
+        // Very next tap within 0.5s MUST restart cleanly at step 0 (.humanPhraseNormal), NOT jump to step 1!
+        testClock.now += 0.5
+        speech.cycleTap(message: "int-bubble", spans: spans)
+        XCTAssertEqual(
+            speech.activePronunciationDecision?.mode, .humanPhraseNormal,
+            "Audio interruption must reset cycle cadence back to step 0 (matching Android)")
+
+        // Simulate Bluetooth headphone disconnect (.oldDeviceUnavailable) -> also resets cadence to step 0!
+        NotificationCenter.default.post(
+            name: AVAudioSession.routeChangeNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ])
+        let btDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while speech.activeMessage != nil && ContinuousClock.now < btDeadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNil(speech.activeMessage)
+        testClock.now += 0.5
+        speech.cycleTap(message: "int-bubble", spans: spans)
+        XCTAssertEqual(
+            speech.activePronunciationDecision?.mode, .humanPhraseNormal,
+            "Bluetooth disconnect must reset cycle cadence back to step 0 (matching Android)")
+        speech.stop()
+
+        // 4. NoticesView lists all required open-licensed human pronunciation audio sources & SPDX families!
+        let notice = NoticesView.humanPronunciationAudioNoticeText
+        for required in [
+            "CC0", "CC-BY", "CC-BY-SA",
+            "Lingua Libre", "Wikimedia Commons", "Wiktionary",
+            "Shtooka", "Tatoeba", "Google FLEURS", "Mozilla Common Voice"
+        ] {
+            XCTAssertTrue(notice.contains(required), "NoticesView must list \(required)")
+        }
     }
 
     // MARK: - Helpers

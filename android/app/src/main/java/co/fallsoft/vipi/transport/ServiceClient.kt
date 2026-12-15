@@ -73,7 +73,9 @@ internal object GroupInboxProtocol {
             method == "POST" && receipt.matches(path)
 
     fun advertisesV2(path: String): Boolean =
-        path == "/v1/groups" ||
+        path == "/v1/me" ||
+            path.startsWith("/v1/me/") ||
+            path == "/v1/groups" ||
             path.startsWith("/v1/groups/") ||
             path == "/v1/devices" ||
             path.startsWith("/v1/devices/") ||

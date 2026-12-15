@@ -185,7 +185,16 @@ data class GroupV2SKDMPayload(
  * - `"payment_request"` (optional raw JSON object)
  * - `"sender_device_id"` (lowercase canonical UUID)
  * - `"sender_id"` (lowercase canonical UUID)
- * - `"text"` (String; may be empty only if at least one optional payload field is present)
+ * - `"text"` (String; may be empty only if at least one known v1.1 optional payload field is
+ *   present)
+ *
+ * Forward-compatibility wire contract:
+ * - Unknown extra JSON keys on `GroupV2SKDMPayload` and `GroupV2BroadcastPayload` are safely
+ *   ignored on decode (and omitted on canonical re-encode).
+ * - Future v1.2+ broadcast extensions MUST always supply a non-empty human-readable fallback `text`
+ *   (or a known v1.1 structured field); an empty `text` with only unknown extension keys
+ *   deterministically fails closed with [GroupsV2ValidationError.EMPTY_CONTENT] identically across
+ *   Kotlin and Swift so v1.1 clients never render empty ghost bubbles.
  */
 data class GroupV2BroadcastPayload(
     val messageId: String,

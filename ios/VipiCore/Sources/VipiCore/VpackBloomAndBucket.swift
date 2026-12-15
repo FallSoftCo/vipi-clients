@@ -69,26 +69,72 @@ public enum VpackBucketKey: Sendable {
         return (hi <= maxBucketCount && (hi - target) <= (target - lo)) ? hi : lo
     }
 
-    /// Deterministic bucket index from the top `log2(bucketCount)` bits of `termKeyHash64`.
-    public static func bucketIndex(language: String, canonicalKey: String, bucketCount: Int) -> Int {
-        precondition(
-            bucketCount >= 1 && bucketCount <= maxBucketCount && (bucketCount & (bucketCount - 1)) == 0,
-            "bucketCount must be a power of 2 in 1...\(maxBucketCount)"
+    /// Returns true iff `bucketCount` is a power of 2 in `1...maxBucketCount`.
+    public static func isValidBucketCount(_ bucketCount: Int) -> Bool {
+        bucketCount >= 1 && bucketCount <= maxBucketCount && (bucketCount & (bucketCount - 1)) == 0
+    }
+
+    private static func safeBucketCount(_ bucketCount: Int) -> Int {
+        isValidBucketCount(bucketCount) ? bucketCount : minBucketCount
+    }
+
+    /// Strict throwing bucket index that rejects non-power-of-2 or out-of-range `bucketCount`
+    /// without trapping (`SIGTRAP`).
+    public static func validatedBucketIndex(
+        language: String,
+        canonicalKey: String,
+        bucketCount: Int
+    ) throws -> Int {
+        guard isValidBucketCount(bucketCount) else {
+            throw PronunciationCatalogError.invalidBucketCount
+        }
+        return computeBucketIndex(language: language, canonicalKey: canonicalKey, bucketCount: bucketCount)
+    }
+
+    /// Strict throwing lowercase zero-padded hex bucket ID.
+    public static func validatedBucketHex(
+        language: String,
+        canonicalKey: String,
+        bucketCount: Int
+    ) throws -> String {
+        let idx = try validatedBucketIndex(
+            language: language,
+            canonicalKey: canonicalKey,
+            bucketCount: bucketCount
         )
-        if bucketCount == 1 { return 0 }
-        let bits = Int.bitWidth - (bucketCount - 1).leadingZeroBitCount
-        let hash = termKeyHash64(language: language, canonicalKey: canonicalKey)
-        return Int(hash >> (64 - bits))
+        return formatBucketHex(index: idx, bucketCount: bucketCount)
+    }
+
+    /// Strict throwing canonical unauthenticated CDN object path for Stage 2 `k ≈ 100` buckets.
+    public static func validatedBucketPath(
+        language: String,
+        canonicalKey: String,
+        bucketCount: Int
+    ) throws -> String {
+        let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        let hex = try validatedBucketHex(
+            language: baseLang,
+            canonicalKey: canonicalKey,
+            bucketCount: bucketCount
+        )
+        return "v1/\(baseLang)/b/\(hex).vpack"
+    }
+
+    /// Deterministic bucket index from the top `log2(bucketCount)` bits of `termKeyHash64`.
+    /// Never traps on untrusted `bucketCount`; falls back safely to `minBucketCount` if invalid.
+    public static func bucketIndex(language: String, canonicalKey: String, bucketCount: Int) -> Int {
+        computeBucketIndex(
+            language: language,
+            canonicalKey: canonicalKey,
+            bucketCount: safeBucketCount(bucketCount)
+        )
     }
 
     /// Lowercase zero-padded hex bucket ID (minimum 2 hex digits).
     public static func bucketHex(language: String, canonicalKey: String, bucketCount: Int) -> String {
-        let idx = bucketIndex(language: language, canonicalKey: canonicalKey, bucketCount: bucketCount)
-        let bits = bucketCount > 1 ? (Int.bitWidth - (bucketCount - 1).leadingZeroBitCount) : 1
-        let width = max(2, (bits + 3) / 4)
-        let raw = String(idx, radix: 16)
-        if raw.count >= width { return raw }
-        return String(repeating: "0", count: width - raw.count) + raw
+        let safeCount = safeBucketCount(bucketCount)
+        let idx = computeBucketIndex(language: language, canonicalKey: canonicalKey, bucketCount: safeCount)
+        return formatBucketHex(index: idx, bucketCount: safeCount)
     }
 
     /// Canonical unauthenticated CDN object path for Stage 2 `k ≈ 100` buckets.
@@ -96,6 +142,25 @@ public enum VpackBucketKey: Sendable {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         let hex = bucketHex(language: baseLang, canonicalKey: canonicalKey, bucketCount: bucketCount)
         return "v1/\(baseLang)/b/\(hex).vpack"
+    }
+
+    private static func computeBucketIndex(
+        language: String,
+        canonicalKey: String,
+        bucketCount: Int
+    ) -> Int {
+        if bucketCount == 1 { return 0 }
+        let bits = Int.bitWidth - (bucketCount - 1).leadingZeroBitCount
+        let hash = termKeyHash64(language: language, canonicalKey: canonicalKey)
+        return Int(hash >> (64 - bits))
+    }
+
+    private static func formatBucketHex(index: Int, bucketCount: Int) -> String {
+        let bits = bucketCount > 1 ? (Int.bitWidth - (bucketCount - 1).leadingZeroBitCount) : 1
+        let width = max(2, (bits + 3) / 4)
+        let raw = String(index, radix: 16)
+        if raw.count >= width { return raw }
+        return String(repeating: "0", count: width - raw.count) + raw
     }
 }
 

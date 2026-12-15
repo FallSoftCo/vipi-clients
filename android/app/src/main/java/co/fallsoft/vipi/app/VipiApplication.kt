@@ -21,6 +21,7 @@ import co.fallsoft.vipi.immersion.BergamotEnginePool
 import co.fallsoft.vipi.immersion.BergamotRuntimeContext
 import co.fallsoft.vipi.immersion.IndicXlitNormalizer
 import co.fallsoft.vipi.immersion.LocalPhotoVision
+import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
@@ -108,6 +109,7 @@ class VipiApplication : Application(), Configuration.Provider {
             DrawerThumbnailCache.clear()
             ContactAvatarCache.clear()
             NeuralSpeech.clear()
+            NativePronunciationStore.evictInMemoryBucketReaders()
         }
     }
 

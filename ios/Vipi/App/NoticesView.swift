@@ -35,22 +35,26 @@ struct NoticesView: View {
                     Text("Vipi source code")
                 }.accessibilityIdentifier("vipi-source-releases")
             }
-            if !pronunciationCredits.isEmpty {
-                Section("Human pronunciation packs") {
-                    ForEach(pronunciationCredits) { credit in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(credit.speakerName) · \(credit.source)")
-                                .font(.body)
-                            Text("\(credit.language.uppercased()) · \(credit.licenseSPDX)")
-                                .font(.caption)
-                                .foregroundStyle(VipiDesign.secondary)
-                            if let url = Self.allowedAttributionURL(credit.baseURL) {
-                                Link(credit.baseURL, destination: url)
-                                    .font(.caption2)
-                            }
+            Section("Human pronunciation audio") {
+                NavigationLink("Open-licensed pronunciation audio sources") {
+                    NoticeTextView(text: Self.humanPronunciationAudioNoticeText)
+                        .navigationTitle("Human pronunciation audio")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                .accessibilityIdentifier("human-pronunciation-audio-notice")
+                ForEach(pronunciationCredits) { credit in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(credit.speakerName) · \(credit.source)")
+                            .font(.body)
+                        Text("\(credit.language.uppercased()) · \(credit.licenseSPDX)")
+                            .font(.caption)
+                            .foregroundStyle(VipiDesign.secondary)
+                        if let url = Self.allowedAttributionURL(credit.baseURL) {
+                            Link(credit.baseURL, destination: url)
+                                .font(.caption2)
                         }
-                        .padding(.vertical, 2)
                     }
+                    .padding(.vertical, 2)
                 }
             }
             if entries.isEmpty { Text("Notices could not be opened. Please reopen Vipi.") }
@@ -73,6 +77,35 @@ struct NoticesView: View {
             pronunciationCredits = credits
         }
     }
+
+    static let humanPronunciationAudioNoticeText = """
+        Vipi uses exclusively commercial-safe, open-licensed human pronunciation recordings verified against strict SPDX allowlists (CC0, Public Domain, CC-BY, CC-BY-SA).
+
+        Audio packs may incorporate recordings from the following open-licensed sources, each retaining its original speaker attribution and license metadata embedded directly in every .vpack container:
+
+        • Lingua Libre (CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0)
+          https://lingualibre.org
+
+        • Wikimedia Commons (Public Domain, CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0)
+          https://commons.wikimedia.org
+
+        • Wiktionary (CC-BY-SA-3.0, CC-BY-SA-4.0)
+          https://www.wiktionary.org
+
+        • Shtooka Project (CC-BY-2.0-FR, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-4.0)
+          https://shtooka.net
+
+        • Tatoeba (CC0-1.0, CC-BY-2.0-FR, CC-BY-4.0)
+          https://tatoeba.org
+
+        • Google FLEURS (CC-BY-4.0)
+          https://huggingface.co/datasets/google/fleurs
+
+        • Mozilla Common Voice (CC0-1.0)
+          https://commonvoice.mozilla.org
+
+        When offline pronunciation packs or cached buckets are installed on this device, per-speaker attributions, source names, licenses, and reference links appear directly in this Licenses and notices screen.
+        """
 
     static func allowedAttributionURL(_ raw: String) -> URL? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)

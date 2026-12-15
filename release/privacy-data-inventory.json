@@ -1,8 +1,8 @@
 {
   "schema": "vipi-release-data-inventory-1",
   "status": "review_draft_not_submitted",
-  "reviewed_at": "2026-12-10",
-  "scope": "Client source inspection and pinned dependency declarations reconciled against vipi-clients main (c0af4edb). Historical 2026-11-08 baseline hashes (including backend and ops files outside this repository) are preserved in source_files below; current client file hashes are recorded in the 2026-12-10 incremental_reviews entry. This is not a completed store questionnaire, release-binary network audit, or legal approval.",
+  "reviewed_at": "2026-12-15",
+  "scope": "Client source inspection and pinned dependency declarations reconciled against vipi-clients v1.1.0 release candidate (f6dba297) and vipi-backend (5eeab40e). Historical 2026-11-08 baseline hashes (including backend and ops files outside this repository) are preserved in source_files below; current v1.1.0 client file hashes are recorded in the 2026-12-15 incremental_reviews entry. This is not a completed store questionnaire, release-binary network audit, or legal approval.",
   "local_detector_update_20261110": {
     "source_commit": "1df6368b4553e58c3200dba0b9d4810bbfd59d50",
     "component": "Pinned CLD2 with local model tables, compiled into both clients",
@@ -14,7 +14,7 @@
   },
   "policy_url": "https://api.mambovipi.app/privacy",
   "deletion_url": "https://api.mambovipi.app/delete-account",
-  "source_commit": "c0af4edb7875cdced4be1b1d0c9815e97330c76a",
+  "source_commit": "f6dba29780690b480d049cedbd8f34a46897efc6",
   "historical_baseline_source_commit": "759764a487f6fe52c3dfe2a0525c1ceb06b343f5",
   "source_files": [
     {
@@ -304,7 +304,9 @@
         "app-generated device ID",
         "device credential hash",
         "public identity/prekeys",
-        "key claim metadata"
+        "key claim metadata",
+        "device group_protocol_version capability (1 or 2)",
+        "public last-resort Kyber-1024 KEM prekey (last_resort_kem) for large-group SKDM distribution"
       ],
       "recipients": [
         "Fallible Software, Co. on Hetzner",
@@ -333,11 +335,13 @@
     {
       "id": "human_message_ciphertext_and_metadata",
       "data": [
-        "direct and pairwise-fanout group message ciphertext",
-        "AES-GCM encrypted photo, video, and voice-note attachment blobs",
-        "client-encrypted group titles and group invite-link previews",
+        "direct and Groups v1 pairwise-fanout message ciphertext",
+        "Universal Groups v2 (250 default / 500 hard-cap members) single-ciphertext Signal Sender Key broadcast messages (group_broadcast_messages) and pairwise Signal SKDM key-distribution envelopes",
+        "AES-256-GCM encrypted photo, video, and voice-note attachment blobs (with per-group epoch_floor history-isolated group_media_grants)",
+        "client-encrypted group titles, group invite-link previews, and instant_join invite-link metadata",
+        "E2EE Phase 6A/6B interactive payloads carried strictly inside Signal/Sender-Key ciphertexts (VipiCollab CRDTs: Tab Split, Trip Itinerary, Checklist, Availability; E2EE Payment Profiles & Payment Requests; Call Me pings)",
         "sender/recipient account and device IDs",
-        "group ID, membership roster/epoch, and invite-link claim-token hashes",
+        "group ID, membership roster/epoch/key_generation, per-member broadcast cursors & synced push_level (all/mentions/muted), and invite-link claim-token hashes",
         "message ID",
         "timing",
         "delivery state",
@@ -352,7 +356,7 @@
         "security"
       ],
       "linked": true,
-      "retention": "Ciphertext is cleared on receipt, cancellation or expiry cleanup. Delivery window is 72 hours from message creation; metadata expires seven days after the window. Cleanup outages can delay deletion. Optional HTTPS link previews are fetched directly by the sender's device before encryption (SenderLinkPreview).",
+      "retention": "1:1 and Groups v1 pairwise ciphertext is cleared on receipt, cancellation or expiry cleanup (72-hour delivery window; metadata expires seven days after the window). Universal Groups v2 single-ciphertext broadcast rows (group_broadcast_messages) and associated group_media_grants retain a bounded 7-day server TTL pruned by the maintenance worker, with per-member epoch_floor history isolation preventing newcomers from reading pre-join media. Cleanup outages can delay deletion. Optional HTTPS link previews are fetched directly by the sender's device before encryption (SenderLinkPreview).",
       "apple_candidates": [
         "Emails or Text Messages",
         "User ID",
@@ -376,7 +380,14 @@
         "ios/Vipi/Transport/SenderLinkPreview.swift",
         "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsCrypto.kt",
         "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsAPI.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/media/AttachmentRepository.kt"
+        "android/app/src/main/java/co/fallsoft/vipi/media/AttachmentRepository.kt",
+        "backend/vipi/groups/broadcast.py",
+        "backend/vipi/groups/skdm.py",
+        "backend/vipi/media/service.py",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/groups/GroupsV2WirePayloads.kt",
+        "ios/VipiCore/Sources/VipiCore/GroupsV2WirePayloads.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2Coordinator.kt",
+        "ios/Vipi/Groups/GroupsV2Coordinator.swift"
       ]
     },
     {
@@ -388,7 +399,11 @@
         "on-device Photo Vision object/OCR labels cached in encrypted MessageVault",
         "synthesized speech (system voices, bundled eSpeak-NG, and Android on-device Piper neural VITS)",
         "learning preferences",
-        "account-local word/phrase exposure-day counters and keyed identifiers"
+        "account-local word/phrase exposure-day counters and keyed identifiers",
+        "on-device Receipt OCR (ML Kit Text Recognition / Apple Vision) and local Photo Vision OCR",
+        "on-device offline voice-note captions (iOS 26+ SpeechTranscriber / opt-in local Android ASR)",
+        "on-device Native Human Pronunciation .vpack Ogg Opus decoding and DSP word stitching",
+        "local E2EE VipiCollab CRDTs (Tab Split, Trip Itinerary, Checklist, Availability), Payment Profiles, Call Me reminders, and Smart Media Drawer HMAC index inside encrypted MessageVault"
       ],
       "recipients": [
         "on-device engines"
@@ -737,6 +752,131 @@
       "open": [
         "Reconcile final deployed infrastructure log fields/retention and production WorkOS auth metadata without reading customer content."
       ]
+    },
+    {
+      "id": "native_human_pronunciation_cdn",
+      "data": [
+        "strictly unauthenticated static HTTPS GET paths (v1/catalog-v1.json, v1/{lang}/{lang}-core-v1.vpack, v1/{lang}/bloom-v1.bin, and k ≈ 100 anonymous privacy buckets v1/{lang}/b/{bucket_hex}.vpack)",
+        "standard HTTPS transport request metadata (client IP, TLS/HTTP headers) — zero Authorization, Cookie, or X-Vipi-* headers; redirects disabled; zero-IP access-log posture on static CDN"
+      ],
+      "recipients": [
+        "Fallible Software, Co. static pronunciation CDN (https://voices.mambovipi.app)"
+      ],
+      "purpose": [
+        "app functionality"
+      ],
+      "linked": false,
+      "optional": true,
+      "content_boundary": "Zero user text, lemmas, search queries, chat messages, or Vipi account/device identifiers are ever transmitted. Stage 1 Core Packs run 100% offline after SHA-256 + VpackReader CRC32C + commercial-safe license allowlist (0..6) verification. Stage 2 long-tail lookup is gated by an offline VBF1 Bloom filter and fetches k ≈ 100 SHA-256 hash-prefix privacy buckets over an ephemeral, cookie-free, redirect-disabled HTTPS session. Stage 2 bucket caches, Bloom filters, and transient catalog state are erased on account deletion and sign-out.",
+      "retention": "Static CDN configured for zero-IP access logs. Stage 1 offline core packs remain in no-backup local storage until removed by the user or app uninstall; Stage 2 LRU buckets and Bloom filters reside in transient caches and are wiped on account deletion / sign-out.",
+      "apple_candidates": [],
+      "google_candidates": [],
+      "classification": "Unauthenticated static audio-pack CDN with k ≈ 100 bucket privacy and zero account linkage; no user content leaves the device.",
+      "evidence": [
+        "qa/protocol/pronunciation-vectors-v1.json",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/pronunciation/PronunciationCatalogParser.kt",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/pronunciation/VpackBloomAndBucket.kt",
+        "ios/VipiCore/Sources/VipiCore/PronunciationCatalogParser.swift",
+        "ios/VipiCore/Sources/VipiCore/VpackBloomAndBucket.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/PronunciationCdnClient.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/NativePronunciationStore.kt",
+        "ios/Vipi/Pronunciation/PronunciationCdnClient.swift",
+        "ios/Vipi/Pronunciation/NativePronunciationStore.swift"
+      ],
+      "open": [
+        "Verify production https://voices.mambovipi.app/v1/catalog-v1.json DNS/CDN zero-IP log configuration before public rollout."
+      ]
+    },
+    {
+      "id": "webrtc_voice_calling_and_turn",
+      "data": [
+        "authenticated ephemeral TURN credential request (POST /v1/calls/turn-credentials) returning time-limited ICE/TURN username/credential tokens",
+        "end-to-end encrypted call signaling payloads (SDP offer/answer, ICE candidates, DTLS fingerprints) carried inside pairwise Signal messages with urgency=call (45s push TTL) or silent=true",
+        "peer-to-peer DTLS-SRTP encrypted Opus voice audio streams and vipi-health / vipi-clips SCTP DataChannel packets",
+        "network IP addresses and UDP/TCP/TLS relay timing processed by STUN/TURN relays during active calls"
+      ],
+      "recipients": [
+        "Fallible Software, Co. relay on Hetzner (POST /v1/calls/turn-credentials and E2EE Signal call_signal envelopes)",
+        "Cloudflare Realtime TURN (and optional Coturn fallback) when NAT traversal requires media relay — sees encrypted DTLS-SRTP packets only",
+        "Public STUN servers (stun.cloudflare.com:3478, stun.l.google.com:19302) for ICE reflexive candidate discovery",
+        "Intended 1:1 call peer device"
+      ],
+      "purpose": [
+        "app functionality",
+        "security"
+      ],
+      "linked": true,
+      "optional": true,
+      "content_boundary": "Voice call audio is strictly end-to-end encrypted peer-to-peer with DTLS-SRTP using fingerprints authenticated inside E2EE Signal signaling envelopes. Neither the Vipi relay nor Cloudflare Realtime TURN / Coturn can decrypt call audio or DataChannel payloads. Zero call audio is recorded or retained on servers.",
+      "permissions_and_sdks": {
+        "android_permissions": [
+          "RECORD_AUDIO",
+          "MODIFY_AUDIO_SETTINGS",
+          "FOREGROUND_SERVICE",
+          "FOREGROUND_SERVICE_MICROPHONE",
+          "VIBRATE",
+          "BLUETOOTH_CONNECT"
+        ],
+        "android_fgs": "CallForegroundService (android:foregroundServiceType=microphone, exported=false) requires Google Play Console Foreground Service Declaration for targetSdk 36.",
+        "android_sdk": "io.getstream:stream-webrtc-android:1.3.10",
+        "ios_usage_description": "NSMicrophoneUsageDescription: Record audio for a voice message, video, or voice call.",
+        "ios_background_modes": [
+          "audio",
+          "remote-notification",
+          "fetch"
+        ],
+        "ios_sdk": "stasel/WebRTC 159.0.0"
+      },
+      "retention": "Ephemeral TURN credentials expire automatically (short TTL); call signaling pushes expire within 45 seconds (apns-expiration / FCM TTL). Zero server-side audio storage.",
+      "apple_candidates": [
+        "User ID",
+        "Device ID",
+        "Product Interaction"
+      ],
+      "google_candidates": [
+        "User IDs",
+        "Device or other IDs",
+        "App interactions"
+      ],
+      "evidence": [
+        "backend/vipi/app/routes_calls.py",
+        "backend/vipi/calling/turn.py",
+        "android/app/src/main/AndroidManifest.xml",
+        "android/app/src/main/java/co/fallsoft/vipi/media/CallForegroundService.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/media/VoiceCallController.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/transport/TurnCredentialsClient.kt",
+        "ios/Vipi/Info.plist",
+        "ios/Vipi/Media/VoiceCallController.swift",
+        "ios/Vipi/Media/WebRtcVoiceEngine.swift"
+      ],
+      "open": [
+        "Complete Google Play Console FOREGROUND_SERVICE_MICROPHONE declaration (with screen-recorded call demonstration) for targetSdk 36.",
+        "Configure production Cloudflare Realtime TURN credentials in /etc/vipi/turn.env before v1.1.0 rollout."
+      ]
+    },
+    {
+      "id": "in_app_immersion_browser",
+      "data": [
+        "user-initiated HTTPS web page requests entered or tapped in the Hybrid In-App Immersion Browser",
+        "ephemeral in-memory page rendering and local on-device reading/translation overlays"
+      ],
+      "recipients": [
+        "User-selected third-party HTTPS websites only"
+      ],
+      "purpose": [
+        "app functionality"
+      ],
+      "linked": false,
+      "optional": true,
+      "content_boundary": "Runs in an isolated browser container: iOS uses WKWebsiteDataStore.nonPersistent() with zero persistent cookies/cache; Android enforces HTTPS-only SSRF/scheme/storage guards and wipes WebView cookies and WebStorage on account deletion. Vipi never transmits chat history, account IDs, or immersion overlays to visited websites.",
+      "retention": "Non-persistent on iOS; cleared on account deletion on Android.",
+      "apple_candidates": [],
+      "google_candidates": [],
+      "evidence": [
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserBridge.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/auth/AccountDeletion.kt",
+        "ios/Vipi/Immersion/ImmersionBrowserView.swift"
+      ]
     }
   ],
   "pinned_dependency_privacy": {
@@ -750,11 +890,16 @@
       "ACCESS_NETWORK_STATE",
       "POST_NOTIFICATIONS",
       "CAMERA",
-      "RECORD_AUDIO"
+      "RECORD_AUDIO",
+      "MODIFY_AUDIO_SETTINGS",
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_MICROPHONE",
+      "VIBRATE",
+      "BLUETOOTH_CONNECT"
     ],
     "ios_source_usage_descriptions": {
       "NSCameraUsageDescription": "Take a photo or video to share with a friend.",
-      "NSMicrophoneUsageDescription": "Record audio for a voice message or video.",
+      "NSMicrophoneUsageDescription": "Record audio for a voice message, video, or voice call.",
       "NSContactsUsageDescription": "Choose a phone contact to invite. Names, numbers and email addresses stay on this device."
     },
     "android_source_flags": {
@@ -775,7 +920,8 @@
       "com.android.installreferrer:installreferrer:2.2",
       "com.google.firebase:firebase-messaging:26.0.1",
       "com.workos:workos-android:0.4.0",
-      "org.signal:libsignal-android:0.105.0"
+      "org.signal:libsignal-android:0.105.0",
+      "io.getstream:stream-webrtc-android:1.3.10 (WebRTC DTLS-SRTP peer-to-peer voice calling)"
     ],
     "ios_dependencies": [
       "GoogleMLKit/Translate 8.0.0 (Debug/Release device builds only)",
@@ -783,9 +929,10 @@
       "WorkOS 0.8.0",
       "ESpeakNG (local speech synthesis)",
       "LibSignalClient",
-      "Apple AuthenticationServices (Sign in with Apple), Vision, CoreML, and StoreKit (requestReview and App Clip SKOverlay only; no in-app purchases)"
+      "Apple AuthenticationServices (Sign in with Apple), Vision, CoreML, and StoreKit (requestReview and App Clip SKOverlay only; no in-app purchases)",
+      "stasel/WebRTC 159.0.0 (WebRTC DTLS-SRTP peer-to-peer voice calling)"
     ],
-    "caveat": "These are source-manifest flags and declarations on c0af4edb, not the final merged release manifest or proof that runtime never changes a setting. Both platforms declare optional contacts (local invitations), camera (photo/video attachments), and microphone (voice notes/video) permissions, with no location permission; captured media attachments are encrypted end-to-end before upload. Note: ios/Vipi/PrivacyInfo.xcprivacy on c0af4edb still contains an obsolete NSPrivacyCollectedDataTypePurchaseHistory entry that must be removed for the free friend-chat release (audit M-10). Final dependency merge must be inspected. Apple APNs integration does not use Firebase Messaging.",
+    "caveat": "These are source-manifest flags and declarations reconciled for v1.1.0 (f6dba297), not the final merged release manifest or proof that runtime never changes a setting. Both platforms declare optional contacts (local invitations), camera (photo/video attachments), and microphone (voice notes, video, and E2EE voice calls) permissions, with no location permission; captured media attachments are encrypted end-to-end before upload. Obsolete NSPrivacyCollectedDataTypePurchaseHistory has been removed from ios/Vipi/PrivacyInfo.xcprivacy. Ensure VipiNotificationService ships its own PrivacyInfo.xcprivacy (SystemBootTime 35F9.1, FileTimestamp C617.1) and complete Google Play FOREGROUND_SERVICE_MICROPHONE declaration for CallForegroundService. Apple APNs integration does not use Firebase Messaging.",
     "packaging_qualification": {
       "date": "2026-11-09",
       "receipt": "qa/release/mlkit-privacy-packaging-r01/receipt.json",
@@ -796,11 +943,11 @@
     }
   },
   "submission_gates": [
-    "Aggregate exact signed-release privacy manifests, confirm removal of obsolete NSPrivacyCollectedDataTypePurchaseHistory from ios/Vipi/PrivacyInfo.xcprivacy, and inspect Android's final merged manifest/dependency graph.",
-    "Reconcile all SDK/provider purposes, linkage, optionality, retention and sharing classification with actual release configuration (including ML Kit Text Recognition/GenAI Prompt, Play Asset Delivery, Sign in with Apple, and opt-in HuggingFace model downloads).",
-    "Published notice distinguishes Android background registration from optional visible alerts; verify final release behavior and updated privacy notice disclosures for Photo Vision, Piper voices, Bergamot PAD, Sign in with Apple, and Group Chat moderation reporting.",
-    "Verify Android Piper Neural Voice and Photo Vision downloads are strictly opt-in over HTTPS honoring cellular/Wi-Fi consent (remediate audit H-1 and H-10) before release.",
-    "Exercise final release network behavior with owned synthetic accounts, including Sign in with Apple auto-provisioning, opt-in model/pack downloads, group chat safety reporting/blocking, background delivery, deletion, and backup flows.",
+    "Aggregate exact signed-release privacy manifests (main app + VipiNotificationService extension PrivacyInfo.xcprivacy) and inspect Android's final merged manifest/dependency graph.",
+    "Complete Google Play Console FOREGROUND_SERVICE_MICROPHONE declaration (with call demonstration video) for CallForegroundService on targetSdk 36.",
+    "Reconcile all SDK/provider purposes, linkage, optionality, retention and sharing classification with actual v1.1.0 release configuration (including WebRTC/TURN, Native Human Pronunciation CDN voices.mambovipi.app, Universal Groups v2 7-day broadcast TTL, ML Kit Text Recognition/GenAI Prompt, Play Asset Delivery, Sign in with Apple, and opt-in HuggingFace/GitHub model downloads).",
+    "Verify Android Legal Notices include io.getstream:stream-webrtc-android:1.3.10 alongside dynamic .vpack audio attributions.",
+    "Exercise final release network behavior on physical devices with owned synthetic accounts, including Sign in with Apple, Universal Groups v2 Sender Keys, live WebRTC DTLS-SRTP calls over TURN, Native Human Pronunciation CDN zero-header fetches, account deletion, and backup flows.",
     "Enter and retain actual company-console answers only after reconciliation. No form has been submitted by this inventory."
   ],
   "primary_references": [
@@ -813,9 +960,11 @@
     "https://firebase.google.com/docs/android/play-data-disclosure",
     "https://firebase.google.com/docs/ios/app-store-data-collection",
     "https://workos.com/legal/privacy",
-    "https://huggingface.co/privacy"
+    "https://huggingface.co/privacy",
+    "https://developers.cloudflare.com/calls/turn/",
+    "https://support.google.com/googleplay/android-developer/answer/13392821"
   ],
-  "working_tree_note": "Top-level source_files preserves the historical 2026-11-08 monorepo baseline hashes (759764a4, including backend and ops files outside vipi-clients). Current vipi-clients main (c0af4edb) file hashes are recorded in the 2026-12-10 entry of incremental_reviews.",
+  "working_tree_note": "Top-level source_files preserves the historical 2026-11-08 monorepo baseline hashes (759764a4, including backend and ops files outside vipi-clients). Current v1.1.0 vipi-clients (f6dba297) file hashes are recorded in the 2026-12-15 entry of incremental_reviews.",
   "incremental_reviews": [
     {
       "reviewed_at": "2026-11-10",
@@ -1031,6 +1180,52 @@
         "Remove obsolete NSPrivacyCollectedDataTypePurchaseHistory from ios/Vipi/PrivacyInfo.xcprivacy (audit M-10).",
         "Enforce opt-in only Piper Neural Voice downloads and HTTPS-only redirects on Android (audit H-1 and H-10).",
         "Complete Android group-chat safety/moderation reporting and Blocked People unblock parity (audit H-2)."
+      ]
+    },
+    {
+      "reviewed_at": "2026-12-15",
+      "source_commit": "f6dba29780690b480d049cedbd8f34a46897efc6",
+      "backend_commit": "5eeab40e",
+      "scope": "v1.1.0 release-candidate privacy data inventory reconciliation covering: (1) Native Human Pronunciation CDN (https://voices.mambovipi.app, unauthenticated, cookie-free, zero-IP logs, k ≈ 100 privacy buckets, local offline .vpack); (2) WebRTC peer-to-peer DTLS-SRTP voice calling + ephemeral TURN credentials (POST /v1/calls/turn-credentials, Cloudflare Realtime TURN / Coturn, Android FOREGROUND_SERVICE_MICROPHONE & BLUETOOTH_CONNECT, iOS NSMicrophoneUsageDescription); (3) Universal Groups v2 (250-500 members, Signal Sender Keys, 7-day TTL group_broadcast_messages, group_member_cursors, group_media_grants, last_resort_kem, push_level, instant_join); and (4) Phase 5B/6A/6B on-device features (Hybrid In-App Immersion Browser, Receipt/Photo OCR, offline voice-note captions, E2EE VipiCollab CRDTs, Payment Profiles/Requests, Call Me pings, Smart Media Drawer HMAC index). No store forms submitted in this review.",
+      "files": [
+        {
+          "path": "release/EXPORT_ASSESSMENT.md",
+          "sha256": "fea14c420706f187f0db2ce1f0fb38605978034859588675a92aff6b3d1a7428"
+        },
+        {
+          "path": "android/app/src/main/AndroidManifest.xml",
+          "sha256": "5eff0a1293b211a0bd351d01c0da29c8e9fd08aea84997b90dd063e8610763a3"
+        },
+        {
+          "path": "android/app/build.gradle.kts",
+          "sha256": "da77be61edbc958ea6b3b28e401b26a727abfa0def3e401ddeba7611bb8efa58"
+        },
+        {
+          "path": "ios/Vipi/Info.plist",
+          "sha256": "3de7d26e7a2efa1b567b98e136e6606a1d46f6ec8e65ab9da1573f45fec84c13"
+        },
+        {
+          "path": "ios/Vipi/PrivacyInfo.xcprivacy",
+          "sha256": "eca6d053d56a4fc1e90c1626f215397b8e9fbd2d3d559ee6633daeb6cebc284b"
+        },
+        {
+          "path": "ios/project.yml",
+          "sha256": "a62c95d20eee404d29cea79eb14920f1dfe0d371abbb452d48b40c3f9e1c309a"
+        },
+        {
+          "path": "qa/protocol/pronunciation-vectors-v1.json",
+          "sha256": "93cad8d17c5c5e49aeda31e64cdac60fb1079371ba508afa3ed6407781e503b2"
+        },
+        {
+          "path": "qa/protocol/groups-v2-vectors-v1.json",
+          "sha256": "49e26112f75157b46dda46794ffe76f29ce266548d042fa95a606fd7defce0e9"
+        }
+      ],
+      "store_forms_submitted": false,
+      "open_followups": [
+        "Submit Google Play Console FOREGROUND_SERVICE_MICROPHONE declaration for CallForegroundService.",
+        "Verify VipiNotificationService/PrivacyInfo.xcprivacy and Android WebRTC third-party notice in final signed archives.",
+        "Verify production Cloudflare Realtime TURN (/etc/vipi/turn.env) and https://voices.mambovipi.app/v1/catalog-v1.json DNS before rollout."
       ]
     }
   ],

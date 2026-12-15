@@ -15,29 +15,44 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import os
+import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ops.pronunciation_ingest.audio_dsp import AudioQualityError, condition_candidate
-from ops.pronunciation_ingest.dsp_cache import raw_download_filename
+from ops.pronunciation_ingest.bunny_upload import (
+    DEFAULT_BUNNY_ENV_PATH,
+    BunnyVoicesConfig,
+    upload_cdn_tree,
+)
+from ops.pronunciation_ingest.catalog import (
+    DEFAULT_CDN_BASE_URL,
+    merge_catalog,
+    validate_catalog_manifest_parity,
+)
+from ops.pronunciation_ingest.downloader import (
+    DEFAULT_DOWNLOAD_WORKERS,
+    clamp_download_workers,
+    download_candidates_concurrent,
+)
 from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.license_policy import LicenseVerifier
 from ops.pronunciation_ingest.models import AudioCandidate, ConditionedClip
 from ops.pronunciation_ingest.normalizer import canonical_lang_code
+from ops.pronunciation_ingest.orchestrator import (
+    DEFAULT_INGEST_SOURCES,
+    load_offline_build_sources,
+    parse_language_selector,
+    run_multi_language_ingest,
+)
 from ops.pronunciation_ingest.selector import select_pack_terms
 from ops.pronunciation_ingest.sources import (
-    HttpCircuitBreakerOpenError,
     PoliteHttpClient,
     fetch_commons_prefix_audio,
     fetch_lingualibre_words,
-    load_common_voice_tsv,
-    load_fleurs_tsv,
-    load_kaikki_jsonl,
-    load_lingualibre_jsonl,
-    load_shtooka_pack,
-    load_tatoeba_audio,
 )
 from ops.pronunciation_ingest.vpack_writer import (
     VpackVerifier,
@@ -48,23 +63,10 @@ from ops.pronunciation_ingest.vpack_writer import (
 )
 
 DEFAULT_SMOKE_WORDS: dict[str, list[str]] = {
-    "es": [
-        "hola",
-        "gracias",
-        "buenos",
-        "días",
-        "cafetería",
-        "hablo",
-        "mañana",
-        "estoy",
-        "quiero",
-        "agua",
-        "amigo",
-        "casa",
-    ],
-    "fr": ["bonjour", "merci", "suis", "maison"],
-    "de": ["hallo", "danke", "sprechen", "haus"],
-    "sw": ["habari", "asante", "kitabu"],
+    "es": "hola gracias buenos días cafetería hablo mañana estoy quiero agua amigo casa".split(),
+    "fr": "bonjour merci suis maison".split(),
+    "de": "hallo danke sprechen haus".split(),
+    "sw": "habari asante kitabu".split(),
 }
 
 
@@ -98,6 +100,8 @@ def run_build_pipeline(
     download_dir: Path | None = None,
     cache_dir: Path | None = None,
     workers: int | None = None,
+    download_workers: int | None = None,
+    progress_prefix: str = "",
     http_client: PoliteHttpClient | None = None,
     max_core_terms: int = 5500,
     max_core_bytes: int = 15_500_000,
@@ -105,12 +109,18 @@ def run_build_pipeline(
     min_buckets: int = 64,
     include_core_in_buckets: bool = False,
     pack_rev: int = 1,
+    cdn_base_url: str = DEFAULT_CDN_BASE_URL,
     verifier: LicenseVerifier | None = None,
 ) -> dict[str, object]:
     """Execute end-to-end license verification -> DSP -> selection -> `.vpack` + buckets."""
     effective_workers = DEFAULT_WORKERS if workers is None else workers
     if effective_workers < 1:
         raise ValueError(f"workers must be >= 1, got {effective_workers}")
+    eff_dl_workers = (
+        (1 if effective_workers == 1 else DEFAULT_DOWNLOAD_WORKERS)
+        if download_workers is None
+        else clamp_download_workers(download_workers)
+    )
 
     canon_lang = canonical_lang_code(lang)
     gate = verifier or LicenseVerifier()
@@ -121,33 +131,21 @@ def run_build_pipeline(
     client = http_client or PoliteHttpClient()
 
     conditioned: list[ConditionedClip] = []
-    dsp_rejected: list[dict[str, str]] = []
-    ready_tasks: list[tuple[AudioCandidate, int, Path, Path | None]] = []
-
-    for cand, lic_id in accepted:
-        audio_path = cand.local_audio_path
-        if audio_path is None and cand.audio_url:
-            audio_path = dl_dir / raw_download_filename(cand.source_id, cand.slug)
-            if not audio_path.exists() or audio_path.stat().st_size == 0:
-                try:
-                    client.download_to_file(cand.audio_url, audio_path)
-                except HttpCircuitBreakerOpenError:
-                    raise
-                except RuntimeError as exc:
-                    dsp_rejected.append(
-                        {"slug": cand.slug, "reason": f"download_failed:{exc}"}
-                    )
-                    continue
-
-        if audio_path is None or not audio_path.exists():
-            dsp_rejected.append({"slug": cand.slug, "reason": "missing_audio_file"})
-            continue
-
-        ready_tasks.append((cand, int(lic_id), audio_path, conditioned_cache_dir))
+    ready_tasks, dsp_rejected, download_stats = download_candidates_concurrent(
+        accepted,
+        dl_dir=dl_dir,
+        conditioned_cache_dir=conditioned_cache_dir,
+        client=client,
+        download_workers=eff_dl_workers,
+        progress_prefix=progress_prefix,
+    )
 
     if effective_workers > 1 and len(ready_tasks) > 1:
         pool_workers = min(effective_workers, len(ready_tasks))
-        with ProcessPoolExecutor(max_workers=pool_workers) as executor:
+        with ProcessPoolExecutor(
+            max_workers=pool_workers,
+            mp_context=multiprocessing.get_context("spawn"),
+        ) as executor:
             task_results = list(executor.map(_condition_candidate_task, ready_tasks))
     else:
         task_results = [_condition_candidate_task(task) for task in ready_tasks]
@@ -184,11 +182,18 @@ def run_build_pipeline(
         max_bytes=max_core_bytes,
     )
 
+    # Mirror verified Stage 1 Core Pack into exact CDN tree path `v1/{lang}/{lang}-core-v1.vpack`.
+    cdn_lang_dir = output_dir / "v1" / canon_lang
+    cdn_lang_dir.mkdir(parents=True, exist_ok=True)
+    cdn_core_path = cdn_lang_dir / core_path.name
+    shutil.copy2(core_path, cdn_core_path)
+
     bucket_terms = (
         list(selection.core_terms) + list(selection.long_tail_terms)
         if include_core_in_buckets
         else list(selection.long_tail_terms)
     )
+    core_clips_all = [c for t in selection.core_terms for c in t.clips]
     bucket_report = build_privacy_buckets(
         output_dir,
         lang=canon_lang,
@@ -196,6 +201,7 @@ def run_build_pipeline(
         pack_rev=pack_rev,
         target_k=target_k,
         min_buckets=min_buckets,
+        extra_notice_clips=core_clips_all,
     )
 
     assert bucket_report.bloom_path is not None
@@ -204,8 +210,8 @@ def run_build_pipeline(
         "pack_rev": pack_rev,
         "core_pack": {
             "path": f"v1/{canon_lang}/{core_path.name}",
-            "bytes": core_path.stat().st_size,
-            "sha256": sha256_file(core_path),
+            "bytes": cdn_core_path.stat().st_size,
+            "sha256": sha256_file(cdn_core_path),
             "terms": core_verifier.header.term_cnt,
             "clips": core_verifier.header.clip_cnt,
             "speakers": core_verifier.header.spk_cnt,
@@ -227,7 +233,13 @@ def run_build_pipeline(
         "notices": f"v1/{canon_lang}/THIRD_PARTY_AUDIO_NOTICES.json",
     }
     catalog_path = output_dir / "catalog-v1.json"
-    write_catalog_manifest(catalog_path, entries=[catalog_entry])
+    v1_catalog_path = output_dir / "v1" / "catalog-v1.json"
+    write_catalog_manifest(
+        catalog_path, entries=[catalog_entry], cdn_base_url=cdn_base_url
+    )
+    write_catalog_manifest(
+        v1_catalog_path, entries=[catalog_entry], cdn_base_url=cdn_base_url
+    )
 
     return {
         "lang": canon_lang,
@@ -235,9 +247,11 @@ def run_build_pipeline(
         "license_audit": gate.summary(),
         "dsp_conditioned": len(conditioned),
         "dsp_rejected": dsp_rejected,
+        "download_stats": download_stats,
         "workers": effective_workers,
         "conditioned_cache_dir": str(conditioned_cache_dir),
         "core_pack_path": str(core_path),
+        "cdn_core_pack_path": str(cdn_core_path),
         "core_pack_stats": core_verifier.stats(),
         "core_notices_path": str(core_notices),
         "bucket_report": {
@@ -250,6 +264,7 @@ def run_build_pipeline(
             "bloom_bytes": bucket_report.bloom_path.stat().st_size,
         },
         "catalog_path": str(catalog_path),
+        "v1_catalog_path": str(v1_catalog_path),
         "audit_path": str(audit_path),
     }
 
@@ -257,67 +272,24 @@ def run_build_pipeline(
 def _cmd_build(args: argparse.Namespace) -> int:
     lang = canonical_lang_code(args.lang)
     verifier = LicenseVerifier()
-    candidates: list[AudioCandidate] = []
-    ipa_index: dict[str, str] = {}
-
-    if args.lingualibre_jsonl:
-        candidates.extend(
-            load_lingualibre_jsonl(
-                Path(args.lingualibre_jsonl),
-                lang_filter=lang,
-                audio_root=Path(args.audio_root) if args.audio_root else None,
-            )
-        )
-    if args.kaikki_jsonl:
-        kres = load_kaikki_jsonl(
-            Path(args.kaikki_jsonl),
-            lang_filter=lang,
-            fetch_missing_commons=args.fetch_commons_meta,
-            audio_root=Path(args.audio_root) if args.audio_root else None,
-        )
-        candidates.extend(kres.candidates)
-        ipa_index.update(kres.ipa_by_key)
-    if args.shtooka_dir:
-        candidates.extend(load_shtooka_pack(Path(args.shtooka_dir), lang_filter=lang))
-    if args.common_voice_tsv:
-        candidates.extend(
-            load_common_voice_tsv(
-                Path(args.common_voice_tsv),
-                lang=lang,
-                clips_dir=Path(args.common_voice_clips)
-                if args.common_voice_clips
-                else None,
-                durations_tsv=Path(args.common_voice_durations)
-                if args.common_voice_durations
-                else None,
-            )
-        )
-    if args.tatoeba_audio_csv:
-        candidates.extend(
-            load_tatoeba_audio(
-                Path(args.tatoeba_audio_csv),
-                sentences_csv=Path(args.tatoeba_sentences_csv)
-                if args.tatoeba_sentences_csv
-                else None,
-                lang_filter=lang,
-                audio_dir=Path(args.tatoeba_audio_dir)
-                if args.tatoeba_audio_dir
-                else None,
-                verifier=verifier,
-                strict_filter=False,  # Verified uniformly by run_build_pipeline
-            )
-        )
-    if args.fleurs_tsv and args.fleurs_locale:
-        candidates.extend(
-            load_fleurs_tsv(
-                Path(args.fleurs_tsv),
-                fleurs_locale=args.fleurs_locale,
-                audio_dir=Path(args.fleurs_audio_dir)
-                if args.fleurs_audio_dir
-                else None,
-            )
-        )
-
+    candidates, ipa_index = load_offline_build_sources(
+        lang=lang,
+        verifier=verifier,
+        lingualibre_jsonl=args.lingualibre_jsonl,
+        kaikki_jsonl=args.kaikki_jsonl,
+        fetch_commons_meta=args.fetch_commons_meta,
+        shtooka_dir=args.shtooka_dir,
+        common_voice_tsv=args.common_voice_tsv,
+        common_voice_clips=args.common_voice_clips,
+        common_voice_durations=args.common_voice_durations,
+        tatoeba_audio_csv=args.tatoeba_audio_csv,
+        tatoeba_sentences_csv=args.tatoeba_sentences_csv,
+        tatoeba_audio_dir=args.tatoeba_audio_dir,
+        fleurs_tsv=args.fleurs_tsv,
+        fleurs_locale=args.fleurs_locale,
+        fleurs_audio_dir=args.fleurs_audio_dir,
+        audio_root=args.audio_root,
+    )
     freq_files = [Path(p) for p in (args.freq_file or [])]
     report = run_build_pipeline(
         lang=lang,
@@ -327,6 +299,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         ipa_index=ipa_index,
         cache_dir=Path(args.cache_dir) if args.cache_dir else None,
         workers=args.workers,
+        download_workers=args.download_workers,
         max_core_terms=args.max_core_terms,
         max_core_bytes=args.max_core_bytes,
         target_k=args.target_k,
@@ -348,9 +321,84 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     results = []
     for path in files:
         verifier = VpackVerifier.from_file(path)
-        entry = {"file": str(path), **verifier.stats()}
-        results.append(entry)
+        results.append({"file": str(path), **verifier.stats()})
+    catalog_path = target / "v1" / "catalog-v1.json" if target.is_dir() else None
+    if catalog_path and catalog_path.is_file():
+        manifest = json.loads(catalog_path.read_text(encoding="utf-8"))
+        summary = validate_catalog_manifest_parity(
+            manifest, cdn_root=target, verify_buckets=True
+        )
+        print(
+            json.dumps(
+                {"catalog": summary, "vpacks": results}, ensure_ascii=False, indent=2
+            )
+        )
+        return 0
     print(json.dumps(results, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    langs = parse_language_selector(args.langs)
+    sources = (
+        tuple(s.strip().lower() for s in args.sources.split(",") if s.strip())
+        or DEFAULT_INGEST_SOURCES
+    )
+    output_dir = Path(args.output_dir)
+    cache_dir = Path(args.cache_dir) if args.cache_dir else (output_dir / "_cache")
+    report = run_multi_language_ingest(
+        langs=langs,
+        output_dir=output_dir,
+        cache_dir=cache_dir,
+        build_fn=run_build_pipeline,
+        sources=sources,
+        frequency_files=[Path(p) for p in (args.freq_file or [])],
+        fetch_freq_words=not args.no_freq_words,
+        fetch_kaikki_ipa=args.fetch_kaikki_ipa,
+        max_core_terms=args.max_core_terms,
+        max_core_bytes=args.max_core_bytes,
+        max_stage2_terms=args.max_stage2_terms,
+        max_meta_records=args.max_meta_records,
+        max_download_clips=args.max_download_clips,
+        download_delay=args.download_delay,
+        target_k=args.target_k,
+        min_buckets=args.min_buckets,
+        include_core_in_buckets=args.include_core_in_buckets,
+        bulk_fallback_only=not args.bulk_always,
+        refresh_meta=args.refresh_meta,
+        pack_rev=args.pack_rev,
+        cdn_base_url=args.cdn_base_url,
+        workers=args.workers,
+        download_workers=args.download_workers,
+        skip_existing=args.skip_existing,
+        continue_on_error=args.continue_on_error,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 1 if report["errors"] else 0
+
+
+def _cmd_merge_catalog(args: argparse.Namespace) -> int:
+    report = merge_catalog(
+        [Path(p) for p in args.input_dir],
+        Path(args.output_dir),
+        cdn_base_url=args.cdn_base_url,
+        copy_assets=not args.in_place,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_upload_bunny(args: argparse.Namespace) -> int:
+    config = BunnyVoicesConfig.from_env_file(Path(args.env_file))
+    report = upload_cdn_tree(
+        Path(args.cdn_root),
+        config,
+        concurrency=args.concurrency,
+        dry_run=args.dry_run,
+        skip_remote_check=args.skip_remote_check,
+        purge_catalog=not args.no_purge,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -441,6 +489,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_WORKERS,
         help="Parallel ProcessPoolExecutor DSP workers (default: min(4, cpu_count))",
     )
+    p_build.add_argument(
+        "--download-workers",
+        type=int,
+        default=DEFAULT_DOWNLOAD_WORKERS,
+        help="Concurrent polite HTTP download workers (default: 6, clamped 1..12)",
+    )
     p_build.set_defaults(func=_cmd_build)
 
     p_verify = sub.add_parser(
@@ -473,6 +527,63 @@ def build_parser() -> argparse.ArgumentParser:
         help="Parallel ProcessPoolExecutor DSP workers (default: min(4, cpu_count))",
     )
     p_smoke.set_defaults(func=_cmd_smoke_commons)
+
+    p_ing = sub.add_parser(
+        "ingest",
+        help="Multi-source 65-language deep ingest with metadata-first ranking",
+    )
+    p_ing.add_argument("--langs", required=True, help="Comma-separated codes or 'all'")
+    p_ing.add_argument("--output-dir", required=True)
+    p_ing.add_argument("--cache-dir", help="Shared corpus/metadata/DSP cache dir")
+    p_ing.add_argument("--sources", default=",".join(DEFAULT_INGEST_SOURCES))
+    p_ing.add_argument("--freq-file", action="append")
+    p_ing.add_argument("--no-freq-words", action="store_true")
+    p_ing.add_argument("--fetch-kaikki-ipa", action="store_true")
+    p_ing.add_argument("--max-core-terms", type=int, default=5500)
+    p_ing.add_argument("--max-core-bytes", type=int, default=15_500_000)
+    p_ing.add_argument("--max-stage2-terms", type=int, default=10000)
+    p_ing.add_argument("--max-meta-records", type=int, default=25000)
+    p_ing.add_argument("--max-download-clips", type=int)
+    p_ing.add_argument("--download-delay", type=float, default=0.20)
+    p_ing.add_argument("--target-k", type=int, default=100)
+    p_ing.add_argument("--min-buckets", type=int, default=64)
+    p_ing.add_argument("--include-core-in-buckets", action="store_true")
+    p_ing.add_argument("--bulk-always", action="store_true")
+    p_ing.add_argument("--refresh-meta", action="store_true")
+    p_ing.add_argument("--pack-rev", type=int, default=1)
+    p_ing.add_argument("--cdn-base-url", default=DEFAULT_CDN_BASE_URL)
+    p_ing.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    p_ing.add_argument("--download-workers", type=int, default=DEFAULT_DOWNLOAD_WORKERS)
+    p_ing.add_argument(
+        "--skip-existing",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Skip languages with already verified v1/{lang} core pack + Bloom",
+    )
+    p_ing.add_argument("--continue-on-error", action="store_true")
+    p_ing.set_defaults(func=_cmd_ingest)
+
+    p_merge = sub.add_parser(
+        "merge-catalog",
+        help="Merge & verify multi-language CDN shards into v1/catalog-v1.json",
+    )
+    p_merge.add_argument("--input-dir", action="append", required=True)
+    p_merge.add_argument("--output-dir", required=True)
+    p_merge.add_argument("--cdn-base-url", default=DEFAULT_CDN_BASE_URL)
+    p_merge.add_argument("--in-place", action="store_true")
+    p_merge.set_defaults(func=_cmd_merge_catalog)
+
+    p_up = sub.add_parser(
+        "upload-bunny",
+        help="Resumable SHA-256 Bunny Storage upload + atomic catalog publish",
+    )
+    p_up.add_argument("--cdn-root", required=True)
+    p_up.add_argument("--env-file", default=str(DEFAULT_BUNNY_ENV_PATH))
+    p_up.add_argument("--concurrency", type=int, default=8)
+    p_up.add_argument("--dry-run", action="store_true")
+    p_up.add_argument("--skip-remote-check", action="store_true")
+    p_up.add_argument("--no-purge", action="store_true")
+    p_up.set_defaults(func=_cmd_upload_bunny)
 
     return parser
 

@@ -13,6 +13,8 @@ enum GroupsUpgrade {
     }
     static func isProtocolAdvertisementRequest(method: String, path: String) -> Bool {
         if path == "/v1/groups" || path.hasPrefix("/v1/groups/") { return true }
+        if (method == "GET" || method == "PUT"), path == "/v1/me" { return true }
+        if method == "PATCH", path == "/v1/me/username" { return true }
         if method == "POST", path == "/v1/devices" { return true }
         if method == "PUT", path == "/v1/keys" { return true }
         return false

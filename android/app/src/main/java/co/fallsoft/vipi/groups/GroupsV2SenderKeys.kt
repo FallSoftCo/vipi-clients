@@ -10,20 +10,8 @@ import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
-import org.signal.libsignal.protocol.DuplicateMessageException
-import org.signal.libsignal.protocol.InvalidMessageException
-import org.signal.libsignal.protocol.LegacyMessageException
-import org.signal.libsignal.protocol.NoSessionException
-import org.signal.libsignal.protocol.SessionCipher
 import org.signal.libsignal.protocol.SignalProtocolAddress
-import org.signal.libsignal.protocol.UntrustedIdentityException
-import org.signal.libsignal.protocol.groups.GroupCipher
-import org.signal.libsignal.protocol.groups.GroupSessionBuilder
 import org.signal.libsignal.protocol.message.CiphertextMessage
-import org.signal.libsignal.protocol.message.PreKeySignalMessage
-import org.signal.libsignal.protocol.message.SenderKeyDistributionMessage
-import org.signal.libsignal.protocol.message.SenderKeyMessage
-import org.signal.libsignal.protocol.message.SignalMessage
 
 /*
  * GroupsV2SenderKeys — Signal Sender Keys crypto engine, SKDM sealing/processing, mandatory
@@ -183,11 +171,19 @@ internal data class QuarantinedBroadcast(
 
 internal class GroupsV2SenderKeys(
     private val vault: VaultStore,
-    private val store: DurableSignalStore,
-    private val core: MessagingCore,
+    internal val backend: GroupsV2CryptoBackend,
 ) {
+    constructor(
+        vault: VaultStore,
+        store: DurableSignalStore,
+        core: MessagingCore,
+    ) : this(vault, LibsignalGroupsV2CryptoBackend(store, core))
+
     val localAddress: SignalProtocolAddress
         get() = senderAddress(vault.account)
+
+    val localDeviceId: UUID
+        get() = backend.localDeviceId
 
     fun meta(groupId: UUID): GroupSenderKeyMeta? = vault.transaction { metaInTransaction(groupId) }
 
@@ -220,7 +216,7 @@ internal class GroupsV2SenderKeys(
     }
 
     fun markRotationRequiredInTransaction(groupId: UUID, reason: String) {
-        store.deleteSenderKey(localAddress, groupId)
+        backend.deleteLocalSenderKeyInTransaction(groupId)
         val prior = metaInTransaction(groupId) ?: GroupSenderKeyMeta(groupId = groupId)
         saveMetaInTransaction(
             prior.copy(
@@ -246,7 +242,7 @@ internal class GroupsV2SenderKeys(
         forceReason: String? = null,
     ): LocalSenderKeyPrepared = vault.transaction {
         val existing = metaInTransaction(groupId)
-        val recordPresent = store.loadSenderKey(localAddress, groupId) != null
+        val recordPresent = backend.hasLocalSenderKeyInTransaction(groupId)
         val decision =
             if (existing == null || !existing.hasLocalKey || !recordPresent) {
                 SenderKeyRotationDecision(
@@ -277,10 +273,9 @@ internal class GroupsV2SenderKeys(
                 }
             }
 
-        val builder = GroupSessionBuilder(store)
         if (decision.mustRotate) {
-            store.deleteSenderKey(localAddress, groupId)
-            val skdm = builder.create(localAddress, groupId)
+            backend.deleteLocalSenderKeyInTransaction(groupId)
+            val skdmBytes = backend.createLocalSenderKeySkdmInTransaction(groupId)
             val nextGen =
                 maxOf((existing?.keyGeneration ?: 0) + 1, serverKeyGeneration.coerceAtLeast(1))
             val reasonWire =
@@ -300,15 +295,15 @@ internal class GroupsV2SenderKeys(
             saveMetaInTransaction(fresh)
             LocalSenderKeyPrepared(
                 meta = fresh,
-                skdmBytes = skdm.serialize(),
+                skdmBytes = skdmBytes,
                 rotated = true,
                 rotationReasons = decision.reasons,
             )
         } else {
-            val currentSkdm = builder.create(localAddress, groupId)
+            val currentSkdmBytes = backend.createLocalSenderKeySkdmInTransaction(groupId)
             LocalSenderKeyPrepared(
                 meta = requireNotNull(existing),
-                skdmBytes = currentSkdm.serialize(),
+                skdmBytes = currentSkdmBytes,
                 rotated = false,
                 rotationReasons = emptyList(),
             )
@@ -415,14 +410,10 @@ internal class GroupsV2SenderKeys(
             require(!current.needsRotation && current.hasLocalKey) {
                 "Sender Key rotation is mandatory before sending to group $groupId"
             }
-            require(store.loadSenderKey(localAddress, groupId) != null) {
+            require(backend.hasLocalSenderKeyInTransaction(groupId)) {
                 "Missing local SenderKeyRecord for group $groupId"
             }
-            val cipher = GroupCipher(store, localAddress).encrypt(groupId, plaintext)
-            require(cipher.type == CiphertextMessage.SENDERKEY_TYPE) {
-                "Expected SENDERKEY_TYPE (${CiphertextMessage.SENDERKEY_TYPE}), got ${cipher.type}"
-            }
-            val serialized = cipher.serialize()
+            val serialized = backend.encryptBroadcastInTransaction(groupId, plaintext)
             require(serialized.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
                 "Invalid Sender Key ciphertext size: ${serialized.size}"
             }
@@ -455,40 +446,8 @@ internal class GroupsV2SenderKeys(
         groupId: UUID,
         senderUserId: UUID,
         ciphertext: ByteArray,
-    ): BroadcastDecryptResult {
-        if (ciphertext.size !in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
-            return BroadcastDecryptResult.Invalid("Invalid ciphertext size")
-        }
-        val skm =
-            try {
-                SenderKeyMessage(ciphertext)
-            } catch (err: InvalidMessageException) {
-                return BroadcastDecryptResult.Invalid(err.message ?: "invalid_sender_key_message")
-            } catch (err: LegacyMessageException) {
-                return BroadcastDecryptResult.Invalid(err.message ?: "legacy_sender_key_message")
-            }
-        if (skm.distributionId != groupId) {
-            return BroadcastDecryptResult.Invalid(
-                "Cross-group SenderKeyMessage distribution_id ${skm.distributionId} != $groupId"
-            )
-        }
-        val senderAddr = senderAddress(senderUserId)
-        if (store.loadSenderKey(senderAddr, groupId) == null) {
-            return BroadcastDecryptResult.MissingSenderKey(senderUserId)
-        }
-        return try {
-            val clear = GroupCipher(store, senderAddr).decrypt(ciphertext)
-            BroadcastDecryptResult.Decrypted(clear)
-        } catch (_: NoSessionException) {
-            BroadcastDecryptResult.MissingSenderKey(senderUserId)
-        } catch (_: DuplicateMessageException) {
-            BroadcastDecryptResult.Duplicate
-        } catch (err: InvalidMessageException) {
-            BroadcastDecryptResult.Invalid(err.message ?: "invalid_sender_key_message")
-        } catch (err: LegacyMessageException) {
-            BroadcastDecryptResult.Invalid(err.message ?: "legacy_sender_key_message")
-        }
-    }
+    ): BroadcastDecryptResult =
+        backend.decryptBroadcastInTransaction(groupId, senderUserId, ciphertext)
 
     /**
      * Seals a pairwise Signal `CipherInput` envelope carrying `:core`'s canonical
@@ -505,8 +464,7 @@ internal class GroupsV2SenderKeys(
         nowMs: Long = System.currentTimeMillis(),
         keyGeneration: Int? = null,
     ): JSONObject = vault.transaction {
-        val peerAddr = senderAddress(recipientUserId)
-        require(store.containsSession(peerAddr)) {
+        require(backend.containsPeerSessionInTransaction(recipientUserId)) {
             "Pairwise Signal session required before sealing SKDM for $recipientUserId"
         }
         val effectiveGen =
@@ -518,20 +476,20 @@ internal class GroupsV2SenderKeys(
                 groupId = canonicalGid,
                 distributionId = canonicalGid,
                 senderId = vault.account.toString().lowercase(Locale.ROOT),
-                senderDeviceId = core.device.id.toString().lowercase(Locale.ROOT),
+                senderDeviceId = backend.localDeviceId.toString().lowercase(Locale.ROOT),
                 keyGeneration = effectiveGen,
                 skdmB64 = Base64.getEncoder().encodeToString(skdmBytes),
                 bootstrapRosterZlib =
                     bootstrapPacketZlib?.let { Base64.getEncoder().encodeToString(it) },
             )
-        val cipher = SessionCipher(store, localAddress, peerAddr).encrypt(innerPayload.encode())
-        val raw = cipher.serialize()
-        require(cipher.type in setOf(2, 3) && raw.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES)
+        val (cipherType, raw) =
+            backend.sealPairwiseInTransaction(recipientUserId, innerPayload.encode())
+        require(cipherType in setOf(2, 3) && raw.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES)
         JSONObject()
             .put("id", envelopeId.toString().lowercase(Locale.ROOT))
             .put("recipient_id", recipientUserId.toString().lowercase(Locale.ROOT))
             .put("recipient_device_id", recipientDeviceId.toString().lowercase(Locale.ROOT))
-            .put("cipher_type", cipher.type)
+            .put("cipher_type", cipherType)
             .put("ciphertext", Base64.getEncoder().encodeToString(raw))
     }
 
@@ -554,12 +512,7 @@ internal class GroupsV2SenderKeys(
         senderDeviceId: UUID,
         skdmBytes: ByteArray,
     ) {
-        val skdm = SenderKeyDistributionMessage(skdmBytes)
-        require(skdm.distributionId == groupId) {
-            "SKDM distribution_id ${skdm.distributionId} does not match group $groupId"
-        }
-        val senderAddr = senderAddress(senderUserId)
-        GroupSessionBuilder(store).process(senderAddr, skdm)
+        backend.processSenderKeyDistributionInTransaction(groupId, senderUserId, skdmBytes)
         vault.put(
             KIND_SK_PEER,
             "${groupId.toString().lowercase(Locale.ROOT)}/${senderUserId.toString().lowercase(Locale.ROOT)}",
@@ -580,7 +533,7 @@ internal class GroupsV2SenderKeys(
         val env = route.envelope
         require(
             item.kind == "skdm" &&
-                route.recipientDevice == core.device.id &&
+                route.recipientDevice == backend.localDeviceId &&
                 env.recipient == vault.account &&
                 env.sender != vault.account &&
                 env.type in setOf(2, 3) &&
@@ -598,7 +551,6 @@ internal class GroupsV2SenderKeys(
         if (vault.get("retired-peer-device", "${env.sender}/${route.senderDevice}") != null) {
             throw RetiredPeerMessage()
         }
-        val peerAddr = senderAddress(env.sender)
         val savedDevice = vault.get("peer-device", env.sender.toString())?.toString(Charsets.UTF_8)
         if (
             savedDevice != null &&
@@ -614,19 +566,12 @@ internal class GroupsV2SenderKeys(
         ) {
             val verified = vault.get("identity-verification", env.sender.toString()) != null
             if (verified) throw PeerIdentityChanged(env.sender)
-            store.deleteSession(peerAddr)
+            backend.deletePeerSessionInTransaction(env.sender)
             vault.remove("identity", "${env.sender}/1")
             vault.remove("peer-device", env.sender.toString())
             vault.put("retired-peer-device", "${env.sender}/$savedDevice", byteArrayOf(1))
         }
-        val cipher = SessionCipher(store, localAddress, peerAddr)
-        val clear =
-            try {
-                if (env.type == 3) cipher.decrypt(PreKeySignalMessage(env.ciphertext))
-                else cipher.decrypt(SignalMessage(env.ciphertext))
-            } catch (_: UntrustedIdentityException) {
-                throw PeerIdentityChanged(env.sender)
-            }
+        val clear = backend.openPairwiseInTransaction(env.sender, env.type, env.ciphertext)
         val payload = GroupV2SKDMPayload.decode(clear)
         val expectedGroupId = item.group.toString().lowercase(Locale.ROOT)
         require(
@@ -716,18 +661,26 @@ internal class GroupsV2SenderKeys(
         broadcastCursorInTransaction(groupId)
     }
 
-    fun broadcastCursorInTransaction(groupId: UUID): Long =
+    fun broadcastCursorOrNull(groupId: UUID): Long? = vault.transaction {
+        broadcastCursorOrNullInTransaction(groupId)
+    }
+
+    fun broadcastCursorOrNullInTransaction(groupId: UUID): Long? =
         vault
             .get(GroupsStore.GROUP_V2_CURSOR_KIND, groupId.toString())
             ?.toString(Charsets.UTF_8)
-            ?.toLongOrNull() ?: 0L
+            ?.toLongOrNull()
+
+    fun broadcastCursorInTransaction(groupId: UUID): Long =
+        broadcastCursorOrNullInTransaction(groupId) ?: 0L
 
     fun saveBroadcastCursor(groupId: UUID, seq: Long) = vault.transaction {
         saveBroadcastCursorInTransaction(groupId, seq)
     }
 
     fun saveBroadcastCursorInTransaction(groupId: UUID, seq: Long) {
-        if (seq > broadcastCursorInTransaction(groupId)) {
+        val current = broadcastCursorOrNullInTransaction(groupId)
+        if (current == null || seq > current) {
             vault.put(
                 GroupsStore.GROUP_V2_CURSOR_KIND,
                 groupId.toString(),
@@ -736,14 +689,25 @@ internal class GroupsV2SenderKeys(
         }
     }
 
+    fun pinBroadcastCursorInTransaction(groupId: UUID, seq: Long) {
+        if (broadcastCursorOrNullInTransaction(groupId) == null) {
+            vault.put(
+                GroupsStore.GROUP_V2_CURSOR_KIND,
+                groupId.toString(),
+                seq.coerceAtLeast(0L).toString().toByteArray(Charsets.UTF_8),
+            )
+        }
+    }
+
     fun purgeGroupInTransaction(groupId: UUID) {
-        store.deleteSenderKey(localAddress, groupId)
+        backend.deleteLocalSenderKeyInTransaction(groupId)
         purgeGroupMetadataInTransaction(vault, groupId)
     }
 
     companion object {
         const val SENDER_KEY_CIPHER_TYPE = CiphertextMessage.SENDERKEY_TYPE
         const val SKDM_PAYLOAD_KIND = GroupV2SKDMPayload.WIRE_KIND
+        const val KIND_SENDER_KEY = "sender-key"
         const val KIND_SK_META = "group-sk-meta"
         const val KIND_SK_COUNT = "group-sk-count"
         const val KIND_SK_PEER = "group-sk-peer"
@@ -752,6 +716,27 @@ internal class GroupsV2SenderKeys(
         const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
+
+        val ALL_VAULT_KINDS: List<String> =
+            listOf(
+                KIND_SENDER_KEY,
+                KIND_SK_META,
+                KIND_SK_COUNT,
+                KIND_SK_PEER,
+                KIND_SK_SKIP,
+                KIND_SKDM_ENVELOPE,
+                KIND_V2_QUARANTINE,
+                GroupsStore.GROUP_V2_CURSOR_KIND,
+            )
+
+        internal fun isMissingSenderKeyStateMessage(message: String?): Boolean {
+            if (message.isNullOrBlank()) return false
+            val low = message.lowercase(Locale.ROOT)
+            return low.contains("missing sender key state") ||
+                low.contains("could not find chain id") ||
+                low.contains("invalid sender key session") ||
+                low.contains("no sender key")
+        }
 
         fun senderAddress(senderUserId: UUID): SignalProtocolAddress =
             SignalProtocolAddress(senderUserId.toString().lowercase(Locale.ROOT), 1)

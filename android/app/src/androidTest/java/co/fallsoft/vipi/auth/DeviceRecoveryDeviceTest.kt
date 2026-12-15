@@ -11,6 +11,7 @@ import co.fallsoft.vipi.chat.isPaymentRequestIdentityLocked
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
+import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -250,6 +251,10 @@ class DeviceRecoveryDeviceTest {
                         "old-verification".toByteArray(),
                     )
                     vault.put("contact", peer.toString(), "preserved-contact".toByteArray())
+                    // Seed EVERY Groups v2 vault kind (including group-sk-count & group-sk-skip)
+                    for (kind in GroupsV2SenderKeys.ALL_VAULT_KINDS) {
+                        vault.put(kind, "seed-${UUID.randomUUID()}", "stale-v2-state".toByteArray())
+                    }
                 }
                 reject {
                     DeviceRecovery.commit(vault, old.device, candidate.copy(id = UUID.randomUUID()))
@@ -274,6 +279,12 @@ class DeviceRecoveryDeviceTest {
                 assertTrue(fresh.journal.pending(now).isEmpty())
                 vault.transaction {
                     assertNull(vault.get("identity-verification", peer.toString()))
+                    for (kind in GroupsV2SenderKeys.ALL_VAULT_KINDS) {
+                        assertTrue(
+                            "DeviceRecovery.commit must completely wipe Groups v2 kind '$kind'",
+                            vault.ids(kind).isEmpty(),
+                        )
+                    }
                     assertArrayEquals(byteArrayOf(4, 5), vault.get("key-claim", "retained-replay"))
                     assertEquals(
                         "preserved-contact",
@@ -502,7 +513,9 @@ class DeviceRecoveryDeviceTest {
                                 JSONObject()
                                     .put("id", body!!.getString("device_id"))
                                     .put("active", true)
-                            "/v1/keys" -> JSONObject().put("remaining", 20)
+                            "/v1/keys" ->
+                                if (method == "GET") JSONObject().put("remaining", 30)
+                                else JSONObject().put("revision", body!!.getInt("revision"))
                             "/v1/messages/pending" ->
                                 JSONObject()
                                     .put(

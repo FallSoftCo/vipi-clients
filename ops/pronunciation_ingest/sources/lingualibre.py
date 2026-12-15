@@ -15,25 +15,16 @@ from ops.pronunciation_ingest.normalizer import (
     normalize_term,
 )
 from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
+from ops.pronunciation_ingest.sources.lang_catalog import (
+    VIPI_TO_LL_EXTRA_CATEGORIES,
+    VIPI_TO_LL_ISO3,
+)
 
 COMMONS_API_URL = "https://commons.wikimedia.org/w/api.php"
 LINGUALIBRE_SPARQL_URL = "https://lingualibre.org/bigdata/namespace/wdq/sparql"
 COMMONS_FILE_BASE_URL = "https://commons.wikimedia.org/wiki/File:"
 
-# Vipi canonical code -> Wikimedia Commons Lingua Libre category ISO-639-3 codes.
-VIPI_TO_LL_ISO3: dict[str, tuple[str, ...]] = {
-    "en": ("eng",),
-    "es": ("spa",),
-    "fr": ("fra",),
-    "de": ("deu",),
-    "it": ("ita",),
-    "pt": ("por",),
-    "ja": ("jpn",),
-    "ko": ("kor",),
-    "zh": ("cmn",),
-    "ar": ("ara", "arz", "arq"),
-    "sw": ("swa", "swh"),
-}
+_AMBIGUOUS_ISO_TAGS = frozenset({"mis", "und", "mul", "other", "qxx"})
 
 # Standard Lingua Libre Commons filename pattern:
 #   File:LL-Q1321 (spa)-Marreromarco-cafetería.wav
@@ -116,12 +107,17 @@ def candidate_from_commons_page(
         return None
     iso, fn_speaker, display_term = parsed
 
-    try:
-        canon_lang = canonical_lang_code(iso)
-    except ValueError:
+    if iso in _AMBIGUOUS_ISO_TAGS:
         if not fallback_lang:
             return None
         canon_lang = canonical_lang_code(fallback_lang)
+    else:
+        try:
+            canon_lang = canonical_lang_code(iso)
+        except ValueError:
+            if not fallback_lang:
+                return None
+            canon_lang = canonical_lang_code(fallback_lang)
 
     imageinfo = page.get("imageinfo")
     info: dict[str, object] = {}
@@ -206,7 +202,7 @@ def fetch_lingualibre_category(
     iso3_override: str | None = None,
     client: PoliteHttpClient | None = None,
 ) -> list[AudioCandidate]:
-    """Query Wikimedia Commons API for Lingua Libre category recordings."""
+    """Query Wikimedia Commons API for Lingua Libre category recordings (all 65 languages)."""
     http = client or PoliteHttpClient()
     canon_lang = canonical_lang_code(lang)
     iso_codes = (
@@ -214,9 +210,17 @@ def fetch_lingualibre_category(
         if iso3_override
         else VIPI_TO_LL_ISO3.get(canon_lang, (canon_lang,))
     )
+    categories: list[str] = [
+        f"Category:Lingua Libre pronunciation-{iso3}" for iso3 in iso_codes
+    ]
+    if not iso3_override:
+        for extra_cat in VIPI_TO_LL_EXTRA_CATEGORIES.get(canon_lang, ()):
+            if extra_cat not in categories:
+                categories.append(extra_cat)
 
     results: list[AudioCandidate] = []
-    for iso3 in iso_codes:
+    seen_slugs: set[str] = set()
+    for category_title in categories:
         if len(results) >= limit:
             break
         remaining = limit - len(results)
@@ -227,7 +231,7 @@ def fetch_lingualibre_category(
                 "action": "query",
                 "format": "json",
                 "generator": "categorymembers",
-                "gcmtitle": f"Category:Lingua Libre pronunciation-{iso3}",
+                "gcmtitle": category_title,
                 "gcmnamespace": 6,
                 "gcmtype": "file",
                 "gcmlimit": batch,
@@ -246,7 +250,12 @@ def fetch_lingualibre_category(
                             cand = candidate_from_commons_page(
                                 page, fallback_lang=canon_lang
                             )
-                            if cand is not None:
+                            if (
+                                cand is not None
+                                and cand.lang == canon_lang
+                                and cand.slug not in seen_slugs
+                            ):
+                                seen_slugs.add(cand.slug)
                                 results.append(cand)
                                 remaining -= 1
                                 if remaining <= 0:

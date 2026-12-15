@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
+import bz2
 import csv
+import os
+import secrets
+import shutil
+import tarfile
 from pathlib import Path
 
 from ops.pronunciation_ingest.license_policy import LicenseVerifier
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import canonical_lang_code, normalize_term
+from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
+from ops.pronunciation_ingest.sources.lang_catalog import (
+    SPARSE_SINGLE_WORD_LANGS,
+    VIPI_TO_TATOEBA_ISO3,
+)
 
 TATOEBA_BASE_URL = "https://tatoeba.org/en/sentences/show/"
-TATOEBA_AUDIO_BASE_URL = "https://audio.tatoeba.org/sentences/"
+TATOEBA_AUDIO_DOWNLOAD_URL = "https://tatoeba.org/audio/download/"
+TATOEBA_AUDIO_EXPORT_URL = (
+    "https://downloads.tatoeba.org/exports/sentences_with_audio.tar.bz2"
+)
+TATOEBA_PER_LANG_BASE = "https://downloads.tatoeba.org/exports/per_language"
 _NO_SPACE_LANGS = {"zh", "ja", "th"}
 
 
@@ -153,7 +167,7 @@ def load_tatoeba_audio(
                 source_url=source_url,
                 base_url=TATOEBA_BASE_URL,
                 slug=slug,
-                audio_url=f"{TATOEBA_AUDIO_BASE_URL}{canon_lang}/{audio_id or sid}.mp3",
+                audio_url=f"{TATOEBA_AUDIO_DOWNLOAD_URL}{audio_id or sid}",
                 local_audio_path=local_path,
                 region_tag=canon_lang,
                 is_phrase=is_phrase,
@@ -166,3 +180,118 @@ def load_tatoeba_audio(
                     continue
             candidates.append(cand)
     return candidates
+
+
+def _ensure_tatoeba_audio_csv(cache_dir: Path, client: PoliteHttpClient) -> Path:
+    """Download & extract `sentences_with_audio.tar.bz2` ONCE into shared `cache_dir/tatoeba`."""
+    tdir = cache_dir / "tatoeba"
+    csv_path = tdir / "sentences_with_audio.csv"
+    if csv_path.is_file() and csv_path.stat().st_size > 0:
+        return csv_path
+
+    archive = tdir / "sentences_with_audio.tar.bz2"
+    if not archive.is_file() or archive.stat().st_size == 0:
+        client.download_to_file_streaming(TATOEBA_AUDIO_EXPORT_URL, archive)
+
+    tdir.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, mode="r:bz2") as tf:
+        for member in tf:
+            if member.isfile() and member.name.endswith(".csv"):
+                extracted = tf.extractfile(member)
+                if extracted is None:
+                    continue
+                tmp = tdir / f".audio.csv.tmp.{os.getpid()}.{secrets.token_hex(4)}"
+                try:
+                    with tmp.open("wb") as out_fh:
+                        shutil.copyfileobj(extracted, out_fh, length=262_144)
+                        out_fh.flush()
+                        os.fsync(out_fh.fileno())
+                    os.replace(tmp, csv_path)
+                except BaseException:
+                    tmp.unlink(missing_ok=True)
+                    raise
+                return csv_path
+    raise RuntimeError(f"No CSV found inside {archive}")
+
+
+def _ensure_tatoeba_lang_sentences(
+    iso3: str, cache_dir: Path, client: PoliteHttpClient
+) -> Path | None:
+    """Download & decompress per-language Tatoeba `{iso3}_sentences.tsv.bz2`."""
+    tdir = cache_dir / "tatoeba" / "sentences"
+    tsv_path = tdir / f"{iso3}_sentences.tsv"
+    if tsv_path.is_file() and tsv_path.stat().st_size > 0:
+        return tsv_path
+
+    bz2_path = tdir / f"{iso3}_sentences.tsv.bz2"
+    url = f"{TATOEBA_PER_LANG_BASE}/{iso3}/{iso3}_sentences.tsv.bz2"
+    try:
+        if not bz2_path.is_file() or bz2_path.stat().st_size == 0:
+            client.download_to_file_streaming(url, bz2_path)
+        tdir.mkdir(parents=True, exist_ok=True)
+        tmp = tdir / f".{iso3}.tsv.tmp.{os.getpid()}.{secrets.token_hex(4)}"
+        try:
+            with bz2.open(bz2_path, "rb") as src, tmp.open("wb") as dst:
+                shutil.copyfileobj(src, dst, length=262_144)
+                dst.flush()
+                os.fsync(dst.fileno())
+            os.replace(tmp, tsv_path)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+        return tsv_path
+    except (RuntimeError, OSError, EOFError):
+        return None
+
+
+def fetch_tatoeba_audio(
+    lang: str,
+    cache_dir: Path,
+    *,
+    max_words: int | None = None,
+    max_clips: int | None = 1000,
+    verifier: LicenseVerifier | None = None,
+    client: PoliteHttpClient | None = None,
+) -> list[AudioCandidate]:
+    """Fetch strictly allowlisted (CC0 / CC-BY / CC-BY-SA) Tatoeba audio candidates for `lang`.
+
+    Caches `sentences_with_audio.csv` ONCE across all 65 languages, fetches lightweight
+    per-language `{iso3}_sentences.tsv.bz2`, and drops all NC/ND/blank rows immediately.
+    """
+    canon_lang = canonical_lang_code(lang)
+    iso_codes = VIPI_TO_TATOEBA_ISO3.get(canon_lang, ())
+    if not iso_codes:
+        return []
+
+    eff_max_words = (
+        max_words
+        if max_words is not None
+        else (8 if canon_lang in SPARSE_SINGLE_WORD_LANGS else 6)
+    )
+    http = client or PoliteHttpClient()
+    try:
+        audio_csv = _ensure_tatoeba_audio_csv(cache_dir, http)
+    except (RuntimeError, OSError, tarfile.TarError):
+        return []
+
+    sentences_map: dict[str, tuple[str, str]] = {}
+    for iso3 in iso_codes:
+        sent_path = _ensure_tatoeba_lang_sentences(iso3, cache_dir, http)
+        if sent_path is not None:
+            sentences_map.update(
+                load_tatoeba_sentences_map(sent_path, lang_filter=canon_lang)
+            )
+    if not sentences_map:
+        return []
+
+    cands = load_tatoeba_audio(
+        audio_csv,
+        sentences_map=sentences_map,
+        lang_filter=canon_lang,
+        max_words=eff_max_words,
+        verifier=verifier,
+        strict_filter=True,
+    )
+    if max_clips is not None and len(cands) > max_clips:
+        cands = cands[:max_clips]
+    return cands

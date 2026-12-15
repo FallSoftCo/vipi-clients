@@ -22,6 +22,8 @@ from ops.pronunciation_ingest.models import (
     TermFlags,
 )
 from ops.pronunciation_ingest.normalizer import (
+    ALL_SUPPORTED_LANGUAGES,
+    CORE_LANGUAGES,
     bucket_count_for_catalog,
     bucket_hex,
     bucket_id_for_hash,
@@ -34,7 +36,9 @@ from ops.pronunciation_ingest.normalizer import (
 __version__ = "1.0.0"
 
 __all__ = [
+    "ALL_SUPPORTED_LANGUAGES",
     "ALLOWED_LICENSES",
+    "CORE_LANGUAGES",
     "AudioCandidate",
     "ClipFlags",
     "ConditionedClip",

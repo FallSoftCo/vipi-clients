@@ -1,29 +1,60 @@
 # Encryption export assessment
 
-Reviewed November 10, 2026. This records the technical basis for the Vipi client
-release; it is not a government classification, a filing receipt or a claim that
-the stores have accepted the application.
+Reviewed December 15, 2026 for the v1.1.0 release candidate (updating the
+November 10, 2026 baseline review). This records the technical basis for the
+Vipi client release; it is not a government classification, a filing receipt or
+a claim that the stores have accepted the application.
 
-The fixed-function consumer clients use libsignal 0.105.0 and its published
-protocols. Android requests Kyber-1024 prekeys; Apple uses corresponding KEM
-prekeys. Local storage uses AES-GCM. User-directed history backups use
-AES-256-GCM and PBKDF2-HMAC-SHA256 with 600,000 iterations. The backup format is
-documented in `qa/backup/format-v1.json`. There is no user-selectable cipher,
-cryptographic toolkit, network-infrastructure product, forensic capability or
-government-specific customization in these clients. Post-quantum key
-encapsulation is distinct from quantum key distribution.
+The fixed-function consumer clients use libsignal 0.105.0 (`org.signal:libsignal-android:0.105.0`
+on Android and pinned `LibSignalClient` 0.105.0 on iOS) and its published
+protocols:
+
+- **Pairwise 1:1 messaging, group key distribution & Sealed Sender**: Signal
+  X3DH / PQXDH (Curve25519 + Kyber-1024 KEM one-time and last-resort prekeys),
+  Double Ratchet (AES-256-CBC, HMAC-SHA256, HKDF-SHA256), and Sealed Sender.
+- **Universal Groups v2 (Sender Keys)**: libsignal `GroupSessionBuilder` /
+  `GroupCipher` / `SenderKeyDistributionMessage` symmetric chain ratchet
+  (AES-256-CBC + Curve25519/XEdDSA sender signature) for single-ciphertext
+  encrypted group broadcasts, with pairwise Signal PQXDH/Double Ratchet
+  distribution of Sender Key Distribution Messages (SKDMs) and SHA-256
+  hash-chained membership control transitions.
+- **WebRTC peer-to-peer voice calling (`DTLS-SRTP`)**: Android links
+  `io.getstream:stream-webrtc-android:1.3.10`; iOS links `stasel/WebRTC 159.0.0`
+  (upstream Chromium WebRTC using BoringSSL). Call signaling (SDP offers,
+  answers, ICE candidates, and DTLS certificate fingerprints) is end-to-end
+  encrypted inside pairwise Signal messages. Real-time Opus voice media and
+  auxiliary SCTP DataChannels (`vipi-health`, `vipi-clips`) use published
+  standard DTLS 1.2/1.3 key agreement and SRTP (AES-GCM / AES-CM + HMAC-SHA1)
+  peer-to-peer; ephemeral TURN relays (Cloudflare Realtime TURN / Coturn) route
+  only encrypted DTLS-SRTP packets and never access call plaintext.
+- **Local storage, media attachments & history backups**: Encrypted local vaults
+  use platform-backed keys (Android KeyStore / iOS Keychain) with SQLCipher and
+  AES-GCM. Media attachments (photos, videos, voice notes) are encrypted
+  client-side with per-attachment 256-bit keys (AES-256-GCM) before upload.
+  User-directed history backups use AES-256-GCM and PBKDF2-HMAC-SHA256 with
+  600,000 iterations (`qa/backup/format-v1.json`). Local keyed vocabulary and
+  media-drawer indexes use HMAC-SHA256 with per-account random keys; static CDN
+  asset downloads (pronunciation packs, neural voices, on-device vision/translation
+  models) use SHA-256 and Castagnoli CRC32C for integrity verification only (no
+  confidentiality encryption).
+
+There is no user-selectable cipher, cryptographic toolkit,
+network-infrastructure product, forensic capability or government-specific
+customization in these clients. Post-quantum key encapsulation is distinct from
+quantum key distribution.
 
 The pinned libsignal 0.105.0 source uses `libcrux_ml_kem::kyber1024`
 from libcrux-ml-kem 0.0.10 for its Kyber-1024 KEM. The library describes
 this as [Kyber 1024, NIST PQC Round 3](https://docs.rs/libcrux-ml-kem/0.0.10/libcrux_ml_kem/),
 which is distinct from the final FIPS 203 ML-KEM-1024 variant. Do not describe
 it as an implementation of, or certified to, FIPS 203 merely because the
-crate name includes ML-KEM. The [Kyber specification](https://pq-crystals.org/kyber/)
-and [Signal PQXDH protocol](https://signal.org/docs/specifications/pqxdh/)
-are published. Publication matters: Apple and BIS describe non-standard
-cryptography in terms of proprietary or unpublished functionality that has
-not been adopted by a recognized standards body and has not otherwise been
-published; lack of final FIPS standardization alone does not establish that
+crate name includes ML-KEM. The [Kyber specification](https://pq-crystals.org/kyber/),
+[Signal PQXDH protocol](https://signal.org/docs/specifications/pqxdh/),
+Signal Sender Keys protocol, and IETF WebRTC DTLS-SRTP standards (RFC 5764 /
+RFC 8827) are all published. Publication matters: Apple and BIS describe
+non-standard cryptography in terms of proprietary or unpublished functionality
+that has not been adopted by a recognized standards body and has not otherwise
+been published; lack of final FIPS standardization alone does not establish that
 classification. See [Apple’s export overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)
 and [BIS guidance](https://www.bis.gov/learn-support/encryption-controls/license-exception-enc-740.17-b-3).
 
@@ -57,7 +88,9 @@ Country-specific requirements remain separate. Apple's
 [encryption documentation table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/)
 specifies a French declaration for applicable external standard cryptography
 when distributing in France. Do not answer that Vipi uses only OS encryption:
-libsignal is an external dependency. Final storefront choices and declarations
+both libsignal (Signal Protocol + Sender Keys) and WebRTC/BoringSSL (DTLS-SRTP)
+are external dependencies, and `ios/Vipi/Info.plist` intentionally omits
+`ITSAppUsesNonExemptEncryption=false`. Final storefront choices and declarations
 have not been saved.
 
 This export assessment does not establish software-license compatibility.

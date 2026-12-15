@@ -587,4 +587,209 @@ class GroupsV2CoreVectorsTest {
             assertEquals("invalid_json", ex.code.wire)
         }
     }
+
+    @Test
+    fun groupMediaGrantVectorsEnforceAttachmentValidationAndHistoryIsolation() {
+        val section = root.obj("group_media_grant_vectors")
+        assertEquals(
+            section.long("broadcast_grant_ttl_ms"),
+            GroupMediaGrantPolicy.BROADCAST_GRANT_TTL_MS,
+        )
+
+        val attachCases = section.arr("broadcast_attachment_validation")
+        assertTrue(attachCases.size >= 8)
+        for (raw in attachCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val attachmentIds = c.arr("attachment_ids").map { it.asStringOrNull()!! }
+            val blobStatesObj = c.obj("blob_states")
+            val blobStates =
+                blobStatesObj.entries.mapValues { (_, v) ->
+                    requireNotNull(GroupMediaBlobState.fromWire(v.asStringOrNull()!!))
+                }
+            val res =
+                GroupMediaGrantPolicy.validateBroadcastAttachments(
+                    attachmentIds = attachmentIds,
+                    mediaEnabled = c.bool("media_enabled"),
+                    mediaDraining = c.bool("media_draining"),
+                    blobStatesById = blobStates,
+                )
+            assertEquals("valid $name", c.bool("expected_valid"), res.valid)
+            assertEquals("status $name", c.long("expected_http_status").toInt(), res.httpStatus)
+            assertEquals("error $name", c.optStr("expected_error"), res.errorCode)
+            val expectedIds = c.arr("expected_canonical_blob_ids").map { it.asStringOrNull()!! }
+            assertEquals("canonicalIds $name", expectedIds, res.canonicalBlobIds)
+        }
+
+        val dlCases = section.arr("download_authorization")
+        assertTrue(dlCases.size >= 10)
+        for (raw in dlCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val reqObj = c.obj("request")
+            val grantObj = reqObj.entries["group_grant"] as? CollabJsonValue.Obj
+            val grant = grantObj?.let { g ->
+                GroupMediaGrantRecord(
+                    blobId = g.str("blob_id"),
+                    groupId = g.str("group_id"),
+                    epochFloor = g.long("epoch_floor").toInt(),
+                    expiresAtMs = g.long("expires_at_ms"),
+                )
+            }
+            val req =
+                GroupMediaDownloadRequest(
+                    blobExists = reqObj.bool("blob_exists"),
+                    blobState =
+                        requireNotNull(GroupMediaBlobState.fromWire(reqObj.str("blob_state"))),
+                    blobExpiresAtMs = reqObj.long("blob_expires_at_ms"),
+                    ownerId = reqObj.str("owner_id"),
+                    ownerDeviceId = reqObj.str("owner_device_id"),
+                    ownerDeletedOrSuspended = reqObj.bool("owner_deleted_or_suspended"),
+                    requesterId = reqObj.str("requester_id"),
+                    requesterDeviceId = reqObj.str("requester_device_id"),
+                    blockedBetweenOwnerAndRequester =
+                        reqObj.bool("blocked_between_owner_and_requester"),
+                    groupGrant = grant,
+                    groupActive = reqObj.bool("group_active"),
+                    requesterIsActiveMember = reqObj.bool("requester_is_active_member"),
+                    requesterJoinedEpoch =
+                        reqObj.entries["requester_joined_epoch"]?.asLongOrNull()?.toInt(),
+                    nowMs = reqObj.long("now_ms"),
+                )
+            val decision = GroupMediaGrantPolicy.evaluateDownload(req)
+            assertEquals("allowed $name", c.bool("expected_allowed"), decision.allowed)
+            assertEquals(
+                "status $name",
+                c.long("expected_http_status").toInt(),
+                decision.httpStatus,
+            )
+            assertEquals("error $name", c.optStr("expected_error"), decision.errorCode)
+        }
+    }
+
+    @Test
+    fun zipBombAndOversizedRawJsonBootstrapPacketsAreRejected() {
+        val section = root.obj("zip_bomb_vectors")
+        assertEquals(
+            BootstrapRosterPacket.MAX_DECOMPRESSED_BYTES.toLong(),
+            section.long("max_decompressed_bytes"),
+        )
+        val bombs = section.arr("compressed_bombs")
+        assertTrue(bombs.size >= 2)
+        for (raw in bombs) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedError = c.str("expected_error")
+            val payload = decodeHex(c.str("payload_hex"))
+            assertTrue(
+                "bomb $name must inflate beyond cap",
+                c.long("decompressed_bytes") > BootstrapRosterPacket.MAX_DECOMPRESSED_BYTES,
+            )
+            try {
+                BootstrapRosterPacket.decodeAndVerify(payload)
+                fail("Expected zip bomb rejection($expectedError) for '$name'")
+            } catch (ex: GroupsV2ValidationException) {
+                assertEquals("zip bomb error for '$name'", expectedError, ex.code.wire)
+            }
+        }
+
+        val rawSpec = section.obj("raw_json_oversized")
+        val fillChar = rawSpec.str("fill_char")[0]
+        val fillCount = rawSpec.long("fill_count").toInt()
+        val rawOversized =
+            (rawSpec.str("prefix") + fillChar.toString().repeat(fillCount) + rawSpec.str("suffix"))
+                .toByteArray(Charsets.UTF_8)
+        assertEquals(rawSpec.long("total_bytes").toInt(), rawOversized.size)
+        try {
+            BootstrapRosterPacket.decodeAndVerify(rawOversized)
+            fail("Expected oversized raw JSON bootstrap rejection")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals(rawSpec.str("expected_error"), ex.code.wire)
+        }
+    }
+
+    @Test
+    fun booleanTypeConfusionVectorsRejectedInBootstrapAndCompactControls() {
+        val section = root.obj("boolean_type_confusion_vectors")
+
+        val bsCases = section.arr("bootstrap_packet_cases")
+        assertTrue(bsCases.size >= 5)
+        for (raw in bsCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedError = c.str("expected_error")
+            try {
+                BootstrapRosterPacket.decodeAndVerify(c.str("raw_json").toByteArray(Charsets.UTF_8))
+                fail("Expected bootstrap type-confusion rejection($expectedError) for '$name'")
+            } catch (ex: GroupsV2ValidationException) {
+                assertEquals("bootstrap confusion error '$name'", expectedError, ex.code.wire)
+            }
+        }
+
+        val ctrlCases = section.arr("compact_control_cases")
+        assertTrue(ctrlCases.size >= 7)
+        for (raw in ctrlCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedError = c.str("expected_error")
+            val obj = CollabJsonValue.parse(c.str("raw_json")) as CollabJsonValue.Obj
+            try {
+                CompactGroupControl.fromJsonObject(obj)
+                fail("Expected control type-confusion rejection($expectedError) for '$name'")
+            } catch (ex: GroupsV2ValidationException) {
+                assertEquals("control confusion error '$name'", expectedError, ex.code.wire)
+            }
+        }
+    }
+
+    @Test
+    fun forwardCompatUnknownFieldsVectorsMatchCanonicalContract() {
+        val section = root.obj("forward_compat_unknown_fields_vectors")
+
+        val skdmCase = section.obj("skdm_valid_with_unknown_fields")
+        val decodedSkdm =
+            GroupV2SKDMPayload.decode(skdmCase.str("input_json").toByteArray(Charsets.UTF_8))
+        assertEquals(skdmCase.str("expected_canonical_json"), decodedSkdm.encodeJson())
+
+        val bcastCases = section.arr("broadcast_valid_with_unknown_fields")
+        assertTrue(bcastCases.size >= 2)
+        for (raw in bcastCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val decoded =
+                GroupV2BroadcastPayload.decode(c.str("input_json").toByteArray(Charsets.UTF_8))
+            assertEquals(
+                "forward-compat broadcast $name",
+                c.str("expected_canonical_json"),
+                decoded.encodeJson(),
+            )
+        }
+
+        val emptyUnknown = section.obj("broadcast_empty_text_only_unknown_structured_field")
+        try {
+            GroupV2BroadcastPayload.decode(emptyUnknown.str("raw_json").toByteArray(Charsets.UTF_8))
+            fail("Expected empty_content rejection for empty text with only unknown extension keys")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals(emptyUnknown.str("expected_error"), ex.code.wire)
+        }
+
+        val ctrlCase = section.obj("compact_control_valid_with_unknown_fields")
+        val nextRoster =
+            GroupsV2ControlValidator.applyCompactControl(
+                parseRoster(ctrlCase.obj("current_roster")),
+                CompactGroupControl.fromJsonObject(ctrlCase.obj("control")),
+                ctrlCase.str("authenticated_sender"),
+            )
+        assertEquals(ctrlCase.str("expected_next_hash_b64"), GroupsV2RosterHash.compute(nextRoster))
+
+        val bsCase = section.obj("bootstrap_packet_valid_with_unknown_fields")
+        val bsPacket =
+            BootstrapRosterPacket.decodeAndVerify(
+                bsCase.str("input_json").toByteArray(Charsets.UTF_8)
+            )
+        assertEquals(
+            bsCase.str("expected_canonical_raw_json"),
+            bsPacket.encodeRaw().toString(Charsets.UTF_8),
+        )
+    }
 }

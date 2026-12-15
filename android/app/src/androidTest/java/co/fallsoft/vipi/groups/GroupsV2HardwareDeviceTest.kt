@@ -450,16 +450,30 @@ class GroupsV2HardwareDeviceTest {
                                 .toString(Charsets.UTF_8),
                         )
 
-                        // Charlie MUST cryptographically fail to decrypt M2!
+                        // Charlie MUST cryptographically fail to decrypt M2 with deterministic
+                        // MissingSenderKey (unknown Gen 2 chain_id, NOT uncaught
+                        // InvalidSenderKeySessionException)!
                         val charlieM2 = charlie.senderKeys.decryptBroadcast(groupId, aliceId, m2Ct)
                         assertFalse(
                             "Removed member Charlie must NEVER decrypt M2",
                             charlieM2 is BroadcastDecryptResult.Decrypted,
                         )
                         assertTrue(
-                            "Charlie decryption must fail with Invalid/MissingSenderKey, got $charlieM2",
-                            charlieM2 is BroadcastDecryptResult.Invalid ||
-                                charlieM2 is BroadcastDecryptResult.MissingSenderKey,
+                            "Charlie (only holding Gen 1 chain_id) must classify Gen 2 M2 as MissingSenderKey, got $charlieM2",
+                            charlieM2 is BroadcastDecryptResult.MissingSenderKey,
+                        )
+                        // Tampering a ciphertext/signature byte with a known chain_id MUST return
+                        // BroadcastDecryptResult.Invalid (never MissingSenderKey / quarantine
+                        // spam)!
+                        val tamperedM2 =
+                            m2Ct.copyOf().also {
+                                it[it.size - 1] = (it[it.size - 1].toInt() xor 0xFF).toByte()
+                            }
+                        val bobTampered =
+                            bob.senderKeys.decryptBroadcast(groupId, aliceId, tamperedM2)
+                        assertTrue(
+                            "Tampered ciphertext under known chain_id must return Invalid, got $bobTampered",
+                            bobTampered is BroadcastDecryptResult.Invalid,
                         )
                         // Also prove raw GroupCipher throws directly for Charlie
                         val rawCharlieAttempt = runCatching {
@@ -1620,6 +1634,635 @@ class GroupsV2HardwareDeviceTest {
     }
 
     /**
+     * 8. P0-1 Concurrent Send-Before-Sync Broadcast Cursor Proof (Real libsignal + SQLCipher):
+     *     - Local cursor is at 10; peer Bob posts seq=11 (message) before Alice syncs.
+     *     - Alice sends seq=12 before syncing -> local cursor MUST stay at 10 (never jump to 12!).
+     *     - Alice's next sync fetches [11, 12], decrypts Bob's 11, deduplicates Alice's 12, and
+     *       advances cursor to 12!
+     *     - Repeats with a CompactGroupControl at seq=13 + concurrent send at seq=14, proving zero
+     *       roster hash desync!
+     */
+    @Test
+    fun concurrentSendBeforeSyncNeverSkipsPeerBroadcastOnPixel6() {
+        runBlocking {
+            val aliceId = UUID.randomUUID()
+            val bobId = UUID.randomUUID()
+            val charlieId = UUID.randomUUID()
+            val groupId = UUID.randomUUID()
+            val now = System.currentTimeMillis()
+            try {
+                DeviceParty(MessageVault(context, aliceId)).use { alice ->
+                    DeviceParty(MessageVault(context, bobId)).use { bob ->
+                        val relay = LocalV2Relay(groupId, alice, bob, initialSeq = 10L)
+                        val snap =
+                            relay
+                                .snapshot()
+                                .copy(
+                                    members =
+                                        listOf(
+                                            GroupMember(
+                                                aliceId,
+                                                "Alice",
+                                                "alice",
+                                                GroupRole.OWNER,
+                                                1,
+                                                alice.core.device.id,
+                                            ),
+                                            GroupMember(
+                                                bobId,
+                                                "Bob",
+                                                "bob",
+                                                GroupRole.ADMIN,
+                                                1,
+                                                bob.core.device.id,
+                                            ),
+                                        )
+                                )
+                        val aliceCoord =
+                            GroupsV2Coordinator(
+                                aliceId,
+                                GroupsAPI(relay.transportFor(aliceId), alice.core.device),
+                                alice.store,
+                                alice.core,
+                                alice.membership,
+                                alice.senderKeys,
+                            )
+                        val bobCoord =
+                            GroupsV2Coordinator(
+                                bobId,
+                                GroupsAPI(relay.transportFor(bobId), bob.core.device),
+                                bob.store,
+                                bob.core,
+                                bob.membership,
+                                bob.senderKeys,
+                            )
+                        alice.store.save(snap)
+                        bob.store.save(snap)
+                        val gidLower = groupId.toString().lowercase(Locale.ROOT)
+                        val twoMembers =
+                            listOf(
+                                    GroupsV2Member(
+                                        aliceId.toString().lowercase(Locale.ROOT),
+                                        GroupsV2Role.OWNER,
+                                    ),
+                                    GroupsV2Member(
+                                        bobId.toString().lowercase(Locale.ROOT),
+                                        GroupsV2Role.ADMIN,
+                                    ),
+                                )
+                                .sortedBy { it.canonicalUserId }
+                        val bs =
+                            BootstrapRosterPacket(
+                                groupId = gidLower,
+                                epoch = 1,
+                                revision = 1,
+                                keyGeneration = 1,
+                                maxMembers = 250,
+                                rosterHash = GroupsV2RosterHash.compute(gidLower, 1, twoMembers),
+                                members = twoMembers,
+                            )
+                        alice.vault.transaction {
+                            alice.membership.bootstrapFromPacketInTransaction(bs, aliceId, snap)
+                        }
+                        bob.vault.transaction {
+                            bob.membership.bootstrapFromPacketInTransaction(bs, aliceId, snap)
+                        }
+
+                        alice.senderKeys.saveBroadcastCursor(groupId, 10L)
+                        bob.senderKeys.saveBroadcastCursor(groupId, 10L)
+                        aliceCoord.distributeMissingSkdms(snap, nowMs = now)
+                        bobCoord.distributeMissingSkdms(snap, nowMs = now)
+                        relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                        relay.deliverPendingSkdmsTo(aliceId, aliceCoord, snap)
+
+                        // Bob sends seq=11 while Alice is still at cursor=10
+                        val bobMsg =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                bobId,
+                                "Bob seq 11",
+                                now + 100,
+                                GroupDelivery.QUEUED,
+                            )
+                        assertEquals(
+                            11L,
+                            bobCoord.sendBroadcastMessage(snap, bobMsg, nowMs = now + 100).seq,
+                        )
+                        assertEquals(11L, bob.senderKeys.broadcastCursor(groupId))
+
+                        // Alice sends seq=12 BEFORE syncing 11 -> cursor MUST stay at 10!
+                        val aliceMsg =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Alice seq 12",
+                                now + 200,
+                                GroupDelivery.QUEUED,
+                            )
+                        assertEquals(
+                            12L,
+                            aliceCoord.sendBroadcastMessage(snap, aliceMsg, nowMs = now + 200).seq,
+                        )
+                        assertEquals(10L, alice.senderKeys.broadcastCursor(groupId))
+
+                        // Sync fetches [11, 12], applies Bob's 11, deduplicates Alice's 12,
+                        // advances to 12!
+                        val synced =
+                            aliceCoord.syncGroupBroadcasts(
+                                snap.copy(lastAckedSeq = 12L),
+                                nowMs = now + 300,
+                            )
+                        assertEquals(listOf(bobMsg.id), synced.map { it.id })
+                        assertEquals("Bob seq 11", alice.store.message(groupId, bobMsg.id)?.text)
+                        assertEquals(
+                            1,
+                            alice.store.messages(groupId).count { it.id == aliceMsg.id },
+                        )
+                        assertEquals(12L, alice.senderKeys.broadcastCursor(groupId))
+
+                        // CompactGroupControl seq=13 + concurrent Alice send seq=14!
+                        val charlieV2 =
+                            GroupsV2Member(
+                                charlieId.toString().lowercase(Locale.ROOT),
+                                GroupsV2Role.MEMBER,
+                            )
+                        val threeMembers = (twoMembers + charlieV2).sortedBy { it.canonicalUserId }
+                        val addCtrl =
+                            CompactGroupControl(
+                                groupId = gidLower,
+                                action = CompactGroupControlAction.ADD,
+                                epoch = 1,
+                                fromRevision = 1,
+                                toRevision = 2,
+                                prevRosterHash =
+                                    GroupsV2RosterHash.compute(gidLower, 1, twoMembers),
+                                nextRosterHash =
+                                    GroupsV2RosterHash.compute(gidLower, 2, threeMembers),
+                                delta = CompactGroupControlDelta(added = listOf(charlieV2)),
+                                actorId = bobId.toString().lowercase(Locale.ROOT),
+                            )
+                        assertEquals(
+                            13L,
+                            bobCoord.sendCompactControl(snap, addCtrl, nowMs = now + 400).seq,
+                        )
+                        val aliceMsg2 =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Alice seq 14",
+                                now + 500,
+                                GroupDelivery.QUEUED,
+                            )
+                        assertEquals(
+                            14L,
+                            aliceCoord.sendBroadcastMessage(snap, aliceMsg2, nowMs = now + 500).seq,
+                        )
+                        assertEquals(12L, alice.senderKeys.broadcastCursor(groupId))
+
+                        aliceCoord.syncGroupBroadcasts(
+                            snap.copy(lastAckedSeq = 14L),
+                            nowMs = now + 600,
+                        )
+                        assertEquals(2, alice.membership.current(groupId)?.revision)
+                        assertTrue(alice.membership.current(groupId)?.contains(charlieId) == true)
+                        assertEquals(14L, alice.senderKeys.broadcastCursor(groupId))
+                        Log.i("GroupsV2Benchmark", "ConcurrentCursorProof PASSED on Pixel 6")
+                    }
+                }
+            } finally {
+                cleanupAccounts(listOf(aliceId, bobId))
+            }
+        }
+    }
+
+    /**
+     * 9. P1-4 Key-Generation Rotation Race (BOTH Directions) on Real Pixel 6 libsignal 0.105.0:
+     *     - Direction A (New-epoch before SKDM_2): Alice rotates Gen 1 -> Gen 2 and sends M2 BEFORE
+     *       Bob receives SKDM_2. Bob's sync MUST NOT throw InvalidSenderKeySessionException or drop
+     *       M2 as Invalid -> quarantines M2, requests SKDM, receives SKDM_2, and decrypts M2!
+     *     - Direction B (Old-epoch after SKDM_3): Alice sends M3 under Gen 2, rotates Gen 2 -> Gen
+     *       3, delivers SKDM_3 FIRST, and sends M4 under Gen 3. Bob syncs [M3, M4] AFTER processing
+     *       SKDM_3 -> libsignal retains prior SenderKeyState and decrypts BOTH M3 and M4 cleanly!
+     */
+    @Test
+    fun keyGenerationRotationRaceBothDirectionsOnPixel6() {
+        runBlocking {
+            val aliceId = UUID.randomUUID()
+            val bobId = UUID.randomUUID()
+            val groupId = UUID.randomUUID()
+            val now = System.currentTimeMillis()
+            try {
+                DeviceParty(MessageVault(context, aliceId)).use { alice ->
+                    DeviceParty(MessageVault(context, bobId)).use { bob ->
+                        val relay = LocalV2Relay(groupId, alice, bob)
+                        val snap = relay.snapshot()
+                        val aliceCoord =
+                            GroupsV2Coordinator(
+                                aliceId,
+                                GroupsAPI(relay.transportFor(aliceId), alice.core.device),
+                                alice.store,
+                                alice.core,
+                                alice.membership,
+                                alice.senderKeys,
+                            )
+                        val bobCoord =
+                            GroupsV2Coordinator(
+                                bobId,
+                                GroupsAPI(relay.transportFor(bobId), bob.core.device),
+                                bob.store,
+                                bob.core,
+                                bob.membership,
+                                bob.senderKeys,
+                            )
+                        alice.store.save(snap)
+                        bob.store.save(snap)
+                        val gidLower = groupId.toString().lowercase(Locale.ROOT)
+                        val members =
+                            listOf(
+                                    GroupsV2Member(
+                                        aliceId.toString().lowercase(Locale.ROOT),
+                                        GroupsV2Role.OWNER,
+                                    ),
+                                    GroupsV2Member(
+                                        bobId.toString().lowercase(Locale.ROOT),
+                                        GroupsV2Role.MEMBER,
+                                    ),
+                                )
+                                .sortedBy { it.canonicalUserId }
+                        val bs =
+                            BootstrapRosterPacket(
+                                groupId = gidLower,
+                                epoch = 1,
+                                revision = 1,
+                                keyGeneration = 1,
+                                maxMembers = 250,
+                                rosterHash = GroupsV2RosterHash.compute(gidLower, 1, members),
+                                members = members,
+                            )
+                        alice.vault.transaction {
+                            alice.membership.bootstrapFromPacketInTransaction(bs, aliceId, snap)
+                        }
+                        bob.vault.transaction {
+                            bob.membership.bootstrapFromPacketInTransaction(bs, aliceId, snap)
+                        }
+
+                        // Establish Gen 1 cleanly
+                        val m1 =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Gen1 M1",
+                                now,
+                                GroupDelivery.QUEUED,
+                            )
+                        aliceCoord.sendBroadcastMessage(snap, m1, nowMs = now)
+                        relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                        bobCoord.syncGroupBroadcasts(snap, nowMs = now + 50)
+                        assertEquals("Gen1 M1", bob.store.message(groupId, m1.id)?.text)
+
+                        // Direction A1: Alice rotates to Gen 2 and sends M2; hold Alice's
+                        // proactive SKDM_2 (iteration = 0) to simulate delayed SKDM delivery
+                        // arriving AFTER M2 is fetched from /broadcast!
+                        alice.senderKeys.markRotationRequired(
+                            groupId,
+                            SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                        )
+                        val m2 =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Gen2 M2 pre-SKDM",
+                                now + 100,
+                                GroupDelivery.QUEUED,
+                            )
+                        aliceCoord.sendBroadcastMessage(snap, m2, nowMs = now + 100)
+                        val delayedGen2Skdm = relay.takePendingSkdmsFor(bobId)
+                        assertTrue("Expected proactive SKDM_2", delayedGen2Skdm.isNotEmpty())
+                        relay.skdmRequests.clear()
+
+                        // Bob syncs M2 while only holding Gen 1 -> MUST quarantine + emit
+                        // /skdm-request!
+                        val preSkdmSync = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 150)
+                        assertTrue(preSkdmSync.isEmpty())
+                        assertEquals(1, bob.senderKeys.allQuarantined(groupId).size)
+                        assertTrue(
+                            "Bob must request Alice's rotated SKDM_2 via /skdm-request",
+                            relay.skdmRequests.any { it.first == bobId && it.second == aliceId },
+                        )
+
+                        // Delayed proactive SKDM_2 (iteration = 0) arrives -> Bob drains M2 cleanly
+                        // out of quarantine!
+                        relay.enqueueSkdmsFor(bobId, delayedGen2Skdm)
+                        relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                        assertEquals("Gen2 M2 pre-SKDM", bob.store.message(groupId, m2.id)?.text)
+                        assertTrue(bob.senderKeys.allQuarantined(groupId).isEmpty())
+
+                        // Direction A2: Proactive SKDM_3 is truly lost -> Bob quarantines M2b and
+                        // requests SKDM -> Alice's handleSkdmRequested delivers current-ratchet
+                        // SKDM_3 -> Bob decrypts Alice's subsequent M2c cleanly!
+                        alice.senderKeys.markRotationRequired(
+                            groupId,
+                            SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                        )
+                        val m2b =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Gen3 M2b lost-skdm",
+                                now + 170,
+                                GroupDelivery.QUEUED,
+                            )
+                        aliceCoord.sendBroadcastMessage(snap, m2b, nowMs = now + 170)
+                        relay.dropPendingSkdmsFor(bobId)
+                        relay.skdmRequests.clear()
+                        assertTrue(bobCoord.syncGroupBroadcasts(snap, nowMs = now + 175).isEmpty())
+                        assertTrue(
+                            relay.skdmRequests.any { it.first == bobId && it.second == aliceId }
+                        )
+                        aliceCoord.handleSkdmRequested(snap, bobId)
+                        relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                        val m2c =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Gen3 M2c post-recovery",
+                                now + 185,
+                                GroupDelivery.QUEUED,
+                            )
+                        aliceCoord.sendBroadcastMessage(snap, m2c, nowMs = now + 185)
+                        val recoveredSync = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 190)
+                        assertEquals(1, recoveredSync.size)
+                        assertEquals(
+                            "Gen3 M2c post-recovery",
+                            bob.store.message(groupId, m2c.id)?.text,
+                        )
+
+                        // Direction B: Alice sends M3 (Gen 3), rotates to Gen 4, delivers SKDM_4
+                        // FIRST, and sends M4 (Gen 4). Bob syncs [M3, M4] AFTER processing SKDM_4!
+                        val m3 =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Gen3 M3 queued",
+                                now + 200,
+                                GroupDelivery.QUEUED,
+                            )
+                        aliceCoord.sendBroadcastMessage(snap, m3, nowMs = now + 200)
+                        alice.senderKeys.markRotationRequired(
+                            groupId,
+                            SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                        )
+                        val m4 =
+                            GroupMessage(
+                                UUID.randomUUID(),
+                                groupId,
+                                1,
+                                1,
+                                aliceId,
+                                "Gen4 M4 post-rotate",
+                                now + 300,
+                                GroupDelivery.QUEUED,
+                            )
+                        aliceCoord.sendBroadcastMessage(snap, m4, nowMs = now + 300)
+
+                        // Bob receives SKDM_4 BEFORE syncing M3 (Gen 3) and M4 (Gen 4)!
+                        relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                        val postRotateSync = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 350)
+                        assertEquals(2, postRotateSync.size)
+                        assertEquals("Gen3 M3 queued", bob.store.message(groupId, m3.id)?.text)
+                        assertEquals("Gen4 M4 post-rotate", bob.store.message(groupId, m4.id)?.text)
+                        Log.i(
+                            "GroupsV2Benchmark",
+                            "KeyGenRotationRaceBothDirections PASSED on Pixel 6",
+                        )
+                    }
+                }
+            } finally {
+                cleanupAccounts(listOf(aliceId, bobId))
+            }
+        }
+    }
+
+    /**
+     * 10. P1-4 Cold-Start / Process Restart Mid-SKDM Distribution Proof (Real SQLCipher Vault
+     *     Reopen):
+     *     - Alice starts SKDM fanout across 5 peers: P1 & P2 delivered, P3 blocked, P4 transient
+     *       failure, P5 not yet in roster / deferred.
+     *     - Close Alice's SQLCipher `MessageVault` completely, then reopen fresh `MessageVault` +
+     *       `MessagingCore` + `GroupsV2Coordinator`.
+     *     - Verify keyGeneration stays 1 (no key regeneration), P1/P2 get 0 duplicate SKDMs, P3
+     *       stays skipped, P4 recovers after backoff, P5 gets the SAME Gen 1 SKDM, and all active
+     *       peers decrypt Alice's broadcast cleanly!
+     */
+    @Test
+    fun coldStartProcessRestartMidSkdmDistributionResumesCleanlyOnPixel6() {
+        runBlocking {
+            val aliceId = UUID.randomUUID()
+            val peerIds = List(5) { UUID.randomUUID() }
+            val groupId = UUID.randomUUID()
+            val now = System.currentTimeMillis()
+            val peers = peerIds.map { DeviceParty(MessageVault(context, it)) }
+            var alice: DeviceParty? = DeviceParty(MessageVault(context, aliceId))
+            try {
+                val p1 = peers[0]
+                val p2 = peers[1]
+                val p3Blocked = peers[2]
+                val p4Transient = peers[3]
+                val p5Pending = peers[4]
+                val relay =
+                    LocalV2Relay(
+                        groupId,
+                        alice!!,
+                        p1,
+                        extraMembers = listOf(p2, p3Blocked, p4Transient, p5Pending),
+                    )
+                val snap = relay.snapshot()
+                val gidLower = groupId.toString().lowercase(Locale.ROOT)
+                val v2Members =
+                    (listOf(
+                            GroupsV2Member(
+                                aliceId.toString().lowercase(Locale.ROOT),
+                                GroupsV2Role.OWNER,
+                            )
+                        ) +
+                            peerIds.map {
+                                GroupsV2Member(
+                                    it.toString().lowercase(Locale.ROOT),
+                                    GroupsV2Role.MEMBER,
+                                )
+                            })
+                        .sortedBy { it.canonicalUserId }
+                val bs =
+                    BootstrapRosterPacket(
+                        groupId = gidLower,
+                        epoch = 1,
+                        revision = 1,
+                        keyGeneration = 1,
+                        maxMembers = 250,
+                        rosterHash = GroupsV2RosterHash.compute(gidLower, 1, v2Members),
+                        members = v2Members,
+                    )
+                (listOf(alice!!) + peers).forEach { party ->
+                    party.store.save(snap)
+                    party.vault.transaction {
+                        party.membership.bootstrapFromPacketInTransaction(bs, aliceId, snap)
+                    }
+                }
+
+                // Phase 1 (before SIGKILL): P3 blocked, P4 transient error, P5 not yet in initial
+                // target subset
+                relay.blockedRecipients.add(p3Blocked.vault.account)
+                relay.transientFailRecipients.add(p4Transient.vault.account)
+                val aliceCoord1 =
+                    GroupsV2Coordinator(
+                        aliceId,
+                        GroupsAPI(relay.transportFor(aliceId), alice!!.core.device),
+                        alice!!.store,
+                        alice!!.core,
+                        alice!!.membership,
+                        alice!!.senderKeys,
+                    )
+                val dist1 =
+                    aliceCoord1.distributeMissingSkdms(
+                        group = snap,
+                        onlyTargets =
+                            setOf(
+                                p1.vault.account,
+                                p2.vault.account,
+                                p3Blocked.vault.account,
+                                p4Transient.vault.account,
+                            ),
+                        nowMs = now,
+                    )
+                assertTrue(dist1.rotated)
+                assertEquals(2, dist1.deliveredCount)
+                assertEquals(1, dist1.skippedBlockedCount)
+                assertEquals(1, alice!!.senderKeys.meta(groupId)!!.keyGeneration)
+
+                // Simulate cold-start / process death: CLOSE Alice's MessageVault completely!
+                alice!!.close()
+                alice = null
+
+                // Reopen brand-new MessageVault + MessagingCore + GroupsV2Coordinator from
+                // SQLCipher!
+                val reopenedAlice = DeviceParty(MessageVault(context, aliceId))
+                alice = reopenedAlice
+                relay.replaceParty(reopenedAlice)
+                val aliceCoord2 =
+                    GroupsV2Coordinator(
+                        aliceId,
+                        GroupsAPI(relay.transportFor(aliceId), reopenedAlice.core.device),
+                        reopenedAlice.store,
+                        reopenedAlice.core,
+                        reopenedAlice.membership,
+                        reopenedAlice.senderKeys,
+                    )
+
+                val persistedMeta = reopenedAlice.senderKeys.meta(groupId)!!
+                assertEquals(1, persistedMeta.keyGeneration)
+                assertEquals(
+                    setOf(p1.vault.account, p2.vault.account),
+                    persistedMeta.distributedToDevices.keys,
+                )
+                assertTrue(
+                    reopenedAlice.senderKeys
+                        .peerSkipState(groupId, p3Blocked.vault.account)
+                        ?.isBlocked == true
+                )
+                assertNotNull(
+                    reopenedAlice.senderKeys.peerSkipState(groupId, p4Transient.vault.account)
+                )
+
+                // Resume immediately (within P4's 60s backoff): ONLY P5 gets SKDM; P1/P2/P3/P4
+                // untouched!
+                relay.skdmPostRecipients.clear()
+                relay.claimRequests.clear()
+                val dist2 = aliceCoord2.distributeMissingSkdms(snap, nowMs = now + 5_000L)
+                assertFalse("Must reuse existing Gen 1 Sender Key across restart", dist2.rotated)
+                assertEquals(1, dist2.deliveredCount)
+                assertEquals(
+                    listOf(p5Pending.vault.account),
+                    relay.skdmPostRecipients.map { it.second },
+                )
+
+                // After 61s backoff expiry, P4 clears transient failure and receives SAME Gen 1
+                // SKDM!
+                relay.transientFailRecipients.remove(p4Transient.vault.account)
+                relay.skdmPostRecipients.clear()
+                val dist3 = aliceCoord2.distributeMissingSkdms(snap, nowMs = now + 61_000L)
+                assertFalse(dist3.rotated)
+                assertEquals(1, dist3.deliveredCount)
+                assertEquals(
+                    listOf(p4Transient.vault.account),
+                    relay.skdmPostRecipients.map { it.second },
+                )
+                assertEquals(1, reopenedAlice.senderKeys.meta(groupId)!!.keyGeneration)
+
+                // Alice sends 1 broadcast -> ALL 4 active peers (P1, P2, P4, P5) decrypt cleanly!
+                val msg =
+                    GroupMessage(
+                        UUID.randomUUID(),
+                        groupId,
+                        1,
+                        1,
+                        aliceId,
+                        "Post-restart broadcast",
+                        now + 62_000L,
+                        GroupDelivery.QUEUED,
+                    )
+                aliceCoord2.sendBroadcastMessage(snap, msg, nowMs = now + 62_000L)
+                for (peer in listOf(p1, p2, p4Transient, p5Pending)) {
+                    val peerCoord =
+                        GroupsV2Coordinator(
+                            peer.vault.account,
+                            GroupsAPI(relay.transportFor(peer.vault.account), peer.core.device),
+                            peer.store,
+                            peer.core,
+                            peer.membership,
+                            peer.senderKeys,
+                        )
+                    relay.deliverPendingSkdmsTo(peer.vault.account, peerCoord, snap)
+                    val synced = peerCoord.syncGroupBroadcasts(snap, nowMs = now + 63_000L)
+                    assertEquals(1, synced.size)
+                    assertEquals(
+                        "Post-restart broadcast",
+                        peer.store.message(groupId, msg.id)?.text,
+                    )
+                }
+                Log.i("GroupsV2Benchmark", "ColdStartMidSkdmRecovery PASSED on Pixel 6")
+            } finally {
+                alice?.close()
+                peers.forEach { it.close() }
+                cleanupAccounts(listOf(aliceId) + peerIds)
+            }
+        }
+    }
+
+    /**
      * Minimal stateful in-memory Groups v2 relay strictly matching backend `routes_v2.py` schemas.
      */
     private class LocalV2Relay(
@@ -1627,10 +2270,11 @@ class GroupsV2HardwareDeviceTest {
         private val alice: DeviceParty,
         private val bob: DeviceParty,
         private val extraMembers: List<DeviceParty> = emptyList(),
+        initialSeq: Long = 0L,
     ) {
         private val allParties = listOf(alice, bob) + extraMembers
-        private val parties = allParties.associateBy { it.vault.account }
-        private val seqCounter = AtomicLong(0L)
+        private val parties = allParties.associateBy { it.vault.account }.toMutableMap()
+        private val seqCounter = AtomicLong(initialSeq)
         private val broadcasts = CopyOnWriteArrayList<JSONObject>()
         private val pendingSkdms = mutableMapOf<UUID, MutableList<JSONObject>>()
         val skdmRequests = CopyOnWriteArrayList<Pair<UUID, UUID>>()
@@ -1638,6 +2282,24 @@ class GroupsV2HardwareDeviceTest {
         val claimRequests = CopyOnWriteArrayList<Pair<UUID, UUID>>()
         val skdmPostRecipients = CopyOnWriteArrayList<Pair<UUID, UUID>>()
         val blockedRecipients = CopyOnWriteArraySet<UUID>()
+        val transientFailRecipients = CopyOnWriteArraySet<UUID>()
+
+        fun replaceParty(party: DeviceParty) {
+            parties[party.vault.account] = party
+        }
+
+        fun dropPendingSkdmsFor(recipientId: UUID) {
+            synchronized(pendingSkdms) { pendingSkdms.remove(recipientId) }
+        }
+
+        fun takePendingSkdmsFor(recipientId: UUID): List<JSONObject> =
+            synchronized(pendingSkdms) { pendingSkdms.remove(recipientId).orEmpty().toList() }
+
+        fun enqueueSkdmsFor(recipientId: UUID, items: List<JSONObject>) {
+            synchronized(pendingSkdms) {
+                pendingSkdms.getOrPut(recipientId) { mutableListOf() }.addAll(items)
+            }
+        }
 
         fun snapshot(): GroupSnapshot =
             GroupSnapshot(
@@ -1724,10 +2386,19 @@ class GroupsV2HardwareDeviceTest {
                         method == "POST" && path == "/v1/groups/$groupId/keys/claim" -> {
                             val claims = body!!.getJSONArray("claims")
                             val bundles = JSONArray()
+                            val skipped = JSONArray()
                             for (i in 0 until claims.length()) {
                                 val entry = claims.getJSONObject(i)
                                 val targetId = UUID.fromString(entry.getString("user_id"))
                                 claimRequests.add(actorId to targetId)
+                                if (targetId in transientFailRecipients) {
+                                    skipped.put(
+                                        JSONObject()
+                                            .put("user_id", targetId.toString())
+                                            .put("reason", SkdmPeerSkipState.REASON_QUEUE_FULL)
+                                    )
+                                    continue
+                                }
                                 val reqId = entry.getString("request_id")
                                 val target = parties.getValue(targetId)
                                 val pub =
@@ -1752,7 +2423,7 @@ class GroupsV2HardwareDeviceTest {
                             JSONObject()
                                 .put("group_id", groupId.toString())
                                 .put("bundles", bundles)
-                                .put("skipped", JSONArray())
+                                .put("skipped", skipped)
                         }
                         method == "POST" && path == "/v1/groups/$groupId/skdm" -> {
                             val envelopes = body!!.getJSONArray("envelopes")

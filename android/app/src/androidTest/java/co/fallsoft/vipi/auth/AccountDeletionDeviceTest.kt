@@ -26,7 +26,11 @@ import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.groups.GroupsMembership
+import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.NativePronunciationStore
+import co.fallsoft.vipi.immersion.PronunciationStoreInstance
 import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.CallSignalType
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
@@ -215,6 +219,10 @@ class AccountDeletionDeviceTest {
         val context =
             object : ContextWrapper(base) {
                 override fun getNoBackupFilesDir() = File(root, "private").apply { mkdirs() }
+
+                override fun getCacheDir() = File(root, "cache").apply { mkdirs() }
+
+                override fun getApplicationContext() = this
             }
         val account = UUID.randomUUID()
         val other = UUID.randomUUID()
@@ -230,17 +238,49 @@ class AccountDeletionDeviceTest {
             File(root, "user-selected/Documents/keep.vipihistory").apply { parentFile!!.mkdirs() }
         val legacyUnscoped =
             File(context.noBackupFilesDir, "history-transfer/unattributed-legacy.vipihistory")
+        val allGroupsV2Kinds =
+            GroupsV2SenderKeys.ALL_VAULT_KINDS +
+                listOf(
+                    "group-approved",
+                    GroupsMembership.KIND_APPROVED_EPOCH,
+                    "group-membership-conflict",
+                )
+        val pronBucketFile =
+            File(context.cacheDir, "${PronunciationStoreInstance.BUCKETS_DIR_NAME}/ar/01.vpack")
+        val pronBloomFile =
+            File(context.cacheDir, "${PronunciationStoreInstance.BLOOM_DIR_NAME}/ar-bloom-v1.bin")
+        val pronPartialFile =
+            File(
+                context.noBackupFilesDir,
+                "${PronunciationStoreInstance.CORE_DIR_NAME}/es-core-v1.vpack.partial",
+            )
         try {
             MessageVault(context, account).use { target ->
-                target.transaction { target.put("test", "body", "secret".toByteArray()) }
+                target.transaction {
+                    target.put("test", "body", "secret".toByteArray())
+                    for (kind in allGroupsV2Kinds) {
+                        target.put(kind, "target-seed", "target-$kind".toByteArray())
+                    }
+                }
                 HistoryBackupStore(target).export(ownerStaging, password)
             }
+            // Seed Native Pronunciation Stage 2 buckets, Bloom filter, orphan .partial, and pref
+            listOf(pronBucketFile, pronBloomFile, pronPartialFile).forEach {
+                it.parentFile!!.mkdirs()
+                it.writeBytes("vpack-seed".toByteArray())
+            }
+            NativePronunciationStore.setOfflineOnly(context, true)
             // This export outlives its transfer model, as after process death.
             ownerStaging.copyTo(externalExport)
             ownerStaging.copyTo(legacyUnscoped)
             val externalBytes = externalExport.readBytes()
             MessageVault(context, other).use { preserved ->
-                preserved.transaction { preserved.put("test", "body", "keep".toByteArray()) }
+                preserved.transaction {
+                    preserved.put("test", "body", "keep".toByteArray())
+                    for (kind in allGroupsV2Kinds) {
+                        preserved.put(kind, "other-seed", "keep-$kind".toByteArray())
+                    }
+                }
                 HistoryBackupStore(preserved).export(otherStaging, password)
                 val otherBytes = otherStaging.readBytes()
                 PrivateRecords(context).write("profile-$digest", JSONObject().put("test", true))
@@ -257,6 +297,13 @@ class AccountDeletionDeviceTest {
                 assertFalse(File(context.noBackupFilesDir, "messages/$account").exists())
                 assertFalse(ownerStaging.exists())
                 assertFalse(ownerStaging.parentFile!!.exists())
+                assertFalse("Stage 2 pronunciation buckets must be erased", pronBucketFile.exists())
+                assertFalse("Stage 2 pronunciation Bloom must be erased", pronBloomFile.exists())
+                assertFalse("Orphan .vpack.partial must be erased", pronPartialFile.exists())
+                assertFalse(
+                    "Offline-only pronunciation pref must be cleared",
+                    NativePronunciationStore.isOfflineOnly(context),
+                )
                 assertArrayEquals(otherBytes, otherStaging.readBytes())
                 assertArrayEquals(externalBytes, externalExport.readBytes())
                 assertArrayEquals(externalBytes, legacyUnscoped.readBytes())
@@ -274,8 +321,27 @@ class AccountDeletionDeviceTest {
                         .containsAlias("co.fallsoft.vipi.messages.$account")
                 )
                 assertNull(PrivateRecords(context).read("profile-$digest"))
+                // Reopen target account vault -> zero residual Groups v2 records!
+                MessageVault(context, account).use { reopenedTarget ->
+                    reopenedTarget.transaction {
+                        for (kind in allGroupsV2Kinds) {
+                            assertTrue(
+                                "Erased target account must have 0 rows in '$kind'",
+                                reopenedTarget.ids(kind).isEmpty(),
+                            )
+                        }
+                    }
+                }
+                // Other account's Groups v2 records must stay 100% intact!
                 preserved.transaction {
                     assertArrayEquals("keep".toByteArray(), preserved.get("test", "body"))
+                    for (kind in allGroupsV2Kinds) {
+                        assertArrayEquals(
+                            "Other account's '$kind' must remain untouched",
+                            "keep-$kind".toByteArray(),
+                            preserved.get(kind, "other-seed"),
+                        )
+                    }
                 }
             }
         } finally {

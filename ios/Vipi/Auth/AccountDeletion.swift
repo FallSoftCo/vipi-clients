@@ -177,6 +177,9 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         try MessageSpeechCache.erase()
         NativePronunciationStore.shared.resetForAccountDeletion()
         UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")
+        UserDefaults.standard.removeObject(forKey: "invitationUsername")
+        UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")
         let invitationFolder = URL.applicationSupportDirectory.appendingPathComponent("Invitation", isDirectory: true)
         if FileManager.default.fileExists(atPath: invitationFolder.path) {
             try FileManager.default.removeItem(at: invitationFolder)

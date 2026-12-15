@@ -79,7 +79,7 @@ extension GroupsSession {
                     actorID: account.uuidString.lowercased(),
                     titleKeyB64: titleKeyB64,
                     rotateSenderKey: false)
-                _ = try? await v2.broadcastCompactControl(control, roster: current, newJoiners: allApprovedUserIDs)
+                _ = try await v2.broadcastCompactControl(control, roster: current, newJoiners: allApprovedUserIDs)
             }
             revision += 1
             return true
@@ -188,7 +188,7 @@ extension GroupsSession {
                     fields: fields,
                     titleKey: titleKey)
             {
-                _ = try? await v2.broadcastCompactControl(control, roster: refreshed)
+                _ = try await v2.broadcastCompactControl(control, roster: refreshed)
             }
             revision += 1
             return true
@@ -286,7 +286,7 @@ extension GroupsSession {
                             revision: previous.revision + 1, members: nextMembers),
                         delta: CompactGroupControlDelta(removed: [selfID]),
                         actorID: selfID, rotateSenderKey: true)
-                    _ = try? await v2.broadcastCompactControl(control, roster: group)
+                    _ = try await v2.broadcastCompactControl(control, roster: group)
                 }
             }
             let scope = "leave-v2/" + group.id.uuidString.lowercased()

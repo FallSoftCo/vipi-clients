@@ -505,4 +505,161 @@ final class PronunciationCoreVectorsTests: XCTestCase {
             XCTAssertEqual(err as? VpackError, .disallowedLicense)
         }
     }
+
+    func testCatalogManifestVectorsValidateAndFailClosedIdentically() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["catalog_manifest_vectors"] as? [String: Any])
+        XCTAssertEqual(
+            PronunciationCatalogParser.schemaVersion,
+            (section["schema_version"] as? NSNumber)?.intValue
+        )
+        XCTAssertEqual(
+            PronunciationCatalogParser.defaultCdnBaseUrl,
+            section["default_cdn_base_url"] as? String
+        )
+
+        let validCases = try XCTUnwrap(section["valid_manifests"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(validCases.count, 2)
+        for entryCase in validCases {
+            let name = try XCTUnwrap(entryCase["name"] as? String)
+            let rawJSON = try XCTUnwrap(entryCase["raw_json"] as? String)
+            let manifest = try PronunciationCatalogParser.parse(rawJSON)
+            let manifestFromData = try PronunciationCatalogParser.parse(Data(rawJSON.utf8))
+            XCTAssertEqual(manifest, manifestFromData, name)
+            XCTAssertEqual(
+                manifest.schemaVersion,
+                (entryCase["expected_schema_version"] as? NSNumber)?.intValue,
+                name
+            )
+            XCTAssertEqual(manifest.cdnBaseUrl, entryCase["expected_cdn_base_url"] as? String, name)
+
+            let expectedLangs = try XCTUnwrap(entryCase["expected_languages"] as? [[String: Any]])
+            XCTAssertEqual(manifest.orderedLanguages.count, expectedLangs.count, name)
+            for (idx, el) in expectedLangs.enumerated() {
+                let lang = try XCTUnwrap(el["lang"] as? String)
+                let entry = try XCTUnwrap(manifest.entry(for: lang), "Missing \(lang) in \(name)")
+                XCTAssertEqual(manifest.orderedLanguages[idx], entry, "\(name)[\(idx)]")
+                XCTAssertEqual(manifest.entry(for: "\(lang)-ZZ"), entry, "\(name):\(lang) subtag")
+                XCTAssertEqual(entry.packRevision, (el["pack_rev"] as? NSNumber)?.uint32Value, "\(name):\(lang)")
+                XCTAssertEqual(entry.corePack.path, el["core_pack_path"] as? String, "\(name):\(lang)")
+                XCTAssertEqual(
+                    entry.corePack.bytes,
+                    (el["core_pack_bytes"] as? NSNumber)?.int64Value,
+                    "\(name):\(lang)"
+                )
+                XCTAssertEqual(entry.corePack.sha256, el["core_pack_sha256"] as? String, "\(name):\(lang)")
+                XCTAssertEqual(entry.buckets.numBuckets, (el["num_buckets"] as? NSNumber)?.intValue, "\(name):\(lang)")
+                XCTAssertEqual(entry.buckets.urlTemplate, el["url_template"] as? String, "\(name):\(lang)")
+                XCTAssertEqual(
+                    try entry.buckets.resolveBucketPath(bucketHex: "1A"),
+                    "v1/\(lang)/b/1a.vpack",
+                    "\(name):\(lang)"
+                )
+                let hasBloom = try XCTUnwrap(el["has_bloom"] as? Bool)
+                if hasBloom {
+                    let bloom = try XCTUnwrap(entry.bloom, "Expected bloom for \(name):\(lang)")
+                    XCTAssertEqual(bloom.path, el["bloom_path"] as? String, "\(name):\(lang)")
+                    XCTAssertEqual(bloom.bytes, (el["bloom_bytes"] as? NSNumber)?.int64Value, "\(name):\(lang)")
+                    XCTAssertEqual(bloom.sha256, el["bloom_sha256"] as? String, "\(name):\(lang)")
+                } else {
+                    XCTAssertNil(entry.bloom, "Expected nil bloom for \(name):\(lang)")
+                }
+                XCTAssertEqual(entry.notices, el["notices"] as? String, "\(name):\(lang)")
+            }
+            XCTAssertNil(manifest.entry(for: "../es"))
+        }
+
+        let invalidCases = try XCTUnwrap(section["invalid_manifests"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(invalidCases.count, 20)
+        for bad in invalidCases {
+            let name = try XCTUnwrap(bad["name"] as? String)
+            let expectedError = try XCTUnwrap(bad["expected_error"] as? String)
+            let rawJSON = try XCTUnwrap(bad["raw_json"] as? String)
+            do {
+                _ = try PronunciationCatalogParser.parse(rawJSON)
+                XCTFail("Expected PronunciationCatalogError(\(expectedError)) for \(name)")
+            } catch let error as PronunciationCatalogError {
+                XCTAssertEqual(error.wireCode, expectedError, "Catalog error mismatch for \(name)")
+            }
+        }
+
+        // Hard 512 KiB catalog cap + loopback HTTP opt-in + malformed UTF-8 checks.
+        let oversized = Data(repeating: 0x20, count: PronunciationCatalogParser.maxCatalogBytes + 1)
+        XCTAssertThrowsError(try PronunciationCatalogParser.parse(oversized)) { err in
+            XCTAssertEqual(err as? PronunciationCatalogError, .payloadTooLarge)
+        }
+        XCTAssertThrowsError(try PronunciationCatalogParser.parse(Data([0xFF, 0xFE]))) { err in
+            XCTAssertEqual(err as? PronunciationCatalogError, .invalidJSON)
+        }
+        let loopbackJSON = #"{"schema_version":1,"cdn_base_url":"http://127.0.0.1:8080/","languages":[]}"#
+        XCTAssertThrowsError(try PronunciationCatalogParser.parse(loopbackJSON, allowLoopbackHTTP: false)) { err in
+            XCTAssertEqual(err as? PronunciationCatalogError, .invalidCdnBaseUrl)
+        }
+        let parsedLoopback = try PronunciationCatalogParser.parse(loopbackJSON, allowLoopbackHTTP: true)
+        XCTAssertEqual(parsedLoopback.cdnBaseUrl, "http://127.0.0.1:8080")
+    }
+
+    func testUntrustedBucketCountsNeverTrapAndValidatedAPIsRejectThem() throws {
+        let badCounts = [Int.min, -1, 0, 3, 100, 300, 65_537, 131_072]
+        let fallbackIdx = VpackBucketKey.bucketIndex(
+            language: "es",
+            canonicalKey: "cafetería",
+            bucketCount: VpackBucketKey.minBucketCount
+        )
+        let fallbackHex = VpackBucketKey.bucketHex(
+            language: "es",
+            canonicalKey: "cafetería",
+            bucketCount: VpackBucketKey.minBucketCount
+        )
+        let fallbackPath = VpackBucketKey.bucketPath(
+            language: "es",
+            canonicalKey: "cafetería",
+            bucketCount: VpackBucketKey.minBucketCount
+        )
+
+        for bad in badCounts {
+            XCTAssertFalse(VpackBucketKey.isValidBucketCount(bad))
+            XCTAssertEqual(
+                VpackBucketKey.bucketIndex(language: "es", canonicalKey: "cafetería", bucketCount: bad),
+                fallbackIdx
+            )
+            XCTAssertEqual(
+                VpackBucketKey.bucketHex(language: "es", canonicalKey: "cafetería", bucketCount: bad),
+                fallbackHex
+            )
+            XCTAssertEqual(
+                VpackBucketKey.bucketPath(language: "es", canonicalKey: "cafetería", bucketCount: bad),
+                fallbackPath
+            )
+            XCTAssertThrowsError(
+                try VpackBucketKey.validatedBucketIndex(language: "es", canonicalKey: "cafetería", bucketCount: bad)
+            ) { err in
+                XCTAssertEqual(err as? PronunciationCatalogError, .invalidBucketCount)
+            }
+            XCTAssertThrowsError(
+                try VpackBucketKey.validatedBucketHex(language: "es", canonicalKey: "cafetería", bucketCount: bad)
+            ) { err in
+                XCTAssertEqual(err as? PronunciationCatalogError, .invalidBucketCount)
+            }
+            XCTAssertThrowsError(
+                try VpackBucketKey.validatedBucketPath(language: "es", canonicalKey: "cafetería", bucketCount: bad)
+            ) { err in
+                XCTAssertEqual(err as? PronunciationCatalogError, .invalidBucketCount)
+            }
+        }
+        XCTAssertTrue(VpackBucketKey.isValidBucketCount(1))
+        XCTAssertEqual(
+            try VpackBucketKey.validatedBucketIndex(language: "es", canonicalKey: "cafetería", bucketCount: 1),
+            0
+        )
+        XCTAssertEqual(
+            try VpackBucketKey.validatedBucketHex(language: "es", canonicalKey: "cafetería", bucketCount: 1),
+            "00"
+        )
+        XCTAssertEqual(
+            try VpackBucketKey.validatedBucketPath(language: "es", canonicalKey: "cafetería", bucketCount: 1),
+            "v1/es/b/00.vpack"
+        )
+        XCTAssertTrue(VpackBucketKey.isValidBucketCount(65_536))
+    }
 }

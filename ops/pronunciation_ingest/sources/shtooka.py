@@ -2,16 +2,48 @@
 
 from __future__ import annotations
 
+import os
+import secrets
+import shutil
+import tarfile
 from pathlib import Path
 
+from ops.pronunciation_ingest.license_policy import classify_license
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import (
     canonical_lang_code,
     normalize_region_tag,
     normalize_term,
 )
+from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
+from ops.pronunciation_ingest.sources.lang_catalog import SHTOOKA_COMMONS_CATEGORIES
+from ops.pronunciation_ingest.sources.wiktionary_commons import (
+    fetch_commons_category_audio,
+)
 
 DEFAULT_SHTOOKA_BASE_URL = "https://shtooka.net/project/swac/"
+DEFAULT_SHTOOKA_MIRRORS: tuple[str, ...] = ("https://download.shtooka.net/",)
+
+# Commercial-safe Shtooka SWAC packs ONLY (CC-BY-2.0-FR / CC-BY-3.0 / CC0 / PD).
+# Every downloaded pack's `index.tags.txt` license is ALSO re-verified at runtime!
+SHTOOKA_ALLOWLISTED_PACKS: dict[str, tuple[tuple[str, str], ...]] = {
+    "be": (("bel-balmaseda-words", "CC-BY-2.0-FR"),),
+    "de": (("deu-balmaseda-words", "CC-BY-2.0-FR"),),
+    "en": (("eng-balmaseda-words", "CC-BY-2.0-FR"),),
+    "es": (("spa-balmaseda-words", "CC-BY-2.0-FR"),),
+    "fr": (
+        ("fra-balmaseda-words", "CC-BY-2.0-FR"),
+        ("fra-sappey-words", "CC-BY-2.0-FR"),
+    ),
+    "it": (("ita-balmaseda-words", "CC-BY-2.0-FR"),),
+    "nl": (("nld-balmaseda-words", "CC-BY-2.0-FR"),),
+    "pl": (("pol-balmaseda-words", "CC-BY-2.0-FR"),),
+    "pt": (("por-balmaseda-words", "CC-BY-2.0-FR"),),
+    "ru": (("rus-balmaseda-words", "CC-BY-2.0-FR"),),
+    "sv": (("swe-balmaseda-words", "CC-BY-2.0-FR"),),
+    "uk": (("ukr-balmaseda-words", "CC-BY-2.0-FR"),),
+    "zh": (("cmn-balmaseda-hsk1", "CC-BY-2.0-FR"),),
+}
 
 _REGION_NAME_TO_ISO: dict[str, str] = {
     "france": "FR",
@@ -167,4 +199,112 @@ def load_shtooka_pack(
                 quality_score=0.95,
             )
         )
+    return candidates
+
+
+def _safe_extract_swac_tar(tar_path: Path, dest_dir: Path) -> Path:
+    """Safely extract regular files from a SWAC `.tar` archive (blocks path traversal)."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    resolved_root = dest_dir.resolve()
+    with tarfile.open(tar_path, mode="r:*") as tf:
+        for member in tf.getmembers():
+            if not member.isfile():
+                continue
+            rel = Path(member.name)
+            if rel.is_absolute() or ".." in rel.parts:
+                continue
+            # Flatten leading pack folder if present (e.g. `fra-balmaseda/index.tags.txt`).
+            clean_name = rel.name
+            if not clean_name:
+                continue
+            target = (dest_dir / clean_name).resolve()
+            if target.parent != resolved_root:
+                continue
+            extracted = tf.extractfile(member)
+            if extracted is None:
+                continue
+            tmp = dest_dir / f".{clean_name}.tmp.{os.getpid()}.{secrets.token_hex(4)}"
+            try:
+                with tmp.open("wb") as out_fh:
+                    shutil.copyfileobj(extracted, out_fh, length=131_072)
+                os.replace(tmp, target)
+            except BaseException:
+                tmp.unlink(missing_ok=True)
+                raise
+    return dest_dir
+
+
+def fetch_shtooka_packs(
+    lang: str,
+    cache_dir: Path,
+    http_client: PoliteHttpClient | None = None,
+    *,
+    mirror_base_urls: tuple[str, ...] = DEFAULT_SHTOOKA_MIRRORS,
+    allow_commons_fallback: bool = True,
+    commons_limit: int = 1000,
+) -> list[AudioCandidate]:
+    """Download, verify license, and load allowlisted Shtooka SWAC packs for `lang`.
+
+    Strict commercial-safe enforcement:
+    - Only downloads packs from `SHTOOKA_ALLOWLISTED_PACKS` (never NC/ND/GPL).
+    - Re-verifies every extracted pack's `index.tags.txt` `SWAC_COLL_LICENSE` via
+      `classify_license()` BEFORE admitting any candidates.
+    - When `download.shtooka.net` mirrors are unavailable (e.g. NXDOMAIN), gracefully
+      falls back to Wikimedia Commons `Category:Audio files from Shtooka Project (...)`
+      where every file is individually verified via Commons `extmetadata`.
+    """
+    canon_lang = canonical_lang_code(lang)
+    http = http_client or PoliteHttpClient()
+    shtooka_root = cache_dir / "shtooka" / canon_lang
+    candidates: list[AudioCandidate] = []
+
+    for pack_name, expected_lic in SHTOOKA_ALLOWLISTED_PACKS.get(canon_lang, ()):
+        if not classify_license(expected_lic).allowed:
+            continue
+        pack_dir = shtooka_root / pack_name
+        index_path = pack_dir / "index.tags.txt"
+        if not index_path.is_file():
+            downloaded = False
+            for base_url in mirror_base_urls:
+                base = base_url.rstrip("/")
+                for suffix in ("_flac.tar", "_ogg.tar", ".tar"):
+                    tar_url = f"{base}/{pack_name}{suffix}"
+                    tar_path = shtooka_root / f"{pack_name}{suffix}"
+                    try:
+                        if not tar_path.is_file() or tar_path.stat().st_size == 0:
+                            http.download_to_file_streaming(tar_url, tar_path)
+                        _safe_extract_swac_tar(tar_path, pack_dir)
+                        if index_path.is_file():
+                            downloaded = True
+                            break
+                    except (RuntimeError, OSError, tarfile.TarError):
+                        tar_path.unlink(missing_ok=True)
+                        continue
+                if downloaded:
+                    break
+
+        if not index_path.is_file():
+            continue
+
+        # Re-verify actual license inside `index.tags.txt` (reject NC/ND/GPL/blank!).
+        global_tags, _sections = parse_swac_index_tags(index_path)
+        actual_lic = global_tags.get("SWAC_COLL_LICENSE", "").strip()
+        if not classify_license(actual_lic).allowed:
+            continue
+        candidates.extend(load_shtooka_pack(pack_dir, lang_filter=canon_lang))
+
+    if not candidates and allow_commons_fallback:
+        commons_cat = SHTOOKA_COMMONS_CATEGORIES.get(canon_lang)
+        if commons_cat:
+            try:
+                candidates.extend(
+                    fetch_commons_category_audio(
+                        commons_cat,
+                        lang_filter=canon_lang,
+                        limit=commons_limit,
+                        client=http,
+                    )
+                )
+            except RuntimeError:
+                pass
     return candidates

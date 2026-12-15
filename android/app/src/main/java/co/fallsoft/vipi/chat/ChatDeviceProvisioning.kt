@@ -70,19 +70,83 @@ internal fun ChatSession.scheduleMediaRegistration() {
 private const val KEY_INVENTORY_CHECK_INTERVAL_MS = 15L * 60_000L
 private const val KEY_INVENTORY_ERROR_RETRY_MS = 60_000L
 
+internal data class DeviceRegistrationOutcome(
+    val response: JSONObject,
+    val fellBackToV1: Boolean,
+)
+
+/**
+ * Posts `POST /v1/devices` advertising `group_protocol_version = 2`, stripping the field and
+ * retrying ONCE on HTTP `422` so v1.1.0 clients never brick against pre-v2 `extra="forbid"` relays
+ * during rolling deployments.
+ */
+internal suspend fun postDeviceWithV1Fallback(
+    body: JSONObject,
+    send: suspend (JSONObject) -> JSONObject,
+): DeviceRegistrationOutcome {
+    val v2Body = JSONObject(body.toString()).put("group_protocol_version", 2)
+    return try {
+        DeviceRegistrationOutcome(send(v2Body), fellBackToV1 = false)
+    } catch (failure: ServiceFailure) {
+        if (failure.status == 422 && v2Body.has("group_protocol_version")) {
+            val legacyBody = JSONObject(body.toString()).apply { remove("group_protocol_version") }
+            DeviceRegistrationOutcome(send(legacyBody), fellBackToV1 = true)
+        } else {
+            throw failure
+        }
+    }
+}
+
+/**
+ * Posts `PUT /v1/keys`, stripping `"last_resort_kem"` and retrying ONCE on HTTP `422` when talking
+ * to a pre-v2 `extra="forbid"` relay during rolling deployments.
+ */
+internal suspend fun publishKeysWithV1Fallback(
+    publication: JSONObject,
+    send: suspend (JSONObject) -> JSONObject,
+): JSONObject =
+    try {
+        send(publication)
+    } catch (failure: ServiceFailure) {
+        if (failure.status == 422 && publication.has("last_resort_kem")) {
+            val legacyBody = JSONObject(publication.toString()).apply { remove("last_resort_kem") }
+            send(legacyBody)
+        } else {
+            throw failure
+        }
+    }
+
+internal fun shouldPublishLastResortKem(
+    inventory: JSONObject,
+    lastResortNeedsRotation: Boolean,
+): Pair<Boolean, Boolean> {
+    val serverAdvertisesField =
+        inventory.has("has_last_resort_kem") && !inventory.isNull("has_last_resort_kem")
+    if (!serverAdvertisesField) {
+        // Pre-v2 relay omits `has_last_resort_kem`; do not loop trying to upload a v2-only field.
+        return false to false
+    }
+    val serverHasLastResort = inventory.optBoolean("has_last_resort_kem", false)
+    val needsPublish = !serverHasLastResort || lastResortNeedsRotation
+    return needsPublish to !serverHasLastResort
+}
+
 internal suspend fun ChatSession.provisionDeviceAndKeys() {
     val activeCore = sessionCore ?: return
     val store = sessionVault ?: return
     if (!ready) {
-        val result =
-            sessionRequest(
-                "POST",
-                "/v1/devices",
+        val outcome =
+            postDeviceWithV1Fallback(
                 JSONObject()
                     .put("device_id", activeCore.device.id)
                     .put("secret", activeCore.device.secret)
-                    .put("group_protocol_version", 2),
-            )
+            ) { payload ->
+                sessionRequest("POST", "/v1/devices", payload)
+            }
+        val result = outcome.response
+        if (outcome.fellBackToV1) {
+            groups?.let { it.serverProtocolVersion = minOf(it.serverProtocolVersion, 1) }
+        }
         check(
             result.getBoolean("active") &&
                 UUID.fromString(result.getString("id")) == activeCore.device.id
@@ -103,9 +167,9 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
     val inventory = sessionRequest("GET", "/v1/keys", device = activeCore.device)
     val hasPending = store.transaction { store.get("key-directory", "pending") != null }
     val remaining = inventory.getInt("remaining")
-    val serverHasLastResort = inventory.optBoolean("has_last_resort_kem", false)
     val spkNeedsRotation = activeCore.keys.signedPreKeyNeedsRotation(nowWall)
-    val lrNeedsPublish = !serverHasLastResort || activeCore.keys.lastResortKemNeedsRotation(nowWall)
+    val (lrNeedsPublish, forceLastResortPublish) =
+        shouldPublishLastResortKem(inventory, activeCore.keys.lastResortKemNeedsRotation(nowWall))
     if (
         hasPending ||
             remaining < SignalKeys.PREKEY_REPLENISH_THRESHOLD ||
@@ -124,9 +188,12 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
             activeCore.keys.publication(
                 nowWall,
                 count = count,
-                forceLastResortPublish = !serverHasLastResort,
+                forceLastResortPublish = forceLastResortPublish,
             )
-        val result = sessionRequest("PUT", "/v1/keys", publication, activeCore.device)
+        val result =
+            publishKeysWithV1Fallback(publication) { payload ->
+                sessionRequest("PUT", "/v1/keys", payload, activeCore.device)
+            }
         activeCore.keys.published(result.getInt("revision"))
     }
     if (sessionCore === activeCore && ready) {
@@ -192,16 +259,16 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         val store = requireNotNull(sessionVault)
         PrivateSpeechCache.erase(appContext)
         val next = DeviceRecovery.candidate(store, old.device)
-        val result =
-            sessionRequest(
-                "POST",
-                "/v1/devices",
+        val outcome =
+            postDeviceWithV1Fallback(
                 JSONObject()
                     .put("device_id", next.id)
                     .put("secret", next.secret)
                     .put("replace_active", true)
-                    .put("group_protocol_version", 2),
-            )
+            ) { payload ->
+                sessionRequest("POST", "/v1/devices", payload)
+            }
+        val result = outcome.response
         check(result.getBoolean("active") && UUID.fromString(result.getString("id")) == next.id)
         DeviceRecovery.commit(store, old.device, next)
         groups?.close()

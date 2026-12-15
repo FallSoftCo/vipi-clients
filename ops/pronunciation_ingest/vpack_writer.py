@@ -21,6 +21,7 @@ from ops.pronunciation_ingest.license_policy import (
     write_third_party_audio_notices,
 )
 from ops.pronunciation_ingest.models import (
+    ConditionedClip,
     PackFlags,
     TermEntry,
     TermFlags,
@@ -436,6 +437,7 @@ def build_privacy_buckets(
     min_buckets: int = 64,
     emit_empty_buckets: bool = False,
     bloom_target_fpr: float = 0.008,
+    extra_notice_clips: list[ConditionedClip] | None = None,
 ) -> BucketBuildReport:
     """Build Stage 2 `k ~= 100` CDN buckets (`v1/{lang}/b/{hex}.vpack`) + `VBF1` Bloom filter."""
     canon_lang = canonical_lang_code(lang)
@@ -496,11 +498,17 @@ def build_privacy_buckets(
             )
     report.bloom_path = bloom_path
 
-    all_clips = [c for t in terms for c in t.clips]
+    all_clips: list[ConditionedClip] = []
+    seen_clip_keys: set[tuple[str, str]] = set()
+    for clip in [*(extra_notice_clips or ()), *(c for t in terms for c in t.clips)]:
+        ck = (clip.canonical_key, clip.slug)
+        if ck not in seen_clip_keys:
+            seen_clip_keys.add(ck)
+            all_clips.append(clip)
     notices_path = lang_dir / "THIRD_PARTY_AUDIO_NOTICES.json"
     write_third_party_audio_notices(
         notices_path,
-        pack_id=f"{canon_lang}-buckets-v1",
+        pack_id=f"{canon_lang}-v{pack_rev}",
         lang=canon_lang,
         clips=all_clips,
     )
@@ -512,7 +520,7 @@ def write_catalog_manifest(
     output_path: Path,
     *,
     entries: list[dict[str, object]],
-    cdn_base_url: str = "https://voices.vipi.app",
+    cdn_base_url: str = "https://voices.mambovipi.app",
 ) -> dict[str, object]:
     """Emit SHA-256 verified `catalog-v1.json` covering Stage 1 Core Packs & Stage 2 buckets."""
     manifest = {

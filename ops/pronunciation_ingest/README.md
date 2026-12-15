@@ -1,9 +1,9 @@
 # Vipi Multi-Source Native Pronunciation Ingestion Pipeline (`ops/pronunciation_ingest`)
 
-Deterministic, strictly commercial-safe offline compiler producing Vipi's unified `.vpack` v1 containers for both:
+Deterministic, strictly commercial-safe offline compiler producing Vipi's unified `.vpack` v1 containers across **all 65 supported Vipi languages** (11 Core + 48 ML Kit + 6 Bergamot) for both:
 
-1. **Stage 1 Offline Core Packs** (`{lang}-core-v1.vpack`, `<= 15.5 MB`, ~5,500 top conversational surface forms)
-2. **Stage 2 Hybrid `k ≈ 100` Privacy CDN Buckets** (`v1/{lang}/b/{bucket_hex}.vpack` + `v1/{lang}/bloom-v1.bin` + `catalog-v1.json`)
+1. **Stage 1 Offline Core Packs** (`v1/{lang}/{lang}-core-v1.vpack`, `<= 15.5 MB`, up to 5,500 top conversational surface forms)
+2. **Stage 2 Hybrid `k ≈ 100` Privacy CDN Buckets** (`v1/{lang}/b/{bucket_hex}.vpack` + `v1/{lang}/bloom-v1.bin` + `v1/{lang}/THIRD_PARTY_AUDIO_NOTICES.json` + unified `v1/catalog-v1.json`)
 
 ## Strict Commercial-Safe License Policy
 
@@ -19,31 +19,46 @@ Only 7 exact allowlisted licenses (mapped to `.vpack` v1 `license_id` `0..6`) ca
 | `5` | `CC-BY-SA-3.0` | Creative Commons Attribution-ShareAlike 3.0 Unported |
 | `6` | `CC-BY-SA-4.0` | Creative Commons Attribution-ShareAlike 4.0 International |
 
-Any `NC`, `ND`, `GFDL`-only, `GPL`, `LGPL`, `AGPL`, `proprietary`, restricted, or blank/unknown license is hard-rejected and audit-logged. Every generated pack emits a companion `THIRD_PARTY_AUDIO_NOTICES.json` attribution ledger.
+Any `NC`, `ND`, `GFDL`-only, `GPL`, `LGPL`, `AGPL`, `proprietary`, restricted, or blank/unknown license is hard-rejected and audit-logged on metadata BEFORE any audio download occurs. Every generated pack and unified CDN tree emits companion `THIRD_PARTY_AUDIO_NOTICES.json` ledgers.
 
-## Supported Clean Open Sources (`sources/`)
+## Supported Commercial-Safe Open Sources (`sources/`)
 
-- `lingualibre.py` — Wikimedia Commons API / Lingua Libre category, word search, SPARQL, and offline JSONL dumps (preserving Arabic `tashkeel` display text while stripping in canonical lookup keys)
-- `wiktionary_commons.py` — Wikimedia Commons studio/prefix collections (`De-*`, `Sw-ke-*`, `En-us/uk-*`) + Kaikki `wiktextract` JSONL IPA, dialect tags, and strict per-file Commons `extmetadata` verification
-- `shtooka.py` — Pure-Python Shtooka SWAC `index.tags.txt` audio-only ingestor (zero GPL tools)
-- `common_voice.py` — Mozilla Common Voice (`CC0-1.0`) TSV ingestor (`up_votes >= 2`, `down_votes == 0`, `1–6` words, `<= 4.5s`)
-- `tatoeba.py` — Tatoeba `sentences_with_audio.csv` ingestor allowlisting only `CC0` / `CC BY` rows (`<= 6` words)
-- `fleurs.py` — Google FLEURS (`CC BY 4.0`) manifest ingestor for underserved/long-tail languages (`sw`, `ar`, `ja`, `ko`, etc.)
+- `lang_catalog.py` — Canonical 65-language registry mapping every Vipi language across Lingua Libre, Wikimedia Commons categories/studio prefixes, Google FLEURS (60/65 live), Mozilla Common Voice 22.0 (58/65 live, incl. Uyghur `ug`), Tatoeba, Kaikki/Wiktionary, and `FrequencyWords` 2018.
+- `lingualibre.py` — Wikimedia Commons API / Lingua Libre category crawler (50 files/batch, incl. `Q9129` Modern Greek), word search, SPARQL, and offline JSONL dumps.
+- `wiktionary_commons.py` & `kaikki.py` — Wikimedia Commons pronunciation categories (`Category:{Language} pronunciation`, Spell4Wiki, Shtooka mirrors) + unambiguous studio prefixes (`Sw-ke-*`, `En-us-*`, `De-at-*`) + Kaikki `wiktextract` JSONL IPA extraction.
+- `shtooka.py` — Pure-Python Shtooka SWAC `index.tags.txt` parser & safe tar fetcher with runtime license re-verification + Commons Shtooka fallback.
+- `fleurs.py` — Google FLEURS (`CC-BY-4.0`) HuggingFace TSV-first selective `.tar.gz` fetcher (skips archives with zero qualifying utterances; relaxes caps to `<= 8` words / `<= 6s` on sparse single-word languages).
+- `common_voice.py` — Mozilla Common Voice 22.0 (`CC0-1.0`) ungated HuggingFace TSV-first selective `.tar` fetcher (`up_votes >= 2`, `down_votes == 0`).
+- `tatoeba.py` — Tatoeba shared `sentences_with_audio.tar.bz2` + per-language export fetcher allowing ONLY `CC0` / `CC-BY` / `CC-BY-SA` rows.
+- `preselector.py` — Metadata-first frequency-prioritized pre-selection (`FrequencyWords` + multi-speaker consensus + provisional anchor continuity) BEFORE downloading raw audio.
 
-## Usage
+## Subcommands
 
 ```bash
-# Build from local source dumps
-python3 -m ops.pronunciation_ingest build \
-  --lang es \
-  --lingualibre-jsonl /path/to/ll-spa.jsonl \
-  --kaikki-jsonl /path/to/kaikki-es.jsonl \
-  --common-voice-tsv /path/to/cv-es/validated.tsv \
-  --output-dir /tmp/out-es
+# 1. Multi-source deep ingest for one or more languages (or 'all' for all 65)
+python3 -m ops.pronunciation_ingest ingest \
+  --langs es,el,sw \
+  --output-dir /mnt/extradrive1/vipi-voices-build \
+  --cache-dir /mnt/extradrive1/vipi-voices-cache \
+  --max-core-terms 5500 \
+  --max-stage2-terms 10000 \
+  --workers 12
 
-# Verify any .vpack file or directory of buckets
-python3 -m ops.pronunciation_ingest verify /tmp/out-es
+# 2. Merge & verify multi-host shards into unified v1/catalog-v1.json (Android+iOS parity)
+python3 -m ops.pronunciation_ingest merge-catalog \
+  --input-dir /mnt/extradrive1/vipi-voices-local \
+  --input-dir /mnt/extradrive1/vipi-voices-bld \
+  --output-dir /mnt/extradrive1/vipi-voices-unified
 
-# Run pytest suite
+# 3. Verify all .vpack files, buckets, Bloom filters & catalog-v1.json parity
+python3 -m ops.pronunciation_ingest verify /mnt/extradrive1/vipi-voices-unified
+
+# 4. Resumable SHA-256 Bunny Storage upload (uploads v1/catalog-v1.json atomically LAST + purges Pull Zone)
+python3 -m ops.pronunciation_ingest upload-bunny \
+  --cdn-root /mnt/extradrive1/vipi-voices-unified \
+  --env-file /home/ai/.config/vipi/bunny-voices.env \
+  --dry-run
+
+# 5. Run full test suite
 pytest ops/pronunciation_ingest/tests/
 ```

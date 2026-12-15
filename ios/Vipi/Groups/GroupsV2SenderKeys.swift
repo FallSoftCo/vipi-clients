@@ -74,6 +74,17 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
     static let skipBackoffKind = "group-sk-skip"
     static let quarantineKind = "group-sk-quarantine"
     static let skdmReceiptKind = "group-skdm-envelope"
+    /// Canonical list of all device-scoped Groups v2 vault kinds cleared on local device replacement.
+    static let allDeviceVaultKinds: [String] = [
+        "sender-key",
+        metaKind,
+        messageCountKind,
+        skipBackoffKind,
+        quarantineKind,
+        skdmReceiptKind,
+        GroupsV2CryptoWorker.cursorKind,
+        GroupsV2CryptoWorker.failedControlKind
+    ]
     static let maxQuarantinedPerGroup = 100
     static let senderKeyCipherType = 7
     static let baseBackoffMs: Int64 = 60_000
@@ -468,13 +479,20 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
 
     /// Decrypts a pairwise `group_kind == "skdm"` inbox envelope, verifies canonical `VipiCore.GroupV2SKDMPayload`
     /// bindings, processes the Sender Key distribution message into `DurableSignalStore`, and returns the decoded payload.
-    func receivePairwiseSKDMEnvelope(_ item: GroupIncoming, nowMs: Int64) throws -> GroupV2SKDMPayload? {
+    /// In large groups (`> 25` members), automatically accepts unverified peer device/identity rotations
+    /// (matching Android `GroupsV2SenderKeys`) while strictly enforcing `identityChanged` for safety-number-verified peers.
+    func receivePairwiseSKDMEnvelope(
+        _ item: GroupIncoming, nowMs: Int64, autoAcceptUnverifiedLargeGroup: Bool = false
+    ) throws -> GroupV2SKDMPayload? {
         try vault.transaction {
-            try receivePairwiseSKDMEnvelopeInTransaction(item, nowMs: nowMs)
+            try receivePairwiseSKDMEnvelopeInTransaction(
+                item, nowMs: nowMs, autoAcceptUnverifiedLargeGroup: autoAcceptUnverifiedLargeGroup)
         }
     }
 
-    func receivePairwiseSKDMEnvelopeInTransaction(_ item: GroupIncoming, nowMs: Int64) throws -> GroupV2SKDMPayload? {
+    func receivePairwiseSKDMEnvelopeInTransaction(
+        _ item: GroupIncoming, nowMs: Int64, autoAcceptUnverifiedLargeGroup: Bool = false
+    ) throws -> GroupV2SKDMPayload? {
         guard item.group_kind == "skdm", item.recipient_device_id == core.device.id,
             item.sender_id != vault.account, item.group_epoch > 0,
             [2, 3, 4].contains(item.cipher_type), (32...65_536).contains(item.ciphertext.count)
@@ -494,11 +512,35 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         guard try vault.get("blocked", senderKey) == nil,
             try vault.get("retired-peer-device", senderKey + "/" + key(item.sender_device_id)) == nil
         else { throw Failure.identityNotPinned }
-        if let existingDev = try vault.get("peer-device", senderKey), existingDev != senderDeviceData {
-            throw DurableSignalStore.Failure.identityChanged
-        }
         let remote = try Self.senderAddress(for: item.sender_id)
         let local = try localAddress()
+        if let existingDev = try vault.get("peer-device", senderKey), existingDev != senderDeviceData {
+            let explicitlyVerified = try vault.get("identity-verification", senderKey) != nil
+            guard autoAcceptUnverifiedLargeGroup && !explicitlyVerified else {
+                throw DurableSignalStore.Failure.identityChanged
+            }
+            let oldDevice = String(decoding: existingDev, as: UTF8.self)
+            if UUID(uuidString: oldDevice) != nil {
+                try vault.put("retired-peer-device", senderKey + "/" + oldDevice, Data([1]))
+            }
+            try vault.remove("session", senderKey + "/1")
+            try vault.remove("identity", senderKey + "/1")
+            try vault.remove("peer-device", senderKey)
+            try vault.remove("pending-claim", senderKey)
+            try vault.remove("identity-change", senderKey)
+            try vault.remove("pending-review-claim", senderKey)
+        } else if autoAcceptUnverifiedLargeGroup, item.cipher_type == 3,
+            try vault.get("identity-verification", senderKey) == nil,
+            let preKeyMsg = try? PreKeySignalMessage(bytes: item.ciphertext),
+            let existingIdentity = try core.store.identity(for: remote, context: context),
+            existingIdentity.publicKey.serialize() != preKeyMsg.identityKey.serialize()
+        {
+            try vault.remove("session", senderKey + "/1")
+            try vault.remove("identity", senderKey + "/1")
+            try vault.remove("pending-claim", senderKey)
+            try vault.remove("identity-change", senderKey)
+            try vault.remove("pending-review-claim", senderKey)
+        }
         let clear: Data
         if item.cipher_type == 4 {
             let usmc = try UnidentifiedSenderMessageContent(

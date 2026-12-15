@@ -5,7 +5,7 @@ import XCTest
 @testable import Vipi
 
 @MainActor final class GroupsV2HardwareTests: XCTestCase {
-    private final class HardwarePeer {
+    final class HardwarePeer {
         let account: UUID
         let directory: URL
         let vault: MessageVault
@@ -56,7 +56,7 @@ import XCTest
         }
     }
 
-    private final class LocalV2RelayTransport: ChatTransport {
+    final class LocalV2RelayTransport: ChatTransport {
         struct RecordedRequest {
             let method: String
             let path: String
@@ -81,12 +81,12 @@ import XCTest
         }
     }
 
-    private func makeTempRoot(_ name: String) -> URL {
+    func makeTempRoot(_ name: String) -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent(
             "vipi-g2-hw-\(name)-\(UUID().uuidString.lowercased())")
     }
 
-    private func establishPairwise(
+    func establishPairwise(
         from sender: HardwarePeer, to recipient: HardwarePeer, now: Int64, oneTimeIndex: Int = 0
     ) throws {
         let pub = try recipient.core.keys.publication(now: now, count: max(2, oneTimeIndex + 1))
@@ -103,7 +103,7 @@ import XCTest
         _ = try sender.core.keys.establish(peer: recipient.account, requestID: reqID, response: claimed)
     }
 
-    private func makeISO8601(_ ms: Int64) -> String {
+    func makeISO8601(_ ms: Int64) -> String {
         let fmt = ISO8601DateFormatter()
         fmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return fmt.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
@@ -736,12 +736,16 @@ import XCTest
     // MARK: - 5. > 25 Large-Group Policy, push_level, Delta unchanged, Media, Collab & 1 -> 2 Upgrade
 
     func testLargeGroupUXPolicyPushLevelDeltaUnchangedMediaAndV1ToV2Upgrade() async throws {
-        // 1. Header advertisement on group/device/keys routes.
+        // 1. Header advertisement on group/profile/device/keys routes.
         XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "GET", path: "/v1/groups"))
         XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "POST", path: "/v1/groups/abc/broadcast"))
+        XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "GET", path: "/v1/me"))
+        XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "PUT", path: "/v1/me"))
+        XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "PATCH", path: "/v1/me/username"))
         XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "POST", path: "/v1/devices"))
         XCTAssertTrue(GroupsUpgrade.isProtocolAdvertisementRequest(method: "PUT", path: "/v1/keys"))
-        XCTAssertFalse(GroupsUpgrade.isProtocolAdvertisementRequest(method: "GET", path: "/v1/me"))
+        XCTAssertFalse(GroupsUpgrade.isProtocolAdvertisementRequest(method: "DELETE", path: "/v1/me"))
+        XCTAssertFalse(GroupsUpgrade.isProtocolAdvertisementRequest(method: "GET", path: "/v1/entitlements"))
 
         // 2. Large-room UX policy thresholds (<= 25 vs > 25 vs 250).
         let behavior25 = GroupsV2Policy.behavior(for: 25)
@@ -1506,12 +1510,16 @@ import XCTest
         XCTAssertTrue(
             try bob.senderKeys.meta(for: group1ID)?.needs_rotation == true,
             "Failed REMOVE control must still mark local Sender Key rotation needed")
-        let failedControlRecorded = try bob.vault.readTransaction {
+        let quarantinedOutOfOrder = try bob.senderKeys.quarantinedBroadcasts(groupID: group1ID)
+        XCTAssertTrue(
+            quarantinedOutOfOrder.contains { $0.message_id == group1Items[1].message_id },
+            "Out-of-order REMOVE control must be quarantined for future replay instead of dead-lettered")
+        let deadLettered = try bob.vault.readTransaction {
             try bob.vault.get(
                 GroupsV2CryptoWorker.failedControlKind,
                 "\(group1ID.uuidString.lowercased())/\(group1Items[1].message_id.uuidString.lowercased())") != nil
         }
-        XCTAssertTrue(failedControlRecorded)
+        XCTAssertFalse(deadLettered, "Out-of-order control must not be dead-lettered into group-failed-control")
     }
 
     // MARK: - 9. Wave 4B Audit: 2->1 Protocol Downgrade, Compact Delta Rotation, Replay Re-Validation, SKDM Backoff & Large-Group Auto-Accept

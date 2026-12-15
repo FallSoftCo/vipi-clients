@@ -6,17 +6,28 @@ extension ChatSession {
         let inventory: Inventory = try await request("GET", "/v1/keys", device: core.device)
         let hasPending = try vault.transaction { try vault.get("key-directory", "pending") != nil }
         let spkStale = try core.keys.needsSignedPreKeyRotation(now: now)
-        let needsLocalKem = try core.keys.needsLastResortKem()
-        let missingLastResort =
-            inventory.has_last_resort_kem == false
-            || (groups != nil && inventory.has_last_resort_kem != true && needsLocalKem)
+        // Distinguish explicit `false` (upgraded server missing last_resort_kem) from `nil`
+        // (pre-v2 server omitting the field, which must not trigger endless empty uploads).
+        let missingLastResort = inventory.has_last_resort_kem == false
         if hasPending || inventory.remaining < SignalKeys.replenishmentThreshold || spkStale || missingLastResort {
             let count =
                 inventory.remaining < SignalKeys.replenishmentThreshold ? SignalKeys.defaultReplenishmentBatch : 0
             let publication = try core.keys.publication(
                 now: now, count: count, forceLastResortKem: missingLastResort)
-            let response: Inventory = try await request(
-                "PUT", "/v1/keys", body: JSONEncoder().encode(publication), device: core.device)
+            let response: Inventory
+            do {
+                response = try await request(
+                    "PUT", "/v1/keys", body: JSONEncoder().encode(publication), device: core.device)
+            } catch let failure as ServiceFailure
+                where failure.status == 422 && publication.last_resort_kem != nil
+            {
+                // Pre-v2 relays enforce strict schema validation and reject `last_resort_kem`.
+                // Strip `last_resort_kem` and retry once cleanly without looping.
+                var legacyPublication = publication
+                legacyPublication.last_resort_kem = nil
+                response = try await request(
+                    "PUT", "/v1/keys", body: JSONEncoder().encode(legacyPublication), device: core.device)
+            }
             try core.keys.published(revision: response.revision)
         }
         nextKeyInventoryCheckUptime = ProcessInfo.processInfo.systemUptime + Self.keyInventoryCheckInterval
@@ -112,9 +123,21 @@ extension ChatSession {
                                             && savedDevice != nil
                                             && savedDevice != Data(senderDeviceID.uuidString.lowercased().utf8)
                                     }
-                                    if changedRoute { try recordIdentityChange(senderID) }
+                                    let largeGroupUnverifiedAutoAccept =
+                                        incoming.group_kind == "skdm"
+                                        && (groups.snapshot(incoming.group_id)?.largeRoomBehavior.isLargeGroup == true)
+                                        && ((try? vault.readTransaction {
+                                            try vault.get("identity-verification", senderID.uuidString.lowercased())
+                                                == nil
+                                        }) == true)
+                                    if changedRoute && !largeGroupUnverifiedAutoAccept {
+                                        try recordIdentityChange(senderID)
+                                    }
                                     if incoming.group_kind == "skdm" {
                                         try groups.receivedSKDM(incoming)
+                                        if largeGroupUnverifiedAutoAccept {
+                                            changedIdentities.remove(senderID)
+                                        }
                                     } else if incoming.group_kind == "control" {
                                         try groups.receivedControl(incoming)
                                     } else {

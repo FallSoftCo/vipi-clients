@@ -509,11 +509,11 @@ class NativePronunciationUnitTest {
         // HTTPS-only guard refuses cleartext non-loopback endpoints even when loopback flag is
         // true.
         try {
-            PronunciationCdnClient("http://voices.vipi.app", allowCleartextLoopback = false)
+            PronunciationCdnClient("http://voices.mambovipi.app", allowCleartextLoopback = false)
             fail("Expected cleartext HTTPS enforcement rejection")
         } catch (_: IllegalArgumentException) {}
         try {
-            PronunciationCdnClient("http://voices.vipi.app", allowCleartextLoopback = true)
+            PronunciationCdnClient("http://voices.mambovipi.app", allowCleartextLoopback = true)
             fail("Expected cleartext non-loopback rejection")
         } catch (_: IllegalArgumentException) {}
 
@@ -548,7 +548,7 @@ class NativePronunciationUnitTest {
         val catalogJson =
             JSONObject()
                 .put("schema_version", 1)
-                .put("cdn_base_url", "https://voices.vipi.app")
+                .put("cdn_base_url", "https://voices.mambovipi.app")
                 .put(
                     "languages",
                     JSONArray()
@@ -985,6 +985,304 @@ class NativePronunciationUnitTest {
                 2,
                 cancelingDecoder.count,
             )
+        } finally {
+            tmpRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun catalogParserIntegrationTtlCachingDeletionResetAndOrphanSweep() = runBlocking {
+        val vectors = loadProtocolVectors()
+        val esCore = fixtureBytes(vectors, "vpack_valid_fixtures", "es_core_two_accents")
+        val arBucket = fixtureBytes(vectors, "vpack_valid_fixtures", "ar_bucket_single_term")
+        val esSha = PronunciationCdnClient.sha256Hex(esCore)
+
+        // Catalog exercises optional bloom=null, omitted url_template default, and unknown future
+        // fields!
+        val validCatalogBytes =
+            JSONObject()
+                .put("schema_version", 1)
+                .put("cdn_base_url", "https://voices.mambovipi.app")
+                .put("future_catalog_flag", true)
+                .put(
+                    "languages",
+                    JSONArray()
+                        .put(
+                            JSONObject()
+                                .put("lang", "es")
+                                .put("pack_rev", 2)
+                                .put("future_lang_meta", JSONObject().put("tier", "gold"))
+                                .put(
+                                    "core_pack",
+                                    JSONObject()
+                                        .put("path", "v1/es/es-core-v1.vpack")
+                                        .put("bytes", esCore.size)
+                                        .put("sha256", esSha)
+                                        .put("terms", 4)
+                                        .put("clips", 6)
+                                        .put("speakers", 2),
+                                )
+                                .put("buckets", JSONObject().put("num_buckets", 64))
+                                .put("bloom", JSONObject.NULL)
+                        ),
+                )
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+
+        val badNumBucketsCatalog =
+            JSONObject()
+                .put("schema_version", 1)
+                .put(
+                    "languages",
+                    JSONArray()
+                        .put(
+                            JSONObject()
+                                .put("lang", "es")
+                                .put(
+                                    "core_pack",
+                                    JSONObject()
+                                        .put("path", "v1/es/es-core-v1.vpack")
+                                        .put("bytes", esCore.size)
+                                        .put("sha256", esSha),
+                                )
+                                .put("buckets", JSONObject().put("num_buckets", 300))
+                        ),
+                )
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+
+        val tmpRoot = Files.createTempDirectory("vipi-pron-audit-").toFile()
+        val noBackup = File(tmpRoot, "noBackup")
+        val cache = File(tmpRoot, "cache")
+
+        LoopbackCdnServer(
+                routes =
+                    mapOf(
+                        "/v1/catalog-v1.json" to (200 to validCatalogBytes),
+                        "/v1/es/es-core-v1.vpack" to (200 to esCore),
+                    )
+            )
+            .use { server ->
+                try {
+                    var nowMs = 1_765_670_400_000L
+                    val cdn = PronunciationCdnClient(server.baseUrl, allowCleartextLoopback = true)
+                    val store =
+                        PronunciationStoreInstance(
+                            noBackupFilesDir = noBackup,
+                            cacheDir = cache,
+                            cdnClient = cdn,
+                            isOfflineOnlyProvider = { false },
+                            clockMs = { nowMs },
+                            catalogTtlMs = 30L * 60_000L,
+                        )
+
+                    // 1. Canonical :core parser accepts optional bloom=null, default url_template,
+                    // unknown keys
+                    val cat1 = store.getCatalog()
+                    val esEntry = cat1.entry("es-MX")
+                    assertNotNull(esEntry)
+                    assertNull(esEntry!!.bloom)
+                    assertEquals("v1/es/b/{bucket_hex}.vpack", esEntry.buckets.urlTemplate)
+                    assertEquals(1, server.requests.count { it.path == "/v1/catalog-v1.json" })
+
+                    // 2. Bounded TTL cache serves second request with 0 extra HTTP calls!
+                    nowMs += 10L * 60_000L
+                    assertEquals(cat1, store.getCatalog())
+                    assertEquals(1, server.requests.count { it.path == "/v1/catalog-v1.json" })
+
+                    // 3. Advancing past TTL triggers fresh CDN fetch
+                    nowMs += 25L * 60_000L
+                    store.getCatalog()
+                    assertEquals(2, server.requests.count { it.path == "/v1/catalog-v1.json" })
+
+                    // 4. clearTransientCache() (AccountDeletion) resets cached catalog immediately!
+                    store.clearTransientCache()
+                    store.getCatalog()
+                    assertEquals(3, server.requests.count { it.path == "/v1/catalog-v1.json" })
+
+                    // 5. Download verified core pack + check orphan sweep leaves active downloads
+                    // untouched!
+                    store.downloadCorePackFromCdn("es")
+                    assertTrue(store.isCorePackInstalled("es"))
+
+                    val coreOrphan =
+                        File(
+                            noBackup,
+                            "${PronunciationStoreInstance.CORE_DIR_NAME}/fr-core-v1.vpack.partial",
+                        )
+                    val activeDownload =
+                        File(
+                            noBackup,
+                            "${PronunciationStoreInstance.CORE_DIR_NAME}/de-core-v1.vpack.partial",
+                        )
+                    val bucketOrphan =
+                        File(
+                            cache,
+                            "${PronunciationStoreInstance.BUCKETS_DIR_NAME}/ar/01.vpack.tmp-deadbeef",
+                        )
+                    val bloomOrphan =
+                        File(
+                            cache,
+                            "${PronunciationStoreInstance.BLOOM_DIR_NAME}/ar-bloom-v1.bin.partial-99",
+                        )
+                    listOf(coreOrphan, activeDownload, bucketOrphan, bloomOrphan).forEach {
+                        it.parentFile!!.mkdirs()
+                        it.writeBytes(byteArrayOf(1, 2, 3))
+                    }
+
+                    // Active file protected during live sweep; stale orphans deleted!
+                    val liveRemoved =
+                        store.sweepOrphanTempFiles(extraActiveFiles = setOf(activeDownload))
+                    assertEquals(3, liveRemoved)
+                    assertFalse(coreOrphan.exists())
+                    assertFalse(bucketOrphan.exists())
+                    assertFalse(bloomOrphan.exists())
+                    assertTrue(
+                        "Active download .partial must remain untouched",
+                        activeDownload.exists(),
+                    )
+                    assertTrue(
+                        "Installed valid core .vpack must remain intact",
+                        store.corePackFile("es").isFile,
+                    )
+
+                    // Cold-start init automatically sweeps any leftover orphan .partial!
+                    val coldStore =
+                        PronunciationStoreInstance(
+                            noBackupFilesDir = noBackup,
+                            cacheDir = cache,
+                            cdnClient = cdn,
+                            isOfflineOnlyProvider = { true },
+                        )
+                    assertFalse(
+                        "Cold-start sweep must delete leftover .partial",
+                        activeDownload.exists(),
+                    )
+                    assertTrue(coldStore.isCorePackInstalled("es"))
+
+                    // 6. Corrupt on-disk .vpack and bloom files self-delete cleanly on load
+                    // failure!
+                    val yesHex =
+                        VpackBucketKey.bucketHex("ar", "نعم", VpackBucketKey.MIN_BUCKET_COUNT)
+                    coldStore.putVerifiedBucket("ar", yesHex, arBucket)
+                    coldStore.evictInMemoryBucketReaders()
+                    assertEquals(0, coldStore.inMemoryBucketReaderCount())
+                    val corruptBucket = coldStore.bucketFile("ar", yesHex)
+                    corruptBucket.writeBytes("corrupted-vpack-bytes".toByteArray())
+                    assertNull(coldStore.lookupOffline("ar", "نعم"))
+                    assertFalse(
+                        "Corrupt bucket .vpack must self-delete on load failure",
+                        corruptBucket.exists(),
+                    )
+
+                    val corruptBloom = store.bloomFile("fr")
+                    corruptBloom.parentFile!!.mkdirs()
+                    corruptBloom.writeBytes("not-a-vbf1-bloom".toByteArray())
+                    assertNull(store.lookupTerm("fr", "bonjour", allowNetwork = true))
+                    assertFalse(
+                        "Corrupt bloom .bin must self-delete on load failure",
+                        corruptBloom.exists(),
+                    )
+
+                    val corruptCore = coldStore.corePackFile("de")
+                    corruptCore.parentFile!!.mkdirs()
+                    corruptCore.writeBytes("corrupted-core-vpack".toByteArray())
+                    assertFalse(coldStore.isCorePackInstalled("de"))
+                    assertFalse(
+                        "Corrupt core .vpack must self-delete on load failure",
+                        corruptCore.exists(),
+                    )
+
+                    coldStore.clearAll()
+                    assertFalse(coldStore.corePackFile("es").exists())
+                } finally {
+                    tmpRoot.deleteRecursively()
+                }
+            }
+
+        // 7. Malformed catalog (non-power-of-2 num_buckets=300) fails closed at CDN parse time!
+        LoopbackCdnServer(routes = mapOf("/v1/catalog-v1.json" to (200 to badNumBucketsCatalog)))
+            .use { badServer ->
+                val badCdn =
+                    PronunciationCdnClient(badServer.baseUrl, allowCleartextLoopback = true)
+                try {
+                    badCdn.fetchCatalog()
+                    fail(
+                        "Expected PronunciationCatalogParseException for non-power-of-2 num_buckets"
+                    )
+                } catch (err: PronunciationCatalogParseException) {
+                    assertEquals(PronunciationCatalogErrorCode.INVALID_BUCKET_COUNT, err.code)
+                }
+            }
+    }
+
+    @Test
+    fun audioInterruptionResetReturnsCycleToStepOneHumanPhraseNormal() = runBlocking {
+        val vectors = loadProtocolVectors()
+        val esCore = fixtureBytes(vectors, "vpack_valid_fixtures", "es_core_two_accents")
+        val tmpRoot = Files.createTempDirectory("vipi-pron-interrupt-").toFile()
+        try {
+            val store =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = File(tmpRoot, "noBackup"),
+                    cacheDir = File(tmpRoot, "cache"),
+                    isOfflineOnlyProvider = { true },
+                )
+            store.installCorePackBytes("es", esCore)
+            var nowMs = 5_000L
+            val bridge =
+                HumanPronunciationBridge(
+                    store = store,
+                    decoder = SyntheticToneDecoder(),
+                    clockMs = { nowMs },
+                )
+            val targetId = "msg-int\u0000¿Cómo estás?"
+
+            // Tap 1 -> HUMAN_PHRASE_NORMAL; Tap 2 -> HUMAN_WORDS_NORMAL
+            val tap1 =
+                bridge.planNextTapWithFormatter(
+                    targetId,
+                    listOf("¿Cómo estás?"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                tap1.decision.cycleDecision.mode,
+            )
+            bridge.onPlaybackEnded(targetId)
+            nowMs += 400L
+
+            val tap2 =
+                bridge.planNextTapWithFormatter(
+                    targetId,
+                    listOf("¿Cómo estás?"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
+                tap2.decision.cycleDecision.mode,
+            )
+
+            // Simulate audio focus loss / Bluetooth ACTION_AUDIO_BECOMING_NOISY interruption
+            bridge.reset()
+            nowMs += 400L
+
+            // Next tap MUST restart cleanly at step 1 (HUMAN_PHRASE_NORMAL), NOT step 3
+            // (HUMAN_SLOW)!
+            val afterInterruption =
+                bridge.planNextTapWithFormatter(
+                    targetId,
+                    listOf("¿Cómo estás?"),
+                    "es",
+                    allowNetwork = false,
+                )!!
+            assertEquals(
+                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                afterInterruption.decision.cycleDecision.mode,
+            )
+            assertEquals(1.0f, afterInterruption.decision.playbackRate)
         } finally {
             tmpRoot.deleteRecursively()
         }

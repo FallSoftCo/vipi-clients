@@ -3,6 +3,7 @@ package co.fallsoft.vipi.auth
 import co.fallsoft.vipi.chat.DraftChat
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.transport.DeviceCredential
 import java.security.SecureRandom
 import java.util.Base64
@@ -82,17 +83,13 @@ internal object DeviceRecovery {
                     "kyber-prekey",
                     "kyber-last-resort",
                     "kyber-used",
-                    "sender-key",
-                    "group-sk-meta",
-                    "group-sk-peer",
-                    "group-skdm-envelope",
-                    "group-broadcast-quarantine",
-                    "group-broadcast-cursor",
                     "key-directory",
                     "pending-claim",
                     "pending-recovery",
                     "receipt",
-                )) vault.ids(kind).forEach { vault.remove(kind, it) }
+                ) + GroupsV2SenderKeys.ALL_VAULT_KINDS) vault.ids(kind).forEach {
+                vault.remove(kind, it)
+            }
             vault.put(
                 "local",
                 "service-device",

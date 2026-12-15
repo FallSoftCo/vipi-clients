@@ -1,5 +1,8 @@
 import CryptoKit
 import Foundation
+#if canImport(CoreFoundation)
+import CoreFoundation
+#endif
 
 /// Member role inside Groups v2 canonical rosters and compact controls.
 public enum GroupsV2Role: String, Sendable, Equatable, Hashable, CaseIterable {
@@ -265,12 +268,12 @@ public struct CompactGroupControl: Sendable, Equatable, Hashable {
 
     public static func fromJSON(_ dict: [String: Any]) throws -> CompactGroupControl {
         guard
-            let version = (dict["version"] as? NSNumber)?.intValue,
+            let version = strictInt(dict["version"]),
             let groupID = dict["group_id"] as? String,
             let actionWire = dict["action"] as? String,
-            let epoch = (dict["epoch"] as? NSNumber)?.intValue,
-            let fromRev = (dict["from_revision"] as? NSNumber)?.intValue,
-            let toRev = (dict["to_revision"] as? NSNumber)?.intValue,
+            let epoch = strictInt(dict["epoch"]),
+            let fromRev = strictInt(dict["from_revision"]),
+            let toRev = strictInt(dict["to_revision"]),
             let prevHash = dict["prev_roster_hash"] as? String,
             let nextHash = dict["next_roster_hash"] as? String,
             let actorID = dict["actor_id"] as? String
@@ -283,8 +286,9 @@ public struct CompactGroupControl: Sendable, Equatable, Hashable {
         guard let deltaDict = dict["delta"] as? [String: Any] else {
             throw GroupsV2ValidationError.invalidDelta
         }
-        let added: [GroupsV2Member] = try ((deltaDict["added"] as? [[String: Any]]) ?? []).map { entry in
-            guard let uid = entry["user_id"] as? String,
+        let added: [GroupsV2Member] = try parseOptionalArray(deltaDict["added"]).map { rawEntry in
+            guard let entry = rawEntry as? [String: Any],
+                let uid = entry["user_id"] as? String,
                 let roleWire = entry["role"] as? String,
                 let role = GroupsV2Role.fromWire(roleWire)
             else {
@@ -292,15 +296,30 @@ public struct CompactGroupControl: Sendable, Equatable, Hashable {
             }
             return GroupsV2Member(userID: uid, role: role)
         }
-        let roleChanges: [GroupsV2RoleChange] = try ((deltaDict["role_changed"] as? [[String: Any]]) ?? []).map {
-            entry in
-            guard let uid = entry["user_id"] as? String,
+        let removed: [String] = try parseOptionalArray(deltaDict["removed"]).map { rawUID in
+            guard let uid = rawUID as? String else {
+                throw GroupsV2ValidationError.invalidDelta
+            }
+            return uid
+        }
+        let roleChanges: [GroupsV2RoleChange] = try parseOptionalArray(deltaDict["role_changed"]).map { rawEntry in
+            guard let entry = rawEntry as? [String: Any],
+                let uid = entry["user_id"] as? String,
                 let roleWire = entry["role"] as? String,
                 let role = GroupsV2Role.fromWire(roleWire)
             else {
                 throw GroupsV2ValidationError.invalidDelta
             }
             return GroupsV2RoleChange(userID: uid, newRole: role)
+        }
+        let titleKeyB64: String?
+        if let rawTk = dict["title_key_b64"], !(rawTk is NSNull) {
+            guard let tk = rawTk as? String else {
+                throw GroupsV2ValidationError.invalidJSON
+            }
+            titleKeyB64 = tk
+        } else {
+            titleKeyB64 = nil
         }
 
         return CompactGroupControl(
@@ -314,15 +333,51 @@ public struct CompactGroupControl: Sendable, Equatable, Hashable {
             nextRosterHash: nextHash,
             delta: CompactGroupControlDelta(
                 added: added,
-                removed: (deltaDict["removed"] as? [String]) ?? [],
+                removed: removed,
                 roleChanges: roleChanges,
-                titleRotated: (deltaDict["title_rotated"] as? Bool) ?? false,
-                resync: (deltaDict["resync"] as? Bool) ?? false
+                titleRotated: try strictOptionalBool(deltaDict["title_rotated"]),
+                resync: try strictOptionalBool(deltaDict["resync"])
             ),
             actorID: actorID,
-            titleKeyB64: dict["title_key_b64"] as? String,
-            rotateSenderKey: (dict["rotate_sender_key"] as? Bool) ?? false
+            titleKeyB64: titleKeyB64,
+            rotateSenderKey: try strictOptionalBool(dict["rotate_sender_key"])
         )
+    }
+
+    private static func strictInt(_ raw: Any?) -> Int? {
+        guard let raw else { return nil }
+        if let num = raw as? NSNumber {
+            #if canImport(CoreFoundation)
+            if CFGetTypeID(num) == CFBooleanGetTypeID() { return nil }
+            #endif
+            let doubleVal = num.doubleValue
+            guard doubleVal.isFinite, doubleVal.rounded(.towardZero) == doubleVal else { return nil }
+            let int64Val = num.int64Value
+            guard int64Val >= Int64(Int32.min), int64Val <= Int64(Int32.max) else { return nil }
+            return Int(int64Val)
+        }
+        return nil
+    }
+
+    private static func strictOptionalBool(_ raw: Any?) throws -> Bool {
+        guard let raw, !(raw is NSNull) else { return false }
+        guard let num = raw as? NSNumber else {
+            throw GroupsV2ValidationError.invalidJSON
+        }
+        #if canImport(CoreFoundation)
+        guard CFGetTypeID(num) == CFBooleanGetTypeID() else {
+            throw GroupsV2ValidationError.invalidJSON
+        }
+        #endif
+        return num.boolValue
+    }
+
+    private static func parseOptionalArray(_ raw: Any?) throws -> [Any] {
+        guard let raw, !(raw is NSNull) else { return [] }
+        guard let arr = raw as? [Any] else {
+            throw GroupsV2ValidationError.invalidDelta
+        }
+        return arr
     }
 }
 

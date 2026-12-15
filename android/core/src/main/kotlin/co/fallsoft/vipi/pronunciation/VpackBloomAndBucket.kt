@@ -59,23 +59,51 @@ object VpackBucketKey {
         return if (hi <= MAX_BUCKET_COUNT && (hi - target) <= (target - lo)) hi else lo
     }
 
-    /** Deterministic bucket index from the top `log2(bucketCount)` bits of [termKeyHash64]. */
-    fun bucketIndex(language: String, canonicalKey: String, bucketCount: Int): Int {
-        require(bucketCount in 1..MAX_BUCKET_COUNT && (bucketCount and (bucketCount - 1)) == 0) {
-            "bucketCount must be a power of 2 in 1..$MAX_BUCKET_COUNT, got $bucketCount"
+    /** Returns true iff [bucketCount] is a power of 2 in `1..MAX_BUCKET_COUNT`. */
+    fun isValidBucketCount(bucketCount: Int): Boolean =
+        bucketCount in 1..MAX_BUCKET_COUNT && (bucketCount and (bucketCount - 1)) == 0
+
+    private fun safeBucketCount(bucketCount: Int): Int =
+        if (isValidBucketCount(bucketCount)) bucketCount else MIN_BUCKET_COUNT
+
+    /**
+     * Strict throwing bucket index that rejects non-power-of-2 or out-of-range [bucketCount] with
+     * [PronunciationCatalogParseException].
+     */
+    fun validatedBucketIndex(language: String, canonicalKey: String, bucketCount: Int): Int {
+        if (!isValidBucketCount(bucketCount)) {
+            throw PronunciationCatalogParseException(
+                PronunciationCatalogErrorCode.INVALID_BUCKET_COUNT,
+                "bucketCount must be a power of 2 in 1..$MAX_BUCKET_COUNT, got $bucketCount",
+            )
         }
-        if (bucketCount == 1) return 0
-        val bits = 31 - Integer.numberOfLeadingZeros(bucketCount)
-        val hash = termKeyHash64(language, canonicalKey)
-        return (hash shr (64 - bits)).toInt()
+        return computeBucketIndex(language, canonicalKey, bucketCount)
     }
+
+    /** Strict throwing lowercase zero-padded hex bucket ID. */
+    fun validatedBucketHex(language: String, canonicalKey: String, bucketCount: Int): String {
+        val idx = validatedBucketIndex(language, canonicalKey, bucketCount)
+        return formatBucketHex(idx, bucketCount)
+    }
+
+    /** Strict throwing canonical unauthenticated CDN object path for Stage 2 `k ≈ 100` buckets. */
+    fun validatedBucketPath(language: String, canonicalKey: String, bucketCount: Int): String {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        val hex = validatedBucketHex(baseLang, canonicalKey, bucketCount)
+        return "v1/$baseLang/b/$hex.vpack"
+    }
+
+    /**
+     * Deterministic bucket index from the top `log2(bucketCount)` bits of [termKeyHash64]. Falls
+     * back safely to [MIN_BUCKET_COUNT] if an untrusted caller passes an invalid [bucketCount].
+     */
+    fun bucketIndex(language: String, canonicalKey: String, bucketCount: Int): Int =
+        computeBucketIndex(language, canonicalKey, safeBucketCount(bucketCount))
 
     /** Lowercase zero-padded hex bucket ID (minimum 2 hex digits; e.g. `512` -> `"000".."1ff"`). */
     fun bucketHex(language: String, canonicalKey: String, bucketCount: Int): String {
-        val idx = bucketIndex(language, canonicalKey, bucketCount)
-        val bits = if (bucketCount > 1) 31 - Integer.numberOfLeadingZeros(bucketCount) else 1
-        val width = maxOf(2, (bits + 3) / 4)
-        return idx.toString(16).padStart(width, '0')
+        val safeCount = safeBucketCount(bucketCount)
+        return formatBucketHex(computeBucketIndex(language, canonicalKey, safeCount), safeCount)
     }
 
     /** Canonical unauthenticated CDN object path for Stage 2 `k ≈ 100` buckets. */
@@ -83,6 +111,19 @@ object VpackBucketKey {
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         val hex = bucketHex(baseLang, canonicalKey, bucketCount)
         return "v1/$baseLang/b/$hex.vpack"
+    }
+
+    private fun computeBucketIndex(language: String, canonicalKey: String, bucketCount: Int): Int {
+        if (bucketCount == 1) return 0
+        val bits = 31 - Integer.numberOfLeadingZeros(bucketCount)
+        val hash = termKeyHash64(language, canonicalKey)
+        return (hash shr (64 - bits)).toInt()
+    }
+
+    private fun formatBucketHex(index: Int, bucketCount: Int): String {
+        val bits = if (bucketCount > 1) 31 - Integer.numberOfLeadingZeros(bucketCount) else 1
+        val width = maxOf(2, (bits + 3) / 4)
+        return index.toString(16).padStart(width, '0')
     }
 }
 

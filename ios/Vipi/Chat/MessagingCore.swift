@@ -178,7 +178,8 @@ final class MessagingCore {
             // history. Only local protocol state belongs to the replaced device.
             for kind in [
                 "session", "prekey", "signed-prekey", "kyber-prekey", "kyber-last-resort", "kyber-used", "sender-key",
-                "group-sk-meta", "group-sk-quarantine", "group-broadcast-cursor",
+                "group-sk-meta", "group-sk-count", "group-sk-skip", "group-sk-quarantine", "group-skdm-envelope",
+                "group-broadcast-cursor", "group-failed-control",
                 "key-directory", "pending-claim", "pending-review-claim", "identity-verification", "receipt"
             ] {
                 for id in try vault.ids(kind) { try vault.remove(kind, id) }

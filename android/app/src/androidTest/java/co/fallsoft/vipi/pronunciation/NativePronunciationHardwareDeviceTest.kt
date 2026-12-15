@@ -774,6 +774,97 @@ class NativePronunciationHardwareDeviceTest {
         }
     }
 
+    @Test
+    fun audioInterruptionAndBecomingNoisyResetPronunciationCadenceOnPixel6(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val vectors = loadVectors()
+        val esCore = validFixtureBytes(vectors, "es_core_two_accents")
+        val store = NativePronunciationStore.instance(context)
+        val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        var speech: SpeechPlayback? = null
+        try {
+            store.installCorePackBytes("es", esCore)
+            val player =
+                withContext(Dispatchers.Main) {
+                    SpeechPlayback(context, "es", mainScope).also {
+                        it.prepare(mapOf("es" to "Hola"))
+                    }
+                }
+            speech = player
+            withTimeout(30_000L) {
+                while (withContext(Dispatchers.Main) { player.state == SpeechState.PREPARING }) {
+                    delay(50L)
+                }
+            }
+            assertEquals(SpeechState.READY, withContext(Dispatchers.Main) { player.state })
+
+            val spans = listOf(SpeechSpan("¿Cómo estás?", "es"))
+            val msgId = "interrupt-hw-${UUID.randomUUID()}"
+
+            suspend fun awaitLabel(): String =
+                withTimeout(10_000L) {
+                    var label: String? = null
+                    while (label == null) {
+                        label = withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                        if (label == null) delay(20L)
+                    }
+                    label
+                }
+
+            // Tap 1 (HUMAN_PHRASE_NORMAL) -> Tap 2 (HUMAN_WORDS_NORMAL)
+            withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
+            assertEquals("Human · es-MX", awaitLabel())
+            withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
+            assertEquals("Human · es-MX", awaitLabel())
+
+            // Simulate Bluetooth / headphone disconnect (ACTION_AUDIO_BECOMING_NOISY) mid-playback
+            val beforeInt = withContext(Dispatchers.Main) { player.interruption }
+            withContext(Dispatchers.Main) { player.handleAudioBecomingNoisy() }
+            assertEquals(beforeInt + 1L, withContext(Dispatchers.Main) { player.interruption })
+            assertNull(withContext(Dispatchers.Main) { player.activeMessage })
+            assertEquals(SpeechState.READY, withContext(Dispatchers.Main) { player.state })
+
+            // Next tap MUST reset to step 1 ("Human · es-MX", 1.0x), NOT jump to step 3 ("Human ·
+            // Slow · es-ES")!
+            withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
+            val afterNoisyLabel = awaitLabel()
+            assertEquals("Human · es-MX", afterNoisyLabel)
+            assertEquals(1.0f, withContext(Dispatchers.Main) { player.currentRate })
+
+            // Also verify cold-start orphan .partial/.tmp-* sweep on real Pixel 6 filesystem
+            val sweepRoot = File(context.cacheDir, "hw-pron-sweep-${UUID.randomUUID()}")
+            try {
+                val noBackup = File(sweepRoot, "nobackup")
+                val cache = File(sweepRoot, "cache")
+                val orphanPartial =
+                    File(
+                        noBackup,
+                        "${PronunciationStoreInstance.CORE_DIR_NAME}/es-core-v1.vpack.partial",
+                    )
+                val orphanTmp =
+                    File(
+                        cache,
+                        "${PronunciationStoreInstance.BUCKETS_DIR_NAME}/ar/00.vpack.tmp-abc",
+                    )
+                orphanPartial.parentFile!!.mkdirs()
+                orphanTmp.parentFile!!.mkdirs()
+                orphanPartial.writeBytes(byteArrayOf(1, 2, 3))
+                orphanTmp.writeBytes(byteArrayOf(4, 5, 6))
+                PronunciationStoreInstance(noBackupFilesDir = noBackup, cacheDir = cache)
+                assertFalse(orphanPartial.exists())
+                assertFalse(orphanTmp.exists())
+            } finally {
+                sweepRoot.deleteRecursively()
+            }
+            Log.i(TAG, "HW_AUDIO_INTERRUPTION_AND_SWEEP PASSED | afterNoisy=$afterNoisyLabel")
+        } finally {
+            withContext(Dispatchers.Main) { speech?.close() }
+            mainScope.cancel()
+            store.removeCorePack("es")
+            NativePronunciationStore.clearTransientCache(context)
+        }
+    }
+
     companion object {
         private const val TAG = "VipiPronunciationHw"
     }

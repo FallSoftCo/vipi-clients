@@ -380,6 +380,119 @@ internal object GroupsV2BroadcastCodec {
             expiresAt = "",
         )
 
+    fun detectDepartureAndMarkRotation(
+        membership: GroupsMembership,
+        senderKeys: GroupsV2SenderKeys,
+        previous: GroupSnapshot?,
+        next: GroupSnapshot,
+    ) {
+        if (!next.isV2) return
+        if (next.isCompactSummary) {
+            val priorCount =
+                previous?.effectiveMemberCount ?: membership.current(next.id)?.members?.size
+            val epochAdvanced = previous != null && next.epoch > previous.epoch
+            val countShrank = priorCount != null && next.effectiveMemberCount < priorCount
+            if (countShrank || epochAdvanced) {
+                senderKeys.markRotationRequired(
+                    next.id,
+                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                )
+            }
+            return
+        }
+        val nextIds = next.members.mapTo(HashSet()) { it.id }
+        val prevFullIds =
+            previous
+                ?.takeIf { !it.isCompactSummary && it.members.isNotEmpty() }
+                ?.members
+                ?.mapTo(HashSet()) { it.id }
+        val approvedIds = membership.current(next.id)?.members?.mapTo(HashSet()) { it.id }
+        val knownPrevIds =
+            when {
+                prevFullIds != null && approvedIds != null -> prevFullIds + approvedIds
+                prevFullIds != null -> prevFullIds
+                approvedIds != null -> approvedIds
+                else -> null
+            }
+        if (knownPrevIds == null) {
+            if (
+                previous?.isCompactSummary == true || senderKeys.meta(next.id)?.hasLocalKey == true
+            ) {
+                senderKeys.markRotationRequired(
+                    next.id,
+                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                )
+            }
+            return
+        }
+        if ((knownPrevIds - nextIds).isNotEmpty()) {
+            senderKeys.markRotationRequired(next.id, SenderKeyRotationReason.MEMBER_REMOVED.wire)
+        }
+    }
+
+    fun replayQuarantinedItems(
+        account: UUID,
+        store: GroupsStore,
+        membership: GroupsMembership,
+        senderKeys: GroupsV2SenderKeys,
+        activeGroup: GroupSnapshot,
+        initialAuthState: BroadcastSyncAuthState,
+        onlySenderId: UUID?,
+        nowMs: Long,
+    ): Pair<List<GroupMessage>, BroadcastSyncAuthState> {
+        var authState = initialAuthState
+        if (
+            authState.hasConflict || authState.approved == null || account !in authState.approvedIds
+        ) {
+            return emptyList<GroupMessage>() to authState
+        }
+        val recovered = mutableListOf<GroupMessage>()
+        var senderFilter = onlySenderId
+        repeat(4) {
+            val activeFilter = senderFilter
+            val quarantined =
+                if (activeFilter == null) senderKeys.allQuarantined(activeGroup.id)
+                else senderKeys.quarantinedForSender(activeGroup.id, activeFilter)
+            var controlProgressed = false
+            for (q in quarantined) {
+                if (q.senderId !in authState.approvedIds) continue
+                val broadcastItem = toBroadcastItem(q)
+                when (
+                    val outcome =
+                        processIncomingBroadcast(
+                            account = account,
+                            store = store,
+                            membership = membership,
+                            senderKeys = senderKeys,
+                            group = activeGroup,
+                            item = broadcastItem,
+                            authState = authState,
+                            nowMs = nowMs,
+                        )
+                ) {
+                    is AtomicBroadcastOutcome.CommittedMessage -> {
+                        recovered += outcome.message
+                        senderKeys.removeQuarantined(q.groupId, q.seq)
+                    }
+                    is AtomicBroadcastOutcome.ControlHandled -> {
+                        senderKeys.removeQuarantined(q.groupId, q.seq)
+                        authState = loadSyncAuthState(store, membership, activeGroup.id)
+                        controlProgressed = true
+                        senderFilter = null
+                        if (authState.hasConflict) return recovered to authState
+                    }
+                    is AtomicBroadcastOutcome.Duplicate -> {
+                        senderKeys.removeQuarantined(q.groupId, q.seq)
+                    }
+                    is AtomicBroadcastOutcome.MissingKey,
+                    is AtomicBroadcastOutcome.Ignored -> Unit
+                }
+            }
+            if (!controlProgressed) return recovered to authState
+        }
+        return recovered to authState
+    }
+
     fun loadSyncAuthState(store: GroupsStore, membership: GroupsMembership, groupId: UUID) =
         store.vault.transaction {
             val approved = membership.currentInTransaction(groupId)

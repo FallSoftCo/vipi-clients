@@ -4,6 +4,7 @@ import android.content.Context
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.GroupInboxProtocol
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.security.MessageDigest
 import java.util.UUID
@@ -279,30 +280,32 @@ private suspend fun Authentication.linkRequest(
         }
         require(path in setOf("/v1/identity-links/fallsoft", "/v1/me"))
         val body = fields?.toString()?.toRequestBody("application/json".toMediaType())
-        publicHTTP
-            .newCall(
-                Request.Builder()
-                    .url("https://api.mambovipi.app$path")
-                    .method(method, body)
-                    .header("Authorization", "Bearer $token")
-                    .header("X-Vipi-Device-ID", device.id.toString())
-                    .header("X-Vipi-Device-Secret", device.secret)
-                    .build()
+        val requestBuilder =
+            Request.Builder()
+                .url("https://api.mambovipi.app$path")
+                .method(method, body)
+                .header("Authorization", "Bearer $token")
+                .header("X-Vipi-Device-ID", device.id.toString())
+                .header("X-Vipi-Device-Secret", device.secret)
+        if (path == "/v1/me") {
+            requestBuilder.header(
+                "X-Vipi-Group-Protocol",
+                GroupInboxProtocol.VERSION_V2.toString(),
             )
-            .execute()
-            .use { response ->
-                val source = requireNotNull(response.body).source()
-                source.request(65_537)
-                require(source.buffer.size <= 65_536)
-                val raw = source.readUtf8()
-                if (!response.isSuccessful) {
-                    val errorCode = runCatching {
-                        if (raw.isBlank()) "service_unavailable"
-                        else JSONObject(raw).optString("error", "service_unavailable")
-                    }
-                        .getOrDefault("service_unavailable")
-                    throw ServiceFailure(response.code, errorCode)
+        }
+        publicHTTP.newCall(requestBuilder.build()).execute().use { response ->
+            val source = requireNotNull(response.body).source()
+            source.request(65_537)
+            require(source.buffer.size <= 65_536)
+            val raw = source.readUtf8()
+            if (!response.isSuccessful) {
+                val errorCode = runCatching {
+                    if (raw.isBlank()) "service_unavailable"
+                    else JSONObject(raw).optString("error", "service_unavailable")
                 }
-                JSONObject(raw)
+                    .getOrDefault("service_unavailable")
+                throw ServiceFailure(response.code, errorCode)
             }
+            JSONObject(raw)
+        }
     }

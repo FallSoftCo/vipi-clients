@@ -189,3 +189,236 @@ object GroupProtocolNegotiation {
             else -> false
         }
 }
+
+/** Upload/lifecycle state of an encrypted group media blob on the relay. */
+enum class GroupMediaBlobState(val wire: String) {
+    UPLOADING("uploading"),
+    READY("ready"),
+    CANCELLED("cancelled"),
+    EXPIRED("expired");
+
+    companion object {
+        fun fromWire(value: String): GroupMediaBlobState? = entries.firstOrNull { it.wire == value }
+    }
+}
+
+/**
+ * Canonical `GroupMediaGrant` authorization state mirroring
+ * `vipi-backend/backend/vipi/media/service.py`.
+ */
+data class GroupMediaGrantRecord(
+    val blobId: String,
+    val groupId: String,
+    val epochFloor: Int,
+    val expiresAtMs: Long,
+)
+
+/**
+ * Input parameters for evaluating `GET /v1/media/{blob_id}/download` / `/ciphertext` authorization.
+ */
+data class GroupMediaDownloadRequest(
+    val blobExists: Boolean,
+    val blobState: GroupMediaBlobState,
+    val blobExpiresAtMs: Long,
+    val ownerId: String,
+    val ownerDeviceId: String,
+    val ownerDeletedOrSuspended: Boolean,
+    val requesterId: String,
+    val requesterDeviceId: String,
+    val blockedBetweenOwnerAndRequester: Boolean,
+    val groupGrant: GroupMediaGrantRecord?,
+    val groupActive: Boolean,
+    val requesterIsActiveMember: Boolean,
+    val requesterJoinedEpoch: Int?,
+    val nowMs: Long,
+)
+
+/** Deterministic authorization verdict matching the backend `GroupMediaGrant` HTTP contract. */
+data class GroupMediaDownloadDecision(
+    val allowed: Boolean,
+    val httpStatus: Int,
+    val errorCode: String?,
+)
+
+/** Result of validating `attachment_ids` on `POST /v1/groups/{id}/broadcast`. */
+data class GroupMediaAttachmentValidation(
+    val valid: Boolean,
+    val httpStatus: Int,
+    val errorCode: String?,
+    val canonicalBlobIds: List<String>,
+)
+
+/**
+ * Canonical `GroupMediaGrant` contract shared between backend (`media/service.py`,
+ * `groups/broadcast.py`), Android (`:core`), and iOS (`VipiCore`).
+ */
+object GroupMediaGrantPolicy {
+    const val BROADCAST_GRANT_TTL_MS: Long = 7L * 24L * 60L * 60L * 1000L
+
+    /**
+     * Validates `attachment_ids` submitted on `POST /v1/groups/{id}/broadcast` for creating
+     * `GroupMediaGrant` rows: 0..4 unique canonical UUIDs, media enabled, not draining, all blobs
+     * owned and `ready`.
+     */
+    fun validateBroadcastAttachments(
+        attachmentIds: List<String>,
+        mediaEnabled: Boolean,
+        mediaDraining: Boolean,
+        blobStatesById: Map<String, GroupMediaBlobState>,
+    ): GroupMediaAttachmentValidation {
+        if (attachmentIds.isEmpty()) {
+            return GroupMediaAttachmentValidation(
+                valid = true,
+                httpStatus = 200,
+                errorCode = null,
+                canonicalBlobIds = emptyList(),
+            )
+        }
+        if (!mediaEnabled) {
+            return GroupMediaAttachmentValidation(
+                valid = false,
+                httpStatus = 404,
+                errorCode = "media_unavailable",
+                canonicalBlobIds = emptyList(),
+            )
+        }
+        if (mediaDraining) {
+            return GroupMediaAttachmentValidation(
+                valid = false,
+                httpStatus = 503,
+                errorCode = "media_draining",
+                canonicalBlobIds = emptyList(),
+            )
+        }
+        if (attachmentIds.size > GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE) {
+            return GroupMediaAttachmentValidation(
+                valid = false,
+                httpStatus = 400,
+                errorCode = "invalid_media_references",
+                canonicalBlobIds = emptyList(),
+            )
+        }
+        val seen = LinkedHashSet<String>(attachmentIds.size)
+        for (raw in attachmentIds) {
+            val canonical =
+                canonicalUuidOrNull(raw)
+                    ?: return GroupMediaAttachmentValidation(
+                        valid = false,
+                        httpStatus = 400,
+                        errorCode = "invalid_media_references",
+                        canonicalBlobIds = emptyList(),
+                    )
+            if (!seen.add(canonical)) {
+                return GroupMediaAttachmentValidation(
+                    valid = false,
+                    httpStatus = 400,
+                    errorCode = "invalid_media_references",
+                    canonicalBlobIds = emptyList(),
+                )
+            }
+        }
+        val sorted = seen.sorted()
+        for (id in sorted) {
+            val state = blobStatesById[id]
+            when (state) {
+                null,
+                GroupMediaBlobState.CANCELLED,
+                GroupMediaBlobState.EXPIRED ->
+                    return GroupMediaAttachmentValidation(
+                        valid = false,
+                        httpStatus = 404,
+                        errorCode = "media_unavailable",
+                        canonicalBlobIds = emptyList(),
+                    )
+                GroupMediaBlobState.UPLOADING ->
+                    return GroupMediaAttachmentValidation(
+                        valid = false,
+                        httpStatus = 409,
+                        errorCode = "media_not_ready",
+                        canonicalBlobIds = emptyList(),
+                    )
+                GroupMediaBlobState.READY -> Unit
+            }
+        }
+        return GroupMediaAttachmentValidation(
+            valid = true,
+            httpStatus = 200,
+            errorCode = null,
+            canonicalBlobIds = sorted,
+        )
+    }
+
+    /**
+     * Evaluates `GET /v1/media/{blob_id}/download` and `/ciphertext` authorization against a
+     * `GroupMediaGrant` row, enforcing history isolation (`joined_epoch <= epoch_floor`),
+     * revocation on member removal/group closure, expiry, and bidirectional blocks (all failing
+     * closed with `404 media_unavailable`).
+     */
+    fun evaluateDownload(request: GroupMediaDownloadRequest): GroupMediaDownloadDecision {
+        if (
+            !request.blobExists ||
+                request.blobState != GroupMediaBlobState.READY ||
+                request.blobExpiresAtMs <= request.nowMs ||
+                request.ownerDeletedOrSuspended
+        ) {
+            return GroupMediaDownloadDecision(
+                allowed = false,
+                httpStatus = 404,
+                errorCode = "media_unavailable",
+            )
+        }
+        val isOwnerDevice =
+            request.ownerId.trim().lowercase() == request.requesterId.trim().lowercase() &&
+                request.ownerDeviceId.trim().lowercase() ==
+                    request.requesterDeviceId.trim().lowercase()
+        if (isOwnerDevice) {
+            return GroupMediaDownloadDecision(allowed = true, httpStatus = 200, errorCode = null)
+        }
+        if (request.blockedBetweenOwnerAndRequester) {
+            return GroupMediaDownloadDecision(
+                allowed = false,
+                httpStatus = 404,
+                errorCode = "media_unavailable",
+            )
+        }
+        val grant = request.groupGrant
+        val joinedEpoch = request.requesterJoinedEpoch
+        val granted =
+            grant != null &&
+                request.groupActive &&
+                request.requesterIsActiveMember &&
+                grant.expiresAtMs > request.nowMs &&
+                joinedEpoch != null &&
+                joinedEpoch <= grant.epochFloor
+        return if (granted) {
+            GroupMediaDownloadDecision(allowed = true, httpStatus = 200, errorCode = null)
+        } else {
+            GroupMediaDownloadDecision(
+                allowed = false,
+                httpStatus = 404,
+                errorCode = "media_unavailable",
+            )
+        }
+    }
+
+    private fun canonicalUuidOrNull(raw: String): String? {
+        if (raw.length != 36) return null
+        val out = CharArray(36)
+        for (i in 0 until 36) {
+            val ch = raw[i]
+            if (i == 8 || i == 13 || i == 18 || i == 23) {
+                if (ch != '-') return null
+                out[i] = '-'
+            } else {
+                out[i] =
+                    when (ch) {
+                        in '0'..'9',
+                        in 'a'..'f' -> ch
+                        in 'A'..'F' -> (ch.code + 32).toChar()
+                        else -> return null
+                    }
+            }
+        }
+        return String(out)
+    }
+}

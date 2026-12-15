@@ -1116,6 +1116,8 @@
     <string name="pronunciation_pack_downloading">Downloading human %1$s pack… %2$d%%</string>
     <string name="pronunciation_pack_ready">Offline human recordings ready for %1$s (%2$s).</string>
     <string name="pronunciation_pack_prompt">Download offline human %1$s recordings (~%2$d MB) for authentic word and phrase pronunciation.</string>
+    <string name="pronunciation_pack_failed">Couldn’t download the human %1$s pronunciation pack. Check your connection or try again later.</string>
+    <string name="pronunciation_pack_cancel_action" formatted="false">Cancel download</string>
     <string name="pronunciation_pack_download_action">Download human %1$s pack (~%2$d MB)</string>
     <string name="pronunciation_pack_retry_action">Retry human %1$s pack download</string>
     <string name="pronunciation_pack_remove_action" formatted="false">Remove human pronunciation pack</string>

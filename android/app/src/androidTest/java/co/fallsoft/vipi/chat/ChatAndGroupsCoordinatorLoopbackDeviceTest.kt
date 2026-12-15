@@ -924,6 +924,115 @@ class ChatAndGroupsCoordinatorLoopbackDeviceTest {
             }
         }
     }
+
+    @Test
+    fun chatSessionHandlesBothProtocolVersionsAnd422RollingDeployFallbackOnPixel6(): Unit =
+        runBlocking {
+            val accountId = UUID.randomUUID()
+            val root =
+                File(context.cacheDir, "chat-422-fallback-${UUID.randomUUID()}").apply { mkdirs() }
+            val isolated =
+                object : ContextWrapper(context) {
+                    override fun getNoBackupFilesDir() = File(root, "private").apply { mkdirs() }
+
+                    override fun getCacheDir() = File(root, "cache").apply { mkdirs() }
+
+                    override fun getApplicationContext() = this
+                }
+            var devicePosts = 0
+            var keyPuts = 0
+            val transport =
+                object : ChatTransport {
+                    override suspend fun request(
+                        method: String,
+                        path: String,
+                        body: JSONObject?,
+                        device: DeviceCredential?,
+                        query: Map<String, String>,
+                    ): JSONObject =
+                        when {
+                            method == "GET" && path == "/v1/me" ->
+                                ChatProfile(accountId, "legacy_v1_qa", "Legacy V1 QA")
+                                    .json()
+                                    .put("group_protocol_version", 1)
+                            method == "POST" && path == "/v1/devices" -> {
+                                devicePosts++
+                                if (body!!.has("group_protocol_version")) {
+                                    throw co.fallsoft.vipi.transport.ServiceFailure(
+                                        422,
+                                        "service_unavailable",
+                                    )
+                                }
+                                JSONObject()
+                                    .put("id", body.getString("device_id"))
+                                    .put("active", true)
+                            }
+                            method == "GET" && path == "/v1/keys" ->
+                                // Pre-v2 server omits has_last_resort_kem
+                                JSONObject().put("remaining", 0)
+                            method == "PUT" && path == "/v1/keys" -> {
+                                keyPuts++
+                                if (body!!.has("last_resort_kem")) {
+                                    throw co.fallsoft.vipi.transport.ServiceFailure(
+                                        422,
+                                        "service_unavailable",
+                                    )
+                                }
+                                JSONObject().put("revision", body.getInt("revision"))
+                            }
+                            method == "PUT" &&
+                                path in
+                                    setOf("/v1/media/capability", "/v1/devices/chat-features") ->
+                                JSONObject().put("version", 1)
+                            method == "GET" && path == "/v1/messages/pending" ->
+                                JSONObject().put("messages", JSONArray())
+                            method == "GET" && path == "/v1/groups" ->
+                                JSONObject()
+                                    .put("groups", JSONArray())
+                                    .put("invitations", JSONArray())
+                            else -> JSONObject()
+                        }
+                }
+            try {
+                withContext(Dispatchers.Main) {
+                    val session =
+                        ChatSession(
+                            isolated,
+                            transport,
+                            "user_422_fallback_${accountId.toString().take(8)}",
+                        )
+                    try {
+                        session.startSession()
+                        assertTrue(
+                            "ChatSession must become ready after 422 v1 fallback",
+                            session.ready,
+                        )
+                        assertEquals(2, devicePosts)
+                        assertEquals(2, keyPuts)
+                        assertEquals(1, session.groups?.serverProtocolVersion)
+                        assertTrue(session.groups?.remoteAvailable == true)
+
+                        // Also verify applyServerProfile cleanly accepts group_protocol_version ==
+                        // 2
+                        session.applyServerProfile(
+                            ChatProfile(accountId, "legacy_v1_qa", "Legacy V1 QA")
+                                .json()
+                                .put("group_protocol_version", 2)
+                        )
+                        assertEquals(2, session.groups?.serverProtocolVersion)
+                        assertTrue(session.groups?.remoteAvailable == true)
+                    } finally {
+                        session.close()
+                    }
+                }
+            } finally {
+                root.deleteRecursively()
+                KeyStore.getInstance("AndroidKeyStore").apply {
+                    load(null)
+                    deleteEntry("co.fallsoft.vipi.messages.$accountId")
+                }
+            }
+        }
 }
 
 private fun co.fallsoft.vipi.groups.GroupsMembership.saveSnapshotForTest(snapshot: GroupSnapshot) {

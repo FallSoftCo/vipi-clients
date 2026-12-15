@@ -1,12 +1,10 @@
-"""Wikimedia Commons (De-*, Sw-ke-*, En-us/uk-*) & Kaikki wiktextract connector."""
+"""Wikimedia Commons studio & pronunciation category connector (`De-*`, `Sw-ke-*`, `En-us/uk-*`)."""
 
 from __future__ import annotations
 
-import json
 import re
 import urllib.parse
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass
 
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import (
@@ -18,6 +16,7 @@ from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
 from ops.pronunciation_ingest.sources.lingualibre import (
     COMMONS_API_URL,
     COMMONS_FILE_BASE_URL,
+    candidate_from_commons_page,
     strip_html,
 )
 
@@ -28,58 +27,24 @@ _COMMONS_WORD_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Known studio collections on Commons (e.g. Waithera Were's 16.6K Sw-ke-*.flac).
-_KNOWN_STUDIO_PREFIXES = ("sw-ke-", "en-us-", "en-uk-", "de-")
-
-# Kaikki/Wiktionary tag -> regional suffix mapping.
-_KAIKKI_REGION_MAP: dict[str, dict[str, str]] = {
-    "es": {
-        "mexico": "es-MX",
-        "spain": "es-ES",
-        "castilian": "es-ES",
-        "argentina": "es-AR",
-        "rioplatense": "es-AR",
-        "colombia": "es-CO",
-        "chile": "es-CL",
-        "latin-america": "es-419",
-    },
-    "en": {
-        "us": "en-US",
-        "general-american": "en-US",
-        "uk": "en-GB",
-        "received-pronunciation": "en-GB",
-        "australia": "en-AU",
-        "canada": "en-CA",
-        "ireland": "en-IE",
-    },
-    "fr": {
-        "france": "fr-FR",
-        "paris": "fr-FR",
-        "canada": "fr-CA",
-        "quebec": "fr-CA",
-        "belgium": "fr-BE",
-        "switzerland": "fr-CH",
-    },
-    "pt": {
-        "brazil": "pt-BR",
-        "portugal": "pt-PT",
-    },
-    "de": {
-        "germany": "de-DE",
-        "austria": "de-AT",
-        "switzerland": "de-CH",
-    },
-    "sw": {
-        "kenya": "sw-KE",
-        "tanzania": "sw-TZ",
-    },
-    "ar": {
-        "egypt": "ar-EG",
-        "levant": "ar-LB",
-        "morocco": "ar-MA",
-        "algeria": "ar-DZ",
-    },
-}
+# Known studio collections on Commons (e.g. Waithera Were's 16.6K Sw-ke-*.flac, De-*, Nl-*).
+_KNOWN_STUDIO_PREFIXES = (
+    "sw-ke-",
+    "en-us-",
+    "en-uk-",
+    "de-",
+    "nl-",
+    "pl-",
+    "ru-",
+    "uk-",
+    "be-",
+    "hu-",
+    "lv-",
+    "cs-",
+    "sv-",
+    "fr-",
+    "ta-",
+)
 
 # Known valid two-letter country/dialect codes that appear as 2nd segment in Commons filenames.
 _VALID_REGION_CODES = {
@@ -128,15 +93,6 @@ class CommonsFileMeta:
     source_url: str
 
 
-@dataclass(slots=True)
-class KaikkiExtractionResult:
-    """Both verified audio candidates and IPA/dialect enrichments from Kaikki JSONL."""
-
-    candidates: list[AudioCandidate] = field(default_factory=list)
-    ipa_by_key: dict[str, str] = field(default_factory=dict)
-    ipa_by_key_region: dict[tuple[str, str], str] = field(default_factory=dict)
-
-
 def parse_commons_audio_filename(filename: str) -> tuple[str, str, str] | None:
     """Parse `De-sprechen.ogg`, `Sw-ke-kitabu.flac`, `En-us-hello.ogg`, etc.
 
@@ -145,7 +101,6 @@ def parse_commons_audio_filename(filename: str) -> tuple[str, str, str] | None:
     cleaned = filename.strip().replace("_", " ")
     if cleaned.lower().startswith("file:"):
         cleaned = cleaned[5:]
-    # Skip Lingua Libre files (handled by lingualibre connector).
     if cleaned.upper().startswith("LL-Q"):
         return None
     match = _COMMONS_WORD_RE.match(cleaned)
@@ -161,12 +116,10 @@ def parse_commons_audio_filename(filename: str) -> tuple[str, str, str] | None:
     except ValueError:
         return None
 
-    # Disambiguate hyphenated words like "De-gut-gemacht.ogg" where 2nd token is not a region.
     if region_part and region_part not in _VALID_REGION_CODES:
         term_part = f"{region_part}-{term_part}"
         region_part = ""
 
-    # Strip trailing disambiguation numbers like "De-Haus2.ogg" -> "Haus" only if alphabetic stem.
     term_part = re.sub(r"\s*\(\d+\)$", "", term_part).strip()
     if not term_part:
         return None
@@ -271,15 +224,60 @@ def fetch_commons_file_metadata(
     return meta_map
 
 
+def _candidate_from_commons_page(
+    page: dict[str, object],
+    *,
+    lang_filter: str | None = None,
+) -> AudioCandidate | None:
+    meta = _extract_meta_from_page(page)
+    if meta is None:
+        return None
+    title = meta.title
+    if title.upper().startswith(("FILE:LL-Q", "LL-Q")):
+        ll_cand = candidate_from_commons_page(page, fallback_lang=lang_filter)
+        if ll_cand is not None and (not lang_filter or ll_cand.lang == lang_filter):
+            return ll_cand
+        return None
+
+    parsed = parse_commons_audio_filename(title)
+    if parsed is None:
+        return None
+    canon_lang, region_tag, display_term = parsed
+    if lang_filter and canon_lang != lang_filter:
+        return None
+    canon_key = normalize_term(display_term, canon_lang)
+    if not canon_key:
+        return None
+    slug = (title[5:] if title.startswith("File:") else title).replace(" ", "_")
+    return AudioCandidate(
+        lang=canon_lang,
+        display_text=display_term,
+        canonical_key=canon_key,
+        speaker_name=meta.speaker_name,
+        source_id="wiktionary_commons",
+        raw_license=meta.raw_license,
+        source_url=meta.source_url,
+        base_url=COMMONS_FILE_BASE_URL,
+        slug=slug,
+        audio_url=meta.audio_url,
+        region_tag=region_tag,
+        is_phrase=len(canon_key.split()) > 1,
+        is_studio=slug.lower().startswith(_KNOWN_STUDIO_PREFIXES),
+    )
+
+
 def fetch_commons_prefix_audio(
     prefix: str,
     *,
     limit: int = 50,
+    lang_filter: str | None = None,
     client: PoliteHttpClient | None = None,
 ) -> list[AudioCandidate]:
     """Fetch Wikimedia Commons studio collections by filename prefix (`De-`, `Sw-ke-`, `En-us-`)."""
     http = client or PoliteHttpClient()
+    target_lang = canonical_lang_code(lang_filter) if lang_filter else None
     candidates: list[AudioCandidate] = []
+    seen_slugs: set[str] = set()
     gap_continue: str | None = None
     remaining = limit
 
@@ -298,47 +296,23 @@ def fetch_commons_prefix_audio(
         if gap_continue:
             params["gapcontinue"] = gap_continue
         data = http.get_json(COMMONS_API_URL, params=params)
-        query = data.get("query")
-        if isinstance(query, dict):
-            pages = query.get("pages")
-            if isinstance(pages, dict):
-                for page in pages.values():
-                    if not isinstance(page, dict):
-                        continue
-                    meta = _extract_meta_from_page(page)
-                    if meta is None:
-                        continue
-                    parsed = parse_commons_audio_filename(meta.title)
-                    if parsed is None:
-                        continue
-                    canon_lang, region_tag, display_term = parsed
-                    canon_key = normalize_term(display_term, canon_lang)
-                    if not canon_key:
-                        continue
-                    slug = (
-                        meta.title[5:] if meta.title.startswith("File:") else meta.title
-                    ).replace(" ", "_")
-                    is_studio = slug.lower().startswith(_KNOWN_STUDIO_PREFIXES)
-                    candidates.append(
-                        AudioCandidate(
-                            lang=canon_lang,
-                            display_text=display_term,
-                            canonical_key=canon_key,
-                            speaker_name=meta.speaker_name,
-                            source_id="wiktionary_commons",
-                            raw_license=meta.raw_license,
-                            source_url=meta.source_url,
-                            base_url=COMMONS_FILE_BASE_URL,
-                            slug=slug,
-                            audio_url=meta.audio_url,
-                            region_tag=region_tag,
-                            is_phrase=len(canon_key.split()) > 1,
-                            is_studio=is_studio,
-                        )
-                    )
-                    remaining -= 1
-                    if remaining <= 0:
-                        break
+        pages = (
+            data.get("query", {}).get("pages")
+            if isinstance(data.get("query"), dict)
+            else None
+        )
+        if isinstance(pages, dict):
+            for page in pages.values():
+                if not isinstance(page, dict):
+                    continue
+                cand = _candidate_from_commons_page(page, lang_filter=target_lang)
+                if cand is None or cand.slug in seen_slugs:
+                    continue
+                seen_slugs.add(cand.slug)
+                candidates.append(cand)
+                remaining -= 1
+                if remaining <= 0:
+                    break
         cont = data.get("continue")
         if isinstance(cont, dict) and cont.get("gapcontinue"):
             gap_continue = str(cont["gapcontinue"])
@@ -347,173 +321,62 @@ def fetch_commons_prefix_audio(
     return candidates
 
 
-def _region_from_kaikki_tags(tags: list[str], canon_lang: str) -> str:
-    table = _KAIKKI_REGION_MAP.get(canon_lang, {})
-    for tag in tags:
-        norm = tag.strip().lower().replace(" ", "-")
-        if norm in table:
-            return table[norm]
-    return canon_lang
-
-
-def load_kaikki_jsonl(
-    jsonl_path: Path,
+def fetch_commons_category_audio(
+    category_title: str,
     *,
     lang_filter: str | None = None,
-    commons_metadata: dict[str, CommonsFileMeta] | None = None,
-    fetch_missing_commons: bool = False,
+    limit: int = 500,
     client: PoliteHttpClient | None = None,
-    audio_root: Path | None = None,
-) -> KaikkiExtractionResult:
-    """Extract IPA, dialect tags, and Commons-verified audio candidates from Kaikki JSONL."""
+) -> list[AudioCandidate]:
+    """Crawl a Wikimedia Commons pronunciation category (50 files/API call, zero audio DL)."""
+    http = client or PoliteHttpClient()
     target_lang = canonical_lang_code(lang_filter) if lang_filter else None
-    result = KaikkiExtractionResult()
-    meta_lookup: dict[str, CommonsFileMeta] = dict(commons_metadata or {})
-    pending_rows: list[tuple[str, str, str, str, str, str, str, str | None, str]] = []
-    missing_titles: list[str] = []
+    cat = (
+        category_title
+        if category_title.startswith("Category:")
+        else f"Category:{category_title}"
+    )
+    candidates: list[AudioCandidate] = []
+    seen_slugs: set[str] = set()
+    gcm_continue: str | None = None
+    remaining = limit
 
-    with jsonl_path.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            raw = line.strip()
-            if not raw:
-                continue
-            entry = json.loads(raw)
-            if not isinstance(entry, dict):
-                continue
-            raw_lang = str(entry.get("lang_code") or entry.get("lang") or "").strip()
-            word = str(entry.get("word") or "").strip()
-            if not raw_lang or not word:
-                continue
-            try:
-                canon_lang = canonical_lang_code(raw_lang)
-            except ValueError:
-                continue
-            if target_lang and canon_lang != target_lang:
-                continue
-
-            canon_key = normalize_term(word, canon_lang)
-            if not canon_key:
-                continue
-
-            # Extract lemma hint from form_of when present.
-            lemma = ""
-            senses = entry.get("senses")
-            if isinstance(senses, list):
-                for sense in senses:
-                    if not isinstance(sense, dict):
-                        continue
-                    form_of = sense.get("form_of")
-                    if (
-                        isinstance(form_of, list)
-                        and form_of
-                        and isinstance(form_of[0], dict)
-                    ):
-                        lemma = str(form_of[0].get("word") or "").strip()
-                        if lemma:
-                            break
-
-            sounds = entry.get("sounds")
-            if not isinstance(sounds, list):
-                continue
-
-            for snd in sounds:
-                if not isinstance(snd, dict):
+    while remaining > 0:
+        batch = min(50, remaining)
+        params: dict[str, str | int] = {
+            "action": "query",
+            "format": "json",
+            "generator": "categorymembers",
+            "gcmtitle": cat,
+            "gcmnamespace": 6,
+            "gcmtype": "file",
+            "gcmlimit": batch,
+            "prop": "imageinfo",
+            "iiprop": "url|user|extmetadata|size|mime",
+        }
+        if gcm_continue:
+            params["gcmcontinue"] = gcm_continue
+        data = http.get_json(COMMONS_API_URL, params=params)
+        pages = (
+            data.get("query", {}).get("pages")
+            if isinstance(data.get("query"), dict)
+            else None
+        )
+        if isinstance(pages, dict):
+            for page in pages.values():
+                if not isinstance(page, dict):
                     continue
-                tags = [str(t) for t in snd.get("tags", []) if isinstance(t, str)]
-                region_tag = _region_from_kaikki_tags(tags, canon_lang)
-
-                ipa = str(snd.get("ipa") or "").strip()
-                if ipa:
-                    result.ipa_by_key.setdefault(canon_key, ipa)
-                    result.ipa_by_key_region.setdefault((canon_key, region_tag), ipa)
-
-                audio_name = str(snd.get("audio") or "").strip()
-                if not audio_name:
+                cand = _candidate_from_commons_page(page, lang_filter=target_lang)
+                if cand is None or cand.slug in seen_slugs:
                     continue
-                slug = audio_name.replace(" ", "_")
-                audio_url = (
-                    str(snd.get("ogg_url") or snd.get("mp3_url") or "").strip() or None
-                )
-                inline_license = str(snd.get("license") or "").strip()
-                inline_speaker = str(snd.get("speaker") or "").strip()
-
-                if slug not in meta_lookup and not inline_license:
-                    missing_titles.append(slug)
-
-                pending_rows.append(
-                    (
-                        canon_lang,
-                        word,
-                        canon_key,
-                        region_tag,
-                        ipa or result.ipa_by_key.get(canon_key, ""),
-                        lemma,
-                        slug,
-                        audio_url,
-                        inline_license or f"__INLINE_SPEAKER__:{inline_speaker}",
-                    )
-                )
-
-    if fetch_missing_commons and missing_titles:
-        fetched = fetch_commons_file_metadata(missing_titles, client=client)
-        meta_lookup.update(fetched)
-
-    for (
-        canon_lang,
-        word,
-        canon_key,
-        region_tag,
-        ipa,
-        lemma,
-        slug,
-        audio_url,
-        lic_or_marker,
-    ) in pending_rows:
-        meta = meta_lookup.get(slug) or meta_lookup.get(slug.replace("_", " "))
-        if meta is not None:
-            raw_license = meta.raw_license
-            speaker_name = meta.speaker_name
-            source_url = meta.source_url
-            resolved_audio_url = meta.audio_url or audio_url
-        elif not lic_or_marker.startswith("__INLINE_SPEAKER__:"):
-            raw_license = lic_or_marker
-            speaker_name = "Wiktionary Contributor"
-            source_url = _commons_file_url(slug)
-            resolved_audio_url = audio_url
+                seen_slugs.add(cand.slug)
+                candidates.append(cand)
+                remaining -= 1
+                if remaining <= 0:
+                    break
+        cont = data.get("continue")
+        if isinstance(cont, dict) and cont.get("gcmcontinue"):
+            gcm_continue = str(cont["gcmcontinue"])
         else:
-            # No verified Commons extmetadata -> blank raw_license so LicenseVerifier hard-rejects!
-            raw_license = ""
-            speaker_name = lic_or_marker.split(":", 1)[1]
-            source_url = _commons_file_url(slug)
-            resolved_audio_url = audio_url
-
-        parsed = parse_commons_audio_filename(slug)
-        if parsed and region_tag == canon_lang:
-            region_tag = parsed[1]
-
-        local_path = (
-            (audio_root / slug) if audio_root and (audio_root / slug).exists() else None
-        )
-        is_studio = slug.lower().startswith(_KNOWN_STUDIO_PREFIXES)
-
-        result.candidates.append(
-            AudioCandidate(
-                lang=canon_lang,
-                display_text=word,
-                canonical_key=canon_key,
-                speaker_name=speaker_name,
-                source_id="wiktionary_commons",
-                raw_license=raw_license,
-                source_url=source_url,
-                base_url=COMMONS_FILE_BASE_URL,
-                slug=slug,
-                audio_url=resolved_audio_url,
-                local_audio_path=local_path,
-                region_tag=region_tag,
-                ipa=ipa or result.ipa_by_key.get(canon_key, ""),
-                lemma=lemma,
-                is_phrase=len(canon_key.split()) > 1,
-                is_studio=is_studio,
-            )
-        )
-    return result
+            break
+    return candidates

@@ -1,8 +1,12 @@
-"""Google FLEURS (CC BY 4.0) manifest ingestor for underserved & long-tail languages."""
+"""Google FLEURS (CC BY 4.0) manifest & HuggingFace archive ingestor for 60/65 languages."""
 
 from __future__ import annotations
 
 import csv
+import os
+import secrets
+import shutil
+import tarfile
 from pathlib import Path
 
 from ops.pronunciation_ingest.models import AudioCandidate
@@ -11,30 +15,35 @@ from ops.pronunciation_ingest.normalizer import (
     normalize_region_tag,
     normalize_term,
 )
+from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
+from ops.pronunciation_ingest.sources.lang_catalog import (
+    SPARSE_SINGLE_WORD_LANGS,
+    VIPI_TO_FLEURS_LOCALE,
+)
 
 FLEURS_BASE_URL = "https://huggingface.co/datasets/google/fleurs"
+FLEURS_RESOLVE_BASE = "https://huggingface.co/datasets/google/fleurs/resolve/main/data"
 FLEURS_SAMPLE_RATE = 16000
 _NO_SPACE_LANGS = {"zh", "ja", "th"}
 
+
+def _build_fleurs_locale_map() -> dict[str, tuple[str, str]]:
+    mapping: dict[str, tuple[str, str]] = {"eu_es": ("eu", "eu-ES")}
+    for lang, locale in VIPI_TO_FLEURS_LOCALE.items():
+        parts = locale.split("_")
+        region_part = parts[-1] if len(parts) >= 2 else ""
+        if region_part.isdigit():
+            region = f"{lang}-{region_part}"
+        elif len(region_part) == 2 and region_part.isalpha():
+            region = f"{lang}-{region_part.upper()}"
+        else:
+            region = lang
+        mapping[locale] = (lang, region)
+    return mapping
+
+
 # FLEURS locale folder name -> (Vipi canonical lang, BCP-47 region).
-FLEURS_LOCALE_MAP: dict[str, tuple[str, str]] = {
-    "sw_ke": ("sw", "sw-KE"),
-    "ar_eg": ("ar", "ar-EG"),
-    "ja_jp": ("ja", "ja-JP"),
-    "ko_kr": ("ko", "ko-KR"),
-    "cmn_hans_cn": ("zh", "zh-CN"),
-    "es_419": ("es", "es-419"),
-    "fr_fr": ("fr", "fr-FR"),
-    "de_de": ("de", "de-DE"),
-    "it_it": ("it", "it-IT"),
-    "pt_br": ("pt", "pt-BR"),
-    "en_us": ("en", "en-US"),
-    "eu_es": ("eu", "eu-ES"),
-    "az_az": ("az", "az-AZ"),
-    "bs_ba": ("bs", "bs-BA"),
-    "ml_in": ("ml", "ml-IN"),
-    "sr_rs": ("sr", "sr-RS"),
-}
+FLEURS_LOCALE_MAP: dict[str, tuple[str, str]] = _build_fleurs_locale_map()
 
 
 def resolve_fleurs_locale(fleurs_locale: str) -> tuple[str, str]:
@@ -142,7 +151,146 @@ def load_fleurs_tsv(
                     is_studio=True,
                     duration_hint_ms=duration_ms,
                     quality_score=0.88,
-                    extra={"fleurs_id": utt_id, "gender": gender},
+                    extra={
+                        "fleurs_id": utt_id,
+                        "gender": gender,
+                        "file_name": file_name,
+                    },
                 )
             )
     return candidates
+
+
+def _extract_selected_tar_members(
+    tar_path: Path,
+    dest_dir: Path,
+    wanted_names: set[str],
+) -> dict[str, Path]:
+    """Extract only `wanted_names` (by basename) from a `.tar.gz` safely into `dest_dir`."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    extracted_paths: dict[str, Path] = {}
+    remaining = {name for name in wanted_names if not (dest_dir / name).is_file()}
+    for name in wanted_names:
+        existing = dest_dir / name
+        if existing.is_file() and existing.stat().st_size > 0:
+            extracted_paths[name] = existing
+    if not remaining:
+        return extracted_paths
+
+    with tarfile.open(tar_path, mode="r:*") as tf:
+        for member in tf:
+            if not member.isfile():
+                continue
+            rel = Path(member.name)
+            if rel.is_absolute() or ".." in rel.parts:
+                continue
+            base = rel.name
+            if base not in remaining:
+                continue
+            src = tf.extractfile(member)
+            if src is None:
+                continue
+            target = dest_dir / base
+            tmp = dest_dir / f".{base}.tmp.{os.getpid()}.{secrets.token_hex(4)}"
+            try:
+                with tmp.open("wb") as out_fh:
+                    shutil.copyfileobj(src, out_fh, length=131_072)
+                os.replace(tmp, target)
+            except BaseException:
+                tmp.unlink(missing_ok=True)
+                raise
+            extracted_paths[base] = target
+            remaining.discard(base)
+            if not remaining:
+                break
+    return extracted_paths
+
+
+def fetch_fleurs_split(
+    lang: str,
+    cache_dir: Path,
+    *,
+    splits: tuple[str, ...] = ("dev", "test"),
+    max_words: int | None = None,
+    max_duration_ms: int | None = None,
+    max_clips: int | None = None,
+    client: PoliteHttpClient | None = None,
+) -> list[AudioCandidate]:
+    """Fetch & selectively extract Google FLEURS (`CC-BY-4.0`) short utterances from HuggingFace.
+
+    Downloads the lightweight `{split}.tsv` first, filters for clean short utterances
+    (`1..6` words / `<= 4.5s`, or `<= 8` words / `<= 6.0s` for sparse single-word languages),
+    and skips downloading `{split}.tar.gz` entirely when zero rows match!
+    """
+    canon_lang = canonical_lang_code(lang)
+    locale = VIPI_TO_FLEURS_LOCALE.get(canon_lang)
+    if not locale:
+        return []
+
+    is_sparse = canon_lang in SPARSE_SINGLE_WORD_LANGS
+    eff_max_words = max_words if max_words is not None else (8 if is_sparse else 6)
+    eff_max_dur = (
+        max_duration_ms
+        if max_duration_ms is not None
+        else (6000 if is_sparse else 4500)
+    )
+
+    http = client or PoliteHttpClient()
+    locale_dir = cache_dir / "fleurs" / locale
+    results: list[AudioCandidate] = []
+    seen_slugs: set[str] = set()
+
+    for split in splits:
+        if max_clips is not None and len(results) >= max_clips:
+            break
+        tsv_path = locale_dir / f"{split}.tsv"
+        tsv_url = f"{FLEURS_RESOLVE_BASE}/{locale}/{split}.tsv"
+        try:
+            if not tsv_path.is_file() or tsv_path.stat().st_size == 0:
+                http.download_to_file(tsv_url, tsv_path)
+        except RuntimeError:
+            continue
+
+        split_audio_dir = locale_dir / split
+        cands = load_fleurs_tsv(
+            tsv_path,
+            fleurs_locale=locale,
+            audio_dir=split_audio_dir,
+            max_words=eff_max_words,
+            max_duration_ms=eff_max_dur,
+        )
+        if not cands:
+            continue
+
+        if max_clips is not None:
+            budget = max(0, max_clips - len(results))
+            cands = cands[:budget]
+
+        wanted_files = {
+            c.extra["file_name"]
+            for c in cands
+            if c.local_audio_path is None and c.extra.get("file_name")
+        }
+        if wanted_files:
+            tar_path = locale_dir / f"{split}.tar.gz"
+            tar_url = f"{FLEURS_RESOLVE_BASE}/{locale}/audio/{split}.tar.gz"
+            try:
+                if not tar_path.is_file() or tar_path.stat().st_size == 0:
+                    http.download_to_file_streaming(tar_url, tar_path)
+                extracted = _extract_selected_tar_members(
+                    tar_path, split_audio_dir, wanted_files
+                )
+                for c in cands:
+                    fn = c.extra.get("file_name", "")
+                    if c.local_audio_path is None and fn in extracted:
+                        c.local_audio_path = extracted[fn]
+            except (RuntimeError, OSError, tarfile.TarError):
+                continue
+
+        for c in cands:
+            if c.local_audio_path is not None and c.slug not in seen_slugs:
+                seen_slugs.add(c.slug)
+                results.append(c)
+                if max_clips is not None and len(results) >= max_clips:
+                    break
+    return results

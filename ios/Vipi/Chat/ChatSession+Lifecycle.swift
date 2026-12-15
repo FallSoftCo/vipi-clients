@@ -275,13 +275,21 @@ extension ChatSession {
             if needsDeviceReplacement && !replacement {
                 throw ServiceFailure(status: 409, code: "device_replacement_confirmation_required")
             }
-            let value: DeviceResult = try await request(
-                "POST", "/v1/devices",
-                body: body([
-                    "device_id": core.device.id.uuidString.lowercased(), "secret": core.device.secret,
-                    "replace_active": replacement,
-                    "group_protocol_version": GroupsUpgrade.protocolVersion
-                ]))
+            var devicePayload: [String: Any] = [
+                "device_id": core.device.id.uuidString.lowercased(),
+                "secret": core.device.secret,
+                "replace_active": replacement,
+                "group_protocol_version": GroupsUpgrade.protocolVersion
+            ]
+            let value: DeviceResult
+            do {
+                value = try await request("POST", "/v1/devices", body: body(devicePayload))
+            } catch let failure as ServiceFailure where failure.status == 422 {
+                // Pre-v2 relays enforce strict schema validation and reject `group_protocol_version`.
+                // Strip the v2 field and retry once cleanly without looping.
+                devicePayload.removeValue(forKey: "group_protocol_version")
+                value = try await request("POST", "/v1/devices", body: body(devicePayload))
+            }
             guard value.active, value.id == core.device.id else { throw MessageJournal.Failure.invalidMessage }
             try vault.transaction {
                 try vault.put("local", "registered-device", Data(core.device.id.uuidString.lowercased().utf8))

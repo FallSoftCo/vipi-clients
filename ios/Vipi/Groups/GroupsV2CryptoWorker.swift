@@ -25,13 +25,6 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         let highestSeq: Int
     }
 
-    private enum DecryptedItemOutcome {
-        case message(GroupMessage, inserted: Bool)
-        case controlApplied(GroupApprovedRoster)
-        case invalidOrQuarantinedControl(needsRotation: Bool)
-        case ignored
-    }
-
     let account: UUID
     let deviceID: UUID
     let store: GroupsStore
@@ -75,6 +68,30 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 current.last_acked_seq = max(current.last_acked_seq, ackedSeq)
             }
             try store.vault.put(Self.cursorKind, key(groupID), JSONEncoder().encode(current))
+        }
+    }
+
+    /// Advances local broadcast cursor ONLY on contiguous advance (`effectiveCursor == seq - 1`).
+    /// Never fast-forwards over unsynced peer broadcasts when another member posted `seq - 1`
+    /// concurrently before our send; subsequent `syncBroadcasts` fetches the gap, applies peer
+    /// items, deduplicates our own `seq`, and advances the cursor cleanly.
+    private func advanceCursorContiguouslyInTransaction(
+        groupID: UUID, seq: Int, joinedSeq: Int?
+    ) throws {
+        var cur = try cursorInTransaction(for: groupID)
+        let effectiveLast = max(cur.last_seq, joinedSeq ?? 0)
+        let effectiveAcked = max(cur.last_acked_seq, joinedSeq ?? 0)
+        var changed = false
+        if effectiveLast == seq - 1 {
+            cur.last_seq = seq
+            changed = true
+        }
+        if effectiveAcked == seq - 1 {
+            cur.last_acked_seq = seq
+            changed = true
+        }
+        if changed {
+            try store.vault.put(Self.cursorKind, key(groupID), JSONEncoder().encode(cur))
         }
     }
 
@@ -218,7 +235,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         return try senderKeys.encryptBroadcast(payloadBytes, groupID: roster.id, nowMs: nowMs)
     }
 
-    func commitAcceptedBroadcast(message: GroupMessage, rosterID: UUID, seq: Int) throws {
+    func commitAcceptedBroadcast(message: GroupMessage, rosterID: UUID, seq: Int, joinedSeq: Int? = nil) throws {
         try store.vault.transaction {
             var accepted = message
             accepted.delivery = .accepted
@@ -243,10 +260,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                         authoredAt: accepted.createdAt)
                 }
             }
-            var cur = try cursorInTransaction(for: rosterID)
-            cur.last_seq = max(cur.last_seq, seq)
-            cur.last_acked_seq = max(cur.last_acked_seq, seq)
-            try store.vault.put(Self.cursorKind, key(rosterID), JSONEncoder().encode(cur))
+            try advanceCursorContiguouslyInTransaction(groupID: rosterID, seq: seq, joinedSeq: joinedSeq)
         }
     }
 
@@ -285,16 +299,14 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     func commitCompactControlBroadcast(
         control: CompactGroupControl,
         roster: GroupSnapshot,
-        seq: Int
+        seq: Int,
+        joinedSeq: Int? = nil
     ) throws {
         try store.vault.transaction {
             _ = try membership.applyCompactControlInTransaction(
                 control, currentEpoch: roster.epoch, maxMembers: roster.effectiveMaxMembers,
                 authenticatedSender: account)
-            var cur = try cursorInTransaction(for: roster.id)
-            cur.last_seq = max(cur.last_seq, seq)
-            cur.last_acked_seq = max(cur.last_acked_seq, seq)
-            try store.vault.put(Self.cursorKind, key(roster.id), JSONEncoder().encode(cur))
+            try advanceCursorContiguouslyInTransaction(groupID: roster.id, seq: seq, joinedSeq: joinedSeq)
         }
     }
 
@@ -343,7 +355,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             let approved = try membership.currentInTransaction(group.id)
             return (conflict, approved)
         }
-        let hasConflict = initialState.hasConflict
+        var hasConflict = initialState.hasConflict
         var approvedIDs: Set<UUID>? = initialState.approved.map { Set($0.members.map(\.user_id)) }
         var vaultBlockedCache: [UUID: Bool] = [:]
 
@@ -374,12 +386,13 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 && (approvedIDs?.contains(account) == true)
             guard senderApproved else {
                 try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
-                missingSenders.insert(item.sender_id)
+                if !hasConflict {
+                    missingSenders.insert(item.sender_id)
+                }
                 continue
             }
 
-            let outcome = processSingleAuthorizedItem(item, group: group, nowMs: nowMs)
-            switch outcome {
+            switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: true) {
             case .message(let msg, let inserted):
                 if inserted { receivedMessages.append(msg) }
             case .controlApplied(let updatedRoster):
@@ -387,9 +400,18 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 approvedIDs = Set(updatedRoster.members.map(\.user_id))
             case .quarantinedMissingKey(let senderID):
                 missingSenders.insert(senderID)
-            case .ignored:
+            case .conflictRecorded:
+                hasConflict = true
+            case .quarantinedOutOfOrderControl, .ignored:
                 break
             }
+        }
+
+        if appliedControls > 0 && !hasConflict {
+            let replayed = try replayQuarantinedPass(
+                group: group, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+            receivedMessages.append(contentsOf: replayed.messages)
+            appliedControls += replayed.appliedControls
         }
 
         return BroadcastPageOutcome(
@@ -403,21 +425,24 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         case message(GroupMessage, inserted: Bool)
         case controlApplied(GroupApprovedRoster)
         case quarantinedMissingKey(UUID)
+        case quarantinedOutOfOrderControl
+        case conflictRecorded
         case ignored
     }
 
     /// Decrypts and applies ONE authorized broadcast item atomically inside a single `vault.transaction`.
     /// Any cross-group mismatch or invalid payload rolls back the Sender Key ratchet cleanly.
-    /// Failed `CompactGroupControl` transitions are quarantined without aborting `syncBroadcasts`,
-    /// while conservatively triggering `markRotationNeededInTransaction` if `.remove`/`rotateSenderKey`.
+    /// Out-of-order `CompactGroupControl` transitions are quarantined for replay on predecessor arrival;
+    /// roster hash mismatches write `"group-membership-conflict"`; duplicate messages are ignored idempotently.
     private func processSingleAuthorizedItem(
         _ item: GroupBroadcastItem,
         group: GroupSnapshot,
-        nowMs: Int64
+        nowMs: Int64,
+        quarantineOnFailure: Bool
     ) -> SingleItemResult {
         var decryptedControlIfFailed: CompactGroupControl? = nil
         do {
-            let outcome: DecryptedItemOutcome = try store.vault.transaction {
+            return try store.vault.transaction {
                 let clear = try senderKeys.decryptBroadcastInTransaction(
                     item.ciphertext, from: item.sender_id, groupID: group.id)
                 if item.kind == "control" {
@@ -447,37 +472,60 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                     clear, item: item, group: group, store: store, nowMs: nowMs)
                 return .message(message, inserted: inserted)
             }
-            switch outcome {
-            case .message(let msg, let inserted):
-                return .message(msg, inserted: inserted)
-            case .controlApplied(let updated):
-                return .controlApplied(updated)
-            case .invalidOrQuarantinedControl, .ignored:
-                return .ignored
-            }
         } catch GroupsV2SenderKeys.Failure.missingSenderKey {
-            try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+            if quarantineOnFailure {
+                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+            }
             return .quarantinedMissingKey(item.sender_id)
-        } catch GroupsV2SenderKeys.Failure.distributionMismatch, GroupsV2SenderKeys.Failure.invalidCiphertext {
-            // Cross-group replay or corrupt SenderKeyMessage: reject without burning ratchets or spamming skdm-request.
+        } catch GroupsV2SenderKeys.Failure.distributionMismatch, GroupsV2SenderKeys.Failure.invalidCiphertext,
+            SignalError.duplicatedMessage, SignalError.invalidSignature, SignalError.protobufError,
+            SignalError.legacyCiphertextVersion, SignalError.unknownCiphertextVersion,
+            SignalError.unrecognizedMessageVersion
+        {
+            // Cross-group replay, idempotent duplicate, tampered signature, or corrupt ciphertext:
+            // reject/ignore without burning ratchets, quarantining, or spamming /skdm-request.
             return .ignored
-        } catch let signalErr as SignalError {
-            _ = signalErr
-            try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+        } catch is SignalError {
+            // Missing or rotated Sender Key generation: quarantine until refreshed SKDM arrives.
+            if quarantineOnFailure {
+                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+            }
             return .quarantinedMissingKey(item.sender_id)
-        } catch {
-            // Non-aborting control quarantine: record failed control & conservatively rotate on REMOVE/rotateSenderKey!
-            if item.kind == "control", let failedControl = decryptedControlIfFailed {
+        } catch GroupsFailure.retryRequiresReview where item.kind == "control" {
+            if quarantineOnFailure {
+                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+            }
+            markRotationIfRequired(decryptedControlIfFailed, groupID: group.id)
+            return .quarantinedOutOfOrderControl
+        } catch let error where item.kind == "control" && Self.isRosterConflictError(error) {
+            if let failedControl = decryptedControlIfFailed {
                 try? store.vault.transaction {
-                    let rowKey = "\(key(group.id))/\(key(item.message_id))"
-                    try store.vault.put(Self.failedControlKind, rowKey, Data(failedControl.toCanonicalJSON().utf8))
+                    try store.vault.put(
+                        "group-membership-conflict", key(group.id), Data(failedControl.toCanonicalJSON().utf8))
                     if failedControl.action == .remove || failedControl.rotateSenderKey {
                         try senderKeys.markRotationNeededInTransaction(groupID: group.id, removedUserID: nil)
                     }
                 }
             }
+            return .conflictRecorded
+        } catch {
+            if item.kind == "control" {
+                markRotationIfRequired(decryptedControlIfFailed, groupID: group.id)
+            }
             return .ignored
         }
+    }
+
+    private func markRotationIfRequired(_ control: CompactGroupControl?, groupID: UUID) {
+        guard let control, control.action == .remove || control.rotateSenderKey else { return }
+        try? senderKeys.markRotationNeeded(groupID: groupID, removedUserID: nil)
+    }
+
+    private static func isRosterConflictError(_ error: Error) -> Bool {
+        if case MessageJournal.Failure.conflict = error { return true }
+        guard let validation = error as? GroupsV2ValidationError else { return false }
+        return validation == .prevRosterHashMismatch || validation == .nextRosterHashMismatch
+            || validation == .rosterHashMismatch
     }
 
     private func makeQuarantined(_ item: GroupBroadcastItem, groupID: UUID, nowMs: Int64) -> GroupV2QuarantinedBroadcast
@@ -498,8 +546,12 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         blockedSnapshot: Set<UUID>,
         nowMs: Int64
     ) throws -> [GroupMessage] {
+        let largeGroupAutoAccept = group?.largeRoomBehavior.isLargeGroup == true
         let processed: Bool = try store.vault.transaction {
-            guard let payload = try senderKeys.receivePairwiseSKDMEnvelopeInTransaction(item, nowMs: nowMs) else {
+            guard
+                let payload = try senderKeys.receivePairwiseSKDMEnvelopeInTransaction(
+                    item, nowMs: nowMs, autoAcceptUnverifiedLargeGroup: largeGroupAutoAccept)
+            else {
                 return false
             }
             if let bootstrapBytes = try payload.bootstrapRosterZlibBytes() {
@@ -516,8 +568,10 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             return true
         }
         guard processed, let group else { return [] }
+        // Replay quarantined broadcasts across ALL senders whose keys are now available
+        // (essential after initial bootstrap or when a control unlocks another peer's messages).
         return try replayQuarantined(
-            group: group, senderID: item.sender_id, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+            group: group, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
     }
 
     func replayQuarantined(
@@ -526,61 +580,85 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         blockedSnapshot: Set<UUID>,
         nowMs: Int64
     ) throws -> [GroupMessage] {
-        let waiting = try senderKeys.quarantinedBroadcasts(groupID: group.id, senderID: senderID)
-        guard !waiting.isEmpty else { return [] }
+        try replayQuarantinedPass(group: group, senderID: senderID, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+            .messages
+    }
 
-        let initialState: (hasConflict: Bool, approved: GroupApprovedRoster?) = try store.vault.readTransaction {
-            let conflict = try store.vault.get("group-membership-conflict", key(group.id)) != nil
-            let approved = try membership.currentInTransaction(group.id)
-            return (conflict, approved)
-        }
-        guard !initialState.hasConflict else { return [] }
-        var approvedIDs: Set<UUID>? = initialState.approved.map { Set($0.members.map(\.user_id)) }
+    private func replayQuarantinedPass(
+        group: GroupSnapshot,
+        senderID: UUID?,
+        blockedSnapshot: Set<UUID>,
+        nowMs: Int64
+    ) throws -> (messages: [GroupMessage], appliedControls: Int) {
         var recovered: [GroupMessage] = []
+        var totalControls = 0
+        var activeSenderFilter = senderID
 
-        for entry in waiting {
-            guard entry.sender_id != account,
-                entry.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
-            else {
-                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
-                continue
-            }
-            let blockedInVault =
-                (try? store.vault.readTransaction {
-                    try store.vault.get("blocked", key(entry.sender_id)) != nil
-                }) == true
-            if blockedSnapshot.contains(entry.sender_id) || blockedInVault {
-                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
-                continue
-            }
-            guard approvedIDs?.contains(entry.sender_id) == true,
-                approvedIDs?.contains(account) == true
-            else {
-                // Sender is NOT currently approved -> never decrypt or commit!
-                continue
-            }
-            let item = GroupBroadcastItem(
-                seq: entry.seq, message_id: entry.message_id, sender_id: entry.sender_id,
-                sender_device_id: entry.sender_device_id, epoch: entry.epoch, kind: entry.kind,
-                cipher_type: entry.cipher_type, ciphertext: entry.ciphertext,
-                attachment_ids: entry.attachment_ids, silent: entry.silent,
-                created_at: entry.created_at, expires_at: entry.expires_at)
+        for _ in 0..<8 {
+            let waiting = try senderKeys.quarantinedBroadcasts(groupID: group.id, senderID: activeSenderFilter)
+            guard !waiting.isEmpty else { break }
 
-            switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs) {
-            case .message(let msg, let inserted):
-                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
-                if inserted { recovered.append(msg) }
-            case .controlApplied(let updated):
-                approvedIDs = Set(updated.members.map(\.user_id))
-                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
-            case .quarantinedMissingKey:
-                // Keep waiting in quarantine until this sender's SKDM arrives.
-                continue
-            case .ignored:
-                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+            let initialState: (hasConflict: Bool, approved: GroupApprovedRoster?) = try store.vault.readTransaction {
+                let conflict = try store.vault.get("group-membership-conflict", key(group.id)) != nil
+                let approved = try membership.currentInTransaction(group.id)
+                return (conflict, approved)
             }
+            guard !initialState.hasConflict else { break }
+            var approvedIDs: Set<UUID>? = initialState.approved.map { Set($0.members.map(\.user_id)) }
+            var appliedControlInPass = false
+            var hitConflict = false
+
+            for entry in waiting {
+                guard entry.sender_id != account,
+                    entry.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
+                else {
+                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    continue
+                }
+                let blockedInVault =
+                    (try? store.vault.readTransaction {
+                        try store.vault.get("blocked", key(entry.sender_id)) != nil
+                    }) == true
+                if blockedSnapshot.contains(entry.sender_id) || blockedInVault {
+                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    continue
+                }
+                guard approvedIDs?.contains(entry.sender_id) == true,
+                    approvedIDs?.contains(account) == true
+                else {
+                    continue
+                }
+                let item = GroupBroadcastItem(
+                    seq: entry.seq, message_id: entry.message_id, sender_id: entry.sender_id,
+                    sender_device_id: entry.sender_device_id, epoch: entry.epoch, kind: entry.kind,
+                    cipher_type: entry.cipher_type, ciphertext: entry.ciphertext,
+                    attachment_ids: entry.attachment_ids, silent: entry.silent,
+                    created_at: entry.created_at, expires_at: entry.expires_at)
+
+                switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: false) {
+                case .message(let msg, let inserted):
+                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    if inserted { recovered.append(msg) }
+                case .controlApplied(let updated):
+                    approvedIDs = Set(updated.members.map(\.user_id))
+                    appliedControlInPass = true
+                    totalControls += 1
+                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                case .quarantinedMissingKey, .quarantinedOutOfOrderControl:
+                    continue
+                case .conflictRecorded:
+                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    hitConflict = true
+                case .ignored:
+                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                }
+                if hitConflict { break }
+            }
+            if hitConflict || !appliedControlInPass { break }
+            // Once a control advances approved membership, re-check all senders in the next pass.
+            activeSenderFilter = nil
         }
-        return recovered
+        return (recovered, totalControls)
     }
 
     // MARK: - Roster Delta Departure Detection

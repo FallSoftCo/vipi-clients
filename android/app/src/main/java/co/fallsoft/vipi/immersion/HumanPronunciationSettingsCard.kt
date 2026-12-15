@@ -184,6 +184,23 @@ internal object NativePronunciationStore {
         return true
     }
 
+    fun cancelCoreDownload(language: String) {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
+        val epoch: Long
+        val job: Job?
+        synchronized(stateLock) {
+            epoch = nextEpochLocked(baseLang)
+            job = activeJobs.remove(baseLang)
+        }
+        job?.cancel()
+        publishState(baseLang, PronunciationPackState.Idle, epoch)
+    }
+
+    fun evictInMemoryBucketReaders() {
+        defaultInstance?.evictInMemoryBucketReaders()
+    }
+
     suspend fun removeCorePack(context: Context, language: String) {
         val app = context.applicationContext
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
@@ -224,14 +241,21 @@ internal object NativePronunciationStore {
             "Vipi uses exclusively commercial-safe, open-licensed human pronunciation " +
                 "recordings verified against strict SPDX allowlists (CC0-1.0, Public Domain, " +
                 "CC-BY-2.0-FR, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0)."
+        val corpora =
+            "Supported open-licensed human pronunciation corpora include Lingua Libre, " +
+                "Wikimedia Commons, Wiktionary, Shtooka, Tatoeba, Google FLEURS, and Mozilla " +
+                "Common Voice (CC0, CC-BY, and CC-BY-SA). Per-speaker attributions are read " +
+                "directly from installed offline packs and cached privacy buckets below."
         if (attributions.isEmpty()) {
             return listOf(
                 intro,
+                corpora,
                 "No human pronunciation packs or cached buckets are currently loaded on this device.",
             )
         }
-        val lines = ArrayList<String>(attributions.size + 1)
+        val lines = ArrayList<String>(attributions.size + 2)
         lines.add(intro)
+        lines.add(corpora)
         for (item in attributions) {
             val packLabel =
                 if (item.packKind == VpackPackKind.CORE) "Core Pack" else "Cached Bucket"
@@ -366,15 +390,22 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                                     name,
                                     formatPackBytes(state.bytes),
                                 )
-                            PronunciationPackState.Idle,
-                            PronunciationPackState.Failed ->
+                            PronunciationPackState.Idle ->
                                 stringResource(
                                     R.string.pronunciation_pack_prompt,
                                     name,
                                     NativePronunciationStore.APPROXIMATE_CORE_PACK_MB,
                                 )
+                            PronunciationPackState.Failed ->
+                                stringResource(R.string.pronunciation_pack_failed, name)
                         }
-                    Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        summary,
+                        color =
+                            if (state is PronunciationPackState.Failed)
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             when (state) {
@@ -383,6 +414,12 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                         progress = { state.progress.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    TextButton(
+                        onClick = { NativePronunciationStore.cancelCoreDownload(target) },
+                        modifier = Modifier.testTag("human-pronunciation-cancel-button"),
+                    ) {
+                        Text(stringResource(R.string.pronunciation_pack_cancel_action))
+                    }
                 }
                 is PronunciationPackState.Installed -> {
                     TextButton(

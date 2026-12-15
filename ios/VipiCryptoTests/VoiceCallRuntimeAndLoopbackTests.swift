@@ -219,13 +219,27 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         return (session, vault, root, account, peer)
     }
 
+    private func waitUntil(
+        timeoutMs: Int = 2_000,
+        pollMs: Int = 5,
+        condition: @MainActor () -> Bool
+    ) async throws -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .milliseconds(timeoutMs))
+        while !condition() && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(pollMs))
+        }
+        return condition()
+    }
+
     // MARK: - 1. Real CallKitBridge Configuration & CXProviderDelegate Callbacks
 
     func testCallKitBridgePrivacyConfigDelegatesAndReasonMapping() async throws {
         let bridge = CallKitBridge()
         defer { bridge.cxProvider.invalidate() }
-        // Let iOS Simulator CallKit's automatic initial providerDidReset settle before attaching spy counters.
-        try await Task.sleep(for: .milliseconds(80))
+        // Let any automatic initial CXProvider reset settle before attaching spy counters.
+        var initialResetSeen = false
+        bridge.onProviderDidReset = { initialResetSeen = true }
+        _ = try await waitUntil(timeoutMs: 80) { initialResetSeen }
         let config = bridge.providerConfiguration
         XCTAssertFalse(config.includesCallsInRecents, "E2EE calls must never leak to Recents/iCloud")
         XCTAssertFalse(config.supportsVideo)
@@ -262,7 +276,11 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         bridge.provider(bridge.cxProvider, didDeactivate: AVAudioSession.sharedInstance())
         bridge.providerDidReset(bridge.cxProvider)
 
-        try await Task.sleep(for: .milliseconds(50))
+        let callbacksDelivered = try await waitUntil {
+            started == callID && answered == callID && mutedEvent?.0 == callID && ended == callID
+                && resetCount >= 1 && activatedCount == 1 && deactivatedCount >= 2
+        }
+        XCTAssertTrue(callbacksDelivered)
 
         XCTAssertEqual(started, callID)
         XCTAssertEqual(answered, callID)
@@ -335,7 +353,10 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
             "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n"
         controller.handleIncomingSignal(
             .makeAnswer(callID: call2, sdp: answerSdp, sentAtMs: clock + 200), from: env.peer, nowMs: clock + 200)
-        try await Task.sleep(for: .milliseconds(30))
+        let answerApplied = try await waitUntil {
+            controller.activeCall?.state == .connecting && engine.addedIceCandidates == [ice1]
+        }
+        XCTAssertTrue(answerApplied)
         XCTAssertEqual(controller.activeCall?.state, .connecting)
         XCTAssertEqual(engine.addedIceCandidates, [ice1])
 
@@ -357,7 +378,8 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         // Network path transition triggers proactive ICE restart & reconnecting state
         clock += 6_000
         router.onNetworkPathTransition?(true, "cellular")
-        try await Task.sleep(for: .milliseconds(30))
+        let iceRestarted = try await waitUntil { engine.iceRestartCount == 1 }
+        XCTAssertTrue(iceRestarted)
         XCTAssertEqual(engine.iceRestartCount, 1)
         engine.onConnectionStateChanged?(.disconnected)
         XCTAssertEqual(controller.activeCall?.state, .reconnecting)
@@ -669,7 +691,8 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
             from: env.peer,
             nowMs: clock
         )
-        try await Task.sleep(for: .milliseconds(30))
+        let incomingReady = try await waitUntil { controller.activeCall?.state == .incomingRinging }
+        XCTAssertTrue(incomingReady)
         // User answers 8 seconds later -> still `.connecting`, not yet `.connected`.
         clock += 8_000
         await controller.answerIncomingCallAsync()
@@ -681,7 +704,8 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
             ),
             nowMs: clock + 500
         )
-        try await Task.sleep(for: .milliseconds(30))
+        let prematureRestart = try await waitUntil(timeoutMs: 50) { engine.iceRestartCount > 0 }
+        XCTAssertFalse(prematureRestart)
         XCTAssertEqual(engine.iceRestartCount, 0)
     }
 }

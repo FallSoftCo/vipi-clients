@@ -10,60 +10,17 @@ enum PronunciationCdnError: Error, Equatable, Sendable {
     case sizeMismatch(actual: Int64, expected: Int64)
     case checksumMismatch
     case invalidPayload
+    case languageUnavailable(String)
     case languageMismatch(expected: String, actual: String)
 }
 
-struct PronunciationCatalogCorePack: Codable, Sendable, Equatable {
-    let path: String
-    let bytes: Int64
-    let sha256: String
-    let terms: Int
-    let clips: Int
-    let speakers: Int
-    let header_crc32c: String?
-}
-
-struct PronunciationCatalogBuckets: Codable, Sendable, Equatable {
-    let num_buckets: Int
-    let emitted_buckets: Int?
-    let terms: Int?
-    let clips: Int?
-    let total_bytes: Int64?
-    let url_template: String?
-}
-
-struct PronunciationCatalogBloom: Codable, Sendable, Equatable {
-    let path: String
-    let bytes: Int64
-    let sha256: String
-}
-
-struct PronunciationCatalogEntry: Codable, Sendable, Equatable {
-    let lang: String
-    let pack_rev: UInt32
-    let core_pack: PronunciationCatalogCorePack
-    let buckets: PronunciationCatalogBuckets
-    let bloom: PronunciationCatalogBloom
-    let notices: String?
-}
-
-struct PronunciationCatalogManifest: Codable, Sendable, Equatable {
-    let schema_version: Int?
-    let languages: [PronunciationCatalogEntry]
-
-    func entry(for language: String) -> PronunciationCatalogEntry? {
-        let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        return languages.first { PronunciationTextNormalizer.canonicalizeLanguage($0.lang) == code }
-    }
-}
-
 /// Ownership: Dedicated UNAUTHENTICATED ephemeral HTTPS client for Vipi's static pronunciation CDN
-/// (`https://voices.vipi.app`). Never shares cookies, caches, or identity headers with Vipi API.
+/// (`https://voices.mambovipi.app`). Never shares cookies, caches, or identity headers with Vipi API.
 /// Security: Strictly enforces HTTPS-only URLs and redirects (allowing loopback HTTP solely when
 /// `allowLoopbackHTTP == true` for local tests), zero `Authorization`/`Cookie`/`X-Vipi-*` headers,
 /// and hard response byte budgets.
 final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    static let defaultBaseURL = URL(string: "https://voices.vipi.app")!
+    static let defaultBaseURL = URL(string: "https://voices.mambovipi.app")!
     static let maxCatalogBytes: Int64 = 512 * 1024
     static let maxBloomBytes: Int64 = 4 * 1024 * 1024
     static let maxBucketBytes: Int64 = 2 * 1024 * 1024
@@ -150,7 +107,7 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         sessionStorage?.invalidateAndCancel()
     }
 
-    func fetchCatalog() async throws -> PronunciationCatalogManifest {
+    func fetchCatalog() async throws -> VpackCatalogManifest {
         let url = try resolvedURL(relativePath: "v1/catalog-v1.json")
         let data = try await fetchData(
             from: url,
@@ -161,7 +118,7 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
             destinationFile: nil,
             onProgress: nil
         )
-        return try JSONDecoder().decode(PronunciationCatalogManifest.self, from: data)
+        return try PronunciationCatalogParser.parse(data, allowLoopbackHTTP: allowLoopbackHTTP)
     }
 
     func fetchBloomFilter(
@@ -171,6 +128,12 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         expectedSha256: String? = nil
     ) async throws -> Data {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard PronunciationCatalogParser.isSafeLanguageCode(baseLang) else {
+            throw PronunciationCdnError.invalidPayload
+        }
+        if let expectedSha256, !PronunciationCatalogParser.isValidSha256Hex(expectedSha256.lowercased()) {
+            throw PronunciationCdnError.invalidPayload
+        }
         let path = relativePath ?? "v1/\(baseLang)/bloom-v1.bin"
         let url = try resolvedURL(relativePath: path)
         let data = try await fetchData(
@@ -186,16 +149,15 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         return data
     }
 
-    func fetchBucket(language: String, bucketHex: String) async throws -> Data {
+    func fetchBucket(language: String, bucketHex: String, relativePath: String? = nil) async throws -> Data {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         let cleanHex = bucketHex.lowercased()
-        guard !baseLang.isEmpty,
-            !cleanHex.isEmpty,
-            cleanHex.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) })
+        guard PronunciationCatalogParser.isSafeLanguageCode(baseLang),
+            PronunciationCatalogParser.isValidBucketHex(cleanHex)
         else {
             throw PronunciationCdnError.invalidPayload
         }
-        let path = "v1/\(baseLang)/b/\(cleanHex).vpack"
+        let path = relativePath ?? "v1/\(baseLang)/b/\(cleanHex).vpack"
         let url = try resolvedURL(relativePath: path)
         return try await fetchData(
             from: url,
@@ -208,21 +170,29 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         )
     }
 
+    /// Streams a Stage 1 Core Pack to `tempURL` with mandatory pinned `expectedBytes` and 64-hex `expectedSha256`
+    /// (fails closed; never downloads unpinned core packs).
     func downloadCorePack(
         relativePath: String,
         to tempURL: URL,
-        expectedBytes: Int64?,
-        expectedSha256: String?,
+        expectedBytes: Int64,
+        expectedSha256: String,
         onProgress: @escaping @Sendable (Int64) -> Void
     ) async throws {
+        let normalizedSha = expectedSha256.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard expectedBytes >= PronunciationCatalogParser.minCorePackBytes,
+            expectedBytes <= Self.maxCorePackBytes,
+            PronunciationCatalogParser.isValidSha256Hex(normalizedSha)
+        else {
+            throw PronunciationCdnError.invalidPayload
+        }
         let url = try resolvedURL(relativePath: relativePath)
-        let limit = expectedBytes.map { min($0, Self.maxCorePackBytes) } ?? Self.maxCorePackBytes
         _ = try await fetchData(
             from: url,
             accept: "application/octet-stream",
-            maxBytes: limit,
+            maxBytes: expectedBytes,
             expectedBytes: expectedBytes,
-            expectedSha256: expectedSha256,
+            expectedSha256: normalizedSha,
             destinationFile: tempURL,
             onProgress: onProgress
         )

@@ -1,0 +1,363 @@
+"""Concurrent, resumable Bunny Storage uploader & Pull Zone purger for Vipi voice packs.
+
+Reads credentials from `/home/ai/.config/vipi/bunny-voices.env` (never logs secrets),
+verifies the entire CDN tree before upload, skips unchanged remote files via Bunny
+Storage SHA-256 checksums, uploads all `v1/{lang}/...` assets BEFORE atomically
+uploading `v1/catalog-v1.json` last, and purges `catalog-v1.json` on the Pull Zone.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+from pathlib import Path
+
+from ops.pronunciation_ingest.catalog import (
+    DEFAULT_CDN_BASE_URL,
+    validate_catalog_manifest_parity,
+)
+from ops.pronunciation_ingest.vpack_writer import sha256_file
+
+DEFAULT_BUNNY_ENV_PATH = Path("/home/ai/.config/vipi/bunny-voices.env")
+DEFAULT_BUNNY_STORAGE_HOST = "storage.bunnycdn.com"
+BUNNY_PURGE_URL = "https://api.bunny.net/purge"
+
+# Transport signature: (method, url, headers, body, timeout_sec) -> (status, response_bytes)
+BunnyTransportFn = Callable[
+    [str, str, dict[str, str], bytes | None, float], tuple[int, bytes]
+]
+
+
+def _default_bunny_transport(
+    method: str,
+    url: str,
+    headers: dict[str, str],
+    body: bytes | None,
+    timeout_sec: float,
+) -> tuple[int, bytes]:
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            return int(getattr(resp, "status", 200)), resp.read()
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read() if exc.fp is not None else b""
+        return int(exc.code), err_body
+
+
+def _parse_env_file(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    if not path.is_file():
+        raise FileNotFoundError(f"Bunny env file not found: {path}")
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        if key:
+            values[key] = val
+    return values
+
+
+@dataclass(frozen=True, slots=True)
+class BunnyVoicesConfig:
+    """Credentials & endpoints for Bunny Storage + Pull Zone cache invalidation."""
+
+    storage_zone: str
+    storage_password: str
+    storage_host: str = DEFAULT_BUNNY_STORAGE_HOST
+    account_api_key: str = ""
+    cdn_base_url: str = DEFAULT_CDN_BASE_URL
+
+    @classmethod
+    def from_env_file(cls, path: Path = DEFAULT_BUNNY_ENV_PATH) -> BunnyVoicesConfig:
+        env = _parse_env_file(path)
+        zone = (
+            env.get("BUNNY_VOICES_STORAGE_ZONE") or env.get("BUNNY_STORAGE_ZONE") or ""
+        ).strip()
+        password = (
+            env.get("BUNNY_VOICES_STORAGE_PASSWORD")
+            or env.get("BUNNY_VOICES_STORAGE_API_KEY")
+            or env.get("BUNNY_STORAGE_PASSWORD")
+            or env.get("BUNNY_STORAGE_ACCESS_KEY")
+            or ""
+        ).strip()
+        host = (
+            env.get("BUNNY_VOICES_STORAGE_HOST")
+            or env.get("BUNNY_STORAGE_HOST")
+            or DEFAULT_BUNNY_STORAGE_HOST
+        ).strip()
+        account_key = (
+            env.get("BUNNY_VOICES_ACCOUNT_API_KEY")
+            or env.get("BUNNY_VOICES_API_KEY")
+            or env.get("BUNNY_ACCOUNT_API_KEY")
+            or env.get("BUNNY_API_KEY")
+            or ""
+        ).strip()
+        cdn_base = (
+            (
+                env.get("BUNNY_VOICES_CDN_BASE_URL")
+                or env.get("BUNNY_CDN_BASE_URL")
+                or DEFAULT_CDN_BASE_URL
+            )
+            .strip()
+            .rstrip("/")
+        )
+        if not zone or not password:
+            raise ValueError(
+                f"Missing BUNNY_VOICES_STORAGE_ZONE / BUNNY_VOICES_STORAGE_PASSWORD in {path}"
+            )
+        return cls(
+            storage_zone=zone,
+            storage_password=password,
+            storage_host=host,
+            account_api_key=account_key,
+            cdn_base_url=cdn_base,
+        )
+
+
+def _content_type_for(rel_path: str) -> str:
+    if rel_path.endswith(".json"):
+        return "application/json; charset=utf-8"
+    return "application/octet-stream"
+
+
+def _list_remote_dir_checksums(
+    config: BunnyVoicesConfig,
+    remote_dir: str,
+    transport: BunnyTransportFn,
+    timeout_sec: float = 30.0,
+) -> dict[str, tuple[int, str]]:
+    """Query Bunny Storage directory listing returning `{filename: (bytes, sha256_lower)}`."""
+    dir_clean = remote_dir.strip("/")
+    url = f"https://{config.storage_host}/{config.storage_zone}/{dir_clean}/"
+    headers = {
+        "AccessKey": config.storage_password,
+        "Accept": "application/json",
+    }
+    try:
+        status, raw = transport("GET", url, headers, None, timeout_sec)
+    except OSError:
+        return {}
+    if status != 200 or not raw:
+        return {}
+    try:
+        items = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        return {}
+    result: dict[str, tuple[int, str]] = {}
+    if isinstance(items, list):
+        for obj in items:
+            if not isinstance(obj, dict) or obj.get("IsDirectory"):
+                continue
+            name = str(obj.get("ObjectName") or "").strip()
+            length = int(obj.get("Length") or 0)
+            checksum = str(obj.get("Checksum") or "").strip().lower()
+            if name:
+                result[name] = (length, checksum)
+    return result
+
+
+def _upload_single_file(
+    config: BunnyVoicesConfig,
+    rel_path: str,
+    local_path: Path,
+    local_sha256: str,
+    transport: BunnyTransportFn,
+    *,
+    max_retries: int = 3,
+    timeout_sec: float = 120.0,
+) -> tuple[str, int]:
+    """Upload one file to Bunny Storage with SHA-256 `Checksum` header & retries."""
+    url = f"https://{config.storage_host}/{config.storage_zone}/{rel_path}"
+    data = local_path.read_bytes()
+    headers = {
+        "AccessKey": config.storage_password,
+        "Content-Type": _content_type_for(rel_path),
+        "Checksum": local_sha256.upper(),
+    }
+    last_status = 0
+    for attempt in range(max_retries + 1):
+        try:
+            status, _body = transport("PUT", url, headers, data, timeout_sec)
+            if 200 <= status < 300:
+                return rel_path, len(data)
+            last_status = status
+            if status in (429, 500, 502, 503, 504) and attempt < max_retries:
+                time.sleep(min(8.0, 0.75 * (2**attempt)))
+                continue
+            raise RuntimeError(f"Bunny PUT HTTP {status} uploading {rel_path}")
+        except OSError as exc:
+            if attempt >= max_retries:
+                raise RuntimeError(
+                    f"Bunny PUT network error for {rel_path}: {exc}"
+                ) from exc
+            time.sleep(min(8.0, 0.75 * (2**attempt)))
+    raise RuntimeError(f"Bunny PUT failed (HTTP {last_status}) for {rel_path}")
+
+
+def _purge_cdn_url(
+    config: BunnyVoicesConfig,
+    url_to_purge: str,
+    transport: BunnyTransportFn,
+    *,
+    timeout_sec: float = 30.0,
+) -> bool:
+    if not config.account_api_key:
+        return False
+    encoded = urllib.parse.urlencode({"url": url_to_purge})
+    purge_endpoint = f"{BUNNY_PURGE_URL}?{encoded}"
+    headers = {
+        "AccessKey": config.account_api_key,
+        "Accept": "application/json",
+    }
+    status, _body = transport("POST", purge_endpoint, headers, b"", timeout_sec)
+    if not (200 <= status < 300):
+        raise RuntimeError(
+            f"Bunny Pull Zone purge failed (HTTP {status}) for {url_to_purge}"
+        )
+    return True
+
+
+def collect_cdn_upload_files(cdn_root: Path) -> tuple[list[tuple[str, Path]], Path]:
+    """Collect all asset files under `v1/` separating `v1/catalog-v1.json` to upload last."""
+    v1_dir = cdn_root / "v1"
+    catalog_path = v1_dir / "catalog-v1.json"
+    if not catalog_path.is_file():
+        raise FileNotFoundError(f"Missing catalog manifest: {catalog_path}")
+
+    manifest = json.loads(catalog_path.read_text(encoding="utf-8"))
+    validate_catalog_manifest_parity(manifest, cdn_root=cdn_root, verify_buckets=True)
+
+    asset_files: list[tuple[str, Path]] = []
+    for path in sorted(v1_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(cdn_root).as_posix()
+        if rel == "v1/catalog-v1.json":
+            continue
+        if path.name.startswith("."):
+            continue
+        asset_files.append((rel, path))
+    return asset_files, catalog_path
+
+
+def upload_cdn_tree(
+    cdn_root: Path,
+    config: BunnyVoicesConfig,
+    *,
+    concurrency: int = 8,
+    dry_run: bool = False,
+    skip_remote_check: bool = False,
+    purge_catalog: bool = True,
+    transport: BunnyTransportFn = _default_bunny_transport,
+) -> dict[str, object]:
+    """Verify & upload `v1/` to Bunny Storage, publishing `v1/catalog-v1.json` atomically last."""
+    if concurrency < 1:
+        raise ValueError(f"concurrency must be >= 1, got {concurrency}")
+
+    asset_files, catalog_path = collect_cdn_upload_files(cdn_root)
+
+    # Check remote checksums grouped by parent directory so unchanged files are skipped cleanly.
+    remote_index: dict[str, tuple[int, str]] = {}
+    if not skip_remote_check:
+        unique_dirs = sorted(
+            {str(Path(rel).parent.as_posix()) for rel, _ in asset_files} | {"v1"}
+        )
+        for remote_dir in unique_dirs:
+            listing = _list_remote_dir_checksums(config, remote_dir, transport)
+            for fname, info in listing.items():
+                remote_index[f"{remote_dir}/{fname}"] = info
+
+    to_upload: list[tuple[str, Path, str]] = []
+    skipped_files: list[str] = []
+    for rel, local_path in asset_files:
+        local_sha = sha256_file(local_path)
+        local_len = local_path.stat().st_size
+        remote = remote_index.get(rel)
+        if remote is not None and remote[0] == local_len and remote[1] == local_sha:
+            skipped_files.append(rel)
+            continue
+        to_upload.append((rel, local_path, local_sha))
+
+    catalog_rel = "v1/catalog-v1.json"
+    catalog_sha = sha256_file(catalog_path)
+    catalog_len = catalog_path.stat().st_size
+    remote_cat = remote_index.get(catalog_rel)
+    catalog_changed = not (
+        remote_cat is not None
+        and remote_cat[0] == catalog_len
+        and remote_cat[1] == catalog_sha
+    )
+
+    if dry_run:
+        return {
+            "dry_run": True,
+            "cdn_base_url": config.cdn_base_url,
+            "total_assets": len(asset_files) + 1,
+            "to_upload_assets": len(to_upload),
+            "skipped_unchanged": len(skipped_files) + (0 if catalog_changed else 1),
+            "catalog_will_upload_last": catalog_changed,
+            "purge_urls": [f"{config.cdn_base_url}/{catalog_rel}"]
+            if purge_catalog and config.account_api_key
+            else [],
+        }
+
+    # Phase 1: Upload all language assets concurrently BEFORE touching catalog-v1.json!
+    uploaded_assets: list[str] = []
+    uploaded_bytes = 0
+    if to_upload:
+        workers = min(concurrency, len(to_upload))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {
+                pool.submit(
+                    _upload_single_file,
+                    config,
+                    rel,
+                    local_path,
+                    local_sha,
+                    transport,
+                ): rel
+                for rel, local_path, local_sha in to_upload
+            }
+            for fut in as_completed(futures):
+                rel, nbytes = fut.result()
+                uploaded_assets.append(rel)
+                uploaded_bytes += nbytes
+
+    # Phase 2: Atomically publish v1/catalog-v1.json LAST (only if Phase 1 had 0 errors).
+    catalog_uploaded = False
+    if catalog_changed or uploaded_assets:
+        _upload_single_file(config, catalog_rel, catalog_path, catalog_sha, transport)
+        uploaded_bytes += catalog_len
+        catalog_uploaded = True
+
+    # Phase 3: Purge catalog-v1.json (+ master notices if updated) on Pull Zone!
+    purged_urls: list[str] = []
+    if purge_catalog and config.account_api_key:
+        for rel_to_purge in ("v1/catalog-v1.json", "v1/THIRD_PARTY_AUDIO_NOTICES.json"):
+            if rel_to_purge == "v1/catalog-v1.json" or rel_to_purge in uploaded_assets:
+                full_url = f"{config.cdn_base_url}/{rel_to_purge}"
+                if _purge_cdn_url(config, full_url, transport):
+                    purged_urls.append(full_url)
+
+    return {
+        "dry_run": False,
+        "cdn_base_url": config.cdn_base_url,
+        "uploaded_assets": len(uploaded_assets),
+        "skipped_unchanged": len(skipped_files),
+        "catalog_uploaded_last": catalog_uploaded,
+        "uploaded_bytes": uploaded_bytes,
+        "purged_urls": purged_urls,
+    }

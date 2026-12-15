@@ -74,7 +74,9 @@ class OrdinaryReauthenticationDeviceTest {
                                 .put("id", body!!.getString("device_id"))
                                 .put("active", true)
                         }
-                        "/v1/keys" -> JSONObject().put("remaining", 20)
+                        "/v1/keys" ->
+                            if (method == "GET") JSONObject().put("remaining", 30)
+                            else JSONObject().put("revision", body!!.getInt("revision"))
                         "/v1/messages/pending" -> JSONObject().put("messages", JSONArray())
                         else -> error("Unexpected synthetic request")
                     }

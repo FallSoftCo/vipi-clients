@@ -100,36 +100,72 @@ public struct BootstrapRosterPacket: Sendable, Equatable, Hashable {
     /// Decodes either raw UTF-8 JSON (starts with `'{'`) or RFC-1950 zlib bytes and verifies `roster_hash`.
     public static func decodeAndVerify(_ payload: Data) throws -> BootstrapRosterPacket {
         guard !payload.isEmpty else { throw GroupsV2ValidationError.invalidJSON }
-        let rawBytes = payload[payload.startIndex] == 0x7B ? payload : try inflateZlibBounded(payload)
-        guard let obj = (try? JSONSerialization.jsonObject(with: rawBytes)) as? [String: Any] else {
-            throw GroupsV2ValidationError.invalidJSON
+        let rawBytes: Data
+        if payload[payload.startIndex] == 0x7B {
+            guard payload.count <= Self.maxDecompressedBytes else {
+                throw GroupsV2ValidationError.invalidCompression
+            }
+            rawBytes = payload
+        } else {
+            rawBytes = try inflateZlibBounded(payload)
         }
-
-        guard let version = (obj["version"] as? NSNumber)?.intValue else {
-            throw GroupsV2ValidationError.invalidJSON
-        }
-        guard version == Self.version else {
-            throw GroupsV2ValidationError.unsupportedVersion
-        }
-        guard
-            let rawGroupID = obj["group_id"] as? String,
-            let epoch = (obj["epoch"] as? NSNumber)?.intValue,
-            let revision = (obj["revision"] as? NSNumber)?.intValue,
-            let keyGen = (obj["key_generation"] as? NSNumber)?.intValue,
-            let rosterHash = obj["roster_hash"] as? String
+        guard String(data: rawBytes, encoding: .utf8) != nil,
+            let decoded = try? JSONDecoder().decode(CollabJsonValue.self, from: rawBytes),
+            case .object(let obj) = decoded
         else {
             throw GroupsV2ValidationError.invalidJSON
         }
-        let groupID = rawGroupID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let maxMembers = (obj["max_members"] as? NSNumber)?.intValue ?? GroupsV2Policy.maxGroupMembersDefault
-        let titleKey = obj["title_key_b64"] as? String
-        if let tk = titleKey {
-            try groupsV2ValidateTitleKeyB64(tk)
+
+        let version = try requireExactInt(obj, key: "version")
+        guard version == Self.version else {
+            throw GroupsV2ValidationError.unsupportedVersion
         }
+        guard case .string(let rawGroupID) = obj["group_id"],
+            case .string(let rosterHash) = obj["roster_hash"]
+        else {
+            throw GroupsV2ValidationError.invalidJSON
+        }
+        let epoch = try requireExactInt(obj, key: "epoch")
+        let revision = try requireExactInt(obj, key: "revision")
+        let keyGen = try requireExactInt(obj, key: "key_generation")
+        let groupID = rawGroupID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        let maxMembers: Int
+        if let rawMax = obj["max_members"] {
+            switch rawMax {
+            case .null:
+                maxMembers = GroupsV2Policy.maxGroupMembersDefault
+            case .int(let value):
+                guard value >= Int64(Int32.min) && value <= Int64(Int32.max) else {
+                    throw GroupsV2ValidationError.invalidJSON
+                }
+                maxMembers = Int(value)
+            default:
+                throw GroupsV2ValidationError.invalidJSON
+            }
+        } else {
+            maxMembers = GroupsV2Policy.maxGroupMembersDefault
+        }
+
+        let titleKey: String?
+        if let rawTitleKey = obj["title_key_b64"] {
+            switch rawTitleKey {
+            case .null:
+                titleKey = nil
+            case .string(let tk):
+                try groupsV2ValidateTitleKeyB64(tk)
+                titleKey = tk
+            default:
+                throw GroupsV2ValidationError.invalidJSON
+            }
+        } else {
+            titleKey = nil
+        }
+
         guard GroupsV2Policy.isValidMemberLimit(maxMembers) else {
             throw GroupsV2ValidationError.groupCapacityExceeded
         }
-        guard let rawMembers = obj["members"] as? [[String: Any]] else {
+        guard case .array(let rawMembers) = obj["members"] else {
             throw GroupsV2ValidationError.invalidRoster
         }
         guard !rawMembers.isEmpty && rawMembers.count <= maxMembers else {
@@ -140,9 +176,10 @@ public struct BootstrapRosterPacket: Sendable, Equatable, Hashable {
         var members: [GroupsV2Member] = []
         members.reserveCapacity(rawMembers.count)
         var ownerCount = 0
-        for entry in rawMembers {
-            guard let rawUID = entry["user_id"] as? String,
-                let roleWire = entry["role"] as? String,
+        for item in rawMembers {
+            guard case .object(let entry) = item,
+                case .string(let rawUID) = entry["user_id"],
+                case .string(let roleWire) = entry["role"],
                 let role = GroupsV2Role.fromWire(roleWire)
             else {
                 throw GroupsV2ValidationError.invalidRoster
@@ -178,6 +215,16 @@ public struct BootstrapRosterPacket: Sendable, Equatable, Hashable {
             members: members.sorted { $0.canonicalUserID < $1.canonicalUserID },
             titleKeyB64: titleKey
         )
+    }
+
+    private static func requireExactInt(_ obj: [String: CollabJsonValue], key: String) throws -> Int {
+        guard case .int(let value) = obj[key],
+            value >= Int64(Int32.min),
+            value <= Int64(Int32.max)
+        else {
+            throw GroupsV2ValidationError.invalidJSON
+        }
+        return Int(value)
     }
 
     private static func inflateZlibBounded(_ compressed: Data) throws -> Data {

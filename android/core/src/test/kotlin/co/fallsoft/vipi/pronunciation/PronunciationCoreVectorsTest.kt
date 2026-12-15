@@ -715,4 +715,175 @@ class PronunciationCoreVectorsTest {
             assertEquals(VpackErrorCode.DISALLOWED_LICENSE, ex.code)
         }
     }
+
+    @Test
+    fun catalogManifestVectorsValidateAndFailClosedIdentically() {
+        val section = root.obj("catalog_manifest_vectors")
+        assertEquals(
+            PronunciationCatalogParser.SCHEMA_VERSION.toLong(),
+            section.long("schema_version"),
+        )
+        assertEquals(
+            PronunciationCatalogParser.DEFAULT_CDN_BASE_URL,
+            section.str("default_cdn_base_url"),
+        )
+
+        val validCases = section.arr("valid_manifests")
+        assertTrue(validCases.size >= 2)
+        for (raw in validCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val rawJson = c.str("raw_json")
+            val manifest = PronunciationCatalogParser.parse(rawJson)
+            val manifestFromBytes =
+                PronunciationCatalogParser.parse(rawJson.toByteArray(Charsets.UTF_8))
+            assertEquals("bytes==string $name", manifest, manifestFromBytes)
+            assertEquals(
+                "schemaVersion $name",
+                c.long("expected_schema_version").toInt(),
+                manifest.schemaVersion,
+            )
+            assertEquals("cdnBaseUrl $name", c.str("expected_cdn_base_url"), manifest.cdnBaseUrl)
+
+            val expectedLangs = c.arr("expected_languages")
+            assertEquals("language count $name", expectedLangs.size, manifest.orderedLanguages.size)
+            for (i in expectedLangs.indices) {
+                val el = expectedLangs[i] as CollabJsonValue.Obj
+                val lang = el.str("lang")
+                val entry =
+                    assertNotNull("Missing entry $lang in $name", manifest.entry(lang)).let {
+                        manifest.entry(lang)!!
+                    }
+                assertEquals("ordered[$i] $name", entry, manifest.orderedLanguages[i])
+                assertEquals("subtag lookup $name:$lang", entry, manifest.entry("$lang-ZZ"))
+                assertEquals("packRev $name:$lang", el.long("pack_rev"), entry.packRevision)
+                assertEquals(
+                    "corePath $name:$lang",
+                    el.str("core_pack_path"),
+                    entry.corePack.path,
+                )
+                assertEquals(
+                    "coreBytes $name:$lang",
+                    el.long("core_pack_bytes"),
+                    entry.corePack.bytes,
+                )
+                assertEquals(
+                    "coreSha $name:$lang",
+                    el.str("core_pack_sha256"),
+                    entry.corePack.sha256,
+                )
+                assertEquals(
+                    "numBuckets $name:$lang",
+                    el.long("num_buckets").toInt(),
+                    entry.buckets.numBuckets,
+                )
+                assertEquals(
+                    "urlTemplate $name:$lang",
+                    el.str("url_template"),
+                    entry.buckets.urlTemplate,
+                )
+                assertEquals(
+                    "resolveBucketPath $name:$lang",
+                    "v1/$lang/b/1a.vpack",
+                    entry.buckets.resolveBucketPath("1A"),
+                )
+                val hasBloom = el.bool("has_bloom")
+                if (hasBloom) {
+                    val bloom =
+                        assertNotNull("Expected bloom for $name:$lang", entry.bloom).let {
+                            entry.bloom!!
+                        }
+                    assertEquals("bloomPath $name:$lang", el.str("bloom_path"), bloom.path)
+                    assertEquals("bloomBytes $name:$lang", el.long("bloom_bytes"), bloom.bytes)
+                    assertEquals("bloomSha $name:$lang", el.str("bloom_sha256"), bloom.sha256)
+                } else {
+                    assertNull("Expected null bloom for $name:$lang", entry.bloom)
+                }
+                assertEquals("notices $name:$lang", el.optStr("notices"), entry.notices)
+            }
+            assertNull("unsafe lookup returns null $name", manifest.entry("../es"))
+        }
+
+        val invalidCases = section.arr("invalid_manifests")
+        assertTrue(invalidCases.size >= 20)
+        for (raw in invalidCases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedError = c.str("expected_error")
+            try {
+                PronunciationCatalogParser.parse(c.str("raw_json"))
+                fail("Expected PronunciationCatalogParseException($expectedError) for '$name'")
+            } catch (ex: PronunciationCatalogParseException) {
+                assertEquals("catalog error for '$name'", expectedError, ex.code.wire)
+            }
+        }
+
+        // Hard 512 KiB catalog cap + loopback HTTP opt-in + invalid UTF-8 checks.
+        val oversized =
+            ByteArray(PronunciationCatalogParser.MAX_CATALOG_BYTES + 1) { ' '.code.toByte() }
+        try {
+            PronunciationCatalogParser.parse(oversized)
+            fail("Expected payload_too_large for oversized catalog")
+        } catch (ex: PronunciationCatalogParseException) {
+            assertEquals(PronunciationCatalogErrorCode.PAYLOAD_TOO_LARGE, ex.code)
+        }
+        try {
+            PronunciationCatalogParser.parse(byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+            fail("Expected invalid_json for malformed UTF-8")
+        } catch (ex: PronunciationCatalogParseException) {
+            assertEquals(PronunciationCatalogErrorCode.INVALID_JSON, ex.code)
+        }
+        val loopbackJson =
+            """{"schema_version":1,"cdn_base_url":"http://127.0.0.1:8080/","languages":[]}"""
+        try {
+            PronunciationCatalogParser.parse(loopbackJson, allowLoopbackHttp = false)
+            fail("Expected invalid_cdn_base_url for loopback HTTP when disallowed")
+        } catch (ex: PronunciationCatalogParseException) {
+            assertEquals(PronunciationCatalogErrorCode.INVALID_CDN_BASE_URL, ex.code)
+        }
+        val parsedLoopback =
+            PronunciationCatalogParser.parse(loopbackJson, allowLoopbackHttp = true)
+        assertEquals("http://127.0.0.1:8080", parsedLoopback.cdnBaseUrl)
+    }
+
+    @Test
+    fun untrustedBucketCountsNeverCrashAndValidatedApisRejectThem() {
+        val badCounts = listOf(Int.MIN_VALUE, -1, 0, 3, 100, 300, 65_537, 131_072)
+        val fallbackIdx =
+            VpackBucketKey.bucketIndex("es", "cafetería", VpackBucketKey.MIN_BUCKET_COUNT)
+        val fallbackHex =
+            VpackBucketKey.bucketHex("es", "cafetería", VpackBucketKey.MIN_BUCKET_COUNT)
+        val fallbackPath =
+            VpackBucketKey.bucketPath("es", "cafetería", VpackBucketKey.MIN_BUCKET_COUNT)
+
+        for (bad in badCounts) {
+            assertFalse("isValidBucketCount($bad)", VpackBucketKey.isValidBucketCount(bad))
+            assertEquals(fallbackIdx, VpackBucketKey.bucketIndex("es", "cafetería", bad))
+            assertEquals(fallbackHex, VpackBucketKey.bucketHex("es", "cafetería", bad))
+            assertEquals(fallbackPath, VpackBucketKey.bucketPath("es", "cafetería", bad))
+            try {
+                VpackBucketKey.validatedBucketIndex("es", "cafetería", bad)
+                fail("Expected invalid_bucket_count for $bad")
+            } catch (ex: PronunciationCatalogParseException) {
+                assertEquals(PronunciationCatalogErrorCode.INVALID_BUCKET_COUNT, ex.code)
+            }
+            try {
+                VpackBucketKey.validatedBucketHex("es", "cafetería", bad)
+                fail("Expected invalid_bucket_count for $bad")
+            } catch (ex: PronunciationCatalogParseException) {
+                assertEquals(PronunciationCatalogErrorCode.INVALID_BUCKET_COUNT, ex.code)
+            }
+            try {
+                VpackBucketKey.validatedBucketPath("es", "cafetería", bad)
+                fail("Expected invalid_bucket_count for $bad")
+            } catch (ex: PronunciationCatalogParseException) {
+                assertEquals(PronunciationCatalogErrorCode.INVALID_BUCKET_COUNT, ex.code)
+            }
+        }
+        assertTrue(VpackBucketKey.isValidBucketCount(1))
+        assertEquals(0, VpackBucketKey.validatedBucketIndex("es", "cafetería", 1))
+        assertEquals("00", VpackBucketKey.validatedBucketHex("es", "cafetería", 1))
+        assertEquals("v1/es/b/00.vpack", VpackBucketKey.validatedBucketPath("es", "cafetería", 1))
+        assertTrue(VpackBucketKey.isValidBucketCount(65_536))
+    }
 }

@@ -113,10 +113,7 @@ internal class SpeechPlayback(
                 .setAudioAttributes(attributes)
                 .setWillPauseWhenDucked(true)
                 .setOnAudioFocusChangeListener(
-                    { change ->
-                        if (request == epoch && change != AudioManager.AUDIOFOCUS_GAIN)
-                            interrupted()
-                    },
+                    { change -> handleAudioFocusChange(request, change) },
                     Handler(Looper.getMainLooper()),
                 )
                 .build()
@@ -125,10 +122,20 @@ internal class SpeechPlayback(
         return audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
+    internal fun handleAudioFocusChange(requestEpoch: Int, change: Int) {
+        if (requestEpoch == epoch && change != AudioManager.AUDIOFOCUS_GAIN) interrupted()
+    }
+
+    internal fun handleAudioBecomingNoisy() {
+        interrupted()
+    }
+
     private val noisy =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) interrupted()
+                if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                    handleAudioBecomingNoisy()
+                }
             }
         }
     override var state by mutableStateOf(SpeechState.PREPARING)

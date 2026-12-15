@@ -14,6 +14,7 @@ import VipiCore
     static let shared = NativePronunciationStore()
     static let offlineOnlyDefaultsKey = "vipi.pronunciation.offlineOnly"
     static let defaultBucketCount = 512
+    static let catalogCacheTTLSeconds: TimeInterval = 30 * 60
 
     @MainActor
     private final class InFlightBucketFetch {
@@ -76,19 +77,28 @@ import VipiCore
     @ObservationIgnored private var activeCoreDownloads: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var downloadEpochs: [String: UInt64] = [:]
     @ObservationIgnored private var hydratedLanguages: Set<String> = []
-    @ObservationIgnored private var cachedCatalog: PronunciationCatalogManifest?
+    @ObservationIgnored private var cachedCatalog: (manifest: VpackCatalogManifest, fetchedAtUptime: TimeInterval)?
+    @ObservationIgnored private let clock: @MainActor () -> TimeInterval
 
     private static let maxInMemoryBuckets = 16
+
+    var hasCachedCatalog: Bool { cachedCatalog != nil }
 
     init(
         storage: NativePronunciationStorage = NativePronunciationStorage(),
         cdnClient: PronunciationCdnClient = PronunciationCdnClient(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        clock: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.storage = storage
         self.cdnClient = cdnClient
         self.defaults = defaults
+        self.clock = clock
         self.offlineOnly = defaults.bool(forKey: Self.offlineOnlyDefaultsKey)
+        let storeStorage = storage
+        Task.detached(priority: .utility) {
+            _ = storeStorage.sweepOrphanTemporaryFiles()
+        }
     }
 
     // MARK: - Stage 1 Core Pack Management
@@ -122,7 +132,7 @@ import VipiCore
         if let bloom = loaded.1 {
             bloomFilters[code] = bloom
         }
-        if let count = loaded.2 {
+        if let count = loaded.2, PronunciationCatalogParser.isValidBucketCount(count) {
             bucketCounts[code] = count
         }
     }
@@ -140,6 +150,9 @@ import VipiCore
 
     @discardableResult
     func installBloomFilterData(_ data: Data, language: String, bucketCount: Int) throws -> VpackBloomFilter {
+        guard PronunciationCatalogParser.isValidBucketCount(bucketCount) else {
+            throw PronunciationCatalogError.invalidBucketCount
+        }
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
         let filter = try storage.storeBloomFilter(data, language: code, bucketCount: bucketCount)
         bloomFilters[code] = filter
@@ -150,14 +163,16 @@ import VipiCore
 
     func setBucketCount(_ count: Int, for language: String) {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        guard !code.isEmpty else { return }
+        guard !code.isEmpty, PronunciationCatalogParser.isValidBucketCount(count) else { return }
         bucketCounts[code] = count
         storage.setBucketCount(count, for: code)
     }
 
     func bucketCount(for language: String) -> Int {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        if let cached = bucketCounts[code] { return cached }
+        if let cached = bucketCounts[code], PronunciationCatalogParser.isValidBucketCount(cached) {
+            return cached
+        }
         hydrateCorePackIfNeeded(code)
         return Self.defaultBucketCount
     }
@@ -183,18 +198,26 @@ import VipiCore
                 }
             }
             do {
-                let manifest: PronunciationCatalogManifest
-                if let cached = self?.cachedCatalog {
-                    manifest = cached
+                guard let self else { return }
+                let nowUptime = self.clock()
+                let manifest: VpackCatalogManifest
+                if let cached = self.cachedCatalog,
+                    nowUptime >= cached.fetchedAtUptime,
+                    (nowUptime - cached.fetchedAtUptime) < Self.catalogCacheTTLSeconds
+                {
+                    manifest = cached.manifest
                 } else {
                     manifest = try await client.fetchCatalog()
-                    self?.cachedCatalog = manifest
+                    self.cachedCatalog = (manifest, self.clock())
                 }
-                guard let self, !Task.isCancelled, self.downloadEpochs[code] == epoch else { return }
-                let entry = manifest.entry(for: code)
-                let packPath = entry?.core_pack.path ?? "v1/\(code)/\(code)-core-v1.vpack"
-                let expectedBytes = entry?.core_pack.bytes
-                let expectedSha256 = entry?.core_pack.sha256
+                guard !Task.isCancelled, self.downloadEpochs[code] == epoch else { return }
+                // Fail closed when the language is absent from the signed catalog: never download unpinned packs.
+                guard let entry = manifest.entry(for: code) else {
+                    throw PronunciationCdnError.languageUnavailable(code)
+                }
+                let packPath = entry.corePack.path
+                let expectedBytes = entry.corePack.bytes
+                let expectedSha256 = entry.corePack.sha256
 
                 let tempURL = FileManager.default.temporaryDirectory
                     .appendingPathComponent("vipi-core-\(code)-\(UUID().uuidString).partial")
@@ -206,7 +229,7 @@ import VipiCore
                     expectedBytes: expectedBytes,
                     expectedSha256: expectedSha256,
                     onProgress: { [weak self] received in
-                        let denom = Double(max(1, expectedBytes ?? PronunciationCdnClient.maxCorePackBytes))
+                        let denom = Double(max(1, expectedBytes))
                         let fraction = min(max(Double(received) / denom, 0), 1)
                         Task { @MainActor [weak self] in
                             guard let self, self.downloadEpochs[code] == epoch else { return }
@@ -226,17 +249,17 @@ import VipiCore
                 self.corePackStates[code] = .installed(
                     termCount: installed.reader.header.termCount, bytes: installed.bytes)
 
-                if let entry {
-                    self.setBucketCount(entry.buckets.num_buckets, for: code)
-                    if let bloomBytes = try? await client.fetchBloomFilter(
+                self.setBucketCount(entry.buckets.numBuckets, for: code)
+                if let bloomSpec = entry.bloom,
+                    let bloomBytes = try? await client.fetchBloomFilter(
                         language: code,
-                        relativePath: entry.bloom.path,
-                        expectedBytes: entry.bloom.bytes,
-                        expectedSha256: entry.bloom.sha256
-                    ) {
-                        _ = try? self.installBloomFilterData(
-                            bloomBytes, language: code, bucketCount: entry.buckets.num_buckets)
-                    }
+                        relativePath: bloomSpec.path,
+                        expectedBytes: bloomSpec.bytes,
+                        expectedSha256: bloomSpec.sha256
+                    )
+                {
+                    _ = try? self.installBloomFilterData(
+                        bloomBytes, language: code, bucketCount: entry.buckets.numBuckets)
                 }
                 self.revision += 1
             } catch is CancellationError {
@@ -470,7 +493,14 @@ import VipiCore
 
     // MARK: - Atomic Privacy Erasure & Attribution Registry
 
-    /// Unconditionally wipes all transient Stage 2 LRU buckets and Bloom filters (both RAM & disk).
+    /// Evicts in-memory Stage 2 `VpackReader` mmaps under OS memory pressure without deleting disk caches.
+    func evictInMemoryBucketReaders() {
+        bucketReaders.removeAll()
+        bucketReaderOrder.removeAll()
+    }
+
+    /// Unconditionally wipes all transient Stage 2 LRU buckets, Bloom filters, and cached catalog
+    /// (both RAM & disk), and sweeps any orphaned `.partial` / `.tmp-*` staging files.
     /// Stage 1 offline core packs remain untouched as account-independent public language resources.
     func clearTransientCache() {
         let active = Array(inFlightBucketFetches.values)
@@ -483,12 +513,23 @@ import VipiCore
         bucketReaderOrder.removeAll()
         bloomFilters.removeAll()
         bucketCounts.removeAll()
+        cachedCatalog = nil
         storage.clearTransientCache()
+        _ = storage.sweepOrphanTemporaryFiles()
         revision += 1
     }
 
-    /// Wipes Stage 2 cache AND clears the persisted `offlineOnly` toggle during local account deletion.
+    /// Wipes Stage 2 cache, cancels pending downloads, clears `cachedCatalog` & orphan staging files,
+    /// and resets the persisted `offlineOnly` toggle during local account deletion.
     func resetForAccountDeletion() {
+        for (code, task) in activeCoreDownloads {
+            _ = bumpDownloadEpoch(for: code)
+            task.cancel()
+            if case .downloading = corePackStates[code] {
+                corePackStates[code] = .idle
+            }
+        }
+        activeCoreDownloads.removeAll()
         clearTransientCache()
         offlineOnly = false
         defaults.removeObject(forKey: Self.offlineOnlyDefaultsKey)
@@ -534,7 +575,7 @@ import VipiCore
             if let bloom = loaded.1 {
                 self.bloomFilters[code] = bloom
             }
-            if let count = loaded.2 {
+            if let count = loaded.2, PronunciationCatalogParser.isValidBucketCount(count) {
                 self.bucketCounts[code] = count
             }
         }

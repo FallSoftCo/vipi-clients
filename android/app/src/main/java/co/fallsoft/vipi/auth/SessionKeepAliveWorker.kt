@@ -25,31 +25,50 @@ class SessionKeepAliveWorker(context: Context, parameters: WorkerParameters) :
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             val app = applicationContext
-            if (
-                runCatching { PrivateDeletionStore(app).load() }
-                    .getOrElse {
-                        return@withContext Result.retry()
-                    } != null
-            ) {
-                return@withContext Result.success()
-            }
             val auth = Authentication(app)
-            val user = auth.userID ?: return@withContext Result.success()
-            try {
-                auth.refreshSessionIfNeeded(user)
-                Result.success()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: IOException) {
-                if (runAttemptCount < 5) Result.retry() else Result.failure()
-            } catch (_: Exception) {
-                if (runAttemptCount < 5) Result.retry() else Result.failure()
-            }
+            executeKeepAlive(
+                runAttemptCount = runAttemptCount,
+                loadDeletionPending = { PrivateDeletionStore(app).load() != null },
+                activeUserId = { auth.userID },
+                refreshSession = { user -> auth.refreshSessionIfNeeded(user) },
+            )
         }
 
     companion object {
         internal const val UNIQUE_WORK_NAME = "vipi-session-keepalive"
         internal const val KEEP_ALIVE_INTERVAL_HOURS = 12L
+        internal const val MAX_RETRY_ATTEMPTS = 5
+
+        internal suspend fun executeKeepAlive(
+            runAttemptCount: Int,
+            loadDeletionPending: () -> Boolean,
+            activeUserId: () -> String?,
+            refreshSession: suspend (String) -> Boolean,
+        ): Result {
+            val deletionPending =
+                try {
+                    loadDeletionPending()
+                } catch (_: Exception) {
+                    return Result.retry()
+                }
+            if (deletionPending) {
+                return Result.success()
+            }
+            val user = activeUserId() ?: return Result.success()
+            return try {
+                refreshSession(user)
+                Result.success()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Authentication.SignInRequired) {
+                // Terminal auth expiry/revocation must NOT trigger WorkManager retry storms.
+                Result.failure()
+            } catch (_: IOException) {
+                if (runAttemptCount < MAX_RETRY_ATTEMPTS) Result.retry() else Result.failure()
+            } catch (_: Exception) {
+                if (runAttemptCount < MAX_RETRY_ATTEMPTS) Result.retry() else Result.failure()
+            }
+        }
 
         fun ensureScheduled(context: Context) {
             try {

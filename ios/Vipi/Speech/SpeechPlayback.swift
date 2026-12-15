@@ -284,6 +284,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                             }
                             self.onInterruption?()
                             self.stop()
+                            self.resetCyclePolicy()
                         }
                     })
             }

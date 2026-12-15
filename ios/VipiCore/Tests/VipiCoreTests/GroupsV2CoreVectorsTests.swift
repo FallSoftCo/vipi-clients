@@ -459,4 +459,202 @@ final class GroupsV2CoreVectorsTests: XCTestCase {
             XCTAssertEqual(error as? GroupsV2ValidationError, .emptyContent)
         }
     }
+
+    func testGroupMediaGrantVectorsEnforceAttachmentValidationAndHistoryIsolation() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["group_media_grant_vectors"] as? [String: Any])
+        XCTAssertEqual(
+            GroupMediaGrantPolicy.broadcastGrantTtlMs,
+            (section["broadcast_grant_ttl_ms"] as? NSNumber)?.int64Value
+        )
+
+        let attachCases = try XCTUnwrap(section["broadcast_attachment_validation"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(attachCases.count, 8)
+        for entry in attachCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let attachmentIDs = try XCTUnwrap(entry["attachment_ids"] as? [String])
+            let rawStates = try XCTUnwrap(entry["blob_states"] as? [String: String])
+            var blobStates: [String: GroupMediaBlobState] = [:]
+            for (k, v) in rawStates {
+                blobStates[k] = try XCTUnwrap(GroupMediaBlobState(rawValue: v))
+            }
+            let res = GroupMediaGrantPolicy.validateBroadcastAttachments(
+                attachmentIDs: attachmentIDs,
+                mediaEnabled: try XCTUnwrap(entry["media_enabled"] as? Bool),
+                mediaDraining: try XCTUnwrap(entry["media_draining"] as? Bool),
+                blobStatesByID: blobStates
+            )
+            XCTAssertEqual(res.valid, entry["expected_valid"] as? Bool, "valid \(name)")
+            XCTAssertEqual(res.httpStatus, (entry["expected_http_status"] as? NSNumber)?.intValue, "status \(name)")
+            XCTAssertEqual(res.errorCode, entry["expected_error"] as? String, "error \(name)")
+            XCTAssertEqual(
+                res.canonicalBlobIDs,
+                entry["expected_canonical_blob_ids"] as? [String],
+                "canonicalIDs \(name)"
+            )
+        }
+
+        let dlCases = try XCTUnwrap(section["download_authorization"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(dlCases.count, 10)
+        for entry in dlCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let reqObj = try XCTUnwrap(entry["request"] as? [String: Any])
+            let grant: GroupMediaGrantRecord?
+            if let gObj = reqObj["group_grant"] as? [String: Any] {
+                grant = GroupMediaGrantRecord(
+                    blobID: try XCTUnwrap(gObj["blob_id"] as? String),
+                    groupID: try XCTUnwrap(gObj["group_id"] as? String),
+                    epochFloor: try XCTUnwrap((gObj["epoch_floor"] as? NSNumber)?.intValue),
+                    expiresAtMs: try XCTUnwrap((gObj["expires_at_ms"] as? NSNumber)?.int64Value)
+                )
+            } else {
+                grant = nil
+            }
+            let req = GroupMediaDownloadRequest(
+                blobExists: try XCTUnwrap(reqObj["blob_exists"] as? Bool),
+                blobState: try XCTUnwrap(GroupMediaBlobState(rawValue: try XCTUnwrap(reqObj["blob_state"] as? String))),
+                blobExpiresAtMs: try XCTUnwrap((reqObj["blob_expires_at_ms"] as? NSNumber)?.int64Value),
+                ownerID: try XCTUnwrap(reqObj["owner_id"] as? String),
+                ownerDeviceID: try XCTUnwrap(reqObj["owner_device_id"] as? String),
+                ownerDeletedOrSuspended: try XCTUnwrap(reqObj["owner_deleted_or_suspended"] as? Bool),
+                requesterID: try XCTUnwrap(reqObj["requester_id"] as? String),
+                requesterDeviceID: try XCTUnwrap(reqObj["requester_device_id"] as? String),
+                blockedBetweenOwnerAndRequester: try XCTUnwrap(
+                    reqObj["blocked_between_owner_and_requester"] as? Bool
+                ),
+                groupGrant: grant,
+                groupActive: try XCTUnwrap(reqObj["group_active"] as? Bool),
+                requesterIsActiveMember: try XCTUnwrap(reqObj["requester_is_active_member"] as? Bool),
+                requesterJoinedEpoch: (reqObj["requester_joined_epoch"] as? NSNumber)?.intValue,
+                nowMs: try XCTUnwrap((reqObj["now_ms"] as? NSNumber)?.int64Value)
+            )
+            let decision = GroupMediaGrantPolicy.evaluateDownload(req)
+            XCTAssertEqual(decision.allowed, entry["expected_allowed"] as? Bool, "allowed \(name)")
+            XCTAssertEqual(
+                decision.httpStatus,
+                (entry["expected_http_status"] as? NSNumber)?.intValue,
+                "status \(name)"
+            )
+            XCTAssertEqual(decision.errorCode, entry["expected_error"] as? String, "error \(name)")
+        }
+    }
+
+    func testZipBombAndOversizedRawJSONBootstrapPacketsAreRejected() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["zip_bomb_vectors"] as? [String: Any])
+        XCTAssertEqual(
+            BootstrapRosterPacket.maxDecompressedBytes,
+            (section["max_decompressed_bytes"] as? NSNumber)?.intValue
+        )
+        let bombs = try XCTUnwrap(section["compressed_bombs"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(bombs.count, 2)
+        for entry in bombs {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let expectedError = try XCTUnwrap(entry["expected_error"] as? String)
+            let payload = Self.hexToData(try XCTUnwrap(entry["payload_hex"] as? String))
+            XCTAssertGreaterThan(
+                try XCTUnwrap((entry["decompressed_bytes"] as? NSNumber)?.intValue),
+                BootstrapRosterPacket.maxDecompressedBytes
+            )
+            do {
+                _ = try BootstrapRosterPacket.decodeAndVerify(payload)
+                XCTFail("Expected zip bomb rejection(\(expectedError)) for \(name)")
+            } catch let error as GroupsV2ValidationError {
+                XCTAssertEqual(error.wireCode, expectedError, "Zip bomb error mismatch for \(name)")
+            }
+        }
+
+        let rawSpec = try XCTUnwrap(section["raw_json_oversized"] as? [String: Any])
+        let prefix = try XCTUnwrap(rawSpec["prefix"] as? String)
+        let fillChar = try XCTUnwrap(rawSpec["fill_char"] as? String)
+        let fillCount = try XCTUnwrap((rawSpec["fill_count"] as? NSNumber)?.intValue)
+        let suffix = try XCTUnwrap(rawSpec["suffix"] as? String)
+        let rawOversized = Data((prefix + String(repeating: fillChar, count: fillCount) + suffix).utf8)
+        XCTAssertEqual(rawOversized.count, (rawSpec["total_bytes"] as? NSNumber)?.intValue)
+        do {
+            _ = try BootstrapRosterPacket.decodeAndVerify(rawOversized)
+            XCTFail("Expected oversized raw JSON bootstrap rejection")
+        } catch let error as GroupsV2ValidationError {
+            XCTAssertEqual(error.wireCode, rawSpec["expected_error"] as? String)
+        }
+    }
+
+    func testBooleanTypeConfusionVectorsRejectedInBootstrapAndCompactControls() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["boolean_type_confusion_vectors"] as? [String: Any])
+
+        let bsCases = try XCTUnwrap(section["bootstrap_packet_cases"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(bsCases.count, 5)
+        for entry in bsCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let expectedError = try XCTUnwrap(entry["expected_error"] as? String)
+            let rawJSON = try XCTUnwrap(entry["raw_json"] as? String)
+            do {
+                _ = try BootstrapRosterPacket.decodeAndVerify(Data(rawJSON.utf8))
+                XCTFail("Expected bootstrap type-confusion error(\(expectedError)) for \(name)")
+            } catch let error as GroupsV2ValidationError {
+                XCTAssertEqual(error.wireCode, expectedError, "Bootstrap confusion error mismatch for \(name)")
+            }
+        }
+
+        let ctrlCases = try XCTUnwrap(section["compact_control_cases"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(ctrlCases.count, 7)
+        for entry in ctrlCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let expectedError = try XCTUnwrap(entry["expected_error"] as? String)
+            let rawJSON = try XCTUnwrap(entry["raw_json"] as? String)
+            let dict = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(rawJSON.utf8)) as? [String: Any])
+            do {
+                _ = try CompactGroupControl.fromJSON(dict)
+                XCTFail("Expected control type-confusion error(\(expectedError)) for \(name)")
+            } catch let error as GroupsV2ValidationError {
+                XCTAssertEqual(error.wireCode, expectedError, "Control confusion error mismatch for \(name)")
+            }
+        }
+    }
+
+    func testForwardCompatUnknownFieldsVectorsMatchCanonicalContract() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["forward_compat_unknown_fields_vectors"] as? [String: Any])
+
+        let skdmCase = try XCTUnwrap(section["skdm_valid_with_unknown_fields"] as? [String: Any])
+        let decodedSkdm = try GroupV2SKDMPayload.decode(Data(try XCTUnwrap(skdmCase["input_json"] as? String).utf8))
+        XCTAssertEqual(try decodedSkdm.encodeJSON(), skdmCase["expected_canonical_json"] as? String)
+
+        let bcastCases = try XCTUnwrap(section["broadcast_valid_with_unknown_fields"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(bcastCases.count, 2)
+        for entry in bcastCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let decoded = try GroupV2BroadcastPayload.decode(Data(try XCTUnwrap(entry["input_json"] as? String).utf8))
+            XCTAssertEqual(try decoded.encodeJSON(), entry["expected_canonical_json"] as? String, name)
+        }
+
+        let emptyUnknown = try XCTUnwrap(
+            section["broadcast_empty_text_only_unknown_structured_field"] as? [String: Any]
+        )
+        let emptyRaw = try XCTUnwrap(emptyUnknown["raw_json"] as? String)
+        do {
+            _ = try GroupV2BroadcastPayload.decode(Data(emptyRaw.utf8))
+            XCTFail("Expected empty_content rejection for empty text with only unknown extension keys")
+        } catch let error as GroupsV2ValidationError {
+            XCTAssertEqual(error.wireCode, emptyUnknown["expected_error"] as? String)
+        }
+
+        let ctrlCase = try XCTUnwrap(section["compact_control_valid_with_unknown_fields"] as? [String: Any])
+        let nextRoster = try GroupsV2ControlValidator.applyCompactControl(
+            currentRoster: try Self.parseRoster(try XCTUnwrap(ctrlCase["current_roster"] as? [String: Any])),
+            control: try CompactGroupControl.fromJSON(try XCTUnwrap(ctrlCase["control"] as? [String: Any])),
+            authenticatedSender: try XCTUnwrap(ctrlCase["authenticated_sender"] as? String)
+        )
+        XCTAssertEqual(GroupsV2RosterHash.compute(roster: nextRoster), ctrlCase["expected_next_hash_b64"] as? String)
+
+        let bsCase = try XCTUnwrap(section["bootstrap_packet_valid_with_unknown_fields"] as? [String: Any])
+        let bsPacket = try BootstrapRosterPacket.decodeAndVerify(
+            Data(try XCTUnwrap(bsCase["input_json"] as? String).utf8)
+        )
+        XCTAssertEqual(
+            String(data: bsPacket.encodeRaw(), encoding: .utf8),
+            bsCase["expected_canonical_raw_json"] as? String
+        )
+    }
 }

@@ -547,6 +547,9 @@ import WorkOS
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         request.setValue(intent.deviceID.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         request.setValue(intent.deviceSecret, forHTTPHeaderField: "X-Vipi-Device-Secret")
+        if method == "GET", path == "/v1/me" {
+            request.setValue(String(GroupsUpgrade.protocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
+        }
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         let (result, response) = try await BoundedHTTPClient.data(
             for: request,

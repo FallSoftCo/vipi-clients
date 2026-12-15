@@ -1583,5 +1583,205 @@
         }
       ]
     }
-  ]
+  ],
+  "catalog_manifest_vectors": {
+    "schema_version": 1,
+    "default_cdn_base_url": "https://voices.mambovipi.app",
+    "valid_manifests": [
+      {
+        "name": "multi_language_with_and_without_bloom_and_unknown_fields",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app/\",\"future_manifest_sig\":{\"alg\":\"ed25519\",\"v\":2},\"min_client_hint\":\"1.1.0\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":3,\"future_lang_flag\":true,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":8421000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":4000,\"clips\":6200,\"speakers\":42,\"header_crc32c\":\"0xdeadbeef\",\"future_codec\":\"opus2\"},\"buckets\":{\"num_buckets\":512,\"emitted_buckets\":512,\"terms\":48000,\"clips\":72000,\"total_bytes\":96000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\",\"future_shard\":2},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":65536,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"future_hash\":\"sha256\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"},{\"lang\":\"SW\",\"pack_rev\":2,\"core_pack\":{\"path\":\"v1/sw/sw-core-v1.vpack\",\"bytes\":512000,\"sha256\":\"0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF\",\"terms\":800,\"clips\":950,\"speakers\":6},\"buckets\":{\"num_buckets\":64},\"bloom\":null},{\"lang\":\"ar\",\"core_pack\":{\"path\":\"v1/ar/ar-core-v1.vpack\",\"bytes\":64,\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"buckets\":{\"num_buckets\":1,\"url_template\":null}}]}",
+        "expected_schema_version": 1,
+        "expected_cdn_base_url": "https://voices.mambovipi.app",
+        "expected_languages": [
+          {
+            "lang": "es",
+            "pack_rev": 3,
+            "core_pack_path": "v1/es/es-core-v1.vpack",
+            "core_pack_bytes": 8421000,
+            "core_pack_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "num_buckets": 512,
+            "url_template": "v1/es/b/{bucket_hex}.vpack",
+            "has_bloom": true,
+            "bloom_path": "v1/es/bloom-v1.bin",
+            "bloom_bytes": 65536,
+            "bloom_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "notices": "v1/es/THIRD_PARTY_AUDIO_NOTICES.json"
+          },
+          {
+            "lang": "sw",
+            "pack_rev": 2,
+            "core_pack_path": "v1/sw/sw-core-v1.vpack",
+            "core_pack_bytes": 512000,
+            "core_pack_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "num_buckets": 64,
+            "url_template": "v1/sw/b/{bucket_hex}.vpack",
+            "has_bloom": false,
+            "bloom_path": null,
+            "bloom_bytes": null,
+            "bloom_sha256": null,
+            "notices": null
+          },
+          {
+            "lang": "ar",
+            "pack_rev": 1,
+            "core_pack_path": "v1/ar/ar-core-v1.vpack",
+            "core_pack_bytes": 64,
+            "core_pack_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "num_buckets": 1,
+            "url_template": "v1/ar/b/{bucket_hex}.vpack",
+            "has_bloom": false,
+            "bloom_path": null,
+            "bloom_bytes": null,
+            "bloom_sha256": null,
+            "notices": null
+          }
+        ]
+      },
+      {
+        "name": "default_cdn_base_url_and_max_boundaries",
+        "raw_json": "{\"schema_version\":1,\"languages\":[{\"lang\":\"ja\",\"pack_rev\":4294967295,\"core_pack\":{\"path\":\"v1/ja/ja-core-v1.vpack\",\"bytes\":25000000,\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"terms\":10000,\"clips\":15000,\"speakers\":25},\"buckets\":{\"num_buckets\":65536,\"url_template\":\"v1/ja/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/ja/bloom-v1.bin\",\"bytes\":16,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}]}",
+        "expected_schema_version": 1,
+        "expected_cdn_base_url": "https://voices.mambovipi.app",
+        "expected_languages": [
+          {
+            "lang": "ja",
+            "pack_rev": 4294967295,
+            "core_pack_path": "v1/ja/ja-core-v1.vpack",
+            "core_pack_bytes": 25000000,
+            "core_pack_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "num_buckets": 65536,
+            "url_template": "v1/ja/b/{bucket_hex}.vpack",
+            "has_bloom": true,
+            "bloom_path": "v1/ja/bloom-v1.bin",
+            "bloom_bytes": 16,
+            "bloom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "notices": null
+          }
+        ]
+      }
+    ],
+    "invalid_manifests": [
+      {
+        "name": "unsupported_schema_version_2",
+        "raw_json": "{\"schema_version\":2,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsupported_schema_version"
+      },
+      {
+        "name": "unsupported_schema_version_0",
+        "raw_json": "{\"schema_version\":0,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsupported_schema_version"
+      },
+      {
+        "name": "schema_version_boolean_true",
+        "raw_json": "{\"schema_version\":true,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_json"
+      },
+      {
+        "name": "num_buckets_zero",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":0,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_bucket_count"
+      },
+      {
+        "name": "num_buckets_non_power_of_two_100",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":100,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_bucket_count"
+      },
+      {
+        "name": "num_buckets_exceeds_max_131072",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":131072,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_bucket_count"
+      },
+      {
+        "name": "num_buckets_boolean_true",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":true,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_json"
+      },
+      {
+        "name": "core_pack_sha256_invalid_short",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"deadbeef\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_sha256"
+      },
+      {
+        "name": "core_pack_sha256_invalid_non_hex",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_sha256"
+      },
+      {
+        "name": "core_pack_sha256_missing",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_json"
+      },
+      {
+        "name": "core_pack_bytes_zero",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":0,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_size"
+      },
+      {
+        "name": "core_pack_bytes_too_small_63",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":63,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_size"
+      },
+      {
+        "name": "core_pack_bytes_too_large_25000001",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":25000001,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_size"
+      },
+      {
+        "name": "core_pack_path_traversal_dotdot",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"../secret\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsafe_path"
+      },
+      {
+        "name": "core_pack_path_external_scheme",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"https://evil.example/pack.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsafe_path"
+      },
+      {
+        "name": "core_pack_path_leading_slash",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"/etc/passwd\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsafe_path"
+      },
+      {
+        "name": "buckets_url_template_traversal",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/../../evil/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsafe_path"
+      },
+      {
+        "name": "buckets_url_template_missing_placeholder",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/static.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "unsafe_path"
+      },
+      {
+        "name": "bloom_bytes_too_small_15",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":15,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_size"
+      },
+      {
+        "name": "bloom_sha256_invalid",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"not-a-sha256\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_sha256"
+      },
+      {
+        "name": "unsafe_lang_traversal",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"../es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_language"
+      },
+      {
+        "name": "unsafe_lang_slash",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"ES/bad\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_language"
+      },
+      {
+        "name": "duplicate_language_entry",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"https://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"},{\"lang\":\"ES\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/ES/ES-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/ES/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/ES/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/ES/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "duplicate_language"
+      },
+      {
+        "name": "insecure_http_cdn_base_url",
+        "raw_json": "{\"schema_version\":1,\"generated_at\":\"2026-12-15T12:00:00+00:00\",\"cdn_base_url\":\"http://voices.mambovipi.app\",\"languages\":[{\"lang\":\"es\",\"pack_rev\":1,\"core_pack\":{\"path\":\"v1/es/es-core-v1.vpack\",\"bytes\":1024000,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"terms\":1500,\"clips\":2400,\"speakers\":18,\"header_crc32c\":\"0x12345678\"},\"buckets\":{\"num_buckets\":256,\"emitted_buckets\":256,\"terms\":12000,\"clips\":18000,\"total_bytes\":15000000,\"url_template\":\"v1/es/b/{bucket_hex}.vpack\"},\"bloom\":{\"path\":\"v1/es/bloom-v1.bin\",\"bytes\":16384,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"notices\":\"v1/es/THIRD_PARTY_AUDIO_NOTICES.json\"}]}",
+        "expected_error": "invalid_cdn_base_url"
+      }
+    ]
+  }
 }

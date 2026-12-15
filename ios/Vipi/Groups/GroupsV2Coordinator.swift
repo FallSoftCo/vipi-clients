@@ -242,7 +242,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             throw GroupsFailure.invalidResponse
         }
         try await Task.detached(priority: .userInitiated) {
-            try worker.commitAcceptedBroadcast(message: message, rosterID: roster.id, seq: receipt.seq)
+            try worker.commitAcceptedBroadcast(
+                message: message, rosterID: roster.id, seq: receipt.seq, joinedSeq: roster.joined_seq)
         }.value
         return receipt
     }
@@ -278,7 +279,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 cipherType: encrypted.cipherType, ciphertext: encrypted.ciphertext,
                 silent: true, createdAtMs: now))
         try await Task.detached(priority: .userInitiated) {
-            try worker.commitCompactControlBroadcast(control: control, roster: roster, seq: receipt.seq)
+            try worker.commitCompactControlBroadcast(
+                control: control, roster: roster, seq: receipt.seq, joinedSeq: roster.joined_seq)
         }.value
         return receipt
     }
@@ -328,17 +330,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             if !page.has_more || page.messages.isEmpty { break }
         }
 
-        if highestSeq > currentCursor.last_seq {
+        if highestSeq > currentCursor.last_seq || highestSeq > currentCursor.last_acked_seq {
             let finalSeq = highestSeq
-            try await Task.detached(priority: .userInitiated) {
-                try worker.advanceCursor(groupID: group.id, lastSeq: finalSeq)
-            }.value
+            if finalSeq > currentCursor.last_seq {
+                try await Task.detached(priority: .userInitiated) {
+                    try worker.advanceCursor(groupID: group.id, lastSeq: finalSeq)
+                }.value
+            }
             do {
                 let ack = try await api.ackBroadcast(groupID: group.id, seq: finalSeq)
                 try await Task.detached(priority: .userInitiated) {
                     try worker.advanceCursor(groupID: group.id, lastSeq: finalSeq, ackedSeq: ack.last_acked_seq)
                 }.value
-                currentCursor.last_acked_seq = ack.last_acked_seq
+                currentCursor.last_acked_seq = max(currentCursor.last_acked_seq, ack.last_acked_seq)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {}
