@@ -16,7 +16,7 @@ import XCTest
 /// Skips hermetically unless `Documents/cross-platform-e2e-config.json` or
 /// `VIPI_E2E_CONFIG_B64` is staged by `qa/e2e/run-cross-platform-e2e.py`.
 @MainActor final class CrossPlatformLiveE2ETests: XCTestCase {
-    private struct AccountFixture: Decodable, ChatAccessTokenSource {
+    struct AccountFixture: Decodable, ChatAccessTokenSource {
         let subject: String
         let username: String
         let display_name: String
@@ -30,7 +30,7 @@ import XCTest
         }
     }
 
-    private struct SharedIDs: Decodable {
+    struct SharedIDs: Decodable {
         let split_id: String
         let trip_id: String
         let checklist_id: String
@@ -41,7 +41,24 @@ import XCTest
         let clip_id_b: String
     }
 
-    private struct Config: Decodable {
+    struct PronunciationConfig: Decodable {
+        let cdn_port: UInt16
+        let cdn_lan_host: String
+        let cdn_fallback_hosts: [String]?
+        let language: String
+        let phrase: String
+        let core_words: [String]
+        let long_tail_word: String
+        let absent_probe_word: String
+        let bucket_count: Int
+        let long_tail_bucket_hex: String
+        let core_pack_sha256: String
+        let bloom_sha256: String
+        let bloom_bit_count: Int
+        let bucket_sha256: String
+    }
+
+    struct Config: Decodable {
         let run_id: String
         let relay_lan_host: String
         let relay_lan_port: UInt16
@@ -50,11 +67,12 @@ import XCTest
         let android: AccountFixture
         let ios: AccountFixture
         let ids: SharedIDs
+        let pronunciation: PronunciationConfig
     }
 
     // MARK: - In-Test Loopback TCP Proxy (Zero Production ATS Edits)
 
-    private final class LoopbackRelayProxy: @unchecked Sendable {
+    final class LoopbackRelayProxy: @unchecked Sendable {
         private let targetHost: NWEndpoint.Host
         private let targetPort: NWEndpoint.Port
         private let queue = DispatchQueue(label: "co.fallsoft.vipi.e2e.loopback-proxy")
@@ -504,12 +522,22 @@ import XCTest
             chat: chat, vault: vault, me: me, pixelID: pixelID, ids: config.ids)
 
         // Scenario 4: Live E2EE Group (loud + silent:true collab_obj PATCH)
-        proof["scenario4"] = try await runScenario4(
+        let scenario4Proof = try await runScenario4(
             chat: chat, groups: groups, vault: vault, me: me, pixelID: pixelID, ids: config.ids)
+        proof["scenario4"] = scenario4Proof
+        let scenario4GroupID = try XCTUnwrap(
+            (scenario4Proof["group_id"] as? String).flatMap(UUID.init(uuidString:)))
 
         // Scenario 5: LIVE Cross-Platform E2EE WebRTC Voice Call (Pixel 6 <-> iPhone SE)
         proof["scenario5"] = try await runScenario5(
             chat: chat, api: api, vault: vault, device: device, me: me, pixelID: pixelID, ids: config.ids)
+
+        // Scenario 6: Live Cross-Platform Universal Groups v2 (Sender Keys)
+        proof["scenario6"] = try await runScenario6GroupsV2(
+            chat: chat, groups: groups, me: me, pixelID: pixelID, scenario4GroupID: scenario4GroupID)
+
+        // Scenario 7: Live Cross-Platform Native Human Pronunciation
+        proof["scenario7"] = try await runScenario7Pronunciation(pron: config.pronunciation)
 
         let proofData = try JSONSerialization.data(withJSONObject: proof, options: [.sortedKeys])
         try proofData.write(to: receiptFileURL(), options: .atomic)
@@ -832,13 +860,20 @@ import XCTest
         log("Scenario 4: Accepted group \(groupID.uuidString.lowercased()). Waiting for bootstrap control")
 
         var proposal: GroupPendingControl?
-        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 400) {
+        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 500, label: "s4_bootstrap") {
             await chat.synchronize()
-            await groups.refresh()
+            if let snap = groups.snapshot(groupID), snap.isV2, snap.isCompactSummary {
+                await groups.syncGroupDelta(groupID)
+            }
+            if groups.approved(groupID, person: me) && groups.approved(groupID, person: pixelID) {
+                return true
+            }
             proposal = groups.pendingApprovals(groupID).first { groups.canBootstrap($0) }
             return proposal != nil
         }
-        groups.confirmBootstrap(try XCTUnwrap(proposal))
+        if let proposal {
+            groups.confirmBootstrap(proposal)
+        }
         XCTAssertTrue(groups.approved(groupID, person: me) && groups.approved(groupID, person: pixelID))
 
         try chat.send("E2E_S4_BOOTSTRAPPED:\(groupID.uuidString.lowercased())", peer: pixelID, silent: true)
@@ -849,9 +884,12 @@ import XCTest
 
         var loudMsg: GroupMessage?
         var groupChecklist: VipiCollabObject?
-        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 400) {
-            await chat.synchronize()
-            await groups.refresh()
+        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 400, label: "s4_group_messages") {
+            if groups.snapshot(groupID)?.isV2 == true {
+                await groups.syncGroupDelta(groupID)
+            } else {
+                await chat.synchronize()
+            }
             loudMsg = groups.messages(groupID).first {
                 $0.sender == pixelID && $0.delivery == .received && $0.text.hasPrefix("E2E_S4_LOUD_GROUP:")
             }
@@ -870,6 +908,9 @@ import XCTest
             "Silent group collab_obj PATCH must NOT pollute iOS group timeline")
 
         let replyText = "E2E_S4_IOS_REPLY:\(resolvedGroupChecklist.digest)"
+        if groups.snapshot(groupID)?.isCompactSummary == true {
+            await groups.syncGroupDelta(groupID)
+        }
         let snapshot = try XCTUnwrap(groups.snapshot(groupID))
         let sentReply = await groups.send(snapshot, text: replyText, silent: false)
         XCTAssertTrue(sentReply, groups.notice ?? "iPhone SE group reply failed")
@@ -916,12 +957,12 @@ import XCTest
             chat.voiceCalls = nil
         }
 
-        // Wait 1.5s before first Scenario 5 poll so Pixel 6's urgency="call" OFFER is guaranteed to be
-        // flushed into push-events.jsonl by capture_pushes (500ms loop) while in "accepted" state!
-        try await Task.sleep(for: .milliseconds(1_500))
+        // Wait 2.2s before first Scenario 5 poll (and poll every 700ms > capture_pushes' 500ms loop)
+        // so Pixel 6's urgency="call" OFFER is guaranteed to be flushed into push-events.jsonl while in "accepted" state!
+        try await Task.sleep(for: .milliseconds(2_200))
 
         log("Scenario 5: Polling for Pixel 6 E2EE OFFER and verifying Pre-Ring Warm-Up invariants")
-        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 200) {
+        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 700) {
             await chat.synchronize()
             return controller.activeCall?.state == .incomingRinging && observingEngine.preRingPrepared
         }
@@ -964,8 +1005,7 @@ import XCTest
 
         // Exchange bidirectional 24-byte vipi-health binary packets over live DTLS-SRTP!
         var healthFromPixel: VipiHealthPacket?
-        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 450, label: "health_seq_101") {
-            await chat.synchronize()
+        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 100, label: "health_seq_101") {
             healthFromPixel = observingEngine.receivedHealthPackets.first { $0.seq == 101 }
             return healthFromPixel != nil
         }
@@ -997,8 +1037,7 @@ import XCTest
         log("Scenario 5: Handled mid-call silent ICE_RESTART and sent renegotiated ANSWER!")
 
         // Wait for post-restart health ping seq=303 and echo seq=304 (echoSeq=303)
-        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 450, label: "post_restart_health_303") {
-            await chat.synchronize()
+        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 100, label: "post_restart_health_303") {
             return observingEngine.receivedHealthPackets.contains { $0.seq == 303 }
         }
         let postRestartReply = VipiHealthPacket(
@@ -1106,7 +1145,7 @@ import XCTest
         return try XCTUnwrap(found)
     }
 
-    private func waitUntil(
+    func waitUntil(
         timeoutSeconds: Double,
         pollIntervalMs: Int,
         label: String = "cross-platform condition",
@@ -1187,11 +1226,11 @@ import XCTest
         }
     }
 
-    private func sha256Hex(_ data: Data) -> String {
+    func sha256Hex(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    private func resolveReachableRelayHost(candidates: [String], port: UInt16) async throws -> String {
+    func resolveReachableRelayHost(candidates: [String], port: UInt16) async throws -> String {
         guard let nwPort = NWEndpoint.Port(rawValue: port) else {
             throw ServiceFailure(status: 0, code: "invalid_relay_port")
         }
@@ -1274,7 +1313,7 @@ import XCTest
         return entries.joined(separator: ", ")
     }
 
-    private func log(_ msg: String) {
+    func log(_ msg: String) {
         print("[VipiCrossPlatformE2E-iOS] \(msg)")
     }
 }

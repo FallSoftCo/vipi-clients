@@ -88,7 +88,7 @@ import org.junit.Test
 class CrossPlatformLiveE2EDeviceTest {
     private val tag = "VipiCrossPlatformE2E"
 
-    private data class E2EConfig(
+    internal data class E2EConfig(
         val runId: String,
         val endpoint: String,
         val trustRootPublicKey: String,
@@ -105,6 +105,7 @@ class CrossPlatformLiveE2EDeviceTest {
         val callId: String,
         val clipIdA: String,
         val clipIdB: String,
+        val pronunciation: PronunciationE2EConfig,
     )
 
     @Test
@@ -233,6 +234,18 @@ class CrossPlatformLiveE2EDeviceTest {
                         proof.put(
                             "scenario5",
                             runScenario5(isolated, chat, transport, vault, me, iosId, config),
+                        )
+
+                        // Scenario 6: Live Cross-Platform Universal Groups v2 (Sender Keys)
+                        proof.put(
+                            "scenario6",
+                            runScenario6GroupsV2(isolated, chat, groups, me, iosId),
+                        )
+
+                        // Scenario 7: Live Cross-Platform Native Human Pronunciation
+                        proof.put(
+                            "scenario7",
+                            runScenario7Pronunciation(isolated, config.pronunciation),
                         )
                     }
                 }
@@ -644,14 +657,21 @@ class CrossPlatformLiveE2EDeviceTest {
             "Group invite failed: ${groups.notice.orEmpty()}"
         }
 
-        // Wait for iPhone SE to accept invitation
+        // Wait for iPhone SE to accept invitation (expanding compact v2 summary via
+        // ensureFullRoster)
         withTimeout(60_000L) {
             while (groups.group(groupId)?.members?.none { it.id == iosId } != false) {
                 delay(400L)
                 groups.refresh()
+                val cur = groups.group(groupId)
+                if (cur != null && (cur.isCompactSummary || cur.members.none { it.id == iosId })) {
+                    runCatching { groups.v2.ensureFullRoster(cur) }.getOrNull()?.let(groups::put)
+                }
             }
         }
-        groups.approveJoin(requireNotNull(groups.group(groupId)), iosId)
+        val fullGroup =
+            groups.v2.ensureFullRoster(requireNotNull(groups.group(groupId))).also(groups::put)
+        groups.approveJoin(fullGroup, iosId)
         check(groups.approved(groupId, iosId)) {
             "approveJoin failed: ${groups.notice.orEmpty()}"
         }
@@ -1199,6 +1219,25 @@ class CrossPlatformLiveE2EDeviceTest {
         val androidObj = obj.getJSONObject("android")
         val iosObj = obj.getJSONObject("ios")
         val ids = obj.getJSONObject("ids")
+        val pronObj = obj.getJSONObject("pronunciation")
+        val coreWordsArr = pronObj.getJSONArray("core_words")
+        val coreWords = (0 until coreWordsArr.length()).map { coreWordsArr.getString(it) }
+        val pronConfig =
+            PronunciationE2EConfig(
+                cdnPort = pronObj.getInt("cdn_port"),
+                cdnEndpointAndroid = pronObj.getString("cdn_endpoint_android"),
+                language = pronObj.getString("language"),
+                phrase = pronObj.getString("phrase"),
+                coreWords = coreWords,
+                longTailWord = pronObj.getString("long_tail_word"),
+                absentProbeWord = pronObj.getString("absent_probe_word"),
+                bucketCount = pronObj.getInt("bucket_count"),
+                longTailBucketHex = pronObj.getString("long_tail_bucket_hex"),
+                corePackSha256 = pronObj.getString("core_pack_sha256"),
+                bloomSha256 = pronObj.getString("bloom_sha256"),
+                bloomBitCount = pronObj.getInt("bloom_bit_count"),
+                bucketSha256 = pronObj.getString("bucket_sha256"),
+            )
         return E2EConfig(
             runId = obj.getString("run_id"),
             endpoint = obj.getString("endpoint_android"),
@@ -1216,13 +1255,14 @@ class CrossPlatformLiveE2EDeviceTest {
             callId = ids.getString("call_id"),
             clipIdA = ids.getString("clip_id_a"),
             clipIdB = ids.getString("clip_id_b"),
+            pronunciation = pronConfig,
         )
     }
 
-    private fun sha256Hex(bytes: ByteArray): String =
+    internal fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private fun log(message: String) {
+    internal fun log(message: String) {
         Log.i(tag, message)
     }
 }

@@ -5,10 +5,16 @@ Connects:
   1. Physical Pixel 6 (Android 16 / arm64-v8a via USB + adb reverse)
   2. Real disposable PostgreSQL 16 vipi-backend relay (LAN + loopback)
   3. Physical iPhone SE 3rd gen (iOS 27 / arm64 via MacBook Pro Aqua tmux + LAN)
+  4. Real local HTTP Pronunciation CDN serving ffmpeg-encoded `.vpack` / `VBF1` fixtures
 
-Executes ALL 5 real cross-platform scenarios concurrently phone-to-phone, verifies
-push-events.jsonl (normal, urgency="call" <=45s TTL, and quiet-send suppression),
-cross-checks byte-for-byte SHA-256 digests/media/DTLS-SRTP proofs, and tears down cleanly.
+Executes ALL 7 real cross-platform scenarios concurrently phone-to-phone:
+  - Scenarios 1–5: Sealed Sender + QoL, Encrypted Media, VipiCollab CRDT, Live E2EE Group,
+    Live WebRTC Voice Call (DTLS-SRTP + ICE restart + DataChannels)
+  - Scenario 6: Live Cross-Platform Universal Groups v2 (`Sender Keys`, `/keys/claim`, SKDM,
+    `GroupMediaGrant` attachment, epoch-free `GroupsV2RosterHash` parity, `REMOVE` forward secrecy)
+  - Scenario 7: Live Cross-Platform Native Human Pronunciation (Stage 1 `.vpack` zero-copy mmap,
+    non-power-of-2 `VBF1` Bloom filter, Stage 2 `k≈100` CDN fetch, 1-tap degrading cycle on real
+    hardware audio output, zero-header / zero-word-leak CDN audit)
 """
 
 from __future__ import annotations
@@ -17,20 +23,26 @@ import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-from datetime import datetime
+from datetime import datetime, timezone
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shlex
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 from uuid import uuid4
+import wave
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BACKEND_DIR = Path("/home/ai/Development/vipi-backend")
@@ -489,10 +501,614 @@ asyncio.run(main())
     return bind_hosts
 
 
+def _synthesize_ogg_opus_clip(
+    scratch_dir: Path,
+    name: str,
+    base_freq_hz: float,
+    duration_ms: int = 520,
+) -> bytes:
+    """Synthesize a clean multi-harmonic speech-like WAV and encode via real ffmpeg libopus."""
+    sample_rate = 16_000
+    num_samples = int(sample_rate * duration_ms / 1000)
+    pcm = bytearray(num_samples * 2)
+    fade = max(1, int(sample_rate * 0.025))
+    for i in range(num_samples):
+        t = i / sample_rate
+        env = min(1.0, i / fade) * min(1.0, (num_samples - 1 - i) / fade)
+        # Mild vibrato + formant-like harmonics so hardware decoders get rich non-silent voice energy.
+        f0 = base_freq_hz * (1.0 + 0.015 * math.sin(2.0 * math.pi * 5.0 * t))
+        wave_val = env * (
+            0.46 * math.sin(2.0 * math.pi * f0 * t)
+            + 0.24 * math.sin(2.0 * math.pi * (2.0 * f0) * t)
+            + 0.12 * math.sin(2.0 * math.pi * (3.0 * f0) * t)
+        )
+        sample = max(-32767, min(32767, int(round(wave_val * 24_000.0))))
+        struct.pack_into("<h", pcm, i * 2, sample)
+
+    wav_path = scratch_dir / f"{name}.wav"
+    ogg_path = scratch_dir / f"{name}.opus"
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(bytes(pcm))
+
+    run_checked(
+        [
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(wav_path),
+            "-map_metadata",
+            "-1",
+            "-fflags",
+            "+bitexact",
+            "-c:a",
+            "libopus",
+            "-b:a",
+            "16k",
+            "-vbr",
+            "on",
+            "-application",
+            "voip",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            "-f",
+            "ogg",
+            str(ogg_path),
+        ],
+        timeout=30,
+    )
+    return ogg_path.read_bytes()
+
+
+def generate_pronunciation_cdn_fixture(run_dir: Path, cdn_port: int) -> dict:
+    """Build real `.vpack` Stage 1 Core Pack, non-power-of-2 `VBF1` Bloom, Stage 2 `k~=100` bucket,
+    and relative/same-origin catalog & language manifests using `ops/pronunciation_ingest/`.
+    """
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from ops.pronunciation_ingest.audio_dsp import validate_ogg_opus_bytes
+    from ops.pronunciation_ingest.bloom import LanguageBloomFilter
+    from ops.pronunciation_ingest.models import ClipFlags, ConditionedClip, PackFlags, TermEntry
+    from ops.pronunciation_ingest.normalizer import (
+        bucket_hex,
+        bucket_id_for_hash,
+        compute_key_hash64,
+        normalize_term,
+    )
+    from ops.pronunciation_ingest.vpack_writer import (
+        VpackVerifier,
+        build_core_pack,
+        serialize_vpack,
+        sha256_file,
+        write_catalog_manifest,
+    )
+
+    cdn_root = run_dir / "pronunciation-cdn"
+    v1_es_dir = cdn_root / "v1" / "es"
+    buckets_dir = v1_es_dir / "b"
+    buckets_dir.mkdir(parents=True, exist_ok=True)
+    scratch = run_dir / "pronunciation-audio-scratch"
+    scratch.mkdir(parents=True, exist_ok=True)
+
+    def make_clip(
+        *,
+        slug: str,
+        canonical_key: str,
+        display_text: str,
+        speaker_name: str,
+        source_id: str,
+        license_id: int,
+        base_url: str,
+        region_tag: str,
+        freq_hz: float,
+        duration_ms: int,
+        f0_hz: float,
+        clip_flags: ClipFlags,
+        ipa: str,
+        is_phrase: bool = False,
+    ) -> ConditionedClip:
+        opus_bytes = _synthesize_ogg_opus_clip(scratch, slug, freq_hz, duration_ms)
+        validate_ogg_opus_bytes(opus_bytes)
+        return ConditionedClip(
+            lang="es",
+            canonical_key=canonical_key,
+            display_text=display_text,
+            speaker_name=speaker_name,
+            source_id=source_id,
+            license_id=license_id,
+            source_url=f"{base_url}/{slug}",
+            base_url=base_url,
+            slug=slug,
+            region_tag=region_tag,
+            opus_bytes=opus_bytes,
+            duration_ms=duration_ms,
+            speech_start_ms=20,
+            speech_end_ms=max(40, duration_ms - 20),
+            lufs=-16.0,
+            f0_median_hz=f0_hz,
+            rms_dbfs=-18.0,
+            snr_db=32.0,
+            clip_flags=clip_flags,
+            ipa=ipa,
+            lemma=canonical_key,
+            is_phrase=is_phrase,
+            quality_score=0.95,
+        )
+
+    phrase_key = normalize_term("buenos días", "es")
+    buenos_key = normalize_term("buenos", "es")
+    dias_key = normalize_term("días", "es")
+    long_tail_key = normalize_term("madrugada", "es")
+    assert phrase_key == "buenos días"
+    assert buenos_key == "buenos"
+    assert dias_key == "días"
+    assert long_tail_key == "madrugada"
+
+    core_terms = [
+        TermEntry(
+            lang="es",
+            canonical_key=phrase_key,
+            display_text="Buenos días",
+            ipa="/ˈbwenos ˈdias/",
+            lemma=phrase_key,
+            freq_rank_bucket=1,
+            is_phrase=True,
+            clips=[
+                make_clip(
+                    slug="es_mx_buenos_dias",
+                    canonical_key=phrase_key,
+                    display_text="Buenos días",
+                    speaker_name="Marreromarco",
+                    source_id="Lingua Libre",
+                    license_id=4,
+                    base_url="https://commons.wikimedia.org/wiki/File:",
+                    region_tag="es-MX",
+                    freq_hz=176.0,
+                    duration_ms=620,
+                    f0_hz=176.0,
+                    clip_flags=ClipFlags.ANCHOR | ClipFlags.PHRASE,
+                    ipa="/ˈbwenos ˈdias/",
+                    is_phrase=True,
+                ),
+                make_clip(
+                    slug="es_es_buenos_dias",
+                    canonical_key=phrase_key,
+                    display_text="Buenos días",
+                    speaker_name="Carmen_ES",
+                    source_id="Common Voice",
+                    license_id=1,
+                    base_url="https://commonvoice.mozilla.org/es",
+                    region_tag="es-ES",
+                    freq_hz=232.0,
+                    duration_ms=640,
+                    f0_hz=232.0,
+                    clip_flags=ClipFlags.PHRASE | ClipFlags.STUDIO,
+                    ipa="/ˈbwenos ˈdias/",
+                    is_phrase=True,
+                ),
+            ],
+        ),
+        TermEntry(
+            lang="es",
+            canonical_key=buenos_key,
+            display_text="buenos",
+            ipa="/ˈbwenos/",
+            lemma="bueno",
+            freq_rank_bucket=2,
+            is_phrase=False,
+            clips=[
+                make_clip(
+                    slug="es_mx_buenos",
+                    canonical_key=buenos_key,
+                    display_text="buenos",
+                    speaker_name="Marreromarco",
+                    source_id="Lingua Libre",
+                    license_id=4,
+                    base_url="https://commons.wikimedia.org/wiki/File:",
+                    region_tag="es-MX",
+                    freq_hz=184.0,
+                    duration_ms=460,
+                    f0_hz=184.0,
+                    clip_flags=ClipFlags.ANCHOR,
+                    ipa="/ˈbwenos/",
+                ),
+                make_clip(
+                    slug="es_es_buenos",
+                    canonical_key=buenos_key,
+                    display_text="buenos",
+                    speaker_name="Carmen_ES",
+                    source_id="Common Voice",
+                    license_id=1,
+                    base_url="https://commonvoice.mozilla.org/es",
+                    region_tag="es-ES",
+                    freq_hz=240.0,
+                    duration_ms=480,
+                    f0_hz=240.0,
+                    clip_flags=ClipFlags.STUDIO,
+                    ipa="/ˈbwenos/",
+                ),
+            ],
+        ),
+        TermEntry(
+            lang="es",
+            canonical_key=dias_key,
+            display_text="días",
+            ipa="/ˈdias/",
+            lemma="día",
+            freq_rank_bucket=3,
+            is_phrase=False,
+            clips=[
+                make_clip(
+                    slug="es_mx_dias",
+                    canonical_key=dias_key,
+                    display_text="días",
+                    speaker_name="Marreromarco",
+                    source_id="Lingua Libre",
+                    license_id=4,
+                    base_url="https://commons.wikimedia.org/wiki/File:",
+                    region_tag="es-MX",
+                    freq_hz=196.0,
+                    duration_ms=460,
+                    f0_hz=196.0,
+                    clip_flags=ClipFlags.ANCHOR,
+                    ipa="/ˈdias/",
+                ),
+                make_clip(
+                    slug="es_es_dias",
+                    canonical_key=dias_key,
+                    display_text="días",
+                    speaker_name="Carmen_ES",
+                    source_id="Common Voice",
+                    license_id=1,
+                    base_url="https://commonvoice.mozilla.org/es",
+                    region_tag="es-ES",
+                    freq_hz=248.0,
+                    duration_ms=480,
+                    f0_hz=248.0,
+                    clip_flags=ClipFlags.STUDIO,
+                    ipa="/ˈdias/",
+                ),
+            ],
+        ),
+    ]
+
+    core_path, notices_path, core_verifier = build_core_pack(
+        v1_es_dir,
+        lang="es",
+        terms=core_terms,
+        pack_rev=1,
+    )
+    core_sha256 = sha256_file(core_path)
+    core_bytes = core_path.stat().st_size
+
+    # Stage 2 k~=100 bucket containing ONLY the long-tail word "madrugada" (absent from Stage 1 Core Pack)
+    num_buckets = 64
+    long_tail_entry = TermEntry(
+        lang="es",
+        canonical_key=long_tail_key,
+        display_text="madrugada",
+        ipa="/madɾuˈɣaða/",
+        lemma=long_tail_key,
+        freq_rank_bucket=90,
+        is_phrase=False,
+        clips=[
+            make_clip(
+                slug="es_mx_madrugada",
+                canonical_key=long_tail_key,
+                display_text="madrugada",
+                speaker_name="Lucia_MX",
+                source_id="Lingua Libre",
+                license_id=3,
+                base_url="https://commons.wikimedia.org/wiki/File:",
+                region_tag="es-MX",
+                freq_hz=210.0,
+                duration_ms=560,
+                f0_hz=210.0,
+                clip_flags=ClipFlags.ANCHOR,
+                ipa="/madɾuˈɣaða/",
+            ),
+        ],
+    )
+    h64 = compute_key_hash64("es", long_tail_key)
+    bhex = bucket_hex(bucket_id_for_hash(h64, num_buckets), num_buckets)
+    bucket_raw = serialize_vpack(
+        lang="es",
+        terms=[long_tail_entry],
+        flags=PackFlags.BUCKET,
+        pack_rev=1,
+    )
+    VpackVerifier(bucket_raw)
+    bucket_path = buckets_dir / f"{bhex}.vpack"
+    bucket_path.write_bytes(bucket_raw)
+    bucket_sha256 = hashlib.sha256(bucket_raw).hexdigest()
+    bucket_bytes = len(bucket_raw)
+
+    # Non-power-of-2 VBF1 Bloom filter (bit_count = 2040, hash_count = 5)
+    bloom_bit_count = 2040
+    bloom_hash_count = 5
+    assert (bloom_bit_count & (bloom_bit_count - 1)) != 0, "Bloom bit_count must be non-power-of-2"
+    bloom = LanguageBloomFilter.build_exact(
+        "es",
+        [long_tail_key],
+        bit_count=bloom_bit_count,
+        hash_count=bloom_hash_count,
+        num_buckets=num_buckets,
+    )
+    bloom_path = v1_es_dir / "bloom-v1.bin"
+    bloom.write(bloom_path)
+    verified_bloom = LanguageBloomFilter.from_bytes(bloom_path.read_bytes(), lang="es")
+    assert verified_bloom.bit_count == bloom_bit_count
+    assert verified_bloom.might_contain(long_tail_key) is True
+
+    absent_candidates = ["murcielaguito", "esternocleidomastoideo", "paralelepipedo", "ventriloquia"]
+    absent_probe_word = next(
+        (w for w in absent_candidates if not verified_bloom.might_contain(w)),
+        None,
+    )
+    if absent_probe_word is None:
+        raise RuntimeError("Failed to find deterministic negative probe word for Bloom filter")
+    bloom_sha256 = sha256_file(bloom_path)
+    bloom_bytes = bloom_path.stat().st_size
+
+    lang_entry: dict[str, object] = {
+        "lang": "es",
+        "pack_rev": 1,
+        "core_pack": {
+            "path": "v1/es/es-core-v1.vpack",
+            "bytes": core_bytes,
+            "sha256": core_sha256,
+            "terms": core_verifier.header.term_cnt,
+            "clips": core_verifier.header.clip_cnt,
+            "speakers": core_verifier.header.spk_cnt,
+            "header_crc32c": f"{core_verifier.header.header_crc32c:08x}",
+        },
+        "buckets": {
+            "num_buckets": num_buckets,
+            "emitted_buckets": 1,
+            "terms": 1,
+            "clips": 1,
+            "total_bytes": bucket_bytes,
+            "url_template": "v1/es/b/{bucket_hex}.vpack",
+        },
+        "bloom": {
+            "path": "v1/es/bloom-v1.bin",
+            "bytes": bloom_bytes,
+            "sha256": bloom_sha256,
+        },
+        "notices": f"v1/es/{notices_path.name}",
+    }
+
+    catalog_manifest = write_catalog_manifest(
+        cdn_root / "v1" / "catalog-v1.json",
+        entries=[lang_entry],
+        cdn_base_url=f"http://127.0.0.1:{cdn_port}",
+    )
+    # Also publish relative/same-origin root catalog.json and es/manifest.json aliases.
+    (cdn_root / "catalog.json").write_text(
+        json.dumps(catalog_manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    es_manifest_text = json.dumps(lang_entry, ensure_ascii=False, indent=2) + "\n"
+    (v1_es_dir / "manifest.json").write_text(es_manifest_text, encoding="utf-8")
+    (cdn_root / "es").mkdir(parents=True, exist_ok=True)
+    (cdn_root / "es" / "manifest.json").write_text(es_manifest_text, encoding="utf-8")
+
+    log(
+        f"Generated real Spanish Pronunciation CDN fixture: core={core_bytes}B ({core_sha256[:12]}), "
+        f"bloom={bloom_bytes}B (bit_count={bloom_bit_count}, absent_probe={absent_probe_word}), "
+        f"bucket=v1/es/b/{bhex}.vpack ({bucket_bytes}B, {bucket_sha256[:12]})"
+    )
+    return {
+        "cdn_root": str(cdn_root),
+        "cdn_port": cdn_port,
+        "language": "es",
+        "phrase": phrase_key,
+        "core_words": [buenos_key, dias_key],
+        "long_tail_word": long_tail_key,
+        "absent_probe_word": absent_probe_word,
+        "bucket_count": num_buckets,
+        "long_tail_bucket_hex": bhex,
+        "long_tail_bucket_path": f"v1/es/b/{bhex}.vpack",
+        "core_pack_path": "v1/es/es-core-v1.vpack",
+        "core_pack_sha256": core_sha256,
+        "core_pack_bytes": core_bytes,
+        "bloom_path": "v1/es/bloom-v1.bin",
+        "bloom_sha256": bloom_sha256,
+        "bloom_bytes": bloom_bytes,
+        "bloom_bit_count": bloom_bit_count,
+        "bloom_hash_count": bloom_hash_count,
+        "bucket_sha256": bucket_sha256,
+        "bucket_bytes": bucket_bytes,
+    }
+
+
+def start_pronunciation_cdn_server(
+    cdn_root: Path,
+    cdn_port: int,
+    log_path: Path,
+    stack: ExitStack,
+) -> ThreadingHTTPServer:
+    """Serve the generated pronunciation CDN directory over HTTP and log every request to JSONL."""
+    resolved_root = cdn_root.resolve()
+    write_lock = threading.Lock()
+    log_path.write_text("", encoding="utf-8")
+
+    class LoggingCdnHandler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+        def _record(self, path: str, query: str, status: int, bytes_sent: int) -> None:
+            entry = {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "client_ip": self.client_address[0] if self.client_address else "",
+                "method": self.command,
+                "path": path,
+                "query": query,
+                "headers": {k.lower(): v for k, v in self.headers.items()},
+                "status": status,
+                "bytes_sent": bytes_sent,
+            }
+            line = json.dumps(entry, sort_keys=True) + "\n"
+            with write_lock:
+                with log_path.open("a", encoding="utf-8") as fh:
+                    fh.write(line)
+
+        def _serve(self, head_only: bool) -> None:
+            split = urlsplit(self.path)
+            raw_path = split.path
+            raw_query = split.query
+            rel = raw_path.lstrip("/")
+            if not rel or ".." in Path(rel).parts or "\\" in rel:
+                body = b"bad request"
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                if not head_only:
+                    self.wfile.write(body)
+                    self.wfile.flush()
+                self._record(raw_path, raw_query, 400, 0 if head_only else len(body))
+                return
+
+            candidate = (resolved_root / rel).resolve()
+            if not str(candidate).startswith(str(resolved_root) + os.sep) or not candidate.is_file():
+                body = b"not found"
+                self.send_response(404)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                if not head_only:
+                    self.wfile.write(body)
+                    self.wfile.flush()
+                self._record(raw_path, raw_query, 404, 0 if head_only else len(body))
+                return
+
+            data = candidate.read_bytes()
+            ctype = "application/json" if candidate.suffix == ".json" else "application/octet-stream"
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(data)
+                self.wfile.flush()
+            self._record(raw_path, raw_query, 200, 0 if head_only else len(data))
+
+        def do_GET(self) -> None:
+            self._serve(head_only=False)
+
+        def do_HEAD(self) -> None:
+            self._serve(head_only=True)
+
+    class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
+    server = ReusableThreadingHTTPServer(("0.0.0.0", cdn_port), LoggingCdnHandler)
+    thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True)
+    thread.start()
+
+    def stop_server() -> None:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5.0)
+
+    stack.callback(stop_server)
+
+    with urlopen(f"http://127.0.0.1:{cdn_port}/v1/catalog-v1.json", timeout=5) as resp:
+        if resp.status != 200:
+            raise RuntimeError(f"Pronunciation CDN self-check failed with status {resp.status}")
+    log(f"Pronunciation CDN HTTP server READY on 0.0.0.0:{cdn_port} -> {resolved_root}")
+    return server
+
+
+def audit_pronunciation_cdn_requests(cdn_log_path: Path, pron_meta: dict) -> dict:
+    """Audit pronunciation-cdn-requests.jsonl for privacy and both-phone coverage."""
+    requests: list[dict] = []
+    if cdn_log_path.is_file():
+        for line in cdn_log_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line:
+                requests.append(json.loads(line))
+
+    core_path = "/" + pron_meta["core_pack_path"].lstrip("/")
+    bloom_path = "/" + pron_meta["bloom_path"].lstrip("/")
+    bucket_path = "/" + pron_meta["long_tail_bucket_path"].lstrip("/")
+
+    core_200 = [r for r in requests if r.get("path") == core_path and r.get("status") == 200]
+    bloom_200 = [r for r in requests if r.get("path") == bloom_path and r.get("status") == 200]
+    bucket_200 = [r for r in requests if r.get("path") == bucket_path and r.get("status") == 200]
+
+    header_leaks: list[dict] = []
+    plaintext_leaks: list[dict] = []
+    forbidden_words = {
+        pron_meta["long_tail_word"].lower(),
+        pron_meta["absent_probe_word"].lower(),
+        "buenos",
+        "días",
+        "dias",
+    }
+
+    for req in requests:
+        hdrs = req.get("headers") or {}
+        bad_hdrs = [
+            k
+            for k in hdrs.keys()
+            if k.lower() in ("authorization", "cookie") or k.lower().startswith("x-vipi-")
+        ]
+        if bad_hdrs:
+            header_leaks.append({"path": req.get("path"), "headers": bad_hdrs})
+
+        raw_target = f"{req.get('path', '')}?{req.get('query', '')}"
+        decoded_target = unquote(raw_target).lower()
+        for word in forbidden_words:
+            if word in decoded_target or word in raw_target.lower():
+                plaintext_leaks.append({"target": raw_target, "word": word})
+
+    if len(core_200) < 2:
+        raise RuntimeError(
+            f"Expected >= 2 200 OK Stage 1 core pack fetches (Pixel 6 + iPhone SE), got {len(core_200)} in {requests}"
+        )
+    if len(bloom_200) < 2:
+        raise RuntimeError(
+            f"Expected >= 2 200 OK VBF1 Bloom fetches (Pixel 6 + iPhone SE), got {len(bloom_200)} in {requests}"
+        )
+    if len(bucket_200) < 2:
+        raise RuntimeError(
+            f"Expected >= 2 200 OK Stage 2 k~=100 bucket fetches ({bucket_path}), got {len(bucket_200)} in {requests}"
+        )
+    if header_leaks:
+        raise RuntimeError(f"Pronunciation CDN privacy violation — identity headers leaked: {header_leaks}")
+    if plaintext_leaks:
+        raise RuntimeError(
+            f"Pronunciation CDN privacy violation — plaintext word leaked in URL/query: {plaintext_leaks}"
+        )
+
+    return {
+        "total_requests": len(requests),
+        "core_pack_fetches_200": len(core_200),
+        "bloom_fetches_200": len(bloom_200),
+        "stage2_bucket_fetches_200": len(bucket_200),
+        "auth_or_identity_header_leaks": len(header_leaks),
+        "plaintext_word_url_leaks": len(plaintext_leaks),
+    }
+
+
 def audit_push_events(
     push_log_path: Path,
     android_proof: dict,
     ios_proof: dict,
+    pixel_clock_offset_s: float = 0.0,
 ) -> dict:
     events: list[dict] = []
     if push_log_path.is_file():
@@ -522,11 +1138,10 @@ def audit_push_events(
             raise RuntimeError(f"Call urgency push TTL out of bounds (<=45s required): {ttl_sec}s in {ev}")
 
     # Verify quiet-send suppression during Scenario 1 (iPhone SE -> Pixel 6 quiet reply + reaction).
-    # Attribute pushes both by send time and by message creation time (expires_at - 72h for normal pushes)
-    # so a fast PushOutbox dispatching Scenario 2's loud message milliseconds after q_end_s is not
-    # misattributed to Scenario 1, while any late-dispatched push triggered inside Scenario 1 still fails.
-    q_start_s = android_proof["scenario1"]["quiet_window_start_ms"] / 1000.0
-    q_end_s = android_proof["scenario1"]["quiet_window_end_ms"] / 1000.0
+    # Convert Pixel 6's wall-clock quiet window into Linux host UTC using the measured device-to-host
+    # clock offset so physical device clock drift cannot shift the audit window onto Scenario 2 pushes.
+    q_start_s = (android_proof["scenario1"]["quiet_window_start_ms"] / 1000.0) - pixel_clock_offset_s
+    q_end_s = (android_proof["scenario1"]["quiet_window_end_ms"] / 1000.0) - pixel_clock_offset_s
     android_pushes_in_quiet = []
     for ev in events:
         if ev.get("device_id") != android_device_id:
@@ -547,11 +1162,18 @@ def audit_push_events(
         "ios_normal_pushes": len(ios_normal),
         "ios_call_urgency_pushes": len(ios_call),
         "ios_call_urgency_ttls_seconds": call_ttls,
+        "pixel_clock_offset_seconds": round(pixel_clock_offset_s, 3),
         "android_pushes_during_s1_quiet_window": len(android_pushes_in_quiet),
     }
 
 
-def cross_check_proofs(android_proof: dict, ios_proof: dict, push_audit: dict) -> dict:
+def cross_check_proofs(
+    android_proof: dict,
+    ios_proof: dict,
+    push_audit: dict,
+    pron_cdn_audit: dict,
+    pron_meta: dict,
+) -> dict:
     # Scenario 1
     a1, i1 = android_proof["scenario1"], ios_proof["scenario1"]
     assert a1["outgoing_cipher_type"] == 4 and i1["received_cipher_type"] == 4
@@ -595,8 +1217,74 @@ def cross_check_proofs(android_proof: dict, ios_proof: dict, push_audit: dict) -
     assert a5["clip_b_sha256"] == i5["clip_b_sha256"]
     assert a5["hangup_sent"] is True and i5["hangup_received"] is True
 
+    # Scenario 6 — Live Cross-Platform Universal Groups v2 (Sender Keys)
+    a6, i6 = android_proof["scenario6"], ios_proof["scenario6"]
+    assert a6["group_id"] == i6["group_id"]
+    assert a6["group_id"] != a4["group_id"]
+    assert a6["protocol_version"] == 2 and i6["protocol_version"] == 2
+    assert a6["keys_claim_bundles"] == 1 and a6["keys_claim_has_pqxdh_kem"] is True
+    assert i6["keys_claim_bundles"] == 1 and i6["keys_claim_has_pqxdh_kem"] is True
+    assert a6["skdm_exchanged"] is True and i6["skdm_exchanged"] is True
+    assert a6["broadcast_reply_target_id"] == i6["broadcast_reply_target_id"]
+    assert a6["broadcast_attachment_sha256"] == i6["broadcast_attachment_sha256"]
+    assert i6["broadcast_attachment_width"] == 80 and i6["broadcast_attachment_height"] == 60
+    assert a6["ios_reply_received"] is True
+    assert a6["ios_reply_sender_id"] == ios_proof["phase0"]["account_id"]
+    assert a6["ios_reply_sender_device_id"] == ios_proof["phase0"]["device_id"]
+    assert a6["ios_reply_text"] == i6["ios_reply_text"]
+    assert a6["renamed_title"] == "Vipi Groups v2 Renamed E2E"
+    assert i6["renamed_title"] == "Vipi Groups v2 Renamed E2E"
+    assert a6["membership_revision"] == i6["membership_revision"]
+    assert a6["membership_revision"] >= 3
+    assert a6["roster_hash"] == i6["roster_hash"] and len(a6["roster_hash"]) >= 32
+    assert a6["pre_removal_key_generation"] >= 1
+    assert a6["post_removal_key_generation"] > a6["pre_removal_key_generation"]
+    assert a6["post_removal_seq"] > a6["pre_removal_seq"]
+    assert a6["pre_removal_snapshot_decrypted_pre_probe"] is True
+    assert a6["post_removal_ciphertext_rejected_by_old_key"] is True
+    assert a6["removed_peer_excluded_from_distribution"] is True
+    assert i6["revoked_fetch_http_status"] in (403, 404)
+    assert i6["removed_from_active_groups"] is True
+
+    # Scenario 7 — Live Cross-Platform Native Human Pronunciation
+    a7, i7 = android_proof["scenario7"], ios_proof["scenario7"]
+    expected_cycle = [
+        "human_phrase_normal",
+        "human_words_normal",
+        "human_slow",
+        "neural_tts_normal",
+        "neural_tts_slow",
+        "human_phrase_normal",
+    ]
+    assert a7["stage1_open_verified"] is True and i7["stage1_open_verified"] is True
+    assert a7["core_pack_sha256"] == pron_meta["core_pack_sha256"] == i7["core_pack_sha256"]
+    assert a7["stage1_phrase_found"] is True and i7["stage1_phrase_found"] is True
+    assert a7["stage1_core_words_found"] is True and i7["stage1_core_words_found"] is True
+    assert a7["stage1_long_tail_absent"] is True and i7["stage1_long_tail_absent"] is True
+    assert a7["bloom_bit_count"] == pron_meta["bloom_bit_count"] == i7["bloom_bit_count"]
+    assert (a7["bloom_bit_count"] & (a7["bloom_bit_count"] - 1)) != 0
+    assert a7["bloom_positive_for_long_tail"] is True and i7["bloom_positive_for_long_tail"] is True
+    assert a7["bloom_negative_for_absent_probe"] is True and i7["bloom_negative_for_absent_probe"] is True
+    assert a7["stage2_bucket_hex"] == pron_meta["long_tail_bucket_hex"] == i7["stage2_bucket_hex"]
+    assert a7["stage2_bucket_sha256"] == pron_meta["bucket_sha256"] == i7["stage2_bucket_sha256"]
+    assert a7["stage2_decoded_frames"] > 0 and a7["stage2_sample_rate"] == 24000
+    assert i7["stage2_decoded_frames"] > 0 and i7["stage2_sample_rate"] == 24000
+    assert a7["cycle_modes"] == expected_cycle and i7["cycle_modes"] == expected_cycle
+    assert a7["normal_playback_succeeded"] is True and a7["slow_playback_succeeded"] is True
+    assert abs(float(a7["slow_playback_rate"]) - 0.78) < 0.005
+    assert a7["slow_playback_params_applied"] is True
+    assert i7["normal_playback_succeeded"] is True and i7["slow_playback_succeeded"] is True
+    assert abs(float(i7["slow_playback_rate"]) - 0.78) < 0.005
+    assert abs(float(i7["slow_playback_pitch_cents"])) < 0.01
+    assert pron_cdn_audit["core_pack_fetches_200"] >= 2
+    assert pron_cdn_audit["bloom_fetches_200"] >= 2
+    assert pron_cdn_audit["stage2_bucket_fetches_200"] >= 2
+    assert pron_cdn_audit["auth_or_identity_header_leaks"] == 0
+    assert pron_cdn_audit["plaintext_word_url_leaks"] == 0
+
     return {
         "all_5_scenarios_passed": True,
+        "all_7_scenarios_passed": True,
         "scenario1_sealed_sender_and_qol": {
             "sealed_sender_both_directions": True,
             "peer_timezone": i1["peer_timezone"],
@@ -632,6 +1320,32 @@ def cross_check_proofs(android_proof: dict, ios_proof: dict, push_audit: dict) -
             "clip_b_sha256": a5["clip_b_sha256"],
             "call_me_auto_resolved_both_phones": True,
             "hangup_completed": True,
+        },
+        "scenario6_live_universal_groups_v2": {
+            "group_id": a6["group_id"],
+            "protocol_version": 2,
+            "keys_claim_both_phones": True,
+            "skdm_bidirectional": True,
+            "group_media_grant_attachment_sha256": a6["broadcast_attachment_sha256"],
+            "renamed_title": a6["renamed_title"],
+            "membership_revision": a6["membership_revision"],
+            "roster_hash": a6["roster_hash"],
+            "key_generation_rotation": f"{a6['pre_removal_key_generation']} -> {a6['post_removal_key_generation']}",
+            "post_removal_seq": a6["post_removal_seq"],
+            "forward_secrecy_old_key_decrypt_rejected": True,
+            "ios_revoked_http_status": i6["revoked_fetch_http_status"],
+        },
+        "scenario7_live_native_human_pronunciation": {
+            "language": pron_meta["language"],
+            "core_pack_sha256": pron_meta["core_pack_sha256"],
+            "bloom_bit_count": pron_meta["bloom_bit_count"],
+            "stage2_bucket_hex": pron_meta["long_tail_bucket_hex"],
+            "stage2_bucket_sha256": pron_meta["bucket_sha256"],
+            "android_decoded_frames_24k": a7["stage2_decoded_frames"],
+            "ios_decoded_frames_24k": i7["stage2_decoded_frames"],
+            "degrading_cycle_modes": expected_cycle,
+            "hardware_audio_playback_both_phones": True,
+            "cdn_privacy_audit": pron_cdn_audit,
         },
         "push_audit": push_audit,
     }
@@ -694,7 +1408,13 @@ def main() -> int:
             stack,
         )
 
-        # Configure adb reverse for Pixel 6 -> Linux relay
+        # Build real ffmpeg Ogg Opus .vpack / VBF1 Bloom fixture and serve on (args.port + 1)
+        cdn_port = args.port + 1
+        pron_meta = generate_pronunciation_cdn_fixture(run_dir, cdn_port)
+        cdn_log_path = run_dir / "pronunciation-cdn-requests.jsonl"
+        start_pronunciation_cdn_server(Path(pron_meta["cdn_root"]), cdn_port, cdn_log_path, stack)
+
+        # Configure adb reverse for Pixel 6 -> Linux relay AND Pronunciation CDN
         adb_prefix = ["adb", "-s", args.android_serial]
         run_checked(adb_prefix + ["reverse", f"tcp:{args.port}", f"tcp:{args.port}"])
         stack.callback(
@@ -704,11 +1424,24 @@ def main() -> int:
                 check=False,
             )
         )
-        log(f"Configured adb reverse tcp:{args.port} -> tcp:{args.port} on Pixel 6 ({args.android_serial})")
+        run_checked(adb_prefix + ["reverse", f"tcp:{cdn_port}", f"tcp:{cdn_port}"])
+        stack.callback(
+            lambda: subprocess.run(
+                adb_prefix + ["reverse", "--remove", f"tcp:{cdn_port}"],
+                capture_output=True,
+                check=False,
+            )
+        )
+        log(
+            f"Configured adb reverse tcp:{args.port} & tcp:{cdn_port} on Pixel 6 ({args.android_serial})"
+        )
 
-        # Expose relay over MacBook Pro CoreDevice USB tunnel in case iPhone SE is on a different Wi-Fi subnet
+        # Expose relay and Pronunciation CDN over MacBook Pro CoreDevice USB tunnel for iPhone SE
         fallback_hosts = start_mac_usb_relay_bridge(
             args.mac_host, args.lan_host, args.port, run_id, stack
+        )
+        cdn_fallback_hosts = start_mac_usb_relay_bridge(
+            args.mac_host, args.lan_host, cdn_port, f"{run_id}-cdn", stack
         )
 
         accounts = relay_status["accounts"]
@@ -741,6 +1474,23 @@ def main() -> int:
                 "clip_id_a": str(uuid4()),
                 "clip_id_b": str(uuid4()),
             },
+            "pronunciation": {
+                "cdn_port": cdn_port,
+                "cdn_endpoint_android": f"http://127.0.0.1:{cdn_port}",
+                "cdn_lan_host": args.lan_host,
+                "cdn_fallback_hosts": cdn_fallback_hosts,
+                "language": pron_meta["language"],
+                "phrase": pron_meta["phrase"],
+                "core_words": pron_meta["core_words"],
+                "long_tail_word": pron_meta["long_tail_word"],
+                "absent_probe_word": pron_meta["absent_probe_word"],
+                "bucket_count": pron_meta["bucket_count"],
+                "long_tail_bucket_hex": pron_meta["long_tail_bucket_hex"],
+                "core_pack_sha256": pron_meta["core_pack_sha256"],
+                "bloom_sha256": pron_meta["bloom_sha256"],
+                "bloom_bit_count": pron_meta["bloom_bit_count"],
+                "bucket_sha256": pron_meta["bucket_sha256"],
+            },
         }
         config_json = json.dumps(config, indent=2)
         config_b64 = base64.b64encode(config_json.encode("utf-8")).decode("ascii")
@@ -759,6 +1509,13 @@ def main() -> int:
             timeout=60,
         )
         log("Staged cross-platform-e2e-config.json onto physical iPhone SE")
+
+        # Measure Pixel 6 <-> Linux host wall-clock offset before running so push audit aligns clocks accurately.
+        t_host_0 = time.time()
+        pixel_now_ms = int(run_checked(adb_prefix + ["shell", "date", "+%s%3N"], timeout=15))
+        t_host_1 = time.time()
+        pixel_clock_offset_s = (pixel_now_ms / 1000.0) - ((t_host_0 + t_host_1) / 2.0)
+        log(f"Measured Pixel 6 vs Linux host clock offset: {pixel_clock_offset_s:+.3f}s")
 
         # Launch Pixel 6 and iPhone SE tests CONCURRENTLY!
         def run_pixel6() -> tuple[int, str]:
@@ -784,7 +1541,7 @@ def main() -> int:
                 ],
                 capture_output=True,
                 text=True,
-                timeout=360,
+                timeout=480,
             )
             combined = proc.stdout + "\n" + proc.stderr
             (run_dir / "android-test.log").write_text(combined, encoding="utf-8")
@@ -807,7 +1564,7 @@ def main() -> int:
                 args.mac_host,
                 f"vipi-e2e-ios-run-{run_id[:6]}",
                 test_cmd,
-                timeout=360,
+                timeout=480,
                 poll_interval=2.0,
             )
             (run_dir / "ios-test.log").write_text(ios_log, encoding="utf-8")
@@ -853,9 +1610,10 @@ def main() -> int:
         # Give capture_pushes one tick to flush any trailing event, then audit push-events.jsonl
         time.sleep(0.8)
         push_log = Path(relay_status["paths"]["push_events_log"])
-        push_audit = audit_push_events(push_log, android_proof, ios_proof)
+        push_audit = audit_push_events(push_log, android_proof, ios_proof, pixel_clock_offset_s)
+        pron_cdn_audit = audit_pronunciation_cdn_requests(cdn_log_path, pron_meta)
 
-        summary = cross_check_proofs(android_proof, ios_proof, push_audit)
+        summary = cross_check_proofs(android_proof, ios_proof, push_audit, pron_cdn_audit, pron_meta)
         full_report = {
             "run_id": run_id,
             "source_revision": source_rev,
