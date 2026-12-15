@@ -1,0 +1,356 @@
+import Foundation
+import VipiCore
+
+/// Resolved Stage 1/Stage 2 human term matches for one utterance span, including exact word matches
+/// and sequential constituent parts when a compound/elision misses exact lookup.
+struct SpanMatchResolution: Sendable {
+    let phrase: PronunciationTermMatch?
+    let words: [Int: PronunciationTermMatch]
+    let compoundWords: [Int: [(part: String, match: PronunciationTermMatch?)]]
+}
+
+/// Bounded parallel Stage 2 bucket prefetch, lazy Bloom re-hydration, and compound-aware span
+/// match resolution for `NativePronunciationStore`.
+extension NativePronunciationStore {
+    private struct PrefetchItem: Sendable {
+        let text: String
+        let language: String
+    }
+
+    private struct BucketTarget: Hashable, Sendable {
+        let language: String
+        let bucketHex: String
+    }
+
+    /// Resolves whole-phrase, exact word-span, and sequential compound-fallback matches for
+    /// `HumanSpeechStitcher` so DSP stitching executes completely off `@MainActor`.
+    func resolveSpanMatches(
+        text: String,
+        language: String,
+        usesWholePhrase: Bool,
+        tokens: [PronunciationWordSpan],
+        allowNetwork: Bool
+    ) async -> SpanMatchResolution {
+        if usesWholePhrase {
+            let match = await lookupTerm(rawText: text, language: language, allowNetwork: allowNetwork)
+            return SpanMatchResolution(phrase: match, words: [:], compoundWords: [:])
+        }
+        var matches: [Int: PronunciationTermMatch] = [:]
+        var compounds: [Int: [(part: String, match: PronunciationTermMatch?)]] = [:]
+        matches.reserveCapacity(tokens.count)
+
+        for (idx, span) in tokens.enumerated() {
+            if Task.isCancelled { break }
+            if let match = await lookupTerm(rawText: span.token, language: language, allowNetwork: allowNetwork),
+                !match.term.clips.isEmpty
+            {
+                matches[idx] = match
+                continue
+            }
+            let parts = PronunciationTextNormalizer.splitCompoundFallback(span.token, language: language)
+            guard !parts.isEmpty else { continue }
+            var resolvedParts: [(part: String, match: PronunciationTermMatch?)] = []
+            resolvedParts.reserveCapacity(parts.count)
+            for part in parts {
+                if Task.isCancelled { break }
+                let partMatch = await lookupTerm(rawText: part, language: language, allowNetwork: allowNetwork)
+                let usable = partMatch.flatMap { $0.term.clips.isEmpty ? nil : $0 }
+                resolvedParts.append((part, usable))
+            }
+            if resolvedParts.count == parts.count {
+                compounds[idx] = resolvedParts
+            }
+        }
+        return SpanMatchResolution(phrase: nil, words: matches, compoundWords: compounds)
+    }
+
+    func canAttemptLazyBloomRehydration(for language: String) -> Bool {
+        let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !code.isEmpty, !offlineOnly, isCorePackInstalled(for: code) else { return false }
+        if loadBloomFilterIfPresent(for: code) != nil { return false }
+        if let until = bloomRehydrateBackoffUntil[code], clock() < until {
+            return false
+        }
+        return true
+    }
+
+    /// Lazily re-fetches and verifies `{lang}-bloom-v1.bin` from the signed catalog whenever a
+    /// language's Stage 1 Core Pack is installed, the Bloom file is missing, and `!offlineOnly`.
+    /// Applies bounded exponential backoff on offline/network errors and deduplicates concurrent callers.
+    func rehydrateBloomIfNeeded(for language: String) async -> VpackBloomFilter? {
+        let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !code.isEmpty else { return nil }
+        if let loaded = loadBloomFilterIfPresent(for: code) {
+            return loaded
+        }
+        guard !offlineOnly, isCorePackInstalled(for: code), !Task.isCancelled else { return nil }
+        if let until = bloomRehydrateBackoffUntil[code], clock() < until {
+            return nil
+        }
+        if let existing = inFlightBloomRehydrations[code] {
+            return await existing.value
+        }
+
+        let task = Task<VpackBloomFilter?, Never> { @MainActor [weak self] in
+            defer { self?.inFlightBloomRehydrations.removeValue(forKey: code) }
+            guard let self, !Task.isCancelled, !self.offlineOnly, self.isCorePackInstalled(for: code) else {
+                return nil
+            }
+            do {
+                let manifest = try await self.fetchCatalogIfNeeded()
+                guard !Task.isCancelled else { return nil }
+                guard let entry = manifest.entry(for: code), let bloomSpec = entry.bloom else {
+                    self.recordBloomRehydrationBackoff(for: code)
+                    return nil
+                }
+                let bytes = try await self.cdnClient.fetchBloomFilter(
+                    language: code,
+                    relativePath: bloomSpec.path,
+                    expectedBytes: bloomSpec.bytes,
+                    expectedSha256: bloomSpec.sha256
+                )
+                guard !Task.isCancelled else { return nil }
+                return try self.installBloomFilterData(bytes, language: code, bucketCount: entry.buckets.numBuckets)
+            } catch is CancellationError {
+                return nil
+            } catch {
+                self.recordBloomRehydrationBackoff(for: code)
+                return nil
+            }
+        }
+        inFlightBloomRehydrations[code] = task
+        return await task.value
+    }
+
+    /// Returns `true` when any phrase or word (including compound-fallback parts) missed local
+    /// Stage 1/Stage 2 cache AND either hits the local Bloom filter or qualifies for lazy Bloom
+    /// re-hydration while `!offlineOnly`.
+    func hasPendingStage2Candidates(for spans: [(text: String, language: String)]) -> Bool {
+        guard !offlineOnly else { return false }
+        for span in spans {
+            let code = PronunciationTextNormalizer.canonicalizeLanguage(span.language)
+            guard !code.isEmpty else { continue }
+            let bloom = loadBloomFilterIfPresent(for: code)
+            let canLazyHydrate = bloom == nil && canAttemptLazyBloomRehydration(for: code)
+            guard bloom != nil || canLazyHydrate else { continue }
+
+            var hasLocalMiss = false
+            if cachedLookupTerm(rawText: span.text, language: code) == nil {
+                let phraseCandidates = PronunciationTextNormalizer.lookupCandidates(span.text, language: code)
+                if !phraseCandidates.isEmpty {
+                    hasLocalMiss = true
+                    if let bloom,
+                        phraseCandidates.contains(where: { bloom.mightContain(language: code, canonicalKey: $0) })
+                    {
+                        return true
+                    }
+                }
+            }
+            for token in PronunciationTokenizer.tokenize(span.text, language: code) {
+                if cachedLookupTerm(rawText: token.token, language: code) == nil {
+                    let wordCandidates = PronunciationTextNormalizer.lookupCandidates(token.token, language: code)
+                    if !wordCandidates.isEmpty {
+                        hasLocalMiss = true
+                        if let bloom,
+                            wordCandidates.contains(where: { bloom.mightContain(language: code, canonicalKey: $0) })
+                        {
+                            return true
+                        }
+                    }
+                    let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
+                    for part in parts where cachedLookupTerm(rawText: part, language: code) == nil {
+                        hasLocalMiss = true
+                        if let bloom, bloom.mightContain(language: code, canonicalKey: part) {
+                            return true
+                        }
+                    }
+                }
+            }
+            if hasLocalMiss && canLazyHydrate {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Bounded, genuinely cancellable parallel Stage 2 bucket prefetch (`<= 8` concurrent fetches).
+    /// Cancelling either via `timeoutSeconds` (`1.8s` default) OR caller cancellation immediately
+    /// unblocks and cancels any underlying `URLSessionDataTask` when no waiters remain.
+    func prefetchStage2Buckets(for spans: [(text: String, language: String)], timeoutSeconds: Double = 1.8) async {
+        guard !offlineOnly, !Task.isCancelled else { return }
+        let items = spans.map { PrefetchItem(text: $0.text, language: $0.language) }
+        let timeoutMs = max(1, Int((timeoutSeconds * 1000.0).rounded()))
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                await self.runParallelStage2Prefetch(items: items)
+            }
+            group.addTask {
+                try? await Task.sleep(for: .milliseconds(timeoutMs))
+            }
+            _ = await group.next()
+            group.cancelAll()
+        }
+    }
+
+    private func runParallelStage2Prefetch(items: [PrefetchItem]) async {
+        var uniqueLanguages: [String] = []
+        var seenLanguages = Set<String>()
+        for item in items {
+            let code = PronunciationTextNormalizer.canonicalizeLanguage(item.language)
+            if !code.isEmpty, seenLanguages.insert(code).inserted {
+                uniqueLanguages.append(code)
+            }
+        }
+
+        for code in uniqueLanguages {
+            if Task.isCancelled { return }
+            if !hydratedLanguages.contains(code) {
+                await warmLanguage(code)
+            }
+            if bloomFilters[code] == nil {
+                _ = await rehydrateBloomIfNeeded(for: code)
+            }
+        }
+        guard !Task.isCancelled else { return }
+
+        var targets: [BucketTarget] = []
+        var seenTargets = Set<BucketTarget>()
+
+        func enqueueIfBloomHit(key: String, code: String, bloom: VpackBloomFilter, count: Int) {
+            guard targets.count < Self.maxPrefetchBuckets else { return }
+            guard !key.isEmpty, bloom.mightContain(language: code, canonicalKey: key) else { return }
+            let hex = VpackBucketKey.bucketHex(language: code, canonicalKey: key, bucketCount: count)
+            let memKey = "\(code):\(hex.lowercased())"
+            guard bucketReaders[memKey] == nil else { return }
+            let target = BucketTarget(language: code, bucketHex: hex)
+            if seenTargets.insert(target).inserted {
+                targets.append(target)
+            }
+        }
+
+        for item in items {
+            if Task.isCancelled || targets.count >= Self.maxPrefetchBuckets { break }
+            let code = PronunciationTextNormalizer.canonicalizeLanguage(item.language)
+            guard !code.isEmpty, let bloom = bloomFilters[code] else { continue }
+            let count = bucketCount(for: code)
+
+            if cachedLookupTerm(rawText: item.text, language: code) == nil {
+                for key in PronunciationTextNormalizer.lookupCandidates(item.text, language: code) {
+                    enqueueIfBloomHit(key: key, code: code, bloom: bloom, count: count)
+                }
+            }
+            for token in PronunciationTokenizer.tokenize(item.text, language: code) {
+                guard targets.count < Self.maxPrefetchBuckets else { break }
+                if cachedLookupTerm(rawText: token.token, language: code) == nil {
+                    for key in PronunciationTextNormalizer.lookupCandidates(token.token, language: code) {
+                        enqueueIfBloomHit(key: key, code: code, bloom: bloom, count: count)
+                    }
+                    for part in PronunciationTextNormalizer.splitCompoundFallback(token.token, language: code)
+                    where cachedLookupTerm(rawText: part, language: code) == nil {
+                        enqueueIfBloomHit(key: part, code: code, bloom: bloom, count: count)
+                    }
+                }
+            }
+        }
+
+        guard !targets.isEmpty, !Task.isCancelled else { return }
+
+        let maxConcurrency = min(Self.maxConcurrentStage2Fetches, targets.count)
+        await withTaskGroup(of: Void.self) { group in
+            var nextIndex = 0
+            while nextIndex < maxConcurrency {
+                let target = targets[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    _ = await self.fetchAndCacheBucket(language: target.language, bucketHex: target.bucketHex)
+                }
+            }
+            while await group.next() != nil {
+                guard !Task.isCancelled, nextIndex < targets.count else { continue }
+                let target = targets[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    _ = await self.fetchAndCacheBucket(language: target.language, bucketHex: target.bucketHex)
+                }
+            }
+        }
+    }
+
+    func fetchAndCacheBucket(language: String, bucketHex: String) async -> VpackReader? {
+        guard !Task.isCancelled else { return nil }
+        let key = "\(language):\(bucketHex.lowercased())"
+        if let existingReader = loadInMemoryBucketReader(language: language, bucketHex: bucketHex) {
+            return existingReader
+        }
+        let relativePath = resolvedBucketRelativePath(language: language, bucketHex: bucketHex)
+        let entry: InFlightBucketFetch
+        if let existing = inFlightBucketFetches[key] {
+            entry = existing
+        } else {
+            let created = InFlightBucketFetch()
+            let client = self.cdnClient
+            let storage = self.storage
+            created.underlying = Task { @MainActor [weak self, weak created] in
+                var fetchedReader: VpackReader? = nil
+                defer { created?.finish(with: fetchedReader) }
+                do {
+                    let data = try await client.fetchBucket(
+                        language: language, bucketHex: bucketHex, relativePath: relativePath)
+                    try Task.checkCancellation()
+                    fetchedReader = try await Task.detached(priority: .userInitiated) {
+                        try storage.storeVerifiedBucket(data, language: language, bucketHex: bucketHex)
+                    }.value
+                } catch {
+                    fetchedReader = nil
+                }
+                guard let self, let created else { return }
+                if self.inFlightBucketFetches[key] === created {
+                    self.inFlightBucketFetches.removeValue(forKey: key)
+                }
+                if let fetchedReader {
+                    self.storeMemoryBucket(key: key, reader: fetchedReader)
+                }
+            }
+            inFlightBucketFetches[key] = created
+            entry = created
+        }
+
+        let waiterID = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<VpackReader?, Never>) in
+                if Task.isCancelled {
+                    continuation.resume(returning: nil)
+                    if entry.cancelWaiter(id: waiterID), self.inFlightBucketFetches[key] === entry {
+                        self.inFlightBucketFetches.removeValue(forKey: key)
+                    }
+                    return
+                }
+                entry.addWaiter(id: waiterID, continuation: continuation)
+            }
+        } onCancel: {
+            Task { @MainActor [weak self, weak entry] in
+                guard let entry else { return }
+                if entry.cancelWaiter(id: waiterID), let self, self.inFlightBucketFetches[key] === entry {
+                    self.inFlightBucketFetches.removeValue(forKey: key)
+                }
+            }
+        }
+    }
+
+    private func resolvedBucketRelativePath(language: String, bucketHex: String) -> String? {
+        guard let template = cachedCatalog?.manifest.entry(for: language)?.buckets.urlTemplate,
+            template.contains("{bucket_hex}")
+        else {
+            return nil
+        }
+        return template.replacingOccurrences(of: "{bucket_hex}", with: bucketHex.lowercased())
+    }
+
+    private func recordBloomRehydrationBackoff(for code: String) {
+        let failures = (bloomRehydrateFailureCount[code] ?? 0) + 1
+        bloomRehydrateFailureCount[code] = failures
+        let factor = Double(1 << min(failures - 1, 4))
+        let delay = min(Self.maxBloomBackoffSeconds, Self.initialBloomBackoffSeconds * factor)
+        bloomRehydrateBackoffUntil[code] = clock() + delay
+    }
+}

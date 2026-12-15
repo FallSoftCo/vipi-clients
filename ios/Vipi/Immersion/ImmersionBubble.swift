@@ -35,6 +35,7 @@ struct ImmersionBubble: View {
     @State private var frame = CGRect.zero
     @State private var visibleInScroll = false
     @State private var playbackAlignment: [FullSentenceReadings.Alignment] = []
+    @State private var textViewAnchor = ImmersionTextViewAnchor()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -109,9 +110,38 @@ struct ImmersionBubble: View {
         else { return nil }
         return speech?.activeWord
     }
+    private func wordAudio(for id: Int) -> DisplayedPracticeAudio? {
+        guard incremental, !controls.showingMeaning,
+            let word = result.spans.first(where: { $0.id == id })
+        else { return nil }
+        return DisplayedPracticeAudio(
+            face: transitionFace, spans: [(word.translated, targetLanguage)], incremental: true, wordID: id)
+    }
+    private func playWordAudio(_ audio: DisplayedPracticeAudio) -> Bool {
+        guard scenePhase == .active, let speech else { return false }
+        if speech.state == .unavailable {
+            onVoiceHelp?()
+            return true
+        }
+        guard speech.state != .preparing else { return false }
+        speech.cycleTap(
+            message: messageID, spans: audio.spans, pauseBetweenSpans: false, face: transitionFace, wordID: audio.wordID
+        )
+        return true
+    }
     private var hasAlternateScript: Bool { fullReading.map { !$0.isEmpty && $0 != practice } ?? false }
     private func register() {
         let spans = playbackSpans
+        let multiWordShallow = incremental && result.spans.count >= 2
+        let wordLookup: ((CGPoint) -> DisplayedPracticeAudio?)? =
+            multiWordShallow
+            ? { windowPoint in
+                guard let id = textViewAnchor.textView?.wordID(atWindowPoint: windowPoint) else { return nil }
+                return wordAudio(for: id)
+            }
+            : nil
+        let wordActivator: ((DisplayedPracticeAudio) -> Bool)? =
+            multiWordShallow ? { audio in playWordAudio(audio) } : nil
         controls.register(
             .init(
                 identity: binding, frame: frame, activate: play, hasAlternateScript: hasAlternateScript,
@@ -120,7 +150,9 @@ struct ImmersionBubble: View {
                 visibleTranslation: visibleInScroll
                     && (incremental
                         ? result.spans.contains { $0.original != $0.translated }
-                        : (practice != result.original || meaning != result.original))
+                        : (practice != result.original || meaning != result.original)),
+                wordAtPoint: wordLookup,
+                activateWord: wordActivator
             ))
         if visibleInScroll, scenePhase == .active,
             result.translation != nil || incremental, !spans.isEmpty
@@ -134,15 +166,12 @@ struct ImmersionBubble: View {
             result: incremental ? result : .sourceOnly(original: displayed, target: targetLanguage),
             revealed: revealed, script: incremental ? controls.nativeScript : true,
             onWord: { id in
-                guard UIAccessibility.isVoiceOverRunning, let word = result.spans.first(where: { $0.id == id }) else {
-                    return
-                }
-                let audio = DisplayedPracticeAudio(
-                    face: transitionFace, spans: [(word.translated, targetLanguage)], incremental: true, wordID: id)
+                guard let audio = wordAudio(for: id) else { return }
                 controls.activateWord(binding, audio: audio) {
-                    speech?.cycleTap(message: messageID, spans: audio.spans, face: transitionFace, wordID: id)
+                    _ = playWordAudio(audio)
                 }
-            })
+            },
+            textViewAnchor: textViewAnchor)
         view.transitionFace = transitionFace
         view.fitsContentWidth = embedded
         view.reservedSentences = incremental ? [] : faces

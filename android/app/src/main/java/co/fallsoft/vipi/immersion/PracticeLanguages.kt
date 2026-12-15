@@ -185,8 +185,10 @@ internal class PracticeOptions(
     private val bundled: Set<String>,
     private val installed: Set<String>?,
     private val bergamotEnabled: Boolean = isBergamotLanguagesEnabled(),
+    private val humanInstalled: Set<String> = emptySet(),
 ) {
-    fun missingVoice(code: String) = installed != null && code !in bundled && code !in installed
+    fun missingVoice(code: String) =
+        installed != null && code !in bundled && code !in installed && code !in humanInstalled
 
     fun targets(source: String?, saved: String?): List<VipiLanguage> {
         val languages = availableTranslationLanguages(bergamotEnabled)
@@ -195,7 +197,8 @@ internal class PracticeOptions(
             val code = language.code
             code != source &&
                 (code == saved ||
-                    (code in readable && (code in bundled || code in installed.orEmpty())))
+                    (code in readable &&
+                        (code in bundled || code in installed.orEmpty() || code in humanInstalled)))
         }
     }
 
@@ -224,6 +227,15 @@ internal fun rememberPracticeOptions(): PracticeOptions {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val bundled = remember(context) { BundledVoiceData.voices(context).keys }
     val bergamotDemoted by BergamotDemotionState.demotedFlow.collectAsState()
+    val humanRevision = NativePronunciationStore.revision
+    val humanInstalled by
+        produceState<Set<String>>(emptySet(), context, humanRevision) {
+            value =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { NativePronunciationStore.installedLanguages(context) }
+                        .getOrDefault(emptySet())
+                }
+        }
     val installed =
         produceState<Set<String>?>(null, context, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -233,7 +245,7 @@ internal fun rememberPracticeOptions(): PracticeOptions {
             }
             .value
     val bergamotEnabled = isBergamotLanguagesEnabled(demoted = bergamotDemoted)
-    return remember(bundled, installed, bergamotEnabled) {
-        PracticeOptions(bundled, installed, bergamotEnabled)
+    return remember(bundled, installed, bergamotEnabled, humanInstalled) {
+        PracticeOptions(bundled, installed, bergamotEnabled, humanInstalled)
     }
 }

@@ -227,6 +227,7 @@ struct OnboardingView: View {
 
     private func beginLanguageDownload() {
         if state.onboardingDownloadPair != pair { state.onboardingDownloadPair = pair }
+        _ = NativePronunciationStore.shared.startCorePackDownload(for: pair.target, allowCellular: false)
     }
 
     private func applyLanguageSelection() {

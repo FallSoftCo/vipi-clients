@@ -6,6 +6,7 @@ enum PronunciationPackState: Equatable, Sendable {
     case idle
     case downloading(progress: Double)
     case installed(termCount: Int, bytes: Int64)
+    case unavailable
     case failed
 }
 
@@ -35,8 +36,9 @@ struct PronunciationTermMatch: Sendable {
 }
 
 /// Thread-safe disk storage and bounded LRU cache for Vipi's two-stage pronunciation packs:
-/// - Stage 1 Core Packs: `Application Support/PronunciationPacks/{lang}-core-v1.vpack`
-/// - Stage 2 Privacy Buckets & Blooms: `Caches/PronunciationBuckets/{lang}/...` (`<= 30 MB` LRU)
+/// - Stage 1 Core Packs & Persistent Blooms: `Application Support/PronunciationPacks/{lang}-core-v1.vpack`
+///   and `{lang}-bloom-v1.bin` (survive OS cache purges & sign-out cache clears).
+/// - Stage 2 Privacy Buckets: `Caches/PronunciationBuckets/{lang}/{hex}.vpack` (`<= 30 MB` LRU).
 ///
 /// Runtime reads open `.vpack` files zero-copy via `Data(contentsOf:options: .mappedIfSafe)` +
 /// `VpackReader.openVerified(mappedData:)` (zero 15 MB heap copy, zero runtime full-file CRC32C),
@@ -46,29 +48,35 @@ struct PronunciationTermMatch: Sendable {
 final class NativePronunciationStorage: @unchecked Sendable {
     static let defaultMaxBucketCacheBytes: Int64 = 30 * 1024 * 1024  // 30 MB hard cap
     static let lruFlushDebounceMs: Int = 500
-    private static let lruIndexFileName = "lru-index.json"
+    static let lruIndexFileName = "lru-index.json"
+    static let packMetadataFileName = "pack-metadata.json"
 
-    private struct LRUEntry: Codable, Equatable {
+    struct LRUEntry: Codable, Equatable {
         let relativePath: String
         let bytes: Int64
         var accessSeq: UInt64
     }
 
-    private struct LRUIndex: Codable {
+    struct LRUIndex: Codable {
         var nextSeq: UInt64 = 1
         var bucketCounts: [String: Int] = [:]
         var entries: [String: LRUEntry] = [:]
     }
 
+    struct PackMetadata: Codable {
+        var bucketCounts: [String: Int] = [:]
+    }
+
     let maxBucketCacheBytes: Int64
     private let corePacksRootOverride: URL?
     private let bucketCacheRootOverride: URL?
-    private let lock = NSLock()
-    private let lruFlushQueue = DispatchQueue(label: "co.fallsoft.vipi.pronunciation-lru", qos: .utility)
-    private var cachedLRUIndex: LRUIndex?
-    private var lruDirty = false
-    private var pendingFlushWorkItem: DispatchWorkItem?
-    private var activeTempFilePaths: Set<String> = []
+    let lock = NSLock()
+    let lruFlushQueue = DispatchQueue(label: "co.fallsoft.vipi.pronunciation-lru", qos: .utility)
+    var cachedLRUIndex: LRUIndex?
+    var cachedPackMetadata: PackMetadata?
+    var lruDirty = false
+    var pendingFlushWorkItem: DispatchWorkItem?
+    var activeTempFilePaths: Set<String> = []
 
     init(
         corePacksDirectory: URL? = nil,
@@ -78,23 +86,6 @@ final class NativePronunciationStorage: @unchecked Sendable {
         self.corePacksRootOverride = corePacksDirectory
         self.bucketCacheRootOverride = bucketCacheDirectory
         self.maxBucketCacheBytes = max(1, maxBucketCacheBytes)
-    }
-
-    /// Sweeps orphaned `.partial*` and `.tmp-*` staging files left behind by SIGKILL/OOM
-    /// inside `PronunciationPacks/` and `PronunciationBuckets/`.
-    @discardableResult
-    func sweepOrphanTemporaryFiles() -> Int {
-        lock.lock()
-        let activePaths = activeTempFilePaths
-        lock.unlock()
-        var removed = 0
-        if let coreRoot = try? corePacksDirectory() {
-            removed += sweepOrphans(in: coreRoot, recursive: false, activePaths: activePaths)
-        }
-        if let bucketRoot = try? bucketCacheDirectory() {
-            removed += sweepOrphans(in: bucketRoot, recursive: true, activePaths: activePaths)
-        }
-        return removed
     }
 
     func corePacksDirectory() throws -> URL {
@@ -125,6 +116,11 @@ final class NativePronunciationStorage: @unchecked Sendable {
 
     func bloomFilterURL(for language: String) throws -> URL {
         let lang = try sanitizeLanguage(language)
+        return try corePacksDirectory().appendingPathComponent("\(lang)-bloom-v1.bin")
+    }
+
+    func legacyBloomFilterURL(for language: String) throws -> URL {
+        let lang = try sanitizeLanguage(language)
         return try bucketCacheDirectory()
             .appendingPathComponent(lang, isDirectory: true)
             .appendingPathComponent("\(lang)-bloom-v1.bin")
@@ -139,6 +135,11 @@ final class NativePronunciationStorage: @unchecked Sendable {
     }
 
     // MARK: - Stage 1 Offline Core Packs
+
+    func hasCorePackFile(language: String) -> Bool {
+        guard let url = try? corePackURL(for: language) else { return false }
+        return FileManager.default.fileExists(atPath: url.path)
+    }
 
     /// Zero-copy runtime open over `.mappedIfSafe` using `VpackReader.openVerified(mappedData:)`.
     /// Enforces `packKind == .core` and canonical language match; auto-deletes corrupted on-disk files.
@@ -225,41 +226,44 @@ final class NativePronunciationStorage: @unchecked Sendable {
         }.sorted()
     }
 
-    // MARK: - Stage 2 Privacy Buckets & Bloom Filters
+    // MARK: - Stage 2 Privacy Buckets & Persistent Bloom Filters
 
     func bucketCount(for language: String) -> Int? {
         let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         guard !lang.isEmpty else { return nil }
         lock.lock()
         defer { lock.unlock() }
+        if let persistent = readPackMetadataLocked().bucketCounts[lang] {
+            return persistent
+        }
         return readLRUIndexLocked().bucketCounts[lang]
     }
 
     func setBucketCount(_ count: Int, for language: String) {
         let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        guard !lang.isEmpty, count >= 1, count <= VpackBucketKey.maxBucketCount, (count & (count - 1)) == 0 else {
+        guard !lang.isEmpty, PronunciationCatalogParser.isValidBucketCount(count) else {
             return
         }
         lock.lock()
         defer { lock.unlock() }
+        var meta = readPackMetadataLocked()
+        meta.bucketCounts[lang] = count
+        persistPackMetadataLocked(meta)
         var index = readLRUIndexLocked()
         index.bucketCounts[lang] = count
         persistLRUIndexLocked(index)
     }
 
     func loadBloomFilter(language: String) -> VpackBloomFilter? {
-        guard let url = try? bloomFilterURL(for: language),
-            FileManager.default.fileExists(atPath: url.path)
-        else {
-            return nil
-        }
-        guard let data = try? Data(contentsOf: url),
-            let filter = try? VpackBloomFilter.parse(data)
-        else {
+        let candidates = [try? bloomFilterURL(for: language), try? legacyBloomFilterURL(for: language)]
+            .compactMap { $0 }
+        for url in candidates where FileManager.default.fileExists(atPath: url.path) {
+            if let data = try? Data(contentsOf: url), let filter = try? VpackBloomFilter.parse(data) {
+                return filter
+            }
             try? FileManager.default.removeItem(at: url)
-            return nil
         }
-        return filter
+        return nil
     }
 
     func storeBloomFilter(_ data: Data, language: String, bucketCount: Int? = nil) throws -> VpackBloomFilter {
@@ -267,12 +271,10 @@ final class NativePronunciationStorage: @unchecked Sendable {
         let filter = try VpackBloomFilter.parse(data)
         lock.lock()
         defer { lock.unlock() }
-        var root = try bucketCacheDirectory()
+        var root = try corePacksDirectory()
         try ensureProtectedExcludedDirectory(&root)
-        var langDir = root.appendingPathComponent(lang, isDirectory: true)
-        try ensureProtectedExcludedDirectory(&langDir)
-        let target = langDir.appendingPathComponent("\(lang)-bloom-v1.bin")
-        let temp = langDir.appendingPathComponent(".\(lang)-bloom.partial-\(UUID().uuidString)")
+        let target = root.appendingPathComponent("\(lang)-bloom-v1.bin")
+        let temp = root.appendingPathComponent(".\(lang)-bloom.partial-\(UUID().uuidString)")
         activeTempFilePaths.insert(temp.path)
         defer {
             try? FileManager.default.removeItem(at: temp)
@@ -280,7 +282,13 @@ final class NativePronunciationStorage: @unchecked Sendable {
         }
         try data.write(to: temp, options: .atomic)
         try atomicPublish(from: temp, to: target)
+        if let legacy = try? legacyBloomFilterURL(for: lang), FileManager.default.fileExists(atPath: legacy.path) {
+            try? FileManager.default.removeItem(at: legacy)
+        }
         if let bucketCount, PronunciationCatalogParser.isValidBucketCount(bucketCount) {
+            var meta = readPackMetadataLocked()
+            meta.bucketCounts[lang] = bucketCount
+            persistPackMetadataLocked(meta)
             var index = readLRUIndexLocked()
             index.bucketCounts[lang] = bucketCount
             persistLRUIndexLocked(index)
@@ -406,68 +414,9 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return Array(enumerateBucketFiles(root: root).keys).sorted()
     }
 
-    func clearTransientCache() {
-        lock.lock()
-        defer { lock.unlock() }
-        pendingFlushWorkItem?.cancel()
-        pendingFlushWorkItem = nil
-        cachedLRUIndex = nil
-        lruDirty = false
-        if let root = try? bucketCacheDirectory(), FileManager.default.fileExists(atPath: root.path) {
-            try? FileManager.default.removeItem(at: root)
-        }
-    }
+    // MARK: - Internal Helpers Shared With Maintenance Extension
 
-    /// Collects speaker attribution entries from Stage 1 and Stage 2 packs using zero-copy
-    /// `VpackReader.openVerified(mappedData:)` (reads header + lightweight speaker table only).
-    func collectAllAttributionEntries() -> [PronunciationAttributionEntry] {
-        var seen = Set<PronunciationAttributionEntry>()
-        for lang in installedCorePackLanguages() {
-            if let loaded = loadCorePack(language: lang) {
-                for speaker in loaded.reader.speakers {
-                    seen.insert(
-                        PronunciationAttributionEntry(
-                            language: loaded.reader.header.language,
-                            speakerName: speaker.name,
-                            source: speaker.source,
-                            licenseSPDX: speaker.license.spdxLabel,
-                            baseURL: speaker.baseURL
-                        )
-                    )
-                }
-            }
-        }
-        if let root = try? bucketCacheDirectory() {
-            for rel in cachedBucketRelativePaths() {
-                let url = root.appendingPathComponent(rel)
-                if let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-                    let reader = try? VpackReader.openVerified(mappedData: data),
-                    reader.header.packKind == .bucket
-                {
-                    for speaker in reader.speakers {
-                        seen.insert(
-                            PronunciationAttributionEntry(
-                                language: reader.header.language,
-                                speakerName: speaker.name,
-                                source: speaker.source,
-                                licenseSPDX: speaker.license.spdxLabel,
-                                baseURL: speaker.baseURL
-                            )
-                        )
-                    }
-                }
-            }
-        }
-        return seen.sorted { lhs, rhs in
-            if lhs.language != rhs.language { return lhs.language < rhs.language }
-            if lhs.source != rhs.source { return lhs.source < rhs.source }
-            return lhs.speakerName < rhs.speakerName
-        }
-    }
-
-    // MARK: - Private Helpers
-
-    private func sanitizeLanguage(_ language: String) throws -> String {
+    func sanitizeLanguage(_ language: String) throws -> String {
         let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         guard !lang.isEmpty, lang.count <= 8,
             lang.allSatisfy({ ("a"..."z").contains($0) || ("0"..."9").contains($0) })
@@ -477,7 +426,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return lang
     }
 
-    private func sanitizeHex(_ hex: String) throws -> String {
+    func sanitizeHex(_ hex: String) throws -> String {
         let lower = hex.lowercased()
         guard !lower.isEmpty, lower.count <= 16,
             lower.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) })
@@ -487,7 +436,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return lower
     }
 
-    private func ensureProtectedExcludedDirectory(_ url: inout URL) throws {
+    func ensureProtectedExcludedDirectory(_ url: inout URL) throws {
         try FileManager.default.createDirectory(
             at: url,
             withIntermediateDirectories: true,
@@ -498,7 +447,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         try url.setResourceValues(values)
     }
 
-    private func atomicPublish(from tempURL: URL, to targetURL: URL) throws {
+    func atomicPublish(from tempURL: URL, to targetURL: URL) throws {
         let fm = FileManager.default
         try? fm.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
@@ -515,7 +464,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         try? excluded.setResourceValues(values)
     }
 
-    private func readLRUIndexLocked() -> LRUIndex {
+    func readLRUIndexLocked() -> LRUIndex {
         if let cached = cachedLRUIndex {
             return cached
         }
@@ -533,7 +482,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return loaded
     }
 
-    private func persistLRUIndexLocked(_ index: LRUIndex) {
+    func persistLRUIndexLocked(_ index: LRUIndex) {
         pendingFlushWorkItem?.cancel()
         pendingFlushWorkItem = nil
         cachedLRUIndex = index
@@ -541,7 +490,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         try? writeLRUIndexLocked(index)
     }
 
-    private func writeLRUIndexLocked(_ index: LRUIndex) throws {
+    func writeLRUIndexLocked(_ index: LRUIndex) throws {
         var root = try bucketCacheDirectory()
         try ensureProtectedExcludedDirectory(&root)
         let file = root.appendingPathComponent(Self.lruIndexFileName)
@@ -552,6 +501,43 @@ final class NativePronunciationStorage: @unchecked Sendable {
             activeTempFilePaths.remove(temp.path)
         }
         try JSONEncoder().encode(index).write(to: temp, options: .atomic)
+        try atomicPublish(from: temp, to: file)
+    }
+
+    func readPackMetadataLocked() -> PackMetadata {
+        if let cached = cachedPackMetadata {
+            return cached
+        }
+        guard let root = try? corePacksDirectory() else { return PackMetadata() }
+        let file = root.appendingPathComponent(Self.packMetadataFileName)
+        let loaded: PackMetadata
+        if let data = try? Data(contentsOf: file),
+            let decoded = try? JSONDecoder().decode(PackMetadata.self, from: data)
+        {
+            loaded = decoded
+        } else {
+            loaded = PackMetadata()
+        }
+        cachedPackMetadata = loaded
+        return loaded
+    }
+
+    func persistPackMetadataLocked(_ metadata: PackMetadata) {
+        cachedPackMetadata = metadata
+        try? writePackMetadataLocked(metadata)
+    }
+
+    func writePackMetadataLocked(_ metadata: PackMetadata) throws {
+        var root = try corePacksDirectory()
+        try ensureProtectedExcludedDirectory(&root)
+        let file = root.appendingPathComponent(Self.packMetadataFileName)
+        let temp = root.appendingPathComponent(".\(Self.packMetadataFileName).partial-\(UUID().uuidString)")
+        activeTempFilePaths.insert(temp.path)
+        defer {
+            try? FileManager.default.removeItem(at: temp)
+            activeTempFilePaths.remove(temp.path)
+        }
+        try JSONEncoder().encode(metadata).write(to: temp, options: .atomic)
         try atomicPublish(from: temp, to: file)
     }
 
@@ -577,34 +563,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         }
     }
 
-    private func sweepOrphans(in directory: URL, recursive: Bool, activePaths: Set<String>) -> Int {
-        let fm = FileManager.default
-        guard
-            let items = try? fm.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey])
-        else {
-            return 0
-        }
-        var removed = 0
-        for item in items {
-            let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-            if isDir {
-                if recursive {
-                    removed += sweepOrphans(in: item, recursive: true, activePaths: activePaths)
-                }
-                continue
-            }
-            let name = item.lastPathComponent
-            if (name.contains(".partial") || name.contains(".tmp-")) && !activePaths.contains(item.path) {
-                if (try? fm.removeItem(at: item)) != nil {
-                    removed += 1
-                }
-            }
-        }
-        return removed
-    }
-
-    private func enumerateBucketFiles(root: URL) -> [String: Int64] {
+    func enumerateBucketFiles(root: URL) -> [String: Int64] {
         var files: [String: Int64] = [:]
         let fm = FileManager.default
         guard let langDirs = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else {

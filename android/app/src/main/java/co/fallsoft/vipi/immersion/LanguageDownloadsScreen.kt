@@ -30,6 +30,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -121,6 +122,7 @@ private fun PairDownloadControls(
     downloads: LanguageDownloads,
     title: String = stringResource(R.string.languages_downloads_title),
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val mobileDataDescription = stringResource(R.string.languages_allow_mobile_data)
     val checkingDescription = stringResource(R.string.languages_checking_downloads)
     val operationDescription = downloads.operation?.let { stringResource(it.label) }
@@ -128,6 +130,9 @@ private fun PairDownloadControls(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var cellular by rememberSaveable { mutableStateOf(true) }
     var confirmRemoval by remember(pair) { mutableStateOf(false) }
+    NativePronunciationStore.revision
+    val pronunciationState = NativePronunciationStore.stateFor(context, pair.target)
+    val targetName = languageName(pair.target)
     LaunchedEffect(pair, downloads) { downloads.refresh(pair) }
     DisposableEffect(lifecycle, pair, downloads) {
         val observer = LifecycleEventObserver { _, event ->
@@ -205,11 +210,47 @@ private fun PairDownloadControls(
                             Text(stringResource(R.string.languages_allow_mobile_data))
                         }
                         Button(
-                            onClick = { scope.launch { downloads.download(cellular) } },
+                            onClick = {
+                                NativePronunciationStore.autoDownloadIfNeeded(
+                                    context,
+                                    pair.target,
+                                    allowCellular = cellular,
+                                )
+                                scope.launch {
+                                    NeuralVoiceStore.autoDownloadIfNeeded(
+                                        context,
+                                        pair.target,
+                                        allowCellular = cellular,
+                                    )
+                                }
+                                scope.launch { downloads.download(cellular) }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(stringResource(R.string.lookup_download))
                         }
+                    }
+                    when (pronunciationState) {
+                        is PronunciationPackState.Downloading -> {
+                            val pct = (pronunciationState.progress * 100f).toInt().coerceIn(0, 100)
+                            Text(
+                                stringResource(
+                                    R.string.pronunciation_pack_downloading_short,
+                                    targetName,
+                                    pct,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        is PronunciationPackState.Installed -> {
+                            Text(
+                                stringResource(R.string.pronunciation_pack_ready_short, targetName),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        else -> Unit
                     }
                     TextButton(onClick = { scope.launch { downloads.refresh(pair) } }) {
                         Text(stringResource(R.string.languages_check_downloads_action))
@@ -288,6 +329,7 @@ internal class PracticeLanguageSwitcher(
 
     private var prompt by mutableStateOf<Prompt?>(null)
     private var activeJob: Job? = null
+    private var lastTargetLanguage: String? = null
 
     fun switchLanguage(
         target: String,
@@ -296,6 +338,8 @@ internal class PracticeLanguageSwitcher(
     ) {
         applyChoice()
         if (!enabled) return
+        lastTargetLanguage = target
+        NativePronunciationStore.autoDownloadIfNeeded(context, target, allowCellular = false)
         val source = sourceProvider()
         activeJob?.cancel()
         prompt = null
@@ -336,6 +380,13 @@ internal class PracticeLanguageSwitcher(
         busy = true
         downloadingNames = models.joinToString(", ") { languageName(it) }
         errorNotice = null
+        lastTargetLanguage?.let { target ->
+            NativePronunciationStore.autoDownloadIfNeeded(
+                context,
+                target,
+                allowCellular = allowCellular,
+            )
+        }
         try {
             downloadTranslationModels(models, allowCellular, context)
             onReady()

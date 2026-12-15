@@ -51,6 +51,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     let pronunciationStore: NativePronunciationStore
     private var pair: (any PreparedSpeechPair)?
     var activeSpeechPair: (any PreparedSpeechPair)? { pair }
+    private var hasPreparedTTSVoice = false
+    var hasNeuralTtsVoice: Bool { hasPreparedTTSVoice && pair != nil }
+    private var activeCycleTargetID: String?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
     private var clock: @MainActor () -> TimeInterval
@@ -90,16 +93,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             pairFactory: pairFactory)
         self.clock = clock
     }
-    private var player: AVAudioPlayerNode? {
+    var player: AVAudioPlayerNode? {
         get { cleanup.player }
         set { cleanup.player = newValue }
     }
-    private var timePitch: AVAudioUnitTimePitch?
-    private var engine: AVAudioEngine? {
+    var timePitch: AVAudioUnitTimePitch?
+    var engine: AVAudioEngine? {
         get { cleanup.engine }
         set { cleanup.engine = newValue }
     }
-    private var engineFormat: AVAudioFormat?
+    var engineFormat: AVAudioFormat?
     private var cyclePolicy = PronunciationPlaybackCyclePolicy()
     private(set) var activePronunciationDecision: PronunciationCycleDecision?
     private(set) var transientModeLabel: String?
@@ -129,9 +132,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             maxRate: AVSpeechUtteranceMaximumSpeechRate
         )
     }
-    private var scheduled: Set<UUID> = []
-    private var schedulingFinished = false
-    private(set) var outputUnderruns = 0
+    var scheduled: Set<UUID> = []
+    var schedulingFinished = false
+    var outputUnderruns = 0
     private var preparation: Task<Void, Never>? {
         get { cleanup.preparation }
         set { cleanup.preparation = newValue }
@@ -169,7 +172,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         set { cleanup.wordTracking = newValue }
     }
     var scheduledFrames: Int64 = 0
-    private func trackWords(request: Int) {
+    func trackWords(request: Int) {
         guard wordTracking == nil else { return }
         wordTracking = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -193,14 +196,14 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         get { cleanup.observers }
         set { cleanup.observers = newValue }
     }
-    private var epoch = 0
+    var epoch = 0
     private var ready = false
     // AVAudioSession is shared by every conversation and the tutorial.
-    private static weak var sessionOwner: SpeechPlayback?
+    static weak var sessionOwner: SpeechPlayback?
     static func stopActiveSession() { sessionOwner?.stop() }
     @ObservationIgnored var onUnavailable: (() -> Void)?
     @ObservationIgnored var onInterruption: (() -> Void)?
-    private(set) var state: SpeechState = .preparing {
+    var state: SpeechState = .preparing {
         didSet { if state == .unavailable { onUnavailable?() } }
     }
     private(set) var error: String?
@@ -218,9 +221,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     }
     private(set) var playbackSerial: UInt64 = 0
     private(set) var lastCompletion: Completion?
-    private func completed(_ message: String, succeeded: Bool) {
+    func completed(_ message: String, succeeded: Bool) {
         if succeeded {
-            cyclePolicy.onPlaybackEnded(targetID: message, nowMs: currentClockMs())
+            cyclePolicy.onPlaybackEnded(targetID: activeCycleTargetID ?? message, nowMs: currentClockMs())
         }
         lastCompletion = .init(serial: playbackSerial, message: message, succeeded: succeeded)
         stop()
@@ -230,6 +233,10 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     var qualificationPrepare: (() async throws -> Void)?
     #endif
     private func prepareVoices(source: String, target: String, warmups: [String: String]) async throws {
+        await pronunciationStore.warmLanguage(source)
+        if target != source {
+            await pronunciationStore.warmLanguage(target)
+        }
         #if DEBUG
         if let qualificationPrepare {
             try await qualificationPrepare()
@@ -238,10 +245,6 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         #endif
         let next = try pairFactory(source, target, MessageSpeechCache.directory)
         pair = next
-        await pronunciationStore.warmLanguage(source)
-        if target != source {
-            await pronunciationStore.warmLanguage(target)
-        }
         try await next.prepare(warmups: warmups)
     }
 
@@ -298,13 +301,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 try await self.prepareVoices(source: source, target: target, warmups: warmups)
                 try Task.checkCancellation()
                 guard self.preparationID == preparationID else { return }
+                self.hasPreparedTTSVoice = self.pair != nil
                 self.ready = true
                 self.usingBundledFallback = self.pair?.usingBundledFallback ?? false
                 self.needsBetterVoice = self.pair?.needsBetterVoice ?? false
                 self.state = .ready
-                if self.autoDownloadNeuralVoice, self.needsBetterVoice {
+                if self.autoDownloadNeuralVoice {
                     let targetCode = LocalLanguageCatalog.canonicalCode(target)
-                    if NeuralVoiceCatalog.forLanguage(targetCode) != nil,
+                    _ = self.pronunciationStore.startCorePackDownload(for: targetCode, allowCellular: false)
+                    if self.needsBetterVoice, NeuralVoiceCatalog.forLanguage(targetCode) != nil,
                         !self.autoDownloadRequestedLanguages.contains(targetCode)
                     {
                         self.autoDownloadRequestedLanguages.insert(targetCode)
@@ -318,21 +323,38 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 self.drainPrewarm()
             } catch is CancellationError {
                 guard self.preparationID == preparationID, !Task.isCancelled else { return }
-                self.error = String(localized: "Voices couldn’t get ready. Try again.")
-                self.state = .unavailable
+                self.finishPreparationFailure(target: target, missingVoiceLanguage: nil)
             } catch LocalSpeechError.missingVoice(let language) {
                 guard self.preparationID == preparationID else { return }
-                self.error = String(
-                    localized:
-                        "Add a \(VipiLanguage.named(language).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
-                )
-                self.state = .unavailable
+                self.finishPreparationFailure(target: target, missingVoiceLanguage: language)
             } catch {
                 guard self.preparationID == preparationID else { return }
-                self.error = String(localized: "Voices couldn’t get ready. Try again.")
-                self.state = .unavailable
+                self.finishPreparationFailure(target: target, missingVoiceLanguage: nil)
             }
         }
+    }
+
+    private func finishPreparationFailure(target: String, missingVoiceLanguage: String?) {
+        pair = nil
+        hasPreparedTTSVoice = false
+        let targetCode = PronunciationTextNormalizer.canonicalizeLanguage(target)
+        if pronunciationStore.isCorePackInstalled(for: targetCode) {
+            ready = true
+            usingBundledFallback = false
+            needsBetterVoice = true
+            error = nil
+            state = .ready
+            return
+        }
+        if let missingVoiceLanguage {
+            error = String(
+                localized:
+                    "Add a \(VipiLanguage.named(missingVoiceLanguage).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
+            )
+        } else {
+            error = String(localized: "Voices couldn’t get ready. Try again.")
+        }
+        state = .unavailable
     }
 
     func prewarm(message: String, spans: [(text: String, language: String)], pauseBetweenSpans: Bool = false) {
@@ -423,23 +445,28 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         message: String, spans: [(text: String, language: String)], autoplay: Bool,
         pauseBetweenSpans: Bool, face: ImmersionTextFace?, wordID: Int?
     ) {
-        guard ready, let pair else { return }
+        guard ready, (pair != nil || hasHumanPackForAnySpan(spans)) else { return }
         LiveImmersionQualification.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
         stop()
-        let initialDecision = resolveNextPlaybackDecision(message: message, spans: spans, autoplay: autoplay)
+        let cycleTargetID = wordID.map { "\(message)#word:\($0)" } ?? message
+        let initialDecision = resolveNextPlaybackDecision(
+            targetID: cycleTargetID, spans: spans, autoplay: autoplay)
+        let deferBadgeForStage2 =
+            !autoplay && willAttemptStage2Upgrade(initialDecision: initialDecision, spans: spans, autoplay: autoplay)
         let request = epoch
         playbackSerial &+= 1
         activeMessage = message
+        activeCycleTargetID = cycleTargetID
         activeFace = face
         activePracticeWordID = wordID
         activePronunciationDecision = initialDecision
-        activeRate = initialDecision.playbackRate
+        activeRate = initialDecision?.playbackRate ?? PronunciationPlaybackCyclePolicy.normalRate
         autoplayOwned = autoplay
         state = .rendering
         error = nil
-        if !autoplay {
+        if !autoplay, !deferBadgeForStage2, let initialDecision {
             presentTransientMode(decision: initialDecision, messageID: message)
         }
         rendering = Task { [weak self] in
@@ -454,13 +481,19 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 guard spans.reduce(0, { $0 + $1.text.utf8.count }) <= FullMessageBudget.recordBytes else {
                     throw LocalSpeechError.unavailable
                 }
-                let activeDecision = await self.resolveStage2UpgradeIfAvailable(
-                    initialDecision: initialDecision, spans: spans, autoplay: autoplay)
+                guard
+                    var activeDecision = await self.resolveStage2UpgradeIfAvailable(
+                        initialDecision: initialDecision, spans: spans, autoplay: autoplay)
+                else {
+                    throw LocalSpeechError.unavailable
+                }
                 guard !Task.isCancelled, request == self.epoch else { return }
-                if activeDecision != initialDecision {
+                if deferBadgeForStage2 || activeDecision != initialDecision {
                     self.activePronunciationDecision = activeDecision
                     self.activeRate = activeDecision.playbackRate
-                    self.presentTransientMode(decision: activeDecision, messageID: message)
+                    if !autoplay {
+                        self.presentTransientMode(decision: activeDecision, messageID: message)
+                    }
                 }
                 self.schedulingFinished = false
                 self.outputUnderruns = 0
@@ -495,6 +528,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                     }
                 }
                 if !renderedAny {
+                    guard let pair = self.pair else { throw LocalSpeechError.unavailable }
+                    if activeDecision.mode.isHuman {
+                        activeDecision = self.neuralFallbackDecision(for: activeDecision)
+                        self.activePronunciationDecision = activeDecision
+                        self.activeRate = activeDecision.playbackRate
+                        if !autoplay {
+                            self.presentTransientMode(decision: activeDecision, messageID: message)
+                        }
+                    }
                     let chunks: [[(text: String, language: String)]] =
                         pauseBetweenSpans
                         ? try spans.flatMap {
@@ -535,96 +577,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         }
     }
 
-    private func scheduleAudioChunk(
-        audio: RenderedSpeech, chunkLength: Int, textOffset: Int, spokenText: NSString,
-        pauseBetweenSpans: Bool, pauseOffsets: Set<Int>, selectedRate: Double,
-        message: String, request: Int
-    ) throws {
-        let buffer = audio.pcm?.makePCMBuffer()
-        let file = buffer == nil ? try AVAudioFile(forReading: audio.file) : nil
-        let format = buffer?.format ?? file!.processingFormat
-        let frameLength = buffer.map { Int64($0.frameLength) } ?? file!.length
-        let bytesPerFrame = max(1, Int(format.streamDescription.pointee.mBytesPerFrame))
-        let session = AVAudioSession.sharedInstance()
-        if Self.sessionOwner !== self {
-            Self.sessionOwner?.stop()
-            try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-            try session.setActive(true)
-            Self.sessionOwner = self
-        }
-        if engine == nil || player == nil || timePitch == nil || engineFormat != format {
-            player?.stop()
-            engine?.stop()
-            let engine = AVAudioEngine()
-            let node = AVAudioPlayerNode()
-            let pitchUnit = AVAudioUnitTimePitch()
-            pitchUnit.pitch = 0
-            pitchUnit.rate = Float(selectedRate)
-            engine.attach(node)
-            engine.attach(pitchUnit)
-            engine.connect(node, to: pitchUnit, format: format)
-            engine.connect(pitchUnit, to: engine.mainMixerNode, format: format)
-            self.engine = engine
-            self.player = node
-            self.timePitch = pitchUnit
-            self.engineFormat = format
-            engine.prepare()
-        }
-        timePitch?.pitch = 0
-        timePitch?.rate = Float(selectedRate)
-        if let engine, !engine.isRunning { try engine.start() }
-        guard let node = player else { throw LocalSpeechError.unavailable }
-        if pauseBetweenSpans, pauseOffsets.contains(textOffset),
-            let silence = AVAudioPCMBuffer(
-                pcmFormat: format, frameCapacity: AVAudioFrameCount(format.sampleRate * 0.16))
-        {
-            silence.frameLength = silence.frameCapacity
-            for buf in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
-                if let bytes = buf.mData { memset(bytes, 0, Int(buf.mDataByteSize)) }
-            }
-            Self.scheduleWithoutWaiting(silence, on: node)
-            scheduledFrames += Int64(silence.frameLength)
-        }
-        registerTimedWords(
-            marks: audio.marks, chunkLength: chunkLength, textOffset: textOffset,
-            spokenText: spokenText, bytesPerFrame: bytesPerFrame, frameLength: frameLength)
-        scheduledFrames += frameLength
-        let id = UUID()
-        scheduled.insert(id)
-        LiveImmersionQualification.recordSpeechFileScheduled(
-            messageID: message, fileName: audio.file.lastPathComponent,
-            frames: frameLength, sampleRate: format.sampleRate)
-        let finishChunk: @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void = { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, request == self.epoch else { return }
-                LiveImmersionQualification.recordSpeechFilePlayedBack(
-                    messageID: message, fileName: audio.file.lastPathComponent,
-                    frames: frameLength, sampleRate: format.sampleRate,
-                    player: self.player, engineRunning: self.engine?.isRunning == true)
-                self.scheduled.remove(id)
-                if self.scheduled.isEmpty {
-                    if self.schedulingFinished {
-                        self.completed(message, succeeded: true)
-                    } else {
-                        self.outputUnderruns += 1
-                    }
-                }
-            }
-        }
-        if let buffer {
-            node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack, completionHandler: finishChunk)
-        } else if let file {
-            node.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack, completionHandler: finishChunk)
-        }
-        if !node.isPlaying {
-            node.play()
-            state = .playing
-            trackWords(request: request)
-        }
-    }
     func stop() {
-        if let previousMessage = activeMessage {
-            cyclePolicy.onPlaybackEnded(targetID: previousMessage, nowMs: currentClockMs())
+        if let previousTarget = activeCycleTargetID ?? activeMessage {
+            cyclePolicy.onPlaybackEnded(targetID: previousTarget, nowMs: currentClockMs())
         }
         epoch += 1
         wordTracking?.cancel()
@@ -645,6 +600,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             Self.sessionOwner = nil
         }
         activeMessage = nil
+        activeCycleTargetID = nil
         activeFace = nil
         activePracticeWordID = nil
         activePronunciationDecision = nil
@@ -672,14 +628,11 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         autoDownloadTask = nil
         pair?.stop()
         pair = nil
+        hasPreparedTTSVoice = false
         ready = false
         usingBundledFallback = false
         needsBetterVoice = false
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()
-    }
-
-    private static func scheduleWithoutWaiting(_ buffer: AVAudioPCMBuffer, on node: AVAudioPlayerNode) {
-        node.scheduleBuffer(buffer, at: nil, options: [])
     }
 }

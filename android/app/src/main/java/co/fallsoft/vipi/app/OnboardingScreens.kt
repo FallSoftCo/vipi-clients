@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.LanguageChoiceMenu
 import co.fallsoft.vipi.immersion.LanguageDownloadsScreen
+import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.immersion.translationLanguages
 import co.fallsoft.vipi.ui.PrimaryButton
@@ -72,7 +73,21 @@ private fun Heading(title: String, detail: String) {
 internal fun LanguageSelection(model: VipiModel) {
     var targetMenu by remember { mutableStateOf(false) }
     var knownMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val uiLocale = LocalConfiguration.current.locales[0]
+    LaunchedEffect(
+        model.targetLanguage,
+        model.tourDownloads.selected,
+        model.tourDownloads.cellular,
+    ) {
+        if (model.tourDownloads.selected != null && model.translationFactory == null) {
+            NativePronunciationStore.autoDownloadIfNeeded(
+                context,
+                model.targetLanguage,
+                allowCellular = model.tourDownloads.cellular,
+            )
+        }
+    }
     fun displayLanguage(code: String): String =
         Locale.forLanguageTag(code).getDisplayLanguage(uiLocale).replaceFirstChar {
             it.titlecase(uiLocale)

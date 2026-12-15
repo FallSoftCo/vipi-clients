@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 import UIKit
@@ -13,11 +14,25 @@ import WebKit
 /// in-memory caches and ephemeral WebView state; never persists visited URLs or page bodies.
 @MainActor @Observable final class ImmersionBrowserModel {
     static let speechMessageID = "vipi-immersion-browser-visible"
+    static let shallowSpanDelimiter = "\u{001F}"
+
+    static func speechTargetID(for spans: [(text: String, language: String)]) -> String {
+        let normalized = spans.map { span -> String in
+            let code = PronunciationTextNormalizer.canonicalizeLanguage(span.language)
+            let key = PronunciationTextNormalizer.normalize(span.text, language: code)
+            return "\(code):\(key)"
+        }.joined(separator: "|")
+        guard !normalized.isEmpty else { return speechMessageID }
+        let digest = SHA256.hash(data: Data(normalized.utf8))
+        let hex = digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        return "\(speechMessageID):\(hex)"
+    }
 
     let knownLanguage: String
     let targetLanguage: String
     let browserImmersion: ConversationImmersion
 
+    private(set) var activeSpeechMessageID: String = ImmersionBrowserModel.speechMessageID
     var mode: BrowserImmersionMode
     var currentURL: URL
     var pageTitle = ""
@@ -39,6 +54,8 @@ import WebKit
     let parentImmersion: ConversationImmersion
     let speech: SpeechPlayback
     var sessionVocabulary: [String: String] = [:]
+    var shallowTranslatedHighlights: [String] = []
+    var shallowTranslatedHighlightKeys: Set<String> = []
     var shallowSegmentCache: [String: BrowserTranslatedSegment] = [:]
     var shallowCacheOrder: [String] = []
     let maxShallowCacheEntries = 256
@@ -93,8 +110,9 @@ import WebKit
     }
 
     var isSpeaking: Bool {
-        speech.activeMessage == Self.speechMessageID
-            && (speech.state == .rendering || speech.state == .playing)
+        guard let active = speech.activeMessage else { return false }
+        let isBrowserMessage = active == Self.speechMessageID || active.hasPrefix("\(Self.speechMessageID):")
+        return isBrowserMessage && (speech.state == .rendering || speech.state == .playing)
     }
 
     var canSpeak: Bool {
@@ -165,6 +183,8 @@ import WebKit
         readerTranslatedTitle = nil
         readerParagraphTranslations = [:]
         visibleReaderParagraphIDs = []
+        shallowTranslatedHighlights = []
+        shallowTranslatedHighlightKeys = []
         if isSpeaking { speech.stop() }
     }
 
@@ -254,10 +274,22 @@ import WebKit
         case .ready, .revealChanged:
             break
         case .speechText(_, let text, _):
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty, canSpeak else { return }
-            let clipped = String(trimmed.prefix(ImmersionBrowserPolicy.defaultSpeechMaxChars))
-            speech.toggle(message: Self.speechMessageID, spans: [(clipped, targetLanguage)])
+            guard canSpeak, mode != .off else { return }
+            if mode == .shallow {
+                let spans = extractShallowTargetSpans(from: text)
+                guard !spans.isEmpty else { return }
+                let targetID = Self.speechTargetID(for: spans)
+                activeSpeechMessageID = targetID
+                speech.cycleTap(message: targetID, spans: spans, pauseBetweenSpans: true)
+            } else {
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { return }
+                let clipped = String(trimmed.prefix(ImmersionBrowserPolicy.defaultSpeechMaxChars))
+                let spans = [(clipped, targetLanguage)]
+                let targetID = Self.speechTargetID(for: spans)
+                activeSpeechMessageID = targetID
+                speech.cycleTap(message: targetID, spans: spans)
+            }
         case .readerArticle(let article):
             handleReaderArticle(article, sendToPage: sendToPage)
         case .translateBatch(let batchId, let batchMode, _, _, let segments):
@@ -307,7 +339,10 @@ import WebKit
             revealingOriginal: readerRevealingOriginal)
     }
 
-    func toggleSpeech(sendToPage: @MainActor (String) -> Void) {
+    func toggleSpeech(
+        sendToPage: @MainActor (String) -> Void,
+        evaluateScript: (@MainActor (String) -> Void)? = nil
+    ) {
         if isSpeaking {
             speech.stop()
             return
@@ -316,10 +351,19 @@ import WebKit
         if isShowingReader {
             let spoken = activeReaderSpeechText()
             guard !spoken.isEmpty else { return }
-            speech.toggle(message: Self.speechMessageID, spans: [(spoken, targetLanguage)])
+            let spokenLanguage = readerRevealingOriginal ? knownLanguage : targetLanguage
+            let spans = [(spoken, spokenLanguage)]
+            let targetID = Self.speechTargetID(for: spans)
+            activeSpeechMessageID = targetID
+            speech.cycleTap(message: targetID, spans: spans)
             return
         }
-        if let json = ImmersionBrowserBridgeCodec.encodeSpeechRequest(requestId: UUID().uuidString) {
+        let requestID = UUID().uuidString
+        if mode == .shallow, let evaluateScript {
+            evaluateScript(Self.shallowSpeechExtractionScript(requestId: requestID))
+            return
+        }
+        if let json = ImmersionBrowserBridgeCodec.encodeSpeechRequest(requestId: requestID) {
             sendToPage(json)
         }
     }

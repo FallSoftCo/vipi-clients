@@ -3,6 +3,8 @@ package co.fallsoft.vipi.immersion
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Path
+import android.graphics.RectF
 import android.os.Bundle
 import android.text.Layout
 import android.text.Spannable
@@ -304,10 +306,103 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         return super.performAccessibilityAction(action, arguments)
     }
 
+    /**
+     * Maps a window-space tap ([windowX], [windowY]) to the index inside [paintedRanges]
+     * (highlighted Shallow immersion words) if the tap landed on a highlighted word, or `-1` when
+     * tapping non-highlighted text or bubble margins.
+     */
+    fun highlightedWordIndexAtWindow(windowX: Float, windowY: Float): Int {
+        val currentLayout = layout ?: return -1
+        if (paintedRanges.isEmpty()) return -1
+        val textLength = text?.length ?: 0
+        if (textLength == 0) return -1
+        val loc = IntArray(2)
+        getLocationInWindow(loc)
+        val localX = windowX - loc[0] - totalPaddingLeft + scrollX
+        val localY = windowY - loc[1] - totalPaddingTop + scrollY
+        if (localY < -tapSlopPx || localY > currentLayout.height + tapSlopPx) return -1
+
+        val path = Path()
+        val rect = RectF()
+        val wordBoxes = ArrayList<ShallowWordHitTester.WordHitBox>(paintedRanges.size)
+        for ((index, range) in paintedRanges.withIndex()) {
+            val start = range.first.coerceIn(0, textLength)
+            val end = (range.last + 1).coerceIn(start, textLength)
+            if (start >= end) continue
+            val startLine = currentLayout.getLineForOffset(start)
+            val endLine = currentLayout.getLineForOffset((end - 1).coerceAtLeast(start))
+            for (line in startLine..endLine) {
+                val subStart = maxOf(start, currentLayout.getLineStart(line))
+                val subEnd = minOf(end, currentLayout.getLineEnd(line))
+                if (subStart >= subEnd) continue
+                path.reset()
+                currentLayout.getSelectionPath(subStart, subEnd, path)
+                path.computeBounds(rect, true)
+                if (!rect.isEmpty) {
+                    wordBoxes.add(
+                        ShallowWordHitTester.WordHitBox(
+                            wordIndex = index,
+                            left = rect.left,
+                            top = rect.top,
+                            right = rect.right,
+                            bottom = rect.bottom,
+                        )
+                    )
+                }
+            }
+        }
+        return ShallowWordHitTester.hitTest(localX, localY, wordBoxes, tapSlopPx)
+    }
+
+    private val tapSlopPx: Float
+        get() = 4f * resources.displayMetrics.density
+
     companion object {
         private const val REVEAL = 0x02010001
         private const val PRACTICE = 0x02010002
         private const val SCRIPT = 0x02010003
         private const val LANGUAGE = 0x02010004
+    }
+}
+
+/** Pure geometry hit-tester for multi-word Shallow immersion bubbles (JVM + device testable). */
+internal object ShallowWordHitTester {
+    data class WordHitBox(
+        val wordIndex: Int,
+        val left: Float,
+        val top: Float,
+        val right: Float,
+        val bottom: Float,
+    )
+
+    fun hitTest(x: Float, y: Float, boxes: List<WordHitBox>, slopPx: Float): Int {
+        if (boxes.isEmpty()) return -1
+        for (box in boxes) {
+            if (x in box.left..box.right && y in box.top..box.bottom) {
+                return box.wordIndex
+            }
+        }
+        if (slopPx <= 0f) return -1
+        var bestIndex = -1
+        var bestDistSq = Float.POSITIVE_INFINITY
+        for (box in boxes) {
+            if (
+                x >= box.left - slopPx &&
+                    x <= box.right + slopPx &&
+                    y >= box.top - slopPx &&
+                    y <= box.bottom + slopPx
+            ) {
+                val cx = (box.left + box.right) * 0.5f
+                val cy = (box.top + box.bottom) * 0.5f
+                val dx = x - cx
+                val dy = y - cy
+                val distSq = dx * dx + dy * dy
+                if (distSq < bestDistSq) {
+                    bestDistSq = distSq
+                    bestIndex = box.wordIndex
+                }
+            }
+        }
+        return bestIndex
     }
 }

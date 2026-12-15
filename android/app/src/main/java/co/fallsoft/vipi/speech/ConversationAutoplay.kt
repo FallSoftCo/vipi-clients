@@ -129,6 +129,7 @@ internal class ConversationAutoplay(
         message: Message,
         automatic: Boolean,
         presented: FullMessageTranslation? = null,
+        focusedWordIndex: Int? = null,
     ) {
         MessageAudioQualification.emit("translation_wait", message.id, "automatic" to automatic)
         val text =
@@ -177,7 +178,7 @@ internal class ConversationAutoplay(
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (!automatic) speech.showMutedVolumeControl()
         speakingFace = value
-        speech.toggleTranslation(message.id, value)
+        speech.toggleTranslation(message.id, value, focusedWordIndex)
         snapshotFlow { speech.activeMessage }.first { it != message.id }
         speech.error?.let { failures[message.id] = it }
             ?: if (!automatic) failures.remove(message.id) else Unit
@@ -222,29 +223,35 @@ internal class ConversationAutoplay(
     }
 
     /**
-     * Manual intent wins over current automatic playback; the interrupted queue item is consumed,
-     * so it cannot replay after the manual request.
+     * Manual intent wins over current automatic playback; tapping the same actively playing manual
+     * bubble advances cleanly to the next stage of the 1-tap pronunciation cycle (matching iOS
+     * `ChatAutoplay.swift` and Android `LiveComposerLens`).
      */
-    fun manual(id: String, text: String, presented: FullMessageTranslation? = null) {
+    fun manual(
+        id: String,
+        text: String,
+        presented: FullMessageTranslation? = null,
+        focusedWordIndex: Int? = null,
+    ) {
         require(presented == null || presented.original == text)
         consumeInterruption()
         if (closed) return
-        val stop =
-            speech.activeMessage == id ||
-                (manual?.isActive == true && manualMessage == id) ||
-                (automatic?.isActive == true && currentAutomatic?.id == id)
-        if (stop) {
+        val sameAutomatic = automatic?.isActive == true && currentAutomatic?.id == id
+        val sameManualPending =
+            manual?.isActive == true && manualMessage == id && speech.activeMessage != id
+        if (sameAutomatic || sameManualPending) {
             enabled = false
             stopAll(manualMessageTap = id)
             return
         }
+        val cyclingSameMessage = speech.activeMessage == id
         val token = ++generation
         automatic?.cancel()
         automatic = null
         currentAutomatic = null
         manual?.cancel()
         manual = null
-        if (speech.activeMessage != null) speech.stop()
+        if (!cyclingSameMessage && speech.activeMessage != null) speech.stop()
         queue.removeAll { it.id == id }
         manualMessage = id
         manual =
@@ -254,6 +261,7 @@ internal class ConversationAutoplay(
                         Message(id, load = { text }, inlineText = text),
                         automatic = false,
                         presented = presented,
+                        focusedWordIndex = focusedWordIndex,
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled

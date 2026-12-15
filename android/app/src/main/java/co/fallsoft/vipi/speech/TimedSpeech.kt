@@ -1,7 +1,11 @@
 package co.fallsoft.vipi.speech
 
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.HumanPronunciationBridge
+import co.fallsoft.vipi.immersion.HumanSpeechStitcher
+import co.fallsoft.vipi.immersion.OggOpusDecoder
 import java.util.ArrayDeque
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.SendChannel
 
 internal data class WordCue(val frame: Int, val word: PlayingWord?)
@@ -113,4 +117,91 @@ internal class TimedSpeech(
             output.send(TimedPcm(single, listOf(WordCue(0, word(range)))))
         }
     }
+}
+
+/**
+ * Streams [chunks] into [queue], synthesizing human recordings via [pronunciationBridge] when
+ * [planned] selects a human mode and falling back seamlessly to [neuralRenderer] when available.
+ * Returns `true` if at least one human clip was emitted.
+ */
+internal suspend fun enqueuePlannedSpeechChunks(
+    chunks: List<SpeechPiece>,
+    planned: HumanPronunciationBridge.PlannedUtterance?,
+    pronunciationBridge: HumanPronunciationBridge,
+    pair: LocalSpeechPair,
+    hasNeuralTts: Boolean,
+    neuralRenderer: TimedSpeech?,
+    projectionProvider: (suspend () -> SpeechProjection?)?,
+    queue: SendChannel<TimedPcm>,
+): Boolean {
+    if (planned != null && planned.decision.isHumanMode) {
+        var emittedHuman = false
+        var planCursor = 0
+        val activeProjection = projectionProvider?.invoke()
+        for (chunk in chunks) {
+            if (chunk.text.isBlank()) continue
+            val piecePlan = planned.piecePlans.getOrNull(planCursor++)
+            val human =
+                if (piecePlan != null) {
+                    pronunciationBridge.synthesizePiece(
+                        plan = piecePlan,
+                        decision = planned.decision,
+                        renderNeuralFallbackWave = { wordText, lang ->
+                            if (!hasNeuralTts) return@synthesizePiece null
+                            try {
+                                pair
+                                    .renderWave(
+                                        listOf(SpeechSpan(wordText, lang)),
+                                        SpeechCadencePolicy.NORMAL_RATE,
+                                    )
+                                    .wave
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                null
+                            }
+                        },
+                    )
+                } else null
+            if (human != null) {
+                if (chunk.pauseBefore) {
+                    val gap =
+                        HumanSpeechStitcher.generateFilteredRoomTone(
+                            HumanSpeechStitcher.msToSamples(MessageSpeech.GAP_MS)
+                        )
+                    queue.send(
+                        TimedPcm(
+                            PcmWave(
+                                HumanSpeechStitcher.SAMPLE_RATE,
+                                1,
+                                OggOpusDecoder.pcm16ShortsToBytes(gap),
+                            ),
+                            emptyList(),
+                        )
+                    )
+                }
+                val cues =
+                    if (activeProjection == null) emptyList()
+                    else
+                        buildList {
+                            for (tw in human.timedWords) {
+                                if (tw.endUtf16 <= tw.startUtf16) continue
+                                val range =
+                                    (chunk.start + tw.startUtf16) until (chunk.start + tw.endUtf16)
+                                add(WordCue(tw.startFrame, activeProjection.word(range)))
+                                add(WordCue(tw.endFrame, null))
+                            }
+                        }
+                queue.send(TimedPcm(human.wave, cues))
+                emittedHuman = true
+            } else if (neuralRenderer != null) {
+                neuralRenderer.enqueue(chunk, queue)
+            }
+        }
+        return emittedHuman
+    }
+    if (neuralRenderer != null) {
+        for (chunk in chunks) neuralRenderer.enqueue(chunk, queue)
+    }
+    return false
 }

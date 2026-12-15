@@ -141,19 +141,29 @@ final class ImmersionWordAttachment: NSTextAttachment {
         return ImmersionCopyText.compose(runs)
     }
     var onPlayMessage: (() -> Void)?
-    @objc func plainWordTapped(_ gesture: UITapGestureRecognizer) {
-        guard gesture.state == .ended else { return }
-        let point = gesture.location(in: self)
+    func wordID(atLocalPoint point: CGPoint) -> Int? {
+        guard attributedText.length > 0 else { return nil }
         let local = CGPoint(x: point.x - textContainerInset.left, y: point.y - textContainerInset.top)
+        layoutManager.ensureLayout(for: textContainer)
         let glyph = layoutManager.glyphIndex(for: local, in: textContainer)
         guard glyph < layoutManager.numberOfGlyphs,
             layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer).insetBy(
-                dx: -2, dy: -2
+                dx: -6, dy: -6
             ).contains(local)
-        else { return }
+        else { return nil }
         let offset = layoutManager.characterIndexForGlyph(at: glyph)
-        guard offset < attributedText.length else { return }
-        if let id = attributedText.attribute(.vipiWordID, at: offset, effectiveRange: nil) as? Int {
+        guard offset < attributedText.length else { return nil }
+        return attributedText.attribute(.vipiWordID, at: offset, effectiveRange: nil) as? Int
+    }
+    func wordID(atWindowPoint windowPoint: CGPoint) -> Int? {
+        guard let window, !isHidden, alpha > 0 else { return nil }
+        let local = convert(windowPoint, from: window)
+        guard bounds.insetBy(dx: -6, dy: -6).contains(local) else { return nil }
+        return wordID(atLocalPoint: local)
+    }
+    @objc func plainWordTapped(_ gesture: UITapGestureRecognizer) {
+        guard UIAccessibility.isVoiceOverRunning, gesture.state == .ended else { return }
+        if let id = wordID(atLocalPoint: gesture.location(in: self)) {
             onWordActivation?(id)
         }
     }
@@ -298,11 +308,16 @@ struct ImmersionTextFace: Equatable {
     }
 }
 
+@MainActor final class ImmersionTextViewAnchor {
+    weak var textView: ImmersionNativeTextView?
+}
+
 struct StableImmersionText: UIViewRepresentable {
     let result: ImmersionPresentation
     let revealed: Set<Int>
     let script: Bool
     let onWord: (Int) -> Void
+    var textViewAnchor: ImmersionTextViewAnchor? = nil
     var onPlayMessage: (() -> Void)? = nil
     var onReport: (() -> Void)? = nil
     var fitsContentWidth = false
@@ -349,6 +364,7 @@ struct StableImmersionText: UIViewRepresentable {
     }
     func updateUIView(_ container: ImmersionTextContainer, context: Context) {
         let view = container.textView
+        textViewAnchor?.textView = view
         view.onWordActivation = onWord
         view.onPlayMessage = onPlayMessage
         let category: UIContentSizeCategory

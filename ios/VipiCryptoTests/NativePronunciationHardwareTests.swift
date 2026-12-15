@@ -1196,13 +1196,13 @@ import XCTest
         XCTAssertEqual(store.bucketCount(for: "es"), NativePronunciationStore.defaultBucketCount)
         XCTAssertNil(store.cachedLookupTerm(rawText: "hola", language: "es"))
 
-        // Language absent from catalog ("fr") MUST fail closed without synthesizing an unpinned URL!
+        // Language absent from catalog ("fr") MUST fail closed with explicit `.unavailable` state without synthesizing an unpinned URL!
         XCTAssertTrue(store.startCorePackDownload(language: "fr"))
         let frDeadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while store.corePackState(for: "fr") != .failed && ContinuousClock.now < frDeadline {
+        while store.corePackState(for: "fr") != .unavailable && ContinuousClock.now < frDeadline {
             try await Task.sleep(for: .milliseconds(15))
         }
-        XCTAssertEqual(store.corePackState(for: "fr"), .failed)
+        XCTAssertEqual(store.corePackState(for: "fr"), .unavailable)
         XCTAssertTrue(store.hasCachedCatalog)
         XCTAssertFalse(
             server.recordedRequests().contains(where: { $0.path.contains("/fr/") }),
@@ -1227,9 +1227,10 @@ import XCTest
         clock.now += NativePronunciationStore.catalogCacheTTLSeconds + 10.0
         XCTAssertTrue(store.startCorePackDownload(language: "it"))
         let itDeadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while store.corePackState(for: "it") != .failed && ContinuousClock.now < itDeadline {
+        while store.corePackState(for: "it") != .unavailable && ContinuousClock.now < itDeadline {
             try await Task.sleep(for: .milliseconds(15))
         }
+        XCTAssertEqual(store.corePackState(for: "it"), .unavailable)
         let catalogFetchesAfterTTL = server.recordedRequests().filter { $0.path == "/v1/catalog-v1.json" }.count
         XCTAssertEqual(catalogFetchesAfterTTL, catalogFetchesBefore + 1, "Expired cachedCatalog must refresh after TTL")
 

@@ -1121,6 +1121,15 @@
     <string name="pronunciation_pack_download_action">Download human %1$s pack (~%2$d MB)</string>
     <string name="pronunciation_pack_retry_action">Retry human %1$s pack download</string>
     <string name="pronunciation_pack_remove_action" formatted="false">Remove human pronunciation pack</string>
+    <string name="pronunciation_pack_remove_confirm_title" formatted="false">Remove human pronunciation pack?</string>
+    <string name="pronunciation_pack_remove_confirm_detail">This deletes the downloaded %1$s human recordings and cached pronunciation clips from this device. You can download them again anytime.</string>
+    <string name="pronunciation_pack_keep_action" formatted="false">Keep pack</string>
+    <string name="pronunciation_pack_offline_only_hint" formatted="false">Turn off Offline-only mode to download.</string>
+    <string name="pronunciation_pack_no_network_hint" formatted="false">Connect to the internet to download.</string>
+    <string name="pronunciation_pack_unavailable">Human %1$s pronunciation pack is coming soon.</string>
+    <string name="pronunciation_pack_coming_soon" formatted="false">Coming soon</string>
+    <string name="pronunciation_pack_ready_short">Human %1$s pronunciation ready</string>
+    <string name="pronunciation_pack_downloading_short">Downloading human %1$s pronunciation… %2$d%%</string>
     <string name="pronunciation_offline_only_title" formatted="false">Offline pronunciations only</string>
     <string name="pronunciation_offline_only_summary" formatted="false">Never fetch anonymous pronunciation buckets over the network.</string>
     <string name="pronunciation_audio_notices_title" formatted="false">Third-Party Audio Notices</string>

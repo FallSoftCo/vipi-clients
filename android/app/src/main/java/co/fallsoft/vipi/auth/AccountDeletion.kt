@@ -300,7 +300,7 @@ internal class AccountDeletion(
             MessageReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)
             PrivateSpeechCache.erase(context)
-            NativePronunciationStore.clearTransientCache(context)
+            NativePronunciationStore.clearForAccountDeletion(context)
             HistoryTransferFiles.erase(context, record.account)
             deleteLocalMediaDirectories(context.noBackupFilesDir, context.cacheDir, record.account)
             KeyStore.getInstance("AndroidKeyStore").apply {

@@ -78,6 +78,7 @@ struct HumanPronunciationSettingsSection: View {
     let target: String
     var store: NativePronunciationStore = .shared
     @State private var removing = false
+    @State private var confirmRemoval = false
 
     var body: some View {
         let _ = store.revision
@@ -88,10 +89,10 @@ struct HumanPronunciationSettingsSection: View {
         Section("Human pronunciation") {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: statusSymbol(for: state))
-                    .foregroundStyle(VipiDesign.highlight)
+                    .foregroundStyle(state == .unavailable ? VipiDesign.secondary : VipiDesign.highlight)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(summaryText(for: state, name: name))
+                    Text(Self.summaryText(for: state, name: name))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("human-pronunciation-status")
@@ -112,11 +113,7 @@ struct HumanPronunciationSettingsSection: View {
                 .accessibilityIdentifier("human-pronunciation-cancel")
             case .installed:
                 Button(role: .destructive) {
-                    removing = true
-                    Task {
-                        defer { removing = false }
-                        await store.removeCorePack(language: code)
-                    }
+                    confirmRemoval = true
                 } label: {
                     Text("Remove human pronunciation pack")
                         .foregroundStyle(VipiDesign.destructive)
@@ -124,6 +121,8 @@ struct HumanPronunciationSettingsSection: View {
                 }
                 .disabled(removing)
                 .accessibilityIdentifier("human-pronunciation-remove")
+            case .unavailable:
+                EmptyView()
             case .idle, .failed:
                 Button {
                     store.startCorePackDownload(language: code)
@@ -156,26 +155,58 @@ struct HumanPronunciationSettingsSection: View {
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
+        .task(id: "\(code)-\(store.offlineOnly)") {
+            await store.refreshCatalogAvailability(for: code)
+        }
+        .alert("Remove human pronunciation pack?", isPresented: $confirmRemoval) {
+            Button("Remove", role: .destructive) {
+                removing = true
+                Task {
+                    defer { removing = false }
+                    await store.deleteCorePack(for: code)
+                }
+            }
+            Button("Keep pack", role: .cancel) {}
+        } message: {
+            Text(
+                "This removes downloaded \(name) human recordings and cached rare-word audio from this device. You can download it again anytime."
+            )
+        }
     }
 
     private func statusSymbol(for state: PronunciationPackState) -> String {
         switch state {
         case .installed: "checkmark.circle"
         case .downloading: "arrow.down.circle"
+        case .unavailable: "clock"
         case .failed: "exclamationmark.circle"
         case .idle: "person.wave.2"
         }
     }
 
-    private func summaryText(for state: PronunciationPackState, name: String) -> String {
+    static func formattedSize(_ bytes: Int64) -> String {
+        if bytes < 1_048_576 {
+            let kb = max(1, Int((Double(bytes) / 1024.0).rounded()))
+            return "~\(kb) KB"
+        }
+        let mb = max(1, Int((Double(bytes) / 1_048_576.0).rounded()))
+        return "~\(mb) MB"
+    }
+
+    static func summaryText(for state: PronunciationPackState, name: String) -> String {
         switch state {
         case .downloading(let progress):
             let pct = min(max(Int((progress * 100).rounded()), 0), 100)
             return String(localized: "Downloading human pronunciation pack for \(name)… \(pct)%")
         case .installed(let termCount, let bytes):
-            let mb = max(1, Int((Double(bytes) / 1_048_576.0).rounded()))
+            let size = formattedSize(bytes)
             return String(
-                localized: "Human pronunciation pack ready for \(name) (\(termCount) terms, ~\(mb) MB).")
+                localized: "Human pronunciation pack ready for \(name) (\(termCount) terms, \(size)).")
+        case .unavailable:
+            return String(
+                localized:
+                    "Human pronunciation recordings for \(name) are coming soon. Vipi will use local spoken voices in the meantime."
+            )
         case .failed:
             return String(
                 localized:

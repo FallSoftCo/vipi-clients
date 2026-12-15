@@ -40,6 +40,7 @@ import co.fallsoft.vipi.immersion.DownloadFailure
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageChoiceMenu
+import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.VipiLanguage
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
@@ -338,6 +339,11 @@ private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
         model.tourDownloads.cellular,
     ) {
         if (model.tourDownloads.selected != null && model.translationFactory == null) {
+            NativePronunciationStore.autoDownloadIfNeeded(
+                context,
+                model.targetLanguage,
+                allowCellular = model.tourDownloads.cellular,
+            )
             NeuralVoiceStore.autoDownloadIfNeeded(
                 context,
                 model.targetLanguage,
@@ -405,6 +411,11 @@ private fun MamboPreviewPage(
     LaunchedEffect(model, model.knownLanguage, model.targetLanguage) {
         model.confirmTourLanguages()
         if (model.translationFactory == null) {
+            NativePronunciationStore.autoDownloadIfNeeded(
+                context,
+                model.targetLanguage,
+                allowCellular = model.tourDownloads.cellular,
+            )
             NeuralVoiceStore.autoDownloadIfNeeded(
                 context,
                 model.targetLanguage,

@@ -10,6 +10,11 @@ import SwiftUI
     private var queue: [TranslationPair] = []
     private var prepareTask: Task<Void, Never>?
     private var revision = UUID()
+    private let pronunciationStore: NativePronunciationStore
+
+    init(pronunciationStore: NativePronunciationStore = .shared) {
+        self.pronunciationStore = pronunciationStore
+    }
 
     func cancel() {
         prepareTask?.cancel()
@@ -22,6 +27,7 @@ import SwiftUI
     }
 
     func request(languages: Set<String>, source: String, target: String, sampleTexts: [String] = []) {
+        _ = pronunciationStore.startCorePackDownload(for: target, allowCellular: false)
         prepareTask?.cancel()
         let run = UUID()
         revision = run
@@ -62,6 +68,9 @@ import SwiftUI
     }
 
     func request(pairs: [TranslationPair]) {
+        if let firstTarget = pairs.first(where: \.valid)?.target {
+            _ = pronunciationStore.startCorePackDownload(for: firstTarget, allowCellular: false)
+        }
         prepareTask?.cancel()
         let run = UUID()
         revision = run

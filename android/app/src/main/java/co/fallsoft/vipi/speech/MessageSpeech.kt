@@ -13,13 +13,82 @@ internal data class PlayingWord(val script: IntRange, val reading: IntRange?)
 
 internal data class SpeechPiece(val text: String, val start: Int, val pauseBefore: Boolean = false)
 
+enum class SpeechState {
+    PREPARING,
+    READY,
+    RENDERING,
+    PLAYING,
+    UNAVAILABLE,
+}
+
+/**
+ * Small playback boundary for ownership/error tests; production always uses SpeechPlayback with the
+ * actual local voice and PCM player.
+ */
+internal interface ConversationSpeech {
+    val state: SpeechState
+    val error: String?
+    val activeMessage: String?
+    val interruption: Long
+    val playingWord: PlayingWord?
+        get() = null
+
+    val activePronunciationLabel: String?
+        get() = null
+
+    val activePronunciationMessageId: String?
+        get() = activeMessage
+
+    fun toggle(message: String, spans: List<SpeechSpan>)
+
+    fun toggleTranslation(message: String, value: FullMessageTranslation) {
+        val text =
+            value.words?.takeIf { it.isNotEmpty() }?.joinToString(" ") { it.target }
+                ?: value.practiceText
+        toggle(message, listOf(SpeechSpan(text, value.practiceLanguage)))
+    }
+
+    fun toggleTranslation(message: String, value: FullMessageTranslation, focusedWordIndex: Int?) {
+        val focusedTarget = focusedWordIndex?.let { idx -> value.words?.getOrNull(idx)?.target }
+        if (focusedTarget == null) {
+            toggleTranslation(message, value)
+        } else {
+            toggle(message, listOf(SpeechSpan(focusedTarget, value.practiceLanguage)))
+        }
+    }
+
+    fun stop()
+
+    fun stopFromMessageTap(message: String) {
+        stop()
+    }
+
+    fun resetCadence() = Unit
+
+    fun showMutedVolumeControl()
+
+    fun failureMessage(): String
+}
+
 internal object MessageSpeech {
     const val GAP_MS = 160
 
-    fun pieces(value: FullMessageTranslation): List<SpeechPiece> {
+    fun pieces(value: FullMessageTranslation, focusedWordIndex: Int? = null): List<SpeechPiece> {
         val words = value.words
         val text = value.practiceText
         if (words == null) return fullMessagePieces(text, value.practiceLanguage)
+        if (focusedWordIndex != null && focusedWordIndex in words.indices) {
+            val range = WordReplacement.ranges(words, reading = false)[focusedWordIndex]
+            val part = text.substring(range)
+            var offset = 0
+            return SpeechChunks.plan(listOf(SpeechSpan(part, value.practiceLanguage))).map { spans
+                ->
+                val chunk = spans.joinToString("") { it.text }
+                val start = part.indexOf(chunk, offset)
+                offset = start + chunk.length
+                SpeechPiece(chunk, range.first + start, pauseBefore = false)
+            }
+        }
         val runs =
             buildList<IntRange> {
                 val ranges = WordReplacement.ranges(words, reading = false)

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 import SwiftUI
@@ -29,7 +30,26 @@ import VipiCore
     @ObservationIgnored private weak var speech: SpeechPlayback?
     @ObservationIgnored private var speechScopeID = "default"
 
-    var composerSpeechID: String { "composer-lens:\(speechScopeID)" }
+    static func contentScopedSpeechID(prefix: String, spans: [(text: String, language: String)]) -> String {
+        let normalized = spans.map { span -> String in
+            let code = PronunciationTextNormalizer.canonicalizeLanguage(span.language)
+            let key = PronunciationTextNormalizer.normalize(span.text, language: code)
+            return "\(code):\(key)"
+        }.joined(separator: "|")
+        guard !normalized.isEmpty else { return prefix }
+        let digest = SHA256.hash(data: Data(normalized.utf8))
+        let hex = digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        return "\(prefix):\(hex)"
+    }
+
+    var composerSpeechID: String {
+        let prefix = "composer-lens:\(speechScopeID)"
+        guard let preview else { return prefix }
+        return Self.contentScopedSpeechID(
+            prefix: prefix,
+            spans: preview.spokenSpans.map { ($0.text, $0.language) }
+        )
+    }
 
     var isEligible: Bool {
         guard enabled else { return false }
@@ -217,7 +237,8 @@ import VipiCore
     }
 
     private func stopComposerSpeechIfActive() {
-        if speech?.activeMessage == composerSpeechID {
+        let prefix = "composer-lens:\(speechScopeID)"
+        if let active = speech?.activeMessage, active == prefix || active.hasPrefix("\(prefix):") {
             speech?.stop()
         }
     }

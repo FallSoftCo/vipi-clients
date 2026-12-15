@@ -431,4 +431,113 @@ internal object PronunciationPackDiskOps {
                 .thenBy { it.speakerName }
         )
     }
+
+    fun bucketCacheBytesUsed(bucketsRootDir: File): Long {
+        if (!bucketsRootDir.isDirectory) return 0L
+        var total = 0L
+        for (langDir in bucketsRootDir.listFiles().orEmpty()) {
+            if (!langDir.isDirectory) continue
+            for (file in langDir.listFiles().orEmpty()) {
+                if (file.isFile && file.name.endsWith(".vpack")) total += file.length()
+            }
+        }
+        return total
+    }
+
+    fun scanExistingBucketsByAge(bucketsRootDir: File): List<String> {
+        if (!bucketsRootDir.isDirectory) return emptyList()
+        val existing = ArrayList<Pair<String, Long>>()
+        for (langDir in bucketsRootDir.listFiles().orEmpty()) {
+            if (!langDir.isDirectory) continue
+            val lang = langDir.name
+            if (!PronunciationCdnClient.isSafeLangCode(lang)) continue
+            for (file in langDir.listFiles().orEmpty()) {
+                if (!file.isFile || !file.name.endsWith(".vpack")) continue
+                val hex = file.name.removeSuffix(".vpack")
+                if (!BUCKET_HEX_REGEX.matches(hex)) continue
+                existing.add("$lang/$hex" to file.lastModified())
+            }
+        }
+        existing.sortWith(compareBy<Pair<String, Long>> { it.second }.thenBy { it.first })
+        return existing.map { it.first }
+    }
+
+    fun pruneUninstalledBloomFiles(bloomRootDir: File, installedCoreLanguages: Set<String>) {
+        if (!bloomRootDir.isDirectory) return
+        for (file in bloomRootDir.listFiles().orEmpty()) {
+            if (!file.isFile) continue
+            val lang =
+                when {
+                    file.name.endsWith("-bloom-v1.bin") -> file.name.removeSuffix("-bloom-v1.bin")
+                    file.name.endsWith("-meta.json") -> file.name.removeSuffix("-meta.json")
+                    else -> null
+                }
+            if (lang == null || lang !in installedCoreLanguages) {
+                file.delete()
+            }
+        }
+    }
+
+    fun readBucketCountMeta(metaFile: File, fallback: Int, maxBucketCount: Int): Int {
+        if (!metaFile.isFile) return fallback
+        return runCatching {
+                val value = org.json.JSONObject(metaFile.readText()).optInt("bucket_count", -1)
+                if (value in 1..maxBucketCount && (value and (value - 1)) == 0) value else fallback
+            }
+            .getOrDefault(fallback)
+    }
+
+    fun readAndMigrateBloomFile(primaryFile: File, legacyFile: File): VpackBloomFilter? {
+        val sourceFile =
+            when {
+                primaryFile.isFile -> primaryFile
+                legacyFile.isFile -> legacyFile
+                else -> return null
+            }
+        val bytes = runCatching { sourceFile.readBytes() }.getOrNull() ?: return null
+        val parsed = runCatching { VpackBloomFilter.parse(bytes) }.getOrNull()
+        if (parsed == null) {
+            sourceFile.delete()
+            return null
+        }
+        if (sourceFile === legacyFile) {
+            runCatching {
+                atomicWrite(primaryFile, bytes)
+                legacyFile.delete()
+            }
+        }
+        return parsed
+    }
+
+    fun deleteLanguageArtifacts(
+        corePackFile: File,
+        bucketsLangDir: File,
+        bloomFile: File,
+        metaFile: File,
+        legacyBloomDir: File,
+        baseLang: String,
+    ) {
+        corePackFile.delete()
+        bucketsLangDir.deleteRecursively()
+        bloomFile.delete()
+        metaFile.delete()
+        File(legacyBloomDir, "$baseLang-bloom-v1.bin").delete()
+        File(legacyBloomDir, "$baseLang-meta.json").delete()
+    }
+
+    fun openValidatedPack(
+        file: File,
+        expectedKind: VpackPackKind,
+        expectedLang: String,
+    ): VpackReader? {
+        if (!file.isFile) return null
+        val parsed = runCatching {
+            openMmapVerified(file).also {
+                require(it.header.packKind == expectedKind && it.header.language == expectedLang)
+            }
+        }
+            .getOrNull()
+        if (parsed == null) file.delete()
+        return parsed
+    }
 }

@@ -106,6 +106,7 @@ extension ImmersionBrowserModel {
             guard !Task.isCancelled else { break }
             let cacheKey = "shallow|\(knownLanguage)|\(targetLanguage)|\(segment.text)"
             if let cached = shallowSegmentCache[cacheKey] {
+                recordShallowHighlights(from: cached)
                 results.append(
                     BrowserTranslatedSegment(
                         id: segment.id,
@@ -116,9 +117,167 @@ extension ImmersionBrowserModel {
             }
             let item = await translateShallow(segment: segment, pair: pair, spacedBoosts: spacedBoosts)
             rememberShallowCache(key: cacheKey, value: item)
+            recordShallowHighlights(from: item)
             results.append(item)
         }
         return results
+    }
+
+    /// Evaluates inside WKWebView's isolated `.defaultClient` world to extract ONLY visible
+    /// translated target-language spans in Shallow mode (`CSS.highlights` `vipi-shallow-word`
+    /// or `.vipi-immersed-word` elements), never untranslated native DOM paragraphs.
+    static func shallowSpeechExtractionScript(requestId: String) -> String {
+        let escapedID =
+            requestId
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        return """
+            (function(){
+              var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+              var items = [];
+              var seen = new Set();
+              if (typeof CSS !== "undefined" && CSS.highlights && CSS.highlights.get) {
+                var hl = CSS.highlights.get("vipi-shallow-word");
+                if (hl && hl.forEach) {
+                  hl.forEach(function(r) {
+                    try {
+                      var rect = r.getBoundingClientRect();
+                      if (!rect || rect.height <= 0 || rect.bottom <= 0 || rect.top >= vh) return;
+                      var t = (r.toString() || "").trim();
+                      if (!t) return;
+                      var k = Math.round(rect.top) + ":" + Math.round(rect.left) + ":" + t;
+                      if (seen.has(k)) return;
+                      seen.add(k);
+                      items.push({ top: rect.top, left: rect.left, text: t });
+                    } catch (_) {}
+                  });
+                }
+              }
+              if (items.length === 0) {
+                var nodes = document.querySelectorAll(".vipi-immersed-word");
+                for (var i = 0; i < nodes.length; i++) {
+                  var el = nodes[i];
+                  var rect = el.getBoundingClientRect();
+                  if (!rect || rect.height <= 0 || rect.bottom <= 0 || rect.top >= vh) continue;
+                  var t = (el.textContent || "").trim();
+                  if (!t) continue;
+                  var k = Math.round(rect.top) + ":" + Math.round(rect.left) + ":" + t;
+                  if (seen.has(k)) continue;
+                  seen.add(k);
+                  items.push({ top: rect.top, left: rect.left, text: t });
+                }
+              }
+              items.sort(function(a, b) {
+                return Math.abs(a.top - b.top) > 4 ? a.top - b.top : a.left - b.left;
+              });
+              var payloadText = items.length > 0 ? "\\u001F" + items.map(function(c){ return c.text; }).join("\\u001F") : "";
+              if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.vipiImmersion) {
+                window.webkit.messageHandlers.vipiImmersion.postMessage(JSON.stringify({
+                  type: "speechText",
+                  requestId: "\(escapedID)",
+                  text: payloadText,
+                  segmentCount: items.length
+                }));
+              }
+            })();
+            """
+    }
+
+    /// Isolates ONLY translated target-language spans for Shallow browser speech playback,
+    /// ensuring untranslated native-language DOM text is never fed into target-language TTS.
+    func extractShallowTargetSpans(from rawVisibleText: String) -> [(text: String, language: String)] {
+        guard !rawVisibleText.isEmpty else { return [] }
+        let maxChars = ImmersionBrowserPolicy.defaultSpeechMaxChars
+        var spans: [(text: String, language: String)] = []
+        var totalChars = 0
+
+        if rawVisibleText.hasPrefix(Self.shallowSpanDelimiter) {
+            let parts = rawVisibleText.dropFirst().split(
+                separator: Character(Self.shallowSpanDelimiter), omittingEmptySubsequences: true)
+            for part in parts {
+                let cleaned = part.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !cleaned.isEmpty else { continue }
+                guard totalChars + cleaned.count <= maxChars else { break }
+                spans.append((cleaned, targetLanguage))
+                totalChars += cleaned.count
+            }
+            return spans
+        }
+
+        // Fallback when raw mixed-language DOM text arrives: extract only recorded translated
+        // target-language highlights on word boundaries in exact reading order.
+        var knownTargets = shallowTranslatedHighlights
+        for value in sessionVocabulary.values {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, !shallowTranslatedHighlightKeys.contains(trimmed.lowercased()) {
+                knownTargets.append(trimmed)
+            }
+        }
+        let sortedTargets = Array(Set(knownTargets)).sorted { $0.utf16.count > $1.utf16.count }
+        guard !sortedTargets.isEmpty else { return [] }
+
+        let nsText = rawVisibleText as NSString
+        let unspaced = ["ja", "zh", "th"].contains(PronunciationTextNormalizer.canonicalizeLanguage(targetLanguage))
+        var matches: [(range: NSRange, text: String)] = []
+        var occupied: [NSRange] = []
+
+        for target in sortedTargets {
+            var searchStart = 0
+            while searchStart < nsText.length {
+                let searchRange = NSRange(location: searchStart, length: nsText.length - searchStart)
+                let found = nsText.range(
+                    of: target, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange)
+                guard found.location != NSNotFound else { break }
+                searchStart = NSMaxRange(found)
+                let overlaps = occupied.contains { NSIntersectionRange($0, found).length > 0 }
+                guard !overlaps else { continue }
+                let matchedText = nsText.substring(with: found)
+                let matchedNorm = PronunciationTextNormalizer.normalize(matchedText, language: targetLanguage)
+                let targetNorm = PronunciationTextNormalizer.normalize(target, language: targetLanguage)
+                guard matchedNorm == targetNorm else { continue }
+                if !unspaced && !Self.hasWordBoundaries(found, in: nsText) {
+                    continue
+                }
+                occupied.append(found)
+                matches.append((found, matchedText))
+            }
+        }
+
+        matches.sort { $0.range.location < $1.range.location }
+        for item in matches {
+            guard totalChars + item.text.count <= maxChars else { break }
+            spans.append((item.text, targetLanguage))
+            totalChars += item.text.count
+        }
+        return spans
+    }
+
+    private func recordShallowHighlights(from segment: BrowserTranslatedSegment) {
+        guard !segment.highlights.isEmpty else { return }
+        let ns = segment.immersedText as NSString
+        for span in segment.highlights {
+            guard span.start >= 0, span.end > span.start, span.end <= ns.length else { continue }
+            let word = ns.substring(with: NSRange(location: span.start, length: span.end - span.start))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !word.isEmpty else { continue }
+            let key = word.lowercased()
+            if shallowTranslatedHighlightKeys.insert(key).inserted {
+                shallowTranslatedHighlights.append(word)
+            }
+        }
+    }
+
+    private static func hasWordBoundaries(_ range: NSRange, in text: NSString) -> Bool {
+        func isWordChar(at utf16Index: Int) -> Bool {
+            guard utf16Index >= 0, utf16Index < text.length else { return false }
+            let unit = text.character(at: utf16Index)
+            guard let scalar = Unicode.Scalar(unit) else { return false }
+            return CharacterSet.alphanumerics.contains(scalar)
+        }
+        let beforeOK = range.location == 0 || !isWordChar(at: range.location - 1)
+        let afterIdx = NSMaxRange(range)
+        let afterOK = afterIdx >= text.length || !isWordChar(at: afterIdx)
+        return beforeOK && afterOK
     }
 
     private func translateReaderText(_ text: String, pair: TranslationPair) async -> String? {

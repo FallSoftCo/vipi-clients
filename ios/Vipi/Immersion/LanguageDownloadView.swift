@@ -47,6 +47,11 @@ struct LanguageDownloadView: View {
                 if preparation.availability == .downloadable && !preparation.busy {
                     Button {
                         preparation.prepare()
+                        _ = NativePronunciationStore.shared.startCorePackDownload(
+                            for: pair.target, allowCellular: false)
+                        if NeuralVoiceCatalog.forLanguage(pair.target) != nil {
+                            _ = NeuralVoiceStore.shared.startDownload(language: pair.target, allowCellular: false)
+                        }
                     } label: {
                         Text("Download languages").foregroundStyle(VipiDesign.highlight)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -111,6 +116,11 @@ struct LanguageDownloadView: View {
             guard !Task.isCancelled else { return }
             availableVoices = voices
         }
+        .onChange(of: state.targetLanguage) { _, nextTarget in
+            if requestedPair == nil {
+                _ = NativePronunciationStore.shared.startCorePackDownload(for: nextTarget, allowCellular: false)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active && !preparation.busy { Task { await preparation.refresh(pair) } }
         }
@@ -144,9 +154,12 @@ struct LanguageDownloadView: View {
 struct PracticeLanguageNotice: View {
     let target: String
     let availableVoices: Set<String>?
+    var pronunciationStore: NativePronunciationStore = .shared
     var body: some View {
+        let _ = pronunciationStore.revision
+        let hasHumanPack = pronunciationStore.isCorePackInstalled(for: target)
         Group {
-            if let availableVoices, !availableVoices.contains(target) {
+            if let availableVoices, !availableVoices.contains(target), !hasHumanPack {
                 if target == "sw" {
                     Text("The built-in voice is unavailable. You can keep reading or choose another practice language.")
                 } else {

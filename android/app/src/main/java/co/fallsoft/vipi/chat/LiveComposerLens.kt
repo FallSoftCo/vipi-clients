@@ -522,7 +522,14 @@ internal fun LiveComposerLensInput(
                                         (speech.state == SpeechState.PLAYING ||
                                             speech.state == SpeechState.RENDERING)
                                 val modeLabel =
-                                    if (speakingThis) speech.activePronunciationLabel else null
+                                    if (
+                                        speech.activePronunciationMessageId ==
+                                            COMPOSER_LENS_SPEECH_KEY
+                                    ) {
+                                        speech.activePronunciationLabel
+                                    } else {
+                                        null
+                                    }
                                 val speakBaseDesc = stringResource(R.string.composer_lens_speak)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (modeLabel != null) {

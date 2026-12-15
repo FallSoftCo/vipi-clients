@@ -150,6 +150,7 @@ internal fun ImmersionBrowserSheet(
     var pendingSpeechRequestId by remember { mutableStateOf<String?>(null) }
     var readerTranslateJob by remember { mutableStateOf<Job?>(null) }
     var readerTimeoutJob by remember { mutableStateOf<Job?>(null) }
+    val shallowTranslatedSegments = remember { LinkedHashMap<String, BrowserTranslatedSegment>() }
     val translateBatchChannel = remember {
         Channel<Pair<Int, BrowserBridgeInbound.TranslateBatch>>(
             capacity = 4,
@@ -188,6 +189,7 @@ internal fun ImmersionBrowserSheet(
     fun resetReaderForNavigation() {
         cancelReaderWork()
         pendingSpeechRequestId = null
+        shallowTranslatedSegments.clear()
         readerArticle = null
         readerTranslatedTitle = null
         readerParagraphs = emptyList()
@@ -341,7 +343,15 @@ internal fun ImmersionBrowserSheet(
                         return@rememberUpdatedState
                     }
                     pendingSpeechRequestId = null
-                    val spoken = inbound.text.trim()
+                    val spoken =
+                        ImmersionBrowserSpeechExtractor.extractLiveDomSpeech(
+                            mode = mode,
+                            visibleDomText = inbound.text,
+                            translatedSegments = shallowTranslatedSegments.values.toList(),
+                            sourceLanguage = sourceLanguage,
+                            targetLanguage = targetLanguage,
+                            maxChars = 1_500,
+                        )
                     if (
                         spoken.isNotEmpty() &&
                             speech != null &&
@@ -350,7 +360,7 @@ internal fun ImmersionBrowserSheet(
                         speech.showMutedVolumeControl()
                         speech.toggle(
                             BROWSER_SPEECH_ID,
-                            listOf(SpeechSpan(spoken.take(1500), targetLanguage)),
+                            listOf(SpeechSpan(spoken, targetLanguage)),
                         )
                     }
                 }
@@ -399,6 +409,17 @@ internal fun ImmersionBrowserSheet(
                     continue
                 }
                 modelNotReady = result.modelNotReady
+                for (segment in result.segments) {
+                    if (segment.highlights.isNotEmpty()) {
+                        shallowTranslatedSegments[segment.id] = segment
+                        if (shallowTranslatedSegments.size > 512) {
+                            val oldestKey = shallowTranslatedSegments.keys.firstOrNull()
+                            if (oldestKey != null) shallowTranslatedSegments.remove(oldestKey)
+                        }
+                    } else {
+                        shallowTranslatedSegments.remove(segment.id)
+                    }
+                }
                 bridge.sendJson(
                     ImmersionBrowserJson.buildTranslationsMessage(
                         batchId = inbound.batchId,
@@ -444,13 +465,14 @@ internal fun ImmersionBrowserSheet(
         if (mode == BrowserImmersionMode.READER && activeArticle != null) {
             val firstIdx = readerListState.firstVisibleItemIndex
             val spoken =
-                ImmersionBrowserReaderPolicy.collectSpeechText(
+                ImmersionBrowserSpeechExtractor.extractDeepReaderSpeech(
                     title = activeArticle.title,
                     translatedTitle = readerTranslatedTitle,
                     paragraphs = readerParagraphs,
                     startParagraphIndex = (firstIdx - 1).coerceAtLeast(0),
                     includeTitle = firstIdx == 0,
-                    revealed = readerTouchRevealed || readerA11yRevealed,
+                    sourceLanguage = sourceLanguage,
+                    targetLanguage = targetLanguage,
                 )
             if (spoken.isNotEmpty()) {
                 speech.showMutedVolumeControl()

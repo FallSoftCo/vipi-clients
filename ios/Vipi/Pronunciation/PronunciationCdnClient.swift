@@ -98,7 +98,7 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         self.requestTimeout = requestTimeout
         let queue = OperationQueue()
         queue.name = "co.fallsoft.vipi.pronunciation-cdn"
-        queue.maxConcurrentOperationCount = 2
+        queue.maxConcurrentOperationCount = 8
         self.delegateQueue = queue
         super.init()
     }
@@ -263,6 +263,7 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.timeoutIntervalForRequest = requestTimeout
         config.timeoutIntervalForResource = max(requestTimeout * 4, 120)
+        config.httpMaximumConnectionsPerHost = 8
         config.waitsForConnectivity = false
         config.httpAdditionalHeaders = nil
         let created = URLSession(configuration: config, delegate: self, delegateQueue: delegateQueue)

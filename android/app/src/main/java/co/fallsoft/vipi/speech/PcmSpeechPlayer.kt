@@ -10,12 +10,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 
+internal class PlaybackSpeedUnsupportedException(
+    val requestedSpeed: Float,
+    cause: Throwable? = null,
+) : IllegalStateException("AudioTrack rejected playback speed $requestedSpeed", cause)
+
 /** One stream for all language spans. Native backpressure bounds queued PCM. */
 internal class PcmSpeechPlayer(
     private val rate: Int,
     private val channels: Int,
     attributes: AudioAttributes,
     private val playbackSpeed: Float = SpeechCadencePolicy.NORMAL_RATE,
+    private val requirePlaybackSpeed: Boolean = false,
+    private val playbackParamsApplier: (AudioTrack, PlaybackParams) -> Unit =
+        { audioTrack, params ->
+            audioTrack.playbackParams = params
+        },
 ) : AutoCloseable {
     private val channelMask =
         if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
@@ -39,6 +49,7 @@ internal class PcmSpeechPlayer(
     private val closed = AtomicBoolean(false)
     private var started = false
     private var frames = 0L
+    private var lastSpeedError: Throwable? = null
     var playbackParamsApplied: Boolean = playbackSpeed == SpeechCadencePolicy.NORMAL_RATE
         private set
 
@@ -64,13 +75,13 @@ internal class PcmSpeechPlayer(
             playbackParamsApplied = true
             return true
         }
-        val ok = runCatching {
+        val result = runCatching {
             val params = PlaybackParams().setSpeed(playbackSpeed).setPitch(1.0f)
-            track.playbackParams = params
+            playbackParamsApplier(track, params)
         }
-            .isSuccess
-        playbackParamsApplied = ok
-        return ok
+        playbackParamsApplied = result.isSuccess
+        if (result.isFailure) lastSpeedError = result.exceptionOrNull()
+        return result.isSuccess
     }
 
     suspend fun append(wave: PcmWave, onStart: suspend () -> Unit) {
@@ -89,6 +100,16 @@ internal class PcmSpeechPlayer(
             if (!started) {
                 track.play()
                 if (!playbackParamsApplied) applyPlaybackSpeed()
+                if (
+                    requirePlaybackSpeed &&
+                        playbackSpeed != SpeechCadencePolicy.NORMAL_RATE &&
+                        !playbackParamsApplied
+                ) {
+                    runCatching { track.pause() }
+                    runCatching { track.flush() }
+                    close()
+                    throw PlaybackSpeedUnsupportedException(playbackSpeed, lastSpeedError)
+                }
                 started = true
                 onStart()
             }

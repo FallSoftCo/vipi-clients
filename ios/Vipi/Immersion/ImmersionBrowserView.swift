@@ -230,9 +230,9 @@ struct ImmersionBrowserView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
-                    model.toggleSpeech { json in
-                        webViewProxy.evaluateReceive(json)
-                    }
+                    model.toggleSpeech(
+                        sendToPage: { webViewProxy.evaluateReceive($0) },
+                        evaluateScript: { webViewProxy.evaluateScript($0) })
                 } label: {
                     Image(systemName: model.isSpeaking ? "stop.fill" : "speaker.wave.2")
                         .font(.body.weight(.medium))
@@ -385,24 +385,18 @@ struct ImmersionBrowserView: View {
 
 @MainActor final class ImmersionWebViewProxy {
     fileprivate weak var webView: WKWebView?
-
-    func goBack() {
-        webView?.goBack()
-    }
-
+    func goBack() { webView?.goBack() }
     func evaluateReceive(_ json: String) {
-        guard let webView else { return }
-        let script = "window.__vipiImmersion && window.__vipiImmersion.receive(\(json));"
-        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { _ in }
+        evaluateScript("window.__vipiImmersion && window.__vipiImmersion.receive(\(json));")
+    }
+    func evaluateScript(_ script: String) {
+        webView?.evaluateJavaScript(script, in: nil, in: .defaultClient) { _ in }
     }
 }
 
 @MainActor private final class WeakImmersionMessageHandler: NSObject, WKScriptMessageHandler {
     weak var delegate: WKScriptMessageHandler?
-
-    init(_ delegate: WKScriptMessageHandler) {
-        self.delegate = delegate
-    }
+    init(_ delegate: WKScriptMessageHandler) { self.delegate = delegate }
 
     func userContentController(
         _ userContentController: WKUserContentController,

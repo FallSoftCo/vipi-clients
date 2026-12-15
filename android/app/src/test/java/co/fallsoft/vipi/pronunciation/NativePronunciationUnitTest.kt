@@ -727,20 +727,29 @@ class NativePronunciationUnitTest {
                         formatted.any { it.contains("Zinou2go") && it.contains("CC-BY-4.0") }
                     )
 
-                    // 8. Atomic clearTransientCache() wipes Stage 2 buckets & Bloom, keeps Stage 1!
+                    // 8. Atomic clearTransientCache() wipes Stage 2 buckets & non-installed Bloom,
+                    //    preserves Stage 1 Core Pack AND its installed Bloom filter (P0-5)!
                     store.clearTransientCache()
                     assertEquals(0L, store.bucketCacheBytesUsed())
                     assertFalse(
                         File(tmpRoot, "cache/${PronunciationStoreInstance.BUCKETS_DIR_NAME}")
                             .exists()
                     )
-                    assertFalse(
-                        File(tmpRoot, "cache/${PronunciationStoreInstance.BLOOM_DIR_NAME}").exists()
-                    )
                     assertTrue(
                         "Stage 1 core pack must remain intact",
                         store.isCorePackInstalled("es"),
                     )
+                    assertTrue(
+                        "Installed Core Pack Bloom filter must survive clearTransientCache()",
+                        store.bloomFile("es").isFile,
+                    )
+                    assertFalse(
+                        "Uninstalled language Bloom filter should be pruned on clearTransientCache()",
+                        store.bloomFile("ar").exists(),
+                    )
+                    // Full account-deletion wipe (clearInstalledBloom = true) clears ALL Bloom!
+                    store.clearTransientCache(clearInstalledBloom = true)
+                    assertFalse(store.bloomFile("es").exists())
 
                     // 9. Deterministic LRU eviction under strict cache byte budget!
                     val tightBudget = arBucket.size.toLong() * 2L + 32L
@@ -925,8 +934,8 @@ class NativePronunciationUnitTest {
                 )
             store.installCorePackBytes("es", esCore)
 
-            // 1. 400 repetitions x 500ms = 200s uncapped -> MUST cap cleanly <= 120s (2,880,000
-            // samples)!
+            // 1. 400 repetitions x 500ms = 200s > 120s ceiling -> MUST abort cleanly (return null)
+            //    so playback falls back smoothly to Neural TTS instead of silently truncating!
             val longDecoder = SyntheticToneDecoder(durationMs = 500)
             val stitcher = HumanSpeechStitcher(store = store, decoder = longDecoder)
             val longText = List(400) { "cafetería" }.joinToString(" ")
@@ -937,15 +946,13 @@ class NativePronunciationUnitTest {
                     it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL
                 }
             val stitched = stitcher.synthesize(plan, wordsDecision)
-            assertNotNull(stitched)
-            val totalSamples = stitched!!.wave.samples.size / 2
-            assertTrue(
-                "Stitched utterance must never exceed 120s (2,880,000 samples), got $totalSamples",
-                totalSamples <= HumanSpeechStitcher.MAX_UTTERANCE_SAMPLES,
+            assertNull(
+                "Utterance exceeding 120s safety cap must abort cleanly rather than truncate",
+                stitched,
             )
             assertTrue(
-                "Should have capped before decoding all 400 words",
-                stitched.humanWordCount < 400,
+                "Should have aborted before decoding all 400 words, decoded=${longDecoder.decodeCount.get()}",
+                longDecoder.decodeCount.get() < 400,
             )
 
             // 2. Coroutine cancellation mid-stitch propagates CancellationException immediately!

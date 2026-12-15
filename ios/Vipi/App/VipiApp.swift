@@ -54,6 +54,7 @@ import VipiCore
             .modifier(ConversationStreakClock())
             .task(id: state.onboardingDownloadPair) {
                 if let pair = state.onboardingDownloadPair {
+                    _ = NativePronunciationStore.shared.startCorePackDownload(for: pair.target, allowCellular: false)
                     await state.onboardingLanguagePreparation.downloadSelectedPair(pair)
                 }
             }

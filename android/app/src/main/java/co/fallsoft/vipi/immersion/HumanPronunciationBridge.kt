@@ -37,8 +37,16 @@ internal class HumanPronunciationBridge(
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val stage2PrefetchTimeoutMs: Long =
         PronunciationStoreInstance.STAGE2_PREFETCH_TIMEOUT_MS,
+    wordRangeSplitter: ((String, String) -> List<IntRange>)? = null,
+    maxUtteranceSamples: Int = HumanSpeechStitcher.MAX_UTTERANCE_SAMPLES,
 ) {
-    private val stitcher = HumanSpeechStitcher(store = store, decoder = decoder)
+    private val stitcher =
+        HumanSpeechStitcher(
+            store = store,
+            decoder = decoder,
+            wordRangeSplitter = wordRangeSplitter,
+            maxUtteranceSamples = maxUtteranceSamples,
+        )
     private val policyLock = Any()
 
     constructor(
@@ -68,6 +76,7 @@ internal class HumanPronunciationBridge(
         language: String,
         hasNeuralTts: Boolean = true,
         allowNetwork: Boolean = true,
+        supportsHumanSlow: Boolean = true,
     ): PlannedUtterance? =
         planNextTapWithFormatter(
             targetId = targetId,
@@ -75,6 +84,7 @@ internal class HumanPronunciationBridge(
             language = language,
             hasNeuralTts = hasNeuralTts,
             allowNetwork = allowNetwork,
+            supportsHumanSlow = supportsHumanSlow,
             labelFormatter = { decision -> formatModeLabel(context, decision) },
         )
 
@@ -85,6 +95,7 @@ internal class HumanPronunciationBridge(
         language: String,
         hasNeuralTts: Boolean = true,
         allowNetwork: Boolean = true,
+        supportsHumanSlow: Boolean = true,
         labelFormatter: (PronunciationCycleDecision) -> String = ::formatDefaultModeLabel,
     ): PlannedUtterance? {
         val nonBlank = pieceTexts.filter { it.isNotBlank() }
@@ -105,10 +116,16 @@ internal class HumanPronunciationBridge(
             )
         }
         val caps = aggregateCapabilities(plans, hasNeuralTts)
-        val decision =
+        val rawDecision =
             synchronized(policyLock) {
                 policy.nextDecision(targetId = targetId, capabilities = caps, nowMs = clockMs())
             } ?: return null
+        val decision =
+            resolvePlaybackSpeedSupport(
+                decision = rawDecision,
+                supportsHumanSlow = supportsHumanSlow,
+                hasNeuralTts = hasNeuralTts,
+            )
         return PlannedUtterance(
             piecePlans = plans,
             capabilities = caps,
@@ -175,6 +192,42 @@ internal class HumanPronunciationBridge(
                 PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
                 PronunciationPlaybackMode.NEURAL_TTS_SLOW -> false
             }
+
+        /**
+         * When a device's `AudioTrack.setPlaybackParams(0.78f)` is unsupported, never silently play
+         * `1.0x` audio labeled `"Human · Slow"`. Fall back cleanly to `NEURAL_TTS_SLOW` when
+         * offline Neural TTS is available, or downgrade honestly to normal-speed human mode when
+         * running Human-Pack-only without TTS.
+         */
+        fun resolvePlaybackSpeedSupport(
+            decision: PronunciationCycleDecision,
+            supportsHumanSlow: Boolean,
+            hasNeuralTts: Boolean,
+        ): PronunciationCycleDecision {
+            if (supportsHumanSlow || decision.mode != PronunciationPlaybackMode.HUMAN_SLOW) {
+                return decision
+            }
+            return if (hasNeuralTts) {
+                decision.copy(
+                    mode = PronunciationPlaybackMode.NEURAL_TTS_SLOW,
+                    playbackRate = PronunciationPlaybackMode.NEURAL_TTS_SLOW.playbackRate,
+                    usesWholePhraseClip = false,
+                    preferAlternateAccent = false,
+                    badgeKey = PronunciationPlaybackMode.NEURAL_TTS_SLOW.badgeKey,
+                    accentLabel = null,
+                    speakerLabel = null,
+                )
+            } else {
+                val normalMode =
+                    if (decision.usesWholePhraseClip) PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL
+                    else PronunciationPlaybackMode.HUMAN_WORDS_NORMAL
+                decision.copy(
+                    mode = normalMode,
+                    playbackRate = normalMode.playbackRate,
+                    badgeKey = normalMode.badgeKey,
+                )
+            }
+        }
 
         fun formatModeLabel(context: Context, decision: PronunciationCycleDecision): String {
             val accent = decision.accentLabel?.takeIf { it.isNotBlank() }

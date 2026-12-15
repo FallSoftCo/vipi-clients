@@ -19,27 +19,55 @@ extension SpeechPlayback {
         Int64((clockValue() * 1000.0).rounded())
     }
 
+    func hasHumanPackForAnySpan(_ spans: [(text: String, language: String)]) -> Bool {
+        spans.contains { pronunciationStore.isCorePackInstalled(for: $0.language) }
+            || {
+                let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: false)
+                return caps.hasHumanPhrase
+                    || PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(for: caps)
+            }()
+    }
+
     func resolveNextPlaybackDecision(
-        message: String,
+        targetID: String,
         spans: [(text: String, language: String)],
         autoplay: Bool
-    ) -> PronunciationCycleDecision {
-        let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: true)
+    ) -> PronunciationCycleDecision? {
+        let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasNeuralTtsVoice)
         if autoplay {
             resetCyclePolicy()
         }
-        return nextCycleDecision(targetID: message, capabilities: caps, nowMs: currentClockMs())
-            ?? PronunciationCycleDecision(
-                mode: .neuralTtsNormal,
-                stepIndex: 0,
-                totalSteps: 1,
-                playbackRate: PronunciationPlaybackCyclePolicy.normalRate,
-                usesWholePhraseClip: false,
-                preferAlternateAccent: false,
-                badgeKey: PronunciationPlaybackMode.neuralTtsNormal.badgeKey,
-                accentLabel: nil,
-                speakerLabel: nil
-            )
+        if let decision = nextCycleDecision(targetID: targetID, capabilities: caps, nowMs: currentClockMs()) {
+            return decision
+        }
+        guard hasNeuralTtsVoice else { return nil }
+        return PronunciationCycleDecision(
+            mode: .neuralTtsNormal,
+            stepIndex: 0,
+            totalSteps: 1,
+            playbackRate: PronunciationPlaybackCyclePolicy.normalRate,
+            usesWholePhraseClip: false,
+            preferAlternateAccent: false,
+            badgeKey: PronunciationPlaybackMode.neuralTtsNormal.badgeKey,
+            accentLabel: nil,
+            speakerLabel: nil
+        )
+    }
+
+    func neuralFallbackDecision(for decision: PronunciationCycleDecision) -> PronunciationCycleDecision {
+        let slow = decision.mode == .humanSlow || decision.mode == .neuralTtsSlow
+        let mode: PronunciationPlaybackMode = slow ? .neuralTtsSlow : .neuralTtsNormal
+        return PronunciationCycleDecision(
+            mode: mode,
+            stepIndex: decision.stepIndex,
+            totalSteps: decision.totalSteps,
+            playbackRate: mode.playbackRate,
+            usesWholePhraseClip: false,
+            preferAlternateAccent: false,
+            badgeKey: mode.badgeKey,
+            accentLabel: nil,
+            speakerLabel: nil
+        )
     }
 
     func presentTransientMode(decision: PronunciationCycleDecision, messageID: String) {
@@ -60,46 +88,60 @@ extension SpeechPlayback {
         }
     }
 
-    func resolveStage2UpgradeIfAvailable(
-        initialDecision: PronunciationCycleDecision,
+    /// Returns `true` when Tap 1 (or human-only initial lookup) has missing phrase/word candidates
+    /// that hit Stage 2 Bloom (or qualify for lazy Bloom re-hydration) so Stage 2 parallel prefetch
+    /// runs even on partial-match Deep sentences (e.g. 5/6 Stage 1 + 1 Stage 2).
+    func willAttemptStage2Upgrade(
+        initialDecision: PronunciationCycleDecision?,
         spans: [(text: String, language: String)],
         autoplay: Bool
-    ) async -> PronunciationCycleDecision {
-        guard !autoplay && initialDecision.stepIndex == 0 && !initialDecision.mode.isHuman,
-            pronunciationStore.hasPendingStage2Candidates(for: spans)
-        else {
+    ) -> Bool {
+        guard !autoplay else { return false }
+        if let initialDecision, initialDecision.stepIndex != 0 {
+            return false
+        }
+        return pronunciationStore.hasPendingStage2Candidates(for: spans)
+    }
+
+    func resolveStage2UpgradeIfAvailable(
+        initialDecision: PronunciationCycleDecision?,
+        spans: [(text: String, language: String)],
+        autoplay: Bool
+    ) async -> PronunciationCycleDecision? {
+        guard willAttemptStage2Upgrade(initialDecision: initialDecision, spans: spans, autoplay: autoplay) else {
             return initialDecision
         }
         await pronunciationStore.prefetchStage2Buckets(for: spans)
         guard !Task.isCancelled else { return initialDecision }
         let upgraded = PronunciationPlaybackCyclePolicy.availableDecisions(
-            for: pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: true))
+            for: pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasNeuralTtsVoice))
         if let first = upgraded.first, first.mode.isHuman {
             return first
         }
-        return initialDecision
+        return initialDecision ?? upgraded.first
     }
 
     /// Renders spans via `HumanSpeechStitcher` off `@MainActor` using cached Stage 1/Stage 2 human
-    /// Ogg Opus clips (`allowNetwork: false` after bounded prefetch completes) and bridging any rare
-    /// missing word through Vipi's Piper Neural TTS / local speech pair.
+    /// Ogg Opus clips (`allowNetwork: false` after bounded parallel prefetch completes) and bridging
+    /// any rare missing word through Vipi's Piper Neural TTS / local speech pair.
+    /// Never silently drops a speakable span.
     func renderHumanAudioSpans(
         _ spans: [(text: String, language: String)],
         decision: PronunciationCycleDecision,
         allowNetwork: Bool = false
     ) async throws -> [(span: (text: String, language: String), audio: RenderedSpeech)]? {
         guard decision.mode.isHuman else { return nil }
+        let speakableSpans = spans.filter { SpeechChunks.hasSpokenContent($0.text) }
+        guard !speakableSpans.isEmpty else { return nil }
+
         let bridge = makeTTSWordBridge()
         let store = pronunciationStore
         var renderedSpans: [(span: (text: String, language: String), audio: RenderedSpeech)] = []
-        renderedSpans.reserveCapacity(spans.count)
+        renderedSpans.reserveCapacity(speakableSpans.count)
         var anyHuman = false
 
-        for span in spans {
+        for span in speakableSpans {
             try Task.checkCancellation()
-            guard SpeechChunks.hasSpokenContent(span.text) else {
-                continue
-            }
             if let stitched = try await HumanSpeechStitcher.renderSpan(
                 text: span.text,
                 language: span.language,
@@ -110,12 +152,16 @@ extension SpeechPlayback {
             ) {
                 anyHuman = true
                 renderedSpans.append((span, stitched.rendered))
-            } else if let pair = activeSpeechPair {
+            } else if speakableSpans.count > 1, let pair = activeSpeechPair {
                 let fallback = try await pair.render([span])
                 renderedSpans.append((span, fallback))
+            } else {
+                // Single-span abort (caller falls back to smooth full-sentence Neural TTS) or
+                // multi-span human-only mode where dropping a span is strictly forbidden.
+                return nil
             }
         }
-        return anyHuman && !renderedSpans.isEmpty ? renderedSpans : nil
+        return anyHuman && renderedSpans.count == speakableSpans.count ? renderedSpans : nil
     }
 
     func registerTimedWords(

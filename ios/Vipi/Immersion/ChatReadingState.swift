@@ -44,6 +44,8 @@ struct DisplayedPracticeAudio {
         var onToggleLanguage: (() -> Void)? = nil
         var audio: DisplayedPracticeAudio? = nil
         var visibleTranslation = false
+        var wordAtPoint: ((CGPoint) -> DisplayedPracticeAudio?)? = nil
+        var activateWord: ((DisplayedPracticeAudio) -> Bool)? = nil
     }
     struct BubbleAction {
         let id: UUID
@@ -268,7 +270,15 @@ struct DisplayedPracticeAudio {
             quote.onTap?()
             return
         }
-        if let row = row(at: point) { activate(row.identity) }
+        if let row = row(at: point) {
+            if let wordAudio = row.wordAtPoint?(point) {
+                activateWord(row.identity, audio: wordAudio) {
+                    _ = row.activateWord?(wordAudio)
+                }
+            } else {
+                activate(row.identity)
+            }
+        }
     }
     func hold(at point: CGPoint) {
         pressedMessageID = nil

@@ -64,7 +64,7 @@ internal class FullMessageGestures {
         if (available) onscreen[id] = true else onscreen.remove(id)
     }
 
-    private data class Hit(val bounds: Rect, val play: () -> Unit)
+    private data class Hit(val bounds: Rect, val play: (Offset) -> Unit)
 
     private data class QuoteHit(val bounds: Rect, val jump: (() -> Unit)?)
 
@@ -80,7 +80,11 @@ internal class FullMessageGestures {
         get() = languageToggles.isNotEmpty()
 
     fun register(id: String, bounds: Rect, play: () -> Unit) {
-        messages[id] = Hit(bounds, play)
+        messages[id] = Hit(bounds) { _ -> play() }
+    }
+
+    fun registerAt(id: String, bounds: Rect, playAt: (Offset) -> Unit) {
+        messages[id] = Hit(bounds, playAt)
     }
 
     fun registerBubble(id: String, bounds: Rect) {
@@ -147,7 +151,7 @@ internal class FullMessageGestures {
             .lastOrNull { (id, hit) -> (bubbleBounds[id] ?: hit.bounds).contains(position) }
             ?.value
             ?.play
-            ?.invoke()
+            ?.invoke(position)
     }
 
     fun performDoubleTap(position: Offset): Boolean {

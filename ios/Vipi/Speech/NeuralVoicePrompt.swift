@@ -10,9 +10,11 @@ private struct NeuralVoiceHotReloadModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let store = NeuralVoiceStore.shared
+        let pronunciationStore = NativePronunciationStore.shared
         let _ = store.revision
+        let _ = pronunciationStore.revision
         content
-            .task(id: "\(target)-\(store.revision)") {
+            .task(id: "\(target)-\(store.revision)-\(pronunciationStore.revision)") {
                 let code = LocalLanguageCatalog.canonicalCode(target)
                 let storage = store.storage
                 let installed = await Task.detached(priority: .utility) {
@@ -21,7 +23,10 @@ private struct NeuralVoiceHotReloadModifier: ViewModifier {
                 guard !Task.isCancelled else { return }
                 let previous = lastChecked
                 lastChecked = (code, installed)
-                guard let previous, previous.code == code, previous.installed != installed else { return }
+                let neuralChanged = previous != nil && previous?.code == code && previous?.installed != installed
+                let humanUnlockedUnavailable =
+                    speech.state == .unavailable && pronunciationStore.isCorePackInstalled(for: code)
+                guard neuralChanged || humanUnlockedUnavailable else { return }
                 speech.reloadVoice(
                     source: target, target: target,
                     warmups: [target: VipiLanguage.named(target).localName])

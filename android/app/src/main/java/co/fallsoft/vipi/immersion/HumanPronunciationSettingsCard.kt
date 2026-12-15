@@ -12,19 +12,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,18 +46,12 @@ import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackPackKind
 import java.io.File
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Process-scoped manager coordinating [PronunciationStoreInstance], download lifecycle state,
@@ -66,18 +65,13 @@ internal object NativePronunciationStore {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stateLock = Any()
-    private val activeJobs = HashMap<String, Job>()
-    private val stateEpochs = HashMap<String, Long>()
-    private val hydratedLanguages = HashSet<String>()
-    private val hydratingLanguages = HashSet<String>()
 
     @Volatile private var defaultInstance: PronunciationStoreInstance? = null
     @Volatile private var defaultRootKey: String? = null
+    @Volatile private var activeCoordinator: PronunciationDownloadCoordinator? = null
+    @Volatile private var activeCoordinatorRootKey: String? = null
 
     internal var uiDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
-
-    private val _statesFlow = MutableStateFlow<Map<String, PronunciationPackState>>(emptyMap())
-    val statesFlow: StateFlow<Map<String, PronunciationPackState>> = _statesFlow.asStateFlow()
 
     var revision by mutableIntStateOf(0)
         private set
@@ -86,6 +80,9 @@ internal object NativePronunciationStore {
         private set
 
     val states = mutableStateMapOf<String, PronunciationPackState>()
+
+    val statesFlow: StateFlow<Map<String, PronunciationPackState>>
+        get() = requireNotNull(activeCoordinator).statesFlow
 
     fun instance(context: Context): PronunciationStoreInstance {
         val app = context.applicationContext
@@ -108,6 +105,36 @@ internal object NativePronunciationStore {
         }
     }
 
+    private fun coordinator(context: Context): PronunciationDownloadCoordinator {
+        val app = context.applicationContext
+        val key = "${app.noBackupFilesDir.absolutePath}|${app.cacheDir.absolutePath}"
+        activeCoordinator?.let { existing ->
+            if (activeCoordinatorRootKey == key) return existing
+        }
+        return synchronized(stateLock) {
+            activeCoordinator?.takeIf { activeCoordinatorRootKey == key }
+                ?: PronunciationDownloadCoordinator(
+                        storeProvider = { instance(app) },
+                        isOfflineOnlyProvider = { isOfflineOnly(app) },
+                        canDownloadOnNetworkProvider = { allowCellular ->
+                            canDownloadOnNetwork(app, allowCellular)
+                        },
+                        scope = scope,
+                        onStatePublished = { lang, state, bumpRevision, isCurrent ->
+                            scope.launch(uiDispatcher) {
+                                if (!isCurrent()) return@launch
+                                states[lang] = state
+                                if (bumpRevision) revision++
+                            }
+                        },
+                    )
+                    .also {
+                        activeCoordinator = it
+                        activeCoordinatorRootKey = key
+                    }
+        }
+    }
+
     fun isOfflineOnly(context: Context): Boolean =
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -125,76 +152,38 @@ internal object NativePronunciationStore {
     fun stateFor(context: Context, language: String): PronunciationPackState {
         val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return PronunciationPackState.Idle
+        val app = context.applicationContext
+        val coord = coordinator(app)
         val snapshot = states[baseLang]
-        val flow = _statesFlow.value[baseLang]
-        hydrateAsyncIfNeeded(context.applicationContext, baseLang)
-        return snapshot ?: flow ?: PronunciationPackState.Idle
+        val flow = coord.currentState(baseLang)
+        coord.hydrateAsyncIfNeeded(baseLang)
+        return snapshot ?: flow
     }
 
     fun isCoreInstalled(context: Context, language: String): Boolean =
         instance(context).isCorePackInstalled(language)
 
+    fun installedLanguages(context: Context): Set<String> =
+        instance(context).installedCoreLanguages()
+
+    fun refreshCatalogAvailability(context: Context, language: String) {
+        coordinator(context).refreshCatalogAvailability(language)
+    }
+
     fun startCoreDownload(
         context: Context,
         language: String,
         allowCellular: Boolean = true,
-    ): Boolean {
-        val app = context.applicationContext
-        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return false
-        if (!canDownloadOnNetwork(app, allowCellular)) return false
-        synchronized(stateLock) {
-            if (activeJobs[baseLang]?.isActive == true) return true
-            val epoch = nextEpochLocked(baseLang)
-            activeJobs[baseLang] = scope.launch {
-                val existing = withContext(Dispatchers.IO) { instance(app).corePackStats(baseLang) }
-                if (existing != null) {
-                    publishState(baseLang, existing, epoch, bumpRevision = true)
-                    return@launch
-                }
-                publishState(baseLang, PronunciationPackState.Downloading(0f), epoch)
-                try {
-                    instance(app).downloadCorePackFromCdn(baseLang) { progress ->
-                        publishState(baseLang, PronunciationPackState.Downloading(progress), epoch)
-                    }
-                    val installed =
-                        withContext(Dispatchers.IO) { instance(app).corePackStats(baseLang) }
-                            ?: PronunciationPackState.Failed
-                    publishState(
-                        baseLang,
-                        installed,
-                        epoch,
-                        bumpRevision = installed is PronunciationPackState.Installed,
-                    )
-                } catch (cancelled: CancellationException) {
-                    publishState(baseLang, PronunciationPackState.Idle, epoch)
-                    throw cancelled
-                } catch (_: Exception) {
-                    publishState(baseLang, PronunciationPackState.Failed, epoch)
-                } finally {
-                    val currentJob = coroutineContext[Job]
-                    synchronized(stateLock) {
-                        if (activeJobs[baseLang] === currentJob) {
-                            activeJobs.remove(baseLang)
-                        }
-                    }
-                }
-            }
-        }
-        return true
-    }
+    ): Boolean = coordinator(context).startCoreDownload(language, allowCellular, automatic = false)
+
+    fun autoDownloadIfNeeded(
+        context: Context,
+        language: String,
+        allowCellular: Boolean = false,
+    ): Boolean = coordinator(context).autoDownloadIfNeeded(language, allowCellular = allowCellular)
 
     fun cancelCoreDownload(language: String) {
-        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
-        val epoch: Long
-        val job: Job?
-        synchronized(stateLock) {
-            epoch = nextEpochLocked(baseLang)
-            job = activeJobs.remove(baseLang)
-        }
-        job?.cancel()
-        publishState(baseLang, PronunciationPackState.Idle, epoch)
+        activeCoordinator?.cancelCoreDownload(language)
     }
 
     fun evictInMemoryBucketReaders() {
@@ -202,33 +191,42 @@ internal object NativePronunciationStore {
     }
 
     suspend fun removeCorePack(context: Context, language: String) {
-        val app = context.applicationContext
-        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return
-        val epoch: Long
-        val job: Job?
-        synchronized(stateLock) {
-            epoch = nextEpochLocked(baseLang)
-            job = activeJobs.remove(baseLang)
-        }
-        job?.cancel()
-        withContext(NonCancellable) {
-            job?.join()
-            withContext(Dispatchers.IO) { instance(app).removeCorePack(baseLang) }
-            publishState(baseLang, PronunciationPackState.Idle, epoch, bumpRevision = true)
-        }
+        coordinator(context).removeCorePack(language)
     }
 
-    /** Atomically wipes Stage 2 LRU buckets & Bloom filters on sign-out and account erasure. */
+    suspend fun deleteCorePack(context: Context, language: String) =
+        removeCorePack(context, language)
+
+    /**
+     * Atomically wipes Stage 2 transient LRU buckets on sign-out while preserving account-
+     * independent Stage 1 Core Packs AND their `VBF1` Bloom filters.
+     */
     fun clearTransientCache(context: Context) {
         val app = context.applicationContext
-        runCatching { instance(app).clearTransientCache() }
+        runCatching { instance(app).clearTransientCache(clearInstalledBloom = false) }
+        runCatching {
+            File(app.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME).deleteRecursively()
+        }
+        activeCoordinator?.resetProbesForTransientClear()
+    }
+
+    /**
+     * Atomically wipes Stage 2 LRU buckets AND Bloom filters during full local account deletion.
+     */
+    fun clearForAccountDeletion(context: Context) {
+        val app = context.applicationContext
+        runCatching { instance(app).clearTransientCache(clearInstalledBloom = true) }
         runCatching {
             File(app.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME).deleteRecursively()
         }
         runCatching {
             File(app.cacheDir, PronunciationStoreInstance.BLOOM_DIR_NAME).deleteRecursively()
         }
+        runCatching {
+            File(app.noBackupFilesDir, PronunciationStoreInstance.BLOOM_DIR_NAME)
+                .deleteRecursively()
+        }
+        activeCoordinator?.resetProbesForTransientClear()
     }
 
     fun collectAudioAttributions(context: Context): List<PronunciationAudioAttribution> =
@@ -268,68 +266,7 @@ internal object NativePronunciationStore {
         return lines
     }
 
-    private fun hydrateAsyncIfNeeded(app: Context, baseLang: String) {
-        val epoch: Long
-        synchronized(stateLock) {
-            if (baseLang in hydratedLanguages || baseLang in hydratingLanguages) return
-            if (activeJobs[baseLang]?.isActive == true) return
-            hydratingLanguages.add(baseLang)
-            epoch = stateEpochs[baseLang] ?: 0L
-        }
-        scope.launch(Dispatchers.IO) {
-            try {
-                val stats = instance(app).corePackStats(baseLang)
-                val resolved = stats ?: PronunciationPackState.Idle
-                val shouldPublish =
-                    synchronized(stateLock) {
-                        if ((stateEpochs[baseLang] ?: 0L) != epoch) return@synchronized false
-                        if (activeJobs[baseLang]?.isActive == true) return@synchronized false
-                        hydratedLanguages.add(baseLang)
-                        val prev = _statesFlow.value[baseLang]
-                        _statesFlow.value = _statesFlow.value + (baseLang to resolved)
-                        prev != resolved || stats != null
-                    }
-                if (shouldPublish) {
-                    scope.launch(uiDispatcher) {
-                        if (!isEpochCurrent(baseLang, epoch)) return@launch
-                        states[baseLang] = resolved
-                        if (stats != null) revision++
-                    }
-                }
-            } finally {
-                synchronized(stateLock) { hydratingLanguages.remove(baseLang) }
-            }
-        }
-    }
-
-    private fun nextEpochLocked(language: String): Long {
-        val next = (stateEpochs[language] ?: 0L) + 1L
-        stateEpochs[language] = next
-        return next
-    }
-
-    private fun isEpochCurrent(language: String, epoch: Long): Boolean =
-        synchronized(stateLock) { (stateEpochs[language] ?: 0L) == epoch }
-
-    private fun publishState(
-        language: String,
-        state: PronunciationPackState,
-        expectedEpoch: Long,
-        bumpRevision: Boolean = false,
-    ) {
-        synchronized(stateLock) {
-            if ((stateEpochs[language] ?: 0L) != expectedEpoch) return
-            hydratedLanguages.add(language)
-            _statesFlow.value = _statesFlow.value + (language to state)
-        }
-        scope.launch(uiDispatcher) {
-            if (!isEpochCurrent(language, expectedEpoch)) return@launch
-            states[language] = state
-            if (bumpRevision) revision++
-        }
-    }
-
-    private fun canDownloadOnNetwork(context: Context, allowCellular: Boolean): Boolean {
+    internal fun canDownloadOnNetwork(context: Context, allowCellular: Boolean): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
         if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
@@ -353,6 +290,16 @@ internal fun HumanPronunciationSettingsCard(target: String) {
     val name = languageName(target)
     val installed = state as? PronunciationPackState.Installed
     val offlineSwitchLabel = stringResource(R.string.pronunciation_offline_only_title)
+    val offlineOnlyHint = stringResource(R.string.pronunciation_pack_offline_only_hint)
+    val noNetworkHint = stringResource(R.string.pronunciation_pack_no_network_hint)
+    var downloadNotice by remember(target, offlineOnly, state) { mutableStateOf<String?>(null) }
+    var confirmRemoval by remember(target) { mutableStateOf(false) }
+
+    LaunchedEffect(target, offlineOnly) {
+        if (!offlineOnly) {
+            NativePronunciationStore.refreshCatalogAvailability(app, target)
+        }
+    }
 
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -390,6 +337,8 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                                     name,
                                     formatPackBytes(state.bytes),
                                 )
+                            PronunciationPackState.Unavailable ->
+                                stringResource(R.string.pronunciation_pack_unavailable, name)
                             PronunciationPackState.Idle ->
                                 stringResource(
                                     R.string.pronunciation_pack_prompt,
@@ -423,9 +372,7 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                 }
                 is PronunciationPackState.Installed -> {
                     TextButton(
-                        onClick = {
-                            scope.launch { NativePronunciationStore.removeCorePack(app, target) }
-                        },
+                        onClick = { confirmRemoval = true },
                         modifier = Modifier.testTag("human-pronunciation-remove-button"),
                     ) {
                         Text(
@@ -434,15 +381,35 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                         )
                     }
                 }
+                PronunciationPackState.Unavailable -> {
+                    OutlinedButton(
+                        onClick = {},
+                        enabled = false,
+                        modifier =
+                            Modifier.fillMaxWidth().testTag("human-pronunciation-unavailable"),
+                    ) {
+                        Text(stringResource(R.string.pronunciation_pack_coming_soon))
+                    }
+                }
                 PronunciationPackState.Idle,
                 PronunciationPackState.Failed -> {
                     Button(
                         onClick = {
-                            NativePronunciationStore.startCoreDownload(
-                                app,
-                                target,
-                                allowCellular = true,
-                            )
+                            when {
+                                offlineOnly -> downloadNotice = offlineOnlyHint
+                                !NativePronunciationStore.canDownloadOnNetwork(
+                                    app,
+                                    allowCellular = true,
+                                ) -> downloadNotice = noNetworkHint
+                                else -> {
+                                    downloadNotice = null
+                                    NativePronunciationStore.startCoreDownload(
+                                        app,
+                                        target,
+                                        allowCellular = true,
+                                    )
+                                }
+                            }
                         },
                         modifier =
                             Modifier.fillMaxWidth().testTag("human-pronunciation-download-button"),
@@ -460,6 +427,15 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                         )
                     }
                 }
+            }
+
+            downloadNotice?.let { notice ->
+                Text(
+                    text = notice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("human-pronunciation-notice"),
+                )
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -493,6 +469,38 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                 )
             }
         }
+    }
+
+    if (confirmRemoval) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text(stringResource(R.string.pronunciation_pack_remove_confirm_title)) },
+            text = {
+                Text(stringResource(R.string.pronunciation_pack_remove_confirm_detail, name))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoval = false
+                        scope.launch { NativePronunciationStore.removeCorePack(app, target) }
+                    },
+                    modifier = Modifier.testTag("human-pronunciation-confirm-remove"),
+                ) {
+                    Text(
+                        stringResource(R.string.action_remove),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmRemoval = false },
+                    modifier = Modifier.testTag("human-pronunciation-cancel-remove"),
+                ) {
+                    Text(stringResource(R.string.pronunciation_pack_keep_action))
+                }
+            },
+        )
     }
 }
 

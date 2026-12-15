@@ -1,22 +1,41 @@
 package co.fallsoft.vipi.pronunciation
 
+import android.graphics.Color
+import android.graphics.Path
+import android.graphics.RectF
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.BrowserHighlightSpan
+import co.fallsoft.vipi.immersion.BrowserTranslatedSegment
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageTextView
+import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HumanPronunciationBridge
 import co.fallsoft.vipi.immersion.HumanSpeechStitcher
+import co.fallsoft.vipi.immersion.ImmersionBrowserSpeechExtractor
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.MessageTranslationLanguage
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.OggOpusDecodeException
 import co.fallsoft.vipi.immersion.OggOpusDecoder
+import co.fallsoft.vipi.immersion.PracticeOptions
 import co.fallsoft.vipi.immersion.PronunciationCdnClient
 import co.fallsoft.vipi.immersion.PronunciationStoreInstance
+import co.fallsoft.vipi.immersion.PronunciationWordTokenizer
+import co.fallsoft.vipi.immersion.WordReplacement
+import co.fallsoft.vipi.readings.FullMessageReading
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.MessageSpeech
 import co.fallsoft.vipi.speech.PcmSpeechPlayer
 import co.fallsoft.vipi.speech.PlaybackWords
 import co.fallsoft.vipi.speech.PlayingWord
@@ -491,7 +510,8 @@ class NativePronunciationHardwareDeviceTest {
                     NativePronunciationStore.setOfflineOnly(context, true)
                     val bucketsDir =
                         File(context.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME)
-                    val bloomDir = File(context.cacheDir, PronunciationStoreInstance.BLOOM_DIR_NAME)
+                    val bloomDir =
+                        File(context.noBackupFilesDir, PronunciationStoreInstance.BLOOM_DIR_NAME)
                     assertTrue(bucketsDir.exists())
                     assertTrue(bloomDir.exists())
 
@@ -517,24 +537,34 @@ class NativePronunciationHardwareDeviceTest {
                         NativePronunciationStore.isOfflineOnly(context),
                     )
 
-                    // 7. Authentication.signOutLocally ALSO wipes Stage 2 buckets & Bloom filters!
+                    // 7. Authentication.signOutLocally wipes Stage 2 buckets & uninstalled Bloom,
+                    // while PRESERVING installed Core Pack Bloom (P0-5)!
+                    val esBloom =
+                        VpackBloomFilter.build("es", listOf("cafetería"), 1024, 5).encode()
+                    store.installCorePackBytes("es", esCore)
+                    store.installBloomFilterBytes("es", esBloom, bucketCount = bucketCount)
                     store.installBloomFilterBytes("ar", arBloom, bucketCount = bucketCount)
                     store.putVerifiedBucket("ar", "01", arBucket)
                     assertTrue(bucketsDir.exists())
-                    assertTrue(bloomDir.exists())
+                    assertTrue(store.bloomFile("es").exists())
+                    assertTrue(store.bloomFile("ar").exists())
 
                     withContext(Dispatchers.Main) { Authentication(context).signOutLocally() }
                     assertFalse(
                         "Authentication.signOutLocally must wipe Stage 2 buckets",
                         bucketsDir.exists(),
                     )
+                    assertTrue(
+                        "Authentication.signOutLocally must preserve installed Core Pack Bloom (P0-5)",
+                        store.bloomFile("es").exists(),
+                    )
                     assertFalse(
-                        "Authentication.signOutLocally must wipe Bloom filters",
-                        bloomDir.exists(),
+                        "Authentication.signOutLocally must prune uninstalled language Bloom",
+                        store.bloomFile("ar").exists(),
                     )
                 } finally {
-                    store.removeCorePack("es")
-                    NativePronunciationStore.clearTransientCache(context)
+                    store.deleteCorePack("es")
+                    NativePronunciationStore.clearForAccountDeletion(context)
                     NativePronunciationStore.setOfflineOnly(context, false)
                 }
             }
@@ -862,6 +892,703 @@ class NativePronunciationHardwareDeviceTest {
             mainScope.cancel()
             store.removeCorePack("es")
             NativePronunciationStore.clearTransientCache(context)
+        }
+    }
+
+    @Test
+    fun shallowPronunciationExactPedagogyCjkElisionPerWordTapAndTtsFreeOnPixel6(): Unit =
+        runBlocking {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val vectors = loadVectors()
+            val esCanonicalCore = validFixtureBytes(vectors, "es_core_two_accents")
+            val canonicalReader = VpackReader.parse(esCanonicalCore)
+            val realOpusClip =
+                canonicalReader.readClipAudio(canonicalReader.lookup("cafetería")!!.clips.first())
+            val root = File(context.cacheDir, "hw-pron-shallow-${UUID.randomUUID()}")
+            val noBackup = File(root, "nobackup")
+            val cache = File(root, "cache")
+            val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            var ttsFreeSpeech: SpeechPlayback? = null
+            val sharedStore = NativePronunciationStore.instance(context)
+
+            try {
+                // 1. P0-2 Strict Exact-Before-Fallback Pedagogy (Stage 1 never shadows Stage 2)
+                val bucketCount = 64
+                val esCoreWrongWords =
+                    PronunciationHardwareTestFixtures.buildVpack(
+                        language = "es",
+                        packKind = VpackPackKind.CORE,
+                        terms = listOf("ano", "hablo"),
+                        audioBytes = realOpusClip,
+                        accent = "es-MX",
+                        speakerName = "WrongCoreSpeaker",
+                    )
+                val esExactAnoBucket =
+                    PronunciationHardwareTestFixtures.buildVpack(
+                        language = "es",
+                        packKind = VpackPackKind.BUCKET,
+                        terms = listOf("año"),
+                        audioBytes = realOpusClip,
+                        accent = "es-MX",
+                        speakerName = "ExactYearSpeaker",
+                    )
+                val swCore =
+                    PronunciationHardwareTestFixtures.buildVpack(
+                        language = "sw",
+                        packKind = VpackPackKind.CORE,
+                        terms = listOf("kula"),
+                        audioBytes = realOpusClip,
+                        accent = "sw-KE",
+                    )
+                val arCore =
+                    PronunciationHardwareTestFixtures.buildVpack(
+                        language = "ar",
+                        packKind = VpackPackKind.CORE,
+                        terms = listOf("كتاب"),
+                        audioBytes = realOpusClip,
+                        accent = "ar-SA",
+                    )
+                val esAnoBucketPath = "/" + VpackBucketKey.bucketPath("es", "año", bucketCount)
+                val esAnoBloom = VpackBloomFilter.build("es", listOf("año"), 1024, 5).encode()
+
+                DeviceLoopbackServer(mapOf(esAnoBucketPath to (200 to esExactAnoBucket))).use {
+                    server ->
+                    val cdn = PronunciationCdnClient(server.baseUrl, allowCleartextLoopback = true)
+                    val store =
+                        PronunciationStoreInstance(
+                            noBackupFilesDir = noBackup,
+                            cacheDir = cache,
+                            cdnClient = cdn,
+                            isOfflineOnlyProvider = { false },
+                        )
+                    store.installCorePackBytes("es", esCoreWrongWords)
+                    store.installCorePackBytes("sw", swCore)
+                    store.installCorePackBytes("ar", arCore)
+
+                    // Must NEVER play wrong degraded words offline
+                    assertNull("año must NEVER play ano", store.lookupOffline("es", "año"))
+                    assertNull("habló must NEVER play hablo", store.lookupOffline("es", "habló"))
+                    assertNull(
+                        "ninakula must NEVER play kula",
+                        store.lookupOffline("sw", "ninakula"),
+                    )
+                    assertNull("الكتاب must NEVER play كتاب", store.lookupOffline("ar", "الكتاب"))
+
+                    // Stage 2 exact "año" resolves & decodes on real Pixel 6 MediaCodec
+                    store.installBloomFilterBytes("es", esAnoBloom, bucketCount = bucketCount)
+                    val exactStage2 = store.lookupTerm("es", "año", allowNetwork = true)
+                    assertNotNull(
+                        "Stage 2 exact 'año' must not be shadowed by Stage 1 'ano'",
+                        exactStage2,
+                    )
+                    assertEquals("año", exactStage2!!.term.canonicalKey)
+                    assertEquals("ExactYearSpeaker", exactStage2.clips.single().speaker.name)
+                    val exactPcm =
+                        OggOpusDecoder.decodeToPcm24k(exactStage2.clips.single().audioBytes)
+                    val (exactDbfs, exactPeak) = measureRmsDbfsAndPeak(exactPcm)
+                    assertTrue(
+                        "Decoded Stage 2 'año' PCM must be non-silent",
+                        exactPeak > 500 && exactDbfs > -55.0,
+                    )
+
+                    // 2. P1-2 Real Android ICU BreakIterator CJK (ja, zh) & Thai (th) + French
+                    // elisions/hyphens
+                    val jaSpans = PronunciationWordTokenizer.tokenize("今日はいい天気です", "ja")
+                    val zhSpans = PronunciationWordTokenizer.tokenize("今天天气很好", "zh")
+                    val thSpans = PronunciationWordTokenizer.tokenize("สวัสดีครับผม", "th")
+                    assertTrue(
+                        "Expected ICU Japanese segmentation (>= 3 tokens), got $jaSpans",
+                        jaSpans.size >= 3,
+                    )
+                    assertEquals("今日はいい天気です", jaSpans.joinToString("") { it.token })
+                    assertTrue(
+                        "Expected ICU Chinese segmentation (>= 2 tokens), got $zhSpans",
+                        zhSpans.size >= 2,
+                    )
+                    assertEquals("今天天气很好", zhSpans.joinToString("") { it.token })
+                    assertTrue(
+                        "Expected ICU Thai segmentation (>= 2 tokens), got $thSpans",
+                        thSpans.size >= 2,
+                    )
+                    assertEquals("สวัสดีครับผม", thSpans.joinToString("") { it.token })
+
+                    store.installCorePackBytes(
+                        "ja",
+                        PronunciationHardwareTestFixtures.buildVpack(
+                            "ja",
+                            VpackPackKind.CORE,
+                            jaSpans.map { it.canonicalKey },
+                            realOpusClip,
+                            accent = "ja-JP",
+                        ),
+                    )
+                    store.installCorePackBytes(
+                        "zh",
+                        PronunciationHardwareTestFixtures.buildVpack(
+                            "zh",
+                            VpackPackKind.CORE,
+                            zhSpans.map { it.canonicalKey },
+                            realOpusClip,
+                            accent = "zh-CN",
+                        ),
+                    )
+                    store.installCorePackBytes(
+                        "th",
+                        PronunciationHardwareTestFixtures.buildVpack(
+                            "th",
+                            VpackPackKind.CORE,
+                            thSpans.map { it.canonicalKey },
+                            realOpusClip,
+                            accent = "th-TH",
+                        ),
+                    )
+                    store.installCorePackBytes(
+                        "fr",
+                        PronunciationHardwareTestFixtures.buildVpack(
+                            "fr",
+                            VpackPackKind.CORE,
+                            listOf("le", "eau", "de", "accord", "rendez", "vous"),
+                            realOpusClip,
+                            accent = "fr-FR",
+                        ),
+                    )
+
+                    val stitcher = HumanSpeechStitcher(store = store, decoder = OggOpusDecoder)
+                    for ((lang, text, expectedCount) in
+                        listOf(
+                            Triple("ja", "今日はいい天気です", jaSpans.size),
+                            Triple("zh", "今天天气很好", zhSpans.size),
+                            Triple("th", "สวัสดีครับผม", thSpans.size),
+                            Triple("fr", "l'eau d'accord rendez-vous", 3),
+                        )) {
+                        val plan = stitcher.planUtterance(text, lang, hasNeuralTts = false)
+                        assertEquals(
+                            "All words must resolve for $lang ($text)",
+                            expectedCount,
+                            plan.capabilities.matchedHumanWordCount,
+                        )
+                        val dec =
+                            PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities)
+                                .first { it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL }
+                        val stitched = stitcher.synthesize(plan, dec)
+                        assertNotNull("Real Opus stitching must succeed for $lang", stitched)
+                        assertEquals(expectedCount, stitched!!.humanWordCount)
+                        assertEquals(0, stitched.neuralFallbackCount)
+                        assertTrue(
+                            "Stitched $lang duration must be > 100ms",
+                            stitched.wave.durationMs > 100.0,
+                        )
+                    }
+                }
+
+                // 3. P1-7 Real Android FullMessageTextView multi-word Shallow per-word tap hit-test
+                val displayed = "I want pan and agua"
+                val panStart = displayed.indexOf("pan")
+                val aguaStart = displayed.indexOf("agua")
+                val wantStart = displayed.indexOf("want")
+                val shallowFace =
+                    FullMessageTranslation(
+                        original = "I want bread and water",
+                        practiceText = displayed,
+                        meaningText = "I want bread and water",
+                        inputLanguage = "en",
+                        practiceLanguage = "es",
+                        meaningLanguage = "en",
+                        mode = ImmersionMode.NEW_WORD,
+                        words =
+                            listOf(
+                                WordReplacement(
+                                    start = panStart,
+                                    length = 3,
+                                    source = "bread",
+                                    target = "pan",
+                                ),
+                                WordReplacement(
+                                    start = aguaStart,
+                                    length = 4,
+                                    source = "water",
+                                    target = "agua",
+                                ),
+                            ),
+                    )
+                val hitResults =
+                    withContext(Dispatchers.Main) {
+                        val view = FullMessageTextView(context)
+                        view.bind(
+                            displayed = displayed,
+                            original = shallowFace.original,
+                            variants = listOf(displayed, shallowFace.original),
+                            color = Color.BLACK,
+                            highlights =
+                                listOf(
+                                    panStart until (panStart + 3),
+                                    aguaStart until (aguaStart + 4),
+                                ),
+                            highlightColor = Color.YELLOW,
+                        )
+                        val widthSpec =
+                            View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY)
+                        val heightSpec =
+                            View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST)
+                        view.measure(widthSpec, heightSpec)
+                        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                        val textLayout = view.layout
+                        assertNotNull(
+                            "FullMessageTextView must produce real Android Layout",
+                            textLayout,
+                        )
+
+                        fun centerOf(start: Int, end: Int): Pair<Float, Float> {
+                            val path = Path()
+                            val rect = RectF()
+                            textLayout.getSelectionPath(start, end, path)
+                            path.computeBounds(rect, true)
+                            return rect.centerX() to rect.centerY()
+                        }
+
+                        val (panX, panY) = centerOf(panStart, panStart + 3)
+                        val (aguaX, aguaY) = centerOf(aguaStart, aguaStart + 4)
+                        val (wantX, wantY) = centerOf(wantStart, wantStart + 4)
+                        Triple(
+                            view.highlightedWordIndexAtWindow(panX, panY),
+                            view.highlightedWordIndexAtWindow(aguaX, aguaY),
+                            view.highlightedWordIndexAtWindow(wantX, wantY),
+                        )
+                    }
+                assertEquals("Tapping 'pan' must hit highlighted word index 0", 0, hitResults.first)
+                assertEquals(
+                    "Tapping 'agua' must hit highlighted word index 1",
+                    1,
+                    hitResults.second,
+                )
+                assertEquals("Tapping non-highlighted 'want' must return -1", -1, hitResults.third)
+
+                val aguaOnlyPieces = MessageSpeech.pieces(shallowFace, focusedWordIndex = 1)
+                assertEquals(1, aguaOnlyPieces.size)
+                assertEquals("agua", aguaOnlyPieces.single().text)
+                assertEquals(aguaStart, aguaOnlyPieces.single().start)
+                val bothPieces = MessageSpeech.pieces(shallowFace, focusedWordIndex = null)
+                assertEquals(listOf("pan", "agua"), bothPieces.map { it.text })
+
+                // 4. P1-3 TTS-independent installed Human Pack (real ULocale + real SpeechPlayback)
+                val optsNoHuman = PracticeOptions(emptySet(), emptySet(), false, emptySet())
+                assertTrue(optsNoHuman.missingVoice("es"))
+                assertFalse(optsNoHuman.targets("en", null).any { it.code == "es" })
+                val optsWithHuman = PracticeOptions(emptySet(), emptySet(), false, setOf("es"))
+                assertFalse(optsWithHuman.missingVoice("es"))
+                assertTrue(optsWithHuman.targets("en", null).any { it.code == "es" })
+
+                sharedStore.installCorePackBytes("es", esCanonicalCore)
+                val player =
+                    withContext(Dispatchers.Main) {
+                        SpeechPlayback(context, "es", mainScope).also {
+                            it.forceOfflineVoiceUnavailableForTest = true
+                            it.prepare(mapOf("es" to "Hola"))
+                        }
+                    }
+                ttsFreeSpeech = player
+                withTimeout(15_000L) {
+                    while (
+                        withContext(Dispatchers.Main) { player.state == SpeechState.PREPARING }
+                    ) {
+                        delay(30L)
+                    }
+                }
+                assertEquals(
+                    "SpeechPlayback must reach READY with installed Human Pack even when TTS is unavailable",
+                    SpeechState.READY,
+                    withContext(Dispatchers.Main) { player.state },
+                )
+                val ttsFreeMsg = "tts-free-hw-${UUID.randomUUID()}"
+                withContext(Dispatchers.Main) {
+                    player.toggle(ttsFreeMsg, listOf(SpeechSpan("¿Cómo estás?", "es")))
+                }
+                val ttsFreeLabel =
+                    withTimeout(10_000L) {
+                        var label: String? = null
+                        while (label == null) {
+                            label =
+                                withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                            if (label == null) delay(20L)
+                        }
+                        label
+                    }
+                assertEquals("Human · es-MX", ttsFreeLabel)
+                withTimeout(10_000L) {
+                    while (withContext(Dispatchers.Main) { player.activeMessage != null }) {
+                        delay(30L)
+                    }
+                }
+                assertNull(
+                    "TTS-free human playback must finish without error",
+                    withContext(Dispatchers.Main) { player.error },
+                )
+                Log.i(
+                    TAG,
+                    "HW_SHALLOW_FIXES PASSED | exact=OK | icu(ja/zh/th)+fr=OK | perWordTap=$hitResults | ttsFree=$ttsFreeLabel",
+                )
+            } finally {
+                withContext(Dispatchers.Main) { ttsFreeSpeech?.close() }
+                mainScope.cancel()
+                sharedStore.deleteCorePack("es")
+                NativePronunciationStore.clearForAccountDeletion(context)
+                root.deleteRecursively()
+            }
+        }
+
+    @Test
+    fun deepPronunciationZeroDeletionCoverageStage2UpgradeLazyBloomAndMidPlaybackCycleOnPixel6():
+        Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val vectors = loadVectors()
+        val esCanonicalCore = validFixtureBytes(vectors, "es_core_two_accents")
+        val canonicalReader = VpackReader.parse(esCanonicalCore)
+        val realOpusClip =
+            canonicalReader.readClipAudio(canonicalReader.lookup("cafetería")!!.clips.first())
+        val root = File(context.cacheDir, "hw-pron-deep-${UUID.randomUUID()}")
+        val noBackup = File(root, "nobackup")
+        val cache = File(root, "cache")
+        val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        var speech: SpeechPlayback? = null
+        var autoplay: ConversationAutoplay? = null
+        var translation: ConversationTranslation? = null
+        val sharedStore = NativePronunciationStore.instance(context)
+
+        try {
+            // 1. P0-3 Zero silent word deletion + 65%/100% coverage + zero truncation + Shallow
+            // Browser
+            val bucketCount = 64
+            val esCoreTwoWords =
+                PronunciationHardwareTestFixtures.buildVpack(
+                    language = "es",
+                    packKind = VpackPackKind.CORE,
+                    terms = listOf("hola", "mundo"),
+                    audioBytes = realOpusClip,
+                    accent = "es-MX",
+                    speakerName = "CoreSpeaker",
+                )
+            val esStage2CafeBucket =
+                PronunciationHardwareTestFixtures.buildVpack(
+                    language = "es",
+                    packKind = VpackPackKind.BUCKET,
+                    terms = listOf("café"),
+                    audioBytes = realOpusClip,
+                    accent = "es-MX",
+                    speakerName = "Stage2Speaker",
+                )
+            val esBloom = VpackBloomFilter.build("es", listOf("café"), 1024, 5).encode()
+            val catalogBytes =
+                PronunciationHardwareTestFixtures.buildCatalogJson(
+                    language = "es",
+                    coreBytes = esCoreTwoWords,
+                    bloomBytes = esBloom,
+                    numBuckets = bucketCount,
+                )
+            val cafeBucketPath = "/" + VpackBucketKey.bucketPath("es", "café", bucketCount)
+
+            DeviceLoopbackServer(
+                    mapOf(
+                        "/v1/catalog-v1.json" to (200 to catalogBytes),
+                        "/v1/es/bloom-v1.bin" to (200 to esBloom),
+                        cafeBucketPath to (200 to esStage2CafeBucket),
+                    )
+                )
+                .use { server ->
+                    val cdn = PronunciationCdnClient(server.baseUrl, allowCleartextLoopback = true)
+                    val store =
+                        PronunciationStoreInstance(
+                            noBackupFilesDir = noBackup,
+                            cacheDir = cache,
+                            cdnClient = cdn,
+                            isOfflineOnlyProvider = { false },
+                        )
+                    store.installCorePackBytes("es", esCoreTwoWords)
+                    store.installBloomFilterBytes("es", esBloom, bucketCount = bucketCount)
+
+                    // P0-3: Zero silent word deletion on real Pixel 6 MediaCodec
+                    val stitcher = HumanSpeechStitcher(store = store, decoder = OggOpusDecoder)
+                    val missingPlan =
+                        stitcher.planUtterance("hola mundo raro", "es", hasNeuralTts = true)
+                    val wordsDecision =
+                        PronunciationPlaybackCyclePolicy.availableDecisions(
+                                missingPlan.capabilities
+                            )
+                            .first { it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL }
+                    assertNull(
+                        "Stitcher MUST abort cleanly instead of dropping missing word 'raro'",
+                        stitcher.synthesize(missingPlan, wordsDecision) { _, _ -> null },
+                    )
+                    // Tight cap MUST abort instead of truncating mid-sentence
+                    val tinyCapStitcher =
+                        HumanSpeechStitcher(
+                            store = store,
+                            decoder = OggOpusDecoder,
+                            maxUtteranceSamples = HumanSpeechStitcher.msToSamples(350),
+                        )
+                    val twoWordPlan =
+                        tinyCapStitcher.planUtterance("hola mundo", "es", hasNeuralTts = true)
+                    val twoWordDec =
+                        PronunciationPlaybackCyclePolicy.availableDecisions(
+                                twoWordPlan.capabilities
+                            )
+                            .first { it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL }
+                    assertNotNull(
+                        "2-word utterance under 350ms cap must stitch cleanly",
+                        tinyCapStitcher.synthesize(twoWordPlan, twoWordDec),
+                    )
+                    val fourWordPlan =
+                        tinyCapStitcher.planUtterance(
+                            "hola mundo hola mundo",
+                            "es",
+                            hasNeuralTts = true,
+                        )
+                    val fourWordDec =
+                        PronunciationPlaybackCyclePolicy.availableDecisions(
+                                fourWordPlan.capabilities
+                            )
+                            .first { it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL }
+                    assertNull(
+                        "Stitcher MUST abort when exceeding maxUtteranceSamples instead of truncating",
+                        tinyCapStitcher.synthesize(fourWordPlan, fourWordDec),
+                    )
+
+                    // P0-3: 100% (<=2 words) and >=65% (>=3 words) coverage policy
+                    val bridge = HumanPronunciationBridge(store = store, decoder = OggOpusDecoder)
+                    val twoWordHalf =
+                        bridge.planNextTap(context, "cov-2w", listOf("hola raro"), "es")!!
+                    assertEquals(
+                        PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                        twoWordHalf.decision.cycleDecision.mode,
+                    )
+                    val fourWordHalf =
+                        bridge.planNextTap(context, "cov-4w", listOf("hola mundo raro uno"), "es")!!
+                    assertEquals(
+                        PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                        fourWordHalf.decision.cycleDecision.mode,
+                    )
+
+                    // Partial-match Stage 2 parallel upgrade: 2 Stage 1 + 1 Stage 2 -> 3/3 100%
+                    // human!
+                    val upgradedTap =
+                        bridge.planNextTap(context, "upgrade-3w", listOf("hola mundo café"), "es")!!
+                    assertEquals(
+                        PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
+                        upgradedTap.decision.cycleDecision.mode,
+                    )
+                    val upgradedAudio =
+                        bridge.synthesizePiece(
+                            upgradedTap.piecePlans.single(),
+                            upgradedTap.decision,
+                        )
+                    assertNotNull("Stage 2 upgraded 3-word stitch must succeed", upgradedAudio)
+                    assertEquals(3, upgradedAudio!!.humanWordCount)
+                    assertEquals(0, upgradedAudio.neuralFallbackCount)
+
+                    // P0-5: Delete Bloom on disk while Core Pack stays installed -> lazy
+                    // re-hydration!
+                    assertTrue(store.bloomFile("es").delete())
+                    store.clearTransientCache(clearInstalledBloom = false)
+                    assertFalse(store.bloomFile("es").exists())
+                    val rehydrated = store.lookupTerm("es", "café", allowNetwork = true)
+                    assertNotNull("Lazy Bloom re-hydration must restore Stage 2 lookup", rehydrated)
+                    assertTrue(
+                        "bloom-v1.bin must be restored on disk after lazy re-hydration",
+                        store.bloomFile("es").exists(),
+                    )
+                    assertEquals("Stage2Speaker", rehydrated!!.clips.single().speaker.name)
+
+                    // P1-5: deleteCorePack wipes Stage 1, Stage 2 buckets/es/, Bloom, and meta!
+                    store.deleteCorePack("es")
+                    assertFalse(store.isCorePackInstalled("es"))
+                    assertFalse(store.bloomFile("es").exists())
+                    assertFalse(
+                        File(cache, "${PronunciationStoreInstance.BUCKETS_DIR_NAME}/es").exists()
+                    )
+                }
+
+            // P0-3: Shallow Browser extraction speaks ONLY translated target spans
+            val shallowSeg =
+                BrowserTranslatedSegment(
+                    id = "s1",
+                    originalText = "Morning coffee tastes great.",
+                    immersedText = "Morning café tastes great.",
+                    highlights = listOf(BrowserHighlightSpan(8, 12)),
+                )
+            val shallowSpeech =
+                ImmersionBrowserSpeechExtractor.extractShallowTargetSpans(
+                    visibleDomText = "Morning café tastes great.",
+                    translatedSegments = listOf(shallowSeg),
+                )
+            assertEquals("café", shallowSpeech)
+
+            // 2. P1-1 Mid-playback ConversationAutoplay cycle advance + P1-6 hold/fade & slow
+            // fallback
+            sharedStore.installCorePackBytes("es", esCanonicalCore)
+            val player =
+                withContext(Dispatchers.Main) {
+                    SpeechPlayback(context, "es", mainScope).also {
+                        it.modeLabelHoldAfterPlaybackMs = 600L
+                        it.prepare(mapOf("es" to "Hola"))
+                    }
+                }
+            speech = player
+            withTimeout(30_000L) {
+                while (withContext(Dispatchers.Main) { player.state == SpeechState.PREPARING }) {
+                    delay(40L)
+                }
+            }
+            assertEquals(SpeechState.READY, withContext(Dispatchers.Main) { player.state })
+
+            val convTranslation =
+                ConversationTranslation(
+                    context = context,
+                    source = "en",
+                    target = "es",
+                    translator =
+                        object : LanguageTranslation {
+                            override suspend fun prepare(
+                                source: String,
+                                target: String,
+                                cellularAllowed: Boolean,
+                            ) = Unit
+
+                            override suspend fun translate(
+                                text: String,
+                                source: String,
+                                target: String,
+                            ): String = "¿Cómo estás?"
+
+                            override fun close() = Unit
+                        },
+                    language =
+                        object : MessageTranslationLanguage {
+                            override suspend fun identify(text: String): String = "en"
+
+                            override fun close() = Unit
+                        },
+                    reading = { _, _ -> FullMessageReading.notNeeded() },
+                    mode = ImmersionMode.FULL_MESSAGES,
+                )
+            translation = convTranslation
+            val controller =
+                withContext(Dispatchers.Main) {
+                    ConversationAutoplay(convTranslation, player, mainScope) {}
+                }
+            autoplay = controller
+
+            val deepFace =
+                FullMessageTranslation(
+                    original = "How are you?",
+                    practiceText = "¿Cómo estás?",
+                    meaningText = "How are you?",
+                    inputLanguage = "en",
+                    practiceLanguage = "es",
+                    meaningLanguage = "en",
+                    mode = ImmersionMode.FULL_MESSAGES,
+                )
+            val msgId = "hw-deep-cycle-${UUID.randomUUID()}"
+
+            suspend fun awaitLabel(): String =
+                withTimeout(10_000L) {
+                    var label: String? = null
+                    while (label == null) {
+                        label = withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                        if (label == null) delay(20L)
+                    }
+                    label
+                }
+
+            // Tap 1: HUMAN_PHRASE_NORMAL
+            withContext(Dispatchers.Main) { controller.manual(msgId, deepFace.original, deepFace) }
+            val label1 = awaitLabel()
+            assertEquals("Human · es-MX", label1)
+            assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
+
+            // Tap 2 MID-PLAYBACK on SAME bubble via ConversationAutoplay.manual -> advances (NO
+            // stop!)
+            withContext(Dispatchers.Main) { controller.manual(msgId, deepFace.original, deepFace) }
+            assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
+            val label2 = awaitLabel()
+            assertEquals("Human · es-MX", label2)
+
+            // Tap 3 MID-PLAYBACK -> advances straight to HUMAN_SLOW (0.78x on real Pixel 6
+            // AudioTrack!)
+            withContext(Dispatchers.Main) { controller.manual(msgId, deepFace.original, deepFace) }
+            assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
+            val label3 = awaitLabel()
+            assertEquals("Human · Slow · es-ES", label3)
+            assertEquals(0.78f, withContext(Dispatchers.Main) { player.currentRate }, 0.001f)
+
+            // Wait for Tap 3 playback to finish -> P1-6 mode pill MUST stay held briefly, then
+            // clear!
+            withTimeout(10_000L) {
+                while (withContext(Dispatchers.Main) { player.activeMessage != null }) {
+                    delay(20L)
+                }
+            }
+            assertEquals(
+                "Mode pill label must stay visible during post-playback hold window",
+                "Human · Slow · es-ES",
+                withContext(Dispatchers.Main) { player.activePronunciationLabel },
+            )
+            assertEquals(
+                msgId,
+                withContext(Dispatchers.Main) { player.activePronunciationMessageId },
+            )
+            withTimeout(3_000L) {
+                while (
+                    withContext(Dispatchers.Main) {
+                        player.activePronunciationLabel != null ||
+                            player.activePronunciationMessageId != null
+                    }
+                ) {
+                    delay(30L)
+                }
+            }
+
+            // P1-6: AudioTrack 0.78x PlaybackParams failure MUST fall back cleanly to Neural Slow!
+            val slowFailMsg = "hw-slow-fallback-${UUID.randomUUID()}"
+            withContext(Dispatchers.Main) {
+                player.playbackParamsApplierForTest = { _, params ->
+                    if (params.speed < 0.99f) {
+                        throw IllegalArgumentException("Simulated OEM unsupported 0.78x speed")
+                    }
+                }
+                controller.manual(slowFailMsg, deepFace.original, deepFace)
+            }
+            assertEquals("Human · es-MX", awaitLabel())
+            withContext(Dispatchers.Main) {
+                controller.manual(slowFailMsg, deepFace.original, deepFace)
+            }
+            assertEquals("Human · es-MX", awaitLabel())
+            withContext(Dispatchers.Main) {
+                controller.manual(slowFailMsg, deepFace.original, deepFace)
+            }
+            // Wait until PlaybackSpeedUnsupportedException triggers fallback to "Neural · Slow"!
+            val fallbackLabel =
+                withTimeout(15_000L) {
+                    var current: String? = null
+                    while (current != "Neural · Slow") {
+                        current = withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                        if (current != "Neural · Slow") delay(25L)
+                    }
+                    current
+                }
+            assertEquals("Neural · Slow", fallbackLabel)
+            Log.i(
+                TAG,
+                "HW_DEEP_FIXES PASSED | zeroDel=OK | stage2Upgrade=3/3 | lazyBloom=OK | midTapCycle=$label1->$label2->$label3 | slowFallback=$fallbackLabel",
+            )
+        } finally {
+            withContext(Dispatchers.Main) {
+                autoplay?.close()
+                speech?.close()
+            }
+            translation?.close()
+            mainScope.cancel()
+            sharedStore.deleteCorePack("es")
+            NativePronunciationStore.clearForAccountDeletion(context)
+            root.deleteRecursively()
         }
     }
 

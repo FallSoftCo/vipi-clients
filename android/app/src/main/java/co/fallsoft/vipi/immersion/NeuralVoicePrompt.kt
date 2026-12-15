@@ -65,9 +65,20 @@ internal fun RememberNeuralVoiceHotReload(
 ) {
     val context = LocalContext.current.applicationContext
     val revision = NeuralVoiceStore.revision
+    val humanRevision = NativePronunciationStore.revision
     LaunchedEffect(revision, target, speech, speech.needsBetterVoice) {
         if (speech.needsBetterVoice && NeuralVoiceStore.isInstalled(context, target)) {
             speech.reloadVoice(warmups)
+        }
+    }
+    LaunchedEffect(humanRevision, target, speech, speech.state) {
+        if (
+            speech.state == co.fallsoft.vipi.speech.SpeechState.UNAVAILABLE &&
+                withContext(Dispatchers.IO) {
+                    NativePronunciationStore.isCoreInstalled(context, target)
+                }
+        ) {
+            speech.prepare(warmups)
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle

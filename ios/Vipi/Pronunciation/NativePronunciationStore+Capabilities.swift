@@ -36,7 +36,7 @@ extension NativePronunciationStore {
         var matchedWords = 0
         var wordMatches: [PronunciationTermMatch] = []
         for span in nonEmpty {
-            let tokens = PronunciationTextNormalizer.tokenize(span.text, language: span.language)
+            let tokens = PronunciationTokenizer.tokenize(span.text, language: span.language)
             totalWords += tokens.count
             for token in tokens {
                 if let match = cachedLookupTerm(rawText: token.token, language: span.language),
@@ -44,6 +44,24 @@ extension NativePronunciationStore {
                 {
                     matchedWords += 1
                     wordMatches.append(match)
+                    continue
+                }
+                let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: span.language)
+                guard !parts.isEmpty else { continue }
+                var partMatches: [PronunciationTermMatch] = []
+                partMatches.reserveCapacity(parts.count)
+                for part in parts {
+                    guard let partMatch = cachedLookupTerm(rawText: part, language: span.language),
+                        !partMatch.term.clips.isEmpty
+                    else {
+                        partMatches.removeAll()
+                        break
+                    }
+                    partMatches.append(partMatch)
+                }
+                if partMatches.count == parts.count {
+                    matchedWords += 1
+                    wordMatches.append(contentsOf: partMatches)
                 }
             }
         }
