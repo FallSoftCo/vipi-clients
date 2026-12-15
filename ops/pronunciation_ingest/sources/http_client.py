@@ -255,6 +255,8 @@ class PoliteHttpClient:
     _last_request_ts: float = 0.0
     _cooldown_until: float = 0.0
     _consecutive_rate_limits: int = 0
+    _consecutive_successes: int = 0
+    _base_min_interval_sec: float = field(default=0.0, init=False, repr=False)
     _rate_limit_wave_id: int = 0
     _circuit_open: bool = False
     _lock: threading.Lock = field(
@@ -262,6 +264,7 @@ class PoliteHttpClient:
     )
 
     def __post_init__(self) -> None:
+        self._base_min_interval_sec = self.min_interval_sec
         if self.circuit_breaker_threshold < 1:
             raise ValueError(
                 f"circuit_breaker_threshold must be >= 1, got {self.circuit_breaker_threshold}"
@@ -340,6 +343,16 @@ class PoliteHttpClient:
     def _record_success(self) -> None:
         with self._lock:
             self._consecutive_rate_limits = 0
+            self._consecutive_successes += 1
+            if (
+                self.monotonic_fn is time.monotonic
+                and self._consecutive_successes >= 10
+                and self.min_interval_sec > self._base_min_interval_sec
+            ):
+                self.min_interval_sec = max(
+                    self._base_min_interval_sec, self.min_interval_sec - 0.05
+                )
+                self._consecutive_successes = 0
             now = self.monotonic_fn()
             if now >= self._cooldown_until or self.monotonic_fn is not time.monotonic:
                 self._cooldown_until = 0.0
@@ -363,6 +376,10 @@ class PoliteHttpClient:
             if req_wave_id >= self._rate_limit_wave_id:
                 self._rate_limit_wave_id += 1
                 self._consecutive_rate_limits += 1
+                if self.monotonic_fn is time.monotonic:
+                    self.min_interval_sec = min(
+                        2.0, max(self.min_interval_sec * 1.35, 0.75)
+                    )
             count = self._consecutive_rate_limits
             if count >= self.circuit_breaker_threshold:
                 self._circuit_open = True

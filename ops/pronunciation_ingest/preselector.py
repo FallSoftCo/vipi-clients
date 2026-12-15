@@ -34,6 +34,7 @@ _SOURCE_PRIORITY: dict[str, int] = {
     "shtooka_swac": 5,
     "wiktionary_commons": 4,
     "lingualibre": 4,
+    "lingualibre_wikipa": 4,
     "common_voice": 3,
     "fleurs": 2,
     "tatoeba": 2,

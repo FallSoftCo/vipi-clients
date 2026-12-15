@@ -1,5 +1,11 @@
 """Unified exports for all commercial-safe open pronunciation source connectors."""
 
+from __future__ import annotations
+
+from pathlib import Path
+
+from ops.pronunciation_ingest.license_policy import LicenseVerifier
+from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.sources.common_voice import (
     fetch_common_voice_hf,
     load_common_voice_tsv,
@@ -68,6 +74,19 @@ from ops.pronunciation_ingest.sources.kaikki import (
     fetch_kaikki_jsonl,
     load_kaikki_jsonl,
 )
+from ops.pronunciation_ingest.sources.wikipa import (
+    WIKIPA_BASE_URL,
+    WIKIPA_DATASET_URL,
+    WIKIPA_EXCLUDED_ISO,
+    WIKIPA_LICENSE,
+    WIKIPA_SOURCE_ID,
+    build_or_load_wikipa_index,
+    discover_wikipa_shards,
+    format_wikipa_ipa,
+    load_wikipa_candidates,
+    map_wikipa_lang,
+    materialize_wikipa_audio,
+)
 from ops.pronunciation_ingest.sources.wiktionary_commons import (
     CommonsFileMeta,
     fetch_commons_category_audio,
@@ -98,9 +117,16 @@ __all__ = [
     "VIPI_TO_LL_EXTRA_CATEGORIES",
     "VIPI_TO_LL_ISO3",
     "VIPI_TO_TATOEBA_ISO3",
+    "WIKIPA_BASE_URL",
+    "WIKIPA_DATASET_URL",
+    "WIKIPA_EXCLUDED_ISO",
+    "WIKIPA_LICENSE",
+    "WIKIPA_SOURCE_ID",
     "batch_fetch_imageinfo_candidates",
     "build_lingualibre_sparql_query",
+    "build_or_load_wikipa_index",
     "close_thread_connections",
+    "discover_wikipa_shards",
     "fetch_category_file_counts",
     "fetch_common_voice_hf",
     "fetch_commons_az",
@@ -115,6 +141,7 @@ __all__ = [
     "fetch_lingualibre_words",
     "fetch_shtooka_packs",
     "fetch_tatoeba_audio",
+    "format_wikipa_ipa",
     "load_common_voice_tsv",
     "load_fleurs_tsv",
     "load_kaikki_jsonl",
@@ -123,6 +150,10 @@ __all__ = [
     "load_shtooka_pack",
     "load_tatoeba_audio",
     "load_tatoeba_sentences_map",
+    "load_offline_build_sources",
+    "load_wikipa_candidates",
+    "map_wikipa_lang",
+    "materialize_wikipa_audio",
     "parse_commons_audio_filename",
     "parse_lingualibre_filename",
     "parse_retry_after",
@@ -133,3 +164,79 @@ __all__ = [
     "scan_category_titles",
     "select_top_az_titles",
 ]
+
+
+def load_offline_build_sources(
+    *,
+    lang: str,
+    verifier: LicenseVerifier,
+    lingualibre_jsonl: str | None = None,
+    kaikki_jsonl: str | None = None,
+    fetch_commons_meta: bool = False,
+    shtooka_dir: str | None = None,
+    common_voice_tsv: str | None = None,
+    common_voice_clips: str | None = None,
+    common_voice_durations: str | None = None,
+    tatoeba_audio_csv: str | None = None,
+    tatoeba_sentences_csv: str | None = None,
+    tatoeba_audio_dir: str | None = None,
+    fleurs_tsv: str | None = None,
+    fleurs_locale: str | None = None,
+    fleurs_audio_dir: str | None = None,
+    audio_root: str | None = None,
+) -> tuple[list[AudioCandidate], dict[str, str]]:
+    """Load local dump sources specified via `build` CLI flags."""
+    candidates: list[AudioCandidate] = []
+    ipa_index: dict[str, str] = {}
+    root = Path(audio_root) if audio_root else None
+
+    if lingualibre_jsonl:
+        candidates.extend(
+            load_lingualibre_jsonl(
+                Path(lingualibre_jsonl), lang_filter=lang, audio_root=root
+            )
+        )
+    if kaikki_jsonl:
+        kres = load_kaikki_jsonl(
+            Path(kaikki_jsonl),
+            lang_filter=lang,
+            fetch_missing_commons=fetch_commons_meta,
+            audio_root=root,
+        )
+        candidates.extend(kres.candidates)
+        ipa_index.update(kres.ipa_by_key)
+    if shtooka_dir:
+        candidates.extend(load_shtooka_pack(Path(shtooka_dir), lang_filter=lang))
+    if common_voice_tsv:
+        candidates.extend(
+            load_common_voice_tsv(
+                Path(common_voice_tsv),
+                lang=lang,
+                clips_dir=Path(common_voice_clips) if common_voice_clips else None,
+                durations_tsv=Path(common_voice_durations)
+                if common_voice_durations
+                else None,
+            )
+        )
+    if tatoeba_audio_csv:
+        candidates.extend(
+            load_tatoeba_audio(
+                Path(tatoeba_audio_csv),
+                sentences_csv=Path(tatoeba_sentences_csv)
+                if tatoeba_sentences_csv
+                else None,
+                lang_filter=lang,
+                audio_dir=Path(tatoeba_audio_dir) if tatoeba_audio_dir else None,
+                verifier=verifier,
+                strict_filter=False,
+            )
+        )
+    if fleurs_tsv and fleurs_locale:
+        candidates.extend(
+            load_fleurs_tsv(
+                Path(fleurs_tsv),
+                fleurs_locale=fleurs_locale,
+                audio_dir=Path(fleurs_audio_dir) if fleurs_audio_dir else None,
+            )
+        )
+    return candidates, ipa_index

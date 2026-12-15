@@ -351,6 +351,11 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     )
     output_dir = Path(args.output_dir)
     cache_dir = Path(args.cache_dir) if args.cache_dir else (output_dir / "_cache")
+    raw_wikipa = (args.wikipa_dir or os.environ.get("VIPI_WIKIPA_DIR") or "").strip()
+    wikipa_dir = Path(raw_wikipa) if raw_wikipa else None
+    wikimedia_fallback_only = (
+        False if args.wikimedia_always else bool(args.wikimedia_fallback_only)
+    )
     report = run_multi_language_ingest(
         langs=langs,
         output_dir=output_dir,
@@ -370,6 +375,8 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
         min_buckets=args.min_buckets,
         include_core_in_buckets=args.include_core_in_buckets,
         bulk_fallback_only=not args.bulk_always,
+        wikipa_dir=wikipa_dir,
+        wikimedia_fallback_only=wikimedia_fallback_only,
         refresh_meta=args.refresh_meta,
         pack_rev=args.pack_rev,
         cdn_base_url=args.cdn_base_url,
@@ -517,6 +524,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_ing.add_argument("--min-buckets", type=int, default=64)
     p_ing.add_argument("--include-core-in-buckets", action="store_true")
     p_ing.add_argument("--bulk-always", action="store_true")
+    p_ing.add_argument(
+        "--wikipa-dir",
+        help="Local WikIPA Arrow/Parquet shards dir (fallback: VIPI_WIKIPA_DIR)",
+    )
+    p_ing.add_argument(
+        "--wikimedia-fallback-only",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Skip Wikimedia crawl when WikIPA satisfies max_core_terms",
+    )
+    p_ing.add_argument(
+        "--wikimedia-always",
+        action="store_true",
+        help="Always crawl Wikimedia Commons even when WikIPA satisfies max_core_terms",
+    )
     p_ing.add_argument("--refresh-meta", action="store_true")
     p_ing.add_argument("--pack-rev", type=int, default=1)
     p_ing.add_argument("--cdn-base-url", default=DEFAULT_CDN_BASE_URL)

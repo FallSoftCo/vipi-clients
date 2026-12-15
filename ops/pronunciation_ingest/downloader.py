@@ -15,6 +15,7 @@ from ops.pronunciation_ingest.sources.http_client import (
     HttpCircuitBreakerOpenError,
     PoliteHttpClient,
 )
+from ops.pronunciation_ingest.sources.wikipa import materialize_wikipa_audio
 from ops.pronunciation_ingest.vpack_reader import VpackFormatError, VpackVerifier
 
 DEFAULT_DOWNLOAD_WORKERS = 6
@@ -79,6 +80,8 @@ def download_candidates_concurrent(
     download_workers: int = DEFAULT_DOWNLOAD_WORKERS,
     progress_prefix: str = "",
     progress_every: int = DEFAULT_PROGRESS_EVERY,
+    wikipa_dir: Path | None = None,
+    wikipa_cache_dir: Path | None = None,
 ) -> tuple[
     list[tuple[AudioCandidate, int, Path, Path | None]],
     list[dict[str, str]],
@@ -87,6 +90,7 @@ def download_candidates_concurrent(
     """Resolve local/cached clips and politely download missing remote audio concurrently.
 
     Guarantees:
+    - Materializes lazy local WikIPA clips BEFORE any HTTP dispatch (0 Wikimedia hits).
     - Reuses existing non-empty files in `dl_dir` (0 redundant HTTP calls).
     - Bounded sliding window (`2 * workers`) over `ThreadPoolExecutor` sharing one
       thread-safe `PoliteHttpClient` (global rate-limit + `Retry-After` + circuit breaker).
@@ -95,6 +99,13 @@ def download_candidates_concurrent(
     """
     eff_workers = clamp_download_workers(download_workers)
     dl_dir.mkdir(parents=True, exist_ok=True)
+
+    if wikipa_dir is not None:
+        materialize_wikipa_audio(
+            [cand for cand, _ in accepted],
+            wikipa_dir,
+            wikipa_cache_dir or dl_dir.parent,
+        )
 
     resolved_paths: list[Path | None] = []
     unique_jobs: dict[Path, str] = {}

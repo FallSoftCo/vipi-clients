@@ -268,7 +268,11 @@ def load_or_scan_titles_cache(
                 seen.add(t)
                 all_titles.append(t)
 
-    if cache_path is not None and state_path is not None:
+    if (
+        cache_path is not None
+        and state_path is not None
+        and (complete or all_titles)
+    ):
         payload = ("\n".join(all_titles) + "\n") if all_titles else ""
         atomic_write_text(cache_path, payload)
         atomic_write_text(

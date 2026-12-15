@@ -45,15 +45,24 @@ from ops.pronunciation_ingest.sources import (
     fetch_lingualibre_category_az,
     fetch_shtooka_packs,
     fetch_tatoeba_audio,
-    load_common_voice_tsv,
-    load_fleurs_tsv,
     load_kaikki_jsonl,
-    load_lingualibre_jsonl,
-    load_shtooka_pack,
-    load_tatoeba_audio,
+    load_offline_build_sources,
+    load_wikipa_candidates,
+    materialize_wikipa_audio,
 )
 
+__all__ = [
+    "ALL_SOURCE_NAMES",
+    "DEFAULT_INGEST_SOURCES",
+    "LanguageIngestPlan",
+    "collect_and_preselect_language",
+    "load_offline_build_sources",
+    "parse_language_selector",
+    "run_multi_language_ingest",
+]
+
 DEFAULT_INGEST_SOURCES: tuple[str, ...] = (
+    "wikipa",
     "lingualibre",
     "commons",
     "shtooka",
@@ -62,6 +71,20 @@ DEFAULT_INGEST_SOURCES: tuple[str, ...] = (
     "common_voice",
 )
 ALL_SOURCE_NAMES = DEFAULT_INGEST_SOURCES
+
+
+def _count_allowlisted_single_words(
+    candidates: list[AudioCandidate], canon_lang: str
+) -> int:
+    return len(
+        {
+            c.canonical_key
+            for c in candidates
+            if c.lang == canon_lang
+            and not c.is_phrase
+            and classify_license(c.raw_license).allowed
+        }
+    )
 
 
 @dataclass(slots=True)
@@ -75,82 +98,6 @@ class LanguageIngestPlan:
     verifier: LicenseVerifier
     preselection: PreselectionResult
     source_counts: dict[str, int] = field(default_factory=dict)
-
-
-def load_offline_build_sources(
-    *,
-    lang: str,
-    verifier: LicenseVerifier,
-    lingualibre_jsonl: str | None = None,
-    kaikki_jsonl: str | None = None,
-    fetch_commons_meta: bool = False,
-    shtooka_dir: str | None = None,
-    common_voice_tsv: str | None = None,
-    common_voice_clips: str | None = None,
-    common_voice_durations: str | None = None,
-    tatoeba_audio_csv: str | None = None,
-    tatoeba_sentences_csv: str | None = None,
-    tatoeba_audio_dir: str | None = None,
-    fleurs_tsv: str | None = None,
-    fleurs_locale: str | None = None,
-    fleurs_audio_dir: str | None = None,
-    audio_root: str | None = None,
-) -> tuple[list[AudioCandidate], dict[str, str]]:
-    """Load local dump sources specified via `build` CLI flags."""
-    candidates: list[AudioCandidate] = []
-    ipa_index: dict[str, str] = {}
-    root = Path(audio_root) if audio_root else None
-
-    if lingualibre_jsonl:
-        candidates.extend(
-            load_lingualibre_jsonl(
-                Path(lingualibre_jsonl), lang_filter=lang, audio_root=root
-            )
-        )
-    if kaikki_jsonl:
-        kres = load_kaikki_jsonl(
-            Path(kaikki_jsonl),
-            lang_filter=lang,
-            fetch_missing_commons=fetch_commons_meta,
-            audio_root=root,
-        )
-        candidates.extend(kres.candidates)
-        ipa_index.update(kres.ipa_by_key)
-    if shtooka_dir:
-        candidates.extend(load_shtooka_pack(Path(shtooka_dir), lang_filter=lang))
-    if common_voice_tsv:
-        candidates.extend(
-            load_common_voice_tsv(
-                Path(common_voice_tsv),
-                lang=lang,
-                clips_dir=Path(common_voice_clips) if common_voice_clips else None,
-                durations_tsv=Path(common_voice_durations)
-                if common_voice_durations
-                else None,
-            )
-        )
-    if tatoeba_audio_csv:
-        candidates.extend(
-            load_tatoeba_audio(
-                Path(tatoeba_audio_csv),
-                sentences_csv=Path(tatoeba_sentences_csv)
-                if tatoeba_sentences_csv
-                else None,
-                lang_filter=lang,
-                audio_dir=Path(tatoeba_audio_dir) if tatoeba_audio_dir else None,
-                verifier=verifier,
-                strict_filter=False,
-            )
-        )
-    if fleurs_tsv and fleurs_locale:
-        candidates.extend(
-            load_fleurs_tsv(
-                Path(fleurs_tsv),
-                fleurs_locale=fleurs_locale,
-                audio_dir=Path(fleurs_audio_dir) if fleurs_audio_dir else None,
-            )
-        )
-    return candidates, ipa_index
 
 
 def parse_language_selector(raw: str) -> list[str]:
@@ -180,6 +127,7 @@ def _load_or_crawl_cached_meta(
     requested_limit: int,
     refresh: bool,
     crawl_fn,
+    client: PoliteHttpClient | None = None,
 ) -> list[AudioCandidate]:
     """Load cached A–Z Commons metadata JSONL if sufficient for `requested_limit`, else crawl."""
     state_path = cache_path.with_suffix(".state.json")
@@ -200,6 +148,9 @@ def _load_or_crawl_cached_meta(
             pass
 
     crawled: list[AudioCandidate] = crawl_fn()
+    if not crawled and client is not None and client.circuit_open:
+        # Never poison the metadata cache with an empty result when rate-limit tripped.
+        return crawled
     save_candidates_jsonl(cache_path, crawled)
     atomic_write_text(
         state_path,
@@ -235,16 +186,17 @@ def collect_and_preselect_language(
     fleurs_splits: tuple[str, ...] = ("dev", "test"),
     cv_splits: tuple[str, ...] = ("dev", "test"),
     bulk_fallback_only: bool = True,
+    wikipa_dir: Path | None = None,
+    wikimedia_fallback_only: bool = True,
     refresh_meta: bool = False,
     http_client: PoliteHttpClient | None = None,
 ) -> LanguageIngestPlan:
     """Gather multi-source metadata, verify licenses, and frequency-preselect top clips.
 
-    When `bulk_fallback_only=True` (default), large HuggingFace audio archives (FLEURS /
-    Common Voice 22.0) are automatically fetched whenever single-word Wikimedia/Shtooka
-    sources yield fewer unique terms than `max_core_terms + max_stage2_terms` (or for
-    all languages in `SPARSE_SINGLE_WORD_LANGS` like `ug`, `bs`, `el`, `hr`, `sw`), while
-    high-resource languages avoid unnecessary multi-GB archive downloads.
+    Uses local zero-throttle WikIPA shards first when `wikipa_dir` is provided, skipping
+    Wikimedia Commons crawling whenever WikIPA alone yields `>= max_core_terms` unique
+    single words (unless `wikimedia_fallback_only=False`). Large HuggingFace archives
+    (FLEURS / Common Voice 22.0) run only as fallback when single-word coverage is sparse.
     """
     canon_lang = canonical_lang_code(lang)
     client = http_client or PoliteHttpClient(min_interval_sec=0.20)
@@ -276,13 +228,31 @@ def collect_and_preselect_language(
     raw_candidates: list[AudioCandidate] = []
     source_counts: dict[str, int] = {}
 
+    # 0. Local WikIPA Arrow/Parquet bulk Lingua Libre index (zero Wikimedia throttling!).
+    wikipa_single_words = 0
+    if "wikipa" in enabled and wikipa_dir is not None:
+        wikipa_cands = load_wikipa_candidates(
+            canon_lang, wikipa_dir, cache_dir, refresh=refresh_meta
+        )
+        raw_candidates.extend(wikipa_cands)
+        source_counts["wikipa"] = len(wikipa_cands)
+        wikipa_single_words = _count_allowlisted_single_words(wikipa_cands, canon_lang)
+
+    skip_wikimedia = (
+        wikimedia_fallback_only
+        and wikipa_dir is not None
+        and wikipa_single_words > 0
+        and wikipa_single_words >= max_core_terms
+    )
+
     # 1. Wikimedia Commons Lingua Libre (2-phase full A–Z title scan -> RAM rank -> imageinfo).
-    if "lingualibre" in enabled:
+    if "lingualibre" in enabled and not skip_wikimedia:
         ll_cands = _load_or_crawl_cached_meta(
             meta_cache_dir / f"{canon_lang}-ll.jsonl",
             lang=canon_lang,
             requested_limit=enrich_limit,
             refresh=refresh_meta,
+            client=client,
             crawl_fn=lambda: fetch_lingualibre_category_az(
                 canon_lang,
                 ranker=az_ranker,
@@ -297,12 +267,13 @@ def collect_and_preselect_language(
         source_counts["lingualibre"] = len(ll_cands)
 
     # 2. Wikimedia Commons Wiktionary/Studio categories + prefixes (2-phase A–Z ranked).
-    if "commons" in enabled:
+    if "commons" in enabled and not skip_wikimedia:
         commons_cands = _load_or_crawl_cached_meta(
             meta_cache_dir / f"{canon_lang}-commons.jsonl",
             lang=canon_lang,
             requested_limit=enrich_limit,
             refresh=refresh_meta,
+            client=client,
             crawl_fn=lambda: fetch_commons_az(
                 canon_lang,
                 ranker=az_ranker,
@@ -322,7 +293,7 @@ def collect_and_preselect_language(
             canon_lang,
             cache_dir,
             http_client=client,
-            allow_commons_fallback=("commons" not in enabled),
+            allow_commons_fallback=("commons" not in enabled and not skip_wikimedia),
             commons_limit=min(1000, max_meta_records),
         )
         raw_candidates.extend(shtooka_cands)
@@ -337,19 +308,9 @@ def collect_and_preselect_language(
         raw_candidates.extend(tatoeba_cands)
         source_counts["tatoeba"] = len(tatoeba_cands)
 
-    # Pull bulk corpora (FLEURS / Common Voice, strictly <= 2 words on normal langs, <= 3 on
-    # ultra-sparse langs) ONLY when single-word Wikimedia + Shtooka + Tatoeba < max_core_terms
-    # (or when caller explicitly passed --bulk-always).
+    # Pull bulk corpora (FLEURS / Common Voice) ONLY when single-word coverage < max_core_terms.
     target_unique_terms = max_core_terms + max_stage2_terms
-    current_single_words = len(
-        {
-            c.canonical_key
-            for c in raw_candidates
-            if c.lang == canon_lang
-            and not c.is_phrase
-            and classify_license(c.raw_license).allowed
-        }
-    )
+    current_single_words = _count_allowlisted_single_words(raw_candidates, canon_lang)
     need_bulk = (not bulk_fallback_only) or (current_single_words < max_core_terms)
 
     # 5. Google FLEURS (CC-BY-4.0, 60/65 languages, <= 2 words normal / <= 3 ultra-sparse).
@@ -370,14 +331,8 @@ def collect_and_preselect_language(
         )
         raw_candidates.extend(fleurs_cands)
         source_counts["fleurs"] = len(fleurs_cands)
-        current_single_words = len(
-            {
-                c.canonical_key
-                for c in raw_candidates
-                if c.lang == canon_lang
-                and not c.is_phrase
-                and classify_license(c.raw_license).allowed
-            }
+        current_single_words = _count_allowlisted_single_words(
+            raw_candidates, canon_lang
         )
 
     # 6. Mozilla Common Voice 22.0 (CC0-1.0, 58/65 languages, <= 2 words / <= 3 ultra-sparse).
@@ -441,6 +396,8 @@ def run_multi_language_ingest(
     min_buckets: int = 64,
     include_core_in_buckets: bool = False,
     bulk_fallback_only: bool = True,
+    wikipa_dir: Path | None = None,
+    wikimedia_fallback_only: bool = True,
     refresh_meta: bool = False,
     pack_rev: int = 1,
     cdn_base_url: str = DEFAULT_CDN_BASE_URL,
@@ -497,6 +454,8 @@ def run_multi_language_ingest(
                 max_meta_records=max_meta_records,
                 max_download_clips=max_download_clips,
                 bulk_fallback_only=bulk_fallback_only,
+                wikipa_dir=wikipa_dir,
+                wikimedia_fallback_only=wikimedia_fallback_only,
                 refresh_meta=refresh_meta,
                 http_client=client,
             )
@@ -508,6 +467,18 @@ def run_multi_language_ingest(
                     f"No allowlisted audio candidates discovered for {canon_lang} "
                     f"(sources={plan.source_counts})"
                 )
+            wikipa_mat: dict[str, int] | None = None
+            if wikipa_dir is not None:
+                wikipa_mat = materialize_wikipa_audio(
+                    plan.candidates, wikipa_dir, cache_dir
+                )
+                if wikipa_mat["extracted"] or wikipa_mat["already_cached"]:
+                    emit_progress(
+                        f"{prefix} wikipa audio ready "
+                        f"(extracted={wikipa_mat['extracted']}, "
+                        f"cached={wikipa_mat['already_cached']}, "
+                        f"shards={wikipa_mat['shards_read']})"
+                    )
 
             build_report = build_fn(
                 lang=canon_lang,
@@ -548,7 +519,7 @@ def run_multi_language_ingest(
                 f"stage2={s2_terms} terms ({s2_bkts} buckets), "
                 f"elapsed={time.monotonic() - lang_started:.1f}s"
             )
-            results[canon_lang] = {
+            lang_entry: dict[str, object] = {
                 "source_counts": plan.source_counts,
                 "preselection": {
                     "provisional_anchor": plan.preselection.provisional_anchor_key,
@@ -559,12 +530,21 @@ def run_multi_language_ingest(
                 },
                 "build": build_report,
             }
+            if wikipa_mat is not None:
+                lang_entry["wikipa_materialized"] = wikipa_mat
+            results[canon_lang] = lang_entry
             built_langs.append(canon_lang)
         except Exception as exc:
             emit_progress(f"{prefix} ERROR {type(exc).__name__}: {exc}")
             if not continue_on_error:
                 raise
             errors[canon_lang] = f"{type(exc).__name__}: {exc}"
+            if client.circuit_open:
+                client.reset_circuit_breaker()
+                client.min_interval_sec = min(
+                    2.5, max(client.min_interval_sec * 1.5, 1.0)
+                )
+                time.sleep(15.0)
 
     merged_report: dict[str, object] | None = None
     if built_langs:
