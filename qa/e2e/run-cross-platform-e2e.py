@@ -521,7 +521,10 @@ def audit_push_events(
         if not (0.0 < ttl_sec <= 45.0):
             raise RuntimeError(f"Call urgency push TTL out of bounds (<=45s required): {ttl_sec}s in {ev}")
 
-    # Verify quiet-send suppression during Scenario 1 (iPhone SE -> Pixel 6 quiet reply + reaction)
+    # Verify quiet-send suppression during Scenario 1 (iPhone SE -> Pixel 6 quiet reply + reaction).
+    # Attribute pushes both by send time and by message creation time (expires_at - 72h for normal pushes)
+    # so a fast PushOutbox dispatching Scenario 2's loud message milliseconds after q_end_s is not
+    # misattributed to Scenario 1, while any late-dispatched push triggered inside Scenario 1 still fails.
     q_start_s = android_proof["scenario1"]["quiet_window_start_ms"] / 1000.0
     q_end_s = android_proof["scenario1"]["quiet_window_end_ms"] / 1000.0
     android_pushes_in_quiet = []
@@ -529,7 +532,9 @@ def audit_push_events(
         if ev.get("device_id") != android_device_id:
             continue
         sent_ts = datetime.fromisoformat(ev["sent_at"]).timestamp()
-        if (q_start_s - 0.5) <= sent_ts <= (q_end_s + 0.5):
+        expires_ts = datetime.fromisoformat(ev["expires_at"]).timestamp()
+        created_ts = expires_ts - (45.0 if ev.get("urgency") == "call" else 72.0 * 3600.0)
+        if (q_start_s <= sent_ts <= q_end_s) or (q_start_s <= created_ts <= q_end_s):
             android_pushes_in_quiet.append(ev)
     if android_pushes_in_quiet:
         raise RuntimeError(
