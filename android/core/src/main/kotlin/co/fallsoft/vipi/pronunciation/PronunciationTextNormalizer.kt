@@ -324,20 +324,41 @@ object PronunciationTextNormalizer {
                     val nextLen = Character.charCount(nextCp)
                     if (isWordContinuationCodePoint(nextCp)) {
                         i += nextLen
+                    } else if (nextCp == 0x200C && baseLang in PERSIAN_URDU_LANGUAGES) {
+                        var j = i
+                        while (j < n && text[j] == '\u200C') {
+                            j += 1
+                        }
+                        if (j < n && isWordStartCodePoint(text.codePointAt(j))) {
+                            i = j
+                        } else {
+                            break
+                        }
+                    } else if (
+                        (nextCp == 0x200C || nextCp == 0x200D) && baseLang in INDIC_JOINER_LANGUAGES
+                    ) {
+                        var j = i
+                        while (j < n && (text[j] == '\u200C' || text[j] == '\u200D')) {
+                            j += 1
+                        }
+                        if (j < n && isWordStartCodePoint(text.codePointAt(j))) {
+                            i = j
+                        } else if (
+                            nextCp == 0x200D &&
+                                i > start &&
+                                Character.codePointBefore(text, i) in INDIC_VIRAMAS
+                        ) {
+                            // Preserve Indic chillu virama + trailing ZWJ (e.g. Malayalam
+                            // "അവന്\u200d").
+                            i += nextLen
+                        } else {
+                            break
+                        }
                     } else if (
                         isInternalJoinerForLanguage(nextCp, baseLang) &&
                             i + nextLen < n &&
                             isWordStartCodePoint(text.codePointAt(i + nextLen))
                     ) {
-                        i += nextLen
-                    } else if (
-                        nextCp == 0x200D &&
-                            baseLang in INDIC_JOINER_LANGUAGES &&
-                            i > start &&
-                            Character.codePointBefore(text, i) in INDIC_VIRAMAS
-                    ) {
-                        // Preserve Indic chillu virama + trailing ZWJ (e.g. Malayalam
-                        // "അവന്\u200d").
                         i += nextLen
                     } else {
                         break
@@ -552,6 +573,7 @@ object PronunciationTextNormalizer {
      */
     private fun normalizePersianUrduCore(text: String): String {
         val sb = StringBuilder(text.length)
+        var prevWasZwnj = false
         for (ch in text) {
             val code = ch.code
             if (
@@ -559,6 +581,13 @@ object PronunciationTextNormalizer {
             ) {
                 continue
             }
+            if (code == 0x200C) {
+                if (prevWasZwnj) continue
+                sb.append('\u200C')
+                prevWasZwnj = true
+                continue
+            }
+            prevWasZwnj = false
             when (ch) {
                 '\u064A' -> sb.append('\u06CC')
                 '\u0643' -> sb.append('\u06A9')

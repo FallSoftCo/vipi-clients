@@ -279,13 +279,32 @@ public enum PronunciationTextNormalizer: Sendable {
                     let s = scalars[i]
                     if isWordContinuationScalar(s) {
                         i += 1
+                    } else if s.value == 0x200C && persianUrduLanguages.contains(baseLang) {
+                        var j = i
+                        while j < n && scalars[j].value == 0x200C {
+                            j += 1
+                        }
+                        if j < n && isWordStartScalar(scalars[j]) {
+                            i = j
+                        } else {
+                            break
+                        }
+                    } else if (s.value == 0x200C || s.value == 0x200D) && indicJoinerLanguages.contains(baseLang) {
+                        var j = i
+                        while j < n && (scalars[j].value == 0x200C || scalars[j].value == 0x200D) {
+                            j += 1
+                        }
+                        if j < n && isWordStartScalar(scalars[j]) {
+                            i = j
+                        } else if s.value == 0x200D,
+                            i > start,
+                            indicViramas.contains(scalars[i - 1].value)
+                        {
+                            i += 1
+                        } else {
+                            break
+                        }
                     } else if isInternalJoiner(s, baseLang: baseLang), i + 1 < n, isWordStartScalar(scalars[i + 1]) {
-                        i += 1
-                    } else if s.value == 0x200D,
-                        indicJoinerLanguages.contains(baseLang),
-                        i > start,
-                        indicViramas.contains(scalars[i - 1].value)
-                    {
                         i += 1
                     } else {
                         break
@@ -376,7 +395,7 @@ public enum PronunciationTextNormalizer: Sendable {
         default:
             scriptNormalized = trimmed
         }
-        return scriptNormalized.precomposedStringWithCanonicalMapping
+        return trimJoiners(scriptNormalized, baseLang: baseLang).precomposedStringWithCanonicalMapping
     }
 
     private static func lowercaseTurkic(_ nfkc: String) -> String {
@@ -396,7 +415,6 @@ public enum PronunciationTextNormalizer: Sendable {
         var prevWasSmallI = false
         for scalar in lowered.unicodeScalars {
             if prevWasSmallI && scalar.value == 0x0307 {
-                prevWasSmallI = false
                 continue
             }
             out.append(scalar)
@@ -468,11 +486,19 @@ public enum PronunciationTextNormalizer: Sendable {
 
     private static func normalizePersianUrdu(_ text: String) -> String {
         var out = String.UnicodeScalarView()
+        var prevWasZWNJ = false
         for scalar in text.unicodeScalars {
             let v = scalar.value
             if (0x064B...0x065F).contains(v) || (0x06D6...0x06ED).contains(v) || v == 0x0670 || v == 0x0640 {
                 continue
             }
+            if v == 0x200C {
+                if prevWasZWNJ { continue }
+                out.append(scalar)
+                prevWasZWNJ = true
+                continue
+            }
+            prevWasZWNJ = false
             switch v {
             case 0x064A:
                 out.append("\u{06CC}")
