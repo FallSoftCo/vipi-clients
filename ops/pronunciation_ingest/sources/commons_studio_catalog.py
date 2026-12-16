@@ -21,6 +21,7 @@ from pathlib import Path
 from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.license_policy import classify_license
 from ops.pronunciation_ingest.normalizer import canonical_lang_code, normalize_term
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 from ops.pronunciation_ingest.selector import KNOWN_PROLIFIC_ANCHORS
 from ops.pronunciation_ingest.sources.lang_catalog import (
     VIPI_TO_COMMONS_CATEGORIES,
@@ -239,7 +240,7 @@ def build_wiktionary_probe_titles(lang: str, words: list[str]) -> list[tuple[str
     seen_titles: set[str] = set()
     for raw_word in words:
         word = normalize_term(raw_word, canon)
-        if not word or len(word.split()) != 1:
+        if not word or len(word.split()) != 1 or not is_native_script_term(word, canon):
             continue
         cap = word[0].upper() + word[1:] if len(word) > 1 else word.upper()
         for tmpl in templates:
@@ -315,7 +316,7 @@ def parse_studio_single_word_titles(
             if item_lang != canon:
                 continue
             ck = normalize_term(display_term, canon)
-            if not ck or len(ck.split()) != 1:
+            if not ck or len(ck.split()) != 1 or not is_native_script_term(ck, canon):
                 continue
             entries.append(
                 StudioTitleEntry(
@@ -335,7 +336,7 @@ def parse_studio_single_word_titles(
         if item_lang != canon:
             continue
         ck = normalize_term(display_term, canon)
-        if not ck or len(ck.split()) != 1:
+        if not ck or len(ck.split()) != 1 or not is_native_script_term(ck, canon):
             continue
         slug_low = (title[5:] if title.startswith("File:") else title).lower()
         entries.append(

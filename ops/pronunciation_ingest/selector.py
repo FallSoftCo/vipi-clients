@@ -20,6 +20,7 @@ from ops.pronunciation_ingest.models import (
     TimbreClass,
 )
 from ops.pronunciation_ingest.normalizer import canonical_lang_code
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 
 # Vipi shipped Piper neural voice affinities (`dialect_prefix`, `expected_f0_hz`).
 PIPER_VOICE_AFFINITY: dict[str, tuple[str, float]] = {
@@ -314,7 +315,9 @@ def select_pack_terms(
 
     by_term: dict[str, list[ConditionedClip]] = {}
     for clip in clips:
-        if clip.lang != canon_lang:
+        if clip.lang != canon_lang or not is_native_script_term(
+            clip.canonical_key, canon_lang
+        ):
             continue
         by_term.setdefault(clip.canonical_key, []).append(clip)
 

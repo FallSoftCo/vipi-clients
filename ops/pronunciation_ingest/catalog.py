@@ -19,8 +19,12 @@ from ops.pronunciation_ingest.catalog_validation import (
     MIN_BLOOM_BYTES,
     MIN_CORE_PACK_BYTES,
     CatalogValidationError,
+    find_lang_bloom_file,
+    find_lang_core_pack,
     sanitize_cdn_relative_path,
     validate_catalog_manifest_parity,
+    versioned_bloom_filename,
+    versioned_core_filename,
 )
 
 __all__ = [
@@ -35,7 +39,11 @@ __all__ = [
     "MAX_NUM_BUCKETS",
     "MIN_BLOOM_BYTES",
     "MIN_CORE_PACK_BYTES",
+    "find_lang_bloom_file",
+    "find_lang_core_pack",
     "merge_catalog",
     "sanitize_cdn_relative_path",
     "validate_catalog_manifest_parity",
+    "versioned_bloom_filename",
+    "versioned_core_filename",
 ]

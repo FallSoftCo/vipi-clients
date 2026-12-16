@@ -2363,6 +2363,217 @@
         "title_key_b64": null,
         "rotate_sender_key": false
       }
+    },
+    {
+      "name": "non_admin_remove_carrying_title_key",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "cccccccc-0000-4000-8000-000000000003",
+      "expected_error": "invalid_title_key",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "I2lBA80/5ibcKIclJAO5jn1N07XvizdYqB1yDilV7JU=",
+        "next_roster_hash": "NlRhTy2NhPcjhiAklp3xrkhJ2uF4W5d+qbDvfyylyx4=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "cccccccc-0000-4000-8000-000000000003"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "cccccccc-0000-4000-8000-000000000003",
+        "title_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "rotate_sender_key": true
+      }
+    },
+    {
+      "name": "admin_remove_carrying_title_key",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "invalid_title_key",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "I2lBA80/5ibcKIclJAO5jn1N07XvizdYqB1yDilV7JU=",
+        "next_roster_hash": "nIvBmBt1icucsya2VmwtDYuNXwLJzL/s9p0f+/hCF60=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "dddddddd-0000-4000-8000-000000000004"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "rotate_sender_key": true
+      }
+    },
+    {
+      "name": "admin_role_changed_carrying_title_key",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "aaaaaaaa-0000-4000-8000-000000000001",
+      "expected_error": "invalid_title_key",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "role_changed",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "I2lBA80/5ibcKIclJAO5jn1N07XvizdYqB1yDilV7JU=",
+        "next_roster_hash": "IGVrwy8lkpmZgT+pASQp+6ziIgMELwjODEnlLA3WDW0=",
+        "delta": {
+          "added": [],
+          "removed": [],
+          "role_changed": [
+            {
+              "user_id": "cccccccc-0000-4000-8000-000000000003",
+              "role": "admin"
+            }
+          ],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "control_epoch_exceeds_envelope_epoch",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "envelope_epoch": 5,
+      "expected_error": "invalid_epoch",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "I2lBA80/5ibcKIclJAO5jn1N07XvizdYqB1yDilV7JU=",
+        "next_roster_hash": "7o8wVjXFMZs+I6fiGLCRWIAPtdoinxstnhsfQsYTld4=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
     }
   ],
   "bootstrap_roster_packet_vectors": {

@@ -13,6 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ops.pronunciation_ingest.bloom import LanguageBloomFilter
+from ops.pronunciation_ingest.catalog_validation import (
+    find_lang_bloom_file,
+    find_lang_core_pack,
+)
 from ops.pronunciation_ingest.dsp_cache import atomic_write_text
 from ops.pronunciation_ingest.normalizer import canonical_lang_code, normalize_term
 from ops.pronunciation_ingest.quality_metrics import (
@@ -164,17 +168,19 @@ def compute_language_zipf_coverage(
 ) -> dict[str, object]:
     """Compute exact token-mass weighted Zipf coverage for one built `v1/{lang}` pack."""
     canon_lang = canonical_lang_code(lang)
-    core_path = lang_dir / f"{canon_lang}-core-v1.vpack"
-    if not core_path.is_file():
-        raise FileNotFoundError(f"Missing core pack for {canon_lang}: {core_path}")
+    core_path = find_lang_core_pack(lang_dir, canon_lang)
+    if core_path is None:
+        raise FileNotFoundError(
+            f"Missing core pack for {canon_lang}: {lang_dir / f'{canon_lang}-core-v1.vpack'}"
+        )
 
     _hdr_lang, core_bytes, core_keys = read_vpack_canonical_keys(core_path)
     stage2_terms, emitted_buckets = _count_stage2_bucket_terms(lang_dir)
 
-    bloom_path = lang_dir / "bloom-v1.bin"
+    bloom_path = find_lang_bloom_file(lang_dir)
     bloom: LanguageBloomFilter | None = None
     bloom_bytes = 0
-    if bloom_path.is_file():
+    if bloom_path is not None and bloom_path.is_file():
         bloom_bytes = bloom_path.stat().st_size
         bloom = LanguageBloomFilter.read(bloom_path, lang=canon_lang)
 
@@ -311,8 +317,7 @@ def compute_cdn_zipf_report(
             for child in sorted(v1_dir.iterdir()):
                 if not child.is_dir():
                     continue
-                core = child / f"{child.name}-core-v1.vpack"
-                if core.is_file():
+                if find_lang_core_pack(child, child.name) is not None:
                     discovered[canonical_lang_code(child.name)] = child
 
     target_langs = (

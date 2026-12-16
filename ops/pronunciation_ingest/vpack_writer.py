@@ -21,6 +21,7 @@ from ops.pronunciation_ingest.normalizer import (
     canonical_lang_code,
     compute_key_hash64,
 )
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 from ops.pronunciation_ingest.vpack_reader import (
     CLIP_STRUCT,
     HEADER_STRUCT,
@@ -89,7 +90,7 @@ def fit_core_pack_terms(
     long UTF-8 Cyrillic/Indic/Arabic strings or speaker-table overhead.
     """
     canon_lang = canonical_lang_code(lang)
-    active = list(terms)
+    active = [t for t in terms if is_native_script_term(t.canonical_key, canon_lang)]
     spilled_rev: list[TermEntry] = []
 
     while True:
@@ -160,6 +161,7 @@ def build_privacy_buckets(
 ) -> BucketBuildReport:
     """Build Stage 2 privacy CDN buckets (`v1/{lang}/b/{hex}.vpack`) + `VBF1` Bloom filter."""
     canon_lang = canonical_lang_code(lang)
+    terms = [t for t in terms if is_native_script_term(t.canonical_key, canon_lang)]
     num_buckets = bucket_count_for_catalog(
         len(terms), target_k=target_k, min_buckets=min_buckets
     )

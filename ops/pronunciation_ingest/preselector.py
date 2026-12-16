@@ -17,6 +17,7 @@ from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.license_policy import LicenseId
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import canonical_lang_code
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 from ops.pronunciation_ingest.selector import (
     KNOWN_PROLIFIC_ANCHORS,
     PIPER_VOICE_AFFINITY,
@@ -246,7 +247,11 @@ def preselect_candidates(
     eliminating wasted audio downloads on low-frequency/duplicate recordings.
     """
     canon_lang = canonical_lang_code(lang)
-    filtered = [(c, lic) for c, lic in verified_candidates if c.lang == canon_lang]
+    filtered = [
+        (c, lic)
+        for c, lic in verified_candidates
+        if c.lang == canon_lang and is_native_script_term(c.canonical_key, canon_lang)
+    ]
     if not filtered:
         return PreselectionResult(
             lang=canon_lang,

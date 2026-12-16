@@ -10,6 +10,7 @@ entire Pull Zone cache when > 10 assets change and `BUNNY_VOICES_PULL_ZONE_ID` i
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -30,6 +31,34 @@ DEFAULT_BUNNY_STORAGE_HOST = "storage.bunnycdn.com"
 BUNNY_PURGE_URL = "https://api.bunny.net/purge"
 BUNNY_PULLZONE_API_BASE = "https://api.bunny.net/pullzone"
 PULLZONE_PURGE_ASSET_THRESHOLD = 10
+
+# Safe CDN Cache-Control policy: `immutable` is ONLY permitted on content-hashed paths!
+CACHE_CONTROL_CATALOG = "public, max-age=300"
+CACHE_CONTROL_MUTABLE_ASSET = "public, max-age=3600"
+CACHE_CONTROL_IMMUTABLE_ASSET = "public, max-age=31536000, immutable"
+
+_IMMUTABLE_CDN_PATH_RE = re.compile(
+    r"^v1/[a-z]{2,8}/(?:[a-z]{2,8}-core-v1-[0-9a-f]{8,64}\.vpack|bloom-v1-[0-9a-f]{8,64}\.bin)$"
+)
+_CORE_OR_BLOOM_PATH_RE = re.compile(
+    r"^v1/[a-z]{2,8}/(?:[a-z]{2,8}-core-v1(?:-[0-9a-f]{8,64})?\.vpack|bloom-v1(?:-[0-9a-f]{8,64})?\.bin)$"
+)
+
+
+def is_immutable_cdn_path(rel_path: str) -> bool:
+    """Return True ONLY for content-hashed immutable CDN asset paths."""
+    return bool(_IMMUTABLE_CDN_PATH_RE.fullmatch(rel_path.strip("/")))
+
+
+def cache_control_for_cdn_path(rel_path: str) -> str:
+    """Return safe Cache-Control header: never `immutable` on unversioned mutable paths."""
+    clean = rel_path.strip("/")
+    if clean == "v1/catalog-v1.json":
+        return CACHE_CONTROL_CATALOG
+    if is_immutable_cdn_path(clean):
+        return CACHE_CONTROL_IMMUTABLE_ASSET
+    return CACHE_CONTROL_MUTABLE_ASSET
+
 
 # Transport signature: (method, url, headers, body, timeout_sec) -> (status, response_bytes)
 BunnyTransportFn = Callable[
@@ -203,6 +232,7 @@ def _upload_single_file(
     headers = {
         "AccessKey": config.storage_password,
         "Content-Type": _content_type_for(rel_path),
+        "Cache-Control": cache_control_for_cdn_path(rel_path),
         "Checksum": local_sha256.upper(),
     }
     last_status = 0
@@ -350,6 +380,16 @@ def collect_cdn_upload_files(cdn_root: Path) -> tuple[list[tuple[str, Path]], Pa
     manifest = json.loads(catalog_path.read_text(encoding="utf-8"))
     validate_catalog_manifest_parity(manifest, cdn_root=cdn_root, verify_buckets=True)
 
+    referenced_core_bloom: set[str] = set()
+    for entry in manifest.get("languages", []):
+        if isinstance(entry, dict):
+            c_path = str((entry.get("core_pack") or {}).get("path") or "").strip("/")
+            b_path = str((entry.get("bloom") or {}).get("path") or "").strip("/")
+            if c_path:
+                referenced_core_bloom.add(c_path)
+            if b_path:
+                referenced_core_bloom.add(b_path)
+
     asset_files: list[tuple[str, Path]] = []
     for path in sorted(v1_dir.rglob("*")):
         if not path.is_file():
@@ -358,6 +398,8 @@ def collect_cdn_upload_files(cdn_root: Path) -> tuple[list[tuple[str, Path]], Pa
         if rel == "v1/catalog-v1.json":
             continue
         if path.name.startswith(".") or path.name.endswith("-quality-report.json"):
+            continue
+        if _CORE_OR_BLOOM_PATH_RE.fullmatch(rel) and rel not in referenced_core_bloom:
             continue
         asset_files.append((rel, path))
     return asset_files, catalog_path

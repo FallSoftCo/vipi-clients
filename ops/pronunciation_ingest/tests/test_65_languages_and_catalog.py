@@ -621,8 +621,30 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     )
     cfg = BunnyVoicesConfig.from_env_file(env_file)
 
-    # Pretend `v1/el/bloom-v1.bin` is already uploaded remotely with matching SHA-256.
-    el_bloom = unified / "v1" / "el" / "bloom-v1.bin"
+    # Verify content-hashed immutable paths for core_pack & bloom + compatible buckets!
+    by_lang_manifest = {e["lang"]: e for e in manifest["languages"]}
+    el_bloom_rel = by_lang_manifest["el"]["bloom"]["path"]
+    es_core_rel = by_lang_manifest["es"]["core_pack"]["path"]
+    sw_core_rel = by_lang_manifest["sw"]["core_pack"]["path"]
+    assert (
+        el_bloom_rel
+        == f"v1/el/bloom-v1-{by_lang_manifest['el']['bloom']['sha256'][:8]}.bin"
+    )
+    assert (
+        es_core_rel
+        == f"v1/es/es-core-v1-{by_lang_manifest['es']['core_pack']['sha256'][:8]}.vpack"
+    )
+    assert (
+        sw_core_rel
+        == f"v1/sw/sw-core-v1-{by_lang_manifest['sw']['core_pack']['sha256'][:8]}.vpack"
+    )
+    assert (
+        by_lang_manifest["es"]["buckets"]["url_template"]
+        == "v1/es/b/{bucket_hex}.vpack"
+    )
+
+    # Pretend `el` bloom is already uploaded remotely with matching SHA-256.
+    el_bloom = unified / el_bloom_rel
     el_bloom_sha = sha256_file(el_bloom).upper()
     el_bloom_len = el_bloom.stat().st_size
     el_notices = unified / "v1" / "el" / "THIRD_PARTY_AUDIO_NOTICES.json"
@@ -630,6 +652,7 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     el_notices_len = el_notices.stat().st_size
 
     put_order: list[str] = []
+    put_cache_controls: dict[str, str] = {}
     purged: list[str] = []
     skip_notices = {"enabled": False}
 
@@ -643,7 +666,7 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
         if method == "GET" and url.endswith("/v1/el/"):
             entries = [
                 {
-                    "ObjectName": "bloom-v1.bin",
+                    "ObjectName": el_bloom.name,
                     "Length": el_bloom_len,
                     "Checksum": el_bloom_sha,
                     "IsDirectory": False,
@@ -665,6 +688,7 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
             assert headers["AccessKey"] == "test-storage-secret"
             assert len(headers["Checksum"]) == 64
             put_order.append(url)
+            put_cache_controls[url] = headers["Cache-Control"]
             return 201, b"{}"
         if method == "POST" and "api.bunny.net/purge" in url:
             assert headers["AccessKey"] == "test-account-secret"
@@ -690,14 +714,20 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     assert report["skipped_unchanged"] == 2
     assert report["catalog_uploaded_last"] is True
     assert report["pullzone_purged"] is False
-    assert not any(u.endswith("/v1/el/bloom-v1.bin") for u in put_order)
-    # CRITICAL INVARIANT: catalog-v1.json MUST be the very last PUT!
+    assert not any(u.endswith(f"/{el_bloom_rel}") for u in put_order)
+    # CRITICAL INVARIANT: catalog-v1.json MUST be the very last PUT and NEVER immutable!
     assert put_order[-1].endswith("/v1/catalog-v1.json")
+    assert put_cache_controls[put_order[-1]] == "public, max-age=300"
+    for put_url, cc in put_cache_controls.items():
+        if put_url.endswith(f"/{es_core_rel}") or put_url.endswith(f"/{sw_core_rel}"):
+            assert cc == "public, max-age=31536000, immutable"
+        elif "/b/" in put_url or put_url.endswith("THIRD_PARTY_AUDIO_NOTICES.json"):
+            assert cc == "public, max-age=3600"
     assert any("catalog-v1.json" in u for u in purged)
     # Overwritten/uploaded vpack assets MUST also be purged per-URL when <=10 assets change!
-    assert any("es-core-v1.vpack" in u for u in purged)
-    assert any("sw-core-v1.vpack" in u for u in purged)
-    assert not any("el%2Fbloom-v1.bin" in u for u in purged)
+    assert any(Path(es_core_rel).name in u for u in purged)
+    assert any(Path(sw_core_rel).name in u for u in purged)
+    assert not any(el_bloom.name in u for u in purged)
 
     # Pull Zone edge-cache purge behavior when BUNNY_VOICES_PULL_ZONE_ID is configured!
     env_pz = tmp_path / "bunny-voices-pz.env"
@@ -784,13 +814,13 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     assert u_a == []
 
     # (b) Overwriting 1 existing `.vpack` -> targeted per-URL purge for that `.vpack` + catalog!
-    u_b, pz_b, tx_b = _make_pz_transport(stale_rels={"v1/es/es-core-v1.vpack"})
+    u_b, pz_b, tx_b = _make_pz_transport(stale_rels={es_core_rel})
     rep_b = upload_cdn_tree(unified, cfg_pz, concurrency=2, transport=tx_b)
     assert rep_b["uploaded_assets"] == 1
     assert rep_b["pullzone_purged"] is False
     assert pz_b == []
     assert len(u_b) == 2
-    assert any("es-core-v1.vpack" in u for u in u_b)
+    assert any(Path(es_core_rel).name in u for u in u_b)
     assert any("catalog-v1.json" in u for u in u_b)
 
     # (c) 0 changed assets -> NEVER nukes the full Pull Zone cache!
@@ -809,7 +839,7 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     assert rep_d["pullzone_purged"] is False
     assert pz_d == []
     assert len(u_d) == int(rep_d["uploaded_assets"]) + 1
-    assert any("es-core-v1.vpack" in u for u in u_d)
+    assert any(Path(es_core_rel).name in u for u in u_d)
 
     # (e) purge_catalog=False (--no-purge) sends ZERO purge calls!
     u_e, pz_e, tx_e = _make_pz_transport(all_stale=True)

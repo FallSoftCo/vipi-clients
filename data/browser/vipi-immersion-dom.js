@@ -128,7 +128,6 @@
     mutationStrategy: "inplace-text", // "inplace-text" | "wrap-span"
     skipButtons: true,
     skipNavChrome: true,
-    useBlockSlotsForInlineLinks: false,
     rootMargin: "120px 0px",
     batchMaxNodes: 20,
     batchMaxChars: 3600,
@@ -151,7 +150,6 @@
   let isRevealed = false;
   let isApplyingInternalMutation = false;
   let nextNodeId = 1;
-  let nextBlockId = 1;
   let nextBatchId = 1;
   let batchTimer = null;
   let mutationTimer = null;
@@ -162,8 +160,6 @@
   const nodeById = new Map(); // id -> Entry
   const idByNode = new WeakMap(); // Text -> id
   const wrapperById = new Map(); // id -> HTMLSpanElement (when wrap-span mode)
-  const blockById = new Map(); // blockId -> BlockEntry (for blockSlots experiment)
-  const idByBlockEl = new WeakMap(); // Element -> blockId
   const observedContainers = new WeakSet();
   const visibleContainers = new Set();
   const pendingNodeIds = new Set();
@@ -572,10 +568,6 @@
 
   function enqueueContainer(container) {
     if (config.mode === "off" || !container || !container.isConnected) return;
-    if (config.useBlockSlotsForInlineLinks && config.mode === "deep") {
-      enqueueBlockWithInlineSlots(container);
-      return;
-    }
     const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
@@ -596,61 +588,6 @@
     scheduleBatchFlush();
   }
 
-  // Optional experiment: serialize prose container with ⟦0⟧...⟦/0⟧ markers around inline <a>
-  function enqueueBlockWithInlineSlots(container) {
-    if (isSkippedAncestry(container) || !isElementVisible(container)) return;
-    const anchorChildren = Array.from(container.children).filter((c) => c.tagName === "A");
-    if (anchorChildren.length === 0) {
-      // No inline anchors: translate normally
-      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        const entry = registerTextNode(node);
-        if (entry && (entry.status === "discovered" || entry.modeApplied !== config.mode)) {
-          entry.status = "queued";
-          pendingNodeIds.add(entry.id);
-        }
-      }
-      scheduleBatchFlush();
-      return;
-    }
-
-    let blockId = idByBlockEl.get(container);
-    if (!blockId) {
-      blockId = "b" + nextBlockId++;
-      idByBlockEl.set(container, blockId);
-      const slots = [];
-      let serialized = "";
-      for (const child of container.childNodes) {
-        if (child.nodeType === Node.TEXT_NODE) {
-          serialized += child.nodeValue;
-        } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName === "A") {
-          const idx = slots.length;
-          slots.push({
-            index: idx,
-            href: child.getAttribute("href"),
-            outerHTML: child.outerHTML,
-            originalInnerText: child.textContent,
-          });
-          serialized += `⟦${idx}⟧${child.textContent}⟦/${idx}⟧`;
-        } else {
-          serialized += child.textContent;
-        }
-      }
-      if (!isEligibleTextContent(serialized)) return;
-      blockById.set(blockId, {
-        id: blockId,
-        element: container,
-        originalHTML: container.innerHTML,
-        serializedText: serialized,
-        slots,
-        status: "queued",
-      });
-      pendingNodeIds.add(blockId);
-      scheduleBatchFlush();
-    }
-  }
-
   function scheduleBatchFlush() {
     if (batchTimer !== null || pendingNodeIds.size === 0 || config.mode === "off") return;
     batchTimer = globalScope.setTimeout(flushPendingBatch, 16);
@@ -669,43 +606,23 @@
         : 4000;
 
     for (const id of pendingNodeIds) {
-      if (id.startsWith("b")) {
-        const block = blockById.get(id);
-        if (!block || !block.element.isConnected) {
-          pendingNodeIds.delete(id);
-          continue;
-        }
-        if (block.serializedText.length > maxSingleSegmentChars) {
-          pendingNodeIds.delete(id);
-          block.status = "skipped";
-          continue;
-        }
-        if (totalChars > 0 && (segments.length >= config.batchMaxNodes || totalChars + block.serializedText.length > config.batchMaxChars)) {
-          break;
-        }
-        segments.push({ id: block.id, text: block.serializedText, kind: "blockSlots" });
-        totalChars += block.serializedText.length;
-        pickedIds.push(id);
-        block.status = "pending";
-      } else {
-        const entry = nodeById.get(id);
-        if (!entry || !entry.node.isConnected) {
-          pendingNodeIds.delete(id);
-          continue;
-        }
-        if (entry.originalText.length > maxSingleSegmentChars) {
-          pendingNodeIds.delete(id);
-          entry.status = "skipped";
-          continue;
-        }
-        if (totalChars > 0 && (segments.length >= config.batchMaxNodes || totalChars + entry.originalText.length > config.batchMaxChars)) {
-          break;
-        }
-        segments.push({ id: entry.id, text: entry.originalText, kind: "textNode" });
-        totalChars += entry.originalText.length;
-        pickedIds.push(id);
-        entry.status = "pending";
+      const entry = nodeById.get(id);
+      if (!entry || !entry.node.isConnected) {
+        pendingNodeIds.delete(id);
+        continue;
       }
+      if (entry.originalText.length > maxSingleSegmentChars) {
+        pendingNodeIds.delete(id);
+        entry.status = "skipped";
+        continue;
+      }
+      if (totalChars > 0 && (segments.length >= config.batchMaxNodes || totalChars + entry.originalText.length > config.batchMaxChars)) {
+        break;
+      }
+      segments.push({ id: entry.id, text: entry.originalText, kind: "textNode" });
+      totalChars += entry.originalText.length;
+      pickedIds.push(id);
+      entry.status = "pending";
       pendingNodeIds.delete(id);
       if (segments.length >= config.batchMaxNodes || totalChars >= config.batchMaxChars) {
         break;
@@ -803,58 +720,6 @@
     });
   }
 
-  function applyBlockSlotTranslation(block, item) {
-    if (!block || !block.element || !block.element.isConnected) return;
-    if (isRevealed || config.mode === "off") {
-      runInternalMutation(() => {
-        block.element.innerHTML = block.originalHTML;
-      });
-      return;
-    }
-    const translated = item.immersedText;
-    // Attempt strict slot marker restoration
-    let valid = true;
-    for (const slot of block.slots) {
-      const open = `⟦${slot.index}⟧`;
-      const close = `⟦/${slot.index}⟧`;
-      const firstOpen = translated.indexOf(open);
-      const firstClose = translated.indexOf(close);
-      if (firstOpen === -1 || firstClose === -1 || firstClose < firstOpen) {
-        valid = false;
-        break;
-      }
-    }
-    if (!valid) {
-      metrics.errors.push({
-        where: "blockSlots",
-        message: "Corrupted or dropped inline <a> markers during translation",
-        blockId: block.id,
-        at: Date.now(),
-      });
-      return;
-    }
-
-    // Reconstruct DOM preserving <a> elements and their href attributes
-    let html = translated;
-    for (const slot of block.slots) {
-      const open = `⟦${slot.index}⟧`;
-      const close = `⟦/${slot.index}⟧`;
-      const start = html.indexOf(open);
-      const end = html.indexOf(close);
-      const inner = html.slice(start + open.length, end);
-      const temp = document.createElement("div");
-      temp.innerHTML = slot.outerHTML;
-      const anchor = temp.firstElementChild;
-      if (anchor) {
-        anchor.textContent = inner;
-        html = html.slice(0, start) + anchor.outerHTML + html.slice(end + close.length);
-      }
-    }
-    runInternalMutation(() => {
-      block.element.innerHTML = html;
-    });
-  }
-
   function handleTranslations(payload) {
     if (!payload || !Array.isArray(payload.results)) return;
     if (payload.batchId) {
@@ -864,16 +729,6 @@
 
     metrics.translatedBatches++;
     for (const item of payload.results) {
-      if (item.id && item.id.startsWith("b")) {
-        const block = blockById.get(item.id);
-        if (!block) continue;
-        block.status = "ready";
-        block.immersedText = item.immersedText;
-        applyBlockSlotTranslation(block, item);
-        metrics.translatedNodes++;
-        continue;
-      }
-
       const entry = nodeById.get(item.id);
       if (!entry) continue;
       // Verify source didn't mutate under us while in flight
@@ -909,11 +764,6 @@
     for (const entry of nodeById.values()) {
       if (entry.immersedText != null) {
         applyEntryDisplay(entry);
-      }
-    }
-    for (const block of blockById.values()) {
-      if (block.immersedText != null) {
-        applyBlockSlotTranslation(block, { immersedText: block.immersedText });
       }
     }
     refreshCssHighlights();
@@ -1143,14 +993,6 @@
       entry.modeApplied = null;
       entry.status = "discovered";
     }
-    for (const block of blockById.values()) {
-      if (block.element && block.element.isConnected) {
-        runInternalMutation(() => {
-          block.element.innerHTML = block.originalHTML;
-        });
-      }
-    }
-    blockById.clear();
     clearHighlights();
   }
 

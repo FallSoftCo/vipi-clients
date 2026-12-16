@@ -530,6 +530,426 @@
       "input": "   ...?!   ",
       "expected_canonical": "",
       "expected_candidates": []
+    },
+    {
+      "name": "tr_dotted_capital_i_icin",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "İçin",
+      "expected_canonical": "için",
+      "expected_candidates": [
+        "için"
+      ]
+    },
+    {
+      "name": "tr_dotless_capital_i_isik",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "Işık",
+      "expected_canonical": "ışık",
+      "expected_candidates": [
+        "ışık"
+      ]
+    },
+    {
+      "name": "tr_dotless_capital_i_ilik",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "Ilık",
+      "expected_canonical": "ılık",
+      "expected_candidates": [
+        "ılık"
+      ]
+    },
+    {
+      "name": "tr_all_caps_istanbul",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "İSTANBUL",
+      "expected_canonical": "istanbul",
+      "expected_candidates": [
+        "istanbul"
+      ]
+    },
+    {
+      "name": "tr_all_caps_ingilizce",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "İNGİLİZCE",
+      "expected_canonical": "ingilizce",
+      "expected_candidates": [
+        "ingilizce"
+      ]
+    },
+    {
+      "name": "tr_nfd_dotted_capital_i",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "I\u0307çin",
+      "expected_canonical": "için",
+      "expected_candidates": [
+        "için"
+      ]
+    },
+    {
+      "name": "tr_i_combining_dot_above",
+      "language": "tr",
+      "canonical_language": "tr",
+      "input": "i\u0307çin",
+      "expected_canonical": "için",
+      "expected_candidates": [
+        "için"
+      ]
+    },
+    {
+      "name": "az_dotted_capital_i_insan",
+      "language": "az",
+      "canonical_language": "az",
+      "input": "İnsan",
+      "expected_canonical": "insan",
+      "expected_candidates": [
+        "insan"
+      ]
+    },
+    {
+      "name": "az_dotless_capital_i_isiq",
+      "language": "az",
+      "canonical_language": "az",
+      "input": "Işıq",
+      "expected_canonical": "ışıq",
+      "expected_candidates": [
+        "ışıq"
+      ]
+    },
+    {
+      "name": "el_final_sigma_kosmos",
+      "language": "el",
+      "canonical_language": "el",
+      "input": "ΚΟΣΜΟΣ",
+      "expected_canonical": "κοσμος",
+      "expected_candidates": [
+        "κοσμος"
+      ]
+    },
+    {
+      "name": "el_final_sigma_hyphen_odos_a",
+      "language": "el",
+      "canonical_language": "el",
+      "input": "ΟΔΟΣ-Α",
+      "expected_canonical": "οδος-α",
+      "expected_candidates": [
+        "οδος-α"
+      ]
+    },
+    {
+      "name": "el_final_sigma_seismos",
+      "language": "el",
+      "canonical_language": "el",
+      "input": "ΣΕΙΣΜΟΣ",
+      "expected_canonical": "σεισμος",
+      "expected_candidates": [
+        "σεισμος"
+      ]
+    },
+    {
+      "name": "el_lunate_sigma_sos",
+      "language": "el",
+      "canonical_language": "el",
+      "input": "ϹΟϹ",
+      "expected_canonical": "σος",
+      "expected_candidates": [
+        "σος"
+      ]
+    },
+    {
+      "name": "el_standalone_sigma",
+      "language": "el",
+      "canonical_language": "el",
+      "input": "Σ",
+      "expected_canonical": "σ",
+      "expected_candidates": [
+        "σ"
+      ]
+    },
+    {
+      "name": "he_niqqud_shalom",
+      "language": "he",
+      "canonical_language": "he",
+      "input": "שָׁלוֹם",
+      "expected_canonical": "שלום",
+      "expected_candidates": [
+        "שלום"
+      ]
+    },
+    {
+      "name": "he_geresh_internal_chips",
+      "language": "he",
+      "canonical_language": "he",
+      "input": "צ׳יפס",
+      "expected_canonical": "צ׳יפס",
+      "expected_candidates": [
+        "צ׳יפס"
+      ]
+    },
+    {
+      "name": "he_gershayim_internal_tzahal",
+      "language": "he",
+      "canonical_language": "he",
+      "input": "צה״ל",
+      "expected_canonical": "צה״ל",
+      "expected_candidates": [
+        "צה״ל"
+      ]
+    },
+    {
+      "name": "he_strip_edge_geresh_gershayim",
+      "language": "he",
+      "canonical_language": "he",
+      "input": "׳צה״ל״",
+      "expected_canonical": "צה״ל",
+      "expected_candidates": [
+        "צה״ל"
+      ]
+    },
+    {
+      "name": "ru_stress_acute_moloko",
+      "language": "ru",
+      "canonical_language": "ru",
+      "input": "молоко\u0301",
+      "expected_canonical": "молоко",
+      "expected_candidates": [
+        "молоко"
+      ]
+    },
+    {
+      "name": "ru_stress_acute_privet",
+      "language": "ru",
+      "canonical_language": "ru",
+      "input": "приве\u0301т",
+      "expected_canonical": "привет",
+      "expected_candidates": [
+        "привет"
+      ]
+    },
+    {
+      "name": "ru_preserve_yo",
+      "language": "ru",
+      "canonical_language": "ru",
+      "input": "Ёжик",
+      "expected_canonical": "ёжик",
+      "expected_candidates": [
+        "ёжик"
+      ]
+    },
+    {
+      "name": "uk_stress_acute_pryvit",
+      "language": "uk",
+      "canonical_language": "uk",
+      "input": "приві\u0301т",
+      "expected_canonical": "привіт",
+      "expected_candidates": [
+        "привіт"
+      ]
+    },
+    {
+      "name": "fa_zwnj_miravam",
+      "language": "fa",
+      "canonical_language": "fa",
+      "input": "می\u200cروم",
+      "expected_canonical": "می\u200cروم",
+      "expected_candidates": [
+        "می\u200cروم"
+      ]
+    },
+    {
+      "name": "fa_zwnj_anha_preserve_alef_madda",
+      "language": "fa",
+      "canonical_language": "fa",
+      "input": "آن\u200cها",
+      "expected_canonical": "آن\u200cها",
+      "expected_candidates": [
+        "آن\u200cها"
+      ]
+    },
+    {
+      "name": "fa_fold_arabic_yeh_kaf_yek",
+      "language": "fa",
+      "canonical_language": "fa",
+      "input": "يك",
+      "expected_canonical": "یک",
+      "expected_candidates": [
+        "یک"
+      ]
+    },
+    {
+      "name": "fa_diacritics_tatweel_multi_zwnj",
+      "language": "fa",
+      "canonical_language": "fa",
+      "input": "مِـی\u200c\u200cرَوَم",
+      "expected_canonical": "می\u200cروم",
+      "expected_candidates": [
+        "می\u200cروم"
+      ]
+    },
+    {
+      "name": "ur_diacritics_kitab",
+      "language": "ur",
+      "canonical_language": "ur",
+      "input": "کِتاب",
+      "expected_canonical": "کتاب",
+      "expected_candidates": [
+        "کتاب"
+      ]
+    },
+    {
+      "name": "ur_zwnj_khush_amadid",
+      "language": "ur",
+      "canonical_language": "ur",
+      "input": "خُوش\u200cآمدید",
+      "expected_canonical": "خوش\u200cآمدید",
+      "expected_candidates": [
+        "خوش\u200cآمدید"
+      ]
+    },
+    {
+      "name": "ur_fold_arabic_yeh_kaf",
+      "language": "ur",
+      "canonical_language": "ur",
+      "input": "يك",
+      "expected_canonical": "یک",
+      "expected_candidates": [
+        "یک"
+      ]
+    },
+    {
+      "name": "ml_trailing_virama_zwj_chillu",
+      "language": "ml",
+      "canonical_language": "ml",
+      "input": "അവന്\u200d",
+      "expected_canonical": "അവന്\u200d",
+      "expected_candidates": [
+        "അവന്\u200d"
+      ]
+    },
+    {
+      "name": "ml_internal_virama_zwj",
+      "language": "ml",
+      "canonical_language": "ml",
+      "input": "അവന്\u200dറെ",
+      "expected_canonical": "അവന്\u200dറെ",
+      "expected_candidates": [
+        "അവന്\u200dറെ"
+      ]
+    },
+    {
+      "name": "ml_strip_stray_trailing_zwj_without_virama",
+      "language": "ml",
+      "canonical_language": "ml",
+      "input": "അവൻ\u200d",
+      "expected_canonical": "അവൻ",
+      "expected_candidates": [
+        "അവൻ"
+      ]
+    },
+    {
+      "name": "hi_internal_virama_zwj_zwnj",
+      "language": "hi",
+      "canonical_language": "hi",
+      "input": "क्\u200dष क्\u200cष",
+      "expected_canonical": "क्\u200dष क्\u200cष",
+      "expected_candidates": [
+        "क्\u200dष क्\u200cष"
+      ]
+    },
+    {
+      "name": "alias_iw_to_he",
+      "language": "iw",
+      "canonical_language": "he",
+      "input": "שָׁלוֹם",
+      "expected_canonical": "שלום",
+      "expected_candidates": [
+        "שלום"
+      ]
+    },
+    {
+      "name": "alias_in_to_id",
+      "language": "in",
+      "canonical_language": "id",
+      "input": "Selamat",
+      "expected_canonical": "selamat",
+      "expected_candidates": [
+        "selamat"
+      ]
+    },
+    {
+      "name": "alias_nb_to_no",
+      "language": "nb",
+      "canonical_language": "no",
+      "input": "Hei",
+      "expected_canonical": "hei",
+      "expected_candidates": [
+        "hei"
+      ]
+    },
+    {
+      "name": "alias_nn_to_no",
+      "language": "nn",
+      "canonical_language": "no",
+      "input": "Hei",
+      "expected_canonical": "hei",
+      "expected_candidates": [
+        "hei"
+      ]
+    },
+    {
+      "name": "alias_fil_to_tl",
+      "language": "fil",
+      "canonical_language": "tl",
+      "input": "Salamat",
+      "expected_canonical": "salamat",
+      "expected_candidates": [
+        "salamat"
+      ]
+    },
+    {
+      "name": "alias_mo_to_ro",
+      "language": "mo",
+      "canonical_language": "ro",
+      "input": "Bună",
+      "expected_canonical": "bună",
+      "expected_candidates": [
+        "bună"
+      ]
+    },
+    {
+      "name": "alias_cmn_to_zh",
+      "language": "cmn",
+      "canonical_language": "zh",
+      "input": "你好",
+      "expected_canonical": "你好",
+      "expected_candidates": [
+        "你好"
+      ]
+    },
+    {
+      "name": "alias_yue_to_zh",
+      "language": "yue",
+      "canonical_language": "zh",
+      "input": "多謝",
+      "expected_canonical": "多謝",
+      "expected_candidates": [
+        "多謝"
+      ]
+    },
+    {
+      "name": "alias_wuu_to_zh",
+      "language": "wuu",
+      "canonical_language": "zh",
+      "input": "谢谢",
+      "expected_canonical": "谢谢",
+      "expected_candidates": [
+        "谢谢"
+      ]
     }
   ],
   "compound_fallback_vectors": [

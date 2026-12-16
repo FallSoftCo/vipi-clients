@@ -512,9 +512,13 @@ def test_dsp_cache_v3_invalidates_stale_v1_and_v2_entries(tmp_path: Path) -> Non
         )
 
 
-def test_ffmpeg_handles_non_utf8_metadata_bytes_without_crashing(tmp_path: Path) -> None:
+def test_ffmpeg_handles_non_utf8_metadata_bytes_without_crashing(
+    tmp_path: Path,
+) -> None:
     """Real audio file containing invalid UTF-8 metadata (0xf0) must decode & score cleanly."""
-    clean_wav = write_speech_like_wav(tmp_path / "clean.wav", speech_ms=700, amplitude=0.25)
+    clean_wav = write_speech_like_wav(
+        tmp_path / "clean.wav", speech_ms=700, amplitude=0.25
+    )
     # Build a valid RIFF/WAVE with a LIST/INFO INAM chunk containing raw invalid UTF-8 byte 0xf0.
     raw = bytearray(clean_wav.read_bytes())
     tag_val = b"portugues_\xf0_meta\x00"
@@ -540,4 +544,3 @@ def test_ffmpeg_handles_non_utf8_metadata_bytes_without_crashing(tmp_path: Path)
     assert score is not None and 0.0 <= score <= 1.0
     conditioned = condition_audio_file(latin_wav)
     validate_ogg_opus_bytes(conditioned.opus_bytes)
-
