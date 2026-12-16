@@ -52,6 +52,7 @@ from ops.pronunciation_ingest.selector import select_pack_terms
 from ops.pronunciation_ingest.sources import (
     PoliteHttpClient,
     fetch_commons_prefix_audio,
+    fetch_commons_studio_language,
     fetch_lingualibre_words,
 )
 from ops.pronunciation_ingest.vpack_writer import (
@@ -294,6 +295,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         common_voice_tsv=args.common_voice_tsv,
         common_voice_clips=args.common_voice_clips,
         common_voice_durations=args.common_voice_durations,
+        studio_dir=args.studio_dir,
         cv_extracted_dir=args.cv_extracted_dir,
         tatoeba_audio_csv=args.tatoeba_audio_csv,
         tatoeba_sentences_csv=args.tatoeba_sentences_csv,
@@ -361,6 +363,8 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     cache_dir = Path(args.cache_dir) if args.cache_dir else (output_dir / "_cache")
     raw_wikipa = (args.wikipa_dir or os.environ.get("VIPI_WIKIPA_DIR") or "").strip()
     wikipa_dir = Path(raw_wikipa) if raw_wikipa else None
+    raw_studio = (args.studio_dir or "").strip()
+    studio_dir = Path(raw_studio) if raw_studio else None
     raw_cv_ext = (
         args.cv_extracted_dir or os.environ.get("VIPI_CV_EXTRACTED_DIR") or ""
     ).strip()
@@ -388,6 +392,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
         include_core_in_buckets=args.include_core_in_buckets,
         bulk_fallback_only=not args.bulk_always,
         wikipa_dir=wikipa_dir,
+        studio_dir=studio_dir,
         cv_extracted_dir=cv_extracted_dir,
         wikimedia_fallback_only=wikimedia_fallback_only,
         zipf_head_fill_top=args.zipf_head_fill_top,
@@ -440,6 +445,7 @@ def _cmd_upload_bunny(args: argparse.Namespace) -> int:
         dry_run=args.dry_run,
         skip_remote_check=args.skip_remote_check,
         purge_catalog=not args.no_purge,
+        purge_pullzone=(not args.no_purge) and bool(args.purge_pullzone),
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
@@ -479,6 +485,27 @@ def _cmd_smoke_commons(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_fetch_studio(args: argparse.Namespace) -> int:
+    report = fetch_commons_studio_language(
+        args.lang,
+        studio_dir=Path(args.studio_dir),
+        cache_dir=Path(args.cache_dir) if args.cache_dir else None,
+        wikipa_index_path=Path(args.wikipa_index) if args.wikipa_index else None,
+        frequency_files=[Path(p) for p in (args.freq_file or [])] or None,
+        lock_path=Path(args.lock_file) if args.lock_file else None,
+        max_new_words=args.max_new_words,
+        top_freq_window=args.top_freq_window,
+        max_category_files=args.max_category_files,
+        probe_wiktionary=bool(args.probe_wiktionary),
+        api_interval_sec=args.api_interval,
+        upload_interval_sec=args.upload_interval,
+        download_workers=args.download_workers,
+        refresh=bool(args.refresh),
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report.get("status") == "complete" else 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     return create_cli_parser(
         handlers={
@@ -489,6 +516,7 @@ def build_parser() -> argparse.ArgumentParser:
             "merge-catalog": _cmd_merge_catalog,
             "zipf-report": _cmd_zipf_report,
             "upload-bunny": _cmd_upload_bunny,
+            "fetch-studio": _cmd_fetch_studio,
         },
         default_workers=DEFAULT_WORKERS,
     )

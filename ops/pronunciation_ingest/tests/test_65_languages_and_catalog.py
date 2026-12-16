@@ -16,8 +16,8 @@ from ops.pronunciation_ingest.catalog import (
     merge_catalog,
     validate_catalog_manifest_parity,
 )
+from ops.pronunciation_ingest.cli import build_parser, run_build_pipeline
 from ops.pronunciation_ingest.cli import main as cli_main
-from ops.pronunciation_ingest.cli import run_build_pipeline
 from ops.pronunciation_ingest.license_policy import LicenseId
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import (
@@ -670,10 +670,149 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     )
     assert report["skipped_unchanged"] == 1
     assert report["catalog_uploaded_last"] is True
+    assert report["pullzone_purged"] is False
     assert not any(u.endswith("/v1/el/bloom-v1.bin") for u in put_order)
     # CRITICAL INVARIANT: catalog-v1.json MUST be the very last PUT!
     assert put_order[-1].endswith("/v1/catalog-v1.json")
     assert any("catalog-v1.json" in u for u in purged)
+    # Overwritten/uploaded vpack assets MUST also be purged per-URL when pull_zone_id is unset!
+    assert any("es-core-v1.vpack" in u for u in purged)
+    assert any("sw-core-v1.vpack" in u for u in purged)
+    assert not any("el%2Fbloom-v1.bin" in u for u in purged)
+
+    # Pull Zone edge-cache purge behavior when BUNNY_VOICES_PULL_ZONE_ID is configured!
+    env_pz = tmp_path / "bunny-voices-pz.env"
+    env_pz.write_text(
+        "BUNNY_VOICES_STORAGE_ZONE=vipi-voices\n"
+        "BUNNY_VOICES_STORAGE_PASSWORD=test-storage-secret\n"
+        "BUNNY_VOICES_ACCOUNT_API_KEY=test-account-secret\n"
+        "BUNNY_VOICES_PULL_ZONE_ID=7204955\n"
+        "BUNNY_VOICES_CDN_BASE_URL=https://voices.mambovipi.app\n",
+        encoding="utf-8",
+    )
+    cfg_pz = BunnyVoicesConfig.from_env_file(env_pz)
+    assert cfg_pz.pull_zone_id == "7204955"
+
+    # Build remote index containing every file in `unified/v1` so we can simulate:
+    # (a) >10 changed assets -> single POST /pullzone/7204955/purgeCache
+    # (b) 1 overwritten asset (`es-core-v1.vpack`) -> targeted per-URL purge (no full zone nuke)
+    # (c) 0 changed assets -> no full zone purge
+    # (d) --no-purge-pullzone -> per-URL purge even when >10 assets change
+    all_v1_files = [
+        p
+        for p in sorted((unified / "v1").rglob("*"))
+        if p.is_file() and not p.name.startswith(".")
+    ]
+    assert len(all_v1_files) >= 12  # >= 11 assets + catalog-v1.json
+
+    def _make_pz_transport(
+        *, stale_rels: set[str] | None = None, all_stale: bool = False
+    ) -> tuple[list[str], list[str], object]:
+        url_purges: list[str] = []
+        pz_purges: list[str] = []
+        stale = stale_rels or set()
+
+        def _tx(
+            method: str,
+            url: str,
+            headers: dict[str, str],
+            _body: bytes | None,
+            _timeout: float,
+        ) -> tuple[int, bytes]:
+            if method == "GET":
+                if all_stale:
+                    return 200, b"[]"
+                marker = f"/{cfg_pz.storage_zone}/"
+                rel_dir = url.split(marker, 1)[1].strip("/")
+                entries = []
+                for fpath in all_v1_files:
+                    rel = fpath.relative_to(unified).as_posix()
+                    if str(Path(rel).parent.as_posix()) == rel_dir:
+                        sha = "0" * 64 if rel in stale else sha256_file(fpath).upper()
+                        entries.append(
+                            {
+                                "ObjectName": fpath.name,
+                                "Length": fpath.stat().st_size,
+                                "Checksum": sha,
+                                "IsDirectory": False,
+                            }
+                        )
+                return 200, json.dumps(entries).encode()
+            if method == "PUT":
+                return 201, b"{}"
+            if method == "POST" and "/pullzone/7204955/purgeCache" in url:
+                assert headers["AccessKey"] == "test-account-secret"
+                pz_purges.append(url)
+                return 204, b""
+            if method == "POST" and "api.bunny.net/purge?" in url:
+                assert headers["AccessKey"] == "test-account-secret"
+                url_purges.append(url)
+                return 200, b"{}"
+            return 404, b""
+
+        return url_purges, pz_purges, _tx
+
+    # (a) >10 changed assets with pull_zone_id + default purge_pullzone=True -> single zone purge!
+    u_a, pz_a, tx_a = _make_pz_transport(all_stale=True)
+    dry_a = upload_cdn_tree(unified, cfg_pz, dry_run=True, transport=tx_a)
+    assert dry_a["pullzone_will_purge"] is True
+    assert dry_a["purge_urls"] == []
+    rep_a = upload_cdn_tree(unified, cfg_pz, concurrency=4, transport=tx_a)
+    assert rep_a["uploaded_assets"] > 10
+    assert rep_a["pullzone_purged"] is True
+    assert rep_a["purged_urls"] == []
+    assert pz_a == ["https://api.bunny.net/pullzone/7204955/purgeCache"]
+    assert u_a == []
+
+    # (b) Overwriting 1 existing `.vpack` -> targeted per-URL purge for that `.vpack` + catalog!
+    u_b, pz_b, tx_b = _make_pz_transport(stale_rels={"v1/es/es-core-v1.vpack"})
+    rep_b = upload_cdn_tree(unified, cfg_pz, concurrency=2, transport=tx_b)
+    assert rep_b["uploaded_assets"] == 1
+    assert rep_b["pullzone_purged"] is False
+    assert pz_b == []
+    assert len(u_b) == 2
+    assert any("es-core-v1.vpack" in u for u in u_b)
+    assert any("catalog-v1.json" in u for u in u_b)
+
+    # (c) 0 changed assets -> NEVER nukes the full Pull Zone cache!
+    u_c, pz_c, tx_c = _make_pz_transport(stale_rels=set())
+    rep_c = upload_cdn_tree(unified, cfg_pz, concurrency=2, transport=tx_c)
+    assert rep_c["uploaded_assets"] == 0
+    assert rep_c["pullzone_purged"] is False
+    assert pz_c == []
+    assert len(u_c) == 1 and "catalog-v1.json" in u_c[0]
+
+    # (d) purge_pullzone=False (--no-purge-pullzone) falls back to per-URL purges even for >10 files!
+    u_d, pz_d, tx_d = _make_pz_transport(all_stale=True)
+    rep_d = upload_cdn_tree(
+        unified, cfg_pz, concurrency=4, purge_pullzone=False, transport=tx_d
+    )
+    assert rep_d["pullzone_purged"] is False
+    assert pz_d == []
+    assert len(u_d) == int(rep_d["uploaded_assets"]) + 1
+    assert any("es-core-v1.vpack" in u for u in u_d)
+
+    # (e) purge_catalog=False (--no-purge) sends ZERO purge calls!
+    u_e, pz_e, tx_e = _make_pz_transport(all_stale=True)
+    rep_e = upload_cdn_tree(
+        unified, cfg_pz, concurrency=4, purge_catalog=False, transport=tx_e
+    )
+    assert rep_e["pullzone_purged"] is False
+    assert rep_e["purged_urls"] == []
+    assert pz_e == [] and u_e == []
+
+    # Verify CLI parser defaults `--purge-pullzone` to True and supports `--no-purge-pullzone`.
+    parser = build_parser()
+    assert (
+        parser.parse_args(["upload-bunny", "--cdn-root", str(unified)]).purge_pullzone
+        is True
+    )
+    assert (
+        parser.parse_args(
+            ["upload-bunny", "--cdn-root", str(unified), "--no-purge-pullzone"]
+        ).purge_pullzone
+        is False
+    )
 
     # Also verify `merge_catalog` directly raises when source dirs have no packs.
     with pytest.raises(CatalogValidationError, match="No built"):

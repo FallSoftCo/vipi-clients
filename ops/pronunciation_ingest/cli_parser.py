@@ -12,7 +12,17 @@ from ops.pronunciation_ingest.catalog import (
 )
 from ops.pronunciation_ingest.downloader import DEFAULT_DOWNLOAD_WORKERS
 from ops.pronunciation_ingest.orchestrator import DEFAULT_INGEST_SOURCES
-from ops.pronunciation_ingest.sources import DEFAULT_ZIPF_HEAD_FILL_TOP
+from ops.pronunciation_ingest.sources import (
+    DEFAULT_API_INTERVAL_SEC,
+    DEFAULT_MAX_CATEGORY_FILES,
+    DEFAULT_MAX_NEW_WORDS,
+    DEFAULT_STUDIO_DIR,
+    DEFAULT_STUDIO_LOCK_FILE,
+    DEFAULT_TOP_FREQ_WINDOW,
+    DEFAULT_UPLOAD_INTERVAL_SEC,
+    DEFAULT_UPLOAD_WORKERS,
+    DEFAULT_ZIPF_HEAD_FILL_TOP,
+)
 
 CommandHandler = Callable[[argparse.Namespace], int]
 
@@ -39,6 +49,11 @@ def create_cli_parser(
     p_build.add_argument("--common-voice-tsv", help="Mozilla Common Voice TSV")
     p_build.add_argument("--common-voice-clips", help="Common Voice clips directory")
     p_build.add_argument("--common-voice-durations", help="Common Voice durations TSV")
+    p_build.add_argument(
+        "--studio-dir",
+        default=None,
+        help="Local Wikimedia Commons Studio isolated audio dir (default: None)",
+    )
     p_build.add_argument(
         "--cv-extracted-dir",
         help="Pre-extracted GPU forced-alignment single-word clips directory",
@@ -105,6 +120,11 @@ def create_cli_parser(
     p_ing.add_argument(
         "--wikipa-dir",
         help="Local WikIPA Arrow/Parquet shards dir (fallback: VIPI_WIKIPA_DIR)",
+    )
+    p_ing.add_argument(
+        "--studio-dir",
+        default=None,
+        help="Local Wikimedia Commons Studio isolated audio dir (default: None)",
     )
     p_ing.add_argument(
         "--cv-extracted-dir",
@@ -183,6 +203,63 @@ def create_cli_parser(
     p_up.add_argument("--dry-run", action="store_true")
     p_up.add_argument("--skip-remote-check", action="store_true")
     p_up.add_argument("--no-purge", action="store_true")
+    p_up.add_argument(
+        "--purge-pullzone",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Purge whole Pull Zone cache when >10 assets change and pull zone ID is configured",
+    )
     p_up.set_defaults(func=handlers["upload-bunny"])
+
+    p_studio = sub.add_parser(
+        "fetch-studio",
+        help="One-whole-language-at-a-time polite Wikimedia Studio fetcher",
+    )
+    p_studio.add_argument(
+        "--lang", required=True, help="Single canonical language code"
+    )
+    p_studio.add_argument(
+        "--studio-dir",
+        default=str(DEFAULT_STUDIO_DIR),
+        help="Root dir for 4-stage checkpoints & studio audio (<studio-dir>/<lang>/)",
+    )
+    p_studio.add_argument(
+        "--cache-dir",
+        default="/mnt/extradrive1/vipi-builds/pronunciation-cache",
+        help="Shared pronunciation cache dir (for wikipa_index/ and freqwords/)",
+    )
+    p_studio.add_argument("--wikipa-index", help="Optional explicit wikipa_index JSONL")
+    p_studio.add_argument(
+        "--freq-file", action="append", help="Optional frequency file(s)"
+    )
+    p_studio.add_argument(
+        "--lock-file",
+        default=str(DEFAULT_STUDIO_LOCK_FILE),
+        help="Host-wide exclusive flock path serializing Wikimedia access",
+    )
+    p_studio.add_argument("--max-new-words", type=int, default=DEFAULT_MAX_NEW_WORDS)
+    p_studio.add_argument(
+        "--top-freq-window", type=int, default=DEFAULT_TOP_FREQ_WINDOW
+    )
+    p_studio.add_argument(
+        "--max-category-files", type=int, default=DEFAULT_MAX_CATEGORY_FILES
+    )
+    p_studio.add_argument(
+        "--probe-wiktionary",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Run batched 50-title deterministic Wiktionary checks on missing Top-N words",
+    )
+    p_studio.add_argument(
+        "--api-interval", type=float, default=DEFAULT_API_INTERVAL_SEC
+    )
+    p_studio.add_argument(
+        "--upload-interval", type=float, default=DEFAULT_UPLOAD_INTERVAL_SEC
+    )
+    p_studio.add_argument(
+        "--download-workers", type=int, default=DEFAULT_UPLOAD_WORKERS
+    )
+    p_studio.add_argument("--refresh", action="store_true")
+    p_studio.set_defaults(func=handlers["fetch-studio"])
 
     return parser

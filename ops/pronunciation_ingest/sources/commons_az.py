@@ -24,6 +24,9 @@ from ops.pronunciation_ingest.sources.commons_az_scan import (
     scan_allpages_prefix_titles,
     scan_category_titles,
 )
+from ops.pronunciation_ingest.sources.commons_studio_catalog import (
+    GERMAN_GRAMMAR_SUBCATEGORIES,
+)
 from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
 from ops.pronunciation_ingest.sources.lang_catalog import (
     VIPI_TO_COMMONS_CATEGORIES,
@@ -34,6 +37,8 @@ from ops.pronunciation_ingest.sources.lang_catalog import (
 from ops.pronunciation_ingest.sources.lingualibre import (
     COMMONS_API_URL,
     candidate_from_commons_page,
+    infer_hyphenated_speakers,
+    is_lingualibre_style_title,
     parse_lingualibre_filename,
 )
 from ops.pronunciation_ingest.sources.wiktionary_commons import (
@@ -104,11 +109,11 @@ def parse_titles_for_language(
 ) -> list[ParsedTitleEntry]:
     """Parse raw Commons `File:` titles into `(canonical_key, speaker_key)` rows in RAM."""
     canon_lang = canonical_lang_code(lang)
+    known_speakers = infer_hyphenated_speakers(titles)
     parsed_entries: list[ParsedTitleEntry] = []
     for title in titles:
-        upper = title.upper()
-        if mode == "lingualibre" or upper.startswith(("FILE:LL-Q", "LL-Q")):
-            ll_parsed = parse_lingualibre_filename(title)
+        if mode == "lingualibre" or is_lingualibre_style_title(title):
+            ll_parsed = parse_lingualibre_filename(title, known_speakers=known_speakers)
             if ll_parsed is None:
                 continue
             iso, speaker, display_term = ll_parsed
@@ -406,6 +411,10 @@ def fetch_commons_az(
     http = client or PoliteHttpClient()
     canon_lang = canonical_lang_code(lang)
     categories = list(VIPI_TO_COMMONS_CATEGORIES.get(canon_lang, ()))
+    if canon_lang == "de":
+        for subcat in GERMAN_GRAMMAR_SUBCATEGORIES:
+            if subcat not in categories:
+                categories.append(subcat)
     prefixes = VIPI_TO_COMMONS_PREFIXES.get(canon_lang, ())
     if not categories and not prefixes:
         return []

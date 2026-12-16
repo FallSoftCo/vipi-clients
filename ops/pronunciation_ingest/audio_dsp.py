@@ -1,31 +1,48 @@
-"""Deterministic ffmpeg Audio DSP & 20 kbps VBR Ogg Opus conditioning pipeline.
+"""Deterministic ffmpeg Audio DSP v3 & 20 kbps VBR Ogg Opus mastering pipeline.
 
 Pipeline per audio clip (clean subprocess calls, `-map_metadata -1`):
 1. Decode any input container (WAV/FLAC/OGG/MP3/Opus) -> 48 kHz mono PCM16 with
-   80 Hz 2nd-order Butterworth high-pass filter (`highpass=f=80:poles=2`).
-2. Frame-level VAD silence detection (`10 ms` frames):
-   - Computes active speech RMS (`rms_dbfs`), noise floor, `snr_db`,
-     `speech_start_ms`, `speech_end_ms`, and median fundamental frequency `f0_median_hz`.
+   band-pass cleaning (`highpass=f=90:poles=2,lowpass=f=11000:poles=2`) to strip
+   rumble/plosives and ultrasonic laptop-mic hiss.
+2. Dual-band frame-level VAD (`10 ms` frames, broadband + `> 2.5 kHz` biquad HPF):
+   - Preserves quiet unvoiced fricative/plosive onsets (`/s/`, `/ʃ/`, `/f/`, `/h/`)
+     and natural breathy tails while rejecting isolated 1-frame mic clicks.
    - Rejects silent clips, clipped/empty inputs, or clips outside `[150 ms, 6000 ms]`.
-   - Computes trim boundaries preserving `20 ms` pre-roll + `40 ms` release tail.
-3. Two-pass EBU R128 loudness normalization (`-16.0 LUFS`, `-1.5 dBTP`) with
-   `8 ms` fade-in & `12 ms` fade-out, encoded directly to standalone Ogg Opus:
-   `-map_metadata -1 -c:a libopus -b:a 20k -vbr on -application voip -ac 1 -ar 48000`.
+   - Computes trim boundaries preserving `100 ms` pre-roll + `180 ms` release tail.
+3. Broadcast Speech-Gated K-Weighted Mastering (`-16.0 LUFS`, `-1.5 dBTP`):
+   - Stage 3a: ITU-R BS.1770-4 active-speech K-LUFS pre-gain to `-18.0 LUFS`,
+     gentle vocal clarity EQ (`-2.0 dB @ 280 Hz`, `+2.5 dB @ 3.2 kHz`), and
+     transparent speech leveling compression (`-22 dB`, `2.5:1`, 10/80 ms).
+   - Stage 3b: Exact active-speech K-LUFS makeup to `-16.0 LUFS`, lookahead
+     true-peak limiter (`-1.5 dB`), gentle `5 ms` / `10 ms` edge de-click fades,
+     and standalone Ogg Opus encoding (`20k` VBR, `voip`, 48 kHz mono).
 """
 
 from __future__ import annotations
 
 import array
-import json
 import math
-import re
 import subprocess
 import tempfile
 import wave
-from dataclasses import dataclass
 from pathlib import Path
 
+from ops.pronunciation_ingest.audio_vad import (
+    CLICK_MAX_GAP_FRAMES,
+    HF_HIGHPASS_HZ,
+    AudioAnalysis,
+    compute_acoustic_studio_score,
+    compute_dual_band_frame_dbs as _compute_dual_band_frame_dbs,
+    estimate_f0_hz as _estimate_f0_hz,
+    estimate_noise_floor_db as _estimate_noise_floor_db,
+    filter_isolated_clicks as _filter_isolated_clicks,
+    measure_active_speech_k_lufs,
+)
 from ops.pronunciation_ingest.dsp_cache import (
+    DEFAULT_FADE_IN_MS,
+    DEFAULT_FADE_OUT_MS,
+    DEFAULT_PRE_ROLL_MS,
+    DEFAULT_RELEASE_TAIL_MS,
     ConditionedAudioResult,
     compute_audio_cache_key,
     load_conditioned_cache,
@@ -40,38 +57,29 @@ from ops.pronunciation_ingest.models import (
 OPUS_SAMPLE_RATE = 48000
 TARGET_LUFS = -16.0
 TARGET_TRUE_PEAK = -1.5
-TARGET_LRA = 11.0
-PRE_ROLL_MS = 20
-RELEASE_TAIL_MS = 40
-FADE_IN_MS = 8
-FADE_OUT_MS = 12
+PRE_GAIN_TARGET_LUFS = -18.0
+PRE_GAIN_MIN_DB = -24.0
+PRE_GAIN_MAX_DB = 30.0
+MAKEUP_MIN_DB = -18.0
+MAKEUP_MAX_DB = 18.0
+COMP_THRESHOLD_LINEAR = 10.0 ** (-22.0 / 20.0)
+LIMITER_CEILING_LINEAR = 10.0 ** (TARGET_TRUE_PEAK / 20.0)
+PRE_ROLL_MS = DEFAULT_PRE_ROLL_MS
+RELEASE_TAIL_MS = DEFAULT_RELEASE_TAIL_MS
+FADE_IN_MS = DEFAULT_FADE_IN_MS
+FADE_OUT_MS = DEFAULT_FADE_OUT_MS
 MIN_DURATION_MS = 150
 MAX_DURATION_MS = 6000
 MAX_OPUS_BYTES = 65536
 MIN_SPEECH_RMS_DBFS = -45.0
 MIN_SNR_DB = 6.0
-
-_LOUDNORM_JSON_RE = re.compile(r"\{[^{}]*\"input_i\"[^{}]*\}", re.DOTALL)
+BROADBAND_VAD_FLOOR_DBFS = -50.0
+HF_VAD_FLOOR_DBFS = -58.0
+HF_MIN_DYNAMIC_RANGE_DB = 12.0
 
 
 class AudioQualityError(ValueError):
     """Raised when an audio clip fails duration, silence, SNR, or encoding invariants."""
-
-
-@dataclass(frozen=True, slots=True)
-class AudioAnalysis:
-    """Measured acoustic & VAD properties of a pre-filtered 48 kHz mono waveform."""
-
-    total_duration_ms: int
-    trim_start_ms: int
-    trim_end_ms: int
-    speech_start_ms: int  # Relative to trimmed clip start (typically ~20 ms).
-    speech_end_ms: int  # Relative to trimmed clip start.
-    trimmed_duration_ms: int
-    rms_dbfs: float
-    noise_floor_dbfs: float
-    snr_db: float
-    f0_median_hz: float
 
 
 def _run_ffmpeg(
@@ -91,60 +99,6 @@ def _run_ffmpeg(
     return proc
 
 
-def _estimate_f0_hz(
-    samples: array.array, sample_rate: int, frame_start: int, frame_len: int
-) -> float | None:
-    """Lightweight autocorrelation F0 estimator for voiced speech (`70..380 Hz`)."""
-    # Downsample 4x (48 kHz -> 12 kHz) for fast, accurate pitch lag search.
-    ds = 4
-    ds_rate = sample_rate // ds
-    seg = samples[frame_start : frame_start + frame_len : ds]
-    n = len(seg)
-    if n < 180:
-        return None
-
-    mean_val = sum(seg) / n
-    centered = [x - mean_val for x in seg]
-    energy = sum(x * x for x in centered)
-    if energy <= 1e-6:
-        return None
-
-    min_lag = max(1, ds_rate // 380)  # ~31 samples
-    max_lag = min(n - 1, ds_rate // 70)  # ~171 samples
-    corrs: list[tuple[int, float]] = []
-    max_corr = 0.0
-    for lag in range(min_lag, max_lag + 1):
-        num = 0.0
-        den_a = 0.0
-        den_b = 0.0
-        limit = n - lag
-        for idx in range(limit):
-            a = centered[idx]
-            b = centered[idx + lag]
-            num += a * b
-            den_a += a * a
-            den_b += b * b
-        denom = math.sqrt(den_a * den_b)
-        corr = (num / denom) if denom > 0.0 else 0.0
-        corrs.append((lag, corr))
-        if corr > max_corr:
-            max_corr = corr
-
-    if max_corr < 0.45:
-        return None
-
-    # Pick the FIRST strong local peak (shortest period / highest harmonic-free F0)
-    # to avoid octave-halving errors (e.g. 220 Hz mis-estimated as 110 Hz).
-    threshold = max(0.45, max_corr * 0.85)
-    for i in range(1, len(corrs) - 1):
-        lag, val = corrs[i]
-        if val >= threshold and val >= corrs[i - 1][1] and val >= corrs[i + 1][1]:
-            return ds_rate / float(lag)
-
-    best_lag = max(corrs, key=lambda item: item[1])[0]
-    return ds_rate / float(best_lag)
-
-
 def analyze_wav_48k(
     wav_path: Path,
     *,
@@ -153,7 +107,7 @@ def analyze_wav_48k(
     min_rms_dbfs: float = MIN_SPEECH_RMS_DBFS,
     min_snr_db: float = MIN_SNR_DB,
 ) -> AudioAnalysis:
-    """Measure VAD onset/offset, RMS, SNR, and median F0 on a 48 kHz mono PCM16 WAV."""
+    """Measure dual-band VAD onset/offset, RMS, SNR, and F0 on a 48 kHz mono WAV."""
     with wave.open(str(wav_path), "rb") as wf:
         channels = wf.getnchannels()
         sampwidth = wf.getsampwidth()
@@ -177,16 +131,9 @@ def analyze_wav_48k(
         )
 
     frame_samples = max(1, sample_rate // 100)  # 10 ms frame
-    frame_dbs: list[float] = []
-    for offset in range(0, len(samples), frame_samples):
-        chunk = samples[offset : offset + frame_samples]
-        if not chunk:
-            continue
-        mean_sq = sum(float(s) * float(s) for s in chunk) / len(chunk)
-        rms = math.sqrt(mean_sq) / 32768.0
-        db = 20.0 * math.log10(max(rms, 1e-6))
-        frame_dbs.append(db)
-
+    frame_dbs, hf_frame_dbs = _compute_dual_band_frame_dbs(
+        samples, sample_rate, frame_samples, hf_highpass_hz=HF_HIGHPASS_HZ
+    )
     if not frame_dbs:
         raise AudioQualityError("No analysis frames extracted")
 
@@ -195,19 +142,36 @@ def analyze_wav_48k(
     if peak_db < min_rms_dbfs:
         raise AudioQualityError(f"Audio is silent (peak={peak_db:.1f} dBFS)")
 
-    # Use the 2nd-percentile frame as background floor so tightly pre-trimmed studio
-    # clips (with < 5% silence margins) do not mistake speech syllables for noise.
-    noise_idx = min(len(sorted_dbs) - 1, max(1, int(len(sorted_dbs) * 0.02)))
-    noise_floor_db = sorted_dbs[noise_idx]
-    # Adaptive VAD threshold: strictly above background noise floor AND within 22 dB of peak.
-    vad_thresh = max(min_rms_dbfs, noise_floor_db + 9.0, peak_db - 22.0)
-    if vad_thresh > peak_db - 3.0:
-        vad_thresh = peak_db - 3.0
+    # Use 2nd-highest frame for adaptive reference peaks so a lone 10 ms click cannot
+    # elevate thresholds and mask genuine quiet fricative onsets.
+    ref_bb_peak = sorted_dbs[-2] if len(sorted_dbs) >= 5 else peak_db
+    noise_floor_db = _estimate_noise_floor_db(frame_dbs)
+    bb_thresh = min(
+        peak_db - 3.0,
+        max(BROADBAND_VAD_FLOOR_DBFS, noise_floor_db + 6.0, ref_bb_peak - 36.0),
+    )
 
-    active_indices = [idx for idx, db in enumerate(frame_dbs) if db >= vad_thresh]
+    sorted_hf = sorted(hf_frame_dbs)
+    hf_peak_db = sorted_hf[-2] if len(sorted_hf) >= 5 else sorted_hf[-1]
+    hf_noise_floor_db = _estimate_noise_floor_db(hf_frame_dbs)
+    hf_enabled = (hf_peak_db - hf_noise_floor_db) >= HF_MIN_DYNAMIC_RANGE_DB
+    hf_thresh = (
+        max(HF_VAD_FLOOR_DBFS, hf_noise_floor_db + 9.0, hf_peak_db - 26.0)
+        if hf_enabled
+        else float("inf")
+    )
+
+    raw_active = [
+        idx
+        for idx, (bb_db, hf_db) in enumerate(zip(frame_dbs, hf_frame_dbs))
+        if bb_db >= bb_thresh or hf_db >= hf_thresh
+    ]
+    active_indices = _filter_isolated_clicks(
+        raw_active, max_gap_frames=CLICK_MAX_GAP_FRAMES
+    )
     if not active_indices:
         raise AudioQualityError(
-            f"No active speech frames above threshold ({vad_thresh:.1f} dBFS)"
+            f"No active speech frames above threshold ({bb_thresh:.1f} dBFS)"
         )
 
     first_frame = active_indices[0]
@@ -264,11 +228,14 @@ def analyze_wav_48k(
     speech_start_rel = max(0, raw_speech_start_ms - trim_start_ms)
     speech_end_rel = min(trimmed_duration_ms, raw_speech_end_ms - trim_start_ms)
 
-    # Estimate median F0 over evenly spaced active frames (max 12 frames for speed).
+    # Estimate median F0 over evenly spaced voiced-level frames (max 12 for speed).
+    voiced_indices = [
+        i for i in active_indices if frame_dbs[i] >= ref_bb_peak - 24.0
+    ] or active_indices
     pitch_window = max(1, int(sample_rate * 0.040))  # 40 ms window
-    step = max(1, len(active_indices) // 12)
+    step = max(1, len(voiced_indices) // 12)
     f0_estimates: list[float] = []
-    for frame_idx in active_indices[::step]:
+    for frame_idx in voiced_indices[::step]:
         start_samp = frame_idx * frame_samples
         if start_samp + pitch_window <= len(samples):
             f0 = _estimate_f0_hz(samples, sample_rate, start_samp, pitch_window)
@@ -280,7 +247,7 @@ def analyze_wav_48k(
         f0_estimates.sort()
         f0_median = f0_estimates[len(f0_estimates) // 2]
 
-    return AudioAnalysis(
+    prelim = AudioAnalysis(
         total_duration_ms=total_ms,
         trim_start_ms=trim_start_ms,
         trim_end_ms=trim_end_ms,
@@ -292,30 +259,20 @@ def analyze_wav_48k(
         snr_db=snr_db,
         f0_median_hz=f0_median,
     )
-
-
-def _parse_loudnorm_stats(stderr: str) -> dict[str, str] | None:
-    matches = _LOUDNORM_JSON_RE.findall(stderr)
-    if not matches:
-        return None
-    try:
-        parsed = json.loads(matches[-1])
-        return (
-            {str(k): str(v) for k, v in parsed.items()}
-            if isinstance(parsed, dict)
-            else None
-        )
-    except json.JSONDecodeError:
-        return None
-
-
-def _is_finite_float(value: str | None) -> bool:
-    if not value:
-        return False
-    try:
-        return math.isfinite(float(value))
-    except ValueError:
-        return False
+    studio_score = compute_acoustic_studio_score(samples, sample_rate, prelim)
+    return AudioAnalysis(
+        total_duration_ms=total_ms,
+        trim_start_ms=trim_start_ms,
+        trim_end_ms=trim_end_ms,
+        speech_start_ms=speech_start_rel,
+        speech_end_ms=speech_end_rel,
+        trimmed_duration_ms=trimmed_duration_ms,
+        rms_dbfs=speech_rms_db,
+        noise_floor_dbfs=noise_floor_db,
+        snr_db=snr_db,
+        f0_median_hz=f0_median,
+        acoustic_studio_score=studio_score,
+    )
 
 
 def validate_ogg_opus_bytes(opus_bytes: bytes) -> None:
@@ -344,7 +301,7 @@ def condition_audio_file(
     min_snr_db: float = MIN_SNR_DB,
     cache_dir: Path | None = None,
 ) -> ConditionedAudioResult:
-    """Run full DSP conditioning + 2-pass EBU R128 + 20 kbps Ogg Opus encoding."""
+    """Run DSP v3 speech-gated K-weighted mastering + 20 kbps Ogg Opus encoding."""
     if not input_path.exists():
         raise FileNotFoundError(f"Audio input not found: {input_path}")
 
@@ -357,6 +314,10 @@ def condition_audio_file(
             max_duration_ms=max_duration_ms,
             min_rms_dbfs=min_rms_dbfs,
             min_snr_db=min_snr_db,
+            pre_roll_ms=PRE_ROLL_MS,
+            release_tail_ms=RELEASE_TAIL_MS,
+            fade_in_ms=FADE_IN_MS,
+            fade_out_ms=FADE_OUT_MS,
         )
         cached = load_conditioned_cache(cache_dir, cache_key, expected_bitrate=bitrate)
         if cached is not None:
@@ -370,10 +331,11 @@ def condition_audio_file(
     with tempfile.TemporaryDirectory(prefix="vipi_dsp_") as tmp:
         tmp_dir = Path(tmp)
         hpf_wav = tmp_dir / "hpf_48k.wav"
-        trimmed_wav = tmp_dir / "trimmed_48k.wav"
+        premaster_wav = tmp_dir / "premaster_48k.wav"
         out_opus = tmp_dir / "out.opus"
+        pcm_args = ["-ac", "1", "-ar", str(OPUS_SAMPLE_RATE), "-c:a", "pcm_s16le"]
 
-        # Stage 1: Decode -> 48 kHz mono PCM16 + 80 Hz 2nd-order HPF, strip metadata.
+        # Stage 1: Decode -> 48 kHz mono PCM16 + 90 Hz HPF & 11 kHz LPF, strip metadata.
         _run_ffmpeg(
             [
                 "-i",
@@ -383,18 +345,13 @@ def condition_audio_file(
                 "-map_metadata",
                 "-1",
                 "-af",
-                "highpass=f=80:poles=2",
-                "-ac",
-                "1",
-                "-ar",
-                str(OPUS_SAMPLE_RATE),
-                "-c:a",
-                "pcm_s16le",
+                "highpass=f=90:poles=2,lowpass=f=11000:poles=2",
+                *pcm_args,
                 str(hpf_wav),
             ]
         )
 
-        # Stage 2: VAD trim + quality gate + F0 profiling.
+        # Stage 2: Dual-band VAD trim + quality gate + F0 profiling.
         analysis = analyze_wav_48k(
             hpf_wav,
             min_duration_ms=min_duration_ms,
@@ -403,17 +360,26 @@ def condition_audio_file(
             min_snr_db=min_snr_db,
         )
 
+        # Stage 3a: Speech-gated K-LUFS pre-gain -> vocal clarity EQ -> leveling comp.
+        raw_speech_start_ms = analysis.trim_start_ms + analysis.speech_start_ms
+        raw_speech_end_ms = analysis.trim_start_ms + analysis.speech_end_ms
+        init_k_lufs = measure_active_speech_k_lufs(
+            hpf_wav, raw_speech_start_ms, raw_speech_end_ms
+        )
+        pre_gain_db = max(
+            PRE_GAIN_MIN_DB,
+            min(PRE_GAIN_MAX_DB, PRE_GAIN_TARGET_LUFS - init_k_lufs),
+        )
+
         start_s = analysis.trim_start_ms / 1000.0
         dur_s = analysis.trimmed_duration_ms / 1000.0
-        fade_in_s = min(FADE_IN_MS / 1000.0, dur_s * 0.25)
-        fade_out_s = min(FADE_OUT_MS / 1000.0, dur_s * 0.25)
-        fade_out_start = max(0.0, dur_s - fade_out_s)
-
-        trim_filter = (
-            f"atrim=start={start_s:.4f}:duration={dur_s:.4f},"
-            "asetpts=PTS-STARTPTS,"
-            f"afade=t=in:st=0:d={fade_in_s:.4f},"
-            f"afade=t=out:st={fade_out_start:.4f}:d={fade_out_s:.4f}"
+        premaster_filter = (
+            f"atrim=start={start_s:.4f}:duration={dur_s:.4f},asetpts=PTS-STARTPTS,"
+            f"volume={pre_gain_db:.3f}dB,"
+            "equalizer=f=280:t=q:w=1.1:g=-2.0,"
+            "equalizer=f=3200:t=q:w=1.2:g=2.5,"
+            f"acompressor=threshold={COMP_THRESHOLD_LINEAR:.4f}"
+            ":ratio=2.5:attack=10:release=80:knee=4:makeup=1"
         )
         _run_ffmpeg(
             [
@@ -422,63 +388,40 @@ def condition_audio_file(
                 "-map_metadata",
                 "-1",
                 "-af",
-                trim_filter,
-                "-ac",
-                "1",
-                "-ar",
-                str(OPUS_SAMPLE_RATE),
-                "-c:a",
-                "pcm_s16le",
-                str(trimmed_wav),
+                premaster_filter,
+                *pcm_args,
+                str(premaster_wav),
             ]
         )
 
-        # Stage 3a: Two-pass EBU R128 loudness analysis.
-        pass1 = _run_ffmpeg(
-            [
-                "-i",
-                str(trimmed_wav),
-                "-af",
-                f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TRUE_PEAK}:LRA={TARGET_LRA}:print_format=json",
-                "-f",
-                "null",
-                "-",
-            ]
+        # Stage 3b: Exact active-speech K-LUFS match + true-peak limiter + edge de-click -> Opus.
+        post_k_lufs = measure_active_speech_k_lufs(
+            premaster_wav, analysis.speech_start_ms, analysis.speech_end_ms
         )
-        stats = _parse_loudnorm_stats(pass1.stderr)
+        makeup_db = max(MAKEUP_MIN_DB, min(MAKEUP_MAX_DB, TARGET_LUFS - post_k_lufs))
+        output_lufs = post_k_lufs + makeup_db
 
-        # Stage 3b: Apply exact 2-pass loudnorm (fallback to 1-pass if clip is very short
-        # and EBU R128 returns -inf) + encode 20 kbps VBR mono 48 kHz Ogg Opus.
-        if (
-            stats is not None
-            and _is_finite_float(stats.get("input_i"))
-            and _is_finite_float(stats.get("input_tp"))
-            and _is_finite_float(stats.get("input_lra"))
-            and _is_finite_float(stats.get("input_thresh"))
-            and _is_finite_float(stats.get("target_offset"))
-        ):
-            loudnorm_filter = (
-                f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TRUE_PEAK}:LRA={TARGET_LRA}"
-                f":measured_I={stats['input_i']}"
-                f":measured_TP={stats['input_tp']}"
-                f":measured_LRA={stats['input_lra']}"
-                f":measured_thresh={stats['input_thresh']}"
-                f":offset={stats['target_offset']}"
-                ":linear=true:print_format=json"
-            )
-        else:
-            loudnorm_filter = f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TRUE_PEAK}:LRA={TARGET_LRA}:print_format=json"
-
-        pass2 = _run_ffmpeg(
+        fade_in_s = min(FADE_IN_MS / 1000.0, dur_s * 0.25)
+        fade_out_s = min(FADE_OUT_MS / 1000.0, dur_s * 0.25)
+        fade_out_start = max(0.0, dur_s - fade_out_s)
+        master_filter = (
+            f"volume={makeup_db:.3f}dB,"
+            f"alimiter=limit={LIMITER_CEILING_LINEAR:.4f}"
+            ":attack=2:release=40:level=false:latency=true,"
+            f"afade=t=in:st=0:d={fade_in_s:.4f},"
+            f"afade=t=out:st={fade_out_start:.4f}:d={fade_out_s:.4f},"
+            f"aresample={OPUS_SAMPLE_RATE}"
+        )
+        _run_ffmpeg(
             [
                 "-i",
-                str(trimmed_wav),
+                str(premaster_wav),
                 "-map_metadata",
                 "-1",
                 "-fflags",
                 "+bitexact",
                 "-af",
-                f"{loudnorm_filter},aresample={OPUS_SAMPLE_RATE}",
+                master_filter,
                 "-c:a",
                 "libopus",
                 "-b:a",
@@ -500,11 +443,6 @@ def condition_audio_file(
         opus_bytes = out_opus.read_bytes()
         validate_ogg_opus_bytes(opus_bytes)
 
-        pass2_stats = _parse_loudnorm_stats(pass2.stderr)
-        output_lufs = TARGET_LUFS
-        if pass2_stats and _is_finite_float(pass2_stats.get("output_i")):
-            output_lufs = float(pass2_stats["output_i"])
-
         result = ConditionedAudioResult(
             opus_bytes=opus_bytes,
             duration_ms=analysis.trimmed_duration_ms,
@@ -514,6 +452,7 @@ def condition_audio_file(
             f0_median_hz=analysis.f0_median_hz,
             rms_dbfs=analysis.rms_dbfs,
             snr_db=analysis.snr_db,
+            acoustic_studio_score=analysis.acoustic_studio_score,
         )
         if cache_dir is not None and cache_key is not None:
             store_conditioned_cache(cache_dir, cache_key, bitrate=bitrate, entry=result)
@@ -562,5 +501,5 @@ def condition_candidate(
         ipa=candidate.ipa,
         lemma=candidate.lemma,
         is_phrase=candidate.is_phrase,
-        quality_score=candidate.quality_score,
+        quality_score=res.acoustic_studio_score,
     )

@@ -17,6 +17,7 @@ from ops.pronunciation_ingest.sources.lingualibre import (
     COMMONS_API_URL,
     COMMONS_FILE_BASE_URL,
     candidate_from_commons_page,
+    is_lingualibre_style_title,
     strip_html,
 )
 
@@ -233,7 +234,7 @@ def _candidate_from_commons_page(
     if meta is None:
         return None
     title = meta.title
-    if title.upper().startswith(("FILE:LL-Q", "LL-Q")):
+    if is_lingualibre_style_title(title):
         ll_cand = candidate_from_commons_page(page, fallback_lang=lang_filter)
         if ll_cand is not None and (not lang_filter or ll_cand.lang == lang_filter):
             return ll_cand

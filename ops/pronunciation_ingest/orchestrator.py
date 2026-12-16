@@ -53,6 +53,7 @@ from ops.pronunciation_ingest.sources import (
     fetch_tatoeba_audio,
     fetch_zipf_head_gap_candidates,
     find_missing_zipf_head_words,
+    load_commons_studio_candidates,
     load_cv_extracted_candidates,
     load_kaikki_jsonl,
     load_offline_build_sources,
@@ -72,6 +73,7 @@ __all__ = [
 
 DEFAULT_INGEST_SOURCES: tuple[str, ...] = (
     "wikipa",
+    "commons_studio",
     "lingualibre",
     "commons",
     "shtooka",
@@ -182,19 +184,14 @@ def collect_and_preselect_language(
     cv_splits: tuple[str, ...] = ("dev", "test"),
     bulk_fallback_only: bool = True,
     wikipa_dir: Path | None = None,
+    studio_dir: Path | None = None,
     cv_extracted_dir: Path | None = None,
     wikimedia_fallback_only: bool = True,
     zipf_head_fill_top: int = DEFAULT_ZIPF_HEAD_FILL_TOP,
     refresh_meta: bool = False,
     http_client: PoliteHttpClient | None = None,
 ) -> LanguageIngestPlan:
-    """Gather multi-source metadata, verify licenses, and frequency-preselect top clips.
-
-    Uses local zero-throttle WikIPA shards first when `wikipa_dir` is provided, skipping
-    Wikimedia Commons crawling whenever WikIPA alone yields `>= max_core_terms` unique
-    single words (unless `wikimedia_fallback_only=False`). Large HuggingFace archives
-    (FLEURS / Common Voice 22.0) run only as fallback when single-word coverage is sparse.
-    """
+    """Gather multi-source metadata, verify licenses, and frequency-preselect top clips."""
     canon_lang = canonical_lang_code(lang)
     client = http_client or PoliteHttpClient(min_interval_sec=0.20)
     meta_cache_dir = cache_dir / "commons_meta"
@@ -218,28 +215,31 @@ def collect_and_preselect_language(
 
     az_ranker = SurfaceFrequencyRanker(canon_lang, frequency_files=freq_paths)
     enrich_limit = min(
-        max_meta_records,
-        max(300, (max_core_terms + max_stage2_terms) * 2 + 200),
+        max_meta_records, max(300, (max_core_terms + max_stage2_terms) * 2 + 200)
     )
 
     raw_candidates: list[AudioCandidate] = []
     source_counts: dict[str, int] = {}
 
-    # 0. Local WikIPA Arrow/Parquet bulk Lingua Libre index (zero Wikimedia throttling!).
-    wikipa_single_words = 0
+    # 0. Local zero-throttle isolated studio sources: WikIPA + Commons Studio.
     if "wikipa" in enabled and wikipa_dir is not None:
         wikipa_cands = load_wikipa_candidates(
             canon_lang, wikipa_dir, cache_dir, refresh=refresh_meta
         )
         raw_candidates.extend(wikipa_cands)
         source_counts["wikipa"] = len(wikipa_cands)
-        wikipa_single_words = _count_allowlisted_single_words(wikipa_cands, canon_lang)
 
+    if "commons_studio" in enabled and studio_dir is not None:
+        studio_cands = load_commons_studio_candidates(canon_lang, studio_dir)
+        raw_candidates.extend(studio_cands)
+        source_counts["commons_studio"] = len(studio_cands)
+
+    local_studio_words = _count_allowlisted_single_words(raw_candidates, canon_lang)
     skip_wikimedia = (
         wikimedia_fallback_only
-        and wikipa_dir is not None
-        and wikipa_single_words > 0
-        and wikipa_single_words >= max_core_terms
+        and (wikipa_dir is not None or studio_dir is not None)
+        and local_studio_words > 0
+        and local_studio_words >= max_core_terms
     )
 
     # 0b. Surgical Top-N Zipf head-gap fill from Wikimedia even when full crawl is skipped!
@@ -427,6 +427,7 @@ def run_multi_language_ingest(
     include_core_in_buckets: bool = False,
     bulk_fallback_only: bool = True,
     wikipa_dir: Path | None = None,
+    studio_dir: Path | None = None,
     cv_extracted_dir: Path | None = None,
     wikimedia_fallback_only: bool = True,
     zipf_head_fill_top: int = DEFAULT_ZIPF_HEAD_FILL_TOP,
@@ -491,6 +492,7 @@ def run_multi_language_ingest(
                 max_download_clips=max_download_clips,
                 bulk_fallback_only=bulk_fallback_only,
                 wikipa_dir=wikipa_dir,
+                studio_dir=studio_dir,
                 cv_extracted_dir=cv_extracted_dir,
                 wikimedia_fallback_only=wikimedia_fallback_only,
                 zipf_head_fill_top=zipf_head_fill_top,

@@ -32,6 +32,7 @@ FREQWORDS_RAW_BASE = (
 # Source quality hierarchy for tie-breaking when two sources record the same surface term.
 _SOURCE_PRIORITY: dict[str, int] = {
     "shtooka_swac": 7,
+    "commons_studio": 6,
     "wiktionary_commons": 6,
     "lingualibre": 5,
     "lingualibre_wikipa": 4,
@@ -62,22 +63,28 @@ def fetch_frequency_words(
     *,
     client: PoliteHttpClient | None = None,
 ) -> Path | None:
-    """Download & cache `hermitdave/FrequencyWords` 2018 50k list for `lang` if available."""
+    """Download & cache `hermitdave/FrequencyWords` 2018 50k (or `_full.txt` fallback)."""
     canon_lang = canonical_lang_code(lang)
     fw_code = VIPI_TO_FREQWORDS_CODE.get(canon_lang)
     if not fw_code:
         return None
-    dest = cache_dir / "freqwords" / f"{canon_lang}_50k.txt"
-    if dest.is_file() and dest.stat().st_size > 0:
-        return dest
+    fw_dir = cache_dir / "freqwords"
+    for suffix in ("50k", "full"):
+        existing = fw_dir / f"{canon_lang}_{suffix}.txt"
+        if existing.is_file() and existing.stat().st_size > 0:
+            return existing
 
-    url = f"{FREQWORDS_RAW_BASE}/{fw_code}/{fw_code}_50k.txt"
     http = client or PoliteHttpClient()
-    try:
-        http.download_to_file(url, dest)
-        return dest if dest.is_file() and dest.stat().st_size > 0 else None
-    except RuntimeError:
-        return None
+    for suffix in ("50k", "full"):
+        dest = fw_dir / f"{canon_lang}_{suffix}.txt"
+        url = f"{FREQWORDS_RAW_BASE}/{fw_code}/{fw_code}_{suffix}.txt"
+        try:
+            http.download_to_file(url, dest)
+            if dest.is_file() and dest.stat().st_size > 0:
+                return dest
+        except RuntimeError:
+            continue
+    return None
 
 
 def _candidate_to_dict(c: AudioCandidate) -> dict[str, object]:

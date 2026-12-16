@@ -3,7 +3,8 @@
 Reads credentials from `/home/ai/.config/vipi/bunny-voices.env` (never logs secrets),
 verifies the entire CDN tree before upload, skips unchanged remote files via Bunny
 Storage SHA-256 checksums, uploads all `v1/{lang}/...` assets BEFORE atomically
-uploading `v1/catalog-v1.json` last, and purges `catalog-v1.json` on the Pull Zone.
+uploading `v1/catalog-v1.json` last, and invalidates changed edge-cached URLs (or the
+entire Pull Zone cache when > 10 assets change and `BUNNY_VOICES_PULL_ZONE_ID` is set).
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ from ops.pronunciation_ingest.vpack_writer import sha256_file
 DEFAULT_BUNNY_ENV_PATH = Path("/home/ai/.config/vipi/bunny-voices.env")
 DEFAULT_BUNNY_STORAGE_HOST = "storage.bunnycdn.com"
 BUNNY_PURGE_URL = "https://api.bunny.net/purge"
+BUNNY_PULLZONE_API_BASE = "https://api.bunny.net/pullzone"
+PULLZONE_PURGE_ASSET_THRESHOLD = 10
 
 # Transport signature: (method, url, headers, body, timeout_sec) -> (status, response_bytes)
 BunnyTransportFn = Callable[
@@ -79,6 +82,7 @@ class BunnyVoicesConfig:
     storage_host: str = DEFAULT_BUNNY_STORAGE_HOST
     account_api_key: str = ""
     cdn_base_url: str = DEFAULT_CDN_BASE_URL
+    pull_zone_id: str = ""
 
     @classmethod
     def from_env_file(cls, path: Path = DEFAULT_BUNNY_ENV_PATH) -> BunnyVoicesConfig:
@@ -114,6 +118,9 @@ class BunnyVoicesConfig:
             .strip()
             .rstrip("/")
         )
+        pull_zone_id = (
+            env.get("BUNNY_VOICES_PULL_ZONE_ID") or env.get("BUNNY_PULL_ZONE_ID") or ""
+        ).strip()
         if not zone or not password:
             raise ValueError(
                 f"Missing BUNNY_VOICES_STORAGE_ZONE / BUNNY_VOICES_STORAGE_PASSWORD in {path}"
@@ -124,6 +131,7 @@ class BunnyVoicesConfig:
             storage_host=host,
             account_api_key=account_key,
             cdn_base_url=cdn_base,
+            pull_zone_id=pull_zone_id,
         )
 
 
@@ -230,6 +238,49 @@ def _purge_cdn_url(
     return True
 
 
+def _purge_pull_zone_cache(
+    config: BunnyVoicesConfig,
+    transport: BunnyTransportFn,
+    *,
+    timeout_sec: float = 30.0,
+) -> bool:
+    if not config.account_api_key or not config.pull_zone_id:
+        return False
+    zone_id = urllib.parse.quote(config.pull_zone_id, safe="")
+    endpoint = f"{BUNNY_PULLZONE_API_BASE}/{zone_id}/purgeCache"
+    headers = {
+        "AccessKey": config.account_api_key,
+        "Accept": "application/json",
+    }
+    status, _body = transport("POST", endpoint, headers, b"", timeout_sec)
+    if not (200 <= status < 300):
+        raise RuntimeError(
+            f"Bunny Pull Zone {config.pull_zone_id} purgeCache failed (HTTP {status})"
+        )
+    return True
+
+
+def _plan_edge_purge(
+    updated_rels: list[str],
+    *,
+    config: BunnyVoicesConfig,
+    purge_catalog: bool,
+    purge_pullzone: bool,
+) -> tuple[bool, list[str]]:
+    """Decide between full Pull Zone cache purge (>10 assets) vs per-URL purges."""
+    if not purge_catalog or not config.account_api_key:
+        return False, []
+    unique_assets = sorted({rel for rel in updated_rels if rel != "v1/catalog-v1.json"})
+    if (
+        purge_pullzone
+        and config.pull_zone_id
+        and len(unique_assets) > PULLZONE_PURGE_ASSET_THRESHOLD
+    ):
+        return True, []
+    rels_to_purge = [*unique_assets, "v1/catalog-v1.json"]
+    return False, [f"{config.cdn_base_url}/{rel}" for rel in rels_to_purge]
+
+
 def collect_cdn_upload_files(cdn_root: Path) -> tuple[list[tuple[str, Path]], Path]:
     """Collect all asset files under `v1/` separating `v1/catalog-v1.json` to upload last."""
     v1_dir = cdn_root / "v1"
@@ -261,6 +312,7 @@ def upload_cdn_tree(
     dry_run: bool = False,
     skip_remote_check: bool = False,
     purge_catalog: bool = True,
+    purge_pullzone: bool = True,
     transport: BunnyTransportFn = _default_bunny_transport,
 ) -> dict[str, object]:
     """Verify & upload `v1/` to Bunny Storage, publishing `v1/catalog-v1.json` atomically last."""
@@ -302,6 +354,12 @@ def upload_cdn_tree(
     )
 
     if dry_run:
+        will_purge_pz, planned_urls = _plan_edge_purge(
+            [rel for rel, _, _ in to_upload],
+            config=config,
+            purge_catalog=purge_catalog,
+            purge_pullzone=purge_pullzone,
+        )
         return {
             "dry_run": True,
             "cdn_base_url": config.cdn_base_url,
@@ -309,9 +367,8 @@ def upload_cdn_tree(
             "to_upload_assets": len(to_upload),
             "skipped_unchanged": len(skipped_files) + (0 if catalog_changed else 1),
             "catalog_will_upload_last": catalog_changed,
-            "purge_urls": [f"{config.cdn_base_url}/{catalog_rel}"]
-            if purge_catalog and config.account_api_key
-            else [],
+            "pullzone_will_purge": will_purge_pz,
+            "purge_urls": planned_urls,
         }
 
     # Phase 1: Upload all language assets concurrently BEFORE touching catalog-v1.json!
@@ -343,14 +400,21 @@ def upload_cdn_tree(
         uploaded_bytes += catalog_len
         catalog_uploaded = True
 
-    # Phase 3: Purge catalog-v1.json (+ master notices if updated) on Pull Zone!
+    # Phase 3: Purge overwritten `v1/` assets + `catalog-v1.json` on the Pull Zone!
+    will_purge_pz, planned_urls = _plan_edge_purge(
+        uploaded_assets,
+        config=config,
+        purge_catalog=purge_catalog,
+        purge_pullzone=purge_pullzone,
+    )
+    pullzone_purged = False
     purged_urls: list[str] = []
-    if purge_catalog and config.account_api_key:
-        for rel_to_purge in ("v1/catalog-v1.json", "v1/THIRD_PARTY_AUDIO_NOTICES.json"):
-            if rel_to_purge == "v1/catalog-v1.json" or rel_to_purge in uploaded_assets:
-                full_url = f"{config.cdn_base_url}/{rel_to_purge}"
-                if _purge_cdn_url(config, full_url, transport):
-                    purged_urls.append(full_url)
+    if will_purge_pz:
+        pullzone_purged = _purge_pull_zone_cache(config, transport)
+    else:
+        for full_url in planned_urls:
+            if _purge_cdn_url(config, full_url, transport):
+                purged_urls.append(full_url)
 
     return {
         "dry_run": False,
@@ -359,5 +423,6 @@ def upload_cdn_tree(
         "skipped_unchanged": len(skipped_files),
         "catalog_uploaded_last": catalog_uploaded,
         "uploaded_bytes": uploaded_bytes,
+        "pullzone_purged": pullzone_purged,
         "purged_urls": purged_urls,
     }

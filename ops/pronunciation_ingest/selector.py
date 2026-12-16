@@ -187,7 +187,14 @@ def build_speaker_profiles(
                 best_per_term.get(c.canonical_key, 0.0), q
             )
 
-        raw_cov = sum(ranker.score(term) * q for term, q in best_per_term.items())
+        # Weight anchor score by log(term_coverage) * median_acoustic_studio_score so a
+        # prolific noisy/clipped laptop mic NEVER beats a crystal-clear studio speaker.
+        term_coverage = sum(ranker.score(term) for term in best_per_term)
+        median_studio = (
+            _median(list(best_per_term.values()))
+            if best_per_term
+            else _median([_clip_quality_factor(c) for c in spk_clips])
+        )
         piper_bonus = (
             1.15 if _matches_piper_affinity(canon_lang, default_region, f0_med) else 1.0
         )
@@ -196,10 +203,6 @@ def build_speaker_profiles(
             if first.speaker_name.strip().lower()
             in KNOWN_PROLIFIC_ANCHORS.get(canon_lang, set())
             else 1.0
-        )
-
-        mean_q = sum(_clip_quality_factor(c) for c in spk_clips) / max(
-            1, len(spk_clips)
         )
         profiles[spk_key] = SpeakerProfile(
             speaker_key=spk_key,
@@ -211,22 +214,24 @@ def build_speaker_profiles(
             f0_median_hz=f0_med,
             timbre=TimbreClass.from_f0(f0_med),
             clip_count=len(best_per_term),
-            mean_quality=mean_q,
-            weighted_coverage=raw_cov * piper_bonus * known_bonus,
+            mean_quality=median_studio,
+            weighted_coverage=(
+                math.log1p(term_coverage) * median_studio * piper_bonus * known_bonus
+            ),
         )
 
     return profiles
 
 
 def _clip_quality_factor(clip: ConditionedClip) -> float:
-    """Normalized `[0.1, 1.0]` acoustic & cleanliness quality score."""
-    q = max(0.2, min(1.0, clip.quality_score))
-    if clip.snr_db < 18.0:
+    """Normalized `[0.05, 1.0]` acoustic & cleanliness quality score."""
+    q = max(0.05, min(1.0, clip.quality_score))
+    if clip.snr_db < 18.0 and q > 0.50:
         q *= max(0.45, 1.0 - (18.0 - clip.snr_db) * 0.04)
     if clip.duration_ms < 220 or clip.duration_ms > 4500:
         q *= 0.85
     if ClipFlags.STUDIO in clip.clip_flags:
-        q = min(1.0, q * 1.08)
+        q = min(1.0, q * 1.05)
     return q
 
 
@@ -271,8 +276,8 @@ def vocal_distance(
 
     dist = 0.50 * f0_term + 0.30 * mfcc_term + 0.20 * dialect_mismatch
     if clip is not None:
-        # Mild acoustic cleanliness tie-breaker (prefer clean SNR & studio recordings).
-        dist += 0.15 * (1.0 - _clip_quality_factor(clip))
+        # Strongly favor studio-clean acoustic scores over clipped/muffled recordings.
+        dist += 2.0 * (1.0 - _clip_quality_factor(clip))
     return dist
 
 
@@ -374,8 +379,13 @@ def select_pack_terms(
             ordered = sorted(
                 term_clips,
                 key=lambda c: (
-                    0 if speaker_key_for_clip(c) == anchor_key else 1,
                     1 if ClipFlags.CV_EXTRACTED in c.clip_flags else 0,
+                    0
+                    if (
+                        speaker_key_for_clip(c) == anchor_key
+                        and _clip_quality_factor(c) >= 0.45
+                    )
+                    else 1,
                     vocal_distance(profiles[speaker_key_for_clip(c)], anchor, c),
                     -_clip_quality_factor(c),
                     c.slug,
@@ -546,8 +556,7 @@ def select_pack_terms(
         else:
             overflow_singles.append((ck, sc, bkt))
 
-    # Pass 2: Pack eligible <= 3-word phrases up to <= 15% of max_core_bytes
-    # (or fill remaining core space cleanly if ALL single words consumed < 85%!).
+    # Pass 2: Pack eligible <= 3-word phrases (<= 15% cap, or remaining slack if sparse).
     eff_phrase_byte_cap = (
         max_core_bytes
         if (not overflow_singles and single_core_bytes < single_floor_bytes)
@@ -567,7 +576,7 @@ def select_pack_terms(
         else:
             _append_tail(ck, bkt)
 
-    # Pass 3: Fill any unused core budget with remaining single words; rest go to Stage 2.
+    # Pass 3: Fill unused core budget with remaining single words; rest go to Stage 2.
     for ck, _sc, bkt in overflow_singles:
         before = estimated_core_bytes
         if _try_admit_core(
@@ -576,7 +585,6 @@ def select_pack_terms(
             single_core_bytes += estimated_core_bytes - before
         else:
             _append_tail(ck, bkt)
-
     for ck, _sc, bkt in ineligible_phrases:
         _append_tail(ck, bkt)
 

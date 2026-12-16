@@ -99,14 +99,18 @@ def _count_stage2_bucket_terms(lang_dir: Path) -> tuple[int, int]:
 
 
 def find_freqwords_file(lang: str, freqwords_dir: Path | None) -> Path | None:
-    """Locate a cached FrequencyWords `*_50k.txt` file for `lang` under `freqwords_dir`."""
+    """Locate a cached FrequencyWords `*_50k.txt` or `*_full.txt` file under `freqwords_dir`."""
     if freqwords_dir is None or not freqwords_dir.is_dir():
         return None
     canon_lang = canonical_lang_code(lang)
-    names: list[str] = [f"{canon_lang}_50k.txt"]
     fw_code = VIPI_TO_FREQWORDS_CODE.get(canon_lang)
-    if fw_code and f"{fw_code}_50k.txt" not in names:
-        names.append(f"{fw_code}_50k.txt")
+    names: list[str] = []
+    for suffix in ("50k", "full"):
+        for code in (canon_lang, fw_code):
+            if code:
+                fname = f"{code}_{suffix}.txt"
+                if fname not in names:
+                    names.append(fname)
     for base in (freqwords_dir, freqwords_dir / "freqwords"):
         for name in names:
             cand = base / name

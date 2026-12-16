@@ -19,20 +19,17 @@ from ops.pronunciation_ingest.sources.lang_catalog import (
     VIPI_TO_LL_EXTRA_CATEGORIES,
     VIPI_TO_LL_ISO3,
 )
+from ops.pronunciation_ingest.sources.ll_title_parser import (
+    infer_hyphenated_speakers,
+    is_lingualibre_style_title,
+    parse_lingualibre_filename,
+)
 
 COMMONS_API_URL = "https://commons.wikimedia.org/w/api.php"
 LINGUALIBRE_SPARQL_URL = "https://lingualibre.org/bigdata/namespace/wdq/sparql"
 COMMONS_FILE_BASE_URL = "https://commons.wikimedia.org/wiki/File:"
 
 _AMBIGUOUS_ISO_TAGS = frozenset({"mis", "und", "mul", "other", "qxx"})
-
-# Standard Lingua Libre Commons filename pattern:
-#   File:LL-Q1321 (spa)-Marreromarco-cafetería.wav
-#   LL-Q13955 (ara)-Zinou2go-نَعَم.wav
-_LL_FILENAME_RE = re.compile(
-    r"^(?:File:)?LL-Q\d+\s*\((?P<iso>[a-zA-Z0-9_-]+)\)-(?P<speaker>[^-]+)-(?P<term>.+?)\.(?P<ext>wav|ogg|oga|flac|opus|mp3)$",
-    re.IGNORECASE,
-)
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -41,18 +38,21 @@ def strip_html(value: str) -> str:
     return " ".join(html.unescape(_HTML_TAG_RE.sub("", value)).split())
 
 
-def parse_lingualibre_filename(filename: str) -> tuple[str, str, str] | None:
-    """Extract `(iso_code, speaker_name, display_term)` from a Lingua Libre filename."""
-    cleaned = filename.strip().replace("_", " ")
-    match = _LL_FILENAME_RE.match(cleaned)
-    if not match:
-        return None
-    iso = match.group("iso").strip().lower()
-    speaker = match.group("speaker").strip()
-    term = match.group("term").strip()
-    if not term:
-        return None
-    return iso, speaker, term
+__all__ = [
+    "COMMONS_API_URL",
+    "COMMONS_FILE_BASE_URL",
+    "LINGUALIBRE_SPARQL_URL",
+    "build_lingualibre_sparql_query",
+    "candidate_from_commons_page",
+    "fetch_lingualibre_category",
+    "fetch_lingualibre_sparql",
+    "fetch_lingualibre_words",
+    "infer_hyphenated_speakers",
+    "is_lingualibre_style_title",
+    "load_lingualibre_jsonl",
+    "parse_lingualibre_filename",
+    "strip_html",
+]
 
 
 def build_lingualibre_sparql_query(iso3_code: str, limit: int = 500) -> str:
@@ -97,12 +97,23 @@ def candidate_from_commons_page(
     page: dict[str, object],
     *,
     fallback_lang: str | None = None,
+    known_speakers: set[str] | None = None,
 ) -> AudioCandidate | None:
     """Convert one Wikimedia Commons API `page` dict into an `AudioCandidate`."""
     title = str(page.get("title") or "").strip()
     if not title:
         return None
-    parsed = parse_lingualibre_filename(title)
+
+    imageinfo = page.get("imageinfo")
+    info: dict[str, object] = {}
+    if isinstance(imageinfo, list) and imageinfo and isinstance(imageinfo[0], dict):
+        info = imageinfo[0]
+    artist = _extract_extmeta(info, "Artist")
+    user_hint = str(info.get("user") or "").strip() or artist or None
+
+    parsed = parse_lingualibre_filename(
+        title, speaker_hint=user_hint, known_speakers=known_speakers
+    )
     if parsed is None:
         return None
     iso, fn_speaker, display_term = parsed
@@ -119,16 +130,10 @@ def candidate_from_commons_page(
                 return None
             canon_lang = canonical_lang_code(fallback_lang)
 
-    imageinfo = page.get("imageinfo")
-    info: dict[str, object] = {}
-    if isinstance(imageinfo, list) and imageinfo and isinstance(imageinfo[0], dict):
-        info = imageinfo[0]
-
     audio_url = str(info.get("url") or "").strip() or None
     raw_license = _extract_extmeta(info, "LicenseShortName")
     if not raw_license:
         raw_license = _extract_extmeta(info, "License")
-    artist = _extract_extmeta(info, "Artist")
     speaker = fn_speaker or artist or str(info.get("user") or "").strip()
 
     # Preserve Arabic tashkeel in display_text; strip in canonical_key.

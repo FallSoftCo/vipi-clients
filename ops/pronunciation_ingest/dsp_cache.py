@@ -11,7 +11,11 @@ import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
-CONDITION_CACHE_VERSION = 1
+CONDITION_CACHE_VERSION = 3
+DEFAULT_PRE_ROLL_MS = 100
+DEFAULT_RELEASE_TAIL_MS = 180
+DEFAULT_FADE_IN_MS = 5
+DEFAULT_FADE_OUT_MS = 10
 _SAFE_EXT_RE = re.compile(r"\.[a-z0-9]{1,8}")
 _CHUNK_BYTES = 65_536
 
@@ -28,6 +32,7 @@ class ConditionedAudioResult:
     f0_median_hz: float
     rms_dbfs: float
     snr_db: float
+    acoustic_studio_score: float = 0.85
 
 
 def atomic_write_bytes(dest: Path, data: bytes) -> Path:
@@ -77,11 +82,17 @@ def compute_audio_cache_key(
     max_duration_ms: int,
     min_rms_dbfs: float,
     min_snr_db: float,
+    pre_roll_ms: int = DEFAULT_PRE_ROLL_MS,
+    release_tail_ms: int = DEFAULT_RELEASE_TAIL_MS,
+    fade_in_ms: int = DEFAULT_FADE_IN_MS,
+    fade_out_ms: int = DEFAULT_FADE_OUT_MS,
 ) -> str:
-    """Compute a deterministic SHA-256 cache key for an input file + DSP settings."""
+    """Compute a deterministic SHA-256 cache key for an input file + DSP v3 settings."""
     file_digest = sha256_path(input_path)
     spec = (
-        f"vipi-dsp-v{CONDITION_CACHE_VERSION}|{bitrate}|"
+        f"vipi-dsp-v{CONDITION_CACHE_VERSION}|dsp_v{CONDITION_CACHE_VERSION}|{bitrate}|"
+        f"pre={pre_roll_ms}|tail={release_tail_ms}|"
+        f"fi={fade_in_ms}|fo={fade_out_ms}|"
         f"{min_duration_ms}|{max_duration_ms}|"
         f"{min_rms_dbfs:.4f}|{min_snr_db:.4f}|{file_digest}"
     )
@@ -143,8 +154,17 @@ def load_conditioned_cache(
         ):
             return None
 
-        float_keys = ("lufs", "f0_median_hz", "rms_dbfs", "snr_db")
+        float_keys = (
+            "lufs",
+            "f0_median_hz",
+            "rms_dbfs",
+            "snr_db",
+            "acoustic_studio_score",
+        )
         if not all(_is_finite_num(meta.get(k)) for k in float_keys):
+            return None
+        studio_score = float(meta["acoustic_studio_score"])
+        if not (0.0 <= studio_score <= 1.0):
             return None
 
         opus_bytes = opus_path.read_bytes()
@@ -162,6 +182,7 @@ def load_conditioned_cache(
             f0_median_hz=float(meta["f0_median_hz"]),
             rms_dbfs=float(meta["rms_dbfs"]),
             snr_db=float(meta["snr_db"]),
+            acoustic_studio_score=studio_score,
         )
     except (OSError, ValueError, TypeError):
         return None
@@ -191,6 +212,7 @@ def store_conditioned_cache(
         "f0_median_hz": entry.f0_median_hz,
         "rms_dbfs": entry.rms_dbfs,
         "snr_db": entry.snr_db,
+        "acoustic_studio_score": entry.acoustic_studio_score,
     }
     atomic_write_text(
         meta_path,
