@@ -12,7 +12,7 @@ import {
   photoVisionObjects,
   photoVisionReadings,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=fb2ccb89aff4';
+} from './demo-conversation.js?v=5b44e80492a5';
 import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
 function escapeHtml(text) {

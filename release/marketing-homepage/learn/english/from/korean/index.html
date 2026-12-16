@@ -10,7 +10,7 @@
       media="(prefers-color-scheme: dark)"
     />
     <title>Vipi — 채팅하면서 영어를 배우세요. (한국어 → English)</title>
-    <meta name="description" content="친구와 무료로 영어를 배우세요. 편한 한국어로 쓰기만 하면 내 휴대폰이 대화를 영어로 번역하고 소리로 읽어 줍니다." />
+    <meta name="description" content="친구와 무료로 영어를 배우세요. 편한 한국어로 쓰기만 하면 내 휴대폰이 대화를 영어로 번역하고 소리로 읽어 줍니다." /><meta name="apple-itunes-app" content="app-id=6832624092" />
     <link rel="canonical" href="https://mambovipi.app/learn/english/from/korean/" /><meta property="og:site_name" content="Vipi" /><meta property="og:title" content="Vipi — 채팅하면서 영어를 배우세요. (한국어 → English)" /><meta property="og:description" content="친구와 무료로 영어를 배우세요. 편한 한국어로 쓰기만 하면 내 휴대폰이 대화를 영어로 번역하고 소리로 읽어 줍니다." /><meta property="og:type" content="website" /><meta property="og:url" content="https://mambovipi.app/learn/english/from/korean/" /><meta property="og:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" /><meta property="og:image:secure_url" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" /><meta property="og:image:type" content="image/jpeg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Vipi — Fluency with friends. Learn a language in your everyday chats." /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="Vipi — 채팅하면서 영어를 배우세요. (한국어 → English)" /><meta name="twitter:description" content="친구와 무료로 영어를 배우세요. 편한 한국어로 쓰기만 하면 내 휴대폰이 대화를 영어로 번역하고 소리로 읽어 줍니다." /><meta name="twitter:image" content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" /><meta name="twitter:image:alt" content="Vipi — Fluency with friends. Learn a language in your everyday chats." />
     <link rel="icon" type="image/png" href="/assets/icon.png?v=eba796ece22b" /><link
       rel="apple-touch-icon"
@@ -20,11 +20,11 @@
       href="/style.css?v=580c82d1bd26"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=fb2ccb89aff4"
+      href="/demo-conversation.js?v=5b44e80492a5"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=479ccfe41269"
-    /><script type="module" src="/app.js?v=ed1267a8a9f5"></script>
+    /><script type="module" src="/app.js?v=52bb082931c0"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -170,7 +170,7 @@
           ></div>
         </figure>
           <a class="cta hero-cta" href="#download"
-            ><span class="cta-platforms" aria-hidden="true"><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
+            ><span class="cta-platforms" aria-hidden="true"><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
             ><span data-i18n="cta">다운로드</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
@@ -851,10 +851,20 @@
 
       <section class="download shell" id="download" aria-labelledby="download-title" data-available="true">
         <div class="download-intro">
-          <h2 id="download-title" data-i18n="downloadTitle">지금 Android에서 이용 가능</h2>
+          <h2 id="download-title" data-i18n="downloadTitle">지금 iOS 및 Android에서 이용 가능</h2>
           <p data-i18n="downloadIntro">친구와 무료로 영어를 배우세요.</p>
         </div>
         <div class="platform-grid">
+          <a class="platform-card platform-card--live" data-store-platform="ios" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
+          <span class="platform-icon" aria-hidden="true">
+            <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
+          </span>
+          <div class="platform-copy">
+            <strong class="platform-name">iOS</strong>
+            <span class="platform-meta" data-i18n="iosMeta">App Store에서 다운로드</span>
+          </div>
+            <svg class="ui-icon platform-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
+          </a>
           <a class="platform-card platform-card--live" data-store-platform="android" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
           <span class="platform-icon" aria-hidden="true">
             <svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>
@@ -865,15 +875,6 @@
           </div>
             <svg class="ui-icon platform-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
           </a>
-          <div class="platform-card">
-          <span class="platform-icon" aria-hidden="true">
-            <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
-          </span>
-          <div class="platform-copy">
-            <strong class="platform-name">iOS</strong>
-            <span class="platform-meta" data-i18n="iosMeta">App Store · 출시 예정</span>
-          </div>
-          </div>
         </div>
       </section>
     </main>

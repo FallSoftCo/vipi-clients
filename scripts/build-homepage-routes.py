@@ -23,10 +23,11 @@ ROOT = Path(__file__).resolve().parents[1]
 # Release switches:
 # - Flip IOS_AVAILABLE / ANDROID_AVAILABLE independently as each store launches.
 # - While neither platform is live, WAITLIST_OPEN controls whether the launch mailing list is open.
-IOS_AVAILABLE = False
+IOS_AVAILABLE = True
 ANDROID_AVAILABLE = True
 WAITLIST_OPEN = False
-IOS_STORE_URL = "https://apps.apple.com/app/id6832624092"
+IOS_APP_ID = "6832624092"
+IOS_STORE_URL = f"https://apps.apple.com/app/id{IOS_APP_ID}"
 ANDROID_STORE_URL = "https://play.google.com/store/apps/details?id=co.fallsoft.vipi"
 CLIENT_SOURCE_REPO_URL = "https://github.com/FallSoftCo/vipi-clients"
 
@@ -1387,7 +1388,11 @@ def render_target_page(active_lang, is_root=False):
       media="(prefers-color-scheme: dark)"
     />
     <title>{esc(title)}</title>
-    <meta name="description" content="{esc(desc)}" />
+    <meta name="description" content="{esc(desc)}" />{
+        f'<meta name="apple-itunes-app" content="app-id={IOS_APP_ID}" />'
+        if IOS_AVAILABLE
+        else ""
+    }
     {render_social_meta(title, desc, canonical)}
     <link rel="icon" type="image/png" href="/assets/icon.png?v=000000000000" /><link
       rel="apple-touch-icon"
@@ -2118,7 +2123,11 @@ def render_english_from_page(src):
       media="(prefers-color-scheme: dark)"
     />
     <title>{esc(title)}</title>
-    <meta name="description" content="{esc(desc)}" />
+    <meta name="description" content="{esc(desc)}" />{
+        f'<meta name="apple-itunes-app" content="app-id={IOS_APP_ID}" />'
+        if IOS_AVAILABLE
+        else ""
+    }
     {render_social_meta(title, desc, canonical)}
     <link rel="icon" type="image/png" href="/assets/icon.png?v=000000000000" /><link
       rel="apple-touch-icon"
