@@ -14,7 +14,11 @@ from ops.pronunciation_ingest.catalog_validation import (
     CatalogValidationError,
     _is_power_of_two,
     _LANG_CODE_RE,
+    find_lang_bloom_file,
+    find_lang_core_pack,
     validate_catalog_manifest_parity,
+    versioned_bloom_filename,
+    versioned_core_filename,
 )
 from ops.pronunciation_ingest.dsp_cache import atomic_write_text
 from ops.pronunciation_ingest.license_policy import (
@@ -71,8 +75,8 @@ def _discover_source_v1_dirs(
             if not child.is_dir() or not _LANG_CODE_RE.fullmatch(child.name):
                 continue
             lang = canonical_lang_code(child.name)
-            core_pack = child / f"{lang}-core-v1.vpack"
-            if not core_pack.is_file():
+            core_pack = find_lang_core_pack(child, lang)
+            if core_pack is None:
                 legacy_core = root / f"{lang}-core-v1.vpack"
                 if not legacy_core.is_file():
                     continue
@@ -148,20 +152,42 @@ def _stage_asset(src: Path, dst: Path, copy_assets: bool) -> Path:
     return dst
 
 
+def _load_existing_pack_revs(catalog_path: Path) -> dict[str, tuple[int, str, str]]:
+    """Load `{lang: (pack_rev, core_sha256, bloom_sha256)}` from a prior catalog if present."""
+    if not catalog_path.is_file():
+        return {}
+    try:
+        raw = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out: dict[str, tuple[int, str, str]] = {}
+    for entry in raw.get("languages", []):
+        if not isinstance(entry, dict):
+            continue
+        lang = str(entry.get("lang") or "").strip().lower()
+        rev = entry.get("pack_rev")
+        core_sha = str((entry.get("core_pack") or {}).get("sha256") or "").lower()
+        bloom_sha = str((entry.get("bloom") or {}).get("sha256") or "").lower()
+        if lang and isinstance(rev, int) and not isinstance(rev, bool) and rev >= 1:
+            out[lang] = (rev, core_sha, bloom_sha)
+    return out
+
+
 def merge_catalog(
     source_dirs: list[Path],
     output_dir: Path,
     *,
     cdn_base_url: str = DEFAULT_CDN_BASE_URL,
     copy_assets: bool = True,
+    versioned_assets: bool = True,
     min_terms: int = 0,
     freqwords_dir: Path | None = None,
 ) -> dict[str, object]:
     """Assemble and strictly verify a unified multi-language CDN tree & `v1/catalog-v1.json`.
 
-    Applies optional `--min-terms` production quality gating (skipping tiny stub packs
-    cleanly without copying them or failing the merge) and optional Zipf coverage report
-    generation written OUTSIDE `v1/` at `<output_dir>/zipf-coverage-report.json`.
+    When `copy_assets=True` and `versioned_assets=True` (default), stages content-hashed
+    immutable filenames `{lang}-core-v1-{sha8}.vpack` and `bloom-v1-{sha8}.bin` while
+    preserving `v1/{lang}/b/{bucket_hex}.vpack` compatibility and monotonic `pack_rev`.
     """
     if min_terms < 0:
         raise ValueError(f"min_terms must be >= 0, got {min_terms}")
@@ -173,6 +199,7 @@ def merge_catalog(
 
     out_v1 = output_dir / "v1"
     out_v1.mkdir(parents=True, exist_ok=True)
+    existing_revs = _load_existing_pack_revs(out_v1 / "catalog-v1.json")
 
     entries: list[dict[str, object]] = []
     skipped_languages: list[dict[str, object]] = []
@@ -182,9 +209,12 @@ def merge_catalog(
 
     for lang in sorted(discovered):
         src_lang_dir, hinted_buckets = discovered[lang]
-        src_core = src_lang_dir / f"{lang}-core-v1.vpack"
-        if not src_core.is_file():
-            src_core = src_lang_dir.parent.parent / f"{lang}-core-v1.vpack"
+        src_core = find_lang_core_pack(src_lang_dir, lang)
+        if src_core is None:
+            legacy_core = src_lang_dir.parent.parent / f"{lang}-core-v1.vpack"
+            if not legacy_core.is_file():
+                raise CatalogValidationError(f"Missing core pack for {lang}")
+            src_core = legacy_core
 
         core_v = VpackVerifier.from_file(src_core)
         if core_v.header.flags != PackFlags.CORE or core_v.header.lang != lang:
@@ -233,15 +263,34 @@ def merge_catalog(
         if copy_assets:
             dst_lang_dir.mkdir(parents=True, exist_ok=True)
 
-        dst_core = _stage_asset(
-            src_core, dst_lang_dir / f"{lang}-core-v1.vpack", copy_assets
+        core_sha = sha256_file(src_core)
+        core_fname = (
+            versioned_core_filename(lang, core_sha)
+            if (copy_assets and versioned_assets)
+            else src_core.name
         )
-        src_bloom = src_lang_dir / "bloom-v1.bin"
-        if not src_bloom.is_file():
+        dst_core = _stage_asset(src_core, dst_lang_dir / core_fname, copy_assets)
+        if copy_assets:
+            for stale_core in dst_lang_dir.glob(f"{lang}-core-v1*.vpack"):
+                if stale_core.name != dst_core.name:
+                    stale_core.unlink(missing_ok=True)
+
+        src_bloom = find_lang_bloom_file(src_lang_dir)
+        if src_bloom is None:
             raise CatalogValidationError(
-                f"Missing bloom-v1.bin for {lang} at {src_bloom}"
+                f"Missing bloom-v1.bin for {lang} under {src_lang_dir}"
             )
-        dst_bloom = _stage_asset(src_bloom, dst_lang_dir / "bloom-v1.bin", copy_assets)
+        bloom_sha = sha256_file(src_bloom)
+        bloom_fname = (
+            versioned_bloom_filename(bloom_sha)
+            if (copy_assets and versioned_assets)
+            else src_bloom.name
+        )
+        dst_bloom = _stage_asset(src_bloom, dst_lang_dir / bloom_fname, copy_assets)
+        if copy_assets:
+            for stale_bloom in dst_lang_dir.glob("bloom-v1*.bin"):
+                if stale_bloom.name != dst_bloom.name:
+                    stale_bloom.unlink(missing_ok=True)
         LanguageBloomFilter.read(dst_bloom, lang=lang)
 
         dst_b_dir = dst_lang_dir / "b"
@@ -307,15 +356,26 @@ def merge_catalog(
             }
         )
 
+        pack_rev = int(core_v.header.pack_rev)
+        prev_meta = existing_revs.get(lang)
+        if prev_meta is not None:
+            prev_rev, prev_core_sha, prev_bloom_sha = prev_meta
+            if (core_sha, bloom_sha) != (prev_core_sha, prev_bloom_sha) and (
+                pack_rev <= prev_rev
+            ):
+                pack_rev = prev_rev + 1
+            elif pack_rev < prev_rev:
+                pack_rev = prev_rev
+
         merged_lang_dirs[lang] = dst_lang_dir if copy_assets else src_lang_dir
         entries.append(
             {
                 "lang": lang,
-                "pack_rev": int(core_v.header.pack_rev),
+                "pack_rev": pack_rev,
                 "core_pack": {
-                    "path": f"v1/{lang}/{lang}-core-v1.vpack",
+                    "path": f"v1/{lang}/{dst_core.name}",
                     "bytes": dst_core.stat().st_size,
-                    "sha256": sha256_file(dst_core),
+                    "sha256": core_sha,
                     "terms": core_v.header.term_cnt,
                     "clips": core_v.header.clip_cnt,
                     "speakers": core_v.header.spk_cnt,
@@ -330,9 +390,9 @@ def merge_catalog(
                     "url_template": f"v1/{lang}/b/{{bucket_hex}}.vpack",
                 },
                 "bloom": {
-                    "path": f"v1/{lang}/bloom-v1.bin",
+                    "path": f"v1/{lang}/{dst_bloom.name}",
                     "bytes": dst_bloom.stat().st_size,
-                    "sha256": sha256_file(dst_bloom),
+                    "sha256": bloom_sha,
                 },
                 "notices": f"v1/{lang}/THIRD_PARTY_AUDIO_NOTICES.json",
             }

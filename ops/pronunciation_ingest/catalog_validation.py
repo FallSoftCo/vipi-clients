@@ -36,6 +36,56 @@ MAX_NUM_BUCKETS = 65_536
 _LANG_CODE_RE = re.compile(r"^[a-z]{2,8}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _BUCKET_HEX_RE = re.compile(r"^[0-9a-f]{2,4}$")
+_VERSIONED_CORE_RE = re.compile(r"^[a-z]{2,8}-core-v1-([0-9a-f]{8,64})\.vpack$")
+_VERSIONED_BLOOM_RE = re.compile(r"^bloom-v1-([0-9a-f]{8,64})\.bin$")
+
+
+def versioned_core_filename(lang: str, sha256_hex: str) -> str:
+    """Return content-addressed immutable Core Pack filename `{lang}-core-v1-{sha8}.vpack`."""
+    return f"{lang}-core-v1-{sha256_hex[:8].lower()}.vpack"
+
+
+def versioned_bloom_filename(sha256_hex: str) -> str:
+    """Return content-addressed immutable Bloom filename `bloom-v1-{sha8}.bin`."""
+    return f"bloom-v1-{sha256_hex[:8].lower()}.bin"
+
+
+def find_lang_core_pack(lang_dir: Path, lang: str) -> Path | None:
+    """Locate content-hashed `{lang}-core-v1-{sha}.vpack` or unversioned `{lang}-core-v1.vpack`."""
+    if not lang_dir.is_dir():
+        return None
+    versioned = sorted(
+        (
+            p
+            for p in lang_dir.glob(f"{lang}-core-v1-*.vpack")
+            if p.is_file() and _VERSIONED_CORE_RE.fullmatch(p.name)
+        ),
+        key=lambda p: (p.stat().st_mtime_ns, p.name),
+        reverse=True,
+    )
+    if versioned:
+        return versioned[0]
+    unversioned = lang_dir / f"{lang}-core-v1.vpack"
+    return unversioned if unversioned.is_file() else None
+
+
+def find_lang_bloom_file(lang_dir: Path) -> Path | None:
+    """Locate content-hashed `bloom-v1-{sha}.bin` or unversioned `bloom-v1.bin`."""
+    if not lang_dir.is_dir():
+        return None
+    versioned = sorted(
+        (
+            p
+            for p in lang_dir.glob("bloom-v1-*.bin")
+            if p.is_file() and _VERSIONED_BLOOM_RE.fullmatch(p.name)
+        ),
+        key=lambda p: (p.stat().st_mtime_ns, p.name),
+        reverse=True,
+    )
+    if versioned:
+        return versioned[0]
+    unversioned = lang_dir / "bloom-v1.bin"
+    return unversioned if unversioned.is_file() else None
 
 
 class CatalogValidationError(ValueError):
@@ -135,6 +185,11 @@ def validate_catalog_manifest_parity(
         core_sha = str(core.get("sha256") or "").strip().lower()
         if not _SHA256_RE.fullmatch(core_sha):
             raise CatalogValidationError(f"Invalid core_pack sha256 for {lang}")
+        core_ver_match = _VERSIONED_CORE_RE.fullmatch(Path(core_path).name)
+        if core_ver_match and not core_sha.startswith(core_ver_match.group(1)):
+            raise CatalogValidationError(
+                f"Versioned core_pack filename hash mismatch for {lang}: {core_path}"
+            )
         core_bytes = core.get("bytes")
         if not _is_int_in(core_bytes, MIN_CORE_PACK_BYTES, MAX_CORE_PACK_BYTES):
             raise CatalogValidationError(
@@ -172,6 +227,11 @@ def validate_catalog_manifest_parity(
         bloom_sha = str(bloom.get("sha256") or "").strip().lower()
         if not _SHA256_RE.fullmatch(bloom_sha):
             raise CatalogValidationError(f"Invalid bloom sha256 for {lang}")
+        bloom_ver_match = _VERSIONED_BLOOM_RE.fullmatch(Path(bloom_path).name)
+        if bloom_ver_match and not bloom_sha.startswith(bloom_ver_match.group(1)):
+            raise CatalogValidationError(
+                f"Versioned bloom filename hash mismatch for {lang}: {bloom_path}"
+            )
         bloom_bytes = bloom.get("bytes")
         if not _is_int_in(bloom_bytes, MIN_BLOOM_BYTES, MAX_BLOOM_BYTES):
             raise CatalogValidationError(

@@ -44,6 +44,7 @@ from ops.pronunciation_ingest.normalizer import (
     normalize_term,
 )
 from ops.pronunciation_ingest.preselector import fetch_frequency_words
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 from ops.pronunciation_ingest.sources.commons_studio_catalog import (
     DEFAULT_MAX_CATEGORY_FILES,
     DEFAULT_MAX_NEW_WORDS,
@@ -194,6 +195,11 @@ def _stage4_download_audio(
         if not slug or not audio_url:
             continue
         if not classify_license(str(row.get("raw_license") or "")).allowed:
+            continue
+        row_key = normalize_term(
+            str(row.get("canonical_key") or row.get("display_text") or ""), canon_lang
+        )
+        if not row_key or not is_native_script_term(row_key, canon_lang):
             continue
         fname = raw_download_filename(COMMONS_STUDIO_SOURCE_ID, slug)
         dest = audio_dir / fname
@@ -496,7 +502,11 @@ def load_commons_studio_candidates(lang: str, studio_dir: Path) -> list[AudioCan
             str(row.get("display_text") or row.get("canonical_key") or "").split()
         )
         canon_key = normalize_term(str(row.get("canonical_key") or display_text), canon)
-        if not canon_key or len(canon_key.split()) != 1:
+        if (
+            not canon_key
+            or len(canon_key.split()) != 1
+            or not is_native_script_term(canon_key, canon)
+        ):
             continue
         slug = str(row.get("slug") or "").strip() or (
             f"commons_studio/{canon}/{idx}_"

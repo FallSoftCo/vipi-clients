@@ -19,6 +19,7 @@ from ops.pronunciation_ingest.license_policy import (
     classify_license,
 )
 from ops.pronunciation_ingest.models import AudioCandidate
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 from ops.pronunciation_ingest.sources.commons_az import _chunk_titles_url_safe
 from ops.pronunciation_ingest.sources.commons_az_scan import fetch_category_file_counts
 from ops.pronunciation_ingest.sources.commons_studio_catalog import (
@@ -271,7 +272,12 @@ def _query_imageinfo_batch(
             )
         else:
             cand = _candidate_from_commons_page(page, lang_filter=canon_lang)
-        if cand is None or cand.lang != canon_lang or not cand.audio_url:
+        if (
+            cand is None
+            or cand.lang != canon_lang
+            or not cand.audio_url
+            or not is_native_script_term(cand.canonical_key, canon_lang)
+        ):
             continue
         for alias in (page_title, *reverse_norm.get(page_title, ())):
             found[alias] = cand

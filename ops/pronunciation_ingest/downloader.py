@@ -8,6 +8,10 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from ops.pronunciation_ingest.bloom import LanguageBloomFilter
+from ops.pronunciation_ingest.catalog_validation import (
+    find_lang_bloom_file,
+    find_lang_core_pack,
+)
 from ops.pronunciation_ingest.dsp_cache import raw_download_filename
 from ops.pronunciation_ingest.license_policy import LicenseId
 from ops.pronunciation_ingest.models import AudioCandidate, PackFlags
@@ -26,13 +30,13 @@ DEFAULT_PROGRESS_EVERY = 250
 def is_language_pack_complete(output_dir: Path, lang: str) -> tuple[bool, int, int]:
     """Return `(True, core_terms, core_bytes)` if `v1/{lang}` core pack & Bloom pass verification."""
     lang_dir = output_dir / "v1" / lang
-    core_path = lang_dir / f"{lang}-core-v1.vpack"
-    bloom_path = lang_dir / "bloom-v1.bin"
-    if not (
-        core_path.is_file()
-        and core_path.stat().st_size >= 64
-        and bloom_path.is_file()
-        and bloom_path.stat().st_size >= 16
+    core_path = find_lang_core_pack(lang_dir, lang)
+    bloom_path = find_lang_bloom_file(lang_dir)
+    if (
+        core_path is None
+        or bloom_path is None
+        or core_path.stat().st_size < 64
+        or bloom_path.stat().st_size < 16
     ):
         return False, 0, 0
     try:

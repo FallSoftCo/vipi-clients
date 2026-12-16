@@ -29,6 +29,7 @@ from ops.pronunciation_ingest.normalizer import (
     canonical_lang_code,
     compute_key_hash64,
 )
+from ops.pronunciation_ingest.script_filter import is_native_script_term
 from ops.pronunciation_ingest.vpack_reader import (
     CLIP_STRUCT,
     HEADER_STRUCT,
@@ -151,6 +152,11 @@ def serialize_vpack(
             raise VpackFormatError(
                 VpackErrorCode.INVALID_TERM_RECORD,
                 "Term canonical_key must not be empty",
+            )
+        if not is_native_script_term(entry.canonical_key, canon_lang):
+            raise VpackFormatError(
+                VpackErrorCode.INVALID_TERM_RECORD,
+                f"Term {entry.canonical_key!r} contains no native-script characters for {canon_lang!r}",
             )
         if entry.canonical_key in seen_keys:
             raise VpackFormatError(

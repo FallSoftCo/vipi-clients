@@ -2098,6 +2098,56 @@
       {
         "url": "co.fallsoft.vipi://invite/Rafiki_26",
         "expected_username": "rafiki_26"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/maya_chen?fbclid=IwAR1234567890",
+        "expected_username": "maya_chen"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/maya_chen?igsh=MWFhZ2JjZA==",
+        "expected_username": "maya_chen"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/maya_chen?utm_source=instagram&utm_medium=share",
+        "expected_username": "maya_chen"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/maya_chen#section",
+        "expected_username": "maya_chen"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/maya_chen/",
+        "expected_username": "maya_chen"
+      },
+      {
+        "url": "HTTPS://API.MAMBOVIPI.APP/invite/Maya_Chen/?fbclid=abc#frag",
+        "expected_username": "maya_chen"
+      }
+    ],
+    "valid_token_links": [
+      {
+        "url": "https://api.mambovipi.app/invite/join/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE",
+        "expected_token": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+      },
+      {
+        "url": "co.fallsoft.vipi://invite/join/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE",
+        "expected_token": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/join/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE/?fbclid=IwAR1234567890",
+        "expected_token": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/join/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE?igsh=MWFhZ2JjZA==",
+        "expected_token": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+      },
+      {
+        "url": "https://api.mambovipi.app/invite/join/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE?utm_source=instagram#invite",
+        "expected_token": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+      },
+      {
+        "url": "HTTPS://API.MAMBOVIPI.APP/invite/join/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE/",
+        "expected_token": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
       }
     ],
     "rejected_links": [
@@ -2105,8 +2155,10 @@
       "https://api.mambovipi.app/invite/vipi",
       "https://api.mambovipi.app/invite/ab",
       "https://api.mambovipi.app:8443/invite/maya_chen",
-      "https://api.mambovipi.app/invite/maya_chen?ref=evil",
-      "https://evil.example.com/invite/maya_chen"
+      "https://evil.example.com/invite/maya_chen",
+      "http://api.mambovipi.app/invite/maya_chen",
+      "https://api.mambovipi.app/invite/maya_chen//",
+      "https://api.mambovipi.app/invite/maya_chen/extra"
     ]
   }
 }
