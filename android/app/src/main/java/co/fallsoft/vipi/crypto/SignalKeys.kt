@@ -143,6 +143,18 @@ internal class SignalKeys(
             }
             setInteger("high", last)
         }
+        if (rotatingSigned) {
+            pruneExpiredSignedPreKeysInTransaction(
+                now = now,
+                keepIds = setOf(signed.id, previousSigned),
+            )
+        }
+        if (rotatingLastResort) {
+            pruneExpiredLastResortKyberInTransaction(
+                now = now,
+                keepIds = setOf(lastResort.id, previousLastResort),
+            )
+        }
         val body =
             JSONObject()
                 .put("revision", Math.addExact(integer("revision"), 1))
@@ -176,6 +188,51 @@ internal class SignalKeys(
         require(body.getInt("revision") == revision)
         setInteger("revision", revision)
         vault.remove("key-directory", "pending")
+        val activeSignedId = integer("signed")
+        if (activeSignedId > 0 && store.containsSignedPreKey(activeSignedId)) {
+            val activeSigned = store.loadSignedPreKey(activeSignedId)
+            pruneExpiredSignedPreKeysInTransaction(
+                now = activeSigned.timestamp,
+                keepIds = setOf(activeSignedId),
+            )
+        }
+        val activeLastResortId = integer("last_resort_kem")
+        if (activeLastResortId > 0 && store.containsKyberPreKey(activeLastResortId)) {
+            val activeLastResort = store.loadKyberPreKey(activeLastResortId)
+            pruneExpiredLastResortKyberInTransaction(
+                now = activeLastResort.timestamp,
+                keepIds = setOf(activeLastResortId),
+            )
+        }
+    }
+
+    private fun pruneExpiredSignedPreKeysInTransaction(now: Long, keepIds: Set<Int>) {
+        for (idStr in vault.ids("signed-prekey")) {
+            val id = idStr.toIntOrNull() ?: continue
+            if (id in keepIds) continue
+            val record = runCatching { store.loadSignedPreKey(id) }.getOrNull() ?: continue
+            if (now - record.timestamp >= SIGNED_PREKEY_RETAIN_MS) {
+                store.removeSignedPreKey(id)
+            }
+        }
+    }
+
+    private fun pruneExpiredLastResortKyberInTransaction(now: Long, keepIds: Set<Int>) {
+        val lastResortIds = vault.ids("kyber-last-resort")
+        for (idStr in lastResortIds) {
+            val id = idStr.toIntOrNull() ?: continue
+            if (id in keepIds) continue
+            val record = runCatching { store.loadKyberPreKey(id) }.getOrNull()
+            if (record == null || now - record.timestamp >= SIGNED_PREKEY_RETAIN_MS) {
+                vault.remove("kyber-prekey", idStr)
+                vault.remove("kyber-last-resort", idStr)
+                val usagePrefix = "$id/"
+                vault
+                    .ids("kyber-used")
+                    .filter { it.startsWith(usagePrefix) }
+                    .forEach { vault.remove("kyber-used", it) }
+            }
+        }
     }
 
     private data class Parsed(
@@ -311,8 +368,9 @@ internal class SignalKeys(
             return@transaction device
         }
         if (!deviceMatches || !identityMatches) {
-            val explicitlyVerified = vault.get("identity-verification", peer.toString()) != null
-            if (explicitlyVerified || !autoAcceptUnverifiedChange) {
+            val protectedFromAutoAccept =
+                isProtectedFromLargeGroupAutoAcceptInTransaction(vault, peer)
+            if (protectedFromAutoAccept || !autoAcceptUnverifiedChange) {
                 throw PeerIdentityChanged(peer)
             }
             store.deleteSession(address)
@@ -530,11 +588,34 @@ internal class SignalKeys(
         internal const val LAST_RESORT_KEM_ID_BASE = 1_000_000_000
         internal const val SENDER_CERT_REFRESH_THRESHOLD_MS = 12L * 3_600_000L
         internal const val SIGNED_PREKEY_ROTATION_MS = 7L * 86_400_000L
+        internal const val SIGNED_PREKEY_RETAIN_MS = 14L * 86_400_000L
 
         internal fun defaultMonoClockMs(): Long = runCatching {
             android.os.SystemClock.elapsedRealtime()
         }
             .getOrElse { System.nanoTime() / 1_000_000L }
+
+        /**
+         * Returns true when [peer] MUST NEVER be silently auto-accepted during a large-group (`>
+         * 25`) key claim or SKDM device swap: explicitly verified contacts, any peer with an
+         * existing 1:1 thread or conversation history, accepted/invited message requests, or active
+         * `identity-change` / `pending-recovery` / `peer-recovery-needed` safety locks.
+         */
+        internal fun isProtectedFromLargeGroupAutoAcceptInTransaction(
+            vault: VaultStore,
+            peer: UUID,
+        ): Boolean {
+            val peerKey = peer.toString()
+            return vault.get("identity-verification", peerKey) != null ||
+                vault.get("thread", peerKey) != null ||
+                vault.pageIDs("history", "$peerKey/", null, 1).isNotEmpty() ||
+                vault.get("accepted-peer", peerKey) != null ||
+                vault.get("peer-has-outgoing", peerKey) != null ||
+                vault.get("invited-thread", peerKey) != null ||
+                vault.get("identity-change", peerKey) != null ||
+                vault.get("pending-recovery", peerKey) != null ||
+                vault.get("peer-recovery-needed", peerKey) != null
+        }
 
         internal fun recordPeerIdentityRecoveredInTransaction(vault: VaultStore, peer: UUID) {
             vault.remove("pending-recovery", peer.toString())

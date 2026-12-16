@@ -715,6 +715,9 @@ internal class ChatSession(
         visitedConversation = false
         voiceDrafts?.close()
         voiceDrafts = null
+        profile?.id?.let { accountId ->
+            runCatching { AttachmentRepository(appContext, accountId).cleanupVerifiedTempFiles() }
+        }
         sessionVault?.close()
         sessionVault = null
         sessionCore = null

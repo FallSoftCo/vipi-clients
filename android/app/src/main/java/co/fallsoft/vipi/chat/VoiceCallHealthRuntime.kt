@@ -72,6 +72,7 @@ internal class VoiceCallHealthRuntime {
         audio: CallAudioController?,
         nowMonoMs: Long,
         networkTransition: Boolean,
+        onRequestIceRestart: () -> Unit = { engine.restartIce() },
     ): VoiceCallHealthTickResult {
         val pcm = audio?.pcmSnapshot
         val route = audio?.routeState ?: CallAudioRouteState()
@@ -140,7 +141,7 @@ internal class VoiceCallHealthRuntime {
                 nowMonoMs - lastIceRestartMonoMs >= ICE_RESTART_COOLDOWN_MS
         ) {
             lastIceRestartMonoMs = nowMonoMs
-            engine.restartIce()
+            onRequestIceRestart()
         }
         return VoiceCallHealthTickResult(
             healthState = assessment.state,

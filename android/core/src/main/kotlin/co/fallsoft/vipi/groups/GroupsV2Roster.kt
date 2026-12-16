@@ -383,6 +383,7 @@ object GroupsV2ControlValidator {
         currentRoster: GroupsV2Roster,
         control: CompactGroupControl,
         authenticatedSender: String,
+        envelopeEpoch: Int? = null,
     ): GroupsV2Roster {
         if (control.version != CompactGroupControl.VERSION) {
             throw GroupsV2ValidationException(
@@ -454,6 +455,12 @@ object GroupsV2ControlValidator {
             }
         }
 
+        if (envelopeEpoch != null && control.epoch != envelopeEpoch) {
+            throw GroupsV2ValidationException(
+                GroupsV2ValidationError.INVALID_EPOCH,
+                "Control epoch ${control.epoch} does not match envelope epoch $envelopeEpoch",
+            )
+        }
         if (control.prevRosterHash != GroupsV2RosterHash.compute(currentRoster)) {
             throw GroupsV2ValidationException(
                 GroupsV2ValidationError.PREV_ROSTER_HASH_MISMATCH,
@@ -461,6 +468,17 @@ object GroupsV2ControlValidator {
             )
         }
         if (control.titleKeyB64 != null) {
+            if (
+                (actorRole != GroupsV2Role.OWNER && actorRole != GroupsV2Role.ADMIN) ||
+                    (control.action != CompactGroupControlAction.ADD &&
+                        control.action != CompactGroupControlAction.TITLE_ROTATED &&
+                        control.action != CompactGroupControlAction.RESYNC)
+            ) {
+                throw GroupsV2ValidationException(
+                    GroupsV2ValidationError.INVALID_TITLE_KEY,
+                    "title_key_b64 is forbidden for role=${actorRole.wire}, action=${control.action.wire}",
+                )
+            }
             validateTitleKeyB64(control.titleKeyB64)
         }
 

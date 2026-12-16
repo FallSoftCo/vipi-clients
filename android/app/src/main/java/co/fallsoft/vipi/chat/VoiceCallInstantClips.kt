@@ -85,7 +85,7 @@ internal fun VoiceCallController.resumeLiveCallFromClips() {
         ),
     )
     if (activeEngine?.isClipsChannelOpen != true) {
-        activeEngine?.restartIce()
+        triggerIceRestartWithTurnRefresh()
     }
     updateCallState {
         it.copy(
@@ -385,7 +385,23 @@ internal fun VoiceCallController.buildEngineListener(
                     connected -> handleEngineConnected(peer)
                     disconnected && current.sessionState == CallSessionState.CONNECTED ->
                         transitionSession(CallSessionEvent.NetworkHandoff)
-                    failed -> finishLocally(CallEndReason.FAILED, offerLeaveCallMe = false)
+                    failed -> {
+                        if (current.sessionState == CallSessionState.INSTANT_CLIPS) {
+                            // Instant Clips remains usable via E2EE signaling fallback even if ICE
+                            // fails.
+                            return@launch
+                        }
+                        sendOrBufferSignal(
+                            peer,
+                            CallSignalPayload(
+                                callId = callId,
+                                type = CallSignalType.HANGUP,
+                                sentAtMs = wallClockMs(),
+                                reason = CallEndReason.FAILED,
+                            ),
+                        )
+                        finishLocally(CallEndReason.FAILED, offerLeaveCallMe = false)
+                    }
                 }
             }
         }

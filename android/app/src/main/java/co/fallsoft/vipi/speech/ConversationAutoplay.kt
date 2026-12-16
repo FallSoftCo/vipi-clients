@@ -9,6 +9,7 @@ import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import java.util.ArrayDeque
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +87,14 @@ internal class ConversationAutoplay(
         scope.launch(Dispatchers.Main.immediate) {
             snapshotFlow { speech.interruption }.collect { consumeInterruption() }
         }
+    private val callObservation =
+        scope.launch(Dispatchers.Main.immediate) {
+            CallAudioArbitration.voiceCallActive.collect { active ->
+                if (active && !closed) {
+                    stopAll()
+                }
+            }
+        }
 
     fun setAutoplayEnabled(value: Boolean) {
         consumeInterruption()
@@ -120,7 +129,7 @@ internal class ConversationAutoplay(
             "closed" to closed,
             "duplicate" to (id in offered),
         )
-        if (closed || !enabled || !offered.add(id)) return
+        if (closed || !enabled || CallAudioArbitration.isVoiceCallActive || !offered.add(id)) return
         queue.addLast(Message(id, load))
         drain()
     }
@@ -176,6 +185,7 @@ internal class ConversationAutoplay(
         // an OS interruption. Consume it synchronously before requesting sound.
         consumeInterruption()
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        if (CallAudioArbitration.isVoiceCallActive) return
         if (!automatic) speech.showMutedVolumeControl()
         speakingFace = value
         speech.toggleTranslation(message.id, value, focusedWordIndex)
@@ -186,7 +196,14 @@ internal class ConversationAutoplay(
 
     private fun drain() {
         consumeInterruption()
-        if (!enabled || closed || automatic?.isActive == true || manual?.isActive == true) return
+        if (
+            !enabled ||
+                closed ||
+                CallAudioArbitration.isVoiceCallActive ||
+                automatic?.isActive == true ||
+                manual?.isActive == true
+        )
+            return
         automatic =
             scope.launch(Dispatchers.Main.immediate) {
                 val token = generation
@@ -235,7 +252,7 @@ internal class ConversationAutoplay(
     ) {
         require(presented == null || presented.original == text)
         consumeInterruption()
-        if (closed) return
+        if (closed || CallAudioArbitration.isVoiceCallActive) return
         val sameAutomatic = automatic?.isActive == true && currentAutomatic?.id == id
         val sameManualPending =
             manual?.isActive == true && manualMessage == id && speech.activeMessage != id
@@ -316,6 +333,7 @@ internal class ConversationAutoplay(
         stopAll()
         voiceObservation.cancel()
         interruptionObservation.cancel()
+        callObservation.cancel()
         failures.clear()
     }
 }

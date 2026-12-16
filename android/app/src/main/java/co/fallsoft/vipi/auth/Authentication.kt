@@ -11,8 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatMediaDrawerStore
+import co.fallsoft.vipi.chat.ContactAvatarCache
+import co.fallsoft.vipi.chat.DrawerThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.immersion.PhotoVisionCache
+import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -733,16 +738,50 @@ internal constructor(
             userID = null
             signInRevision++
         }
-        appContextOrNull?.let {
-            PushDelivery.clearPosted(it)
-            PrivateSpeechCache.erase(it)
-            co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(it)
+        appContextOrNull?.let { ctx ->
+            PushDelivery.clearPosted(ctx)
+            PrivateSpeechCache.erase(ctx)
+            co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
+            AttachmentRepository.cleanupAllTransientCaches(ctx)
+            clearWebViewLocalData(ctx)
         }
+        ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
+        PhotoVisionCache.bumpGlobalPurgeEpoch()
+        runCatching { DrawerThumbnailCache.clear() }
+        runCatching { ContactAvatarCache.clear() }
         VoiceCallController.onAccountSignedOutIfInitialized()
         onKeepAliveChanged(false)
     }
 
     companion object {
+        internal fun clearWebViewLocalData(context: Context) {
+            runCatching {
+                android.webkit.CookieManager.getInstance().apply {
+                    removeAllCookies(null)
+                    flush()
+                }
+            }
+            runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
+            val clearCacheOnMain = {
+                runCatching {
+                    val wv = android.webkit.WebView(context.applicationContext)
+                    wv.clearCache(true)
+                    wv.clearHistory()
+                    wv.clearFormData()
+                    wv.destroy()
+                }
+            }
+            val mainLooper = runCatching { android.os.Looper.getMainLooper() }.getOrNull()
+            if (mainLooper != null && android.os.Looper.myLooper() == mainLooper) {
+                clearCacheOnMain()
+            } else if (mainLooper != null) {
+                android.os.Handler(mainLooper).post { clearCacheOnMain() }
+            }
+            runCatching {
+                java.io.File(context.applicationContext.cacheDir, "WebView").deleteRecursively()
+            }
+        }
+
         private const val WORKOS_AUTHENTICATE_URL =
             "https://api.workos.com/user_management/authenticate"
         internal const val DEFAULT_KEEP_ALIVE_AGE_MS = 12L * 60L * 60L * 1000L

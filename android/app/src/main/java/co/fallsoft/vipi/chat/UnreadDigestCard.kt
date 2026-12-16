@@ -204,7 +204,7 @@ internal fun UnreadDigestCard(
                         )
                         IconButton(
                             onClick = onDismiss,
-                            modifier = Modifier.size(32.dp).testTag("unread-digest-dismiss"),
+                            modifier = Modifier.size(48.dp).testTag("unread-digest-dismiss"),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Close,

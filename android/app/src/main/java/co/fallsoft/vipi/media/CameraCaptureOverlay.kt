@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +67,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -144,6 +146,16 @@ internal fun CameraCaptureOverlay(
 
     val isRecording = activeRecording != null
     val hasFlash = boundCamera?.cameraInfo?.hasFlashUnit() == true && !useFrontCamera
+
+    val voiceCallActive by CallAudioArbitration.voiceCallActive.collectAsState()
+    LaunchedEffect(voiceCallActive) {
+        if (voiceCallActive) {
+            runCatching { activeRecording?.stop() }
+            activeRecording = null
+            runCatching { cameraProvider?.unbindAll() }
+            onDismiss()
+        }
+    }
 
     LaunchedEffect(focusIndicator) {
         if (focusIndicator != null) {

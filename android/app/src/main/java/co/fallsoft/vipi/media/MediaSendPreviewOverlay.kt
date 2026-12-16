@@ -174,7 +174,7 @@ internal fun MediaSendPreviewOverlay(
                     enabled = !busy,
                     onClick = onDiscard,
                     modifier =
-                        Modifier.size(44.dp)
+                        Modifier.size(48.dp)
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.42f)),
                 ) {

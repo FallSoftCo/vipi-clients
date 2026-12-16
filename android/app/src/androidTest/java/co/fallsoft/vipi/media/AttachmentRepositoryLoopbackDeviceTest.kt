@@ -314,7 +314,16 @@ class AttachmentRepositoryLoopbackDeviceTest {
                         device = device,
                     )
                 assertTrue(downloaded.isFile)
-                assertArrayEquals(sourceJpeg.readBytes(), downloaded.readBytes())
+                // C-P0-1: prepare() re-encodes photos to strip EXIF/GPS/XMP before sealing, so
+                // verify recipient's decrypted bytes match the sender's sealed plaintext and
+                // decode to the exact 320x240 image!
+                val senderSealedPlaintext = senderRepo.openLocal(manifest).readBytes()
+                assertArrayEquals(senderSealedPlaintext, downloaded.readBytes())
+                val decodedDown = android.graphics.BitmapFactory.decodeFile(downloaded.absolutePath)
+                assertNotNull(decodedDown)
+                assertEquals(320, decodedDown!!.width)
+                assertEquals(240, decodedDown.height)
+                decodedDown.recycle()
                 recipientRepo.discardCached(manifest)
                 assertFalse(recipientRepo.ciphertext(manifest.original).exists())
 

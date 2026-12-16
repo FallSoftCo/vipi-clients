@@ -626,7 +626,10 @@ class GroupsLifecycleAndSearchTest {
             GroupsSession.explanation(ServiceFailure(409, "group_epoch_changed"))
                 .contains("changed")
         )
-        assertTrue(GroupsSession.explanation(ServiceFailure(400, "group_full")).contains("16"))
+        assertTrue(
+            GroupsSession.explanation(ServiceFailure(400, "group_full"))
+                .contains("full", ignoreCase = true)
+        )
         assertTrue(
             GroupsSession.explanation(ServiceFailure(404, "groups_not_available"))
                 .contains("available")

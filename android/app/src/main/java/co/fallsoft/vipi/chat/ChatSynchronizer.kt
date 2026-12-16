@@ -7,6 +7,7 @@ import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.CallSignalType
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -105,6 +106,7 @@ private suspend fun ChatSession.drainInboxPages(
                 query = cursor?.let { mapOf("after" to it) } ?: emptyMap(),
             )
         val inbox = result.getJSONArray("messages")
+        val pageCallSignals = ArrayList<Pair<UUID, CallSignalPayload>>()
         for (index in 0 until inbox.length()) {
             try {
                 val raw = inbox.getJSONObject(index)
@@ -112,7 +114,7 @@ private suspend fun ChatSession.drainInboxPages(
                     handleGroupPacket(raw, unknownSenders)
                     continue
                 }
-                handleDirectPacket(activeCore, raw, unknownSenders)
+                handleDirectPacket(activeCore, raw, unknownSenders, pageCallSignals)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 if (error is RetiredPeerMessage)
@@ -124,6 +126,9 @@ private suspend fun ChatSession.drainInboxPages(
                     if (error is PeerIdentityChanged) ChatSession.explanation(appContext, error)
                     else appContext.getString(R.string.message_secure_open_failed)
             }
+        }
+        if (pageCallSignals.isNotEmpty()) {
+            dispatchBatchedCallSignals(pageCallSignals)
         }
         if (!result.has("next_cursor") || result.isNull("next_cursor")) break
         val next = result.getString("next_cursor")
@@ -172,6 +177,7 @@ private suspend fun ChatSession.handleDirectPacket(
     activeCore: MessagingCore,
     raw: JSONObject,
     unknownSenders: LinkedHashSet<UUID>,
+    pageCallSignals: MutableList<Pair<UUID, CallSignalPayload>>,
 ) {
     val blockedSnapshot = blockedPeers
     if (raw.has("sender_id") && !raw.isNull("sender_id")) {
@@ -209,13 +215,7 @@ private suspend fun ChatSession.handleDirectPacket(
     val received = requireNotNull(outcome.chat)
     received.features.callSignal?.let { signal ->
         if (!duplicate) {
-            val nowMs = System.currentTimeMillis()
-            val accepted =
-                VoiceCallController.ensureInitialized(appContext)
-                    .onIncomingSignal(this, outcome.sender, signal, nowMs)
-            if (accepted && signal.type == CallSignalType.OFFER && signal.isAcceptableAt(nowMs)) {
-                PushDelivery.notifyIncomingCall(appContext, userID, signal.callId)
-            }
+            pageCallSignals += outcome.sender to signal
         }
         return
     }
@@ -235,6 +235,40 @@ private suspend fun ChatSession.handleDirectPacket(
         )
     if (!duplicate) notifyNewMessage(outcome.sender, received.envelope.id.toString(), received.text)
     if (outcome.sender !in contacts && unknownSenders.size < 20) unknownSenders.add(outcome.sender)
+}
+
+internal fun filterCancelledCallSignals(
+    signals: List<Pair<UUID, CallSignalPayload>>,
+    activeCallKey: Pair<UUID, String>?,
+): List<Pair<UUID, CallSignalPayload>> {
+    val cancelledKeys =
+        signals
+            .asSequence()
+            .filter { (_, signal) ->
+                signal.type == CallSignalType.HANGUP || signal.type == CallSignalType.BUSY
+            }
+            .mapTo(HashSet()) { (peer, signal) -> peer to signal.callId }
+    if (cancelledKeys.isEmpty()) return signals
+    return signals.filter { (peer, signal) ->
+        val key = peer to signal.callId
+        key !in cancelledKeys || key == activeCallKey
+    }
+}
+
+private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, CallSignalPayload>>) {
+    val controller = VoiceCallController.ensureInitialized(appContext)
+    val activeKey =
+        controller.activeCall
+            ?.takeIf { it.sessionState.isActiveSession }
+            ?.let { it.peer to it.callId }
+    val filtered = filterCancelledCallSignals(signals, activeKey)
+    val nowMs = System.currentTimeMillis()
+    for ((peer, signal) in filtered) {
+        val accepted = controller.onIncomingSignal(this, peer, signal, nowMs)
+        if (accepted && signal.type == CallSignalType.OFFER && signal.isAcceptableAt(nowMs)) {
+            PushDelivery.notifyIncomingCall(appContext, userID, signal.callId)
+        }
+    }
 }
 
 private suspend fun ChatSession.resolveUnknownSenders(

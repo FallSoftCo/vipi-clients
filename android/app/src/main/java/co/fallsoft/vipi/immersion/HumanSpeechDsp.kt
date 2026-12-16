@@ -30,7 +30,9 @@ internal object HumanSpeechDsp {
     private const val MIN_TRIMMED_SAMPLES = SAMPLE_RATE * 20 / 1000 // 20 ms
     private const val ROOM_TONE_LPF_ALPHA = 0.18
     private const val NEURAL_SILENCE_THRESHOLD = 96
-    private const val NEURAL_TARGET_DBFS = -16.0
+    // Aligned with iOS active-sample RMS target (-18.5 dBFS) so bridged TTS matches human clips
+    // across platforms (F-P2-4).
+    const val NEURAL_TARGET_DBFS = -18.5
 
     internal data class VadTrimResult(
         val pcm: ShortArray,
@@ -177,15 +179,24 @@ internal object HumanSpeechDsp {
         val end = (last + 1 + pad).coerceAtMost(pcm.size)
         val trimmed = if (end - start >= MIN_TRIMMED_SAMPLES) pcm.copyOfRange(start, end) else pcm
 
-        var sumSq = 0.0
+        var activeSumSq = 0.0
+        var activeCount = 0
+        var allSumSq = 0.0
         var peak = 0
         for (s in trimmed) {
             val v = s.toInt()
-            sumSq += v.toDouble() * v.toDouble()
+            val sq = v.toDouble() * v.toDouble()
+            allSumSq += sq
             val a = abs(v)
+            if (a >= NEURAL_SILENCE_THRESHOLD) {
+                activeSumSq += sq
+                activeCount++
+            }
             if (a > peak) peak = a
         }
-        val rms = sqrt(sumSq / trimmed.size.toDouble())
+        val rms =
+            if (activeCount > 0) sqrt(activeSumSq / activeCount.toDouble())
+            else sqrt(allSumSq / trimmed.size.toDouble())
         if (rms < 64.0 || peak == 0) return trimmed
         val targetRms = 10.0.pow(NEURAL_TARGET_DBFS / 20.0) * 32768.0
         val maxPeakGain = (0.92 * 32767.0) / peak.toDouble()

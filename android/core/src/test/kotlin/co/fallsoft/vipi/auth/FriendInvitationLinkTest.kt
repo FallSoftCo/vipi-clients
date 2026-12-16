@@ -9,6 +9,26 @@ class FriendInvitationLinkTest {
         val token = "Aa_-" + "x".repeat(39)
         val url = "https://api.mambovipi.app/invite/join/$token"
         assertEquals(token, FriendInvitationLink.token(url))
+        assertEquals(
+            token,
+            FriendInvitationLink.token("co.fallsoft.vipi://invite/join/$token"),
+        )
+        assertEquals(
+            token,
+            FriendInvitationLink.token(
+                "HTTPS://API.MAMBOVIPI.APP/invite/join/$token/?fbclid=IwAR123&utm_source=ig#top"
+            ),
+        )
+        assertEquals(
+            token,
+            FriendInvitationLink.token(
+                "https://mambovipi.app/invite/join/$token?igsh=abc123&ref=share"
+            ),
+        )
+        assertEquals(
+            token,
+            FriendInvitationLink.token("CO.FALLSOFT.VIPI://INVITE/join/$token?utm_medium=social#s"),
+        )
         assertNull(FriendInvitationLink.username(url))
         assertEquals(
             token,
@@ -18,12 +38,13 @@ class FriendInvitationLinkTest {
             listOf(
                 url + "x",
                 url.dropLast(1),
-                url + "#x",
-                url + "?x",
+                url + "//",
                 url.replace("https", "http"),
                 url.replace("api.", "unknown."),
                 url.replace("_", "%5F"),
                 url.replace("/join/", "/Join/"),
+                "https://user@api.mambovipi.app/invite/join/$token",
+                "https://api.mambovipi.app:443/invite/join/$token",
             )) assertNull(invalid, FriendInvitationLink.token(invalid))
         for (invalid in
             listOf(
@@ -43,6 +64,14 @@ class FriendInvitationLinkTest {
             token,
             FriendInvitationLink.groupToken("co.fallsoft.vipi://invite/group/$token"),
         )
+        assertEquals(
+            token,
+            FriendInvitationLink.groupToken("$httpsUrl/?fbclid=xyz&utm_campaign=grp#frag"),
+        )
+        assertEquals(
+            token,
+            FriendInvitationLink.groupToken("HTTPS://MAMBOVIPI.APP/invite/group/$token?igsh=999"),
+        )
         assertNull(FriendInvitationLink.token(httpsUrl))
         assertNull(FriendInvitationLink.username(httpsUrl))
         assertEquals(
@@ -55,8 +84,7 @@ class FriendInvitationLinkTest {
             listOf(
                 httpsUrl + "z",
                 httpsUrl.dropLast(1),
-                httpsUrl + "?extra=1",
-                httpsUrl + "#frag",
+                httpsUrl + "//",
                 httpsUrl.replace("https", "http"),
                 httpsUrl.replace("/group/", "/Group/"),
                 "https://api.mambovipi.app/invite/join/$token",
@@ -68,9 +96,13 @@ class FriendInvitationLinkTest {
         for (url in
             listOf(
                 "https://api.mambovipi.app/invite/Alice_123",
+                "https://api.mambovipi.app/invite/Alice_123/",
+                "https://api.mambovipi.app/invite/Alice_123?fbclid=IwAR999&utm_source=wa#frag",
+                "https://mambovipi.app/invite/Alice_123?igsh=xyz&ref=story",
                 "co.fallsoft.vipi://invite/Alice_123",
+                "co.fallsoft.vipi://invite/Alice_123/?utm_medium=dm",
             )) {
-            assertEquals("alice_123", FriendInvitationLink.username(url))
+            assertEquals(url, "alice_123", FriendInvitationLink.username(url))
         }
         assertEquals(
             "friend",
@@ -87,10 +119,8 @@ class FriendInvitationLinkTest {
                 "https://api.mambovipi.app.evil.example/invite/alice",
                 "https://alice@api.mambovipi.app/invite/bob",
                 "https://api.mambovipi.app:443/invite/alice",
-                "https://api.mambovipi.app/invite/alice?next=evil",
-                "https://api.mambovipi.app/invite/alice#fragment",
                 "https://api.mambovipi.app/invite/alice/extra",
-                "https://api.mambovipi.app/invite/alice/",
+                "https://api.mambovipi.app/invite/alice//",
                 "https://api.mambovipi.app/invite/%61lice",
                 "https://api.mambovipi.app/invite/%2falice",
                 "https://api.mambovipi.app/invite/аlice",
@@ -102,5 +132,31 @@ class FriendInvitationLinkTest {
                 "co.fallsoft.vipi://auth/callback?code=untouched&state=untouched",
                 "not a URL",
             )) assertNull(url, FriendInvitationLink.username(url))
+    }
+
+    @Test
+    fun malformedInviteUrlsDetectedWithoutCapturingOAuthOrExternalLinks() {
+        for (malformed in
+            listOf(
+                "https://api.mambovipi.app/invite/join/truncated",
+                "https://api.mambovipi.app/invite/group/short",
+                "https://mambovipi.app/invite/!!",
+                "co.fallsoft.vipi://invite/join/bad",
+                "co.fallsoft.vipi://invite/",
+            )) {
+            assertTrue(malformed, FriendInvitationLink.isInviteUrl(malformed))
+            assertNull(FriendInvitationLink.token(malformed))
+            assertNull(FriendInvitationLink.groupToken(malformed))
+            assertNull(FriendInvitationLink.username(malformed))
+        }
+        for (nonInvite in
+            listOf(
+                "co.fallsoft.vipi://auth/callback?code=abc&state=xyz",
+                "https://evil.example/invite/join/truncated",
+                "https://api.mambovipi.app/privacy",
+                "not a URL",
+            )) {
+            assertFalse(nonInvite, FriendInvitationLink.isInviteUrl(nonInvite))
+        }
     }
 }

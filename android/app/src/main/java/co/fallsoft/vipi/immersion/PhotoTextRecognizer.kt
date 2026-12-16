@@ -79,12 +79,24 @@ internal object PhotoTextRecognizer {
             MlKitOcrScript.LATIN -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         }
 
+    /**
+     * Returns whether ML Kit `ModuleInstall` is allowed to trigger a download under the current
+     * network state. Background prefetches and unconsented requests require unmetered Wi-Fi;
+     * explicit cellular consent permits downloads on any connected network.
+     */
+    internal fun isModuleInstallPermitted(context: Context, allowCellular: Boolean): Boolean {
+        val net = currentPackNetwork(context)
+        return net.wifi || (allowCellular && net.connected)
+    }
+
     /** Non-blocking deferred prefetch of Play Services ML Kit OCR modules for a language pair. */
     suspend fun prefetchModules(
         context: Context,
         targetLanguage: String,
         knownLanguage: String,
+        allowCellular: Boolean = false,
     ) {
+        if (!isModuleInstallPermitted(context, allowCellular)) return
         val support = PhotoTextSceneRouter.evaluateLanguagePair(targetLanguage, knownLanguage)
         if (support.scriptsToTry.isEmpty()) return
         withContext(Dispatchers.Default) {
@@ -95,6 +107,7 @@ internal object PhotoTextRecognizer {
                 support.scriptsToTry.mapNotNull { runCatching { createRecognizer(it) }.getOrNull() }
             try {
                 for (recognizer in recognizers) {
+                    if (!isModuleInstallPermitted(context, allowCellular)) break
                     val available = runCatching {
                         withTimeoutOrNull(4_000L) {
                             client.areModulesAvailable(recognizer).await().areModulesAvailable()
@@ -121,6 +134,7 @@ internal object PhotoTextRecognizer {
         bitmap: Bitmap,
         targetLanguage: String,
         knownLanguage: String,
+        allowCellular: Boolean = false,
         onProgress: (PhotoTextOcrProgress) -> Unit = {},
     ): PhotoTextRecognitionOutcome {
         val support = PhotoTextSceneRouter.evaluateLanguagePair(targetLanguage, knownLanguage)
@@ -157,6 +171,7 @@ internal object PhotoTextRecognizer {
                                 recognizer = recognizer,
                                 script = script,
                                 urgentInstall = true,
+                                allowCellular = allowCellular,
                                 onProgress = onProgress,
                             )
                         if (installOutcome == ModuleInstallOutcome.PENDING_BACKGROUND) {
@@ -219,6 +234,7 @@ internal object PhotoTextRecognizer {
         targetLanguage: String,
         knownLanguage: String,
         context: Context? = null,
+        allowCellular: Boolean = false,
     ): List<PhotoVisionTag> {
         if (bitmap.width <= 0 || bitmap.height <= 0 || bitmap.isRecycled) return emptyList()
         val support = PhotoTextSceneRouter.evaluateLanguagePair(targetLanguage, knownLanguage)
@@ -249,6 +265,7 @@ internal object PhotoTextRecognizer {
                                     recognizer = recognizer,
                                     script = script,
                                     urgentInstall = false,
+                                    allowCellular = allowCellular,
                                     onProgress = {},
                                 )
                             if (
@@ -290,6 +307,7 @@ internal object PhotoTextRecognizer {
         recognizer: TextRecognizer,
         script: MlKitOcrScript,
         urgentInstall: Boolean,
+        allowCellular: Boolean,
         onProgress: (PhotoTextOcrProgress) -> Unit,
     ): ModuleInstallOutcome {
         val client =
@@ -312,6 +330,9 @@ internal object PhotoTextRecognizer {
                 return ModuleInstallOutcome.CHECK_FALLBACK
             }
         if (available == true) return ModuleInstallOutcome.READY
+        if (!isModuleInstallPermitted(context, allowCellular)) {
+            return ModuleInstallOutcome.INSTALL_FAILED
+        }
         if (!urgentInstall) {
             runCatching { client.deferredInstall(recognizer).await() }
             return ModuleInstallOutcome.PENDING_BACKGROUND

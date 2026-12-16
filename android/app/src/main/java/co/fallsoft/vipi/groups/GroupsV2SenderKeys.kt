@@ -4,6 +4,7 @@ import co.fallsoft.vipi.crypto.DurableSignalStore
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
+import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.crypto.VaultStore
 import java.util.Base64
 import java.util.Locale
@@ -564,8 +565,9 @@ internal class GroupsV2SenderKeys(
                 savedDevice != route.senderDevice.toString() &&
                 autoAcceptUnverifiedLargeGroup
         ) {
-            val verified = vault.get("identity-verification", env.sender.toString()) != null
-            if (verified) throw PeerIdentityChanged(env.sender)
+            if (SignalKeys.isProtectedFromLargeGroupAutoAcceptInTransaction(vault, env.sender)) {
+                throw PeerIdentityChanged(env.sender)
+            }
             backend.deletePeerSessionInTransaction(env.sender)
             vault.remove("identity", "${env.sender}/1")
             vault.remove("peer-device", env.sender.toString())
@@ -582,12 +584,30 @@ internal class GroupsV2SenderKeys(
         ) {
             "SKDM payload binding mismatch"
         }
+        val peerScopeKey = "$expectedGroupId/${env.sender.toString().lowercase(Locale.ROOT)}"
+        val previousSenderDevice = vault.get(KIND_SK_PEER, peerScopeKey)?.toString(Charsets.UTF_8)
+        val previousKeyGen =
+            vault.get(KIND_SK_PEER_GEN, peerScopeKey)?.toString(Charsets.UTF_8)?.toIntOrNull()
+        val sameSenderDevice =
+            previousSenderDevice == null ||
+                previousSenderDevice == route.senderDevice.toString().lowercase(Locale.ROOT)
+        if (sameSenderDevice && previousKeyGen != null && payload.keyGeneration < previousKeyGen) {
+            throw GroupsV2ValidationException(
+                GroupsV2ValidationError.INVALID_KEY_GENERATION,
+                "SKDM key_generation regression: ${payload.keyGeneration} < $previousKeyGen",
+            )
+        }
         val skdmBytes = payload.skdmBytes()
         processSenderKeyDistributionInTransaction(
             groupId = item.group,
             senderUserId = env.sender,
             senderDeviceId = route.senderDevice,
             skdmBytes = skdmBytes,
+        )
+        vault.put(
+            KIND_SK_PEER_GEN,
+            peerScopeKey,
+            payload.keyGeneration.toString().toByteArray(Charsets.UTF_8),
         )
         val bootstrap =
             payload.bootstrapRosterZlibBytes()?.let { rawZlib ->
@@ -623,8 +643,21 @@ internal class GroupsV2SenderKeys(
         val existingKeys = vault.ids(KIND_V2_QUARANTINE).filter { it.startsWith(prefix) }
         val key = "$prefix${item.seq.toString().padStart(19, '0')}"
         if (existingKeys.size >= MAX_QUARANTINED_PER_GROUP && key !in existingKeys) {
-            val oldestKey = existingKeys.minOrNull()
-            if (oldestKey != null) vault.remove(KIND_V2_QUARANTINE, oldestKey)
+            // Never evict kind == "control" entries so the roster hash chain stays intact.
+            val oldestNonControlKey =
+                existingKeys.sorted().firstOrNull { candidateKey ->
+                    val parsed =
+                        vault.get(KIND_V2_QUARANTINE, candidateKey)?.let { raw ->
+                            runCatching { QuarantinedBroadcast.parse(GroupsStore.json(raw)) }
+                                .getOrNull()
+                        }
+                    parsed?.kind != "control"
+                }
+            if (oldestNonControlKey != null) {
+                vault.remove(KIND_V2_QUARANTINE, oldestNonControlKey)
+            } else if (item.kind != "control") {
+                return
+            }
         }
         vault.put(KIND_V2_QUARANTINE, key, GroupsStore.bytes(item.json()))
     }
@@ -711,9 +744,11 @@ internal class GroupsV2SenderKeys(
         const val KIND_SK_META = "group-sk-meta"
         const val KIND_SK_COUNT = "group-sk-count"
         const val KIND_SK_PEER = "group-sk-peer"
+        const val KIND_SK_PEER_GEN = "group-sk-peer-gen"
         const val KIND_SK_SKIP = "group-sk-skip"
         const val KIND_SKDM_ENVELOPE = "group-skdm-envelope"
         const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
+        const val KIND_V2_CONTROL_OUTBOX = "group-control-outbox"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
 
@@ -723,9 +758,11 @@ internal class GroupsV2SenderKeys(
                 KIND_SK_META,
                 KIND_SK_COUNT,
                 KIND_SK_PEER,
+                KIND_SK_PEER_GEN,
                 KIND_SK_SKIP,
                 KIND_SKDM_ENVELOPE,
                 KIND_V2_QUARANTINE,
+                KIND_V2_CONTROL_OUTBOX,
                 GroupsStore.GROUP_V2_CURSOR_KIND,
             )
 
@@ -748,7 +785,14 @@ internal class GroupsV2SenderKeys(
             vault.remove(KIND_SK_META, gid)
             vault.remove(KIND_SK_COUNT, gid)
             val prefix = "$gid/"
-            for (kind in listOf(KIND_SK_PEER, KIND_SK_SKIP, KIND_V2_QUARANTINE)) {
+            for (kind in
+                listOf(
+                    KIND_SK_PEER,
+                    KIND_SK_PEER_GEN,
+                    KIND_SK_SKIP,
+                    KIND_V2_QUARANTINE,
+                    KIND_V2_CONTROL_OUTBOX,
+                )) {
                 vault.ids(kind).filter { it.startsWith(prefix) }.forEach { vault.remove(kind, it) }
             }
         }

@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal fun ChatSession.openAccountVault(value: ChatProfile) {
@@ -92,42 +93,73 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
         { peer, action, payload ->
             if (action == "receipts") {
                 val seenArray = payload.optJSONArray("seen")
-                if (seenArray != null && seenArray.length() > 0) {
-                    val seenIds =
+                val checkArray = payload.optJSONArray("check") ?: JSONArray()
+                val seenIds =
+                    if (seenArray != null && seenArray.length() > 0) {
                         (0 until seenArray.length()).map {
                             UUID.fromString(seenArray.getString(it))
                         }
+                    } else emptyList()
+                val activeCore = sessionCore
+                val sealedCapable = activeCore != null && activeCore.hasSession(peer)
+                if (seenIds.isNotEmpty() && sealedCapable) {
+                    var sealedSent = false
                     try {
-                        val activeCore = sessionCore
-                        if (activeCore != null) {
-                            ensureSenderCertificateFor(activeCore)
-                            activeCore
-                                .queueSealedReceipt(
-                                    seenIds,
-                                    "read",
-                                    peer,
-                                    System.currentTimeMillis(),
-                                )
-                                ?.let {
-                                    sessionRequest(
-                                        "POST",
-                                        "/v1/messages",
-                                        it.sendJSON(),
-                                        activeCore.device,
-                                    )
-                                }
+                        ensureSenderCertificateFor(activeCore)
+                        val routed =
+                            activeCore.queueSealedReceipt(
+                                seenIds,
+                                "read",
+                                peer,
+                                System.currentTimeMillis(),
+                            )
+                        if (routed != null) {
+                            sessionRequest(
+                                "POST",
+                                "/v1/messages",
+                                routed.sendJSON(),
+                                activeCore.device,
+                            )
+                            sealedSent = true
                         }
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                        // Never fall back to plaintext /receipts and never acknowledge
+                        // read-pending until sealed delivery succeeds.
+                    }
+                    val acknowledged = if (sealedSent) seenArray else JSONArray()
+                    val read =
+                        if (checkArray.length() > 0) {
+                            val checkOnly =
+                                JSONObject().put("seen", JSONArray()).put("check", checkArray)
+                            sessionRequest(
+                                    "POST",
+                                    "/v1/conversations/$peer/$action",
+                                    checkOnly,
+                                    activeCore.device,
+                                )
+                                .optJSONArray("read") ?: JSONArray()
+                        } else {
+                            JSONArray()
+                        }
+                    JSONObject().put("acknowledged", acknowledged).put("read", read)
+                } else {
+                    sessionRequest(
+                        "POST",
+                        "/v1/conversations/$peer/$action",
+                        payload,
+                        requireNotNull(sessionCore).device,
+                    )
                 }
+            } else {
+                sessionRequest(
+                    "POST",
+                    "/v1/conversations/$peer/$action",
+                    payload,
+                    requireNotNull(sessionCore).device,
+                )
             }
-            sessionRequest(
-                "POST",
-                "/v1/conversations/$peer/$action",
-                payload,
-                requireNotNull(sessionCore).device,
-            )
         },
         ::reloadSession,
     )

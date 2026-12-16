@@ -86,7 +86,7 @@ internal fun CameraTopBar(
             onClick = onClose,
             modifier =
                 Modifier.align(Alignment.CenterStart)
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.36f)),
         ) {
@@ -140,7 +140,7 @@ internal fun CameraTopBar(
                 onClick = onCycleFlash,
                 modifier =
                     Modifier.align(Alignment.CenterEnd)
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.36f)),
             ) {

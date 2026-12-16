@@ -1,5 +1,9 @@
 package co.fallsoft.vipi.media
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -14,10 +18,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import java.io.File
 import kotlinx.coroutines.CancellationException
 
@@ -62,9 +68,18 @@ internal fun PrivateMediaPlayback(kind: AttachmentKind, open: suspend () -> File
             .build()
     }
     fun play() {
+        if (CallAudioArbitration.isVoiceCallActive) return
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         player?.start()
         playing = true
+    }
+    val voiceCallActive by CallAudioArbitration.voiceCallActive.collectAsState()
+    LaunchedEffect(voiceCallActive) {
+        if (voiceCallActive && playing) {
+            player?.pause()
+            playing = false
+            audio.abandonAudioFocusRequest(focus)
+        }
     }
     LaunchedEffect(Unit) {
         try {
@@ -106,9 +121,31 @@ internal fun PrivateMediaPlayback(kind: AttachmentKind, open: suspend () -> File
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) showing = false
         }
+        val noisyReceiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context?, intent: Intent?) {
+                    if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && playing) {
+                        player?.pause()
+                        playing = false
+                        audio.abandonAudioFocusRequest(focus)
+                    }
+                }
+            }
+        val app = context.applicationContext
+        val noisyRegistered = runCatching {
+            ContextCompat.registerReceiver(
+                app,
+                noisyReceiver,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            true
+        }
+            .getOrDefault(false)
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
+            if (noisyRegistered) runCatching { app.unregisterReceiver(noisyReceiver) }
             player?.release()
             player = null
             audio.abandonAudioFocusRequest(focus)

@@ -99,7 +99,6 @@ internal class PronunciationDownloadCoordinator(
         val epoch: Long
         synchronized(stateLock) {
             if (activeJobs[baseLang]?.isActive == true) return
-            if (_statesFlow.value[baseLang] is PronunciationPackState.Installed) return
             if (!catalogProbedLanguages.add(baseLang)) return
             epoch = stateEpochs[baseLang] ?: 0L
         }
@@ -109,6 +108,27 @@ internal class PronunciationDownloadCoordinator(
                 val installed = runCatching { store.corePackStats(baseLang) }.getOrNull()
                 if (installed != null) {
                     publishState(baseLang, installed, epoch, bumpRevision = true)
+                    // F-P1-2: reconcile installed Core Pack / Bloom / num_buckets against the
+                    // refreshed catalog (refreshing Core Pack on unmetered Wi-Fi, and Bloom /
+                    // bucket partitioning on any permitted network).
+                    val catalog = store.getCatalog()
+                    val entry = catalog.entry(baseLang)
+                    if (entry != null && entry.corePack.bytes > 0L) {
+                        onCatalogCoreBytes(baseLang, entry.corePack.bytes)
+                    }
+                    val updated =
+                        store.reconcileInstalledWithCatalog(
+                            language = baseLang,
+                            catalog = catalog,
+                            refreshCorePack = canDownloadOnNetworkProvider(false),
+                        )
+                    if (updated) {
+                        runCatching { store.corePackStats(baseLang) }
+                            .getOrNull()
+                            ?.let { refreshed ->
+                                publishState(baseLang, refreshed, epoch, bumpRevision = true)
+                            }
+                    }
                     return@launch
                 }
                 val catalog = store.getCatalog()

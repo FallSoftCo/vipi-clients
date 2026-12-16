@@ -345,7 +345,15 @@ internal class JourneyServices(
                         val outcome =
                             requireNotNull(peerCore)
                                 .receiveIncoming(routedIn, peer, System.currentTimeMillis())
-                        if (outcome.isReceipt) return JSONObject().put("state", "delivered")
+                        if (outcome.isReceipt) {
+                            val core = requireNotNull(peerCore)
+                            for (replyId in generatedPeerReplies.keys) {
+                                if (core.journal.outgoing(replyId)?.state == "read") {
+                                    seenMessages += replyId
+                                }
+                            }
+                            return JSONObject().put("state", "delivered")
+                        }
                         if (cardlessAccess && baseExpired.get() && !baseRestored.get()) {
                             check(refusedFriendIDs.size < 8) {
                                 "Unexpected unbounded retry of expired send"

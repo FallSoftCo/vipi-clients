@@ -113,7 +113,7 @@ internal fun JumpBackBreadcrumbPill(
                     onClick = onDismiss,
                     modifier =
                         Modifier.padding(end = 2.dp)
-                            .size(36.dp)
+                            .size(48.dp)
                             .testTag("conversation-jump-back-dismiss"),
                 ) {
                     Icon(

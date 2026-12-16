@@ -32,7 +32,18 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     val token = if (groupToken == null) FriendInvitationLink.token(url) else null
     val username =
         if (groupToken == null && token == null) FriendInvitationLink.username(url) else null
-    if (groupToken == null && token == null && username == null) return false
+    if (groupToken == null && token == null && username == null) {
+        if (FriendInvitationLink.isInviteUrl(url)) {
+            if (!deletion.active) {
+                invitationError =
+                    if (url.contains("/group", ignoreCase = true))
+                        R.string.group_invite_link_unavailable
+                    else R.string.invitation_unavailable
+            }
+            return true
+        }
+        return false
+    }
     if (deletion.active) return true
     notificationPeer = null
     notificationRequested = false
@@ -52,7 +63,14 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
         .putBoolean("inviteReferrerRead", true)
         .putString("invitationUsername", username)
         .commit()
+    val firstRunGuest =
+        authentication.userID == null &&
+            screen in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL)
     when {
+        firstRunGuest ->
+            if (screen != Screen.WELCOME && screen != Screen.LANGUAGE) {
+                navigateToScreen(Screen.WELCOME)
+            }
         groupToken != null || token != null ->
             navigateToScreen(
                 if (chat?.needsProfile == true && chat?.userID == authentication.userID)
@@ -220,9 +238,12 @@ internal suspend fun VipiModel.executePendingGroupJoin() {
         } else {
             pendingGroupJoin = null
             val noticeText = groups.notice.orEmpty()
+            val dynamicCap = pending.preview.maxMembers
             invitationError =
                 when {
-                    noticeText.contains("16") -> R.string.group_invite_link_full
+                    noticeText.contains("full", ignoreCase = true) ||
+                        noticeText.contains(dynamicCap.toString()) ->
+                        R.string.group_invite_link_full
                     else -> R.string.invitation_try_again
                 }
         }

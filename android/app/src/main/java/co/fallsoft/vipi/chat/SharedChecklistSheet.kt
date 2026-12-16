@@ -208,7 +208,7 @@ private fun ChecklistCreateContent(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                IconButton(onClick = { items.removeAt(idx) }, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = { items.removeAt(idx) }, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Outlined.Close,
                         contentDescription = "Remove item",

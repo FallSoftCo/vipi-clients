@@ -1,11 +1,14 @@
 package co.fallsoft.vipi.media
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import java.io.File
 import java.util.UUID
 import kotlin.math.log10
@@ -20,6 +23,8 @@ internal fun captureFile(context: Context, account: UUID, suffix: String): File 
 }
 
 internal class MicCapture(private val context: Context, private val account: UUID) {
+    private val audioManager = context.applicationContext.getSystemService(AudioManager::class.java)
+    private var focusRequest: AudioFocusRequest? = null
     private var recorder: MediaRecorder? = null
     private var file: File? = null
     private var recordingCallback: AudioManager.AudioRecordingCallback? = null
@@ -28,7 +33,33 @@ internal class MicCapture(private val context: Context, private val account: UUI
 
     fun start(onLimit: () -> Unit, onFailure: () -> Unit) {
         check(recorder == null && file == null)
+        check(!CallAudioArbitration.isVoiceCallActive) {
+            "Microphone capture is disabled while a voice call is active"
+        }
+        CallAudioArbitration.stopAllTts()
+        stopInlineVoicePlayback()
         try {
+            val attrs =
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            val req =
+                AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    .setAudioAttributes(attrs)
+                    .setAcceptsDelayedFocusGain(false)
+                    .setOnAudioFocusChangeListener { change ->
+                        if (change < 0 && recorder != null) onFailure()
+                    }
+                    .build()
+            focusRequest = req
+            val granted = runCatching {
+                audioManager.requestAudioFocus(req)
+            }
+                .getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+            check(granted == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                "Audio focus required for voice recording"
+            }
             val path = captureFile(context, account, ".m4a")
             file = path
             @Suppress("DEPRECATION")
@@ -87,6 +118,8 @@ internal class MicCapture(private val context: Context, private val account: UUI
         recordingCallback?.let { active?.unregisterAudioRecordingCallback(it) }
         recordingCallback = null
         file = null
+        focusRequest?.let { req -> runCatching { audioManager.abandonAudioFocusRequest(req) } }
+        focusRequest = null
         val stopped =
             active != null &&
                 try {

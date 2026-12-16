@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -50,6 +52,8 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.PronunciationAudioAttribution
 import co.fallsoft.vipi.immersion.languageName
+import co.fallsoft.vipi.pronunciation.PronunciationCatalogParser
+import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import co.fallsoft.vipi.pronunciation.VpackLicense
 import co.fallsoft.vipi.pronunciation.normalizeAttributionBaseUrl
@@ -127,7 +131,29 @@ internal fun resolveCatalogNoticeLinks(
     relevantLanguages: Set<String>,
     languageNameResolver: (String) -> String = { code -> code.uppercase(Locale.ROOT) },
 ): List<AudioLanguageLedgerLink> {
-    if (catalog == null || relevantLanguages.isEmpty()) return emptyList()
+    if (relevantLanguages.isEmpty()) return emptyList()
+    if (catalog == null) {
+        // Cold-start fallback (F-P2-2): synthesize deterministic per-language notices URLs when
+        // cachedCatalog has not been loaded yet so Audio Credits links never disappear.
+        val base = PronunciationCatalogParser.DEFAULT_CDN_BASE_URL.trimEnd('/')
+        return relevantLanguages
+            .asSequence()
+            .mapNotNull { lang ->
+                val code = PronunciationTextNormalizer.canonicalizeLanguage(lang)
+                if (!PronunciationCatalogParser.isSafeLanguageCode(code)) return@mapNotNull null
+                val safeUrl =
+                    normalizeAttributionBaseUrl("$base/v1/$code/THIRD_PARTY_AUDIO_NOTICES.json")
+                if (safeUrl.isEmpty()) return@mapNotNull null
+                AudioLanguageLedgerLink(
+                    languageCode = code,
+                    languageDisplayName = languageNameResolver(code),
+                    url = safeUrl,
+                )
+            }
+            .distinctBy { it.languageCode }
+            .sortedBy { it.languageDisplayName.lowercase(Locale.ROOT) }
+            .toList()
+    }
     val base = catalog.cdnBaseUrl.trimEnd('/')
     return relevantLanguages
         .asSequence()
@@ -197,10 +223,13 @@ internal fun AudioNoticesSection(
             .onFailure { linkError = context.getString(R.string.settings_page_open_failed) }
     }
 
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
-        modifier = modifier.imePadding().testTag("audio-notices-list"),
+        modifier = modifier.testTag("audio-notices-list"),
         state = listState,
-        contentPadding = PaddingValues(24.dp),
+        contentPadding =
+            PaddingValues(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 24.dp + imeBottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "header-overview") {

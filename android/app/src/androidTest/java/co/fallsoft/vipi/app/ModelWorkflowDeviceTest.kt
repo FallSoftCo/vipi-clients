@@ -99,7 +99,7 @@ class ModelWorkflowDeviceTest {
                 first.readInstallInvitation { error("Fresh explicit invitation takes priority") }
                 first.activateChats()
                 first.continueInvitation()
-                assertEquals(Screen.HOME, first.screen)
+                assertEquals(Screen.WELCOME, first.screen)
                 assertNull(first.pendingInvitation?.owner)
                 assertTrue(f.claims.isEmpty())
                 f.clearModels()
@@ -420,9 +420,16 @@ class ModelWorkflowDeviceTest {
                             JSONObject().put("id", registered!!.id).put("active", true)
                         }
                         "/v1/keys" -> {
-                            assertEquals("GET", method)
+                            assertTrue(method == "GET" || method == "PUT")
                             assertTrue(device == registered)
-                            JSONObject().put("remaining", 20).put("revision", 1)
+                            if (method == "PUT") {
+                                JSONObject().put("revision", body!!.getInt("revision"))
+                            } else {
+                                JSONObject()
+                                    .put("remaining", 20)
+                                    .put("revision", 1)
+                                    .put("has_last_resort_kem", true)
+                            }
                         }
                         "/v1/messages/pending" -> {
                             assertEquals("GET", method)

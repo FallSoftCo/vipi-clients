@@ -197,7 +197,7 @@ internal fun LazyListScope.groupPeoplePicker(
     onSearch: (String) -> Unit,
     onChange: (Set<UUID>) -> Unit,
     onError: (String) -> Unit,
-    maxMembers: Int = GroupsUpgrade.maximumPeople,
+    maxMembers: Int = GroupsUpgrade.maximumPeopleV2,
 ) {
     item {
         OutlinedTextField(

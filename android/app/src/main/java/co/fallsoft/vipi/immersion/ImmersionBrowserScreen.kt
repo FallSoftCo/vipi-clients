@@ -646,7 +646,13 @@ internal fun ImmersionBrowserSheet(
 
                                     override fun onLoadFailed() = webCallbacks.onLoadFailed()
                                 }
-                            createImmersionWebView(ctx, initialUrl, proxy).also { webViewRef = it }
+                            createImmersionWebView(
+                                    context = ctx,
+                                    initialUrl = initialUrl,
+                                    callbacks = proxy,
+                                    bridge = bridge,
+                                )
+                                .also { webViewRef = it }
                         },
                         update = { webView ->
                             webView.visibility = if (showingReader) View.INVISIBLE else View.VISIBLE

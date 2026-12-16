@@ -102,16 +102,18 @@ internal object PushDelivery {
     fun request(context: Context, registration: Boolean = false) {
         if (!BuildConfig.FIREBASE_CONFIGURED) return
         val appContext = context.applicationContext
-        val request =
+        val builder =
             OneTimeWorkRequestBuilder<InboxWorker>()
                 .setInputData(workDataOf("registration" to registration))
                 .setConstraints(
                     Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
                 )
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .addTag(GROUP)
-                .build()
+        if (Build.VERSION.SDK_INT >= 31) {
+            builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        }
+        val request = builder.build()
         val uniqueName = if (registration) REGISTER_WORK else INBOX_WORK
         enqueueExecutor.execute {
             runCatching {

@@ -1,12 +1,10 @@
 package co.fallsoft.vipi.immersion
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.withContext
 
 internal data class BrowserTranslationBatchResult(
     val segments: List<BrowserTranslatedSegment>,
@@ -201,6 +199,14 @@ internal class ImmersionBrowserTranslator(
         )
     }
 
+    /**
+     * Stateless / session-local Shallow word-level immersion for live WebView DOM text nodes.
+     *
+     * Security invariant (C-P1-1): NEVER reads from the private E2EE chat [vocabulary] vault when
+     * rewriting live webpage DOM nodes, preventing any page's `MutationObserver` from probing
+     * private chat vocabulary. Personalized chat-vault highlighting is restricted strictly to
+     * native Compose Reader Mode.
+     */
     private suspend fun translateShallow(segment: BrowserSegment): BrowserTranslatedSegment {
         val raw = segment.text
         val tokens = ImmersionBrowserWordSelector.tokens(raw, sourceLanguage)
@@ -209,36 +215,28 @@ internal class ImmersionBrowserTranslator(
         }
 
         val replacements = mutableMapOf<String, String>()
-        val unknown = mutableListOf<ImmersionBrowserWordSelector.Token>()
+        val unseen = mutableListOf<ImmersionBrowserWordSelector.Token>()
 
         for (tok in tokens) {
             if (tok.normalizedKey in replacements) continue
             val knownFromSession = synchronized(lock) { sessionVocabulary[tok.normalizedKey] }
             if (knownFromSession != null) {
                 replacements[tok.normalizedKey] = knownFromSession
-                continue
-            }
-            val knownFromVault = vocabulary?.let { vocab ->
-                withContext(Dispatchers.IO) {
-                    runCatching { vocab.word(sourceLanguage, targetLanguage, tok.normalizedKey) }
-                        .getOrNull()
-                }
-            }
-            if (knownFromVault != null) {
-                synchronized(lock) {
-                    sessionVocabulary[tok.normalizedKey] = knownFromVault.translation
-                }
-                replacements[tok.normalizedKey] = knownFromVault.translation
             } else {
-                unknown += tok
+                unseen += tok
             }
         }
 
-        if (unknown.isNotEmpty()) {
+        if (unseen.isNotEmpty() && replacements.isEmpty()) {
+            val ranked =
+                unseen.sortedWith(
+                    compareByDescending<ImmersionBrowserWordSelector.Token> { it.text.length }
+                        .thenBy { it.normalizedKey }
+                )
             val start =
-                IncrementalWords.candidateStart(segment.id + ":" + raw.hashCode(), unknown.size)
-            for (offset in unknown.indices) {
-                val candidate = unknown[(start + offset) % unknown.size]
+                IncrementalWords.candidateStart(segment.id + ":" + raw.hashCode(), ranked.size)
+            for (offset in ranked.indices) {
+                val candidate = ranked[(start + offset) % ranked.size]
                 val translatedWord =
                     try {
                         translator
