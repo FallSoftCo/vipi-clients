@@ -390,6 +390,19 @@ final class SignalKeys {
         }
         return Data(digest.finalize())
     }
+    /// Persisted under `"identity-change"` after a peer's new keys are accepted for messaging
+    /// (or auto-accepted in a large group) so payment locks stay armed until explicit `setIdentityVerified(true)`.
+    static let acceptedUnverifiedMarker = Data([2])
+
+    /// Returns `true` ONLY when `peerKey` has an UNREVIEWED identity change blocking messaging/SKDM.
+    /// Accepted-but-unverified identity changes (`acceptedUnverifiedMarker`) allow messaging & group
+    /// SKDMs to proceed while keeping `"identity-change"` present so payment locks stay hard-armed
+    /// until explicit `setIdentityVerified(true)`.
+    static func hasUnreviewedIdentityChangeInTransaction(_ vault: MessageVault, peerKey: String) throws -> Bool {
+        guard let marker = try vault.get("identity-change", peerKey) else { return false }
+        return marker != acceptedUnverifiedMarker
+    }
+
     func establish(peer: UUID, requestID: UUID, response r: ClaimedKeys, replacing reviewed: PeerIdentityChange? = nil)
         throws -> UUID
     {
@@ -419,7 +432,8 @@ final class SignalKeys {
                 try vault.remove("identity", key + "/1")
                 try vault.remove("identity-verification", key)
                 try vault.remove("pending-claim", key)
-                try vault.remove("identity-change", key)
+                // Keep `"identity-change"` locked for payments & unverified gates until explicit `setIdentityVerified(true)`.
+                try vault.put("identity-change", key, Self.acceptedUnverifiedMarker)
                 try vault.remove("pending-review-claim", key)
                 for id in try vault.ids("draft") {
                     guard let bytes = try vault.get("draft", id) else { continue }
@@ -519,7 +533,8 @@ final class SignalKeys {
                 try vault.remove("identity", peerKey + "/1")
                 try vault.remove("peer-device", peerKey)
                 try vault.remove("pending-claim", peerKey)
-                try vault.remove("identity-change", peerKey)
+                // Keep `"identity-change"` locked for payments until explicit `setIdentityVerified(true)`.
+                try vault.put("identity-change", peerKey, Self.acceptedUnverifiedMarker)
                 try vault.remove("pending-review-claim", peerKey)
             }
             try processPreKeyBundle(

@@ -35,9 +35,8 @@ enum GroupsV2BroadcastCodec: Sendable {
         let paymentRequestJSON = try message.paymentRequest?.validated().map {
             String(decoding: try encoder.encode(EncodedPaymentRequest($0)), as: UTF8.self)
         }
-        let callMeJSON = try message.callMe?.validated().map {
-            String(decoding: try encoder.encode(EncodedCallMePayload($0)), as: UTF8.self)
-        }
+        // Call-Me pings are strictly 1:1 DM signals; never encode or process `call_me` inside group broadcasts.
+        let callMeJSON: String? = nil
 
         func buildWirePayload(features: ChatFeatures?, paymentProfileJSON: String?) throws -> Data {
             let featuresJSON = try features.map {
@@ -146,14 +145,11 @@ enum GroupsV2BroadcastCodec: Sendable {
         } else {
             validPaymentReq = nil
         }
-        let validCallMe = payload.callMeJSON.flatMap { raw in
-            (try? decoder.decode(EncodedCallMePayload.self, from: Data(raw.utf8)))?.value?.validated()
-        }
-
+        // Ignore `call_me` inside group broadcasts (`R4-P1-30`): Call-Me is strictly a 1:1 direct-chat feature.
         let hasText = !payload.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard
             hasText || !(attachments ?? []).isEmpty || features != nil || validCollab != nil
-                || paymentProfile != nil || validPaymentReq != nil || validCallMe != nil
+                || paymentProfile != nil || validPaymentReq != nil
         else { throw GroupsFailure.invalidMessage }
 
         let message = GroupMessage(
@@ -171,11 +167,11 @@ enum GroupsV2BroadcastCodec: Sendable {
             attachments: attachments,
             broadcastSeq: item.seq,
             paymentRequest: validPaymentReq,
-            callMe: validCallMe)
+            callMe: nil)
 
         let behavior = group.largeRoomBehavior
         if ignoredReactionEvent, (attachments ?? []).isEmpty, validCollab == nil,
-            validPaymentReq == nil, validCallMe == nil
+            validPaymentReq == nil
         {
             return (message, false)
         }
@@ -195,15 +191,11 @@ enum GroupsV2BroadcastCodec: Sendable {
         }
         if behavior.broadcastPaymentProfile, let pp = paymentProfile {
             try PeerPaymentProfileStore.receiveInTransaction(
-                store.vault, peer: item.sender_id, profile: pp, requireDirectTrust: false)
+                store.vault, peer: item.sender_id, profile: pp, requireDirectTrust: false, now: nowMs)
         }
         if let validCollab {
             try VipiCollabStore.applyIncomingInTransaction(
                 store.vault, ref: .group(group.id), payload: validCollab, sender: item.sender_id, now: nowMs)
-        }
-        if let validCallMe {
-            _ = try? CallMeStore.receiveInTransaction(
-                store.vault, peer: item.sender_id, payload: validCallMe, createdAt: payload.createdAtMs, now: nowMs)
         }
         return (message, !existed)
     }

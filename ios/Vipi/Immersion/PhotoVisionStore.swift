@@ -49,6 +49,9 @@ final class PhotoVisionStore: @unchecked Sendable {
     private let baseDirectoryOverride: URL?
     private let lock = NSLock()
     private var cachedWordPacks: PhotoVisionWordPacks?
+    private var coreMLDisabledDueToCorruption = false
+    private var consecutiveCoreMLFailures = 0
+    static let maxConsecutiveCoreMLFailures = 2
 
     init(bundle: Bundle = .main, baseDirectory: URL? = nil) {
         self.bundle = bundle
@@ -170,7 +173,44 @@ final class PhotoVisionStore: @unchecked Sendable {
     }
 
     func isCoreMLPackInstalled() -> Bool {
-        modelURLs() != nil
+        performLocked {
+            guard !coreMLDisabledDueToCorruption else { return false }
+            return modelURLsUnlocked() != nil
+        }
+    }
+
+    private func modelURLsUnlocked() -> (dfine: URL, siglip2: URL)? {
+        guard let dir = try? packDirectory() else { return nil }
+        let dfine = dir.appendingPathComponent(Self.dfineModelFileName, isDirectory: true)
+        let siglip2 = dir.appendingPathComponent(Self.siglip2ModelFileName, isDirectory: true)
+        let fm = FileManager.default
+        var dfineIsDir: ObjCBool = false
+        var siglipIsDir: ObjCBool = false
+        guard fm.fileExists(atPath: dfine.path, isDirectory: &dfineIsDir), dfineIsDir.boolValue,
+            fm.fileExists(atPath: siglip2.path, isDirectory: &siglipIsDir), siglipIsDir.boolValue
+        else { return nil }
+        return (dfine, siglip2)
+    }
+
+    func recordCoreMLSuccess() {
+        performLocked {
+            consecutiveCoreMLFailures = 0
+            coreMLDisabledDueToCorruption = false
+        }
+    }
+
+    /// Breaks infinite CoreML upgrade retry loops when an installed `.mlmodelc` pack is corrupt:
+    /// immediately quarantines and deletes the corrupt pack on load failure or repeated failures.
+    func recordCoreMLFailure(isModelLoadFailure: Bool) {
+        performLocked {
+            consecutiveCoreMLFailures += 1
+            if isModelLoadFailure || consecutiveCoreMLFailures >= Self.maxConsecutiveCoreMLFailures {
+                coreMLDisabledDueToCorruption = true
+                if let dir = try? packDirectory(), FileManager.default.fileExists(atPath: dir.path) {
+                    try? FileManager.default.removeItem(at: dir)
+                }
+            }
+        }
     }
 
     /// Computes streaming SHA-256 over a file in 64 KiB chunks and compares to `expectedHex`.
@@ -232,6 +272,8 @@ final class PhotoVisionStore: @unchecked Sendable {
                 } else {
                     try fm.moveItem(at: staging, to: destination)
                 }
+                coreMLDisabledDueToCorruption = false
+                consecutiveCoreMLFailures = 0
             } catch {
                 try? fm.removeItem(at: staging)
                 throw error

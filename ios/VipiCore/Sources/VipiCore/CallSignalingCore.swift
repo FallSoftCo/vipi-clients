@@ -179,11 +179,19 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
 
     public var callUUID: UUID? { UUID(uuidString: callID) }
 
-    /// Offers wake the peer via high-priority `"call"` urgency; all subsequent signaling is silent.
+    /// Offers wake the peer via high-priority `"call"` urgency; hangup/busy use `"call_cancel"`
+    /// while remaining silent (`silent: true`) to match backend `SendInput` validation.
     public var shouldSendSilently: Bool { type != .offer }
 
-    /// Transport urgency hint for `POST /v1/messages` (`"call"` on outgoing offer).
-    public var transportUrgency: String? { type == .offer ? "call" : nil }
+    /// Transport urgency hint for `POST /v1/messages` (`"call"` on outgoing offer,
+    /// `"call_cancel"` on hangup/busy to stop ghost ringing on backgrounded peers).
+    public var transportUrgency: String? {
+        switch type {
+        case .offer: return "call"
+        case .hangup, .busy: return "call_cancel"
+        default: return nil
+        }
+    }
 
     /// Staleness guard: incoming `offer` signals older than 45 seconds (or skewed >60s into the future) are ignored.
     public func isOfferStale(nowMs: Int64) -> Bool {

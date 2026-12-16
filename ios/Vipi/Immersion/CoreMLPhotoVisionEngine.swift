@@ -16,6 +16,7 @@ final class CoreMLPhotoVisionEngine: @unchecked Sendable {
 
     enum EngineError: Error {
         case modelsNotInstalled
+        case modelLoadFailed
         case invalidTensorOutput
         case pixelBufferFailed
     }
@@ -76,11 +77,17 @@ final class CoreMLPhotoVisionEngine: @unchecked Sendable {
         guard let urls = store.modelURLs() else { throw EngineError.modelsNotInstalled }
         let config = MLModelConfiguration()
         config.computeUnits = .all
-        let loadedDFine = try MLModel(contentsOf: urls.dfine, configuration: config)
-        let loadedSigLIP2 = try MLModel(contentsOf: urls.siglip2, configuration: config)
-        dfineModel = loadedDFine
-        siglip2Model = loadedSigLIP2
-        return (loadedDFine, loadedSigLIP2)
+        do {
+            let loadedDFine = try MLModel(contentsOf: urls.dfine, configuration: config)
+            let loadedSigLIP2 = try MLModel(contentsOf: urls.siglip2, configuration: config)
+            dfineModel = loadedDFine
+            siglip2Model = loadedSigLIP2
+            return (loadedDFine, loadedSigLIP2)
+        } catch {
+            dfineModel = nil
+            siglip2Model = nil
+            throw EngineError.modelLoadFailed
+        }
     }
 
     private func runDFine(model: MLModel, image: CGImage) throws -> (logits: [Float], predBoxes: [Float]) {

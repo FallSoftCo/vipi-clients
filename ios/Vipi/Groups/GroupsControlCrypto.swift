@@ -81,7 +81,8 @@ final class GroupsControlCrypto {
                     try vault.get("peer-device", member.id.uuidString.lowercased())
                         == Data(device.uuidString.lowercased().utf8),
                     try vault.get("identity", member.id.uuidString.lowercased() + "/1") != nil,
-                    try vault.get("identity-change", member.id.uuidString.lowercased()) == nil,
+                    !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(
+                        vault, peerKey: member.id.uuidString.lowercased())),
                     try vault.get("blocked", member.id.uuidString.lowercased()) == nil
                 else { throw GroupsFailure.identityChanged }
                 let envelope = UUID()
@@ -170,7 +171,8 @@ final class GroupsControlCrypto {
                 guard candidate.transition.from_revision == current.revision,
                     try vault.get("identity", candidate.sender.uuidString.lowercased() + "/1")
                         == candidate.pinnedIdentity,
-                    try vault.get("identity-change", candidate.sender.uuidString.lowercased()) == nil,
+                    !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(
+                        vault, peerKey: candidate.sender.uuidString.lowercased())),
                     try vault.get("blocked", candidate.sender.uuidString.lowercased()) == nil,
                     try vault.get("peer-device", candidate.sender.uuidString.lowercased())
                         == Data(candidate.senderDevice.uuidString.lowercased().utf8),
@@ -260,7 +262,8 @@ final class GroupsControlCrypto {
                     item.sender_id.uuidString.lowercased() + "/" + item.sender_device_id.uuidString.lowercased()) == nil
             else { throw GroupsFailure.identityChanged }
             guard let pinned = try vault.get("identity", item.sender_id.uuidString.lowercased() + "/1"),
-                try vault.get("identity-change", item.sender_id.uuidString.lowercased()) == nil,
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(
+                    vault, peerKey: item.sender_id.uuidString.lowercased())),
                 try vault.get("peer-device", item.sender_id.uuidString.lowercased())
                     == Data(item.sender_device_id.uuidString.lowercased().utf8)
             else {
@@ -358,7 +361,8 @@ final class GroupsControlCrypto {
                 saved.senderDevice == reviewed.senderDevice, saved.transition == reviewed.transition,
                 saved.pinnedIdentity == reviewed.pinnedIdentity,
                 try vault.get("identity", saved.sender.uuidString.lowercased() + "/1") == saved.pinnedIdentity,
-                try vault.get("identity-change", saved.sender.uuidString.lowercased()) == nil,
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(
+                    vault, peerKey: saved.sender.uuidString.lowercased())),
                 try vault.get("blocked", saved.sender.uuidString.lowercased()) == nil,
                 try vault.get("peer-device", saved.sender.uuidString.lowercased())
                     == Data(saved.senderDevice.uuidString.lowercased().utf8),

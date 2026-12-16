@@ -32,6 +32,100 @@ extension GroupsSession {
         } ?? false
     }
 
+    /// Atomically persists the mutated server snapshot, optional title key, active group IDs,
+    /// and a durable `CompactGroupControl` outbox record in a single SQLCipher transaction (`R4-P0-3`).
+    private func persistSnapshotAndControlOutbox(
+        _ raw: GroupSnapshot,
+        titleKey: Data? = nil,
+        outboxRecord: PendingV2ControlOutboxRecord?
+    ) throws -> GroupSnapshot {
+        var value = raw
+        if let titleKey, let enc = value.encrypted_title,
+            let plain = GroupTitleCrypto.decrypt(enc, keyData: titleKey)
+        {
+            value.title = plain
+        } else {
+            GroupTitleCrypto.resolve(&value, in: store.vault)
+        }
+        if value.title.isEmpty, let cached = snapshot(value.id)?.title, !cached.isEmpty {
+            value.title = cached
+        }
+        try value.validate()
+        var nextActive = Set(groups.map(\.id))
+        nextActive.insert(value.id)
+        try store.vault.transaction {
+            if let titleKey {
+                try GroupTitleCrypto.saveKeyInTransaction(titleKey, epoch: value.epoch, for: value.id, in: store.vault)
+            }
+            try store.saveInTransaction(value)
+            try store.saveActiveIDsInTransaction(nextActive)
+            if let outboxRecord {
+                try v2.enqueueControlOutboxInTransaction(outboxRecord)
+            }
+        }
+        try reloadSavedGroups()
+        return snapshot(value.id) ?? value
+    }
+
+    /// Flushes durable `group-control-outbox` entries in ascending `toRevision` order, re-fetching
+    /// the roster delta and re-binding `epoch` on `409 group_epoch_changed` (`R4-P0-3`).
+    func flushPendingV2Controls(for group: GroupSnapshot) async throws {
+        guard !closed, group.isV2 else { return }
+        let pending = try v2.pendingControlOutbox(groupID: group.id)
+        guard !pending.isEmpty else { return }
+        var activeGroup = group
+        for var record in pending {
+            guard !closed, !Task.isCancelled else { return }
+            if let current = try membership.current(group.id), current.revision >= record.control.toRevision {
+                try? v2.removeControlOutbox(record)
+                continue
+            }
+            if activeGroup.isCompactSummary {
+                activeGroup = try await v2.syncRosterDelta(cached: activeGroup)
+                try put(activeGroup)
+            }
+            do {
+                _ = try await v2.broadcastCompactControl(
+                    record.control,
+                    roster: activeGroup,
+                    newJoiners: Set(record.newJoinerIDs),
+                    outboxRecord: record)
+                revision += 1
+            } catch let failure as ServiceFailure
+                where failure.status == 409
+                && (failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch")
+            {
+                let fresh = try await v2.syncRosterDelta(cached: activeGroup)
+                try put(fresh)
+                activeGroup = snapshot(fresh.id) ?? fresh
+                guard activeGroup.epoch >= record.control.epoch else { throw failure }
+                let reboundControl = CompactGroupControl(
+                    version: record.control.version,
+                    groupID: record.control.groupID,
+                    action: record.control.action,
+                    epoch: activeGroup.epoch,
+                    fromRevision: record.control.fromRevision,
+                    toRevision: record.control.toRevision,
+                    prevRosterHash: record.control.prevRosterHash,
+                    nextRosterHash: record.control.nextRosterHash,
+                    delta: record.control.delta,
+                    actorID: record.control.actorID,
+                    titleKeyB64: record.control.titleKeyB64,
+                    rotateSenderKey: record.control.rotateSenderKey)
+                record.control = reboundControl
+                try store.vault.transaction {
+                    try v2.enqueueControlOutboxInTransaction(record)
+                }
+                _ = try await v2.broadcastCompactControl(
+                    reboundControl,
+                    roster: activeGroup,
+                    newJoiners: Set(record.newJoinerIDs),
+                    outboxRecord: record)
+                revision += 1
+            }
+        }
+    }
+
     @discardableResult
     func approvePendingJoinRequests(_ group: GroupSnapshot, requestIDs: [UUID]) async -> Bool {
         guard !requestIDs.isEmpty else { return false }
@@ -47,39 +141,49 @@ extension GroupsSession {
                     groupID: current.id, requestID: UUID(), expectedEpoch: current.epoch, joinRequestIDs: batch)
                 let added = Set(updated.members.map(\.user_id)).subtracting(priorMemberIDs)
                 allApprovedUserIDs.formUnion(added)
-                try put(updated)
-                current = snapshot(current.id) ?? updated
-            }
-            if current.isV2, !allApprovedUserIDs.isEmpty, let previous = try membership.current(current.id) {
-                let addedMembers: [GroupsV2Member] = allApprovedUserIDs.sorted { $0.uuidString < $1.uuidString }.map {
-                    GroupsV2Member(userID: $0.uuidString.lowercased(), role: .member)
+                if updated.isV2, !added.isEmpty, let previous = try membership.current(updated.id) {
+                    let addedMembers: [GroupsV2Member] = added.sorted { $0.uuidString < $1.uuidString }.map {
+                        GroupsV2Member(userID: $0.uuidString.lowercased(), role: .member)
+                    }
+                    let prevV2 = previous.toV2Roster(
+                        epoch: previous.epoch ?? current.epoch, maxMembers: updated.effectiveMaxMembers)
+                    let nextMembers = (prevV2.members + addedMembers).sorted {
+                        $0.canonicalUserID < $1.canonicalUserID
+                    }
+                    let prevHash = GroupsV2RosterHash.compute(
+                        groupID: prevV2.canonicalGroupID,
+                        revision: prevV2.revision,
+                        members: prevV2.members)
+                    let nextHash = GroupsV2RosterHash.compute(
+                        groupID: updated.id.uuidString.lowercased(),
+                        revision: previous.revision + 1,
+                        members: nextMembers)
+                    let titleKeyB64 = try GroupTitleCrypto.loadRecord(for: updated.id, in: store.vault)?
+                        .key.base64EncodedString()
+                    let control = CompactGroupControl(
+                        groupID: updated.id.uuidString.lowercased(),
+                        action: .add,
+                        epoch: updated.epoch,
+                        fromRevision: previous.revision,
+                        toRevision: previous.revision + 1,
+                        prevRosterHash: prevHash,
+                        nextRosterHash: nextHash,
+                        delta: CompactGroupControlDelta(added: addedMembers),
+                        actorID: account.uuidString.lowercased(),
+                        titleKeyB64: titleKeyB64,
+                        rotateSenderKey: false)
+                    let record = PendingV2ControlOutboxRecord(
+                        id: UUID(),
+                        groupID: updated.id,
+                        control: control,
+                        newJoinerIDs: Array(added),
+                        createdAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+                    current = try persistSnapshotAndControlOutbox(updated, outboxRecord: record)
+                    try await flushPendingV2Controls(for: current)
+                } else {
+                    try put(updated)
+                    current = snapshot(updated.id) ?? updated
                 }
-                let prevV2 = previous.toV2Roster(
-                    epoch: previous.epoch ?? group.epoch, maxMembers: current.effectiveMaxMembers)
-                let nextMembers = (prevV2.members + addedMembers).sorted { $0.canonicalUserID < $1.canonicalUserID }
-                let prevHash = GroupsV2RosterHash.compute(
-                    groupID: prevV2.canonicalGroupID,
-                    revision: prevV2.revision,
-                    members: prevV2.members)
-                let nextHash = GroupsV2RosterHash.compute(
-                    groupID: current.id.uuidString.lowercased(),
-                    revision: previous.revision + 1,
-                    members: nextMembers)
-                let titleKeyB64 = try GroupTitleCrypto.loadRecord(for: current.id, in: store.vault)?
-                    .key.base64EncodedString()
-                let control = CompactGroupControl(
-                    groupID: current.id.uuidString.lowercased(),
-                    action: .add,
-                    epoch: current.epoch,
-                    fromRevision: previous.revision,
-                    toRevision: previous.revision + 1,
-                    prevRosterHash: prevHash,
-                    nextRosterHash: nextHash,
-                    delta: CompactGroupControlDelta(added: addedMembers),
-                    actorID: account.uuidString.lowercased(),
-                    titleKeyB64: titleKeyB64,
-                    rotateSenderKey: false)
-                _ = try await v2.broadcastCompactControl(control, roster: current, newJoiners: allApprovedUserIDs)
             }
             revision += 1
             return true
@@ -159,8 +263,9 @@ extension GroupsSession {
             group: active, requesterID: requesterID, requesterDeviceID: requesterDeviceID)
     }
 
-    /// Performs a v2 group mutation (rename, role, transfer, remove) using compact Sender Key control
-    /// broadcasts (`~260 B`) and mandatory Sender Key rotation on member removal.
+    /// Performs a v2 group mutation (rename, role, transfer, remove) using durable `group-control-outbox`
+    /// persistence atomically alongside `result.snapshot`, then broadcasts compact Sender Key controls
+    /// (`~260 B`) with mandatory Sender Key rotation on member removal (`R4-P0-3`).
     func changeV2(
         _ group: GroupSnapshot,
         method: String,
@@ -172,14 +277,10 @@ extension GroupsSession {
             let previous = try membership.current(group.id)
             let result = try await api.change(
                 group, method: method, suffix: suffix, request: UUID(), fields: fields, control: nil)
-            if let titleKey {
-                try GroupTitleCrypto.saveKey(titleKey, epoch: result.snapshot.epoch, for: group.id, in: store.vault)
-            }
-            try put(result.snapshot)
-            let refreshed = snapshot(group.id) ?? result.snapshot
+            let outboxRecord: PendingV2ControlOutboxRecord?
             if let previous,
                 let control = Self.buildCompactControl(
-                    group: refreshed,
+                    group: result.snapshot,
                     previous: previous,
                     previousEpoch: group.epoch,
                     actor: account,
@@ -188,7 +289,19 @@ extension GroupsSession {
                     fields: fields,
                     titleKey: titleKey)
             {
-                _ = try await v2.broadcastCompactControl(control, roster: refreshed)
+                outboxRecord = PendingV2ControlOutboxRecord(
+                    id: UUID(),
+                    groupID: result.snapshot.id,
+                    control: control,
+                    newJoinerIDs: [],
+                    createdAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+            } else {
+                outboxRecord = nil
+            }
+            let refreshed = try persistSnapshotAndControlOutbox(
+                result.snapshot, titleKey: titleKey, outboxRecord: outboxRecord)
+            if outboxRecord != nil {
+                try await flushPendingV2Controls(for: refreshed)
             }
             revision += 1
             return true
@@ -266,39 +379,74 @@ extension GroupsSession {
 
     func leaveV2(_ group: GroupSnapshot) async -> Bool {
         await perform {
-            if let previous = try membership.current(group.id) {
+            var activeGroup = group
+            if let previous = try membership.current(group.id), previous.contains(account) {
                 guard
                     previous.members.first(where: { $0.user_id == account })?.role != .owner
                         || previous.members.count == 1
                 else { throw GroupsFailure.noPermission }
                 if previous.members.count > 1 {
                     let prevV2 = previous.toV2Roster(
-                        epoch: previous.epoch ?? group.epoch, maxMembers: group.effectiveMaxMembers)
+                        epoch: previous.epoch ?? activeGroup.epoch, maxMembers: activeGroup.effectiveMaxMembers)
                     let selfID = account.uuidString.lowercased()
                     let nextMembers = prevV2.members.filter { $0.canonicalUserID != selfID }
-                    let control = CompactGroupControl(
-                        groupID: group.id.uuidString.lowercased(), action: .remove, epoch: group.epoch,
-                        fromRevision: previous.revision, toRevision: previous.revision + 1,
-                        prevRosterHash: GroupsV2RosterHash.compute(
-                            groupID: prevV2.canonicalGroupID, revision: prevV2.revision, members: prevV2.members),
-                        nextRosterHash: GroupsV2RosterHash.compute(
-                            groupID: group.id.uuidString.lowercased(),
-                            revision: previous.revision + 1, members: nextMembers),
-                        delta: CompactGroupControlDelta(removed: [selfID]),
-                        actorID: selfID, rotateSenderKey: true)
-                    _ = try await v2.broadcastCompactControl(control, roster: group)
+                    let buildLeaveControl: (Int) -> CompactGroupControl = { epoch in
+                        CompactGroupControl(
+                            groupID: activeGroup.id.uuidString.lowercased(), action: .remove, epoch: epoch,
+                            fromRevision: previous.revision, toRevision: previous.revision + 1,
+                            prevRosterHash: GroupsV2RosterHash.compute(
+                                groupID: prevV2.canonicalGroupID, revision: prevV2.revision, members: prevV2.members),
+                            nextRosterHash: GroupsV2RosterHash.compute(
+                                groupID: activeGroup.id.uuidString.lowercased(),
+                                revision: previous.revision + 1, members: nextMembers),
+                            delta: CompactGroupControlDelta(removed: [selfID]),
+                            actorID: selfID, rotateSenderKey: true)
+                    }
+                    do {
+                        _ = try await v2.broadcastCompactControl(
+                            buildLeaveControl(activeGroup.epoch), roster: activeGroup)
+                    } catch let failure as ServiceFailure
+                        where failure.status == 409
+                        && (failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch")
+                    {
+                        let fresh = try await v2.syncRosterDelta(cached: activeGroup)
+                        try put(fresh)
+                        activeGroup = snapshot(fresh.id) ?? fresh
+                        if activeGroup.role(for: account) != nil {
+                            _ = try await v2.broadcastCompactControl(
+                                buildLeaveControl(activeGroup.epoch), roster: activeGroup)
+                        }
+                    }
                 }
             }
-            let scope = "leave-v2/" + group.id.uuidString.lowercased()
-            let requestID = try operation(scope, body: ["epoch": String(group.epoch)])
-            try await api.leaveV2(group, request: requestID)
-            try? v2.senderKeys.clearSenderKey(from: account, groupID: group.id)
+            let scope = "leave-v2/" + activeGroup.id.uuidString.lowercased()
+            let requestID = try operation(scope, body: ["group_id": activeGroup.id.uuidString.lowercased()])
+            do {
+                try await api.leaveV2(activeGroup, request: requestID)
+            } catch let failure as ServiceFailure
+                where failure.status == 409
+                && (failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch")
+            {
+                let fresh = try await v2.syncRosterDelta(cached: activeGroup)
+                try put(fresh)
+                activeGroup = snapshot(fresh.id) ?? fresh
+                if activeGroup.role(for: account) != nil {
+                    try await api.leaveV2(activeGroup, request: requestID)
+                }
+            } catch let failure as ServiceFailure
+                where (failure.status == 403 || failure.status == 404)
+                && ["not_a_member", "group_not_found", "group_unavailable"].contains(failure.code)
+            {
+                // Already removed/left on server; proceed with clean local departure.
+            }
             var active = Set(groups.map(\.id))
-            active.remove(group.id)
+            active.remove(activeGroup.id)
             let cancelledReminders = try store.vault.transaction {
                 try store.saveActiveIDsInTransaction(active)
                 try store.vault.remove("group-operation", scope)
-                return try GroupsStore.purgeDerivedIndexesInTransaction(store.vault, group: group.id)
+                try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                    vault: store.vault, core: crypto.messagingCore, groupID: activeGroup.id)
+                return try GroupsStore.purgeDerivedIndexesInTransaction(store.vault, group: activeGroup.id)
             }
             if !cancelledReminders.isEmpty {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
@@ -329,7 +477,14 @@ extension GroupsSession {
                     revision: previous.revision + 1, members: nextMembers),
                 delta: CompactGroupControlDelta(added: [addedMember]),
                 actorID: account.uuidString.lowercased(), titleKeyB64: titleKeyB64, rotateSenderKey: false)
-            _ = try await v2.broadcastCompactControl(control, roster: group, newJoiners: [person])
+            let record = PendingV2ControlOutboxRecord(
+                id: UUID(),
+                groupID: group.id,
+                control: control,
+                newJoinerIDs: [person],
+                createdAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+            let persisted = try persistSnapshotAndControlOutbox(group, outboxRecord: record)
+            try await flushPendingV2Controls(for: persisted)
             revision += 1
             return true
         }

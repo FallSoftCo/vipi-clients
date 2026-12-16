@@ -452,25 +452,51 @@ extension VoiceCallController {
         }
 
         callKit.onAnswerCall = { [weak self] callUUID in
-            guard let self, self.matchesActiveCallKitUUID(callUUID) else { return }
-            Task { @MainActor [weak self] in
-                await self?.answerIncomingCallAsync()
+            guard let self else { return }
+            if self.matchesActiveCallKitUUID(callUUID) {
+                Task { @MainActor [weak self] in
+                    await self?.answerIncomingCallAsync()
+                }
+            } else if var staged = self.pendingPushKitCalls[callUUID] {
+                staged.pendingAnswer = true
+                self.pendingPushKitCalls[callUUID] = staged
+            } else {
+                self.orphanPendingCallKitAnswers.insert(callUUID)
             }
         }
         callKit.onEndCall = { [weak self] callUUID in
-            guard let self, self.matchesActiveCallKitUUID(callUUID) else { return }
-            if self.activeCall?.state == .incomingRinging {
-                self.declineIncomingCall(fromCallKit: true)
+            guard let self else { return }
+            if self.matchesActiveCallKitUUID(callUUID) {
+                if self.activeCall?.state == .incomingRinging {
+                    self.declineIncomingCall(fromCallKit: true)
+                } else {
+                    self.endActiveCall(reason: .completed, fromCallKit: true)
+                }
+            } else if var staged = self.pendingPushKitCalls[callUUID] {
+                staged.pendingEnd = true
+                self.pendingPushKitCalls[callUUID] = staged
             } else {
-                self.endActiveCall(reason: .completed, fromCallKit: true)
+                self.orphanPendingCallKitEnds.insert(callUUID)
             }
         }
         callKit.onSetMuted = { [weak self] callUUID, muted in
-            guard let self, self.matchesActiveCallKitUUID(callUUID) else { return }
-            self.setMuted(muted)
+            guard let self else { return }
+            if self.matchesActiveCallKitUUID(callUUID) {
+                self.setMuted(muted)
+            } else if var staged = self.pendingPushKitCalls[callUUID] {
+                staged.pendingMuted = muted
+                self.pendingPushKitCalls[callUUID] = staged
+            } else {
+                self.orphanPendingCallKitMutes[callUUID] = muted
+            }
         }
         callKit.onProviderDidReset = { [weak self] in
-            guard let self, self.activeCall != nil else { return }
+            guard let self else { return }
+            self.pendingPushKitCalls.removeAll()
+            self.orphanPendingCallKitAnswers.removeAll()
+            self.orphanPendingCallKitEnds.removeAll()
+            self.orphanPendingCallKitMutes.removeAll()
+            guard self.activeCall != nil else { return }
             self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
         }
         callKit.onAudioSessionActivated = { [weak self] session in

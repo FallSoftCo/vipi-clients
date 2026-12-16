@@ -1171,7 +1171,8 @@ import XCTest
         XCTAssertEqual(received.collabObj?.id, collab.id)
         XCTAssertEqual(received.paymentRequest?.splitID, payReq.splitID)
         XCTAssertEqual(received.paymentRequest?.amountMinor, 2500)
-        XCTAssertEqual(received.callMe?.id, callMe.id)
+        // R4-P1-30: Group broadcasts MUST ignore 1:1 Call-Me payloads.
+        XCTAssertNil(received.callMe)
         XCTAssertNotNil(VipiCollabStore.load(bob.vault, ref: .group(groupID), objectID: collab.id))
         let receivedProfile = try PeerPaymentProfileStore.storedPeerProfile(in: bob.vault, peer: alice.account)
         XCTAssertEqual(receivedProfile?.rails.first?.handle, "alice-vipi")

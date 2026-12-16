@@ -77,18 +77,104 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     static let shared = CallKitBridge()
 
     var onStartOutgoing: ((UUID) -> Void)?
-    var onAnswerCall: ((UUID) -> Void)?
-    var onEndCall: ((UUID) -> Void)?
-    var onSetMuted: ((UUID, Bool) -> Void)?
+    var onAnswerCall: ((UUID) -> Void)? {
+        didSet { replayPendingAnswersIfBound() }
+    }
+    var onEndCall: ((UUID) -> Void)? {
+        didSet { replayPendingEndsIfBound() }
+    }
+    var onSetMuted: ((UUID, Bool) -> Void)? {
+        didSet { replayPendingMutesIfBound() }
+    }
     var onProviderDidReset: (() -> Void)?
-    var onAudioSessionActivated: ((AVAudioSession) -> Void)?
+    var onAudioSessionActivated: ((AVAudioSession) -> Void)? {
+        didSet { replayPendingAudioSessionActivationIfBound() }
+    }
     var onAudioSessionDeactivated: ((AVAudioSession) -> Void)?
+
+    /// Optional observer invoked when a Lock-Screen action arrives before `VoiceCallController` attaches.
+    var onUnboundAnswerCall: ((UUID) -> Void)?
+    var onUnboundEndCall: ((UUID) -> Void)?
+    var onUnboundSetMuted: ((UUID, Bool) -> Void)?
+
+    private var queuedAnswerUUIDs: [UUID] = []
+    private var queuedEndUUIDs: [UUID] = []
+    private var queuedMuteActions: [(UUID, Bool)] = []
+    private var queuedActivatedAudioSession: AVAudioSession?
 
     nonisolated(unsafe) private let provider: CXProvider
     private let controller: CXCallController
 
     var providerConfiguration: CXProviderConfiguration { provider.configuration }
     var cxProvider: CXProvider { provider }
+
+    private func replayPendingAnswersIfBound() {
+        guard let handler = onAnswerCall, !queuedAnswerUUIDs.isEmpty else { return }
+        let pending = queuedAnswerUUIDs
+        queuedAnswerUUIDs.removeAll()
+        for uuid in pending { handler(uuid) }
+    }
+
+    private func replayPendingEndsIfBound() {
+        guard let handler = onEndCall, !queuedEndUUIDs.isEmpty else { return }
+        let pending = queuedEndUUIDs
+        queuedEndUUIDs.removeAll()
+        for uuid in pending { handler(uuid) }
+    }
+
+    private func replayPendingMutesIfBound() {
+        guard let handler = onSetMuted, !queuedMuteActions.isEmpty else { return }
+        let pending = queuedMuteActions
+        queuedMuteActions.removeAll()
+        for (uuid, muted) in pending { handler(uuid, muted) }
+    }
+
+    private func replayPendingAudioSessionActivationIfBound() {
+        guard let handler = onAudioSessionActivated, let session = queuedActivatedAudioSession else { return }
+        queuedActivatedAudioSession = nil
+        handler(session)
+    }
+
+    func discardQueuedActions(for callUUID: UUID) {
+        queuedAnswerUUIDs.removeAll { $0 == callUUID }
+        queuedEndUUIDs.removeAll { $0 == callUUID }
+        queuedMuteActions.removeAll { $0.0 == callUUID }
+    }
+
+    func recordIncomingAnswerAction(callUUID: UUID) {
+        if let handler = onAnswerCall {
+            handler(callUUID)
+        } else {
+            if !queuedAnswerUUIDs.contains(callUUID) {
+                queuedAnswerUUIDs.append(callUUID)
+                if queuedAnswerUUIDs.count > 16 { queuedAnswerUUIDs.removeFirst() }
+            }
+            onUnboundAnswerCall?(callUUID)
+        }
+    }
+
+    func recordIncomingEndAction(callUUID: UUID) {
+        if let handler = onEndCall {
+            handler(callUUID)
+        } else {
+            if !queuedEndUUIDs.contains(callUUID) {
+                queuedEndUUIDs.append(callUUID)
+                if queuedEndUUIDs.count > 16 { queuedEndUUIDs.removeFirst() }
+            }
+            onUnboundEndCall?(callUUID)
+        }
+    }
+
+    func recordIncomingMuteAction(callUUID: UUID, muted: Bool) {
+        if let handler = onSetMuted {
+            handler(callUUID, muted)
+        } else {
+            queuedMuteActions.removeAll { $0.0 == callUUID }
+            queuedMuteActions.append((callUUID, muted))
+            if queuedMuteActions.count > 16 { queuedMuteActions.removeFirst() }
+            onUnboundSetMuted?(callUUID, muted)
+        }
+    }
 
     override init() {
         let config = CXProviderConfiguration()
@@ -181,6 +267,7 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     }
 
     func reportCallEnded(callUUID: UUID, reason: CallHangupReason) {
+        discardQueuedActions(for: callUUID)
         let cxReason: CXCallEndedReason
         switch reason {
         case .completed: cxReason = .remoteEnded
@@ -197,6 +284,10 @@ extension CallKitBridge: CXProviderDelegate {
     nonisolated func providerDidReset(_ provider: CXProvider) {
         _ = provider
         Task { @MainActor [weak self] in
+            self?.queuedAnswerUUIDs.removeAll()
+            self?.queuedEndUUIDs.removeAll()
+            self?.queuedMuteActions.removeAll()
+            self?.queuedActivatedAudioSession = nil
             self?.onProviderDidReset?()
             self?.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
         }
@@ -220,7 +311,7 @@ extension CallKitBridge: CXProviderDelegate {
         CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.onAnswerCall?(callUUID)
+            self?.recordIncomingAnswerAction(callUUID: callUUID)
         }
     }
 
@@ -229,7 +320,7 @@ extension CallKitBridge: CXProviderDelegate {
         let callUUID = action.callUUID
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.onEndCall?(callUUID)
+            self?.recordIncomingEndAction(callUUID: callUUID)
         }
     }
 
@@ -239,7 +330,7 @@ extension CallKitBridge: CXProviderDelegate {
         let muted = action.isMuted
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.onSetMuted?(callUUID, muted)
+            self?.recordIncomingMuteAction(callUUID: callUUID, muted: muted)
         }
     }
 
@@ -247,7 +338,12 @@ extension CallKitBridge: CXProviderDelegate {
         _ = provider
         let box = UncheckedSendableBox(value: audioSession)
         Task { @MainActor [weak self] in
-            self?.onAudioSessionActivated?(box.value)
+            guard let self else { return }
+            if let handler = self.onAudioSessionActivated {
+                handler(box.value)
+            } else {
+                self.queuedActivatedAudioSession = box.value
+            }
         }
     }
 
@@ -255,6 +351,7 @@ extension CallKitBridge: CXProviderDelegate {
         _ = provider
         let box = UncheckedSendableBox(value: audioSession)
         Task { @MainActor [weak self] in
+            self?.queuedActivatedAudioSession = nil
             self?.onAudioSessionDeactivated?(box.value)
         }
     }

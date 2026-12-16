@@ -147,6 +147,9 @@ struct AuthenticatedChatProfile: Decodable {
     var notice: String?
     var lastProfileErrorCode: String?
     var syncAgain = false
+    var isInBackground = false
+    @ObservationIgnored var syncWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+    @ObservationIgnored var backgroundSuspendTask: Task<Void, Never>?
     var events: ForegroundEvents?
     var activity: ChatActivityEvents?
     var closed = false
@@ -326,6 +329,8 @@ struct AuthenticatedChatProfile: Decodable {
                 return String(localized: "Accept this conversation first before calling or sending callback pings.")
             case "call_already_active":
                 return String(localized: "End your current call before starting another.")
+            case "call_conversation_required":
+                return String(localized: "Send a message first to start a conversation before calling this friend.")
             case "microphone_permission_denied":
                 return String(localized: "Allow microphone access in Settings to make voice calls.")
             case "message_expired":
@@ -343,6 +348,7 @@ struct AuthenticatedChatProfile: Decodable {
     }
     static func terminalSendState(_ failure: ServiceFailure) -> String? {
         if failure.status == 410 && failure.code == "message_expired" { return "expired" }
+        if failure.status == 403 && failure.code == "call_conversation_required" { return "failed" }
         if failure.status == 404 && failure.code == "recipient_unavailable" { return "failed" }
         if failure.status == 409
             && [
@@ -354,6 +360,21 @@ struct AuthenticatedChatProfile: Decodable {
         }
         if failure.status == 400
             && ["invalid_ciphertext", "invalid_ciphertext_size", "invalid_cipher_type"].contains(failure.code)
+        {
+            return "failed"
+        }
+        return nil
+    }
+    static func terminalDraftState(_ failure: ServiceFailure) -> String? {
+        if let state = terminalSendState(failure) { return state }
+        if failure.status == 404 && ["recipient_unavailable", "person_not_found"].contains(failure.code) {
+            return "failed"
+        }
+        if failure.status == 403 && ["blocked", "recipient_unavailable"].contains(failure.code) {
+            return "failed"
+        }
+        if failure.status == 400
+            && ["invalid_media", "media_too_large", "invalid_attachment", "invalid_request"].contains(failure.code)
         {
             return "failed"
         }

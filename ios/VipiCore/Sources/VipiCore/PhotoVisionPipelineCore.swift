@@ -8,10 +8,14 @@ public struct PhotoVisionNormalizedRect: Equatable, Hashable, Sendable {
     public let y2: Float
 
     public init(x1: Float, y1: Float, x2: Float, y2: Float) {
-        self.x1 = min(max(x1, 0), 1)
-        self.y1 = min(max(y1, 0), 1)
-        self.x2 = min(max(x2, self.x1), 1)
-        self.y2 = min(max(y2, self.y1), 1)
+        let sx1 = x1.isFinite ? x1 : 0
+        let sy1 = y1.isFinite ? y1 : 0
+        let sx2 = x2.isFinite ? x2 : 0
+        let sy2 = y2.isFinite ? y2 : 0
+        self.x1 = min(max(sx1, 0), 1)
+        self.y1 = min(max(sy1, 0), 1)
+        self.x2 = min(max(sx2, self.x1), 1)
+        self.y2 = min(max(sy2, self.y1), 1)
     }
 
     public var width: Float { max(0, x2 - x1) }
@@ -257,6 +261,7 @@ public enum PhotoVisionPipelineCore {
         guard !vector.isEmpty else { return [] }
         var sumSq: Double = 0
         for value in vector {
+            guard value.isFinite else { return [Float](repeating: 0, count: vector.count) }
             let v = Double(value)
             sumSq += v * v
         }
@@ -273,9 +278,12 @@ public enum PhotoVisionPipelineCore {
         guard start + dim <= matrix.count else { return 0 }
         var acc: Float = 0
         for col in 0..<dim {
-            acc += vector[col] * matrix[start + col]
+            let lhs = vector[col]
+            let rhs = matrix[start + col]
+            guard lhs.isFinite, rhs.isFinite else { return 0 }
+            acc += lhs * rhs
         }
-        return acc
+        return acc.isFinite ? acc : 0
     }
 
     /// Scores `embedding` against all rows of `matrix` and returns the top-K descending matches.
@@ -359,7 +367,7 @@ public enum PhotoVisionPipelineCore {
             var bestLogit = -Float.greatestFiniteMagnitude
             for cls in 0..<numClasses {
                 let value = logits[logitOffset + cls]
-                if value > bestLogit {
+                if value.isFinite && value > bestLogit {
                     bestLogit = value
                     bestClass = cls
                 }
@@ -369,7 +377,7 @@ public enum PhotoVisionPipelineCore {
             let lowered = rawLabel.lowercased()
             if lowered.isEmpty || lowered == "none" { continue }
             let score = sigmoid(bestLogit)
-            guard score >= minScore else { continue }
+            guard score.isFinite, score >= minScore else { continue }
             let boxOffset = query * 4
             let cx = predBoxes[boxOffset]
             let cy = predBoxes[boxOffset + 1]
@@ -548,7 +556,9 @@ public enum PhotoVisionPipelineCore {
             }
         }
 
-        let combined = min(1.0, max(proposal.score, baseSim * 4.5))
+        let rawCombined = min(
+            1.0, max(proposal.score.isFinite ? proposal.score : 0, baseSim.isFinite ? baseSim * 4.5 : 0))
+        let combined = rawCombined.isFinite ? rawCombined : 0
         let scorePercent = min(max(Int((combined * 100.0).rounded()), 1), 100)
         return PhotoVisionTag(
             id: tagID, kind: .object, label: chosenLabel, score: scorePercent,

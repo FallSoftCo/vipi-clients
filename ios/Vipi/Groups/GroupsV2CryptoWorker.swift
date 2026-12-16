@@ -2,6 +2,53 @@ import Foundation
 import LibSignalClient
 import VipiCore
 
+struct PendingV2ControlOutboxRecord: Codable, Equatable, Sendable {
+    let id: UUID
+    let groupID: UUID
+    var control: CompactGroupControl
+    let newJoinerIDs: [UUID]
+    let createdAtMs: Int64
+
+    enum CodingKeys: String, CodingKey {
+        case id, groupID, controlJSON, newJoinerIDs, createdAtMs
+    }
+
+    init(
+        id: UUID, groupID: UUID, control: CompactGroupControl, newJoinerIDs: [UUID], createdAtMs: Int64
+    ) {
+        self.id = id
+        self.groupID = groupID
+        self.control = control
+        self.newJoinerIDs = newJoinerIDs
+        self.createdAtMs = createdAtMs
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        groupID = try container.decode(UUID.self, forKey: .groupID)
+        let controlJSON = try container.decode(String.self, forKey: .controlJSON)
+        guard
+            let dict = try JSONSerialization.jsonObject(with: Data(controlJSON.utf8)) as? [String: Any]
+        else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .controlJSON, in: container, debugDescription: "Invalid CompactGroupControl JSON")
+        }
+        control = try CompactGroupControl.fromJSON(dict)
+        newJoinerIDs = try container.decode([UUID].self, forKey: .newJoinerIDs)
+        createdAtMs = try container.decode(Int64.self, forKey: .createdAtMs)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(groupID, forKey: .groupID)
+        try container.encode(control.toCanonicalJSON(), forKey: .controlJSON)
+        try container.encode(newJoinerIDs, forKey: .newJoinerIDs)
+        try container.encode(createdAtMs, forKey: .createdAtMs)
+    }
+}
+
 /// Non-`@MainActor` cryptographic and SQLCipher execution engine for Groups v2 (`250–500` members).
 /// Runs PQXDH `establishGroupPeer()`, pairwise `signalEncrypt()`, single-ciphertext `groupEncrypt()`,
 /// `groupDecrypt()`, canonical `VipiCore` wire payload codecs, and batched `MessageVault` transactions
@@ -9,6 +56,7 @@ import VipiCore
 final class GroupsV2CryptoWorker: @unchecked Sendable {
     static let cursorKind = "group-broadcast-cursor"
     static let failedControlKind = "group-failed-control"
+    static let controlOutboxKind = "group-control-outbox"
 
     struct PreparedDistribution: Sendable {
         let skdmBytes: Data
@@ -131,7 +179,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 let peerKey = key(member.user_id)
                 let storedDev = try? store.vault.get("peer-device", peerKey)
                 let devMatches = storedDev == Data(key(devID).utf8)
-                let hasIdentityChange = (try? store.vault.get("identity-change", peerKey)) != nil
+                let hasIdentityChange =
+                    (try? SignalKeys.hasUnreviewedIdentityChangeInTransaction(store.vault, peerKey: peerKey)) == true
                 let sessionExists =
                     (try? senderKeys.core.store.loadSession(
                         for: GroupsV2SenderKeys.senderAddress(for: member.user_id), context: ctx)) != nil
@@ -296,17 +345,70 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             for: nextV2, groupID: roster.id, titleKeyOverrideB64: control.titleKeyB64)
     }
 
+    static func controlOutboxKey(groupID: UUID, toRevision: Int, recordID: UUID) -> String {
+        let paddedRev = String(format: "%019lld", Int64(max(0, toRevision)))
+        return "\(groupID.uuidString.lowercased())/\(paddedRev)/\(recordID.uuidString.lowercased())"
+    }
+
+    func enqueueControlOutboxInTransaction(_ record: PendingV2ControlOutboxRecord) throws {
+        let rowKey = Self.controlOutboxKey(
+            groupID: record.groupID, toRevision: record.control.toRevision, recordID: record.id)
+        try store.vault.put(Self.controlOutboxKind, rowKey, JSONEncoder().encode(record))
+    }
+
+    func pendingControlOutbox(groupID: UUID) throws -> [PendingV2ControlOutboxRecord] {
+        let prefix = key(groupID) + "/"
+        let decoder = JSONDecoder()
+        return try store.vault.readTransaction {
+            var records: [PendingV2ControlOutboxRecord] = []
+            var cursor: String? = nil
+            while true {
+                let page = try store.vault.pageIDs(Self.controlOutboxKind, prefix: prefix, before: cursor, limit: 100)
+                if page.isEmpty { break }
+                for rowKey in page {
+                    if let bytes = try store.vault.get(Self.controlOutboxKind, rowKey),
+                        let decoded = try? decoder.decode(PendingV2ControlOutboxRecord.self, from: bytes)
+                    {
+                        records.append(decoded)
+                    }
+                }
+                if page.count < 100 { break }
+                cursor = page.last
+            }
+            return records.sorted {
+                ($0.control.toRevision, $0.createdAtMs, $0.id.uuidString)
+                    < ($1.control.toRevision, $1.createdAtMs, $1.id.uuidString)
+            }
+        }
+    }
+
+    func removeControlOutbox(_ record: PendingV2ControlOutboxRecord) throws {
+        try store.vault.transaction {
+            try removeControlOutboxInTransaction(record)
+        }
+    }
+
+    func removeControlOutboxInTransaction(_ record: PendingV2ControlOutboxRecord) throws {
+        let rowKey = Self.controlOutboxKey(
+            groupID: record.groupID, toRevision: record.control.toRevision, recordID: record.id)
+        try store.vault.remove(Self.controlOutboxKind, rowKey)
+    }
+
     func commitCompactControlBroadcast(
         control: CompactGroupControl,
         roster: GroupSnapshot,
         seq: Int,
-        joinedSeq: Int? = nil
+        joinedSeq: Int? = nil,
+        outboxRecord: PendingV2ControlOutboxRecord? = nil
     ) throws {
         try store.vault.transaction {
             _ = try membership.applyCompactControlInTransaction(
                 control, currentEpoch: roster.epoch, maxMembers: roster.effectiveMaxMembers,
                 authenticatedSender: account)
             try advanceCursorContiguouslyInTransaction(groupID: roster.id, seq: seq, joinedSeq: joinedSeq)
+            if let outboxRecord {
+                try removeControlOutboxInTransaction(outboxRecord)
+            }
         }
     }
 
@@ -556,8 +658,9 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 return false
             }
             if let bootstrapBytes = try payload.bootstrapRosterZlibBytes() {
-                // Unconditionally ignore bootstrap_roster_zlib whenever local approved membership already exists!
-                if try membership.currentInTransaction(item.group_id) == nil {
+                // Unconditionally ignore bootstrap_roster_zlib for active members at the current join epoch;
+                // allow verified admin re-bootstrap after kick/leave → re-invite (`R4-P0-5`).
+                if try membership.canAcceptBootstrapInTransaction(groupID: item.group_id, serverGroup: group) {
                     let packet = try BootstrapRosterPacket.decodeAndVerify(bootstrapBytes)
                     guard packet.groupID == key(item.group_id) else {
                         throw GroupsFailure.invalidResponse

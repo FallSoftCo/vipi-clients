@@ -62,7 +62,8 @@ struct ConnectedChatRoot: View {
 
     private static let installMarkerKey = "vipi-local-install-initialized"
 
-    /// Clears orphaned Keychain credentials after an app delete/reinstall when no local database exists yet.
+    /// Clears orphaned Keychain credentials (including incomplete-onboarding `"session"` and
+    /// stale `"account-deletion"` receipts) after an app delete/reinstall when no local database exists.
     @MainActor static func recoverStaleInstallSessionIfNeeded(
         authentication: AuthenticationManager,
         defaults: UserDefaults = .standard,
@@ -75,15 +76,26 @@ struct ConnectedChatRoot: View {
             defaults.set(true, forKey: installMarkerKey)
             return
         }
-        guard let userID = authentication.session?.userID else {
-            defaults.set(true, forKey: installMarkerKey)
-            return
-        }
         do {
-            let profileData = try readKeychain("profile-" + userID)
+            let deletionData = try readKeychain("account-deletion")
+            let userID = authentication.session?.userID
+            let profileData: Data? = try userID.flatMap { try readKeychain("profile-" + $0) }
             defaults.set(true, forKey: installMarkerKey)
-            guard let profileData else { return }
-            if let cached = try? JSONDecoder().decode(ChatProfile.self, from: profileData),
+
+            if let deletionData {
+                let record = try? JSONDecoder().decode(DeletionRecord.self, from: deletionData)
+                let hasDeletionDB =
+                    record.map {
+                        hasSavedMessageDatabase(for: $0.account, shared: shared, legacy: legacy)
+                    } ?? false
+                if !hasDeletionDB {
+                    KeychainStore.delete(account: "account-deletion")
+                }
+            }
+
+            guard userID != nil else { return }
+            if let profileData,
+                let cached = try? JSONDecoder().decode(ChatProfile.self, from: profileData),
                 hasSavedMessageDatabase(for: cached.id, shared: shared, legacy: legacy)
             {
                 return
@@ -326,6 +338,7 @@ struct ConnectedChatRoot: View {
             if phase == .background {
                 chat?.prepareForBackgroundSuspension()
             } else if phase == .active {
+                chat?.cancelPendingBackgroundSuspension()
                 Task {
                     if let chat, !chat.closed {
                         let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement
@@ -361,6 +374,7 @@ struct ProfileSetupView: View {
     private static let nameServerCodes: Set<String> = ["invalid_display_name", "display_name_too_long"]
 
     let chat: ChatSession
+    @Environment(AuthenticationManager.self) private var authentication
     @State private var name: String
     @State private var username: String
     @State private var nameBlurred = false
@@ -641,6 +655,14 @@ struct ProfileSetupView: View {
                 }
                 .vipiValidationErrorAnimation(hasError: serverErrorBanner != nil, value: serverErrorBanner)
                 .vipiValidationErrorFeedback(trigger: serverErrorBanner) { $0 != nil }
+                if chat.needsReauthentication {
+                    ReauthenticationNotice(
+                        busy: authentication.busy,
+                        error: authentication.errorMessage,
+                        signIn: { authentication.signIn(expectedUser: chat.userID) }
+                    )
+                    .accessibilityIdentifier("profile-reauthenticate-card")
+                }
                 Button {
                     nameBlurred = true
                     usernameBlurred = true
@@ -656,11 +678,21 @@ struct ProfileSetupView: View {
                         }
                         Spacer()
                     }.padding(.vertical, 4)
-                }.buttonStyle(VipiProminentButtonStyle()).disabled(!valid || chat.busy)
+                }.buttonStyle(VipiProminentButtonStyle()).disabled(!valid || chat.busy || chat.needsReauthentication)
                     .accessibilityIdentifier("profile-submit")
-                Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
-                    VipiDesign.destructive
-                ).disabled(chat.busy)
+                HStack(spacing: 16) {
+                    Button("Sign out") {
+                        try? chat.close()
+                        ConnectedChatRoot.recoverOpenFailureSignOut(authentication: authentication)
+                    }
+                    .foregroundStyle(VipiDesign.secondary)
+                    .disabled(chat.busy || authentication.busy)
+                    .accessibilityIdentifier("profile-sign-out")
+                    Spacer()
+                    Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
+                        VipiDesign.destructive
+                    ).disabled(chat.busy)
+                }
             }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }.clipped().background(VipiDesign.canvas).scrollDismissesKeyboard(.interactively)
             .sheet(isPresented: $showDelete) {

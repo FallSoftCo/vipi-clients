@@ -12,6 +12,8 @@ enum VipiCollabStore {
     static let largeVoteKind = "collab-large-votes"
     static let maxPollOrRsvpActors = GroupsV2Policy.maxPollOrRsvpActors
     static let maxTabSplitParticipants = GroupsV2Policy.maxTabSplitParticipants
+    static let maxObjectsPerConversation = 100
+    static let maxSerializedBytes = VipiCollabPayload.maxSerializedBytes
 
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
@@ -155,9 +157,17 @@ enum VipiCollabStore {
         let existing = try vault.get(objectKind, key).flatMap {
             try? decoder.decode(VipiCollabObject.self, from: $0)
         }
+        if existing == nil {
+            let existingForScope = try vault.pageIDs(
+                objectKind, prefix: scopeKey + "/", before: nil, limit: Self.maxObjectsPerConversation)
+            if existingForScope.count >= Self.maxObjectsPerConversation {
+                return nil
+            }
+        }
+        let maxActors = VipiCollabPayload.maxActorsCount(for: payload.kind)
         if let existing, !payload.actorState.isEmpty,
             existing.actorState[authenticatedSenderID] == nil,
-            existing.actorState.count >= maxPollOrRsvpActors
+            existing.actorState.count >= maxActors
         {
             return existing
         }
@@ -169,7 +179,9 @@ enum VipiCollabStore {
                 nowMs: now
             )
         else { return existing }
-        try vault.put(objectKind, key, encoder.encode(merged))
+        let encoded = try encoder.encode(merged)
+        guard encoded.count <= Self.maxSerializedBytes else { return existing }
+        try vault.put(objectKind, key, encoded)
         return merged
     }
 

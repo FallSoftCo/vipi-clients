@@ -215,10 +215,13 @@ enum HistoryBackupCodec {
                 }
                 if let name = peer.displayName {
                     guard (1...80).contains(name.unicodeScalars.count),
-                        !name.unicodeScalars.contains(where: {
-                            switch $0.properties.generalCategory {
-                            case .control, .format, .surrogate, .privateUse, .unassigned: true
-                            default: false
+                        !name.unicodeScalars.contains(where: { scalar in
+                            // Permit ZWJ (U+200D) and ZWNJ (U+200C) for modern emoji sequences and Indic/Persian scripts,
+                            // while continuing to block bidi overrides/isolates and all other format/control scalars.
+                            if scalar.value == 0x200C || scalar.value == 0x200D { return false }
+                            switch scalar.properties.generalCategory {
+                            case .control, .format, .surrogate, .privateUse, .unassigned: return true
+                            default: return false
                             }
                         })
                     else { throw Failure.damaged }

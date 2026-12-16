@@ -569,10 +569,14 @@ extension ChatSession {
     func blockAndDeleteMessageRequest(
         _ peer: UUID, reportMessage: ChatItem? = nil, reportReason: HumanReportReason? = nil
     ) async throws {
-        if let reportMessage, let reportReason {
-            try await report(peer: peer, message: reportMessage, reason: reportReason)
-        }
+        // Always block first so a captionless photo or 429 report failure can never abort blocking.
         try await setBlocked(true, peer: peer)
+        if let reportReason {
+            let eligibleMessage = reportMessage.flatMap {
+                !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? $0 : nil
+            }
+            _ = try? await report(peer: peer, message: eligibleMessage, reason: reportReason)
+        }
         try await deleteConversationAsync(peer)
     }
 }

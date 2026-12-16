@@ -3,6 +3,8 @@ import Foundation
 extension GroupsV2SenderKeys {
     static let controlQuarantineKind = "group-sk-control-quarantine"
     static let peerKeyGenKind = "group-sk-peer-gen"
+    static let controlQuarantineTTLMs: Int64 = 7 * 86_400_000
+    static let maxControlQuarantinedPerGroup = 100
 
     func seqQuarantineKey(groupID: UUID, seq: Int, messageID: UUID) -> String {
         let paddedSeq = String(format: "%019lld", Int64(max(0, seq)))
@@ -26,8 +28,17 @@ extension GroupsV2SenderKeys {
         let rowKey = seqQuarantineKey(groupID: item.group_id, seq: item.seq, messageID: item.message_id)
         let encoded = try JSONEncoder().encode(item)
         if item.kind == "control" {
-            // Controls maintain the cryptographic roster hash chain and MUST NEVER be evicted
-            // by regular message floods.
+            // Controls maintain the cryptographic roster hash chain and are stored in a dedicated
+            // bucket isolated from message floods, bounded by TTL + cap so a dead sender never
+            // freezes large rooms indefinitely (`R4-P0-4`).
+            if try vault.get(Self.controlQuarantineKind, rowKey) == nil {
+                let existingKeys = try vault.pageIDs(
+                    Self.controlQuarantineKind, prefix: prefix, before: nil,
+                    limit: Self.maxControlQuarantinedPerGroup)
+                if existingKeys.count >= Self.maxControlQuarantinedPerGroup, let oldest = existingKeys.last {
+                    try vault.remove(Self.controlQuarantineKind, oldest)
+                }
+            }
             try vault.put(Self.controlQuarantineKind, rowKey, encoded)
             return
         }
@@ -71,7 +82,54 @@ extension GroupsV2SenderKeys {
         }
     }
 
-    func minUnresolvedControlSeq(groupID: UUID) throws -> Int? {
+    /// Prunes quarantined controls that exceeded the 7-day TTL or belong to blocked / permanently
+    /// `skippedBlocked` senders so a single undecryptable control never pins `safeSeq` forever.
+    @discardableResult
+    func pruneExpiredOrBlockedControlQuarantine(
+        groupID: UUID,
+        blockedPeers: Set<UUID> = [],
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) throws -> Int {
+        let prefix = groupID.uuidString.lowercased() + "/"
+        let decoder = JSONDecoder()
+        return try vault.transaction {
+            var pruned = 0
+            var cursor: String? = nil
+            while true {
+                let page = try vault.pageIDs(Self.controlQuarantineKind, prefix: prefix, before: cursor, limit: 100)
+                if page.isEmpty { break }
+                for rowKey in page {
+                    guard let bytes = try vault.get(Self.controlQuarantineKind, rowKey),
+                        let decoded = try? decoder.decode(GroupV2QuarantinedBroadcast.self, from: bytes)
+                    else {
+                        try vault.remove(Self.controlQuarantineKind, rowKey)
+                        pruned += 1
+                        continue
+                    }
+                    let expired = nowMs - decoded.quarantined_at_ms >= Self.controlQuarantineTTLMs
+                    let senderKey = decoded.sender_id.uuidString.lowercased()
+                    let blocked =
+                        blockedPeers.contains(decoded.sender_id)
+                        || (try? vault.get("blocked", senderKey)) != nil
+                        || (try? skipStateInTransaction(groupID: groupID, userID: decoded.sender_id))?.reason
+                            == .skippedBlocked
+                    if expired || blocked {
+                        try vault.remove(Self.controlQuarantineKind, rowKey)
+                        pruned += 1
+                    }
+                }
+                if page.count < 100 { break }
+                cursor = page.last
+            }
+            return pruned
+        }
+    }
+
+    func minUnresolvedControlSeq(
+        groupID: UUID,
+        nowMs: Int64? = nil,
+        blockedPeers: Set<UUID> = []
+    ) throws -> Int? {
         let prefix = groupID.uuidString.lowercased() + "/"
         let decoder = JSONDecoder()
         return try vault.readTransaction {
@@ -83,6 +141,17 @@ extension GroupsV2SenderKeys {
                     if let bytes = try vault.get(Self.controlQuarantineKind, rowKey),
                         let decoded = try? decoder.decode(GroupV2QuarantinedBroadcast.self, from: bytes)
                     {
+                        if let nowMs, nowMs - decoded.quarantined_at_ms >= Self.controlQuarantineTTLMs {
+                            continue
+                        }
+                        let senderKey = decoded.sender_id.uuidString.lowercased()
+                        if blockedPeers.contains(decoded.sender_id)
+                            || (try? vault.get("blocked", senderKey)) != nil
+                            || (try? skipStateInTransaction(groupID: groupID, userID: decoded.sender_id))?.reason
+                                == .skippedBlocked
+                        {
+                            continue
+                        }
                         earliest = earliest.map { min($0, decoded.seq) } ?? decoded.seq
                     }
                 }

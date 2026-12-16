@@ -216,7 +216,9 @@ final class MessagingCore {
                 current.digits == compared.digits
             else { throw DurableSignalStore.Failure.identityChanged }
             if verified {
-                try vault.put("identity-verification", peer.uuidString.lowercased(), current.binding)
+                let peerKey = peer.uuidString.lowercased()
+                try vault.put("identity-verification", peerKey, current.binding)
+                try vault.remove("identity-change", peerKey)
             } else {
                 try vault.remove("identity-verification", peer.uuidString.lowercased())
             }

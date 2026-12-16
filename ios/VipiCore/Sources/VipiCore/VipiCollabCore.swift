@@ -18,14 +18,39 @@ public enum CollabJsonValue: Equatable, Hashable, Sendable {
         return nil
     }
 
+    public static let maxStringUTF8Bytes = 4_096
+    public static let maxArrayCount = 128
+    public static let maxObjectKeys = 64
+    public static let maxNestingDepth = 6
+
     public var intValue: Int64? {
         switch self {
         case .int(let value):
             return value
-        case .double(let value) where value.isFinite && value.rounded() == value:
-            return Int64(value)
+        case .double(let value):
+            return Int64(exactly: value)
         default:
             return nil
+        }
+    }
+
+    public func isValid(depth: Int = 0) -> Bool {
+        guard depth <= Self.maxNestingDepth else { return false }
+        switch self {
+        case .null, .bool, .int:
+            return true
+        case .double(let value):
+            return value.isFinite
+        case .string(let value):
+            return value.utf8.count <= Self.maxStringUTF8Bytes
+        case .array(let elements):
+            guard elements.count <= Self.maxArrayCount else { return false }
+            return elements.allSatisfy { $0.isValid(depth: depth + 1) }
+        case .object(let dict):
+            guard dict.count <= Self.maxObjectKeys else { return false }
+            return dict.allSatisfy { key, value in
+                !key.isEmpty && key.utf8.count <= 64 && value.isValid(depth: depth + 1)
+            }
         }
     }
 
@@ -78,8 +103,8 @@ public enum CollabJsonValue: Equatable, Hashable, Sendable {
     private static func formatCanonicalDouble(_ value: Double) -> String {
         guard value.isFinite else { return "null" }
         if value == 0 { return "0" }
-        if value.rounded(.towardZero) == value, abs(value) < 1e15 {
-            return String(Int64(value))
+        if value.rounded(.towardZero) == value, abs(value) < 1e15, let exact = Int64(exactly: value) {
+            return String(exact)
         }
         let raw = String(value)
         let plain: String
@@ -272,6 +297,17 @@ public struct VipiCollabHLC: Equatable, Hashable, Comparable, Sendable, CustomSt
         return lower
     }
 
+    /// Maximum allowed future clock skew for incoming HLC timestamps (24 hours).
+    public static let maxFutureSkewMs: Int64 = 86_400_000
+
+    /// Clamps `raw`'s physical epoch component to `maxEpochMs` to prevent far-future HLC poisoning.
+    public static func clampEpoch(_ raw: String, maxEpochMs: Int64) -> String {
+        guard let parsed = parse(raw) else { return raw }
+        if parsed.epochMs <= maxEpochMs { return parsed.rawValue }
+        let clampedEpoch = max(0, maxEpochMs)
+        return VipiCollabHLC(epochMs: clampedEpoch, seq: parsed.seq, actor: parsed.actor)?.rawValue ?? parsed.rawValue
+    }
+
     /// Generates the next strictly monotonic HLC tick for `actorID`.
     public static func next(nowMs: Int64, last: VipiCollabHLC?, actorID: String) -> VipiCollabHLC {
         let safeNow = max(0, nowMs)
@@ -371,15 +407,15 @@ public enum FractionalIndex: Sendable {
     }
 
     private static func generateMidpoint(_ lhs: String, _ rhs: String) -> String {
-        let a = Array(lhs)
-        let b = Array(rhs)
+        let a = Array(lhs.prefix(maxRankLength))
+        let b = Array(rhs.prefix(maxRankLength))
         var result: [Character] = []
         var i = 0
         while result.count < maxRankLength {
             let digitA = i < a.count ? (digitIndex(a[i]) ?? 0) : 0
             let digitB = i < b.count ? (digitIndex(b[i]) ?? base) : base
             if i >= a.count && i < b.count && digitB == 0 {
-                return String(result.prefix(maxRankLength))
+                return result.isEmpty ? initial() : String(result.prefix(maxRankLength))
             }
             if digitB - digitA > 1 {
                 let mid = (digitA + digitB) / 2
@@ -448,7 +484,7 @@ public struct CollabRegister: Codable, Equatable, Hashable, Sendable {
     }
 
     public var isValid: Bool {
-        VipiCollabHLC.parse(hlc) != nil
+        VipiCollabHLC.parse(hlc) != nil && v.isValid()
     }
 }
 
@@ -467,7 +503,10 @@ public struct CollabItem: Codable, Equatable, Hashable, Sendable {
     }
 
     public var isValid: Bool {
-        FractionalIndex.isValid(rank) && VipiCollabHLC.parse(hlc) != nil && data.count <= 64
+        FractionalIndex.isValid(rank)
+            && VipiCollabHLC.parse(hlc) != nil
+            && data.count <= 64
+            && data.allSatisfy { key, value in !key.isEmpty && key.utf8.count <= 64 && value.isValid() }
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -490,6 +529,17 @@ public struct VipiCollabPayload: Codable, Equatable, Hashable, Sendable {
     public static let maxFieldsCount = 128
     public static let maxItemsCount = 256
     public static let maxActorsCount = 64
+    public static let maxLargeGroupActorsCount = 500
+    public static let maxSerializedBytes = 65_536
+
+    public static func maxActorsCount(for kind: VipiCollabKind) -> Int {
+        switch kind {
+        case .availability, .decision:
+            return maxLargeGroupActorsCount
+        case .tabSplit, .trip, .checklist:
+            return maxActorsCount
+        }
+    }
 
     public let version: Int
     public let id: String
@@ -573,7 +623,7 @@ public struct VipiCollabPayload: Codable, Equatable, Hashable, Sendable {
             VipiCollabHLC.parse(hlc) != nil,
             fields.count <= Self.maxFieldsCount,
             items.count <= Self.maxItemsCount,
-            actorState.count <= Self.maxActorsCount
+            actorState.count <= Self.maxActorsCount(for: kind)
         else { return nil }
 
         let sanitizedTitle: String?
@@ -724,9 +774,44 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
 
 /// Deterministic, commutative, associative, and idempotent CRDT reducer for `VipiCollab`.
 public enum VipiCollabReducer: Sendable {
-    private static let creditorAuthoritativeTabSplitFields: Set<String> = [
-        "creditor_id", "total_minor", "currency", "mode", "shares_minor", "creditor_rails", "group_id"
-    ]
+    private static func scalarSort(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.unicodeScalars.lexicographicallyPrecedes(rhs.unicodeScalars)
+    }
+
+    private static func clampPayloadHLC(_ payload: VipiCollabPayload, nowMs: Int64) -> VipiCollabPayload {
+        guard nowMs > 0 else { return payload }
+        let (sum, overflow) = nowMs.addingReportingOverflow(VipiCollabHLC.maxFutureSkewMs)
+        let maxEpochMs = overflow ? Int64.max : sum
+        let clampedHlc = VipiCollabHLC.clampEpoch(payload.hlc, maxEpochMs: maxEpochMs)
+        let clampedFields = payload.fields.mapValues { reg in
+            CollabRegister(v: reg.v, hlc: VipiCollabHLC.clampEpoch(reg.hlc, maxEpochMs: maxEpochMs))
+        }
+        let clampedItems = payload.items.mapValues { item in
+            CollabItem(
+                rank: item.rank,
+                deleted: item.deleted,
+                hlc: VipiCollabHLC.clampEpoch(item.hlc, maxEpochMs: maxEpochMs),
+                data: item.data
+            )
+        }
+        let clampedActors = payload.actorState.mapValues { entries in
+            entries.mapValues { reg in
+                CollabRegister(v: reg.v, hlc: VipiCollabHLC.clampEpoch(reg.hlc, maxEpochMs: maxEpochMs))
+            }
+        }
+        return VipiCollabPayload(
+            version: payload.version,
+            id: payload.id,
+            kind: payload.kind,
+            op: payload.op,
+            hlc: clampedHlc,
+            title: payload.title,
+            fields: clampedFields,
+            items: clampedItems,
+            actorState: clampedActors,
+            digest: payload.digest
+        )
+    }
 
     /// Merges an incoming `VipiCollabPayload` into an optional local `VipiCollabObject`.
     /// When `authenticatedSenderID` is provided, `actor_state` ownership is strictly enforced across
@@ -738,21 +823,26 @@ public enum VipiCollabReducer: Sendable {
         authenticatedSenderID: String? = nil,
         nowMs: Int64 = 0
     ) -> VipiCollabObject? {
-        guard let incoming = rawIncoming.validated() else { return local }
+        guard let validated = rawIncoming.validated() else { return local }
+        let incoming = clampPayloadHLC(validated, nowMs: nowMs)
         if let local, (local.id != incoming.id || local.kind != incoming.kind) {
             return local
         }
 
         let normalizedAuthSender = authenticatedSenderID?.lowercased()
         let existingCreditor = local?.fields["creditor_id"]?.v.stringValue?.lowercased()
-        if incoming.kind == .tabSplit, let normalizedAuthSender {
-            // Reject an initial `.create`/`.snapshot` that claims a different creditor than the authenticated sender.
-            if local == nil,
-                incoming.op != .patch,
-                let claimedCreditor = incoming.fields["creditor_id"]?.v.stringValue?.lowercased(),
-                claimedCreditor != normalizedAuthSender
-            {
+        if incoming.kind == .tabSplit {
+            // Reject PATCH-before-CREATE for tab_split so attackers cannot seed a creditor-less stub.
+            if local == nil, incoming.op == .patch {
                 return nil
+            }
+            if local == nil {
+                guard let claimedCreditor = incoming.fields["creditor_id"]?.v.stringValue?.lowercased(),
+                    UUID(uuidString: claimedCreditor) != nil
+                else { return nil }
+                if let normalizedAuthSender, claimedCreditor != normalizedAuthSender {
+                    return nil
+                }
             }
         }
         let nonCreditorTabSplitMutation: Bool = {
@@ -760,10 +850,8 @@ public enum VipiCollabReducer: Sendable {
             if let existingCreditor {
                 return normalizedAuthSender != existingCreditor
             }
-            if local == nil, incoming.op == .patch {
-                return true
-            }
-            return false
+            // Initial `.create`/`.snapshot` already verified `claimedCreditor == normalizedAuthSender` above.
+            return local != nil
         }()
 
         let previousHlc = local?.hlc
@@ -804,44 +892,47 @@ public enum VipiCollabReducer: Sendable {
             }
         }
 
-        // 1. LWW scalar registers (`fields`).
-        for (key, candidate) in incoming.fields {
-            if nonCreditorTabSplitMutation, Self.creditorAuthoritativeTabSplitFields.contains(key) {
-                continue
-            }
-            if let existing = merged.fields[key] {
-                merged.fields[key] = mergeRegister(existing, candidate)
-            } else {
-                merged.fields[key] = candidate
-            }
-        }
-
-        // 2. Fractional-indexed tombstone item map (`items`).
-        for (itemID, candidate) in incoming.items {
-            if nonCreditorTabSplitMutation,
-                itemID.hasPrefix("share:") || itemID.hasPrefix("receipt:")
-            {
-                continue
-            }
-            if let existing = merged.items[itemID] {
-                merged.items[itemID] = mergeItem(existing, candidate)
-            } else {
-                merged.items[itemID] = candidate
+        // 1. LWW scalar registers (`fields`) with strict post-merge cap (`<= 128`).
+        if !nonCreditorTabSplitMutation {
+            for key in incoming.fields.keys.sorted(by: scalarSort) {
+                guard let candidate = incoming.fields[key] else { continue }
+                if let existing = merged.fields[key] {
+                    merged.fields[key] = mergeRegister(existing, candidate)
+                } else if merged.fields.count < VipiCollabPayload.maxFieldsCount {
+                    merged.fields[key] = candidate
+                }
             }
         }
 
-        // 3. Conflict-free per-actor registers (`actor_state`).
-        // Strictly enforce actor ownership on ALL ops (`.create`, `.patch`, AND `.snapshot`).
-        for (actorID, incomingEntries) in incoming.actorState {
+        // 2. Fractional-indexed tombstone item map (`items`) with strict post-merge cap (`<= 256`).
+        if !nonCreditorTabSplitMutation {
+            for itemID in incoming.items.keys.sorted(by: scalarSort) {
+                guard let candidate = incoming.items[itemID] else { continue }
+                if let existing = merged.items[itemID] {
+                    merged.items[itemID] = mergeItem(existing, candidate)
+                } else if merged.items.count < VipiCollabPayload.maxItemsCount {
+                    merged.items[itemID] = candidate
+                }
+            }
+        }
+
+        // 3. Conflict-free per-actor registers (`actor_state`) with strict ownership & per-kind cap.
+        let maxActors = VipiCollabPayload.maxActorsCount(for: incoming.kind)
+        for actorID in incoming.actorState.keys.sorted(by: scalarSort) {
+            guard let incomingEntries = incoming.actorState[actorID] else { continue }
             let normalizedActor = actorID.lowercased()
             if let normalizedAuthSender, normalizedActor != normalizedAuthSender {
                 continue
             }
+            if merged.actorState[normalizedActor] == nil, merged.actorState.count >= maxActors {
+                continue
+            }
             var actorMap = merged.actorState[normalizedActor] ?? [:]
-            for (key, candidate) in incomingEntries {
+            for key in incomingEntries.keys.sorted(by: scalarSort) {
+                guard let candidate = incomingEntries[key] else { continue }
                 if let existing = actorMap[key] {
                     actorMap[key] = mergeRegister(existing, candidate)
-                } else {
+                } else if actorMap.count < 64 {
                     actorMap[key] = candidate
                 }
             }
@@ -850,6 +941,11 @@ public enum VipiCollabReducer: Sendable {
 
         merged.updatedAtMs = max(merged.updatedAtMs, nowMs)
         merged.digest = computeDigest(for: merged)
+        guard let encoded = try? JSONEncoder().encode(merged),
+            encoded.count <= VipiCollabPayload.maxSerializedBytes
+        else {
+            return local
+        }
         return merged
     }
 
@@ -884,13 +980,13 @@ public enum VipiCollabReducer: Sendable {
         canonical += "\(object.id)\n"
         canonical += "\(object.kind.rawValue)\n"
         canonical += "\(object.title ?? "")\n"
-        for key in object.fields.keys.sorted() {
+        for key in object.fields.keys.sorted(by: scalarSort) {
             if let reg = object.fields[key] {
                 let normHlc = VipiCollabHLC.canonicalize(reg.hlc)
                 canonical += "F:\(key)=\(normHlc):\(reg.v.canonicalJSONString)\n"
             }
         }
-        for itemID in object.items.keys.sorted() {
+        for itemID in object.items.keys.sorted(by: scalarSort) {
             if let item = object.items[itemID] {
                 let dataCanon = CollabJsonValue.object(item.data).canonicalJSONString
                 let deletedStr = item.deleted ? "true" : "false"
@@ -898,9 +994,9 @@ public enum VipiCollabReducer: Sendable {
                 canonical += "I:\(itemID)=\(normHlc):\(item.rank):\(deletedStr):\(dataCanon)\n"
             }
         }
-        for actorID in object.actorState.keys.sorted() {
+        for actorID in object.actorState.keys.sorted(by: scalarSort) {
             if let entries = object.actorState[actorID] {
-                for key in entries.keys.sorted() {
+                for key in entries.keys.sorted(by: scalarSort) {
                     if let reg = entries[key] {
                         let normHlc = VipiCollabHLC.canonicalize(reg.hlc)
                         canonical += "A:\(actorID):\(key)=\(normHlc):\(reg.v.canonicalJSONString)\n"

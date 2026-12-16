@@ -50,12 +50,55 @@ extension ChatSession {
     }
     func ensureSenderCertificate(_ core: MessagingCore) async throws {
         if try core.keys.cachedSenderCertificate(now: now) != nil { return }
-        let response: CertificateResult = try await request("GET", "/v1/sender-certificate", device: core.device)
+        let response: CertificateResult
+        do {
+            response = try await request("GET", "/v1/sender-certificate", device: core.device)
+        } catch let failure as ServiceFailure where failure.status == 409 && failure.code == "prekeys_required" {
+            try await replenish()
+            response = try await request("GET", "/v1/sender-certificate", device: core.device)
+        }
         guard let data = Data(base64Encoded: response.certificate) else {
             throw ServiceFailure(status: 0, code: "invalid_sender_certificate")
         }
         try core.keys.saveSenderCertificate(
             data, expiresMs: response.expires_ms, serverNowMs: response.server_now_ms)
+    }
+
+    func resumeSyncWaiters() {
+        guard !syncWaiters.isEmpty else { return }
+        let waiters = Array(syncWaiters.values)
+        syncWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
+        }
+    }
+
+    /// Runs a full synchronization pass and awaits completion even if another pass (or history work)
+    /// is currently in flight, preventing PushKit VoIP handoff from prematurely hanging up.
+    func synchronizeWaitingForCompletion() async {
+        guard ready, !needsReauthentication, !closed else { return }
+        if !syncing && !historyBusy {
+            await synchronize()
+            return
+        }
+        syncAgain = true
+        let waiterID = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                if (!self.syncing && !self.historyBusy) || self.closed {
+                    continuation.resume()
+                    return
+                }
+                self.syncWaiters[waiterID] = continuation
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.syncWaiters.removeValue(forKey: waiterID)?.resume()
+            }
+        }
+        if syncAgain && !closed && ready && !needsReauthentication && !syncing && !historyBusy {
+            await synchronize()
+        }
     }
 
     func establish(_ peer: UUID) async throws {
@@ -98,13 +141,21 @@ extension ChatSession {
         }
         syncing = true
         let backgroundLease = BackgroundTaskLease(name: "vipi-vault-sync")
+        var didCompleteNormally = false
         defer {
             syncing = false
             backgroundLease.end()
+            resumeSyncWaiters()
+            if didCompleteNormally && syncAgain && !closed && ready && !needsReauthentication && !historyBusy {
+                Task { @MainActor [weak self] in await self?.synchronize() }
+            } else {
+                scheduleBackgroundSuspensionIfIdle()
+            }
         }
         repeat {
             syncAgain = false
             var passHadNotice = false
+            scheduleCapabilityRegistrationIfNeeded()
             do {
                 var cursor: String? = nil
                 var seenCursors = Set<String>()
@@ -250,6 +301,7 @@ extension ChatSession {
                         throw error
                     }
                 }
+                // Isolate receipt-ack failures so sends, groups, and key checks are never starved.
                 for id in try core.journal.pendingReceipts() {
                     do {
                         let status: Status = try await request(
@@ -257,15 +309,32 @@ extension ChatSession {
                         if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
                             try core.journal.receiptAccepted(id)
                         }
-                    } catch let error as ServiceFailure where error.status == 404 && error.code == "message_not_found" {
-                        // The plaintext was committed before this receipt was
-                        // queued. Server metadata can expire while we're away.
-                        try core.journal.receiptAccepted(id)
-                    } catch let error as ServiceFailure where error.status == 429 || error.status == 503 {
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch let error as ServiceFailure {
+                        if needsReauthentication || needsDeviceReplacement || closed {
+                            throw error
+                        }
+                        if [400, 403, 404, 410].contains(error.status) {
+                            // The plaintext was committed before this receipt was queued;
+                            // prune terminal server errors so the ack queue never wedges sync.
+                            try core.journal.receiptAccepted(id)
+                        } else {
+                            passHadNotice = true
+                            notice = Self.explanation(error)
+                            break
+                        }
+                    } catch {
+                        if needsReauthentication || needsDeviceReplacement || closed {
+                            throw error
+                        }
                         passHadNotice = true
                         notice = Self.explanation(error)
                         break
                     }
+                }
+                if !needsReauthentication, !needsDeviceReplacement, !closed {
+                    await checkKeyInventoryIfNeeded()
                 }
                 let pendingSealedReceipts = try core.journal.pendingSealedDeliveryReceipts()
                 if !pendingSealedReceipts.isEmpty {
@@ -322,7 +391,16 @@ extension ChatSession {
                             senderName: profile?.display_name, silent: draft.silent == true,
                             collabObj: draft.collabObj, callMe: draft.callMe, paymentRequest: draft.paymentRequest,
                             callSignal: draft.callSignal)
-                    } catch is CancellationError { throw CancellationError() } catch {
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch let error as ServiceFailure {
+                        if let state = Self.terminalDraftState(error) {
+                            try? core.journal.applyDraftStatus(draft.id, state: state)
+                        }
+                        passHadNotice = true
+                        notice = Self.explanation(error)
+                        if needsReauthentication || needsDeviceReplacement || closed { throw error }
+                    } catch {
                         passHadNotice = true
                         notice = Self.explanation(error)
                         if needsReauthentication || needsDeviceReplacement || closed { throw error }
@@ -361,6 +439,12 @@ extension ChatSession {
                         if let state = Self.terminalSendState(error) {
                             try core.journal.applyStatus(envelope.id, state: state)
                         }
+                        if error.status == 403 && error.code == "call_conversation_required",
+                            let failedCallID = saved.callSignal?.callUUID
+                        {
+                            voiceCalls?.terminateCallIfMatching(
+                                callID: failedCallID, reason: .failed, errorMessage: Self.explanation(error))
+                        }
                         passHadNotice = true
                         notice = Self.explanation(error)
                         if needsReauthentication || needsDeviceReplacement || closed {
@@ -387,27 +471,45 @@ extension ChatSession {
                             if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
                                 try groups.receiptAccepted(id)
                             }
-                        } catch let failure as ServiceFailure
-                            where failure.status == 404 && failure.code == "message_not_found"
-                        { try groups.receiptAccepted(id) } catch let failure as ServiceFailure
-                            where failure.status == 429 || failure.status == 503
-                        { break }
+                        } catch is CancellationError {
+                            throw CancellationError()
+                        } catch let failure as ServiceFailure {
+                            if needsReauthentication || needsDeviceReplacement || closed {
+                                throw failure
+                            }
+                            if [400, 403, 404, 410].contains(failure.status) {
+                                try groups.receiptAccepted(id)
+                            } else {
+                                break
+                            }
+                        } catch {
+                            if needsReauthentication || needsDeviceReplacement || closed {
+                                throw error
+                            }
+                            break
+                        }
                     }
                 }
-                if !needsReauthentication, !needsDeviceReplacement, !closed {
-                    await checkKeyInventoryIfNeeded()
-                }
                 if !passHadNotice && changedIdentities.isEmpty { notice = nil }
+                do {
+                    try await reloadAsync()
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    notice = String(localized: "Your saved conversations couldn’t be opened. Please try again.")
+                }
             } catch is CancellationError { break } catch {
                 notice = Self.explanation(error)
                 break
             }
         } while syncAgain && !Task.isCancelled
-        do {
-            try await reloadAsync()
-            try await resolveUnknownNames()
-        } catch is CancellationError {} catch {
-            notice = String(localized: "Your saved conversations couldn’t be opened. Please try again.")
+        didCompleteNormally = true
+        // Release `syncing` before running low-priority contact-name HTTP lookups so coalesced
+        // sends arriving during name resolution start immediately instead of being abandoned.
+        syncing = false
+        resumeSyncWaiters()
+        if !closed && ready && !needsReauthentication && !isInBackground && !Task.isCancelled {
+            try? await resolveUnknownNames()
         }
     }
 }

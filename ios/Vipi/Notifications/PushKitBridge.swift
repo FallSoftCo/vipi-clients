@@ -1,6 +1,7 @@
 import CallKit
 import Foundation
 import PushKit
+import UIKit
 import VipiCore
 
 /// Bridges Apple PushKit (`PKPushRegistry`, `.voIP`) with `CallKitBridge` and `ChatSession`.
@@ -10,13 +11,39 @@ import VipiCore
 ///   MUST be invoked **synchronously before returning** on every `.voIP` push, even if the encrypted
 ///   offer later turns out stale, cancelled, or blocked.
 /// - Once the encrypted offer is fetched/decrypted asynchronously, this bridge either updates the
-///   already-reported CallKit call (`reportCall(with:updated:)`) or ends it cleanly (`.remoteEnded`).
+///   already-reported CallKit call (`reportCall(with:updated:)`) or ends it cleanly (`.remoteEnded`),
+///   persisting cold-launch provisional state until `attach(chat)` hands it off to `VoiceCallController`.
 /// - Registers the VoIP push token via `PUT /v1/devices/push` with `provider: "apns_voip"`.
 @MainActor final class PushKitBridge: NSObject, PKPushRegistryDelegate {
     struct HeadlessVoipOffer: Equatable, Sendable {
         let callID: UUID
         let peerName: String
         let peerHandle: String
+        let peer: UUID?
+        let signal: CallSignalPayload?
+
+        init(
+            callID: UUID,
+            peerName: String,
+            peerHandle: String,
+            peer: UUID? = nil,
+            signal: CallSignalPayload? = nil
+        ) {
+            self.callID = callID
+            self.peerName = peerName
+            self.peerHandle = peerHandle
+            self.peer = peer
+            self.signal = signal
+        }
+    }
+
+    struct PendingColdLaunchCall: Equatable, Sendable {
+        let provisionalUUID: UUID
+        let createdAtMs: Int64
+        var resolvedOffer: HeadlessVoipOffer?
+        var pendingAnswer: Bool = false
+        var pendingEnd: Bool = false
+        var pendingMuted: Bool? = nil
     }
 
     private final class CompletionBox: @unchecked Sendable {
@@ -40,19 +67,44 @@ import VipiCore
 
     private let callKit: any CallKitManaging
     private let headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)?
+    private let headlessCancelChecker: (@Sendable () async -> Set<UUID>?)?
     private var registry: PKPushRegistry?
     private weak var chat: ChatSession?
     private(set) var voipToken: String?
-    private var registeredToken: String?
+    private(set) var registeredToken: String?
+    private(set) var voipRegistrationAllowed = true
+    private(set) var serviceBaseEndpoint: URL
+    private(set) var pendingColdLaunchCalls: [UUID: PendingColdLaunchCall] = [:]
     private var publishing = false
 
     init(
         callKit: any CallKitManaging = CallKitBridge.shared,
-        headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)? = nil
+        serviceBaseEndpoint: URL = ServiceClient.defaultBaseURL,
+        headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)? = nil,
+        headlessCancelChecker: (@Sendable () async -> Set<UUID>?)? = nil
     ) {
         self.callKit = callKit
+        self.serviceBaseEndpoint = serviceBaseEndpoint
         self.headlessOfferFetcher = headlessOfferFetcher
+        self.headlessCancelChecker = headlessCancelChecker
         super.init()
+        if let bridge = callKit as? CallKitBridge {
+            bridge.onUnboundAnswerCall = { [weak self] uuid in
+                guard let self, var pending = self.pendingColdLaunchCalls[uuid] else { return }
+                pending.pendingAnswer = true
+                self.pendingColdLaunchCalls[uuid] = pending
+            }
+            bridge.onUnboundEndCall = { [weak self] uuid in
+                guard let self, var pending = self.pendingColdLaunchCalls[uuid] else { return }
+                pending.pendingEnd = true
+                self.pendingColdLaunchCalls[uuid] = pending
+            }
+            bridge.onUnboundSetMuted = { [weak self] uuid, muted in
+                guard let self, var pending = self.pendingColdLaunchCalls[uuid] else { return }
+                pending.pendingMuted = muted
+                self.pendingColdLaunchCalls[uuid] = pending
+            }
+        }
     }
 
     func start() {
@@ -63,17 +115,58 @@ import VipiCore
         registry = reg
     }
 
-    func attach(_ chat: ChatSession) async {
+    func attach(_ chat: ChatSession, allowRegistration: Bool = true) async {
         if self.chat !== chat {
             self.chat = chat
             registeredToken = nil
         }
-        await publishIfReady()
+        if let client = chat.api as? ServiceClient {
+            serviceBaseEndpoint = client.endpoint
+        }
+        voipRegistrationAllowed = allowRegistration
+        if !allowRegistration {
+            registeredToken = nil
+        }
+        handoffColdLaunchCalls(to: chat)
+        if allowRegistration {
+            await publishIfReady()
+        }
+    }
+
+    private func handoffColdLaunchCalls(to chat: ChatSession) {
+        guard !pendingColdLaunchCalls.isEmpty, !chat.closed else { return }
+        let calls = chat.ensureVoiceCalls()
+        let ordered = pendingColdLaunchCalls.values.sorted { $0.createdAtMs < $1.createdAtMs }
+        pendingColdLaunchCalls.removeAll()
+        for entry in ordered {
+            calls.adoptColdLaunchPushKitCall(
+                provisionalUUID: entry.provisionalUUID,
+                callID: entry.resolvedOffer?.callID,
+                peer: entry.resolvedOffer?.peer,
+                signal: entry.resolvedOffer?.signal,
+                pendingAnswer: entry.pendingAnswer,
+                pendingEnd: entry.pendingEnd,
+                pendingMuted: entry.pendingMuted
+            )
+        }
     }
 
     func detach() {
         chat = nil
         registeredToken = nil
+    }
+
+    func clearRegisteredToken() {
+        registeredToken = nil
+    }
+
+    func setRegistrationEnabled(_ allowed: Bool) async {
+        voipRegistrationAllowed = allowed
+        if !allowed {
+            registeredToken = nil
+            return
+        }
+        await publishIfReady()
     }
 
     func receivedVoipToken(_ hexToken: String) {
@@ -93,7 +186,7 @@ import VipiCore
     }
 
     func publishIfReady() async {
-        guard !publishing,
+        guard !publishing, voipRegistrationAllowed,
             let chat, chat.ready, !chat.closed,
             let token = voipToken, registeredToken != token,
             let configured = Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String,
@@ -102,7 +195,7 @@ import VipiCore
         publishing = true
         defer {
             publishing = false
-            if self.voipToken != token || self.chat !== chat {
+            if voipRegistrationAllowed && (self.voipToken != token || self.chat !== chat) {
                 Task { await publishIfReady() }
             }
         }
@@ -111,9 +204,50 @@ import VipiCore
                 token: token,
                 environment: configured == "production" ? "production" : "sandbox"
             )
-            guard self.chat === chat, self.voipToken == token else { return }
+            guard self.chat === chat, self.voipToken == token, self.voipRegistrationAllowed else {
+                if self.chat === chat && !self.voipRegistrationAllowed {
+                    try? await chat.removePushRegistration()
+                }
+                return
+            }
             registeredToken = token
         } catch {}
+    }
+
+    /// Handles silent `urgency: "call_cancel"` APNs pushes both when attached and headlessly
+    /// during cold launch before `ChatSession` attaches, stopping ghost ringing immediately.
+    func handleIncomingCallCancelPush(
+        backgroundInboxSync: @MainActor () async -> UIBackgroundFetchResult = {
+            await PushNotifications.shared.inboxChanged()
+        }
+    ) async -> UIBackgroundFetchResult {
+        if let liveChat = self.chat, !liveChat.closed {
+            return await backgroundInboxSync()
+        }
+        guard !pendingColdLaunchCalls.isEmpty else { return .noData }
+        if let checker = headlessCancelChecker, let cancelledIDs = await checker() {
+            var endedAny = false
+            for (uuid, entry) in pendingColdLaunchCalls {
+                if let resolvedID = entry.resolvedOffer?.callID {
+                    if cancelledIDs.contains(resolvedID) {
+                        pendingColdLaunchCalls.removeValue(forKey: uuid)
+                        callKit.reportCallEnded(callUUID: uuid, reason: .completed)
+                        endedAny = true
+                    }
+                } else if !cancelledIDs.isEmpty {
+                    pendingColdLaunchCalls.removeValue(forKey: uuid)
+                    callKit.reportCallEnded(callUUID: uuid, reason: .completed)
+                    endedAny = true
+                }
+            }
+            return endedAny ? .newData : .noData
+        }
+        let activeUUIDs = Array(pendingColdLaunchCalls.keys)
+        pendingColdLaunchCalls.removeAll()
+        for uuid in activeUUIDs {
+            callKit.reportCallEnded(callUUID: uuid, reason: .completed)
+        }
+        return .newData
     }
 
     /// Synchronous PushKit entry point guaranteeing `reportIncomingVoipCall` runs BEFORE returning.
@@ -149,17 +283,36 @@ import VipiCore
         let attachedChat = self.chat
         if let attachedChat, !attachedChat.closed {
             attachedChat.ensureVoiceCalls().stageProvisionalPushKitCall(uuid: provisionalUUID)
+        } else {
+            pendingColdLaunchCalls[provisionalUUID] = PendingColdLaunchCall(
+                provisionalUUID: provisionalUUID,
+                createdAtMs: Int64(Date().timeIntervalSince1970 * 1_000)
+            )
         }
 
         let completionBox = CompletionBox(completion)
         let fetcher = self.headlessOfferFetcher
+        let baseEndpoint = self.serviceBaseEndpoint
         Task { @MainActor [weak self] in
             defer { completionBox.finish() }
             guard let self else { return }
             if let liveChat = self.chat, !liveChat.closed {
-                await liveChat.synchronize()
+                if let entry = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID) {
+                    liveChat.ensureVoiceCalls().stageProvisionalPushKitCall(
+                        uuid: provisionalUUID,
+                        callID: entry.resolvedOffer?.callID,
+                        peer: entry.resolvedOffer?.peer,
+                        pendingAnswer: entry.pendingAnswer,
+                        pendingEnd: entry.pendingEnd,
+                        pendingMuted: entry.pendingMuted
+                    )
+                }
+                await liveChat.synchronizeWaitingForCompletion()
                 if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true {
                     self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+                }
+                if UIApplication.shared.applicationState == .background {
+                    liveChat.prepareForBackgroundSuspension()
                 }
                 return
             }
@@ -168,32 +321,69 @@ import VipiCore
                 if let fetcher {
                     resolved = await fetcher(ticket)
                 } else {
-                    resolved = await Self.fetchHeadlessOffer(ticket: ticket)
+                    resolved = await Self.fetchHeadlessOffer(ticket: ticket, baseEndpoint: baseEndpoint)
+                }
+                if let liveChat = self.chat, !liveChat.closed {
+                    let entry = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+                    if let resolved {
+                        liveChat.ensureVoiceCalls().adoptColdLaunchPushKitCall(
+                            provisionalUUID: provisionalUUID,
+                            callID: resolved.callID,
+                            peer: resolved.peer,
+                            signal: resolved.signal,
+                            pendingAnswer: entry?.pendingAnswer ?? false,
+                            pendingEnd: entry?.pendingEnd ?? false,
+                            pendingMuted: entry?.pendingMuted
+                        )
+                    } else if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true
+                        || entry != nil
+                    {
+                        self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+                    }
+                    return
+                }
+                guard var entry = self.pendingColdLaunchCalls[provisionalUUID] else {
+                    // Already ended by a headless `call_cancel` push while the offer fetch was in flight.
+                    return
                 }
                 if let resolved {
-                    self.callKit.updateIncomingCall(
-                        callUUID: provisionalUUID,
-                        peerDisplayName: resolved.peerName,
-                        peerHandle: resolved.peerHandle
-                    )
+                    entry.resolvedOffer = resolved
+                    self.pendingColdLaunchCalls[provisionalUUID] = entry
+                    if !entry.pendingEnd {
+                        self.callKit.updateIncomingCall(
+                            callUUID: provisionalUUID,
+                            peerDisplayName: resolved.peerName,
+                            peerHandle: resolved.peerHandle
+                        )
+                    }
                 } else {
+                    self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
                     self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
                 }
             } else {
+                self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
                 self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
             }
         }
         return provisionalUUID
     }
 
-    private static func fetchHeadlessOffer(ticket: String) async -> HeadlessVoipOffer? {
-        guard let result = await NotificationServiceProcessor.fetchDecryptedCallOffer(ticket: ticket) else {
+    private static func fetchHeadlessOffer(ticket: String, baseEndpoint: URL) async -> HeadlessVoipOffer? {
+        let endpoint = NotificationServiceProcessor.envelopeEndpoint(for: baseEndpoint)
+        guard
+            let result = await NotificationServiceProcessor.fetchDecryptedCallOffer(
+                ticket: ticket,
+                endpoint: endpoint
+            )
+        else {
             return nil
         }
         return HeadlessVoipOffer(
             callID: result.callID,
             peerName: result.sender,
-            peerHandle: result.peer.uuidString.lowercased()
+            peerHandle: result.peerHandle,
+            peer: result.peer,
+            signal: result.signal
         )
     }
 

@@ -373,7 +373,9 @@ struct ImmersionBrowserView: View {
             Button("Open in Safari") {
                 let target = model.currentURL
                 model.teardown()
-                openURL(target)
+                if ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(target.absoluteString) {
+                    openURL(target)
+                }
                 onClose()
             }
             .buttonStyle(.borderedProminent)

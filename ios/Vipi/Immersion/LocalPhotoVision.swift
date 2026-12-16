@@ -157,11 +157,19 @@ actor LocalPhotoVision {
         var objectTags: [PhotoVisionTag] = []
         var engineName = PhotoVisionMetadata.appleVisionEngine
 
-        if coreMLInstalled, let packs = store.loadBundledWordPacks(),
-            let coreMLObjects = try? coreMLEngine.detectAndTagObjects(in: image, packs: packs)
-        {
-            objectTags = coreMLObjects
-            engineName = PhotoVisionMetadata.coreMLDFineSigLIP2Engine
+        if coreMLInstalled, let packs = store.loadBundledWordPacks() {
+            do {
+                objectTags = try coreMLEngine.detectAndTagObjects(in: image, packs: packs)
+                engineName = PhotoVisionMetadata.coreMLDFineSigLIP2Engine
+                store.recordCoreMLSuccess()
+            } catch CoreMLPhotoVisionEngine.EngineError.modelLoadFailed {
+                coreMLEngine.unloadModels()
+                store.recordCoreMLFailure(isModelLoadFailure: true)
+                objectTags = detectObjectsWithAppleVision(in: image)
+            } catch {
+                store.recordCoreMLFailure(isModelLoadFailure: false)
+                objectTags = detectObjectsWithAppleVision(in: image)
+            }
         } else {
             objectTags = detectObjectsWithAppleVision(in: image)
         }

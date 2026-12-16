@@ -184,12 +184,38 @@ final class ConversationHistory: @unchecked Sendable {
         }
         return peers
     }
-    func backupPage(peer: UUID, before: String?) throws -> (messages: [HistoryBackupMessage], next: String?) {
+    /// Captures a single consistent snapshot of peers and each peer's latest history cursor
+    /// inside one read transaction so concurrent messages during export cannot break counts or ordering.
+    func backupSnapshot() throws -> (peers: [UUID], latestCursorByPeer: [UUID: String]) {
+        try vault.readTransaction {
+            var peers: [UUID] = []
+            var latestByPeer: [UUID: String] = [:]
+            for key in try vault.ids("thread").sorted() {
+                try Task.checkCancellation()
+                guard peers.count + 2 < HistoryBackupCodec.maxRecords,
+                    let id = UUID(uuidString: key), id.uuidString.lowercased() == key
+                else { throw HistoryBackupCodec.Failure.damaged }
+                peers.append(id)
+                if let data = try vault.get("thread", key),
+                    let summary = try? JSONDecoder().decode(Summary.self, from: data),
+                    let latest = summary.latest
+                {
+                    latestByPeer[id] = latest
+                }
+            }
+            return (peers, latestByPeer)
+        }
+    }
+
+    func backupPage(peer: UUID, before: String?, upToCursor: String? = nil) throws -> (
+        messages: [HistoryBackupMessage], next: String?
+    ) {
         try vault.readTransaction {
             let ids = try vault.pageIDs(
                 "history", prefix: peer.uuidString.lowercased() + "/", before: before, limit: 100)
             var result: [HistoryBackupMessage] = []
             for id in ids {
+                if let upToCursor, id > upToCursor { continue }
                 guard let data = try vault.get("history", id) else { throw MessageJournal.Failure.missingMessage }
                 let ref = try JSONDecoder().decode(Reference.self, from: data), value = try item(id)
                 guard

@@ -313,7 +313,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
                 else { return false }
                 let peerKey = key(member.user_id)
                 if (try? vault.get("blocked", peerKey)) != nil { return false }
-                if (try? vault.get("identity-change", peerKey)) != nil {
+                if (try? SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey)) == true {
                     return false
                 }
                 if distributed[peerKey] == key(deviceID) {
@@ -370,7 +370,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
                 }
                 let peerKey = key(member.user_id)
                 guard try vault.get("blocked", peerKey) == nil,
-                    try vault.get("identity-change", peerKey) == nil,
+                    !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey)),
                     try vault.get("peer-device", peerKey) == Data(key(deviceID).utf8)
                 else {
                     skipped.append(member.user_id)
@@ -533,7 +533,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.remove("identity", senderKey + "/1")
             try vault.remove("peer-device", senderKey)
             try vault.remove("pending-claim", senderKey)
-            try vault.remove("identity-change", senderKey)
+            try vault.put("identity-change", senderKey, SignalKeys.acceptedUnverifiedMarker)
             try vault.remove("pending-review-claim", senderKey)
         } else if canAutoAcceptLargeGroup, item.cipher_type == 3,
             let preKeyMsg = try? PreKeySignalMessage(bytes: item.ciphertext),
@@ -543,7 +543,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.remove("session", senderKey + "/1")
             try vault.remove("identity", senderKey + "/1")
             try vault.remove("pending-claim", senderKey)
-            try vault.remove("identity-change", senderKey)
+            try vault.put("identity-change", senderKey, SignalKeys.acceptedUnverifiedMarker)
             try vault.remove("pending-review-claim", senderKey)
         }
         let clear: Data

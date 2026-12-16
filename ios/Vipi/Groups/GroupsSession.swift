@@ -28,6 +28,10 @@ import VipiCore
     private(set) var busy = false
     private(set) var loaded = false
     var revision = 0
+    @ObservationIgnored private var performWaiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
+    @ObservationIgnored private var refreshAgain = false
+    @ObservationIgnored var synchronizingGroups = false
+    @ObservationIgnored var syncGroupsAgain = false
     private(set) var inboxSummaries: [UUID: GroupInboxSummary] = [:]
     @ObservationIgnored private var inboxVersions: [UUID: Int] = [:]
     @ObservationIgnored private var messageCache: [UUID: (version: Int, visible: [GroupMessage])] = [:]
@@ -86,6 +90,9 @@ import VipiCore
         let cached = try store.snapshots(), active = try store.activeIDs()
         groups = cached.filter { active?.contains($0.id) ?? true }
         departedGroups = cached.filter { active?.contains($0.id) == false }
+        v2.onRosterRefreshed = { [weak self] fresh in
+            try? self?.put(fresh)
+        }
     }
     func reloadSavedGroups() throws {
         let cached = try store.snapshots(), active = try store.activeIDs()
@@ -185,16 +192,76 @@ import VipiCore
     func saveDraft(_ id: UUID, _ value: String) {
         do { try store.updatePreferences(id) { $0.draft = value } } catch { notice = Self.explanation(error) }
     }
+    private func acquirePerformSlot() async -> Bool {
+        if closed { return false }
+        if !busy {
+            busy = true
+            return true
+        }
+        let waiterID = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                if self.closed {
+                    continuation.resume(returning: false)
+                    return
+                }
+                if !self.busy {
+                    self.busy = true
+                    continuation.resume(returning: true)
+                    return
+                }
+                self.performWaiters.append((id: waiterID, continuation: continuation))
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard let self, let idx = self.performWaiters.firstIndex(where: { $0.id == waiterID }) else { return }
+                let removed = self.performWaiters.remove(at: idx)
+                removed.continuation.resume(returning: false)
+            }
+        }
+    }
+
+    private func releasePerformSlot() {
+        while !performWaiters.isEmpty {
+            let next = performWaiters.removeFirst()
+            if closed {
+                next.continuation.resume(returning: false)
+            } else {
+                next.continuation.resume(returning: true)
+                return
+            }
+        }
+        busy = false
+        if !closed && refreshAgain {
+            refreshAgain = false
+            Task { @MainActor [weak self] in await self?.refresh() }
+        }
+    }
+
     func refresh() async {
-        guard !closed, !busy else { return }
+        guard !closed else { return }
+        if busy {
+            refreshAgain = true
+            return
+        }
         busy = true
-        defer { busy = false }
+        defer { releasePerformSlot() }
         do {
+            let previousActiveIDs = Set(groups.map(\.id))
+            let previousDepartedIDs = Set(departedGroups.map(\.id))
             let result = try await api.list()
             try Task.checkCancellation()
             guard !closed else { return }
             var resolvedGroups: [GroupSnapshot] = []
             for var group in result.groups {
+                if previousDepartedIDs.contains(group.id) {
+                    // Re-invited/rejoined after prior departure or kick: clear stale active authorization
+                    // while preserving local message history (`R4-P0-5`).
+                    try? store.vault.transaction {
+                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                            vault: store.vault, core: crypto.messagingCore, groupID: group.id)
+                    }
+                }
                 if group.isCompactSummary {
                     // Preserve compact GET /v1/groups summaries without eagerly firing N sequential api.detail()
                     // calls on @MainActor; full details lazy-load on room entry or send.
@@ -254,8 +321,17 @@ import VipiCore
             }
             // Retain departed histories locally, but stop presenting cached stale
             // membership as an active conversation after authoritative refresh.
-            try store.saveActiveIDs(Set(resolvedGroups.map(\.id)))
             let activeIDs = Set(resolvedGroups.map(\.id))
+            let newlyDeparted = previousActiveIDs.subtracting(activeIDs)
+            if !newlyDeparted.isEmpty {
+                try? store.vault.transaction {
+                    for departedID in newlyDeparted {
+                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                            vault: store.vault, core: crypto.messagingCore, groupID: departedID)
+                    }
+                }
+            }
+            try store.saveActiveIDs(activeIDs)
             departedGroups = try store.snapshots().filter { !activeIDs.contains($0.id) }
             groups = resolvedGroups
             invitations = resolvedInvitations
@@ -299,10 +375,9 @@ import VipiCore
         try store.vault.transaction { try store.vault.remove("group-operation", scope) }
     }
     func perform<T>(_ action: () async throws -> T) async -> T? {
-        guard !closed, !busy else { return nil }
-        busy = true
+        guard await acquirePerformSlot() else { return nil }
         notice = nil
-        defer { busy = false }
+        defer { releasePerformSlot() }
         do {
             let result = try await action()
             guard !closed else { return nil }
@@ -436,7 +511,15 @@ import VipiCore
         _ = await perform {
             let scope = "answer/" + invitation.id.uuidString.lowercased()
             let request = try operation(scope, body: ["accept": String(accept), "epoch": String(invitation.epoch)])
-            if let value = try await api.answer(invitation, accept: accept, request: request) { try put(value) }
+            if let value = try await api.answer(invitation, accept: accept, request: request) {
+                if accept {
+                    try store.vault.transaction {
+                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                            vault: store.vault, core: crypto.messagingCore, groupID: value.id)
+                    }
+                }
+                try put(value)
+            }
             invitations.removeAll { $0.id == invitation.id }
             try completed(scope)
             return true
@@ -556,6 +639,13 @@ import VipiCore
     }
     func close() {
         closed = true
+        refreshAgain = false
+        syncGroupsAgain = false
+        let waiting = performWaiters
+        performWaiters.removeAll()
+        for entry in waiting {
+            entry.continuation.resume(returning: false)
+        }
         recoveryReview = nil
         arrivals.removeAll()
         messageCache.removeAll()
@@ -568,7 +658,7 @@ import VipiCore
     static func explanation(_ error: Error) -> String {
         if let failure = error as? ServiceFailure {
             switch failure.code {
-            case "group_epoch_changed", "group_recipients_changed":
+            case "group_epoch_changed", "group_recipients_changed", "stale_group_epoch":
                 return "The group changed. Refresh to review the people, then send your message again."
             case "group_full": return "This group is full."
             case "groups_not_available": return "Groups aren’t available on this service yet."
@@ -576,7 +666,10 @@ import VipiCore
                 return "Someone’s encryption identity changed. Review their encryption details before sending."
             case "group_member_device_unavailable":
                 return "Someone needs to reconnect their device before this message can be sent to everyone."
-            default: break
+            default:
+                if failure.status == 429 {
+                    return String(localized: "Please wait a moment before trying again. Your messages are saved.")
+                }
             }
         }
         switch error {

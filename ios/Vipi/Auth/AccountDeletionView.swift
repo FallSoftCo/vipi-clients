@@ -59,9 +59,11 @@ struct DeleteAccountView: View {
 }
 
 struct AccountDeletionProgressView: View {
+    @Environment(AppState.self) private var appState
     @Environment(AccountDeletion.self) private var deletion
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.scenePhase) private var phase
+    @State private var confirmForceClear = false
     private var finished: Bool { deletion.pending?.phase == .completed && deletion.pending?.localErased == true }
     private var accepted: Bool { deletion.pending.map { $0.phase != .prepared } ?? false }
     var body: some View {
@@ -93,16 +95,28 @@ struct AccountDeletionProgressView: View {
                     if deletion.busy {
                         ProgressView("Checking deletion…")
                     } else if finished {
-                        Button("Done") { deletion.finish() }.buttonStyle(.borderedProminent).foregroundStyle(
+                        Button("Done") {
+                            deletion.finish()
+                            appState.resetForFreshStart()
+                        }.buttonStyle(.borderedProminent).foregroundStyle(
                             VipiDesign.onHighlight)
-                    } else if !deletion.loadFailed {
-                        if deletion.needsSignIn, let record = deletion.pending {
-                            Button("Sign in to confirm") { authentication.signIn(expectedUser: record.userID) }
-                                .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight).disabled(
-                                    authentication.busy)
+                    } else {
+                        if !deletion.loadFailed {
+                            if deletion.needsSignIn, let record = deletion.pending {
+                                Button("Sign in to confirm") { authentication.signIn(expectedUser: record.userID) }
+                                    .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight).disabled(
+                                        authentication.busy)
+                            }
+                            Button(accepted ? "Check status" : "Continue deletion") { Task { await deletion.resume() } }
+                                .buttonStyle(.bordered).accessibilityIdentifier("deletion-retry")
                         }
-                        Button(accepted ? "Check status" : "Continue deletion") { Task { await deletion.resume() } }
-                            .buttonStyle(.bordered).accessibilityIdentifier("deletion-retry")
+                        if deletion.canOfferForceClearEscape {
+                            Button("Clear this device & sign out", role: .destructive) {
+                                confirmForceClear = true
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("deletion-force-clear")
+                        }
                     }
                     Text(
                         "If you signed in with Apple, you can also remove Vipi under iOS Settings > Apple Account > Sign in with Apple."
@@ -112,6 +126,20 @@ struct AccountDeletionProgressView: View {
                         .font(.body).foregroundStyle(VipiDesign.secondary)
                 }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }.background(VipiDesign.canvas)
+        }
+        .alert("Clear this device and sign out?", isPresented: $confirmForceClear) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear this device & sign out", role: .destructive) {
+                Task {
+                    await deletion.forceClearDeviceAndSignOut()
+                    authentication.signOutLocally()
+                    appState.resetForFreshStart()
+                }
+            }
+        } message: {
+            Text(
+                "This removes all saved chats and local session data from this device so you can start fresh. You can also manage account deletion online if needed."
+            )
         }
         .task { await deletion.resume() }
         .onChange(of: authentication.session?.accessToken) { _, _ in

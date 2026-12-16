@@ -569,6 +569,7 @@ final class GroupsStore: @unchecked Sendable {
             "group-control-pending", "group-join-plan", "group-logical", "group-quarantine",
             "group-recovery-descriptor", "group-recovery-links", "group-recovery-receipt",
             "group-recovery-archive", "group-recovery-archived-record", "group-sk-quarantine",
+            "group-sk-control-quarantine", "group-sk-peer-gen", "group-control-outbox",
             "group-sk-skip", "group-failed-control"
         ] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: prefix)

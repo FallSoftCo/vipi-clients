@@ -47,15 +47,21 @@ final class SingleFlightWaiter: @unchecked Sendable {
     }
 }
 
-/// Guards a token refresh and Keychain write against iOS process suspension.
+/// Guards a token refresh, vault checkpoint, or sync pass against iOS process suspension.
 final class BackgroundTaskLease: @unchecked Sendable {
     private let lock = NSLock()
     private var identifier: UIBackgroundTaskIdentifier = .invalid
+    private var expirationCallback: (@Sendable () -> Void)?
 
-    @MainActor init(name: String) {
+    @MainActor init(name: String, onExpiration: (@Sendable () -> Void)? = nil) {
+        self.expirationCallback = onExpiration
         let id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            guard let stale = self?.takeIdentifier(), stale != .invalid else { return }
-            Task { @MainActor in
+            guard let (stale, callback) = self?.takeIdentifierAndCallback() else { return }
+            callback?()
+            guard stale != .invalid else { return }
+            // UIKit invokes the expiration handler on the main thread and requires
+            // `endBackgroundTask` to run synchronously before returning.
+            MainActor.assumeIsolated {
                 UIApplication.shared.endBackgroundTask(stale)
             }
         }
@@ -64,16 +70,30 @@ final class BackgroundTaskLease: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func takeIdentifier() -> UIBackgroundTaskIdentifier {
+    private func takeIdentifierAndCallback() -> (UIBackgroundTaskIdentifier, (@Sendable () -> Void)?) {
         lock.lock()
         defer { lock.unlock() }
         let current = identifier
+        let callback = expirationCallback
         identifier = .invalid
-        return current
+        expirationCallback = nil
+        return (current, callback)
+    }
+
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) {
+        lock.lock()
+        let active = identifier != .invalid
+        if active {
+            expirationCallback = handler
+        }
+        lock.unlock()
+        if !active {
+            handler()
+        }
     }
 
     @MainActor func end() {
-        let current = takeIdentifier()
+        let (current, _) = takeIdentifierAndCallback()
         guard current != .invalid else { return }
         UIApplication.shared.endBackgroundTask(current)
     }

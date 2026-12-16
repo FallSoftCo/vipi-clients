@@ -604,6 +604,7 @@ import WorkOS
         try? MessageSpeechCache.erase()
         AttachmentRepository.sweepCachesOnLaunch()
         AttachmentRepository.sweepTemporaryFiles()
+        HistoryBackupStore.sweepStagedBackupsOnLaunch()
         ConversationImmersion.evictActiveMemoryCaches()
         Task {
             await VoiceTranscriptCoordinator.shared.reset()

@@ -19,6 +19,7 @@ final class AttachmentRepository: Sendable {
     private let crypto = MediaCryptography.shared
     static let maxCiphertextDiskBytes = 512 * 1024 * 1024
     static let maxVerifiedDiskBytes = 64 * 1024 * 1024
+    static let maxPhotoSidePixels = 4096
     static let stagingDirectoryName = "vipi-media-staging"
     init(account: UUID, directory: URL? = nil) throws {
         self.account = account
@@ -198,8 +199,72 @@ final class AttachmentRepository: Sendable {
         }
         throw MediaCryptography.Failure.tooLarge
     }
+    /// Builds a clean `AVMutableComposition` containing strictly the primary `.video` track
+    /// (preserving `preferredTransform`) and optional `.audio` track, physically omitting all
+    /// timed GPS/telemetry metadata tracks (`mebx`, `gpmd`, `rtmd`, `tmcd`) and container atoms.
+    static func buildStrippedVideoComposition(from asset: AVAsset) async throws -> AVMutableComposition {
+        let composition = AVMutableComposition()
+        let duration = try await asset.load(.duration)
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let sourceVideo = videoTracks.first,
+            let destVideo = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+        else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        let videoRange = try await sourceVideo.load(.timeRange)
+        let effectiveVideoRange =
+            videoRange.duration.seconds > 0 ? videoRange : CMTimeRange(start: .zero, duration: duration)
+        try destVideo.insertTimeRange(effectiveVideoRange, of: sourceVideo, at: .zero)
+        destVideo.preferredTransform = try await sourceVideo.load(.preferredTransform)
+
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        if let sourceAudio = audioTracks.first,
+            let destAudio = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        {
+            let audioRange = try await sourceAudio.load(.timeRange)
+            let effectiveAudioRange =
+                audioRange.duration.seconds > 0 ? audioRange : CMTimeRange(start: .zero, duration: duration)
+            try? destAudio.insertTimeRange(effectiveAudioRange, of: sourceAudio, at: .zero)
+        }
+        return composition
+    }
+
+    static func isAlreadyStrippedUprightJPEG(properties: [CFString: Any]) -> Bool {
+        if let orientation = properties[kCGImagePropertyOrientation] as? NSNumber, orientation.intValue != 1 {
+            return false
+        }
+        if properties[kCGImagePropertyGPSDictionary] != nil { return false }
+        if properties[kCGImagePropertyIPTCDictionary] != nil { return false }
+        if let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            let disallowedTIFF: [CFString] = [
+                kCGImagePropertyTIFFMake, kCGImagePropertyTIFFModel, kCGImagePropertyTIFFSoftware,
+                kCGImagePropertyTIFFDateTime, kCGImagePropertyTIFFArtist, kCGImagePropertyTIFFCopyright,
+                kCGImagePropertyTIFFImageDescription
+            ]
+            for key in disallowedTIFF where tiff[key] != nil { return false }
+            if let tiffOrientation = tiff[kCGImagePropertyTIFFOrientation] as? NSNumber,
+                tiffOrientation.intValue != 1
+            {
+                return false
+            }
+        }
+        if let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            // ImageIO always synthesizes benign `{ColorSpace, PixelXDimension, PixelYDimension}` on clean JPEGs;
+            // reject only if any identifying/timestamp/camera EXIF key is present.
+            let benignEXIF: Set<CFString> = [
+                kCGImagePropertyExifColorSpace, kCGImagePropertyExifPixelXDimension,
+                kCGImagePropertyExifPixelYDimension
+            ]
+            for key in exif.keys where !benignEXIF.contains(key) { return false }
+        }
+        return true
+    }
+
     private func exportStrippedVideo(asset: AVURLAsset, destination: URL) async throws {
         let fm = FileManager.default
+        let composition = try await Self.buildStrippedVideoComposition(from: asset)
         let presets = [
             AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality, AVAssetExportPresetMediumQuality
         ]
@@ -207,9 +272,9 @@ final class AttachmentRepository: Sendable {
         for preset in presets {
             try Task.checkCancellation()
             try? fm.removeItem(at: destination)
-            guard let exporter = AVAssetExportSession(asset: asset, presetName: preset) else { continue }
+            guard let exporter = AVAssetExportSession(asset: composition, presetName: preset) else { continue }
             exporter.metadata = []
-            exporter.metadataItemFilter = .forSharing()
+            exporter.metadataItemFilter = nil
             exporter.shouldOptimizeForNetworkUse = true
             do {
                 try await exporter.export(to: destination, as: .mp4)
@@ -261,7 +326,8 @@ final class AttachmentRepository: Sendable {
             }
         }
     }
-    func prepare(source: URL, kind: AttachmentKind) async throws -> AttachmentManifest {
+    func prepare(source: URL, kind: AttachmentKind, skipPhotoReencode: Bool = false) async throws -> AttachmentManifest
+    {
         guard [.photo, .video, .voice].contains(kind) else { throw MediaCryptography.Failure.invalidManifest }
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
@@ -298,24 +364,37 @@ final class AttachmentRepository: Sendable {
                     let mime = utType.preferredMIMEType, mime.hasPrefix("image/")
                 else { throw MediaCryptography.Failure.invalidFile }
                 try Self.checkPhotoDimensions(width: w.intValue, height: h.intValue)
-                // Re-encode an upright bitmap with zero EXIF/GPS/XMP/IPTC/TIFF metadata before sealing.
-                let maxSide = max(w.intValue, h.intValue)
-                guard
-                    let upright = CGImageSourceCreateThumbnailAtIndex(
-                        decoder, 0,
-                        [
-                            kCGImageSourceCreateThumbnailFromImageAlways: true,
-                            kCGImageSourceCreateThumbnailWithTransform: true,
-                            kCGImageSourceThumbnailMaxPixelSize: maxSide
-                        ] as CFDictionary)
-                else { throw MediaCryptography.Failure.invalidFile }
-                try Self.checkPhotoDimensions(width: upright.width, height: upright.height)
-                let encoded = try writeStrippedPhoto(upright, preferPNG: utType == .png, destination: stripped)
-                width = upright.width
-                height = upright.height
-                contentType = encoded.contentType
-                filename = encoded.filename
-                sealSource = stripped
+                let sourceMaxSide = max(w.intValue, h.intValue)
+                if skipPhotoReencode, utType == .jpeg, sourceMaxSide <= Self.maxPhotoSidePixels,
+                    Self.isAlreadyStrippedUprightJPEG(properties: properties)
+                {
+                    // Single-pass stripped camera JPEG already upright, bounded <= 4096px, and metadata-free.
+                    width = w.intValue
+                    height = h.intValue
+                    contentType = "image/jpeg"
+                    filename = "photo.jpg"
+                    sealSource = clear
+                } else {
+                    // Re-encode an upright bitmap capped at 4096px with zero EXIF/GPS/XMP/IPTC/TIFF metadata
+                    // before sealing (prevents 48 MP HEIC Jetsam OOM).
+                    let maxSide = min(sourceMaxSide, Self.maxPhotoSidePixels)
+                    guard
+                        let upright = CGImageSourceCreateThumbnailAtIndex(
+                            decoder, 0,
+                            [
+                                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                kCGImageSourceCreateThumbnailWithTransform: true,
+                                kCGImageSourceThumbnailMaxPixelSize: maxSide
+                            ] as CFDictionary)
+                    else { throw MediaCryptography.Failure.invalidFile }
+                    try Self.checkPhotoDimensions(width: upright.width, height: upright.height)
+                    let encoded = try writeStrippedPhoto(upright, preferPNG: utType == .png, destination: stripped)
+                    width = upright.width
+                    height = upright.height
+                    contentType = encoded.contentType
+                    filename = encoded.filename
+                    sealSource = stripped
+                }
                 image = CGImageSourceCreateThumbnailAtIndex(
                     decoder, 0,
                     [
