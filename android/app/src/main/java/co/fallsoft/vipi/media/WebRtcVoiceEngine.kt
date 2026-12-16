@@ -74,11 +74,17 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     override fun startOutgoingCall(
         iceServers: List<IceServerConfig>,
         listener: VoiceCallEngineListener,
+    ) = startOutgoingCall(iceServers, listener, initialMuted = false)
+
+    override fun startOutgoingCall(
+        iceServers: List<IceServerConfig>,
+        listener: VoiceCallEngineListener,
+        initialMuted: Boolean,
     ) {
         executor.execute {
             if (closed) return@execute
             this.listener = listener
-            this.muteState.reset(answeredOrOutgoing = true)
+            this.muteState.reset(answeredOrOutgoing = true, initialMuted = initialMuted)
             this.remoteDescriptionSet = false
             this.remoteOfferApplying = false
             this.pendingAnswerAfterOffer = false
@@ -285,6 +291,16 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         }
     }
 
+    override fun updateIceServersAndRestartIce(iceServers: List<IceServerConfig>) {
+        executor.execute {
+            if (closed) return@execute
+            val pc = peerConnection ?: return@execute
+            runCatching { pc.setConfiguration(buildRtcConfiguration(iceServers)) }
+            runCatching { pc.restartIce() }
+            createOfferAndEmit(pc, iceRestartConstraints = true, emitAsIceRestartSignal = true)
+        }
+    }
+
     override fun sendHealthPacket(packet: CallHealthPacket): Boolean {
         if (closed || !healthChannelOpen || executor.isShutdown) return false
         val encoded = packet.encode()
@@ -443,23 +459,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
         factory = pcf
 
-        val rtcServers = iceServers.map { cfg ->
-            PeerConnection.IceServer.builder(cfg.urls)
-                .apply {
-                    if (!cfg.username.isNullOrBlank()) setUsername(cfg.username)
-                    if (!cfg.credential.isNullOrBlank()) setPassword(cfg.credential)
-                }
-                .createIceServer()
-        }
-        val rtcConfig =
-            PeerConnection.RTCConfiguration(rtcServers).apply {
-                sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
-                continualGatheringPolicy =
-                    PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
-                bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
-                rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
-            }
-        val pc = pcf.createPeerConnection(rtcConfig, peerObserver())
+        val pc = pcf.createPeerConnection(buildRtcConfiguration(iceServers), peerObserver())
         if (pc == null) {
             runCatching { pcf.dispose() }
             factory = null
@@ -480,6 +480,25 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             attachLocalAudioTrackIfNeeded(pc)
         }
         return pc
+    }
+
+    private fun buildRtcConfiguration(
+        iceServers: List<IceServerConfig>
+    ): PeerConnection.RTCConfiguration {
+        val rtcServers = iceServers.map { cfg ->
+            PeerConnection.IceServer.builder(cfg.urls)
+                .apply {
+                    if (!cfg.username.isNullOrBlank()) setUsername(cfg.username)
+                    if (!cfg.credential.isNullOrBlank()) setPassword(cfg.credential)
+                }
+                .createIceServer()
+        }
+        return PeerConnection.RTCConfiguration(rtcServers).apply {
+            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+            continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
+            bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
+            rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
+        }
     }
 
     private fun attachLocalAudioTrackIfNeeded(pc: PeerConnection) {

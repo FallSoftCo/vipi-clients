@@ -118,12 +118,48 @@ object PronunciationCatalogParser {
     private val LANG_CODE_REGEX = Regex("^[a-z]{2,8}$")
     private val SHA256_HEX_REGEX = Regex("^[0-9a-f]{64}$")
     private val BUCKET_HEX_REGEX = Regex("^[0-9a-f]{2,4}$")
+    private val CONTENT_HASH_SUFFIX_REGEX = Regex("^[0-9a-f]{8,64}$")
 
     fun isSafeLanguageCode(code: String): Boolean = LANG_CODE_REGEX.matches(code)
 
     fun isValidSha256Hex(value: String): Boolean = SHA256_HEX_REGEX.matches(value)
 
     fun isValidBucketHex(value: String): Boolean = BUCKET_HEX_REGEX.matches(value)
+
+    /**
+     * Accepts BOTH legacy unversioned (`v1/{lang}/{lang}-core-v1.vpack`) and content-hashed
+     * (`v1/{lang}/{lang}-core-v1-{sha8}.vpack`) Stage 1 Core Pack CDN paths (F-P1-2).
+     */
+    fun isValidCorePackPath(path: String, language: String): Boolean {
+        val clean = runCatching { sanitizeRelativePath(path) }.getOrNull() ?: return false
+        val fileName = clean.substringAfterLast('/')
+        val lowerName = fileName.lowercase(Locale.ROOT)
+        val legacyName = "$language-core-v1.vpack"
+        if (lowerName == legacyName) return true
+        val hashedPrefix = "$language-core-v1-"
+        if (lowerName.startsWith(hashedPrefix) && lowerName.endsWith(".vpack")) {
+            val hashPart =
+                fileName.substring(hashedPrefix.length, fileName.length - ".vpack".length)
+            return CONTENT_HASH_SUFFIX_REGEX.matches(hashPart)
+        }
+        return false
+    }
+
+    /**
+     * Accepts BOTH legacy unversioned (`v1/{lang}/bloom-v1.bin`) and content-hashed
+     * (`v1/{lang}/bloom-v1-{sha8}.bin`) Stage 2 Bloom filter CDN paths (F-P1-2).
+     */
+    fun isValidBloomPath(path: String): Boolean {
+        val clean = runCatching { sanitizeRelativePath(path) }.getOrNull() ?: return false
+        val fileName = clean.substringAfterLast('/')
+        val lowerName = fileName.lowercase(Locale.ROOT)
+        if (lowerName == "bloom-v1.bin") return true
+        if (lowerName.startsWith("bloom-v1-") && lowerName.endsWith(".bin")) {
+            val hashPart = fileName.substring("bloom-v1-".length, fileName.length - ".bin".length)
+            return CONTENT_HASH_SUFFIX_REGEX.matches(hashPart)
+        }
+        return false
+    }
 
     fun isValidBucketCount(count: Int): Boolean = VpackBucketKey.isValidBucketCount(count)
 
@@ -294,6 +330,12 @@ object PronunciationCatalogParser {
                     "Missing core_pack object for $lang",
                 )
         val corePath = sanitizeRelativePath(requireString(coreObj, "path"))
+        if (!isValidCorePackPath(corePath, lang)) {
+            throw PronunciationCatalogParseException(
+                PronunciationCatalogErrorCode.UNSAFE_PATH,
+                "core_pack.path must match legacy or content-hashed core pack filename for $lang: '$corePath'",
+            )
+        }
         val coreBytes = requireExactLong(coreObj, "bytes")
         if (coreBytes !in MIN_CORE_PACK_BYTES..MAX_CORE_PACK_BYTES) {
             throw PronunciationCatalogParseException(
@@ -381,6 +423,12 @@ object PronunciationCatalogParser {
                 CollabJsonValue.Null -> null
                 is CollabJsonValue.Obj -> {
                     val bPath = sanitizeRelativePath(requireString(rawBloom, "path"))
+                    if (!isValidBloomPath(bPath)) {
+                        throw PronunciationCatalogParseException(
+                            PronunciationCatalogErrorCode.UNSAFE_PATH,
+                            "bloom.path must match legacy or content-hashed bloom filename for $lang: '$bPath'",
+                        )
+                    }
                     val bBytes = requireExactLong(rawBloom, "bytes")
                     if (bBytes !in MIN_BLOOM_BYTES..MAX_BLOOM_BYTES) {
                         throw PronunciationCatalogParseException(

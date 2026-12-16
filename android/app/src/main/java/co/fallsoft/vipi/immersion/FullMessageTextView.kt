@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import co.fallsoft.vipi.R
+import java.util.Locale
 import kotlin.math.ceil
 
 /**
@@ -92,25 +93,43 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         spokenInk: Int = color,
         highlightInk: Int = color,
         highlightColors: List<Pair<Int, Int>>? = null,
+        dominantLanguage: String? = null,
+        practiceLanguage: String? = null,
     ) {
         rawOriginal = original
-        val next = variants.distinct()
+        val resolvedDirection = ImmersionBidiText.resolveBaseTextDirection(dominantLanguage)
+        if (textDirection != resolvedDirection) {
+            textDirection = resolvedDirection
+            requestLayout()
+        }
+        val isolated =
+            ImmersionBidiText.isolateInsertedRanges(
+                text = displayed,
+                highlights = highlights,
+                spoken = spoken,
+                dominantLanguage = dominantLanguage,
+                practiceLanguage = practiceLanguage,
+            )
+        val renderText = isolated.text
+        val renderHighlights = isolated.highlights
+        val renderSpoken = isolated.spoken
+        val next = (variants + renderText).distinct()
         if (faces != next) {
             faces = next
             requestLayout()
         }
         setTextColor(color)
         val resolvedHighlightColors =
-            highlightColors?.takeIf { it.size == highlights.size }
-                ?: List(highlights.size) { highlightColor to highlightInk }
+            highlightColors?.takeIf { it.size == renderHighlights.size }
+                ?: List(renderHighlights.size) { highlightColor to highlightInk }
         if (
-            text.toString() != displayed ||
-                paintedRanges != highlights ||
+            text.toString() != renderText ||
+                paintedRanges != renderHighlights ||
                 paintedColor != highlightColor ||
                 paintedInk != highlightInk ||
                 paintedHighlightColors != resolvedHighlightColors
         ) {
-            paintedRanges = highlights
+            paintedRanges = renderHighlights
             paintedColor = highlightColor
             paintedInk = highlightInk
             paintedHighlightColors = resolvedHighlightColors
@@ -118,8 +137,8 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             activeInk = null
             highlightedWord = null
             setText(
-                SpannableString(displayed).apply {
-                    highlights.forEachIndexed { index, range ->
+                SpannableString(renderText).apply {
+                    renderHighlights.forEachIndexed { index, range ->
                         require(range.first >= 0 && range.last < length)
                         val (bgColor, fgColor) = resolvedHighlightColors[index]
                         setSpan(
@@ -140,8 +159,8 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             )
             requestLayout()
         }
-        val visible = spoken?.takeIf {
-            !it.isEmpty() && it.first >= 0 && it.last < displayed.length
+        val visible = renderSpoken?.takeIf {
+            !it.isEmpty() && it.first >= 0 && it.last < renderText.length
         }
         if (visible != highlightedWord || activeColors != (spokenColor to spokenInk)) {
             val styled = text as? Spannable
@@ -404,5 +423,121 @@ internal object ShallowWordHitTester {
             }
         }
         return bestIndex
+    }
+}
+
+/**
+ * Pure Bidi isolate & base-direction helpers for Shallow immersion paragraphs (E-P1-4). Wraps
+ * inserted cross-direction practice words in Unicode FSI (`\u2068`) / PDI (`\u2069`) isolates and
+ * derives base paragraph direction from the dominant source language so RTL practice words cannot
+ * flip an LTR sentence (and vice versa).
+ */
+internal object ImmersionBidiText {
+    const val FSI: Char = '\u2068'
+    const val PDI: Char = '\u2069'
+
+    private val RTL_LANGUAGES =
+        setOf("ar", "he", "iw", "fa", "ur", "ps", "yi", "sd", "ug", "dv", "ku", "ckb")
+
+    data class IsolatedText(
+        val text: String,
+        val highlights: List<IntRange>,
+        val spoken: IntRange?,
+    )
+
+    fun isRtlLanguage(code: String?): Boolean {
+        val primary =
+            code
+                ?.trim()
+                ?.lowercase(Locale.ROOT)
+                ?.substringBefore('-')
+                ?.substringBefore('_')
+                .orEmpty()
+        return primary in RTL_LANGUAGES
+    }
+
+    fun containsRtlScript(text: CharSequence): Boolean {
+        var i = 0
+        while (i < text.length) {
+            val cp = Character.codePointAt(text, i)
+            val dir = Character.getDirectionality(cp)
+            if (
+                dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC ||
+                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING ||
+                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE ||
+                    dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE
+            ) {
+                return true
+            }
+            i += Character.charCount(cp)
+        }
+        return false
+    }
+
+    fun resolveBaseTextDirection(dominantLanguage: String?): Int {
+        if (dominantLanguage.isNullOrBlank()) return View.TEXT_DIRECTION_FIRST_STRONG
+        return if (isRtlLanguage(dominantLanguage)) View.TEXT_DIRECTION_RTL
+        else View.TEXT_DIRECTION_LTR
+    }
+
+    fun isolateInsertedRanges(
+        text: String,
+        highlights: List<IntRange>,
+        spoken: IntRange?,
+        dominantLanguage: String?,
+        practiceLanguage: String?,
+    ): IsolatedText {
+        if (highlights.isEmpty()) return IsolatedText(text, highlights, spoken)
+        val needsIsolation =
+            isRtlLanguage(dominantLanguage) ||
+                isRtlLanguage(practiceLanguage) ||
+                containsRtlScript(text)
+        if (!needsIsolation) return IsolatedText(text, highlights, spoken)
+
+        // Validate sorted non-overlapping ranges within bounds before wrapping.
+        var prevEnd = -1
+        for (range in highlights) {
+            if (range.isEmpty() || range.first <= prevEnd || range.last >= text.length) {
+                return IsolatedText(text, highlights, spoken)
+            }
+            prevEnd = range.last
+        }
+
+        val out = StringBuilder(text.length + highlights.size * 2)
+        val indexMap = IntArray(text.length + 1)
+        var cursor = 0
+        val mappedHighlights = ArrayList<IntRange>(highlights.size)
+        for (range in highlights) {
+            while (cursor < range.first) {
+                indexMap[cursor] = out.length
+                out.append(text[cursor])
+                cursor++
+            }
+            out.append(FSI)
+            val mappedStart = out.length
+            while (cursor <= range.last) {
+                indexMap[cursor] = out.length
+                out.append(text[cursor])
+                cursor++
+            }
+            val mappedEnd = out.length - 1
+            out.append(PDI)
+            mappedHighlights.add(mappedStart..mappedEnd)
+        }
+        while (cursor < text.length) {
+            indexMap[cursor] = out.length
+            out.append(text[cursor])
+            cursor++
+        }
+        indexMap[text.length] = out.length
+
+        val mappedSpoken =
+            spoken
+                ?.takeIf { !it.isEmpty() && it.first >= 0 && it.last < text.length }
+                ?.let {
+                    indexMap[it.first]..indexMap[it.last]
+                }
+        return IsolatedText(out.toString(), mappedHighlights, mappedSpoken)
     }
 }

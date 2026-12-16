@@ -1,12 +1,161 @@
 package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.chat.CollabJsonValue
+import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
+import org.json.JSONObject
 
 /*
- * GroupsV2MutationBridge — Groups v2 compact-control construction and mutation broadcast helpers
- * bridging GroupsMutationCoordinator roster transitions onto GroupsV2Coordinator.
+ * GroupsV2MutationBridge — Groups v2 compact-control construction, durable control outbox, and
+ * mutation broadcast helpers bridging GroupsMutationCoordinator roster transitions onto
+ * GroupsV2Coordinator.
  */
+internal data class PendingV2ControlRecord(
+    val key: String,
+    val groupId: UUID,
+    val control: CompactGroupControl,
+    val bootstrapTargets: Set<UUID>,
+    val createdAtMs: Long,
+)
+
+internal fun enqueuePendingV2ControlInTransaction(
+    vault: VaultStore,
+    groupId: UUID,
+    control: CompactGroupControl,
+    bootstrapTargets: Set<UUID> = emptySet(),
+    nowMs: Long = System.currentTimeMillis(),
+): String {
+    val gid = groupId.toString().lowercase(Locale.ROOT)
+    val rev = control.toRevision.coerceAtLeast(0).toString().padStart(10, '0')
+    val key = "$gid/$rev/${control.action.wire}"
+    val payload =
+        JSONObject()
+            .put("group_id", gid)
+            .put("control_json", control.toCanonicalJson())
+            .put(
+                "bootstrap_targets",
+                JSONArray(bootstrapTargets.map { it.toString().lowercase(Locale.ROOT) }),
+            )
+            .put("created_at_ms", nowMs)
+    vault.put(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, key, GroupsStore.bytes(payload))
+    return key
+}
+
+internal fun listPendingV2Controls(vault: VaultStore, groupId: UUID): List<PendingV2ControlRecord> =
+    vault.transaction {
+        val prefix = "${groupId.toString().lowercase(Locale.ROOT)}/"
+        vault
+            .ids(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX)
+            .filter { it.startsWith(prefix) }
+            .sorted()
+            .mapNotNull { key ->
+                vault.get(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, key)?.let { raw ->
+                    runCatching {
+                        val obj = GroupsStore.json(raw)
+                        val parsedJson =
+                            CollabJsonValue.parse(obj.getString("control_json"))
+                                as? CollabJsonValue.Obj ?: return@runCatching null
+                        val control = CompactGroupControl.fromJsonObject(parsedJson)
+                        val targetsArr = obj.optJSONArray("bootstrap_targets") ?: JSONArray()
+                        val targets = LinkedHashSet<UUID>(targetsArr.length())
+                        for (i in 0 until targetsArr.length()) {
+                            runCatching { UUID.fromString(targetsArr.getString(i)) }
+                                .getOrNull()
+                                ?.let(targets::add)
+                        }
+                        PendingV2ControlRecord(
+                            key = key,
+                            groupId = UUID.fromString(obj.getString("group_id")),
+                            control = control,
+                            bootstrapTargets = targets,
+                            createdAtMs = obj.optLong("created_at_ms", 0L),
+                        )
+                    }
+                        .getOrNull()
+                }
+            }
+    }
+
+internal suspend fun flushPendingV2Controls(
+    store: GroupsStore,
+    v2: GroupsV2Coordinator,
+    group: GroupSnapshot,
+    blockedPeers: Set<UUID>,
+    nowMs: Long = System.currentTimeMillis(),
+): Int {
+    if (!group.isV2) return 0
+    val pending = listPendingV2Controls(store.vault, group.id)
+    if (pending.isEmpty()) return 0
+    var activeGroup = group
+    var sent = 0
+    for (record in pending) {
+        val sendControl =
+            if (
+                record.control.action != CompactGroupControlAction.RESYNC &&
+                    activeGroup.epoch != record.control.epoch
+            ) {
+                record.control.copy(epoch = maxOf(activeGroup.epoch, record.control.epoch))
+            } else {
+                record.control
+            }
+        try {
+            v2.sendCompactControl(
+                group = activeGroup,
+                control = sendControl,
+                blockedPeers = blockedPeers,
+                newJoinersForBootstrap = record.bootstrapTargets,
+                nowMs = nowMs,
+            )
+            store.vault.transaction {
+                store.vault.remove(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, record.key)
+            }
+            sent++
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: ServiceFailure) {
+            if (failure.code == "group_epoch_changed") {
+                val refreshed = runCatching { v2.syncRosterDelta(activeGroup) }.getOrNull() ?: break
+                activeGroup = refreshed
+                val retryControl =
+                    if (record.control.action != CompactGroupControlAction.RESYNC) {
+                        record.control.copy(epoch = maxOf(activeGroup.epoch, record.control.epoch))
+                    } else {
+                        record.control
+                    }
+                try {
+                    v2.sendCompactControl(
+                        group = activeGroup,
+                        control = retryControl,
+                        blockedPeers = blockedPeers,
+                        newJoinersForBootstrap = record.bootstrapTargets,
+                        nowMs = nowMs,
+                    )
+                    store.vault.transaction {
+                        store.vault.remove(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, record.key)
+                    }
+                    sent++
+                } catch (cancelRetry: CancellationException) {
+                    throw cancelRetry
+                } catch (_: Exception) {
+                    // Preserve in durable outbox for next sync; stop to preserve hash-chain order.
+                    break
+                }
+            } else {
+                break
+            }
+        } catch (_: Exception) {
+            // Preserve in durable outbox for next sync; stop to preserve hash-chain order.
+            break
+        }
+    }
+    return sent
+}
+
 internal suspend fun applyAndBroadcastV2ChangeControl(
     account: UUID,
     store: GroupsStore,
@@ -26,7 +175,8 @@ internal suspend fun applyAndBroadcastV2ChangeControl(
     }
     val compact = buildCompactControlFromTransition(previousGroup, change) ?: return null
     store.vault.transaction {
-        runCatching {
+        val current = membership.currentInTransaction(previousGroup.id)
+        if (current != null && current.revision == compact.fromRevision) {
             membership.applyCompactControlInTransaction(
                 compact,
                 previousGroup.id,
@@ -34,16 +184,21 @@ internal suspend fun applyAndBroadcastV2ChangeControl(
                 account,
                 updatedGroup.maxMembers,
             )
+            enqueuePendingV2ControlInTransaction(
+                vault = store.vault,
+                groupId = previousGroup.id,
+                control = compact,
+                nowMs = nowMs,
+            )
         }
     }
-    runCatching {
-        v2.sendCompactControl(
-            group = updatedGroup,
-            control = compact,
-            blockedPeers = blockedPeers,
-            nowMs = nowMs,
-        )
-    }
+    flushPendingV2Controls(
+        store = store,
+        v2 = v2,
+        group = updatedGroup,
+        blockedPeers = blockedPeers,
+        nowMs = nowMs,
+    )
     return compact
 }
 
@@ -56,10 +211,12 @@ internal suspend fun broadcastV2LeaveAndCallApi(
     nowMs: Long = System.currentTimeMillis(),
 ) {
     buildCompactControlFromTransition(plan.group, change)?.let { compact ->
+        // Bind control.epoch to the server epoch at which the leave control is broadcast.
+        val boundControl = compact.copy(epoch = plan.group.epoch)
         runCatching {
             v2.sendCompactControl(
                 group = plan.group,
-                control = compact,
+                control = boundControl,
                 blockedPeers = blockedPeers,
                 nowMs = nowMs,
             )
@@ -88,18 +245,23 @@ internal suspend fun applyAndBroadcastV2JoinApproval(
             authenticatedSender = account,
             maxMembers = plan.group.maxMembers,
         )
+        enqueuePendingV2ControlInTransaction(
+            vault = store.vault,
+            groupId = plan.group.id,
+            control = compact,
+            bootstrapTargets = setOf(plan.change.target),
+            nowMs = nowMs,
+        )
         store.vault.remove("group-join-plan", scope)
         recovery.completedInTransaction(plan.group.id, plan.id)
     }
-    runCatching {
-        v2.sendCompactControl(
-            group = plan.group,
-            control = compact,
-            blockedPeers = blockedPeers,
-            newJoinersForBootstrap = setOf(plan.change.target),
-            nowMs = nowMs,
-        )
-    }
+    flushPendingV2Controls(
+        store = store,
+        v2 = v2,
+        group = plan.group,
+        blockedPeers = blockedPeers,
+        nowMs = nowMs,
+    )
     return true
 }
 

@@ -554,6 +554,7 @@ internal class GroupsSession(
         groups.forEach { g ->
             retryHeld(g.id)
             if (g.isV2 && !closed) {
+                runCatching { flushPendingV2Controls(store, v2, g, blocked) }
                 runCatching {
                     val synced =
                         v2.syncGroupBroadcasts(g, blocked) { msg ->
@@ -754,7 +755,7 @@ internal class GroupsSession(
                     "group_epoch_changed",
                     "group_recipients_changed" ->
                         "The group changed. Refresh to review the people, then send your message again."
-                    "group_full" -> "This group already has 16 people, including its creator."
+                    "group_full" -> "This group is already full."
                     "groups_not_available" -> "Groups aren’t available on this service yet."
                     "recipient_identity_changed",
                     "peer_identity_review_required" ->

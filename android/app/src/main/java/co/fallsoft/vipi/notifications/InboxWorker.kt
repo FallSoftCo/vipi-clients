@@ -1,9 +1,15 @@
 package co.fallsoft.vipi.notifications
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.PrivateDeletionStore
@@ -94,6 +100,9 @@ internal suspend fun syncInboxAndNotify(
  */
 class InboxWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        createForegroundInfo(applicationContext)
+
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             val testConfig = if (BuildConfig.DEBUG) debugTestConfig else null
@@ -185,6 +194,38 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
     )
 
     companion object {
+        internal const val SYNC_CHANNEL_ID = "vipi_background_sync"
+        internal const val SYNC_NOTIFICATION_ID = 6
+
+        internal fun createForegroundInfo(context: Context): ForegroundInfo {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (manager != null && manager.getNotificationChannel(SYNC_CHANNEL_ID) == null) {
+                val channel =
+                    NotificationChannel(
+                            SYNC_CHANNEL_ID,
+                            context.getString(R.string.notification_channel_messages),
+                            NotificationManager.IMPORTANCE_LOW,
+                        )
+                        .apply {
+                            setShowBadge(false)
+                            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                        }
+                manager.createNotificationChannel(channel)
+            }
+            val notification =
+                NotificationCompat.Builder(context, SYNC_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.vipi_notification)
+                    .setContentTitle(context.getString(R.string.app_brand_name))
+                    .setContentText(context.getString(R.string.notification_new_message_body))
+                    .setSilent(true)
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(true)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .build()
+            return ForegroundInfo(SYNC_NOTIFICATION_ID, notification)
+        }
+
         @Volatile
         internal var debugTestConfig: DebugTestConfig? = null
             set(value) {

@@ -163,7 +163,7 @@ internal fun DrawerSavedMessagesList(
                         IconButton(
                             onClick = { onUnsave(msgUuid) },
                             modifier =
-                                Modifier.size(32.dp)
+                                Modifier.size(48.dp)
                                     .testTag("drawer-saved-unsave-${record.messageId}"),
                         ) {
                             Icon(

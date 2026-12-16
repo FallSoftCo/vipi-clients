@@ -7,7 +7,6 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.provider.OpenableColumns
 import android.system.Os
 import android.system.OsConstants
 import co.fallsoft.vipi.transport.ChatTransport
@@ -79,6 +78,14 @@ internal class AttachmentRepository(
             }
         }
 
+        internal fun isPlaintextTempFile(name: String): Boolean =
+            name.endsWith(".verified") ||
+                (name.startsWith("inspect-") && name.endsWith(".private")) ||
+                (name.startsWith("play-") && name.endsWith(".m4a")) ||
+                name.startsWith("capture-") ||
+                name.startsWith("strip-") ||
+                name.startsWith("raw-")
+
         internal fun pruneVerifiedPlaybackFiles(
             directory: File,
             protectedName: String? = null,
@@ -90,11 +97,7 @@ internal class AttachmentRepository(
                 val tempFiles =
                     directory
                         .listFiles()
-                        ?.filter {
-                            it.isFile &&
-                                it.name.startsWith("play-") &&
-                                it.name.endsWith(".verified")
-                        }
+                        ?.filter { it.isFile && isPlaintextTempFile(it.name) }
                         ?.sortedBy { it.lastModified() } ?: return
                 var count = tempFiles.size
                 var totalBytes = tempFiles.sumOf { it.length() }
@@ -107,6 +110,29 @@ internal class AttachmentRepository(
                         totalBytes -= len
                     }
                 }
+            }
+        }
+
+        internal fun cleanupAllTransientCaches(context: Context) {
+            val cache = context.applicationContext.cacheDir
+            synchronized(quotaLock) {
+                File(cache, "attachments").listFiles()?.forEach { entry ->
+                    if (entry.isDirectory) {
+                        pruneVerifiedPlaybackFiles(entry, maxFiles = 0, maxBytes = 0L)
+                    } else if (entry.isFile && isPlaintextTempFile(entry.name)) {
+                        entry.delete()
+                    }
+                }
+                listOf(
+                        File(cache, "attachment-previews"),
+                        File(cache, "media-capture"),
+                        File(cache, "call-instant-clips"),
+                    )
+                    .forEach { dir ->
+                        if (dir.isDirectory) {
+                            dir.listFiles()?.forEach { child -> child.deleteRecursively() }
+                        }
+                    }
             }
         }
     }
@@ -137,20 +163,6 @@ internal class AttachmentRepository(
 
     fun ciphertext(part: MediaPart): File = File(root, "${part.blobId}.ciphertext")
 
-    private fun filename(uri: Uri, fallback: String): String =
-        runCatching {
-                context.contentResolver
-                    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    }
-            }
-            .getOrNull()
-            ?.filter { it.code >= 32 && it !in "/\\" }
-            ?.trim()
-            ?.take(255)
-            ?.takeIf { it.isNotBlank() } ?: fallback
-
     suspend fun prepare(uri: Uri, kind: AttachmentKind): AttachmentManifest =
         withContext(Dispatchers.IO) {
             require(kind in setOf(AttachmentKind.PHOTO, AttachmentKind.VIDEO, AttachmentKind.VOICE))
@@ -158,52 +170,40 @@ internal class AttachmentRepository(
             val id = UUID.randomUUID()
             val key = MediaCryptography.freshKey()
             val created = mutableListOf<File>()
-            val clear = File.createTempFile("inspect-", ".private", verified)
+            val rawSource = File.createTempFile("raw-", ".private", verified)
+            val stripped = File.createTempFile("strip-", ".private", verified)
             try {
-                val (original, originalFile) =
-                    requireNotNull(context.contentResolver.openInputStream(uri)).use {
-                        MediaCryptography.seal(
-                            it,
-                            root,
-                            key,
-                            id,
-                            "original",
-                            checkCancelled = { execution.ensureActive() },
-                        )
-                    }
-                created += originalFile
-                // Inspect the exact authenticated original, not a second provider read.
-                MediaCryptography.open(originalFile, clear, key, id, original) {
-                    execution.ensureActive()
+                requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                    MediaMetadataStripper.copyBoundedToTempFile(
+                        input = input,
+                        output = rawSource,
+                        maxBytes = MediaCryptography.MAX_BYTES,
+                        checkCancelled = { execution.ensureActive() },
+                    )
                 }
                 var width: Int? = null
                 var height: Int? = null
                 var duration: Long? = null
                 var contentType = ""
                 var image: Bitmap? = null
+                val payloadToSeal: File
                 if (kind == AttachmentKind.PHOTO) {
-                    image =
-                        ImageDecoder.decodeBitmap(ImageDecoder.createSource(clear)) {
-                            decoder,
-                            info,
-                            _ ->
-                            checkPhotoDimensions(info.size.width, info.size.height)
-                            width = info.size.width
-                            height = info.size.height
-                            contentType = info.mimeType
-                            require(contentType.startsWith("image/")) { "Choose a supported photo" }
-                            val ratio =
-                                minOf(1.0, 256.0 / info.size.width, 256.0 / info.size.height)
-                            decoder.setTargetSize(
-                                maxOf(1, (info.size.width * ratio).toInt()),
-                                maxOf(1, (info.size.height * ratio).toInt()),
-                            )
-                            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                        }
+                    val photo =
+                        MediaMetadataStripper.stripPhotoToCleanJpeg(
+                            sourceFile = rawSource,
+                            outputFile = stripped,
+                            checkCancelled = { execution.ensureActive() },
+                        )
+                    width = photo.width
+                    height = photo.height
+                    contentType = photo.contentType
+                    image = photo.thumbnail
+                    payloadToSeal = stripped
                 } else {
                     val reader = MediaMetadataRetriever()
+                    var rotationDegrees = 0
                     try {
-                        reader.setDataSource(clear.path)
+                        reader.setDataSource(rawSource.path)
                         val parsedDuration =
                             reader
                                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
@@ -242,6 +242,12 @@ internal class AttachmentRepository(
                                     parsedWidth in 1..16384 &&
                                     parsedHeight in 1..16384
                             )
+                            rotationDegrees =
+                                reader
+                                    .extractMetadata(
+                                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+                                    )
+                                    ?.toIntOrNull() ?: 0
                             width = parsedWidth
                             height = parsedHeight
                             val ratio = minOf(1.0, 256.0 / parsedWidth, 256.0 / parsedHeight)
@@ -269,7 +275,43 @@ internal class AttachmentRepository(
                     } finally {
                         reader.release()
                     }
+                    if (kind == AttachmentKind.VIDEO) {
+                        MediaMetadataStripper.remuxVideoStripMetadata(
+                            sourceFile = rawSource,
+                            outputFile = stripped,
+                            rotationDegrees = rotationDegrees,
+                            checkCancelled = { execution.ensureActive() },
+                        )
+                        contentType = "video/mp4"
+                        payloadToSeal = stripped
+                    } else if (
+                        contentType == "audio/mp4" ||
+                            contentType == "audio/mp4a-latm" ||
+                            contentType == "video/mp4"
+                    ) {
+                        MediaMetadataStripper.remuxAudioStripMetadata(
+                            sourceFile = rawSource,
+                            outputFile = stripped,
+                            checkCancelled = { execution.ensureActive() },
+                        )
+                        contentType = "audio/mp4"
+                        payloadToSeal = stripped
+                    } else {
+                        payloadToSeal = rawSource
+                    }
                 }
+                val (original, originalFile) =
+                    payloadToSeal.inputStream().use { cleanInput ->
+                        MediaCryptography.seal(
+                            cleanInput,
+                            root,
+                            key,
+                            id,
+                            "original",
+                            checkCancelled = { execution.ensureActive() },
+                        )
+                    }
+                created += originalFile
                 val thumbnail = image?.let { bitmap ->
                     try {
                         val bytes =
@@ -307,11 +349,7 @@ internal class AttachmentRepository(
                         key,
                         original,
                         thumbnail,
-                        filename(
-                            uri,
-                            if (kind == AttachmentKind.PHOTO) "Photo"
-                            else if (kind == AttachmentKind.VIDEO) "Video" else "Voice message.m4a",
-                        ),
+                        MediaMetadataStripper.sanitizedFilename(kind),
                         contentType,
                         width,
                         height,
@@ -322,7 +360,8 @@ internal class AttachmentRepository(
                 created.forEach(File::delete)
                 throw error
             } finally {
-                clear.delete()
+                rawSource.delete()
+                stripped.delete()
             }
         }
 
@@ -630,15 +669,20 @@ internal class AttachmentRepository(
         return withObtainedCiphertext(part, bytes, device) { source ->
             withContext(Dispatchers.IO) {
                 val execution = currentCoroutineContext()
+                pruneVerifiedPlaybackFiles(verified)
+                val target = File(verified, "${manifest.id}.${part.role}.verified")
                 MediaCryptography.open(
-                    source,
-                    File(verified, "${manifest.id}.${part.role}.verified"),
-                    manifest.key,
-                    manifest.id,
-                    part,
-                ) {
-                    execution.ensureActive()
-                }
+                        source,
+                        target,
+                        manifest.key,
+                        manifest.id,
+                        part,
+                    ) {
+                        execution.ensureActive()
+                    }
+                    .also {
+                        pruneVerifiedPlaybackFiles(verified, protectedName = it.name)
+                    }
             }
         }
     }

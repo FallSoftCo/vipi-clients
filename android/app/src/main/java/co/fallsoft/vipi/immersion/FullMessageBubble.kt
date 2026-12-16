@@ -477,6 +477,16 @@ internal fun FullMessageBubble(
                     val spoken =
                         if (displayed == face?.practiceText || !alternateReading) word?.script
                         else word?.reading
+                    val dominantLanguage =
+                        when {
+                            face == null || previewOriginal || shownMeaning ->
+                                face?.inputLanguage ?: translation.source
+                            face.mode == ImmersionMode.FULL_MESSAGES -> face.practiceLanguage
+                            else -> face.inputLanguage
+                        }
+                    val practiceLanguage =
+                        if (face != null && !previewOriginal && !shownMeaning) face.practiceLanguage
+                        else null
                     view.bind(
                         displayed,
                         text,
@@ -490,6 +500,8 @@ internal fun FullMessageBubble(
                         spokenInk,
                         wordInk,
                         highlightColors,
+                        dominantLanguage = dominantLanguage,
+                        practiceLanguage = practiceLanguage,
                     )
                 },
             )

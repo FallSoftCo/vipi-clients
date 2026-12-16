@@ -36,6 +36,15 @@ internal interface VoiceCallMediaEngine {
 
     fun startOutgoingCall(iceServers: List<IceServerConfig>, listener: VoiceCallEngineListener)
 
+    fun startOutgoingCall(
+        iceServers: List<IceServerConfig>,
+        listener: VoiceCallEngineListener,
+        initialMuted: Boolean,
+    ) {
+        startOutgoingCall(iceServers, listener)
+        if (initialMuted) setMicrophoneMuted(true)
+    }
+
     /**
      * Pre-Ring ICE Warm-Up: immediately creates PeerConnection, sets remote offer, and gathers
      * ICE/TURN candidates while ringing with microphone disabled and remote playout muted until
@@ -62,6 +71,10 @@ internal interface VoiceCallMediaEngine {
     fun setRedEnabled(enabled: Boolean)
 
     fun restartIce()
+
+    fun updateIceServersAndRestartIce(iceServers: List<IceServerConfig>) {
+        restartIce()
+    }
 
     fun sendHealthPacket(packet: CallHealthPacket): Boolean
 
@@ -168,9 +181,9 @@ internal class VoiceCallAudioMuteState {
     val isRemotePlayoutMuted: Boolean
         get() = !answeredOrOutgoing || callerRemotePlayoutMuted
 
-    fun reset(answeredOrOutgoing: Boolean) {
+    fun reset(answeredOrOutgoing: Boolean, initialMuted: Boolean = false) {
         this.answeredOrOutgoing = answeredOrOutgoing
-        this.userMuted = false
+        this.userMuted = initialMuted
         this.callerRemotePlayoutMuted = false
     }
 }

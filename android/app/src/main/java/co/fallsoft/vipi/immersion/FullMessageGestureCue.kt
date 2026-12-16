@@ -38,12 +38,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
@@ -272,37 +274,47 @@ internal fun ChatGesturesFloatingBanner(
 
 @Composable
 internal fun ChatGesturesGuideDialog(onDismiss: () -> Unit) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val items =
         listOf(
             Triple(
                 Icons.Outlined.GraphicEq,
-                "Tap a message",
-                "Hear it spoken aloud. Single taps anywhere except the quoted card trigger playback.",
+                stringResource(R.string.chat_gestures_tap_title),
+                stringResource(R.string.chat_gestures_tap_detail),
             ),
             Triple(
                 Icons.Outlined.TouchApp,
-                "Press & hold",
-                "Hold anywhere on a message to reveal its original meaning while you hold.",
+                stringResource(R.string.chat_gestures_hold_title),
+                stringResource(R.string.chat_gestures_hold_detail),
             ),
             Triple(
                 Icons.Outlined.Translate,
-                "Double-tap",
-                "Switch between native writing and its phonetic reading guide.",
+                stringResource(R.string.chat_gestures_double_tap_title),
+                stringResource(R.string.chat_gestures_double_tap_detail),
             ),
             Triple(
                 Icons.AutoMirrored.Outlined.Reply,
-                "Swipe right",
-                "Swipe right on any message to reply. Swipe left anywhere to view Plans and Media.",
+                stringResource(
+                    if (isRtl) R.string.chat_gestures_swipe_title_rtl
+                    else R.string.chat_gestures_swipe_title_ltr
+                ),
+                stringResource(
+                    if (isRtl) R.string.chat_gestures_swipe_detail_rtl
+                    else R.string.chat_gestures_swipe_detail_ltr
+                ),
             ),
             Triple(
                 Icons.Outlined.SentimentSatisfied,
-                "Hold top-outer corner",
-                "Press the top-right corner of their message or top-left of yours to react.",
+                stringResource(R.string.chat_gestures_react_title),
+                stringResource(
+                    if (isRtl) R.string.chat_gestures_react_detail_rtl
+                    else R.string.chat_gestures_react_detail_ltr
+                ),
             ),
         )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Message gestures") },
+        title = { Text(stringResource(R.string.chat_gestures_banner_short)) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),

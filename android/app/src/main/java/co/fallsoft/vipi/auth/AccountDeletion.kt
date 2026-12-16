@@ -169,7 +169,17 @@ internal class AccountDeletion(
         PrivateDeletionStore(context),
         service,
         { eraseLocal(context, it) },
-        { if (authentication.userID == it) authentication.signOutLocally() },
+        { targetUserID ->
+            if (
+                shouldSignOutDeletedAccount(
+                    authentication.userID,
+                    PrivateRecords(context),
+                    targetUserID,
+                )
+            ) {
+                authentication.signOutLocally()
+            }
+        },
     )
 
     fun begin(account: UUID, userID: String, closeChat: () -> Unit) {
@@ -263,6 +273,20 @@ internal class AccountDeletion(
     }
 
     companion object {
+        internal fun shouldSignOutDeletedAccount(
+            inMemoryUserID: String?,
+            records: PrivateRecords,
+            targetUserID: String,
+        ): Boolean {
+            if (inMemoryUserID == targetUserID) return true
+            if (inMemoryUserID != null) return false
+            val persistedUserID = runCatching {
+                records.read("session")?.optString("userID")
+            }
+                .getOrNull()
+            return persistedUserID == targetUserID
+        }
+
         internal fun deleteLocalMediaDirectories(
             noBackupFilesDir: File,
             cacheDir: File,
@@ -303,6 +327,7 @@ internal class AccountDeletion(
             PrivateSpeechCache.erase(context)
             NativePronunciationStore.clearForAccountDeletion(context)
             HistoryTransferFiles.erase(context, record.account)
+            co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)
             deleteLocalMediaDirectories(context.noBackupFilesDir, context.cacheDir, record.account)
             KeyStore.getInstance("AndroidKeyStore").apply {
                 load(null)
@@ -318,13 +343,7 @@ internal class AccountDeletion(
             records.remove("profile-$digest")
             records.remove("outgoing-invitations")
             records.remove("pending-invitation")
-            runCatching {
-                android.webkit.CookieManager.getInstance().apply {
-                    removeAllCookies(null)
-                    flush()
-                }
-            }
-            runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
+            Authentication.clearWebViewLocalData(context)
         }
     }
 }

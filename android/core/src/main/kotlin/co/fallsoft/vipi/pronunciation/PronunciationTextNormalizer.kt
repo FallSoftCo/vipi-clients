@@ -37,12 +37,154 @@ object PronunciationTextNormalizer {
     private const val SENTENCE_END_PUNCT = ".?!؟。？！…"
     private const val OPENING_PUNCT = "([{¿¡«“‘「『【"
 
+    // Full ISO-639-1 / ISO-639-2(B/T) / ISO-639-3 / deprecated / dialect aliases -> canonical Vipi
+    // language code, aligned identically with Python `normalizer.py` & Swift `VipiCore` (F-P2-1).
+    private val LANGUAGE_ALIASES: Map<String, String> =
+        mapOf(
+            // Core 11
+            "eng" to "en",
+            "spa" to "es",
+            "fra" to "fr",
+            "fre" to "fr",
+            "deu" to "de",
+            "ger" to "de",
+            "ita" to "it",
+            "por" to "pt",
+            "jpn" to "ja",
+            "kor" to "ko",
+            "zho" to "zh",
+            "chi" to "zh",
+            "cmn" to "zh",
+            "yue" to "zh",
+            "wuu" to "zh",
+            "ara" to "ar",
+            "arb" to "ar",
+            "arz" to "ar",
+            "arq" to "ar",
+            "ary" to "ar",
+            "apc" to "ar",
+            "ars" to "ar",
+            "acm" to "ar",
+            "acw" to "ar",
+            "ajp" to "ar",
+            "swa" to "sw",
+            "swh" to "sw",
+            "swc" to "sw",
+            // Additional ML Kit + Bergamot languages
+            "afr" to "af",
+            "bel" to "be",
+            "bul" to "bg",
+            "ben" to "bn",
+            "cat" to "ca",
+            "ces" to "cs",
+            "cze" to "cs",
+            "cym" to "cy",
+            "wel" to "cy",
+            "dan" to "da",
+            "ell" to "el",
+            "gre" to "el",
+            "epo" to "eo",
+            "est" to "et",
+            "ekk" to "et",
+            "fas" to "fa",
+            "pes" to "fa",
+            "per" to "fa",
+            "prs" to "fa",
+            "fin" to "fi",
+            "gle" to "ga",
+            "glg" to "gl",
+            "guj" to "gu",
+            "heb" to "he",
+            "iw" to "he",
+            "hin" to "hi",
+            "hrv" to "hr",
+            "hat" to "ht",
+            "hun" to "hu",
+            "ind" to "id",
+            "in" to "id",
+            "isl" to "is",
+            "ice" to "is",
+            "kat" to "ka",
+            "geo" to "ka",
+            "kan" to "kn",
+            "lit" to "lt",
+            "lav" to "lv",
+            "lvs" to "lv",
+            "mkd" to "mk",
+            "mac" to "mk",
+            "mar" to "mr",
+            "msa" to "ms",
+            "zsm" to "ms",
+            "zlm" to "ms",
+            "may" to "ms",
+            "mlt" to "mt",
+            "nld" to "nl",
+            "dut" to "nl",
+            "nor" to "no",
+            "nob" to "no",
+            "nno" to "no",
+            "nb" to "no",
+            "nn" to "no",
+            "pol" to "pl",
+            "ron" to "ro",
+            "rum" to "ro",
+            "mo" to "ro",
+            "mol" to "ro",
+            "rus" to "ru",
+            "slk" to "sk",
+            "slo" to "sk",
+            "slv" to "sl",
+            "sqi" to "sq",
+            "alb" to "sq",
+            "als" to "sq",
+            "aln" to "sq",
+            "swe" to "sv",
+            "tam" to "ta",
+            "tel" to "te",
+            "tha" to "th",
+            "tgl" to "tl",
+            "fil" to "tl",
+            "tur" to "tr",
+            "ukr" to "uk",
+            "urd" to "ur",
+            "vie" to "vi",
+            "aze" to "az",
+            "azj" to "az",
+            "azb" to "az",
+            "bos" to "bs",
+            "eus" to "eu",
+            "baq" to "eu",
+            "mal" to "ml",
+            "srp" to "sr",
+            "uig" to "ug",
+        )
+
+    private val TURKIC_LANGUAGES = setOf("tr", "az")
+    private val CYRILLIC_SLAVIC_LANGUAGES = setOf("ru", "uk", "be", "bg", "sr", "mk")
+    private val PERSIAN_URDU_LANGUAGES = setOf("fa", "ur")
+    private val INDIC_JOINER_LANGUAGES =
+        setOf("ml", "hi", "bn", "ta", "te", "kn", "mr", "gu", "pa", "si")
+    private val INDIC_VIRAMAS =
+        setOf(
+            0x094D, // Devanagari
+            0x09CD, // Bengali
+            0x0A4D, // Gurmukhi
+            0x0ACD, // Gujarati
+            0x0B4D, // Oriya
+            0x0BCD, // Tamil
+            0x0C4D, // Telugu
+            0x0CCD, // Kannada
+            0x0D4D, // Malayalam
+            0x0DCA, // Sinhala
+        )
+
     /** Extracts the canonical lowercase primary language subtag (e.g. `"es-MX"` -> `"es"`). */
     fun canonicalizeLanguage(language: String): String {
         val cleaned = language.trim().lowercase(Locale.ROOT).replace('_', '-')
         if (cleaned.isEmpty()) return ""
         val dash = cleaned.indexOf('-')
-        return if (dash >= 0) cleaned.substring(0, dash) else cleaned
+        val primary = if (dash >= 0) cleaned.substring(0, dash) else cleaned
+        return LANGUAGE_ALIASES[primary] ?: primary
     }
 
     /** Returns the punctuation-sensitive inter-word pause duration in milliseconds. */
@@ -183,10 +325,19 @@ object PronunciationTextNormalizer {
                     if (isWordContinuationCodePoint(nextCp)) {
                         i += nextLen
                     } else if (
-                        isInternalJoiner(nextCp) &&
+                        isInternalJoinerForLanguage(nextCp, baseLang) &&
                             i + nextLen < n &&
                             isWordStartCodePoint(text.codePointAt(i + nextLen))
                     ) {
+                        i += nextLen
+                    } else if (
+                        nextCp == 0x200D &&
+                            baseLang in INDIC_JOINER_LANGUAGES &&
+                            i > start &&
+                            Character.codePointBefore(text, i) in INDIC_VIRAMAS
+                    ) {
+                        // Preserve Indic chillu virama + trailing ZWJ (e.g. Malayalam
+                        // "അവന്\u200d").
                         i += nextLen
                     } else {
                         break
@@ -214,6 +365,8 @@ object PronunciationTextNormalizer {
                     !isWhitespaceCodePoint(gCp) &&
                         !isWordContinuationCodePoint(gCp) &&
                         !isVariationSelector(gCp) &&
+                        gCp != 0x200C &&
+                        gCp != 0x200D &&
                         !isOpeningPunct(gCp)
                 ) {
                     punctBuilder.appendCodePoint(gCp)
@@ -240,7 +393,15 @@ object PronunciationTextNormalizer {
 
     private fun normalizeSingleToken(token: String, baseLang: String): String {
         val nfkc = Normalizer.normalize(token, Normalizer.Form.NFKC)
-        val lowered = nfkc.lowercase(Locale.ROOT)
+        val lowered =
+            if (baseLang in TURKIC_LANGUAGES) {
+                lowercaseTurkic(nfkc)
+            } else {
+                nfkc.lowercase(Locale.ROOT)
+            }
+        val allowZwnj = baseLang in PERSIAN_URDU_LANGUAGES || baseLang in INDIC_JOINER_LANGUAGES
+        val allowZwj = baseLang in INDIC_JOINER_LANGUAGES
+        val allowHebrewPunct = baseLang == "he"
         val sb = StringBuilder(lowered.length)
         var i = 0
         while (i < lowered.length) {
@@ -249,13 +410,218 @@ object PronunciationTextNormalizer {
             when {
                 isApostrophe(cp) -> sb.append('\'')
                 isHyphen(cp) -> sb.append('-')
+                allowHebrewPunct && (cp == 0x05F3 || cp == 0x05F4) -> sb.appendCodePoint(cp)
+                allowZwnj && cp == 0x200C -> sb.append('\u200C')
+                allowZwj && cp == 0x200D -> sb.append('\u200D')
+                baseLang == "el" && (cp == 0x03F9 || cp == 0x03F2) -> sb.append('\u03C3')
                 isWordContinuationCodePoint(cp) -> sb.appendCodePoint(cp)
             }
             i += len
         }
-        val trimmed = sb.toString().trim('\'', '-')
-        val normalized = if (baseLang == "ar") normalizeArabicCore(trimmed) else trimmed
-        return Normalizer.normalize(normalized, Normalizer.Form.NFC)
+        val trimmed = trimTokenEdges(sb.toString(), baseLang)
+        val langNormalized =
+            when {
+                baseLang == "ar" -> normalizeArabicCore(trimmed)
+                baseLang == "el" -> normalizeGreekFinalSigma(trimmed)
+                baseLang == "he" -> normalizeHebrewCore(trimmed)
+                baseLang in CYRILLIC_SLAVIC_LANGUAGES -> normalizeCyrillicStress(trimmed)
+                baseLang in PERSIAN_URDU_LANGUAGES -> normalizePersianUrduCore(trimmed)
+                else -> trimmed
+            }
+        return Normalizer.normalize(trimTokenEdges(langNormalized, baseLang), Normalizer.Form.NFC)
+    }
+
+    /**
+     * Deterministic Turkic (`tr`, `az`) case-folding (F-P0-2): maps `İ` (`\u0130`) -> `i` and `I`
+     * (`\u0049`) -> `ı` (`\u0131`) BEFORE lowercasing, then strips combining dot above (`\u0307`)
+     * immediately following `'i'`.
+     */
+    private fun lowercaseTurkic(text: String): String {
+        val pre = StringBuilder(text.length)
+        for (ch in text) {
+            when (ch) {
+                '\u0130' -> pre.append('i')
+                'I' -> pre.append('\u0131')
+                else -> pre.append(ch)
+            }
+        }
+        val lowered = pre.toString().lowercase(Locale.ROOT)
+        val out = StringBuilder(lowered.length)
+        var prevWasLatinSmallI = false
+        for (ch in lowered) {
+            if (ch == '\u0307' && prevWasLatinSmallI) {
+                continue
+            }
+            out.append(ch)
+            prevWasLatinSmallI = (ch == 'i')
+        }
+        return out.toString()
+    }
+
+    /**
+     * Greek (`el`) final sigma rule (F-P1-1): converts `σ` (`\u03C3`) at token end or before `-` /
+     * non-letter when preceded by a Greek/cased letter to `ς` (`\u03C2`).
+     */
+    private fun normalizeGreekFinalSigma(text: String): String {
+        if (text.isEmpty() || '\u03C3' !in text) return text
+        val cps = ArrayList<Int>(text.length)
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            cps.add(cp)
+            i += Character.charCount(cp)
+        }
+        val sb = StringBuilder(text.length)
+        for (idx in cps.indices) {
+            val cp = cps[idx]
+            if (cp == 0x03C3) {
+                var p = idx - 1
+                while (p >= 0 && isCombiningMark(cps[p])) p--
+                val precededByLetter = p >= 0 && isGreekOrCasedLetter(cps[p])
+
+                var q = idx + 1
+                while (q < cps.size && isCombiningMark(cps[q])) q++
+                val followedByLetter = q < cps.size && isWordStartCodePoint(cps[q])
+
+                if (precededByLetter && !followedByLetter) {
+                    sb.append('\u03C2')
+                } else {
+                    sb.append('\u03C3')
+                }
+            } else {
+                sb.appendCodePoint(cp)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun isCombiningMark(cp: Int): Boolean =
+        when (Character.getType(cp).toByte()) {
+            Character.NON_SPACING_MARK,
+            Character.COMBINING_SPACING_MARK -> true
+            else -> false
+        }
+
+    private fun isGreekOrCasedLetter(cp: Int): Boolean {
+        if (cp in 0x0370..0x03FF || cp in 0x1F00..0x1FFF) {
+            return isWordStartCodePoint(cp)
+        }
+        return when (Character.getType(cp).toByte()) {
+            Character.UPPERCASE_LETTER,
+            Character.LOWERCASE_LETTER,
+            Character.TITLECASE_LETTER -> true
+            else -> false
+        }
+    }
+
+    /** Strips Hebrew niqqud & cantillation marks (`\u0591..\u05C7`); keeps `\u05F3`/`\u05F4`. */
+    private fun normalizeHebrewCore(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            if (ch.code in 0x0591..0x05C7) continue
+            sb.append(ch)
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Strips combining acute stress accent (`\u0301`) after Cyrillic characters (`\u0400..\u052F`).
+     */
+    private fun normalizeCyrillicStress(text: String): String {
+        val sb = StringBuilder(text.length)
+        var prevCp = -1
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val len = Character.charCount(cp)
+            if (cp == 0x0301 && prevCp in 0x0400..0x052F) {
+                i += len
+                continue
+            }
+            sb.appendCodePoint(cp)
+            prevCp = cp
+            i += len
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Persian & Urdu (`fa`, `ur`) normalization: strips Arabic/Persian diacritics & tatweel, folds
+     * Arabic Yeh (`\u064A`) -> Persian Yeh (`\u06CC`) and Arabic Kaf (`\u0643`) -> Persian Kaf
+     * (`\u06A9`), while preserving word-internal ZWNJ (`\u200C`).
+     */
+    private fun normalizePersianUrduCore(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            val code = ch.code
+            if (
+                code in 0x064B..0x065F || code == 0x0670 || code in 0x06D6..0x06ED || code == 0x0640
+            ) {
+                continue
+            }
+            when (ch) {
+                '\u064A' -> sb.append('\u06CC')
+                '\u0643' -> sb.append('\u06A9')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Strips leading/trailing apostrophes, hyphens, Hebrew geresh/gershayim, ZWNJ, and stray ZWJ.
+     * For Indic languages, preserves a trailing ZWJ (`\u200D`) ONLY when immediately preceded by an
+     * Indic virama (3-way parity spec for Malayalam/Indic chillu forms).
+     */
+    private fun trimTokenEdges(text: String, baseLang: String): String {
+        if (text.isEmpty()) return ""
+        var start = 0
+        var end = text.length
+        while (start < end) {
+            val ch = text[start]
+            if (
+                ch == '\'' ||
+                    ch == '-' ||
+                    ch == '\u200C' ||
+                    ch == '\u200D' ||
+                    ch == '\u05F3' ||
+                    ch == '\u05F4'
+            ) {
+                start++
+            } else {
+                break
+            }
+        }
+        val preserveViramaZwj = baseLang in INDIC_JOINER_LANGUAGES
+        while (end > start) {
+            val ch = text[end - 1]
+            when {
+                ch == '\'' || ch == '-' || ch == '\u200C' || ch == '\u05F3' || ch == '\u05F4' ->
+                    end--
+                ch == '\u200D' -> {
+                    val precededByVirama =
+                        preserveViramaZwj &&
+                            end - 1 > start &&
+                            Character.codePointBefore(text, end - 1) in INDIC_VIRAMAS
+                    if (precededByVirama) break else end--
+                }
+                else -> break
+            }
+        }
+        return text.substring(start, end)
+    }
+
+    private fun isInternalJoinerForLanguage(cp: Int, baseLang: String): Boolean {
+        if (isInternalJoiner(cp)) return true
+        if (baseLang == "he" && (cp == 0x05F3 || cp == 0x05F4)) return true
+        if (
+            cp == 0x200C &&
+                (baseLang in PERSIAN_URDU_LANGUAGES || baseLang in INDIC_JOINER_LANGUAGES)
+        ) {
+            return true
+        }
+        if (cp == 0x200D && baseLang in INDIC_JOINER_LANGUAGES) return true
+        return false
     }
 
     private fun normalizeArabicCore(text: String): String {

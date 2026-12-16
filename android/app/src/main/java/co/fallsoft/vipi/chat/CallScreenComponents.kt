@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.BluetoothAudio
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Pause
@@ -38,6 +39,8 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +49,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -356,11 +362,15 @@ internal fun InstantClipsSection(call: ActiveVoiceCallState, controller: VoiceCa
                         ) {
                             IconButton(
                                 onClick = { controller.playInstantClip(clip.id) },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
                                     if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                    contentDescription = null,
+                                    contentDescription =
+                                        stringResource(
+                                            if (playing) R.string.media_pause
+                                            else R.string.media_play
+                                        ),
                                     tint = palette.action,
                                 )
                             }
@@ -493,16 +503,22 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
 internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCallController) {
     val palette = vipiPalette()
     val neutralBorder = BorderStroke(1.dp, palette.outline.copy(alpha = 0.45f))
+    var showRoutePicker by remember { mutableStateOf(false) }
+    val hasRoutePicker = call.availableRoutes.size > 2
     val routeIcon =
-        if (call.audioRoute == CallAudioRoute.BLUETOOTH) Icons.Outlined.BluetoothAudio
-        else Icons.AutoMirrored.Outlined.VolumeUp
+        when (call.audioRoute) {
+            CallAudioRoute.BLUETOOTH -> Icons.Outlined.BluetoothAudio
+            CallAudioRoute.WIRED_HEADSET -> Icons.Outlined.Headset
+            CallAudioRoute.SPEAKER,
+            CallAudioRoute.EARPIECE -> Icons.AutoMirrored.Outlined.VolumeUp
+        }
     val routeLabel =
         when (call.audioRoute) {
             CallAudioRoute.BLUETOOTH ->
                 call.bluetoothDeviceName ?: stringResource(R.string.call_action_bluetooth)
             CallAudioRoute.SPEAKER -> stringResource(R.string.call_action_speaker)
-            CallAudioRoute.EARPIECE,
             CallAudioRoute.WIRED_HEADSET -> stringResource(R.string.call_action_earpiece)
+            CallAudioRoute.EARPIECE -> stringResource(R.string.call_action_earpiece)
         }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -521,15 +537,57 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
             tag = "call-mute-button",
             onClick = controller::toggleMute,
         )
-        CallRoundControlButton(
-            icon = routeIcon,
-            label = routeLabel,
-            containerColor = if (call.speakerEnabled) palette.outgoing else palette.surface,
-            contentColor = palette.ink,
-            border = if (call.speakerEnabled) null else neutralBorder,
-            tag = "call-speaker-button",
-            onClick = controller::toggleSpeaker,
-        )
+        Box {
+            CallRoundControlButton(
+                icon = routeIcon,
+                label = routeLabel,
+                containerColor =
+                    if (call.speakerEnabled || call.audioRoute == CallAudioRoute.BLUETOOTH)
+                        palette.outgoing
+                    else palette.surface,
+                contentColor = palette.ink,
+                border =
+                    if (call.speakerEnabled || call.audioRoute == CallAudioRoute.BLUETOOTH) null
+                    else neutralBorder,
+                tag = "call-speaker-button",
+                onClick = {
+                    if (hasRoutePicker) showRoutePicker = true else controller.toggleSpeaker()
+                },
+            )
+            DropdownMenu(
+                expanded = showRoutePicker,
+                onDismissRequest = { showRoutePicker = false },
+                modifier = Modifier.testTag("call-route-picker-menu"),
+            ) {
+                for (route in call.availableRoutes) {
+                    val itemLabel =
+                        when (route) {
+                            CallAudioRoute.BLUETOOTH ->
+                                call.bluetoothDeviceName
+                                    ?: stringResource(R.string.call_action_bluetooth)
+                            CallAudioRoute.SPEAKER -> stringResource(R.string.call_action_speaker)
+                            CallAudioRoute.WIRED_HEADSET ->
+                                stringResource(R.string.call_action_earpiece)
+                            CallAudioRoute.EARPIECE -> stringResource(R.string.call_action_earpiece)
+                        }
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = itemLabel,
+                                fontWeight =
+                                    if (route == call.audioRoute) FontWeight.SemiBold
+                                    else FontWeight.Normal,
+                            )
+                        },
+                        onClick = {
+                            showRoutePicker = false
+                            controller.selectAudioRoute(route)
+                        },
+                        modifier = Modifier.testTag("call-route-option-${route.name.lowercase()}"),
+                    )
+                }
+            }
+        }
         CallRoundControlButton(
             icon = Icons.Outlined.CallEnd,
             label = stringResource(R.string.call_action_end),

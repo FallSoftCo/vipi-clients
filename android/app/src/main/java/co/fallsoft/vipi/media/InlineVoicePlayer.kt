@@ -1,6 +1,9 @@
 package co.fallsoft.vipi.media
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -41,10 +44,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -101,7 +106,17 @@ private class NotePlayback(
 
     private var appliedSpeed: Float = VoiceNoteSpeedPolicy.SPEED_NORMAL
 
-    private val audio = context.getSystemService(AudioManager::class.java)
+    private val appContext = context.applicationContext
+    private val audio = appContext.getSystemService(AudioManager::class.java)
+    private var noisyRegistered = false
+    private val noisyReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                    yieldPlayback()
+                }
+            }
+        }
     private val attributes =
         AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -140,10 +155,30 @@ private class NotePlayback(
         }
     }
 
+    private fun unregisterNoisyReceiver() {
+        if (!noisyRegistered) return
+        noisyRegistered = false
+        runCatching { appContext.unregisterReceiver(noisyReceiver) }
+    }
+
+    private fun registerNoisyReceiver() {
+        if (noisyRegistered) return
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                noisyReceiver,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            noisyRegistered = true
+        }
+    }
+
     private fun release() {
         serial++
         opening?.cancel()
         opening = null
+        unregisterNoisyReceiver()
         player?.release()
         player = null
         appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
@@ -170,11 +205,16 @@ private class NotePlayback(
     }
 
     private fun play(media: MediaPlayer) {
+        if (CallAudioArbitration.isVoiceCallActive) {
+            yieldPlayback()
+            return
+        }
         try {
             if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 fail()
                 return
             }
+            registerNoisyReceiver()
             media.start()
             applySpeedIfPlaying(media, speed)
             state = NoteState.PLAYING
@@ -185,9 +225,14 @@ private class NotePlayback(
 
     fun activate(open: suspend () -> ParcelFileDescriptor) {
         if (state == NoteState.LOADING) return
+        if (CallAudioArbitration.isVoiceCallActive) {
+            yieldPlayback()
+            return
+        }
         if (state == NoteState.PLAYING) {
             samplePosition()
             player?.pause()
+            unregisterNoisyReceiver()
             state = NoteState.PAUSED
             audio.abandonAudioFocusRequest(focus)
             onPersistPosition?.invoke(position, effectiveDuration())

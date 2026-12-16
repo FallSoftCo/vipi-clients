@@ -128,14 +128,14 @@ internal fun TripStopRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Outlined.Edit,
                         contentDescription = "Edit stop",
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Outlined.DeleteOutline,
                         contentDescription = "Delete stop",

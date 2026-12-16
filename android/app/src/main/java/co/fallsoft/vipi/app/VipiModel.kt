@@ -111,9 +111,9 @@ internal constructor(
     var screen by
         mutableStateOf(
             when {
-                pendingInvitation != null ||
-                    invitationUsername != null ||
-                    (authentication.userID != null && storedScreen in firstRunScreens) ->
+                authentication.userID != null && storedScreen in firstRunScreens -> Screen.HOME
+                (pendingInvitation != null || invitationUsername != null) &&
+                    storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
                     Screen.HOME
                 prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
                     storedScreen in firstRunScreens -> Screen.WELCOME

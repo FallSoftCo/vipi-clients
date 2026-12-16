@@ -133,6 +133,7 @@
     <string name="deletion_screen_title" formatted="false">Delete your Vipi account</string>
     <string name="deletion_sign_in_again">Sign in to the same account once more to confirm it’s you, then continue.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Sign in to confirm</string>
+    <string name="deletion_subscription_reminder" formatted="false">Deleting your account doesn’t automatically cancel an active subscription. Cancel any active subscription in Google Play or Apple Subscriptions to avoid future charges.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Your account moved to another device. Your saved conversations are still available here.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">This account is already active on another device. Moving your account needs a separate confirmation.</string>
     <string name="device_recovery_confirm_detail" formatted="false">This signs out whichever other device is active. Chats already on this device stay here. Waiting messages cannot move between devices and will stop. Your encryption keys change; friends will need to approve them and compare security numbers again.</string>
@@ -1162,4 +1163,17 @@
     <string name="group_member_needs_approval_badge" formatted="false">Needs approval</string>
     <string name="chat_gestures_banner_short" formatted="false">Message gestures</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
+    <string name="chat_gestures_tap_title" formatted="false">Tap a message</string>
+    <string name="chat_gestures_tap_detail" formatted="false">Hear it spoken aloud. Single taps anywhere except the quoted card trigger playback.</string>
+    <string name="chat_gestures_hold_title" formatted="false">Press &amp; hold</string>
+    <string name="chat_gestures_hold_detail" formatted="false">Hold anywhere on a message to reveal its original meaning while you hold.</string>
+    <string name="chat_gestures_double_tap_title" formatted="false">Double-tap</string>
+    <string name="chat_gestures_double_tap_detail" formatted="false">Switch between native writing and its phonetic reading guide.</string>
+    <string name="chat_gestures_swipe_title_ltr" formatted="false">Swipe right</string>
+    <string name="chat_gestures_swipe_detail_ltr" formatted="false">Swipe right on any message to reply. Swipe left anywhere to view Plans and Media.</string>
+    <string name="chat_gestures_swipe_title_rtl" formatted="false">Swipe left</string>
+    <string name="chat_gestures_swipe_detail_rtl" formatted="false">Swipe left on any message to reply. Swipe right anywhere to view Plans and Media.</string>
+    <string name="chat_gestures_react_title" formatted="false">Hold top-outer corner</string>
+    <string name="chat_gestures_react_detail_ltr" formatted="false">Press the top-right corner of their message or top-left of yours to react.</string>
+    <string name="chat_gestures_react_detail_rtl" formatted="false">Press the top-left corner of their message or top-right of yours to react.</string>
 </resources>

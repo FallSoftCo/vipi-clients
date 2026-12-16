@@ -21,6 +21,7 @@ import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HumanPronunciationBridge
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.languageName
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,6 +175,7 @@ internal class SpeechPlayback(
             IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        CallAudioArbitration.registerTtsStopHook(this) { if (!closed) interrupted() }
     }
 
     fun reloadVoice(warmups: Map<String, String>) {
@@ -447,7 +449,7 @@ internal class SpeechPlayback(
             "practice_language" to target,
             "practice_text" to spans.joinToString("") { it.text },
         )
-        if (closed || !ready) return
+        if (closed || !ready || CallAudioArbitration.isVoiceCallActive) return
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
         val priorPrewarm = prewarmJob
         val priorRendering = rendering
@@ -768,6 +770,7 @@ internal class SpeechPlayback(
     override fun close() {
         if (closed) return
         closed = true
+        CallAudioArbitration.unregisterTtsStopHook(this)
         stop()
         preparation?.cancel()
         preparation = null

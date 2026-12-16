@@ -164,8 +164,15 @@ class GroupsV2CoreVectorsTest {
             val currentRoster = parseRoster(c.obj("current_roster"))
             val sender = c.str("authenticated_sender")
             val control = CompactGroupControl.fromJsonObject(c.obj("control"))
+            val envelopeEpoch = c.entries["envelope_epoch"]?.asLongOrNull()?.toInt()
 
-            val next = GroupsV2ControlValidator.applyCompactControl(currentRoster, control, sender)
+            val next =
+                GroupsV2ControlValidator.applyCompactControl(
+                    currentRoster,
+                    control,
+                    sender,
+                    envelopeEpoch = envelopeEpoch,
+                )
             assertEquals("nextEpoch $name", c.long("expected_next_epoch").toInt(), next.epoch)
             assertEquals("nextRev $name", c.long("expected_next_revision").toInt(), next.revision)
             assertEquals(
@@ -202,9 +209,15 @@ class GroupsV2CoreVectorsTest {
             val currentRoster = parseRoster(c.obj("current_roster"))
             val sender = c.str("authenticated_sender")
             val control = CompactGroupControl.fromJsonObject(c.obj("control"))
+            val envelopeEpoch = c.entries["envelope_epoch"]?.asLongOrNull()?.toInt()
 
             try {
-                GroupsV2ControlValidator.applyCompactControl(currentRoster, control, sender)
+                GroupsV2ControlValidator.applyCompactControl(
+                    currentRoster,
+                    control,
+                    sender,
+                    envelopeEpoch = envelopeEpoch,
+                )
                 fail("Expected GroupsV2ValidationException($expectedError) for '$name'")
             } catch (ex: GroupsV2ValidationException) {
                 assertEquals("error code for '$name'", expectedError, ex.code.wire)

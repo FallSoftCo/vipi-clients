@@ -2,6 +2,7 @@ package co.fallsoft.vipi.media
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
@@ -11,6 +12,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -171,6 +174,7 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
     private var focusLostListener: ((Boolean) -> Unit)? = null
     private var focusGainedListener: (() -> Unit)? = null
     private var commDeviceListener: AudioManager.OnCommunicationDeviceChangedListener? = null
+    private var audioDeviceCallback: AudioDeviceCallback? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var activeNetworkId: Long? = null
     private var activeTransportKind: Int? = null
@@ -223,14 +227,66 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                 )
             }
         }
+        runCatching {
+            val callback =
+                object : AudioDeviceCallback() {
+                    override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                        if (!active) return
+                        if (!forcedPhoneMic && addedDevices != null) {
+                            when {
+                                addedDevices.any { isWiredCommType(it.type) } ->
+                                    applyRouteInternal(CallAudioRoute.WIRED_HEADSET)
+                                addedDevices.any { isBluetoothCommType(it.type) } ->
+                                    applyRouteInternal(CallAudioRoute.BLUETOOTH)
+                            }
+                        }
+                        refreshRouteState()
+                    }
+
+                    override fun onAudioDevicesRemoved(
+                        removedDevices: Array<out AudioDeviceInfo>?
+                    ) {
+                        if (!active) return
+                        refreshRouteState()
+                        if (!forcedPhoneMic) {
+                            val avail = routeState.availableRoutes
+                            if (routeState.activeRoute !in avail) {
+                                val fallback =
+                                    preferredExternalRoute(avail) ?: CallAudioRoute.EARPIECE
+                                applyRouteInternal(fallback)
+                                refreshRouteState()
+                            }
+                        }
+                    }
+                }
+            audioDeviceCallback = callback
+            audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+        }
         refreshRouteState()
+        if (!forcedPhoneMic) {
+            preferredExternalRoute(routeState.availableRoutes)?.let { preferred ->
+                if (routeState.activeRoute != preferred) {
+                    applyRouteInternal(preferred)
+                    refreshRouteState()
+                }
+            }
+        }
     }
+
+    private fun preferredExternalRoute(available: Set<CallAudioRoute>): CallAudioRoute? =
+        when {
+            CallAudioRoute.WIRED_HEADSET in available -> CallAudioRoute.WIRED_HEADSET
+            CallAudioRoute.BLUETOOTH in available -> CallAudioRoute.BLUETOOTH
+            else -> null
+        }
 
     internal fun handleAudioFocusChange(focusChange: Int) {
         if (!active) return
         when (focusChange) {
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> focusLostListener?.invoke(true)
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> focusLostListener?.invoke(true)
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                // Never mute a live voice call for brief duckable chimes (e.g. navigation prompts).
+            }
             AudioManager.AUDIOFOCUS_LOSS -> focusLostListener?.invoke(false)
             AudioManager.AUDIOFOCUS_GAIN,
             AudioManager.AUDIOFOCUS_GAIN_TRANSIENT -> {
@@ -368,6 +424,10 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
         focusGainedListener = null
         pcmInspector.reset()
 
+        audioDeviceCallback?.let { cb ->
+            runCatching { audioManager.unregisterAudioDeviceCallback(cb) }
+        }
+        audioDeviceCallback = null
         if (Build.VERSION.SDK_INT >= 31) {
             commDeviceListener?.let { listener ->
                 runCatching { audioManager.removeOnCommunicationDeviceChangedListener(listener) }
@@ -482,18 +542,25 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
             } else {
                 @Suppress("DEPRECATION")
                 runCatching {
+                        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                        val available = linkedSetOf(CallAudioRoute.EARPIECE, CallAudioRoute.SPEAKER)
+                        val btDevice = outputs.firstOrNull { isBluetoothCommType(it.type) }
+                        if (btDevice != null) available += CallAudioRoute.BLUETOOTH
+                        val hasWired = outputs.any { isWiredCommType(it.type) }
+                        if (hasWired) available += CallAudioRoute.WIRED_HEADSET
                         val activeRoute =
                             when {
                                 audioManager.isBluetoothScoOn && !forcedPhoneMic ->
                                     CallAudioRoute.BLUETOOTH
                                 audioManager.isSpeakerphoneOn -> CallAudioRoute.SPEAKER
+                                hasWired -> CallAudioRoute.WIRED_HEADSET
                                 else -> CallAudioRoute.EARPIECE
                             }
                         CallAudioRouteState(
                             activeRoute = activeRoute,
-                            availableRoutes =
-                                setOf(CallAudioRoute.EARPIECE, CallAudioRoute.SPEAKER),
-                            bluetoothDeviceName = null,
+                            availableRoutes = available,
+                            bluetoothDeviceName =
+                                btDevice?.productName?.toString()?.takeIf { it.isNotBlank() },
                             speakerEnabled = activeRoute == CallAudioRoute.SPEAKER,
                         )
                     }

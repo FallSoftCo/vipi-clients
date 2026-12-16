@@ -16,7 +16,7 @@ class VipiMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data != mapOf("kind" to "inbox_changed")) return
+        if (!shouldHandlePushData(message.data)) return
         val delivered = runCatching {
             runBlocking(Dispatchers.IO) {
                 syncInboxAndNotify(applicationContext, timeoutMs = 12_000)
@@ -29,5 +29,16 @@ class VipiMessagingService : FirebaseMessagingService() {
     @Deprecated("Deprecated in Java")
     override fun onDeletedMessages() {
         PushDelivery.request(this)
+    }
+
+    companion object {
+        private val ALLOWED_URGENCIES = setOf("normal", "call", "call_cancel")
+
+        internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
+            if (data["kind"] != "inbox_changed") return false
+            if (data.keys.any { it != "kind" && it != "urgency" }) return false
+            val urgency = data["urgency"]
+            return urgency == null || urgency in ALLOWED_URGENCIES
+        }
     }
 }

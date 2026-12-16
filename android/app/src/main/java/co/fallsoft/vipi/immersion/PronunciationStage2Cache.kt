@@ -34,6 +34,9 @@ internal class PronunciationStage2Cache(
     private val bloomFilters = HashMap<String, VpackBloomFilter>()
     private val bucketCounts = HashMap<String, Int>()
     private val bucketUrlTemplates = HashMap<String, String>()
+    private val coreSha256s = HashMap<String, String>()
+    private val corePackRevs = HashMap<String, Long>()
+    private val bloomSha256s = HashMap<String, String>()
     private val bloomRetryAfterMs = HashMap<String, Long>()
     private val bloomFailureCount = HashMap<String, Int>()
     private var lruSeeded = false
@@ -98,7 +101,91 @@ internal class PronunciationStage2Cache(
         bloomFilters.remove(baseLang)
         bucketCounts.remove(baseLang)
         bucketUrlTemplates.remove(baseLang)
+        coreSha256s.remove(baseLang)
+        corePackRevs.remove(baseLang)
+        bloomSha256s.remove(baseLang)
         clearBloomBackoffLocked(baseLang)
+    }
+
+    /**
+     * Purges Stage 2 cached buckets for [baseLang] only (both in-memory readers and disk files),
+     * keeping the installed Stage 1 Core Pack intact. Invoked when catalog `num_buckets` or
+     * `url_template` changes (F-P1-2).
+     */
+    fun purgeLanguageBucketsOnly(baseLang: String) {
+        val prefix = "$baseLang/"
+        synchronized(stage2Lock) {
+            bucketReaders.keys.removeIf { it.startsWith(prefix) }
+            bucketLruOrder.keys.removeIf { it.startsWith(prefix) }
+        }
+        val langDir = File(bucketsRootDir, baseLang)
+        if (langDir.exists()) langDir.deleteRecursively()
+    }
+
+    /**
+     * Invalidates a stale Bloom filter for [baseLang] so the next lookup or refresh fetches the
+     * updated Bloom specified in `catalog-v1.json` (F-P1-2).
+     */
+    fun invalidateBloomForRefresh(baseLang: String) {
+        synchronized(stage2Lock) {
+            bloomFilters.remove(baseLang)
+            bloomSha256s.remove(baseLang)
+            clearBloomBackoffLocked(baseLang)
+        }
+        bloomFile(baseLang).delete()
+        File(legacyCacheBloomRootDir, "$baseLang-bloom-v1.bin").delete()
+    }
+
+    /** Persists updated core pack / bucket metadata without disturbing an already-valid Bloom. */
+    fun persistMetadataIfEpoch(
+        baseLang: String,
+        bucketCount: Int? = null,
+        urlTemplate: String? = null,
+        coreSha256: String? = null,
+        packRev: Long? = null,
+        bloomSha256: String? = null,
+        clearBloomSha: Boolean = false,
+        expectedEpoch: Long? = null,
+    ): Boolean {
+        val existing = loadBucketMeta(baseLang)
+        val nextCount = bucketCount ?: existing.bucketCount
+        require(
+            nextCount in 1..VpackBucketKey.MAX_BUCKET_COUNT && (nextCount and (nextCount - 1)) == 0
+        ) {
+            "Invalid bucketCount=$nextCount"
+        }
+        val nextTemplate =
+            if (urlTemplate != null) PronunciationPackDiskOps.sanitizeBucketUrlTemplate(urlTemplate)
+            else existing.urlTemplate
+        val nextCoreSha = coreSha256 ?: existing.coreSha256
+        val nextPackRev = packRev ?: existing.packRev
+        val nextBloomSha = if (clearBloomSha) null else (bloomSha256 ?: existing.bloomSha256)
+        if (expectedEpoch != null && purgeEpoch.get() != expectedEpoch) return false
+        val metaTarget = bucketMetaFile(baseLang)
+        PronunciationPackDiskOps.writeBucketMeta(
+            metaFile = metaTarget,
+            bucketCount = nextCount,
+            urlTemplate = nextTemplate,
+            coreSha256 = nextCoreSha,
+            packRev = nextPackRev,
+            bloomSha256 = nextBloomSha,
+        )
+        return synchronized(stage2Lock) {
+            if (expectedEpoch != null && purgeEpoch.get() != expectedEpoch) {
+                false
+            } else {
+                bucketCounts[baseLang] = nextCount
+                if (nextTemplate != null) bucketUrlTemplates[baseLang] = nextTemplate
+                else bucketUrlTemplates.remove(baseLang)
+                if (nextCoreSha != null) coreSha256s[baseLang] = nextCoreSha
+                else coreSha256s.remove(baseLang)
+                if (nextPackRev != null) corePackRevs[baseLang] = nextPackRev
+                else corePackRevs.remove(baseLang)
+                if (nextBloomSha != null) bloomSha256s[baseLang] = nextBloomSha
+                else bloomSha256s.remove(baseLang)
+                true
+            }
+        }
     }
 
     fun clearTransientLocked(clearInstalledBloom: Boolean, installedLangs: Set<String>) {
@@ -109,12 +196,18 @@ internal class PronunciationStage2Cache(
             bloomFilters.clear()
             bucketCounts.clear()
             bucketUrlTemplates.clear()
+            coreSha256s.clear()
+            corePackRevs.clear()
+            bloomSha256s.clear()
             bloomRetryAfterMs.clear()
             bloomFailureCount.clear()
         } else {
             bloomFilters.keys.retainAll(installedLangs)
             bucketCounts.keys.retainAll(installedLangs)
             bucketUrlTemplates.keys.retainAll(installedLangs)
+            coreSha256s.keys.retainAll(installedLangs)
+            corePackRevs.keys.retainAll(installedLangs)
+            bloomSha256s.keys.retainAll(installedLangs)
             bloomRetryAfterMs.keys.retainAll(installedLangs)
             bloomFailureCount.keys.retainAll(installedLangs)
         }
@@ -126,6 +219,7 @@ internal class PronunciationStage2Cache(
         bucketCount: Int,
         urlTemplate: String?,
         expectedEpoch: Long?,
+        bloomSha256: String? = null,
     ): VpackBloomFilter? {
         val baseLang = canonicalSafeLang(language)
         require(
@@ -136,11 +230,20 @@ internal class PronunciationStage2Cache(
         }
         val parsed = VpackBloomFilter.parse(rawBytes)
         if (expectedEpoch != null && purgeEpoch.get() != expectedEpoch) return null
+        val existing = loadBucketMeta(baseLang)
+        val resolvedBloomSha = bloomSha256 ?: PronunciationCdnClient.sha256Hex(rawBytes)
         val safeTemplate = PronunciationPackDiskOps.sanitizeBucketUrlTemplate(urlTemplate)
         val bloomTarget = bloomFile(baseLang)
         val metaTarget = bucketMetaFile(baseLang)
         PronunciationPackDiskOps.atomicWrite(bloomTarget, rawBytes)
-        PronunciationPackDiskOps.writeBucketMeta(metaTarget, bucketCount, safeTemplate)
+        PronunciationPackDiskOps.writeBucketMeta(
+            metaFile = metaTarget,
+            bucketCount = bucketCount,
+            urlTemplate = safeTemplate,
+            coreSha256 = existing.coreSha256,
+            packRev = existing.packRev,
+            bloomSha256 = resolvedBloomSha,
+        )
         val committed =
             synchronized(stage2Lock) {
                 if (expectedEpoch != null && purgeEpoch.get() != expectedEpoch) {
@@ -150,6 +253,7 @@ internal class PronunciationStage2Cache(
                     bucketCounts[baseLang] = bucketCount
                     if (safeTemplate != null) bucketUrlTemplates[baseLang] = safeTemplate
                     else bucketUrlTemplates.remove(baseLang)
+                    bloomSha256s[baseLang] = resolvedBloomSha
                     clearBloomBackoffLocked(baseLang)
                     true
                 }
@@ -262,7 +366,13 @@ internal class PronunciationStage2Cache(
     fun loadBucketMeta(baseLang: String): PronunciationPackDiskOps.BucketMeta {
         synchronized(stage2Lock) {
             bucketCounts[baseLang]?.let { count ->
-                return PronunciationPackDiskOps.BucketMeta(count, bucketUrlTemplates[baseLang])
+                return PronunciationPackDiskOps.BucketMeta(
+                    bucketCount = count,
+                    urlTemplate = bucketUrlTemplates[baseLang],
+                    coreSha256 = coreSha256s[baseLang],
+                    packRev = corePackRevs[baseLang],
+                    bloomSha256 = bloomSha256s[baseLang],
+                )
             }
         }
         val primaryMeta = bucketMetaFile(baseLang)
@@ -277,6 +387,9 @@ internal class PronunciationStage2Cache(
         synchronized(stage2Lock) {
             bucketCounts[baseLang] = meta.bucketCount
             meta.urlTemplate?.let { bucketUrlTemplates[baseLang] = it }
+            meta.coreSha256?.let { coreSha256s[baseLang] = it }
+            meta.packRev?.let { corePackRevs[baseLang] = it }
+            meta.bloomSha256?.let { bloomSha256s[baseLang] = it }
         }
         return meta
     }

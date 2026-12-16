@@ -111,7 +111,7 @@ internal fun GroupMessageOptionsMenu(
         IconButton(
             onClick = { expanded = true },
             modifier =
-                Modifier.size(44.dp)
+                Modifier.size(48.dp)
                     .testTag("group-message-options-${messageID.toString().lowercase()}"),
         ) {
             Icon(

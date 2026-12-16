@@ -498,11 +498,35 @@ internal object PronunciationPackDiskOps {
         }
     }
 
-    internal data class BucketMeta(val bucketCount: Int, val urlTemplate: String?)
+    internal data class BucketMeta(
+        val bucketCount: Int,
+        val urlTemplate: String?,
+        val coreSha256: String? = null,
+        val packRev: Long? = null,
+        val bloomSha256: String? = null,
+    )
 
-    fun writeBucketMeta(metaFile: File, bucketCount: Int, urlTemplate: String?) {
+    fun writeBucketMeta(
+        metaFile: File,
+        bucketCount: Int,
+        urlTemplate: String?,
+        coreSha256: String? = null,
+        packRev: Long? = null,
+        bloomSha256: String? = null,
+    ) {
         val obj = org.json.JSONObject().put("bucket_count", bucketCount)
         sanitizeBucketUrlTemplate(urlTemplate)?.let { obj.put("url_template", it) }
+        coreSha256
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+            ?.takeIf(PronunciationCatalogParser::isValidSha256Hex)
+            ?.let { obj.put("core_sha256", it) }
+        packRev?.takeIf { it > 0L }?.let { obj.put("pack_rev", it) }
+        bloomSha256
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+            ?.takeIf(PronunciationCatalogParser::isValidSha256Hex)
+            ?.let { obj.put("bloom_sha256", it) }
         atomicWrite(metaFile, obj.toString().toByteArray(Charsets.UTF_8))
     }
 
@@ -530,7 +554,18 @@ internal object PronunciationPackDiskOps {
                     if (value in 1..maxBucketCount && (value and (value - 1)) == 0) value
                     else fallback
                 val template = sanitizeBucketUrlTemplate(obj.optString("url_template", ""))
-                BucketMeta(count, template)
+                val coreSha =
+                    obj.optString("core_sha256", "")
+                        .trim()
+                        .lowercase(Locale.ROOT)
+                        .takeIf(PronunciationCatalogParser::isValidSha256Hex)
+                val packRev = obj.optLong("pack_rev", 0L).takeIf { it > 0L }
+                val bloomSha =
+                    obj.optString("bloom_sha256", "")
+                        .trim()
+                        .lowercase(Locale.ROOT)
+                        .takeIf(PronunciationCatalogParser::isValidSha256Hex)
+                BucketMeta(count, template, coreSha, packRev, bloomSha)
             }
             .getOrDefault(BucketMeta(fallback, null))
     }

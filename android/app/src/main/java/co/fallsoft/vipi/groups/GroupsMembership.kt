@@ -422,6 +422,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
         currentEpoch: Int,
         authenticatedSender: UUID,
         maxMembers: Int = GroupsV2Policy.MAX_GROUP_MEMBERS_DEFAULT,
+        envelopeEpoch: Int? = null,
     ): GroupApprovedRoster {
         val current =
             requireNotNull(currentInTransaction(group)) {
@@ -441,6 +442,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
                 currentRoster = currentV2,
                 control = control,
                 authenticatedSender = authenticatedSender.toString().lowercase(),
+                envelopeEpoch = envelopeEpoch,
             )
         val nextApproved =
             GroupApprovedRoster(

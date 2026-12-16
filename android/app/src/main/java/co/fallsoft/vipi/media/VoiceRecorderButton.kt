@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -407,12 +408,9 @@ internal fun VoiceComposer(
                         ) {
                             if (phase == RecordingPhase.HELD) {
                                 Icon(
-                                    Icons.Outlined.ChevronLeft,
+                                    Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                                     contentDescription = null,
-                                    modifier =
-                                        Modifier.size(14.dp).graphicsLayer {
-                                            if (rtl) scaleX = -1f
-                                        },
+                                    modifier = Modifier.size(14.dp),
                                 )
                             }
                             Text(

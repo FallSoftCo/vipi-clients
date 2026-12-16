@@ -40,6 +40,22 @@ sealed interface CollabJsonValue {
     }
 
     companion object {
+        private val UNICODE_SCALAR_COMPARATOR =
+            Comparator<String> { a, b ->
+                val itA = a.codePoints().iterator()
+                val itB = b.codePoints().iterator()
+                while (itA.hasNext() && itB.hasNext()) {
+                    val cpA = itA.nextInt()
+                    val cpB = itB.nextInt()
+                    if (cpA != cpB) return@Comparator cpA.compareTo(cpB)
+                }
+                when {
+                    itA.hasNext() -> 1
+                    itB.hasNext() -> -1
+                    else -> 0
+                }
+            }
+
         fun appendJson(sb: StringBuilder, value: CollabJsonValue) {
             when (value) {
                 Null -> sb.append("null")
@@ -66,7 +82,9 @@ sealed interface CollabJsonValue {
                 }
                 is Obj -> {
                     sb.append('{')
-                    value.entries.keys.sorted().forEachIndexed { idx, key ->
+                    value.entries.keys.sortedWith(UNICODE_SCALAR_COMPARATOR).forEachIndexed {
+                        idx,
+                        key ->
                         if (idx > 0) sb.append(',')
                         appendEscapedString(sb, key)
                         sb.append(':')
@@ -78,6 +96,9 @@ sealed interface CollabJsonValue {
         }
 
         fun appendEscapedString(sb: StringBuilder, text: String) {
+            require(!hasUnpairedSurrogate(text)) {
+                "Unpaired UTF-16 surrogate is forbidden in canonical JSON"
+            }
             sb.append('"')
             for (ch in text) {
                 when (ch) {
@@ -98,6 +119,22 @@ sealed interface CollabJsonValue {
                 }
             }
             sb.append('"')
+        }
+
+        internal fun hasUnpairedSurrogate(text: String): Boolean {
+            var i = 0
+            while (i < text.length) {
+                val c = text[i]
+                if (Character.isHighSurrogate(c)) {
+                    if (i + 1 >= text.length || !Character.isLowSurrogate(text[i + 1])) return true
+                    i += 2
+                } else if (Character.isLowSurrogate(c)) {
+                    return true
+                } else {
+                    i++
+                }
+            }
+            return false
         }
 
         fun parse(json: String): CollabJsonValue? = CollabJsonReader(json).parseRoot()
@@ -208,7 +245,10 @@ private class CollabJsonReader(private val src: String) {
         while (pos < src.length) {
             val c = src[pos++]
             when (c) {
-                '"' -> return out.toString()
+                '"' -> {
+                    val result = out.toString()
+                    return if (CollabJsonValue.hasUnpairedSurrogate(result)) null else result
+                }
                 '\\' -> {
                     if (pos >= src.length) return null
                     when (val esc = src[pos++]) {

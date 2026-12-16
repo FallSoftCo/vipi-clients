@@ -343,6 +343,13 @@ internal object GroupsV2BroadcastCodec {
                 authenticatedSender = account,
                 maxMembers = resolved.maxMembers,
             )
+            enqueuePendingV2ControlInTransaction(
+                vault = store.vault,
+                groupId = full.id,
+                control = ctrl,
+                bootstrapTargets = approvedIds,
+                nowMs = System.currentTimeMillis(),
+            )
         }
         return ctrl
     }
@@ -529,7 +536,11 @@ internal object GroupsV2BroadcastCodec {
             senderKeys.quarantineBroadcast(toQuarantined(group.id, item, nowMs))
             return AtomicBroadcastOutcome.MissingKey(item.senderId)
         }
-        if (account !in authState.approvedIds || item.senderId !in authState.approvedIds) {
+        if (account !in authState.approvedIds) {
+            return AtomicBroadcastOutcome.Ignored
+        }
+        if (item.senderId !in authState.approvedIds) {
+            senderKeys.quarantineBroadcast(toQuarantined(group.id, item, nowMs))
             return AtomicBroadcastOutcome.Ignored
         }
 
@@ -654,6 +665,7 @@ internal object GroupsV2BroadcastCodec {
                 currentEpoch = item.epoch,
                 authenticatedSender = item.senderId,
                 maxMembers = group.maxMembers,
+                envelopeEpoch = item.epoch,
             )
         }
         if (applyResult.isFailure) {

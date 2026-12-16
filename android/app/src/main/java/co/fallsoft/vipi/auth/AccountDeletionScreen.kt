@@ -29,6 +29,7 @@ internal fun DeleteAccountScreen(onDelete: () -> Unit) {
     )
     Text(stringResource(R.string.deletion_screen_summary))
     Text(stringResource(R.string.deletion_fallsoft_retained))
+    Text(stringResource(R.string.deletion_subscription_reminder))
     Text(stringResource(R.string.deletion_other_copies_remain_note))
     Button(
         onClick = { confirm = true },
@@ -131,6 +132,10 @@ internal fun AccountDeletionProgress(
             }
             Text(
                 stringResource(R.string.deletion_fallsoft_retained),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                stringResource(R.string.deletion_subscription_reminder),
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(

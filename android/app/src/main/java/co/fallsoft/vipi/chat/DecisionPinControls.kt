@@ -18,10 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material3.AlertDialog
@@ -139,14 +139,14 @@ internal fun UpcomingDecisionStrip(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                Icons.Outlined.ChevronRight,
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
                 modifier = Modifier.size(18.dp),
             )
             IconButton(
                 onClick = { onDismissDecision(decision.id) },
-                modifier = Modifier.size(28.dp).testTag("upcoming-decision-dismiss"),
+                modifier = Modifier.size(48.dp).testTag("upcoming-decision-dismiss"),
             ) {
                 Icon(
                     Icons.Outlined.Close,

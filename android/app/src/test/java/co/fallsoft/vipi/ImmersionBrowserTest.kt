@@ -68,14 +68,24 @@ class ImmersionBrowserTest {
     }
 
     @Test
-    fun shallowModeReusesVaultWordsAndCapsNewIntroductionPerSegment() = runBlocking {
+    fun shallowModeNeverLeaksPrivateChatVaultWordsIntoLiveDom() = runBlocking {
         val vocab = IntroducedWords(null)
         vocab.commit(
             IntroducedWord(
                 source = "en",
                 target = "es",
                 key = "coffee",
-                translation = "café",
+                translation = "vault-secret-café",
+                reading = null,
+                readingPolicy = "none",
+            )
+        )
+        vocab.commit(
+            IntroducedWord(
+                source = "en",
+                target = "es",
+                key = "morning",
+                translation = "vault-secret-mañana",
                 reading = null,
                 readingPolicy = "none",
             )
@@ -95,12 +105,13 @@ class ImmersionBrowserTest {
         assertFalse(result.modelNotReady)
         assertEquals(2, result.segments.size)
         val first = result.segments[0]
-        assertTrue(first.immersedText.contains("café"))
-        assertEquals(2, first.highlights.size)
+        // C-P1-1: Private E2EE chat vault translations MUST NEVER appear in live DOM rewrites!
+        assertFalse(first.immersedText.contains("vault-secret-"))
+        // Exactly 1 stateless word selected per segment (never bulk-rewriting private vault hits).
+        assertEquals(1, first.highlights.size)
         // t2 hits segment cache without calling translator again.
         assertEquals(1, translator.calls)
-        // Vault itself remains untouched (ephemeral browser learning never mutates chat vault).
-        assertNull(vocab.word("en", "es", "morning"))
+        // Vault itself remains untouched.
         assertNull(vocab.word("en", "es", "fresh"))
     }
 

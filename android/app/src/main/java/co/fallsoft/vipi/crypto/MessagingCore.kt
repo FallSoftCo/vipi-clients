@@ -14,9 +14,12 @@ import java.util.Optional
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
+import org.signal.libsignal.metadata.InvalidMetadataMessageException
 import org.signal.libsignal.metadata.ProtocolUntrustedIdentityException
 import org.signal.libsignal.metadata.SealedSessionCipher
 import org.signal.libsignal.metadata.certificate.CertificateValidator
+import org.signal.libsignal.metadata.certificate.InvalidCertificateException
+import org.signal.libsignal.metadata.certificate.SenderCertificate
 import org.signal.libsignal.metadata.protocol.UnidentifiedSenderMessageContent
 import org.signal.libsignal.protocol.SessionCipher
 import org.signal.libsignal.protocol.SignalProtocolAddress
@@ -263,20 +266,106 @@ internal class MessagingCore(
             SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
         }
 
-    private fun decryptSealedInTransaction(
+    private enum class OuterInterceptReason {
+        BLOCKED,
+        RETIRED_DEVICE,
+        IDENTITY_MISMATCH,
+        UNEXPECTED_SENDER,
+    }
+
+    /**
+     * Subclasses libsignal's public [CertificateValidator] so outer [SenderCertificate] validation
+     * and blocked/retired/identity checks execute BEFORE [SealedSessionCipher] touches inner
+     * `SessionCipher.decrypt`, one-time EC prekeys, Kyber-1024 prekeys, or Signal ratchet state
+     * (A-P1-4).
+     */
+    private inner class GuardedCertificateValidator(
+        private val expectedSender: UUID? = null,
+        private val isBlocked: (UUID) -> Boolean = { false },
+        private val outerSenderDeviceId: String? = null,
+    ) : CertificateValidator(trustRoots) {
+        var validatedSender: UUID? = null
+            private set
+
+        var validatedCertIdentityBytes: ByteArray? = null
+            private set
+
+        var interceptReason: OuterInterceptReason? = null
+            private set
+
+        override fun validate(certificate: SenderCertificate, validationTime: Long) {
+            super.validate(certificate, validationTime)
+            val senderUUID =
+                try {
+                    UUID.fromString(certificate.senderUuid)
+                } catch (e: Exception) {
+                    throw InvalidCertificateException(e)
+                }
+            if (senderUUID == vault.account || certificate.senderDeviceId != 1) {
+                throw InvalidCertificateException("Invalid sealed sender identity or device id")
+            }
+            val certKeyBytes = certificate.key.serialize()
+            validatedSender = senderUUID
+            validatedCertIdentityBytes = certKeyBytes
+            if (expectedSender != null && senderUUID != expectedSender) {
+                interceptReason = OuterInterceptReason.UNEXPECTED_SENDER
+                throw InvalidCertificateException("Unexpected sealed sender")
+            }
+            val peerKey = senderUUID.toString()
+            if (isBlocked(senderUUID) || vault.get("blocked", peerKey) != null) {
+                interceptReason = OuterInterceptReason.BLOCKED
+                throw InvalidCertificateException("Blocked sealed sender")
+            }
+            if (
+                outerSenderDeviceId != null &&
+                    vault.get("retired-peer-device", "$peerKey/$outerSenderDeviceId") != null
+            ) {
+                interceptReason = OuterInterceptReason.RETIRED_DEVICE
+                throw InvalidCertificateException("Retired peer device")
+            }
+            val pinnedIdentity = store.getIdentity(SignalProtocolAddress(peerKey, 1))
+            if (pinnedIdentity != null && !pinnedIdentity.serialize().contentEquals(certKeyBytes)) {
+                interceptReason = OuterInterceptReason.IDENTITY_MISMATCH
+                throw InvalidCertificateException("Sealed sender certificate identity mismatch")
+            }
+        }
+    }
+
+    private fun decryptSealedCheckedInTransaction(
         sealed: ByteArray,
         validationTimeMs: Long,
-    ): Pair<UUID, ByteArray> {
-        val validator = CertificateValidator(trustRoots)
+        expectedSender: UUID? = null,
+        isBlocked: (UUID) -> Boolean = { false },
+        outerSenderDeviceId: String? = null,
+    ): Pair<UUID, ByteArray?> {
+        val validator = GuardedCertificateValidator(expectedSender, isBlocked, outerSenderDeviceId)
         val result =
             try {
                 SealedSessionCipher(store, vault.account, null, 1)
                     .decrypt(validator, sealed, validationTimeMs)
-            } catch (e: ProtocolUntrustedIdentityException) {
-                throw PeerIdentityChanged(UUID.fromString(e.sender))
+            } catch (e: InvalidMetadataMessageException) {
+                val sender = validator.validatedSender
+                when (validator.interceptReason) {
+                    OuterInterceptReason.BLOCKED -> return requireNotNull(sender) to null
+                    OuterInterceptReason.RETIRED_DEVICE -> throw RetiredPeerMessage()
+                    OuterInterceptReason.IDENTITY_MISMATCH ->
+                        throw PeerIdentityChanged(requireNotNull(sender))
+                    OuterInterceptReason.UNEXPECTED_SENDER ->
+                        throw IllegalArgumentException("Unexpected sealed sender")
+                    null -> throw e
+                }
+            } catch (_: ProtocolUntrustedIdentityException) {
+                val sender =
+                    validator.validatedSender ?: throw IllegalStateException("Missing sender")
+                throw PeerIdentityChanged(sender)
             }
         val senderUUID = UUID.fromString(result.senderUuid)
         require(senderUUID != vault.account && result.deviceId == 1)
+        val certIdentityBytes = requireNotNull(validator.validatedCertIdentityBytes)
+        val savedIdentity = store.getIdentity(SignalProtocolAddress(senderUUID.toString(), 1))
+        if (savedIdentity == null || !savedIdentity.serialize().contentEquals(certIdentityBytes)) {
+            throw PeerIdentityChanged(senderUUID)
+        }
         return senderUUID to result.paddedMessage
     }
 
@@ -292,10 +381,16 @@ internal class MessagingCore(
             return@transaction it
         }
         val validationMs = resolveCertValidationTimeMs(now, stampedAtMs, maxStampAgeMs)
-        val (senderUUID, clear) = decryptSealedInTransaction(sealed, validationMs)
+        val (senderUUID, clear) =
+            decryptSealedCheckedInTransaction(
+                sealed = sealed,
+                validationTimeMs = validationMs,
+                expectedSender = expectedSender,
+            )
         require(senderUUID == expectedSender)
-        vault.put("sealed-opaque-cache", cacheKey, clear)
-        clear
+        val bytes = requireNotNull(clear)
+        vault.put("sealed-opaque-cache", cacheKey, bytes)
+        bytes
     }
 
     fun receiveIncoming(
@@ -361,12 +456,18 @@ internal class MessagingCore(
             }
             val certValidationMs =
                 resolveCertValidationTimeMs(now, acceptedAtMs, PENDING_CERT_MAX_AGE_MS)
-            val (senderUUID, clear) = decryptSealedInTransaction(ciphertext, certValidationMs)
+            val outerSenderDevice = raw.optString("sender_device_id", "").takeIf { it.isNotEmpty() }
+            val (senderUUID, clear) =
+                decryptSealedCheckedInTransaction(
+                    sealed = ciphertext,
+                    validationTimeMs = certValidationMs,
+                    isBlocked = isBlocked,
+                    outerSenderDeviceId = outerSenderDevice,
+                )
             val peerKey = senderUUID.toString()
-            if (isBlocked(senderUUID) || vault.get("blocked", peerKey) != null) {
-                // Dequeue the server envelope cleanly without committing plaintext or poisoning
-                // peer identity recovery state, and record ciphertext hash so interrupted ACKs
-                // deduplicate before touching SealedSessionCipher.
+            if (clear == null) {
+                // Dequeue the server envelope cleanly BEFORE inner SessionCipher decryption so a
+                // blocked sender can never consume EC/Kyber prekeys or mutate Signal ratchet state.
                 vault.put(
                     "sealed-blocked-handled",
                     msgId.toString(),

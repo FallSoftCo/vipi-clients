@@ -109,7 +109,170 @@ internal class PronunciationStoreInstance(
                 cachedCatalogFetchedAtMs = clockMs()
             }
         }
+        if (purgeEpoch.get() == epoch) {
+            reconcileCachedStage2StateAgainstCatalog(fetched, epoch)
+        }
         return fetched
+    }
+
+    /**
+     * Reconciles Stage 2 bucket partitioning (`num_buckets` / `url_template`) and Bloom filter
+     * digests (`bloom.sha256`) for all installed languages whenever `catalog-v1.json` refreshes
+     * (F-P1-2). Clears stale Stage 2 buckets on `num_buckets` change and invalidates stale Bloom
+     * filters so updated Bloom/buckets are fetched cleanly without breaking offline Core Packs.
+     */
+    private fun reconcileCachedStage2StateAgainstCatalog(
+        catalog: VpackCatalogManifest,
+        epoch: Long,
+    ) {
+        val installed = installedCoreLanguages()
+        for (baseLang in installed) {
+            if (purgeEpoch.get() != epoch) return
+            val entry = catalog.entry(baseLang) ?: continue
+            val meta = stage2.loadBucketMeta(baseLang)
+            val bucketsChanged =
+                meta.bucketCount != entry.buckets.numBuckets ||
+                    (meta.urlTemplate != null && meta.urlTemplate != entry.buckets.urlTemplate)
+            if (bucketsChanged) {
+                stage2.purgeLanguageBucketsOnly(baseLang)
+                stage2.persistMetadataIfEpoch(
+                    baseLang = baseLang,
+                    bucketCount = entry.buckets.numBuckets,
+                    urlTemplate = entry.buckets.urlTemplate,
+                    expectedEpoch = epoch,
+                )
+            }
+            val catalogBloomSha = entry.bloom?.sha256
+            val hasLocalBloom = stage2.bloomFile(baseLang).isFile
+            if (catalogBloomSha == null) {
+                if (hasLocalBloom || meta.bloomSha256 != null) {
+                    stage2.invalidateBloomForRefresh(baseLang)
+                    stage2.persistMetadataIfEpoch(
+                        baseLang = baseLang,
+                        clearBloomSha = true,
+                        expectedEpoch = epoch,
+                    )
+                }
+            } else if (hasLocalBloom && meta.bloomSha256 != catalogBloomSha) {
+                stage2.invalidateBloomForRefresh(baseLang)
+                stage2.persistMetadataIfEpoch(
+                    baseLang = baseLang,
+                    bucketCount = entry.buckets.numBuckets,
+                    urlTemplate = entry.buckets.urlTemplate,
+                    clearBloomSha = true,
+                    expectedEpoch = epoch,
+                )
+            }
+        }
+    }
+
+    /**
+     * Returns `true` when the locally installed Core Pack for [language] differs from [catalog] in
+     * `core_pack.sha256` or `pack_rev` (F-P1-2).
+     */
+    fun isCorePackOutdated(language: String, catalog: VpackCatalogManifest): Boolean {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang)) return false
+        val entry = catalog.entry(baseLang) ?: return false
+        val reader = loadCoreReader(baseLang) ?: return false
+        val meta = stage2.loadBucketMeta(baseLang)
+        val installedRev = meta.packRev ?: reader.header.packRevision
+        if (installedRev != entry.packRevision) return true
+        val installedSha = meta.coreSha256 ?: computeFileSha256(corePackFile(baseLang))
+        return installedSha != null && installedSha != entry.corePack.sha256
+    }
+
+    /**
+     * Reconciles an installed [language] against a refreshed `catalog-v1.json` (F-P1-2):
+     * - Purges Stage 2 buckets whenever `buckets.num_buckets` or `url_template` changed.
+     * - Auto-refreshes the Stage 2 Bloom filter whenever `bloom.sha256` changed.
+     * - Auto-refreshes the Stage 1 Core Pack when [refreshCorePack] is true and `core_pack.sha256`
+     *   or `pack_rev` changed.
+     *
+     * Returns `true` if any artifact (Core Pack, Bloom, or Stage 2 buckets) was updated.
+     */
+    suspend fun reconcileInstalledWithCatalog(
+        language: String,
+        catalog: VpackCatalogManifest? = null,
+        refreshCorePack: Boolean = true,
+        forceCatalogRefresh: Boolean = false,
+    ): Boolean {
+        val baseLang = canonicalSafeLang(language)
+        if (!isCorePackInstalled(baseLang)) return false
+        val epoch = purgeEpoch.get()
+        val activeCatalog = catalog ?: getCatalog(forceRefresh = forceCatalogRefresh)
+        val entry = activeCatalog.entry(baseLang) ?: return false
+        var updated = false
+
+        val metaBefore = stage2.loadBucketMeta(baseLang)
+        val bucketsChanged =
+            metaBefore.bucketCount != entry.buckets.numBuckets ||
+                (metaBefore.urlTemplate != null &&
+                    metaBefore.urlTemplate != entry.buckets.urlTemplate)
+        if (bucketsChanged) {
+            stage2.purgeLanguageBucketsOnly(baseLang)
+            stage2.persistMetadataIfEpoch(
+                baseLang = baseLang,
+                bucketCount = entry.buckets.numBuckets,
+                urlTemplate = entry.buckets.urlTemplate,
+                expectedEpoch = epoch,
+            )
+            updated = true
+        }
+
+        val coreOutdated = isCorePackOutdated(baseLang, activeCatalog)
+        if (coreOutdated && refreshCorePack && !isOfflineOnlyProvider()) {
+            downloadCorePackFromCdn(baseLang)
+            return true
+        }
+
+        val bloomSpec = entry.bloom
+        val metaNow = stage2.loadBucketMeta(baseLang)
+        if (bloomSpec == null) {
+            if (stage2.bloomFile(baseLang).isFile || metaNow.bloomSha256 != null) {
+                stage2.invalidateBloomForRefresh(baseLang)
+                stage2.persistMetadataIfEpoch(
+                    baseLang = baseLang,
+                    clearBloomSha = true,
+                    expectedEpoch = epoch,
+                )
+                updated = true
+            }
+        } else if (
+            !isOfflineOnlyProvider() &&
+                (metaNow.bloomSha256 != bloomSpec.sha256 || !stage2.bloomFile(baseLang).isFile)
+        ) {
+            if (purgeEpoch.get() == epoch) {
+                val bloomBytes = cdnClient.fetchBloomFilter(bloomSpec)
+                stage2.installBloomFilterBytesIfEpoch(
+                    language = baseLang,
+                    rawBytes = bloomBytes,
+                    bucketCount = entry.buckets.numBuckets,
+                    urlTemplate = entry.buckets.urlTemplate,
+                    expectedEpoch = epoch,
+                    bloomSha256 = bloomSpec.sha256,
+                )
+                updated = true
+            }
+        }
+        return updated
+    }
+
+    private fun computeFileSha256(file: File): String? {
+        if (!file.isFile) return null
+        return runCatching {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buf = ByteArray(32_768)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    digest.update(buf, 0, n)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
+            .getOrNull()
     }
 
     fun corePackFile(language: String): File =
@@ -171,6 +334,12 @@ internal class PronunciationStoreInstance(
         PronunciationPackDiskOps.atomicWrite(target, rawBytes)
         val mmapReader = PronunciationPackDiskOps.openMmapVerified(target)
         synchronized(coreLock) { coreReaders[baseLang] = mmapReader }
+        stage2.persistMetadataIfEpoch(
+            baseLang = baseLang,
+            coreSha256 = PronunciationCdnClient.sha256Hex(rawBytes),
+            packRev = mmapReader.header.packRevision,
+            expectedEpoch = null,
+        )
         return mmapReader
     }
 
@@ -233,7 +402,26 @@ internal class PronunciationStoreInstance(
             target.delete()
             throw CancellationException("Pronunciation store purged during core pack download")
         }
-        entry.bloom?.let { bloomSpec ->
+        val prevMeta = stage2.loadBucketMeta(baseLang)
+        if (
+            prevMeta.bucketCount != entry.buckets.numBuckets ||
+                (prevMeta.urlTemplate != null && prevMeta.urlTemplate != entry.buckets.urlTemplate)
+        ) {
+            stage2.purgeLanguageBucketsOnly(baseLang)
+        }
+        stage2.persistMetadataIfEpoch(
+            baseLang = baseLang,
+            bucketCount = entry.buckets.numBuckets,
+            urlTemplate = entry.buckets.urlTemplate,
+            coreSha256 = entry.corePack.sha256,
+            packRev = entry.packRevision,
+            clearBloomSha = entry.bloom == null,
+            expectedEpoch = epoch,
+        )
+        val bloomSpec = entry.bloom
+        if (bloomSpec == null) {
+            stage2.invalidateBloomForRefresh(baseLang)
+        } else {
             try {
                 if (purgeEpoch.get() == epoch) {
                     val bloomBytes = cdnClient.fetchBloomFilter(bloomSpec)
@@ -243,6 +431,7 @@ internal class PronunciationStoreInstance(
                         entry.buckets.numBuckets,
                         entry.buckets.urlTemplate,
                         expectedEpoch = epoch,
+                        bloomSha256 = bloomSpec.sha256,
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -446,8 +635,22 @@ internal class PronunciationStoreInstance(
     }
 
     private suspend fun ensureBloomFilter(baseLang: String): VpackBloomFilter? {
-        stage2.loadBloomFilter(baseLang)?.let {
-            return it
+        val localBloom = stage2.loadBloomFilter(baseLang)
+        if (localBloom != null) {
+            val cachedEntry = synchronized(stage2Lock) { cachedCatalog?.entry(baseLang) }
+            val cachedBloom = cachedEntry?.bloom
+            val meta = stage2.loadBucketMeta(baseLang)
+            val staleAgainstCatalog =
+                cachedEntry != null &&
+                    ((cachedBloom != null && meta.bloomSha256 != cachedBloom.sha256) ||
+                        cachedEntry.buckets.numBuckets != meta.bucketCount)
+            if (!staleAgainstCatalog || isOfflineOnlyProvider()) {
+                return localBloom
+            }
+            if (cachedEntry.buckets.numBuckets != meta.bucketCount) {
+                stage2.purgeLanguageBucketsOnly(baseLang)
+            }
+            stage2.invalidateBloomForRefresh(baseLang)
         }
         if (isOfflineOnlyProvider() || !isCorePackInstalled(baseLang)) return null
         val epoch = purgeEpoch.get()
@@ -472,6 +675,7 @@ internal class PronunciationStoreInstance(
                         entry.buckets.numBuckets,
                         entry.buckets.urlTemplate,
                         expectedEpoch = epoch,
+                        bloomSha256 = bloomSpec.sha256,
                     )
                 created.complete(installed)
                 installed

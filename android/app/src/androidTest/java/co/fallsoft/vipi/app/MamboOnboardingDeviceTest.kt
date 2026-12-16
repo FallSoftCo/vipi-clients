@@ -300,10 +300,11 @@ class MamboOnboardingDeviceTest {
         }
         MainActivityJourneyFixture("mambo-guest-invitation").use { f ->
             f.launch(Uri.parse("https://api.mambovipi.app/invite/qa_friend"))
-            val heading = f.base.getString(R.string.inbox_invited_account, "qa_friend")
-            compose.onNodeWithText(heading).assertIsDisplayed()
+            val bannerHeading = f.base.getString(R.string.mambo_invite_ready_user, "qa_friend")
+            compose.onNodeWithTag("mambo-invitation-banner").assertIsDisplayed()
+            compose.onNodeWithText(bannerHeading).assertIsDisplayed()
             f.capture("01-invitation")
-            compose.onNodeWithTag("inbox-sign-in").performClick()
+            compose.onNodeWithTag("mambo-invitation-sign-in").performClick()
             val signIn = compose.onNodeWithTag("mambo-sign-in-google")
             signIn.assertIsNotEnabled()
             compose.onNodeWithTag("mambo-create-account").assertIsNotEnabled()
@@ -333,11 +334,15 @@ class MamboOnboardingDeviceTest {
             }
             compose.onNodeWithTag("mambo-not-now").performClick()
             f.recreate()
-            compose.onNodeWithText(heading).assertIsDisplayed()
+            compose.onNodeWithText(bannerHeading).assertIsDisplayed()
             f.relaunch { VipiModel(it, NoJourneyModelTranslation) }
-            compose.onNodeWithText(heading).assertIsDisplayed()
+            compose.onNodeWithText(bannerHeading).assertIsDisplayed()
             assertEquals("qa_friend", f.model.invitationUsername)
             assertEquals(null, f.model.authentication.userID)
+            // First-time invited user can still step into onboarding language selection.
+            compose.onNodeWithTag("mambo-continue").performClick()
+            compose.onNodeWithTag("mambo-languages-title").assertIsDisplayed()
+            assertEquals("qa_friend", f.model.invitationUsername)
         }
     }
 

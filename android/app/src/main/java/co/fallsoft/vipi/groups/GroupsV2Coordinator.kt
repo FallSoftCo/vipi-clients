@@ -322,6 +322,7 @@ internal class GroupsV2Coordinator(
     ): BroadcastReceipt {
         require(group.isV2) { "Groups v2 required for single-ciphertext broadcast" }
         val current = ensureFullRoster(group)
+        flushPendingV2Controls(store, this, current, blockedPeers, nowMs)
         if (message.attachments.isNotEmpty() && uploadAttachment != null) {
             for (manifest in message.attachments.take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)) {
                 uploadAttachment(manifest)
@@ -743,9 +744,7 @@ internal class GroupsV2Coordinator(
                     )
             }
         if (control != null) {
-            runCatching {
-                sendCompactControl(resolved, control, blockedPeers, approvedIds, nowMs)
-            }
+            flushPendingV2Controls(store, this, resolved, blockedPeers, nowMs)
         }
         return resolved
     }
