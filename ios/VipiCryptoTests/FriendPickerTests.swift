@@ -8,14 +8,19 @@ import XCTest
         let token = String(repeating: "A", count: 42) + "_"
         let link = InvitationContinuation.prefix + token
         XCTAssertEqual(InvitationContinuation.token(in: try XCTUnwrap(URL(string: link))), token)
-        for wrong in [
-            link + "/", link + "?a=b", link + "#x", String(link.dropLast()), link + "Z",
-            link.replacingOccurrences(of: "https://", with: "http://"),
-            link.replacingOccurrences(of: "api.", with: "other."),
-            link.replacingOccurrences(of: "join/", with: "join/%2F"),
+        for accepted in [
+            link, link + "/", link + "?a=b", link + "#x",
             "co.fallsoft.vipi://invite/join/" + token
         ] {
-            XCTAssertNil(InvitationContinuation.token(in: try XCTUnwrap(URL(string: wrong))))
+            XCTAssertEqual(InvitationContinuation.token(in: try XCTUnwrap(URL(string: accepted))), token, accepted)
+        }
+        for wrong in [
+            String(link.dropLast()), link + "Z",
+            link.replacingOccurrences(of: "https://", with: "http://"),
+            link.replacingOccurrences(of: "api.", with: "other."),
+            link.replacingOccurrences(of: "join/", with: "join/%2F")
+        ] {
+            XCTAssertNil(InvitationContinuation.token(in: try XCTUnwrap(URL(string: wrong))), wrong)
         }
         XCTAssertNil(FriendInvitationLink.username(in: try XCTUnwrap(URL(string: link))))
         XCTAssertEqual(

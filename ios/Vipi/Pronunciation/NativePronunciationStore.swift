@@ -15,7 +15,7 @@ import VipiCore
 @MainActor @Observable final class NativePronunciationStore {
     static let shared = NativePronunciationStore()
     static let offlineOnlyDefaultsKey = "vipi.pronunciation.offlineOnly"
-    static let defaultBucketCount = 512
+    static let defaultBucketCount = 64
     static let catalogCacheTTLSeconds: TimeInterval = 30 * 60
     static let maxConcurrentStage2Fetches = 8
     static let maxPrefetchBuckets = 16
@@ -82,8 +82,10 @@ import VipiCore
     @ObservationIgnored var bucketReaders: [String: VpackReader] = [:]
     @ObservationIgnored var bucketReaderOrder: [String] = []
     @ObservationIgnored var bucketCounts: [String: Int] = [:]
+    @ObservationIgnored var bucketUrlTemplates: [String: String] = [:]
     @ObservationIgnored var inFlightBucketFetches: [String: InFlightBucketFetch] = [:]
     @ObservationIgnored var inFlightBloomRehydrations: [String: Task<VpackBloomFilter?, Never>] = [:]
+    @ObservationIgnored var inFlightCoreRefreshes: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var bloomRehydrateBackoffUntil: [String: TimeInterval] = [:]
     @ObservationIgnored var bloomRehydrateFailureCount: [String: Int] = [:]
     @ObservationIgnored var activeCoreDownloads: [String: Task<Void, Never>] = [:]
@@ -156,7 +158,8 @@ import VipiCore
             let core = storage.loadCorePack(language: code)
             let bloom = storage.loadBloomFilter(language: code)
             let count = storage.bucketCount(for: code)
-            return (core, bloom, count)
+            let template = storage.bucketUrlTemplate(for: code)
+            return (core, bloom, count, template)
         }.value
         guard !Task.isCancelled else { return }
         hydratedLanguages.insert(code)
@@ -174,6 +177,9 @@ import VipiCore
         }
         if let count = loaded.2, PronunciationCatalogParser.isValidBucketCount(count) {
             bucketCounts[code] = count
+        }
+        if let template = loaded.3 {
+            bucketUrlTemplates[code] = template
         }
     }
 
@@ -263,11 +269,17 @@ import VipiCore
     /// explicit unavailable / coming-soon state instead of a misleading download button.
     func refreshCatalogAvailability(for language: String) async {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        guard !code.isEmpty, !offlineOnly, !isCorePackInstalled(for: code), activeCoreDownloads[code] == nil else {
+        guard !code.isEmpty, !offlineOnly, activeCoreDownloads[code] == nil else {
             return
         }
         guard let manifest = try? await fetchCatalogIfNeeded() else { return }
-        guard !Task.isCancelled, !isCorePackInstalled(for: code), activeCoreDownloads[code] == nil else { return }
+        guard !Task.isCancelled, activeCoreDownloads[code] == nil else { return }
+        if isCorePackInstalled(for: code) {
+            if let entry = manifest.entry(for: code) {
+                reconcileInstalledLanguage(code, entry: entry)
+            }
+            return
+        }
         if manifest.entry(for: code) == nil {
             if corePackStates[code] != .unavailable {
                 corePackStates[code] = .unavailable
@@ -364,6 +376,14 @@ import VipiCore
                     termCount: installed.reader.header.termCount, bytes: installed.bytes)
 
                 self.setBucketCount(entry.buckets.numBuckets, for: code)
+                self.bucketUrlTemplates[code] = entry.buckets.urlTemplate
+                storage.recordCorePackMetadata(
+                    language: code,
+                    sha256: expectedSha256,
+                    packRevision: entry.packRevision,
+                    bucketCount: entry.buckets.numBuckets,
+                    urlTemplate: entry.buckets.urlTemplate
+                )
                 if let bloomSpec = entry.bloom {
                     let bloomGen = storage.currentErasureGeneration()
                     if let bloomBytes = try? await client.fetchBloomFilter(
@@ -373,12 +393,19 @@ import VipiCore
                         expectedSha256: bloomSpec.sha256
                     ) {
                         guard !Task.isCancelled, self.downloadEpochs[code] == epoch else { return }
-                        _ = try? self.installBloomFilterData(
+                        if (try? self.installBloomFilterData(
                             bloomBytes,
                             language: code,
                             bucketCount: entry.buckets.numBuckets,
                             expectedErasureGeneration: bloomGen
-                        )
+                        )) != nil {
+                            storage.recordBloomMetadata(
+                                language: code,
+                                sha256: bloomSpec.sha256,
+                                bucketCount: entry.buckets.numBuckets,
+                                urlTemplate: entry.buckets.urlTemplate
+                            )
+                        }
                     }
                 }
                 self.revision += 1
@@ -422,6 +449,7 @@ import VipiCore
         await running?.value
 
         inFlightBloomRehydrations.removeValue(forKey: code)?.cancel()
+        inFlightCoreRefreshes.removeValue(forKey: code)?.cancel()
         bloomRehydrateBackoffUntil.removeValue(forKey: code)
         bloomRehydrateFailureCount.removeValue(forKey: code)
 
@@ -434,6 +462,7 @@ import VipiCore
         coreReaders.removeValue(forKey: code)
         bloomFilters.removeValue(forKey: code)
         bucketCounts.removeValue(forKey: code)
+        bucketUrlTemplates.removeValue(forKey: code)
         for key in Array(bucketReaders.keys) where key.hasPrefix(prefix) {
             bucketReaders.removeValue(forKey: key)
         }
@@ -555,51 +584,8 @@ import VipiCore
         bucketReaderOrder.removeAll()
     }
 
-    /// Wipes transient Stage 2 LRU buckets and cached catalog while PRESERVING installed-language
-    /// `bloom-v1.bin` files so Stage 2 survives sign-out and cache sweeps.
-    func clearTransientCache() {
-        let active = Array(inFlightBucketFetches.values)
-        inFlightBucketFetches.removeAll()
-        for entry in active {
-            entry.underlying?.cancel()
-            entry.finish(with: nil)
-        }
-        for task in inFlightBloomRehydrations.values {
-            task.cancel()
-        }
-        inFlightBloomRehydrations.removeAll()
-        bloomRehydrateBackoffUntil.removeAll()
-        bloomRehydrateFailureCount.removeAll()
-        bucketReaders.removeAll()
-        bucketReaderOrder.removeAll()
-        cachedCatalog = nil
-        storage.clearTransientCache()
-        _ = storage.sweepOrphanTemporaryFiles()
-        let installed = Set(storage.installedCorePackLanguages())
-        bloomFilters = bloomFilters.filter { installed.contains($0.key) }
-        bucketCounts = bucketCounts.filter { installed.contains($0.key) }
-        revision += 1
-    }
-
-    /// Wipes Stage 2 cache, ALL Bloom filters, cancels pending downloads, clears `cachedCatalog`
-    /// & orphan staging files, and resets the persisted `offlineOnly` toggle during local account deletion.
-    func resetForAccountDeletion() {
-        for (code, task) in activeCoreDownloads {
-            _ = bumpDownloadEpoch(for: code)
-            task.cancel()
-            if case .downloading = corePackStates[code] {
-                corePackStates[code] = .idle
-            }
-        }
-        activeCoreDownloads.removeAll()
-        automaticCoreDownloads.removeAll()
-        clearTransientCache()
-        bloomFilters.removeAll()
-        bucketCounts.removeAll()
-        storage.clearAllBloomFilters()
-        offlineOnly = false
+    func clearOfflineOnlyPreference() {
         defaults.removeObject(forKey: Self.offlineOnlyDefaultsKey)
-        revision += 1
     }
 
     // MARK: - Internal Helpers Shared With Prefetch Extension
@@ -616,6 +602,9 @@ import VipiCore
             }
             if let count = storage.bucketCount(for: code), PronunciationCatalogParser.isValidBucketCount(count) {
                 bucketCounts[code] = count
+            }
+            if let template = storage.bucketUrlTemplate(for: code) {
+                bucketUrlTemplates[code] = template
             }
             hydratedLanguages.insert(code)
             return loaded.reader

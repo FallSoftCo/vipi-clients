@@ -112,12 +112,12 @@ struct MessageOverlayQuickActions: View {
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(VipiDesign.ink)
                                 Spacer(minLength: 8)
-                                Image(systemName: "chevron.right")
+                                Image(systemName: "chevron.forward")
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(VipiDesign.secondary)
                             }
                             .padding(.horizontal, 12)
-                            .frame(minHeight: 40)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(VipiPressStyle())
@@ -274,7 +274,7 @@ struct DrawerSavedMessageCard: View {
                     Image(systemName: "bookmark.slash")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(VipiDesign.secondary)
-                        .frame(width: 36, height: 36)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -329,7 +329,7 @@ struct ConversationQoLToastBanner: View {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(VipiDesign.secondary)
-                    .frame(width: 28, height: 28)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

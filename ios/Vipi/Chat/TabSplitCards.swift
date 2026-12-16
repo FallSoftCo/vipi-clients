@@ -465,7 +465,8 @@ struct PhotoReceiptSplitPill: View {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(VipiDesign.onHighlight.opacity(0.85))
-                    .frame(width: 34, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss receipt split suggestion")

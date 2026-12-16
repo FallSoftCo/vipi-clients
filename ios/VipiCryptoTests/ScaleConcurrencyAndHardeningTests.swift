@@ -556,13 +556,14 @@ final class ScaleConcurrencyAndHardeningTests: XCTestCase {
             group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
         _ = try aliceCore.receiveIncoming(replyRec, account: alice, now: now)
 
-        // Encrypt 3 distinct messages from Alice -> Bob with staggered latencies where push #0 starts first
-        // (160ms) while #1 (20ms) and #2 (80ms) complete concurrently; timestamps match arrival order so all 3
-        // satisfy `isLatestUnread` and verify zero state clobbering across concurrent invocations!
+        // Encrypt 3 distinct messages from Alice -> Bob with staggered latencies where all 3 pushes
+        // arrive concurrently and are serialized cleanly (`maxConcurrency = 1`) in arrival order;
+        // chronological timestamps satisfy `isLatestUnread` and verify zero state clobbering across
+        // concurrent invocations.
         var ticketPayloads: [String: (Data, UInt64)] = [:]
         var tickets: [(ticket: String, expectedBody: String)] = []
         let latencies: [UInt64] = [160, 20, 80]
-        let createdAtOffsets: [Int64] = [3_000, 1_000, 2_000]
+        let createdAtOffsets: [Int64] = [1_000, 2_000, 3_000]
 
         for idx in 0..<3 {
             let text = "Concurrent push payload #\(idx)"

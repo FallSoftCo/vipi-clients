@@ -1,7 +1,6 @@
 import CryptoKit
 import Darwin
 import Foundation
-import NaturalLanguage
 @preconcurrency import Translation
 import VipiCore
 
@@ -191,14 +190,9 @@ struct NotificationImmersion: Sendable {
             return nil
         }
         let tokens = IncrementalWords.tokens(original, language: language.source)
-        let allowRecognizer = hasSufficientHeadroom(
-            requiredBytes: minimumRecognizerHeadroomBytes,
-            availableMemoryBytes: availableMemoryBytes
-        )
-        let detected =
-            (allowRecognizer && (language.full || tokens.count >= 3))
-            ? NLLanguageRecognizer.dominantLanguage(for: original)?.rawValue : nil
-        let input = detected.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 } ?? language.source
+        // Never instantiate 5–12 MB `NLLanguageRecognizer` inside the 24 MB Notification Service Extension;
+        // rely solely on configured/cached conversation language metadata to prevent Jetsam OOM kills.
+        let input = language.source
         guard input != language.target else { return nil }
         let allowTranslation = hasSufficientHeadroom(
             requiredBytes: minimumTranslationHeadroomBytes,

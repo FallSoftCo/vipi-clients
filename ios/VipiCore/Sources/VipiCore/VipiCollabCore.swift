@@ -68,7 +68,7 @@ public enum CollabJsonValue: Equatable, Hashable, Sendable {
         case .array(let elements):
             return "[" + elements.map(\.canonicalJSONString).joined(separator: ",") + "]"
         case .object(let dict):
-            let pairs = dict.keys.sorted().map { key in
+            let pairs = dict.keys.sorted { $0.unicodeScalars.lexicographicallyPrecedes($1.unicodeScalars) }.map { key in
                 Self.escapeJSONString(key) + ":" + (dict[key]?.canonicalJSONString ?? "null")
             }
             return "{" + pairs.joined(separator: ",") + "}"

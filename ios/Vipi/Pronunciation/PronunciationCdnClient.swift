@@ -24,7 +24,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
     static let maxCatalogBytes: Int64 = 512 * 1024
     static let maxBloomBytes: Int64 = 4 * 1024 * 1024
     static let maxBucketBytes: Int64 = 2 * 1024 * 1024
-    static let maxCorePackBytes: Int64 = 25 * 1024 * 1024
+    static let maxCorePackBytes: Int64 = PronunciationCatalogParser.maxCorePackBytes
 
     let baseURL: URL
     let allowLoopbackHTTP: Bool

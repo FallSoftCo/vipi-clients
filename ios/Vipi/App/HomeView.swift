@@ -2,12 +2,6 @@ import StoreKit
 import SwiftUI
 import VipiCore
 
-private struct PendingGroupInviteJoin: Identifiable {
-    let id: UUID
-    let invite: InvitationContinuation
-    let preview: GroupInviteLinkPreview
-}
-
 struct HomeView: View {
     var chat: ChatSession? = nil
     var reauthenticate: (() -> Void)? = nil
@@ -361,7 +355,8 @@ struct HomeView: View {
                         }.font(.title3).foregroundStyle(VipiDesign.highlight)
                         if languageFitsToolbar, !narrowPadToolbar { languageButton }
                     }
-                    .frame(width: toolbarWidth, height: 44)
+                    .frame(width: toolbarWidth)
+                    .frame(minHeight: 44)
                     .buttonStyle(.plain)
                 }
             }
@@ -606,6 +601,13 @@ struct HomeView: View {
                     try state.invitations.discard(invite)
                     dismissOverlaysAndOpen(.group(preview.group_id))
                 } else {
+                    let hadActiveSheet =
+                        showingInvite || showingFriendInvite || choosingLanguage
+                        || showingMessageRequests || showingAccount
+                    (showingSettings, showingInvite, showingFriendInvite) = (false, false, false)
+                    (choosingLanguage, showingMessageRequests, showingAccount) = (false, false, false)
+                    if hadActiveSheet { try? await Task.sleep(for: .milliseconds(350)) }
+                    guard current() else { return }
                     pendingGroupJoin = PendingGroupInviteJoin(id: invite.id, invite: invite, preview: preview)
                 }
                 return

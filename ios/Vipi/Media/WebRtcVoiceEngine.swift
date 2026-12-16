@@ -26,8 +26,7 @@ private enum WebRtcSSLBootstrap {
     private(set) var isLocalAudioEnabled = false
     private(set) var isRemotePlayoutEnabled = false
     private(set) var isPreRingWarm = false
-    private(set) var isHealthChannelOpen = false
-    private(set) var isClipsChannelOpen = false
+    private var isCallKitAudioActivated = false
     private(set) var currentLocalSdpFingerprint: String?
     private(set) var currentRemoteSdpFingerprint: String?
     var hasLocalOfferPending: Bool { peerConnection?.signalingState == .haveLocalOffer }
@@ -76,14 +75,16 @@ private enum WebRtcSSLBootstrap {
         get { resources.localAudioTrack }
         set { resources.localAudioTrack = newValue }
     }
-    private var healthChannel: RTCDataChannel? {
+    var healthChannel: RTCDataChannel? {
         get { resources.healthChannel }
         set { resources.healthChannel = newValue }
     }
-    private var clipsChannel: RTCDataChannel? {
+    var clipsChannel: RTCDataChannel? {
         get { resources.clipsChannel }
         set { resources.clipsChannel = newValue }
     }
+    var isHealthChannelOpen = false
+    var isClipsChannelOpen = false
     private var statsTask: Task<Void, Never>? {
         get { resources.statsTask }
         set { resources.statsTask = newValue }
@@ -132,9 +133,16 @@ private enum WebRtcSSLBootstrap {
     }
 
     func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String {
+        try await startOutgoingOffer(iceServers: iceServers, forceRelay: forceRelay, initialMuted: false)
+    }
+
+    func startOutgoingOffer(
+        iceServers: [TurnIceServer], forceRelay: Bool, initialMuted: Bool
+    ) async throws -> String {
         close()
         isPreRingWarm = false
-        let pc = try makePeerConnection(iceServers: iceServers, forceRelay: forceRelay, enableMicInitially: true)
+        let pc = try makePeerConnection(
+            iceServers: iceServers, forceRelay: forceRelay, enableMicInitially: !initialMuted)
         createDataChannels(on: pc)
         setRemotePlayoutEnabled(true)
 
@@ -218,6 +226,12 @@ private enum WebRtcSSLBootstrap {
         return munged
     }
 
+    func updateIceServers(_ iceServers: [TurnIceServer], forceRelay: Bool) {
+        guard let pc = peerConnection else { return }
+        let config = makeRTCConfiguration(iceServers: iceServers, forceRelay: forceRelay)
+        pc.setConfiguration(config)
+    }
+
     func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String {
         guard let pc = peerConnection else {
             throw ServiceFailure(status: 0, code: "call_not_prepared")
@@ -257,7 +271,9 @@ private enum WebRtcSSLBootstrap {
     func setRemotePlayoutEnabled(_ enabled: Bool) {
         isRemotePlayoutEnabled = enabled
         configureRTCAudioSession { rtcAudio in
-            rtcAudio.isAudioEnabled = enabled
+            // Gate hardware audio I/O on CallKit activation when CallKit manages the session;
+            // disabling playout always takes effect immediately.
+            rtcAudio.isAudioEnabled = enabled && isCallKitAudioActivated
         }
     }
 
@@ -292,6 +308,7 @@ private enum WebRtcSSLBootstrap {
     }
 
     func audioSessionDidActivate(_ session: AVAudioSession) {
+        isCallKitAudioActivated = true
         configureRTCAudioSession { rtcAudio in
             rtcAudio.audioSessionDidActivate(session)
             rtcAudio.isAudioEnabled = isRemotePlayoutEnabled
@@ -299,6 +316,7 @@ private enum WebRtcSSLBootstrap {
     }
 
     func audioSessionDidDeactivate(_ session: AVAudioSession) {
+        isCallKitAudioActivated = false
         configureRTCAudioSession { rtcAudio in
             rtcAudio.audioSessionDidDeactivate(session)
             rtcAudio.isAudioEnabled = false
@@ -309,6 +327,7 @@ private enum WebRtcSSLBootstrap {
         resources.teardown()
         isLocalAudioEnabled = false
         isRemotePlayoutEnabled = false
+        isCallKitAudioActivated = false
         isPreRingWarm = false
         isHealthChannelOpen = false
         isClipsChannelOpen = false
@@ -330,12 +349,7 @@ private enum WebRtcSSLBootstrap {
 
     // MARK: - PeerConnection Setup & Async Bridges
 
-    private func makePeerConnection(
-        iceServers: [TurnIceServer],
-        forceRelay: Bool,
-        enableMicInitially: Bool
-    ) throws -> RTCPeerConnection {
-        let factory = ensureFactory()
+    private func makeRTCConfiguration(iceServers: [TurnIceServer], forceRelay: Bool) -> RTCConfiguration {
         let config = RTCConfiguration()
         config.sdpSemantics = .unifiedPlan
         config.continualGatheringPolicy = .gatherContinually
@@ -348,6 +362,16 @@ private enum WebRtcSSLBootstrap {
             }
             return RTCIceServer(urlStrings: server.urls)
         }
+        return config
+    }
+
+    private func makePeerConnection(
+        iceServers: [TurnIceServer],
+        forceRelay: Bool,
+        enableMicInitially: Bool
+    ) throws -> RTCPeerConnection {
+        let factory = ensureFactory()
+        let config = makeRTCConfiguration(iceServers: iceServers, forceRelay: forceRelay)
 
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         guard let pc = factory.peerConnection(with: config, constraints: constraints, delegate: self) else {
@@ -601,96 +625,5 @@ private enum WebRtcSSLBootstrap {
             hasLocalAudioSourceStats: raw.hasLocalAudioSource
         )
         onLocalStatsSample?(snapshot)
-    }
-}
-
-// MARK: - RTCPeerConnectionDelegate & RTCDataChannelDelegate
-
-extension WebRtcVoiceEngine: RTCPeerConnectionDelegate, RTCDataChannelDelegate {
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {}
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
-    nonisolated func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {}
-
-    nonisolated func peerConnection(
-        _ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState
-    ) {
-        let mapped: VoiceEngineConnectionState
-        switch newState {
-        case .connected, .completed: mapped = .connected
-        case .disconnected: mapped = .disconnected
-        case .failed: mapped = .failed
-        case .closed: mapped = .closed
-        default: mapped = .connecting
-        }
-        Task { @MainActor [weak self] in
-            self?.onConnectionStateChanged?(mapped)
-        }
-    }
-
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
-
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
-        let payload = IceCandidatePayload(
-            sdpMid: candidate.sdpMid,
-            sdpMLineIndex: candidate.sdpMLineIndex,
-            candidate: candidate.sdp
-        )
-        Task { @MainActor [weak self] in
-            self?.onLocalIceCandidate?(payload)
-        }
-    }
-
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
-
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {
-        _ = peerConnection
-        // Assign delegate synchronously on WebRTC's signaling thread so early packets or state
-        // transitions cannot arrive before the MainActor hop completes.
-        dataChannel.delegate = self
-        let label = dataChannel.label
-        final class ChannelBox: @unchecked Sendable {
-            let channel: RTCDataChannel
-            init(_ channel: RTCDataChannel) { self.channel = channel }
-        }
-        let box = ChannelBox(dataChannel)
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            if label == Self.healthChannelLabel {
-                self.healthChannel = box.channel
-                self.isHealthChannelOpen = box.channel.readyState == .open
-            } else if label == Self.clipsChannelLabel {
-                self.clipsChannel = box.channel
-                self.isClipsChannelOpen = box.channel.readyState == .open
-            }
-        }
-    }
-
-    nonisolated func dataChannelDidChangeState(_ dataChannel: RTCDataChannel) {
-        let label = dataChannel.label
-        let isOpen = dataChannel.readyState == .open
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            if label == Self.healthChannelLabel {
-                self.isHealthChannelOpen = isOpen
-            } else if label == Self.clipsChannelLabel {
-                self.isClipsChannelOpen = isOpen
-            }
-        }
-    }
-
-    nonisolated func dataChannel(_ dataChannel: RTCDataChannel, didReceiveMessageWith buffer: RTCDataBuffer) {
-        let label = dataChannel.label
-        let data = buffer.data
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            if label == Self.healthChannelLabel, let packet = VipiHealthPacket.decode(data) {
-                self.onRemoteHealthPacket?(packet)
-            } else if label == Self.clipsChannelLabel,
-                let clip = try? JSONDecoder().decode(InstantClipWirePacket.self, from: data)
-            {
-                self.onRemoteInstantClip?(clip)
-            }
-        }
     }
 }

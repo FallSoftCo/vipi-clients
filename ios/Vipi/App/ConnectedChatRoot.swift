@@ -323,7 +323,9 @@ struct ConnectedChatRoot: View {
         }
         .onChange(of: scenePhase) { _, phase in
             chat?.setForeground(phase == .active)
-            if phase == .active {
+            if phase == .background {
+                chat?.prepareForBackgroundSuspension()
+            } else if phase == .active {
                 Task {
                     if let chat, !chat.closed {
                         let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement

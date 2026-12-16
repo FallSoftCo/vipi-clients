@@ -32,6 +32,30 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         var operation: Task<Void, Never>?
     }
 
+    private actor SerialGate {
+        private var locked = false
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+
+        func acquire() async {
+            if !locked {
+                locked = true
+                return
+            }
+            await withCheckedContinuation { continuation in
+                waiters.append(continuation)
+            }
+        }
+
+        func release() {
+            if waiters.isEmpty {
+                locked = false
+            } else {
+                let next = waiters.removeFirst()
+                next.resume()
+            }
+        }
+    }
+
     private let endpoint: URL
     private let sessionFactory: @Sendable () -> URLSession
     private let grantProvider: @Sendable () throws -> NotificationGrant?
@@ -39,6 +63,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private let trustRoots: [PublicKey]
     private let nowMs: (@Sendable () -> Int64)?
 
+    private let serialGate = SerialGate()
     private let lock = NSLock()
     private var activeRequests: [UUID: PendingInvocation] = [:]
 
@@ -88,50 +113,79 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             original: request.content, delivery: contentHandler, operation: nil)
         let task = Task { [weak self] in
             guard let self else { return }
+            // Serialize NSE push bursts (`maxConcurrency = 1`) so parallel tasks never stack
+            // `MessageVault` handles, 800 KB HTTP buffers, or `TranslationSession` over the 24 MB cap.
+            await self.serialGate.acquire()
+            defer { Task { await self.serialGate.release() } }
             do {
+                try Task.checkCancellation()
                 guard let grant = try self.grantProvider(), let root = self.rootProvider() else {
                     self.finish(invocationID: invocationID)
                     return
                 }
-                let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-                defer { try? vault.close() }
-                let device = try DeviceCredential.registered(vault: vault)
-                var lookup = URLRequest(url: self.endpoint)
-                lookup.httpMethod = "POST"
-                lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
-                lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                lookup.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
-                lookup.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
-                let session = self.sessionFactory()
-                defer { session.invalidateAndCancel() }
-                let (data, httpResponse) = try await BoundedHTTPClient.data(
-                    for: lookup,
-                    using: session,
-                    maxBytes: Self.maxEnvelopeBytes
-                )
-                guard httpResponse.statusCode == 200 else {
-                    self.finish(invocationID: invocationID)
-                    return
+                // Phase 1: Read registered device credentials and CLOSE MessageVault BEFORE HTTPS!
+                let device: DeviceCredential
+                do {
+                    let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+                    defer { try? vault.close() }
+                    device = try DeviceCredential.registered(vault: vault)
                 }
-                let match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
-                let card = try match.previewWithPeer(
-                    grant: grant, vault: vault, device: device, trustRoots: self.trustRoots,
-                    nowMs: self.nowMs?()
-                ) {
-                    try Task.checkCancellation()
-                    return try self.grantProvider()
+                try Task.checkCancellation()
+                // Phase 2: Bounded HTTPS fetch with zero SQLite handles open.
+                let match: NotificationEnvelope
+                do {
+                    var lookup = URLRequest(url: self.endpoint)
+                    lookup.httpMethod = "POST"
+                    lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
+                    lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    lookup.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
+                    lookup.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
+                    let session = self.sessionFactory()
+                    defer { session.invalidateAndCancel() }
+                    let (data, httpResponse) = try await BoundedHTTPClient.data(
+                        for: lookup,
+                        using: session,
+                        maxBytes: Self.maxEnvelopeBytes
+                    )
+                    guard httpResponse.statusCode == 200 else {
+                        self.finish(invocationID: invocationID)
+                        return
+                    }
+                    match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
+                }
+                try Task.checkCancellation()
+                // Phase 3: Reopen MessageVault strictly for local Signal decrypt + plan build,
+                // then CLOSE MessageVault BEFORE running TranslationSession!
+                let card: (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID)
+                do {
+                    let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+                    defer { try? vault.close() }
+                    card = try match.previewWithPeer(
+                        grant: grant, vault: vault, device: device, trustRoots: self.trustRoots,
+                        nowMs: self.nowMs?()
+                    ) {
+                        try Task.checkCancellation()
+                        return try self.grantProvider()
+                    }
                 }
                 var body = card.body
                 if let plan = card.immersion {
+                    // Phase 4: Run bounded translation with zero SQLite locks held.
                     let prediction =
                         plan.request == nil
                         ? nil
                         : await NotificationImmersion.boundedPrediction {
                             await plan.installedPrediction()
                         }
-                    let current = try match.currentLanguage(grant: grant, vault: vault, device: device) {
-                        try Task.checkCancellation()
-                        return try self.grantProvider()
+                    try Task.checkCancellation()
+                    let current: NotificationLanguage?
+                    do {
+                        let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+                        defer { try? vault.close() }
+                        current = try match.currentLanguage(grant: grant, vault: vault, device: device) {
+                            try Task.checkCancellation()
+                            return try self.grantProvider()
+                        }
                     }
                     if current == plan.language {
                         let line = NotificationAccess.line(plan.face(prediction: prediction))
@@ -188,4 +242,73 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             item.delivery(item.original)
         }
     }
+
+    #if !VIPI_NOTIFICATION_EXTENSION
+    /// Fetches and decrypts an incoming VoIP call offer ticket headlessly for `PushKitBridge`
+    /// when the app is woken in the background before `ChatSession` attaches, keeping SQLite
+    /// strictly closed across the HTTPS round trip.
+    static func fetchDecryptedCallOffer(
+        ticket: String,
+        endpoint: URL = NotificationServiceProcessor.defaultEndpoint,
+        sessionFactory: @Sendable () -> URLSession = NotificationServiceProcessor.makeDefaultSession,
+        grantProvider: @Sendable () throws -> NotificationGrant? = { try NotificationAccess.grant() },
+        rootProvider: @Sendable () -> URL? = { NotificationAccess.root },
+        trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        nowMs: Int64? = nil
+    ) async -> (callID: UUID, peer: UUID, sender: String)? {
+        guard (80...1024).contains(ticket.utf8.count),
+            let grant = try? grantProvider(),
+            let root = rootProvider()
+        else { return nil }
+        let device: DeviceCredential
+        do {
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            device = try DeviceCredential.registered(vault: vault)
+        } catch {
+            return nil
+        }
+        let match: NotificationEnvelope
+        do {
+            var lookup = URLRequest(url: endpoint)
+            lookup.httpMethod = "POST"
+            lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
+            lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            lookup.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
+            lookup.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
+            let session = sessionFactory()
+            defer { session.invalidateAndCancel() }
+            let (data, response) = try await BoundedHTTPClient.data(
+                for: lookup, using: session, maxBytes: Self.maxEnvelopeBytes)
+            guard response.statusCode == 200 else { return nil }
+            match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
+        } catch {
+            return nil
+        }
+        do {
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            let card = try match.previewWithPeer(
+                grant: grant, vault: vault, device: device, trustRoots: trustRoots, nowMs: nowMs
+            ) {
+                try grantProvider()
+            }
+            let effectiveNow = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
+            return try vault.readTransaction {
+                guard let raw = try vault.get("incoming", match.id.uuidString.lowercased()),
+                    let saved = try? JSONDecoder().decode(StoredChat.self, from: raw),
+                    let signal = saved.callSignal,
+                    signal.type == .offer,
+                    !signal.isOfferStale(nowMs: effectiveNow),
+                    let sdp = signal.sdp,
+                    SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
+                    let callID = signal.callUUID
+                else { return nil }
+                return (callID, card.peer, card.sender)
+            }
+        } catch {
+            return nil
+        }
+    }
+    #endif
 }

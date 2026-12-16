@@ -25,8 +25,28 @@ import VipiCore
     private var peer: UUID?
     private var onCommitted: (() -> Void)?
     private var foreground = true
+    @ObservationIgnored nonisolated(unsafe) private var routeObserver: NSObjectProtocol?
 
-    init(recorder: any VoiceCapture = VoiceMessageRecorder()) { self.recorder = recorder }
+    init(recorder: any VoiceCapture = VoiceMessageRecorder()) {
+        self.recorder = recorder
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] note in
+            let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            Task { @MainActor [weak self] in
+                self?.stopPlayback()
+            }
+        }
+    }
+
+    deinit {
+        if let routeObserver {
+            NotificationCenter.default.removeObserver(routeObserver)
+        }
+    }
 
     var active: Bool { phase != .idle }
     var holding: Bool { phase == .holding }
@@ -45,7 +65,9 @@ import VipiCore
         }
     }
     func begin(lock: Bool = false) {
-        guard !active, let chat, let peer, chat.canViewPhoto(peer: peer) else { return }
+        guard !active, AudioSessionCoordinator.canStartNonCallAudio(), let chat, let peer,
+            chat.canViewPhoto(peer: peer)
+        else { return }
         showHandsFree = false
         wantsLock = lock
         sendWhenReady = false
@@ -248,7 +270,7 @@ import VipiCore
             stopPlayback()
             return
         }
-        guard phase == .preview, let chat, let peer else { return }
+        guard phase == .preview, AudioSessionCoordinator.canStartNonCallAudio(), let chat, let peer else { return }
         VoiceAudioHandoff.claim(self) { [weak self] in self?.stopPlayback() }
         playback = Task { @MainActor in
             do {
@@ -286,7 +308,7 @@ import VipiCore
         if player != nil {
             player?.stop()
             player = nil
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
         }
         playing = false
         if let playbackURL {

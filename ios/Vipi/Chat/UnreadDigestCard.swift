@@ -69,7 +69,7 @@ struct UnreadDigestCard: View {
                         Image(systemName: "xmark")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(VipiDesign.secondary)
-                            .frame(width: 32, height: 32)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -97,7 +97,7 @@ struct UnreadDigestCard: View {
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(VipiDesign.ink)
                                 Spacer(minLength: 4)
-                                Image(systemName: "chevron.right")
+                                Image(systemName: "chevron.forward")
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(VipiDesign.secondary)
                             }
@@ -147,7 +147,7 @@ struct UnreadDigestCard: View {
                                             .padding(.vertical, 3)
                                             .background(VipiDesign.highlight.opacity(0.14), in: Capsule())
 
-                                        Image(systemName: "chevron.right")
+                                        Image(systemName: "chevron.forward")
                                             .font(.caption2.weight(.semibold))
                                             .foregroundStyle(VipiDesign.secondary)
                                             .accessibilityHidden(true)

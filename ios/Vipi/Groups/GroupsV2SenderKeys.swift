@@ -81,6 +81,8 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         messageCountKind,
         skipBackoffKind,
         quarantineKind,
+        controlQuarantineKind,
+        peerKeyGenKind,
         skdmReceiptKind,
         GroupsV2CryptoWorker.cursorKind,
         GroupsV2CryptoWorker.failedControlKind
@@ -116,10 +118,6 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
 
     private func skipKey(groupID: UUID, userID: UUID) -> String {
         "\(key(groupID))/\(key(userID))"
-    }
-
-    private func quarantineKey(groupID: UUID, messageID: UUID) -> String {
-        "\(key(groupID))/\(key(messageID))"
     }
 
     // MARK: - Metadata, Message Counter & Rotation Policy
@@ -316,10 +314,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
                 let peerKey = key(member.user_id)
                 if (try? vault.get("blocked", peerKey)) != nil { return false }
                 if (try? vault.get("identity-change", peerKey)) != nil {
-                    let explicitlyVerified = (try? vault.get("identity-verification", peerKey)) != nil
-                    if !largeGroupAutoAccept || explicitlyVerified {
-                        return false
-                    }
+                    return false
                 }
                 if distributed[peerKey] == key(deviceID) {
                     return false
@@ -509,14 +504,25 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         }
         let senderKey = key(item.sender_id)
         let senderDeviceData = Data(key(item.sender_device_id).utf8)
-        guard try vault.get("blocked", senderKey) == nil,
-            try vault.get("retired-peer-device", senderKey + "/" + key(item.sender_device_id)) == nil
-        else { throw Failure.identityNotPinned }
+        if try vault.get("blocked", senderKey) != nil
+            || vault.get("retired-peer-device", senderKey + "/" + key(item.sender_device_id)) != nil
+        {
+            // Record receipt so blocked/retired SKDMs dequeue immediately instead of stalling 72h.
+            try vault.put(Self.skdmReceiptKind, envKey, fp)
+            try vault.put("group-receipt", envKey, Data([1]))
+            return nil
+        }
         let remote = try Self.senderAddress(for: item.sender_id)
         let local = try localAddress()
+        let canAutoAcceptLargeGroup: Bool
+        if autoAcceptUnverifiedLargeGroup {
+            canAutoAcceptLargeGroup = try SignalKeys.canAutoAcceptLargeGroupIdentityChangeInTransaction(
+                vault, peer: item.sender_id)
+        } else {
+            canAutoAcceptLargeGroup = false
+        }
         if let existingDev = try vault.get("peer-device", senderKey), existingDev != senderDeviceData {
-            let explicitlyVerified = try vault.get("identity-verification", senderKey) != nil
-            guard autoAcceptUnverifiedLargeGroup && !explicitlyVerified else {
+            guard canAutoAcceptLargeGroup else {
                 throw DurableSignalStore.Failure.identityChanged
             }
             let oldDevice = String(decoding: existingDev, as: UTF8.self)
@@ -529,8 +535,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.remove("pending-claim", senderKey)
             try vault.remove("identity-change", senderKey)
             try vault.remove("pending-review-claim", senderKey)
-        } else if autoAcceptUnverifiedLargeGroup, item.cipher_type == 3,
-            try vault.get("identity-verification", senderKey) == nil,
+        } else if canAutoAcceptLargeGroup, item.cipher_type == 3,
             let preKeyMsg = try? PreKeySignalMessage(bytes: item.ciphertext),
             let existingIdentity = try core.store.identity(for: remote, context: context),
             existingIdentity.publicKey.serialize() != preKeyMsg.identityKey.serialize()
@@ -549,6 +554,12 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             guard cert.validate(trustRoots: VipiTrustRoot.defaultTrustRoots, time: UInt64(max(0, nowMs))),
                 UUID(uuidString: cert.senderUuid) == item.sender_id, cert.deviceId == 1
             else { throw Failure.invalidPayload }
+            let certIdentityData = cert.publicKey.serialize()
+            if let pinnedIdentity = try vault.get("identity", senderKey + "/1"),
+                pinnedIdentity != certIdentityData
+            {
+                throw DurableSignalStore.Failure.identityChanged
+            }
             if usmc.messageType == .preKey {
                 clear = try signalDecryptPreKey(
                     message: PreKeySignalMessage(bytes: usmc.contents), from: remote, localAddress: local,
@@ -560,6 +571,9 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
                     sessionStore: core.store, identityStore: core.store, context: context)
             } else {
                 throw Failure.invalidPayload
+            }
+            guard try vault.get("identity", senderKey + "/1") == certIdentityData else {
+                throw DurableSignalStore.Failure.identityChanged
             }
         } else if item.cipher_type == 3 {
             clear = try signalDecryptPreKey(
@@ -577,8 +591,19 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             payload.senderID == key(item.sender_id),
             payload.senderDeviceID == key(item.sender_device_id)
         else { throw Failure.invalidPayload }
+        let peerGenKey = "\(key(item.group_id))/\(senderKey)"
+        if let rawGen = try vault.get(Self.peerKeyGenKind, peerGenKey),
+            let lastGen = Int(String(decoding: rawGen, as: UTF8.self)),
+            payload.keyGeneration < lastGen
+        {
+            // Enforce monotonic key_generation per (groupId, senderId): ignore reordered/stale SKDM.
+            try vault.put(Self.skdmReceiptKind, envKey, fp)
+            try vault.put("group-receipt", envKey, Data([1]))
+            return nil
+        }
         let skdmBytes = try payload.skdmBytes()
         try processIncomingSKDMInTransaction(skdmBytes, from: item.sender_id, groupID: item.group_id)
+        try vault.put(Self.peerKeyGenKind, peerGenKey, Data(String(payload.keyGeneration).utf8))
         try vault.put("peer-device", senderKey, senderDeviceData)
         try vault.put(Self.skdmReceiptKind, envKey, fp)
         try vault.put("group-receipt", envKey, Data([1]))
@@ -614,60 +639,5 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         try vault.transaction {
             try core.store.removeSenderKey(from: try Self.senderAddress(for: senderID), distributionId: groupID)
         }
-    }
-
-    // MARK: - Self-Healing Quarantine for Missing Sender Keys
-
-    func quarantineBroadcast(_ item: GroupV2QuarantinedBroadcast) throws {
-        try vault.transaction {
-            try quarantineBroadcastInTransaction(item)
-        }
-    }
-
-    func quarantineBroadcastInTransaction(_ item: GroupV2QuarantinedBroadcast) throws {
-        let prefix = key(item.group_id) + "/"
-        let existingKeys = try vault.pageIDs(
-            Self.quarantineKind, prefix: prefix, before: nil, limit: 100)
-        if existingKeys.count >= Self.maxQuarantinedPerGroup, let oldest = existingKeys.last {
-            try vault.remove(Self.quarantineKind, oldest)
-        }
-        try vault.put(
-            Self.quarantineKind,
-            quarantineKey(groupID: item.group_id, messageID: item.message_id),
-            JSONEncoder().encode(item))
-    }
-
-    func quarantinedBroadcasts(groupID: UUID, senderID: UUID? = nil) throws -> [GroupV2QuarantinedBroadcast] {
-        let prefix = key(groupID) + "/"
-        let decoder = JSONDecoder()
-        return try vault.readTransaction {
-            var items: [GroupV2QuarantinedBroadcast] = []
-            var cursor: String? = nil
-            while true {
-                let page = try vault.pageIDs(Self.quarantineKind, prefix: prefix, before: cursor, limit: 100)
-                for rowKey in page {
-                    if let bytes = try vault.get(Self.quarantineKind, rowKey),
-                        let decoded = try? decoder.decode(GroupV2QuarantinedBroadcast.self, from: bytes)
-                    {
-                        if senderID == nil || decoded.sender_id == senderID {
-                            items.append(decoded)
-                        }
-                    }
-                }
-                if page.count < 100 { break }
-                cursor = page.last
-            }
-            return items.sorted { ($0.seq, $0.message_id.uuidString) < ($1.seq, $1.message_id.uuidString) }
-        }
-    }
-
-    func removeQuarantinedBroadcast(groupID: UUID, messageID: UUID) throws {
-        try vault.transaction {
-            try vault.remove(Self.quarantineKind, quarantineKey(groupID: groupID, messageID: messageID))
-        }
-    }
-
-    func removeQuarantinedBroadcastInTransaction(groupID: UUID, messageID: UUID) throws {
-        try vault.remove(Self.quarantineKind, quarantineKey(groupID: groupID, messageID: messageID))
     }
 }

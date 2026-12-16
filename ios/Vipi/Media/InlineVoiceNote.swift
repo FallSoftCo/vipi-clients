@@ -65,10 +65,32 @@ import Observation
     private var file: URL?
     private var opening: Task<Void, Never>?
     private var ownsAudioSession = false
+    nonisolated(unsafe) private var routeObserver: NSObjectProtocol?
     var onPositionSnapshot: ((Double, Double) -> Void)?
     var onFinishedSuccessfully: ((Float) -> Void)?
     var elapsed: Double { player?.currentTime ?? savedPosition }
     var showsSpeedControl: Bool { state == .playing || state == .paused }
+
+    override init() {
+        super.init()
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] note in
+            let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            Task { @MainActor [weak self] in
+                self?.pause()
+            }
+        }
+    }
+
+    deinit {
+        if let routeObserver {
+            NotificationCenter.default.removeObserver(routeObserver)
+        }
+    }
 
     func seedSavedPosition(_ seconds: Double, duration expectedDuration: Double = 0) {
         guard state == .idle, seconds.isFinite, seconds > 0 else { return }
@@ -108,7 +130,7 @@ import Observation
             pause()
             return
         }
-        guard state != .loading else { return }
+        guard state != .loading, AudioSessionCoordinator.canStartNonCallAudio() else { return }
         VoiceAudioHandoff.claim(self) { [weak self] in self?.yieldPlayback() }
         if state == .finished { savedPosition = 0 }
         if player != nil {
@@ -143,7 +165,7 @@ import Observation
         }
     }
     private func start() {
-        guard let player else { return }
+        guard let player, AudioSessionCoordinator.canStartNonCallAudio() else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
@@ -157,7 +179,7 @@ import Observation
     }
     private func releaseAudio() {
         if ownsAudioSession {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
             ownsAudioSession = false
         }
     }

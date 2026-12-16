@@ -8,34 +8,6 @@ import VipiCore
 /// transactions so envelope encryption and timeline insertion commit atomically.
 /// Security: Binds every envelope via SHA-256 `fingerprint()` across metadata and
 /// ciphertext; retries resend exact stored ciphertext without silent re-encryption.
-private struct EncodedProfileAvatar: Codable {
-    let value: PrivateProfileAvatar?
-    init(_ avatar: PrivateProfileAvatar) { value = avatar }
-    init(from decoder: Decoder) throws { value = try? PrivateProfileAvatar(from: decoder) }
-    func encode(to encoder: Encoder) throws { try value?.encode(to: encoder) }
-}
-private struct ChatPayload: Codable {
-    let version: Int
-    let id: String
-    let sender: String
-    let recipient: String
-    let createdAt: Int64
-    let text: String
-    var attachments: [AttachmentManifest]? = nil
-    // Decode optional auxiliary fields independently. A malformed auxiliary
-    // field must never discard an otherwise valid authenticated chat message.
-    var profile_avatar: EncodedProfileAvatar? = nil
-    var learning_context: EncodedLearningContext? = nil
-    var timezone_hint: EncodedTimezoneHint? = nil
-    var payment_profile: EncodedPaymentProfile? = nil
-    var collab_obj: EncodedCollabObject? = nil
-    var call_me: EncodedCallMePayload? = nil
-    var payment_request: EncodedPaymentRequest? = nil
-    var call_signal: EncodedCallSignal? = nil
-    var chat_features: WireChatFeatures? = nil
-    var sender_device_id: String? = nil
-    var sender_name: String? = nil
-}
 
 /// Transport-independent persistence. Only a returned, committed receive() may
 /// lead to a delivery acknowledgement. Retrying reuses saved ciphertext.
@@ -49,6 +21,12 @@ final class MessageJournal {
     private func validTime(_ created: Int64, _ now: Int64) -> Bool {
         created >= 0 && now >= 0 && created <= Int64.max - Self.ttl && now <= Int64.max - 300_000
             && created <= now + 300_000 && now < created + Self.ttl
+    }
+    /// Retry time check for already-persisted drafts/outgoing messages: skips the
+    /// `createdAt <= now + 300_000` future-skew rejection so NTP backward clock steps
+    /// never freeze in-flight retries (matching Android `MessageJournal`).
+    private func validRetryTime(_ created: Int64, _ now: Int64) -> Bool {
+        created >= 0 && now >= 0 && created <= Int64.max - Self.ttl && now < created + Self.ttl
     }
     func avatar(_ account: UUID) throws -> PrivateProfileAvatar? {
         try vault.readTransaction { try avatarInTransaction(account) }
@@ -83,9 +61,9 @@ final class MessageJournal {
     }
     static func isSilentControlMessage(
         features: ChatFeatures?, collabObj: VipiCollabPayload?, callMe: CallMePayload?,
-        callSignal: CallSignalPayload? = nil
+        callSignal: CallSignalPayload? = nil, ignoredReactionEvent: Bool = false
     ) -> Bool {
-        if features?.reaction != nil || callSignal != nil { return true }
+        if ignoredReactionEvent || features?.reaction != nil || callSignal != nil { return true }
         if collabObj?.op == .patch { return true }
         if let callMe, callMe.action != .request { return true }
         return false
@@ -110,7 +88,7 @@ final class MessageJournal {
         let silentControl = Self.isSilentControlMessage(
             features: features, collabObj: validCollab, callMe: validCallMe, callSignal: validCallSignal)
         try vault.transaction {
-            guard validTime(createdAt, now), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 text.utf8.count <= 32768
             else { throw Failure.invalidMessage }
             if let bytes = try vault.get("outgoing", key(id)) {
@@ -120,6 +98,7 @@ final class MessageJournal {
                     (saved.silent == true) == silent, saved.collabObj == validCollab, saved.callMe == validCallMe,
                     saved.paymentRequest == validPaymentReq, saved.callSignal == validCallSignal
                 else { throw Failure.conflict }
+                guard validRetryTime(createdAt, now) else { throw Failure.invalidMessage }
                 return
             }
             let draft = DraftChat(
@@ -127,9 +106,14 @@ final class MessageJournal {
                 attachments: attachments.isEmpty ? nil : attachments, features: features, silent: silentFlag,
                 collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
                 callSignal: validCallSignal)
-            if let bytes = try vault.get("draft", key(id)), try decoder.decode(DraftChat.self, from: bytes) != draft {
-                throw Failure.conflict
+            if let bytes = try vault.get("draft", key(id)) {
+                guard try decoder.decode(DraftChat.self, from: bytes) == draft else {
+                    throw Failure.conflict
+                }
+                guard validRetryTime(createdAt, now) else { throw Failure.invalidMessage }
+                return
             }
+            guard validTime(createdAt, now) else { throw Failure.invalidMessage }
             try vault.put("draft", key(id), encoder.encode(draft))
             if let callID = validCallSignal?.callID {
                 try vault.put(
@@ -218,13 +202,15 @@ final class MessageJournal {
                     (saved.silent == true) == silent, saved.collabObj == validCollab, saved.callMe == validCallMe,
                     saved.paymentRequest == validPaymentReq, saved.callSignal == validCallSignal
                 else { throw Failure.conflict }
-                guard ["queued", "accepted"].contains(saved.state), validTime(createdAt, now) else {
+                guard ["queued", "accepted"].contains(saved.state), validRetryTime(createdAt, now) else {
                     throw Failure.terminal
                 }
                 return saved.envelope
             }
+            let persistedDraft = try vault.get("draft", key(id)) != nil
+            let timeOK = persistedDraft ? validRetryTime(createdAt, now) : validTime(createdAt, now)
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.utf8.count <= 32768,
-                validTime(createdAt, now)
+                timeOK
             else { throw Failure.invalidMessage }
             var payload = ChatPayload(
                 version: 1, id: key(id), sender: key(vault.account), recipient: key(recipient), createdAt: createdAt,
@@ -432,10 +418,12 @@ final class MessageJournal {
             features?.reply = nil
             features = features?.validated(in: payload.text)
         }
+        let ignoredReactionEvent =
+            payload.text == "Reaction" && payload.chat_features?.rawHadReaction == true && features?.reaction == nil
         let saved = StoredChat(
             envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
             features: features, collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
-            callSignal: validCallSignal)
+            callSignal: validCallSignal, ignoredReactionEvent: ignoredReactionEvent ? true : nil)
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
         if let callID = validCallSignal?.callID {
             try vault.put(
@@ -444,7 +432,8 @@ final class MessageJournal {
                 Data([1]))
         }
         let silentControl = Self.isSilentControlMessage(
-            features: saved.features, collabObj: rawCollab, callMe: rawCallMe, callSignal: validCallSignal)
+            features: saved.features, collabObj: rawCollab, callMe: rawCallMe, callSignal: validCallSignal,
+            ignoredReactionEvent: ignoredReactionEvent)
         if let reaction = saved.features?.reaction {
             if let senderDevice {
                 try applyReaction(reaction, envelope: envelope, peer: envelope.sender, device: senderDevice)

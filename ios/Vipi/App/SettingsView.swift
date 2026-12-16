@@ -174,6 +174,7 @@ struct SettingsView: View {
                 }
             }
             Section {
+                Link("Privacy Policy", destination: URL(string: "https://mambovipi.app/privacy.html")!)
                 Link("Terms of Service", destination: URL(string: "https://mambovipi.app/terms.html")!)
                 NavigationLink("Licenses and notices") { NoticesView() }
                 LabeledContent("Made by") {

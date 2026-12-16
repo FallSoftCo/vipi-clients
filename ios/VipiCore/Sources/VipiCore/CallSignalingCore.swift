@@ -642,6 +642,10 @@ public enum SdpAudioPolicy: Sendable {
         return bytes.joined(separator: ":")
     }
 
+    public static func hasValidDtlsFingerprint(in sdp: String) -> Bool {
+        extractDtlsFingerprint(from: sdp) != nil
+    }
+
     private static func splitSdpLines(_ sdp: String) -> ([String], Bool) {
         let normalized = sdp.replacingOccurrences(of: "\r\n", with: "\n")
         let trailingNewline = normalized.hasSuffix("\n")

@@ -52,13 +52,20 @@ extension AuthenticationManager {
             throw KeychainError.interactionNotAllowed
         }
         guard let current = session, current.userID == userID else { throw SessionFailure.signInRequired }
-        if let rejected, rejected != current.accessToken {
-            if !JwtExpiry.isExpiredOrExpiringSoon(current.accessToken, now: currentDate()) {
-                return current.accessToken
+        let now = currentDate()
+        let currentUsable =
+            !JwtExpiry.isExpiredOrExpiringSoon(current.accessToken, now: now)
+            || isRecentSkewedRefresh(accessToken: current.accessToken, now: now)
+        if let rejected {
+            if rejected != current.accessToken {
+                if currentUsable {
+                    return current.accessToken
+                }
+            } else {
+                // Server explicitly rejected this token; bypass clock-skew cooldown and refresh now.
+                clearRecentRefresh()
             }
-        } else if rejected == nil, activeRefreshTask() == nil,
-            !JwtExpiry.isExpiredOrExpiringSoon(current.accessToken, now: currentDate())
-        {
+        } else if activeRefreshTask() == nil, currentUsable {
             return current.accessToken
         }
         return try await performSingleFlightRefresh(userID: userID)
@@ -69,7 +76,9 @@ extension AuthenticationManager {
         reloadSessionIfNeeded()
         guard let current = session else { return false }
         let now = currentDate()
-        let tokenExpiring = JwtExpiry.isExpiredOrExpiringSoon(current.accessToken, now: now)
+        let tokenExpiring =
+            JwtExpiry.isExpiredOrExpiringSoon(current.accessToken, now: now)
+            && !isRecentSkewedRefresh(accessToken: current.accessToken, now: now)
         let intervalElapsed = current.lastRefreshAt.map { now.timeIntervalSince($0) >= minRefreshInterval } ?? true
         guard tokenExpiring || intervalElapsed || activeRefreshTask() != nil else {
             return true
@@ -125,6 +134,7 @@ extension AuthenticationManager {
             else { throw URLError(.badServerResponse) }
             let refreshedName = SignInProfilePolicy.extractDisplayName(
                 firstName: result.firstName, lastName: result.lastName, fullName: result.fullName)
+            let refreshedAt = self.currentDate()
             let value = VipiSession(
                 userID: userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
                 authority: current.authority,
@@ -132,9 +142,10 @@ extension AuthenticationManager {
                     ?? SignInAuthMethod.resolve(
                         reportedMethod: result.authenticationMethod, requestedProvider: nil),
                 suggestedDisplayName: current.suggestedDisplayName ?? refreshedName,
-                lastRefreshAt: self.currentDate())
+                lastRefreshAt: refreshedAt)
             try self.saveKeychain(JSONEncoder().encode(value), account: "session")
             try self.applyRefreshedSession(value, generation: generation)
+            self.recordRecentRefresh(accessToken: value.accessToken, at: refreshedAt)
             return value.accessToken
         }
         registerRefreshTask(task, id: id)

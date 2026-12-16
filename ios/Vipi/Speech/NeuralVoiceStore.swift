@@ -139,6 +139,41 @@ struct NeuralVoiceStorage: Sendable {
         }
     }
 
+    func sweepOrphanPartialFiles(onlyVoiceID: String? = nil, excludingVoiceIDs: Set<String> = []) {
+        let fm = FileManager.default
+        guard let root = try? rootDirectory(), fm.fileExists(atPath: root.path) else { return }
+        var targetDirs: [URL] = []
+        if let onlyVoiceID {
+            let dir = root.appendingPathComponent(onlyVoiceID, isDirectory: true)
+            if fm.fileExists(atPath: dir.path) {
+                targetDirs.append(dir)
+            }
+        } else {
+            let children =
+                (try? fm.contentsOfDirectory(
+                    at: root,
+                    includingPropertiesForKeys: [.isDirectoryKey],
+                    options: [])) ?? []
+            for url in children {
+                guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+                if !excludingVoiceIDs.contains(url.lastPathComponent) {
+                    targetDirs.append(url)
+                }
+            }
+        }
+        for dir in targetDirs {
+            guard
+                let items = try? fm.contentsOfDirectory(
+                    at: dir,
+                    includingPropertiesForKeys: [.isRegularFileKey],
+                    options: [])
+            else { continue }
+            for item in items where item.lastPathComponent.contains(".partial-") {
+                try? fm.removeItem(at: item)
+            }
+        }
+    }
+
     private func createExcludedDirectory(at url: inout URL) throws {
         try FileManager.default.createDirectory(
             at: url,
@@ -192,6 +227,23 @@ struct NeuralVoiceStorage: Sendable {
             self.networkCheck = { allowCellular in await monitor.canDownload(allowCellular: allowCellular) }
         }
         self.onEvictVoice = onEvictVoice ?? { voiceID in await NeuralSpeech.shared.evict(voiceID: voiceID) }
+        Task.detached(priority: .utility) {
+            storage.sweepOrphanPartialFiles()
+        }
+    }
+
+    func handleMemoryWarning() {
+        let storage = self.storage
+        var activeVoiceIDs: Set<String> = []
+        for languageCode in activeTasks.keys {
+            if let id = storage.catalog.voice(for: languageCode)?.id {
+                activeVoiceIDs.insert(id)
+            }
+        }
+        let excluded = activeVoiceIDs
+        Task.detached(priority: .utility) {
+            storage.sweepOrphanPartialFiles(excludingVoiceIDs: excluded)
+        }
     }
 
     /// Returns cached voice state without synchronous disk I/O on the main thread, triggering a
@@ -296,6 +348,7 @@ struct NeuralVoiceStorage: Sendable {
         let shouldDelete = self.epochs[code] == epoch
         if shouldDelete {
             await Task.detached(priority: .utility) {
+                storage.sweepOrphanPartialFiles(onlyVoiceID: spec.id)
                 try? storage.removeVoice(for: spec)
             }.value
         }
@@ -355,7 +408,9 @@ struct NeuralVoiceStorage: Sendable {
             throw NeuralVoiceStoreError.nonHTTPSURL
         }
         let voiceDir = try await Task.detached(priority: .utility) {
-            try storage.ensureVoiceDirectory(for: spec)
+            let dir = try storage.ensureVoiceDirectory(for: spec)
+            storage.sweepOrphanPartialFiles(onlyVoiceID: spec.id)
+            return dir
         }.value
 
         let configTarget = voiceDir.appendingPathComponent(NeuralVoiceStorage.configFileName)

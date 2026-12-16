@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import Darwin
+import LibSignalClient
 
 enum AttachmentKind: String, Codable, Sendable { case photo, video, voice, file }
 struct MediaPart: Codable, Equatable, Sendable {
@@ -44,7 +45,7 @@ struct AttachmentManifest: Codable, Equatable, Sendable {
     var blobIDs: [String] { [original.blobID] + (thumbnail.map { [$0.blobID] } ?? []) }
     func validate() throws {
         guard version == 1, UUID(uuidString: id)?.uuidString.lowercased() == id, key.count == 32,
-            !filename.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, filename.count <= 255,
+            !filename.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, filename.utf16.count <= 255,
             !filename.unicodeScalars.contains(where: { $0.value < 32 }), (1...127).contains(contentType.count),
             original.role == "original", width.map({ (1...16384).contains($0) }) ?? true,
             height.map({ (1...16384).contains($0) }) ?? true,
@@ -59,74 +60,346 @@ struct AttachmentManifest: Codable, Equatable, Sendable {
     }
 }
 
-/// CryptoKit's standard combined AES-GCM format matches platform Android GCM.
-/// Bounded memory on Apple is deliberate:32MiB maximum original, no unbounded
-/// video reads. Call this actor from native transfer tasks, never the UI thread.
-actor MediaCryptography {
+/// Bounded concurrency gate so large video seal/open jobs never serialize thumbnail decrypts
+/// behind a single actor while still capping peak memory across simultaneous transfers.
+private actor MediaCryptoPool {
+    private let limit: Int
+    private var active = 0
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<Void, Error>)] = []
+
+    init(limit: Int = 4) {
+        self.limit = max(1, limit)
+    }
+
+    func withPermit<T: Sendable>(_ operation: @escaping @Sendable () throws -> T) async throws -> T {
+        try await acquire()
+        defer { release() }
+        try Task.checkCancellation()
+        return try await Task.detached(priority: .userInitiated) {
+            try operation()
+        }.value
+    }
+
+    private func acquire() async throws {
+        try Task.checkCancellation()
+        if active < limit {
+            active += 1
+            return
+        }
+        let waiterID = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                if Task.isCancelled {
+                    continuation.resume(throwing: CancellationError())
+                } else {
+                    waiters.append((waiterID, continuation))
+                }
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter(waiterID) }
+        }
+    }
+
+    private func cancelWaiter(_ id: UUID) {
+        guard let idx = waiters.firstIndex(where: { $0.id == id }) else { return }
+        let entry = waiters.remove(at: idx)
+        entry.continuation.resume(throwing: CancellationError())
+    }
+
+    private func release() {
+        while !waiters.isEmpty {
+            let next = waiters.removeFirst()
+            next.continuation.resume()
+            return
+        }
+        active = max(0, active - 1)
+    }
+}
+
+/// Wire-compatible streaming AES-256-GCM `[12B nonce][ciphertext][16B tag]` matching CryptoKit's
+/// combined representation and Android's streaming `MediaCryptography.kt`.
+/// Streams in 64 KiB chunks using `LibSignalClient`'s constant-time `Aes256GcmEncryption`/
+/// `Aes256GcmDecryption` over a bounded 4-slot worker pool so 32 MiB videos never spike RAM or
+/// head-of-line block thumbnail decryptions.
+final class MediaCryptography: Sendable {
     static let shared = MediaCryptography()
+    private let pool = MediaCryptoPool(limit: 4)
     private init() {}
     static let maxBytes = 32 * 1024 * 1024
+    static let chunkBytes = 64 * 1024
+    private static let nonceBytes = 12
+    private static let tagBytes = 16
     enum Failure: Error { case invalidManifest, invalidFile, tooLarge, authentication }
     static func freshKey() -> Data { SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) } }
-    private func aad(_ id: String, _ role: String) -> Data { Data("vipi-attachment-v1\0\(id)\0\(role)".utf8) }
-    private func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+    private static func aad(_ id: String, _ role: String) -> Data { Data("vipi-attachment-v1\0\(id)\0\(role)".utf8) }
+    private static func hexDigest(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
+    }
+
     func seal(
         source: URL, directory: URL, key: Data, attachment: String, role: String,
         maxBytes: Int = MediaCryptography.maxBytes
-    ) throws -> (MediaPart, URL) {
-        guard key.count == 32, UUID(uuidString: attachment)?.uuidString.lowercased() == attachment,
-            ["original", "thumbnail"].contains(role), (1...Self.maxBytes).contains(maxBytes)
-        else { throw Failure.invalidManifest }
-        let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard values.isRegularFile == true, let size = values.fileSize, size > 0 else { throw Failure.invalidFile }
-        guard size <= maxBytes else { throw Failure.tooLarge }
-        try Task.checkCancellation()
-        let clear = try Data(contentsOf: source, options: .mappedIfSafe)
-        guard clear.count == size else { throw Failure.invalidFile }
-        let sealed = try AES.GCM.seal(clear, using: SymmetricKey(data: key), authenticating: aad(attachment, role))
-        guard let ciphertext = sealed.combined else { throw Failure.authentication }
-        try Task.checkCancellation()
-        try FileManager.default.createDirectory(
-            at: directory, withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700])
-        let blob = UUID().uuidString.lowercased()
-        let target = directory.appendingPathComponent(blob + ".ciphertext")
-        try ciphertext.write(to: target, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
-        try MediaDurability.sync(target)
-        let part = MediaPart(
-            blobID: blob, role: role, plaintextBytes: clear.count,
-            ciphertextBytes: ciphertext.count, ciphertextSHA256: sha256(ciphertext))
-        try part.validate(maxBytes: maxBytes)
-        return (part, target)
-    }
-    func open(source: URL, destination: URL, key: Data, attachment: String, part: MediaPart) throws -> URL {
-        let clear = try authenticatedBytes(source: source, key: key, attachment: attachment, part: part)
-        try clear.write(to: destination, options: [.atomic, .completeFileProtection])
-        try FileManager.default.setAttributes(
-            [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
-            ofItemAtPath: destination.path)
-        try MediaDurability.sync(destination)
-        return destination
+    ) async throws -> (MediaPart, URL) {
+        try await pool.withPermit {
+            guard key.count == 32, UUID(uuidString: attachment)?.uuidString.lowercased() == attachment,
+                ["original", "thumbnail"].contains(role), (1...Self.maxBytes).contains(maxBytes)
+            else { throw Failure.invalidManifest }
+            let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard values.isRegularFile == true, let size = values.fileSize, size > 0 else {
+                throw Failure.invalidFile
+            }
+            guard size <= maxBytes else { throw Failure.tooLarge }
+            try Task.checkCancellation()
+
+            let fm = FileManager.default
+            try fm.createDirectory(
+                at: directory, withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700])
+            let blob = UUID().uuidString.lowercased()
+            let target = directory.appendingPathComponent(blob + ".ciphertext")
+            let partial = directory.appendingPathComponent(".\(blob).partial-\(UUID().uuidString)")
+            var promoted = false
+            defer {
+                if !promoted { try? fm.removeItem(at: partial) }
+            }
+            guard fm.createFile(atPath: partial.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
+                throw Failure.invalidFile
+            }
+
+            let nonce = AES.GCM.Nonce().withUnsafeBytes { Data($0) }
+            guard nonce.count == Self.nonceBytes else { throw Failure.authentication }
+            let cipher: Aes256GcmEncryption
+            do {
+                cipher = try Aes256GcmEncryption(key: key, nonce: nonce, associatedData: Self.aad(attachment, role))
+            } catch {
+                throw Failure.authentication
+            }
+
+            var hasher = SHA256()
+            var plaintextBytes = 0
+            do {
+                let input = try FileHandle(forReadingFrom: source)
+                let output = try FileHandle(forWritingTo: partial)
+                defer {
+                    try? input.close()
+                    try? output.close()
+                }
+                hasher.update(data: nonce)
+                try output.write(contentsOf: nonce)
+
+                while let raw = try input.read(upToCount: Self.chunkBytes), !raw.isEmpty {
+                    try Task.checkCancellation()
+                    plaintextBytes += raw.count
+                    guard plaintextBytes <= maxBytes else { throw Failure.tooLarge }
+                    var chunk = raw
+                    do {
+                        try cipher.encrypt(&chunk)
+                    } catch {
+                        throw Failure.authentication
+                    }
+                    hasher.update(data: chunk)
+                    try output.write(contentsOf: chunk)
+                }
+                guard plaintextBytes > 0, plaintextBytes == size else { throw Failure.invalidFile }
+                let tag: Data
+                do {
+                    tag = try cipher.computeTag()
+                } catch {
+                    throw Failure.authentication
+                }
+                guard tag.count == Self.tagBytes else { throw Failure.authentication }
+                hasher.update(data: tag)
+                try output.write(contentsOf: tag)
+                try output.synchronize()
+            }
+
+            try Task.checkCancellation()
+            if fm.fileExists(atPath: target.path) {
+                _ = try fm.replaceItemAt(target, withItemAt: partial)
+            } else {
+                try fm.moveItem(at: partial, to: target)
+            }
+            promoted = true
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
+            try MediaDurability.sync(target)
+
+            let part = MediaPart(
+                blobID: blob,
+                role: role,
+                plaintextBytes: plaintextBytes,
+                ciphertextBytes: plaintextBytes + Self.nonceBytes + Self.tagBytes,
+                ciphertextSHA256: Self.hexDigest(hasher.finalize()))
+            try part.validate(maxBytes: maxBytes)
+            return (part, target)
+        }
     }
 
-    func authenticatedBytes(source: URL, key: Data, attachment: String, part: MediaPart) throws -> Data {
-        try part.validate()
-        guard key.count == 32 else { throw Failure.invalidManifest }
-        let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize
-        guard size == part.ciphertextBytes else { throw Failure.authentication }
-        try Task.checkCancellation()
-        let ciphertext = try Data(contentsOf: source, options: .mappedIfSafe)
-        guard sha256(ciphertext) == part.ciphertextSHA256 else { throw Failure.authentication }
-        let clear: Data
-        do {
-            clear = try AES.GCM.open(
-                AES.GCM.SealedBox(combined: ciphertext), using: SymmetricKey(data: key),
-                authenticating: aad(attachment, part.role))
-        } catch { throw Failure.authentication }
-        guard clear.count == part.plaintextBytes else { throw Failure.authentication }
-        try Task.checkCancellation()
-        return clear
+    func open(source: URL, destination: URL, key: Data, attachment: String, part: MediaPart) async throws -> URL {
+        try await pool.withPermit {
+            try part.validate()
+            guard key.count == 32 else { throw Failure.invalidManifest }
+            let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard values.isRegularFile == true, values.fileSize == part.ciphertextBytes else {
+                throw Failure.authentication
+            }
+            try Task.checkCancellation()
+
+            let fm = FileManager.default
+            let parent = destination.deletingLastPathComponent()
+            try fm.createDirectory(
+                at: parent, withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete])
+            let partial = parent.appendingPathComponent(".open-\(UUID().uuidString).partial")
+            var promoted = false
+            defer {
+                if !promoted { try? fm.removeItem(at: partial) }
+            }
+            guard
+                fm.createFile(
+                    atPath: partial.path, contents: nil,
+                    attributes: [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete])
+            else {
+                throw Failure.invalidFile
+            }
+
+            var hasher = SHA256()
+            do {
+                let input = try FileHandle(forReadingFrom: source)
+                let output = try FileHandle(forWritingTo: partial)
+                defer {
+                    try? input.close()
+                    try? output.close()
+                }
+                guard let nonce = try input.read(upToCount: Self.nonceBytes), nonce.count == Self.nonceBytes else {
+                    throw Failure.authentication
+                }
+                hasher.update(data: nonce)
+                let cipher: Aes256GcmDecryption
+                do {
+                    cipher = try Aes256GcmDecryption(
+                        key: key, nonce: nonce, associatedData: Self.aad(attachment, part.role))
+                } catch {
+                    throw Failure.authentication
+                }
+
+                var remaining = part.plaintextBytes
+                while remaining > 0 {
+                    try Task.checkCancellation()
+                    let toRead = min(remaining, Self.chunkBytes)
+                    guard let raw = try input.read(upToCount: toRead), !raw.isEmpty else {
+                        throw Failure.authentication
+                    }
+                    hasher.update(data: raw)
+                    var chunk = raw
+                    do {
+                        try cipher.decrypt(&chunk)
+                    } catch {
+                        throw Failure.authentication
+                    }
+                    try output.write(contentsOf: chunk)
+                    remaining -= raw.count
+                }
+
+                guard let tag = try input.read(upToCount: Self.tagBytes), tag.count == Self.tagBytes else {
+                    throw Failure.authentication
+                }
+                if let extra = try input.read(upToCount: 1), !extra.isEmpty {
+                    throw Failure.authentication
+                }
+                hasher.update(data: tag)
+                guard Self.hexDigest(hasher.finalize()) == part.ciphertextSHA256 else {
+                    throw Failure.authentication
+                }
+                let tagValid: Bool
+                do {
+                    tagValid = try cipher.verifyTag(tag)
+                } catch {
+                    throw Failure.authentication
+                }
+                guard tagValid else { throw Failure.authentication }
+                try output.synchronize()
+            }
+
+            try Task.checkCancellation()
+            if fm.fileExists(atPath: destination.path) {
+                _ = try fm.replaceItemAt(destination, withItemAt: partial)
+            } else {
+                try fm.moveItem(at: partial, to: destination)
+            }
+            promoted = true
+            try fm.setAttributes(
+                [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+                ofItemAtPath: destination.path)
+            try MediaDurability.sync(destination)
+            return destination
+        }
+    }
+
+    func authenticatedBytes(source: URL, key: Data, attachment: String, part: MediaPart) async throws -> Data {
+        try await pool.withPermit {
+            try part.validate()
+            guard key.count == 32 else { throw Failure.invalidManifest }
+            let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard values.isRegularFile == true, values.fileSize == part.ciphertextBytes else {
+                throw Failure.authentication
+            }
+            try Task.checkCancellation()
+
+            let input = try FileHandle(forReadingFrom: source)
+            defer { try? input.close() }
+            guard let nonce = try input.read(upToCount: Self.nonceBytes), nonce.count == Self.nonceBytes else {
+                throw Failure.authentication
+            }
+            var hasher = SHA256()
+            hasher.update(data: nonce)
+            let cipher: Aes256GcmDecryption
+            do {
+                cipher = try Aes256GcmDecryption(
+                    key: key, nonce: nonce, associatedData: Self.aad(attachment, part.role))
+            } catch {
+                throw Failure.authentication
+            }
+
+            var clear = Data()
+            clear.reserveCapacity(part.plaintextBytes)
+            var remaining = part.plaintextBytes
+            while remaining > 0 {
+                try Task.checkCancellation()
+                let toRead = min(remaining, Self.chunkBytes)
+                guard let raw = try input.read(upToCount: toRead), !raw.isEmpty else {
+                    throw Failure.authentication
+                }
+                hasher.update(data: raw)
+                var chunk = raw
+                do {
+                    try cipher.decrypt(&chunk)
+                } catch {
+                    throw Failure.authentication
+                }
+                clear.append(chunk)
+                remaining -= raw.count
+            }
+
+            guard let tag = try input.read(upToCount: Self.tagBytes), tag.count == Self.tagBytes else {
+                throw Failure.authentication
+            }
+            if let extra = try input.read(upToCount: 1), !extra.isEmpty {
+                throw Failure.authentication
+            }
+            hasher.update(data: tag)
+            guard Self.hexDigest(hasher.finalize()) == part.ciphertextSHA256 else {
+                throw Failure.authentication
+            }
+            let tagValid: Bool
+            do {
+                tagValid = try cipher.verifyTag(tag)
+            } catch {
+                throw Failure.authentication
+            }
+            guard tagValid, clear.count == part.plaintextBytes else { throw Failure.authentication }
+            try Task.checkCancellation()
+            return clear
+        }
     }
 }
 

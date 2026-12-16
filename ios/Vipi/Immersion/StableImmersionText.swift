@@ -3,87 +3,6 @@ import CryptoKit
 import UIKit
 import VipiCore
 
-private extension NSAttributedString.Key {
-    static let vipiOriginalRange = NSAttributedString.Key("co.fallsoft.vipi.original-range")
-    static let vipiWordID = NSAttributedString.Key("co.fallsoft.vipi.word-id")
-    static let vipiSpokenHighlight = NSAttributedString.Key("co.fallsoft.vipi.spoken-highlight")
-}
-
-enum ImmersionHighlightRange {
-    private static let edgeTrimCharacters: CharacterSet = CharacterSet.punctuationCharacters
-        .union(.whitespacesAndNewlines)
-        .union(.symbols)
-
-    /// Trims leading and trailing punctuation/whitespace so karaoke highlights wrap only the spoken word
-    /// (e.g. `"¡Sí,"` -> `"Sí"`), never bleeding onto adjacent `¡`, `¿`, `,`, `.`, `?`, or `!`.
-    static func trimmedWordRange(_ range: NSRange, in text: NSString) -> NSRange {
-        guard range.location >= 0, range.length > 0, NSMaxRange(range) <= text.length else {
-            return NSRange(location: NSNotFound, length: 0)
-        }
-        var start = range.location
-        var end = NSMaxRange(range)
-        while start < end {
-            let seq = text.rangeOfComposedCharacterSequence(at: start)
-            if text.substring(with: seq).unicodeScalars.allSatisfy({ edgeTrimCharacters.contains($0) }) {
-                start = NSMaxRange(seq)
-            } else {
-                break
-            }
-        }
-        while end > start {
-            let seq = text.rangeOfComposedCharacterSequence(at: end - 1)
-            if text.substring(with: seq).unicodeScalars.allSatisfy({ edgeTrimCharacters.contains($0) }) {
-                end = seq.location
-            } else {
-                break
-            }
-        }
-        return end > start ? NSRange(location: start, length: end - start) : NSRange(location: NSNotFound, length: 0)
-    }
-}
-
-private final class ImmersionHighlightLayoutManager: NSLayoutManager {
-    override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
-        super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
-        guard let storage = textStorage, let container = textContainers.first,
-            let ctx = UIGraphicsGetCurrentContext()
-        else { return }
-        let full = storage.string as NSString
-        let charRange = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
-        storage.enumerateAttribute(.vipiSpokenHighlight, in: charRange, options: []) { value, range, _ in
-            guard let fill = value as? UIColor else { return }
-            let leadPad: CGFloat = {
-                guard range.location > 0 else { return 2.0 }
-                let prev = full.substring(with: full.rangeOfComposedCharacterSequence(at: range.location - 1))
-                return prev.unicodeScalars.allSatisfy({ CharacterSet.whitespacesAndNewlines.contains($0) }) ? 2.0 : 0.5
-            }()
-            let trailPad: CGFloat = {
-                let after = NSMaxRange(range)
-                guard after < full.length else { return 2.0 }
-                let next = full.substring(with: full.rangeOfComposedCharacterSequence(at: after))
-                return next.unicodeScalars.allSatisfy({ CharacterSet.whitespacesAndNewlines.contains($0) }) ? 2.0 : 0.5
-            }()
-            let highlightGlyphs = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            enumerateEnclosingRects(
-                forGlyphRange: highlightGlyphs,
-                withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
-                in: container
-            ) { rect, _ in
-                let pill = CGRect(
-                    x: rect.minX + origin.x - leadPad,
-                    y: rect.minY + origin.y - 1.0,
-                    width: rect.width + leadPad + trailPad,
-                    height: rect.height + 2.0
-                )
-                ctx.saveGState()
-                fill.setFill()
-                UIBezierPath(roundedRect: pill, cornerRadius: 5).fill()
-                ctx.restoreGState()
-            }
-        }
-    }
-}
-
 /// A native inline attachment reserves the same geometry for every word face.
 /// Its visible text remains available to accessibility and selection/copy.
 final class ImmersionWordAttachment: NSTextAttachment {
@@ -99,11 +18,13 @@ final class ImmersionWordAttachment: NSTextAttachment {
     let copySlotID: Int?
     let copyShowsOriginal: Bool
     let copyRun: ImmersionCopyRun
+    let writingDirection: NSWritingDirection
     var playingRange: NSRange?
     @MainActor init(
         displayed: String, forms: [String], font: UIFont, measureFont: UIFont? = nil, ink: UIColor,
         trailingWidth: CGFloat = 0, copySlotID: Int? = nil, copyShowsOriginal: Bool = true,
-        copyRun: ImmersionCopyRun? = nil, fill: UIColor? = nil, spokenFill: UIColor? = nil, spokenInk: UIColor? = nil
+        copyRun: ImmersionCopyRun? = nil, fill: UIColor? = nil, spokenFill: UIColor? = nil, spokenInk: UIColor? = nil,
+        writingDirection: NSWritingDirection = .natural
     ) {
         self.displayed = displayed
         self.forms = forms
@@ -117,6 +38,7 @@ final class ImmersionWordAttachment: NSTextAttachment {
         self.copySlotID = copySlotID
         self.copyShowsOriginal = copyShowsOriginal
         self.copyRun = copyRun ?? .init(text: displayed, slotID: copySlotID, showsOriginal: copyShowsOriginal)
+        self.writingDirection = writingDirection
         super.init(data: nil, ofType: nil)
         accessibilityLabel = displayed
     }
@@ -125,12 +47,14 @@ final class ImmersionWordAttachment: NSTextAttachment {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineBreakMode = .byWordWrapping
+        paragraph.baseWritingDirection = writingDirection
         return [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph]
     }
     private var measureAttributes: [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineBreakMode = .byWordWrapping
+        paragraph.baseWritingDirection = writingDirection
         return [.font: measureFont, .foregroundColor: ink, .paragraphStyle: paragraph]
     }
     override func attachmentBounds(
@@ -168,7 +92,7 @@ final class ImmersionWordAttachment: NSTextAttachment {
             if pillActive {
                 drawAttributes[.foregroundColor] = spokenInk
             }
-            let text = NSAttributedString(string: displayed, attributes: drawAttributes)
+            let text = NSAttributedString(string: ImmersionBidi.isolate(displayed), attributes: drawAttributes)
             text.draw(
                 with: CGRect(x: 4, y: 2, width: max(1, bounds.width - 8), height: bounds.height - 4),
                 options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
@@ -217,7 +141,11 @@ final class ImmersionWordAttachment: NSTextAttachment {
             if let word = attributes[.attachment] as? ImmersionWordAttachment {
                 runs.append(word.copyRun)
             } else {
-                runs.append(.init(text: (selected.string as NSString).substring(with: part)))
+                let raw = (selected.string as NSString).substring(with: part)
+                let cleaned = ImmersionBidi.stripIsolates(raw)
+                if !cleaned.isEmpty {
+                    runs.append(.init(text: cleaned))
+                }
             }
         }
         return ImmersionCopyText.compose(runs)
@@ -407,6 +335,8 @@ struct StableImmersionText: UIViewRepresentable {
     var sentenceIdentity: String? = nil
     var transitionFace: ImmersionTextFace?
     var incremental = false
+    var baseLanguage: String? = nil
+    var practiceLanguage: String? = nil
     var familiarWordIDs: Set<Int> = []
     var playingRange: NSRange?
     var playingWordID: Int?
@@ -475,7 +405,7 @@ struct StableImmersionText: UIViewRepresentable {
         view.tintColor = VipiPalette.uiColor(outgoingMessage ? .outgoingFocus : .focus)
         view.contentIdentity = sentenceIdentity ?? String(describing: result)
         let identity =
-            "\(view.contentIdentity)|\(revealed.sorted())|\(familiarWordIDs.sorted())|\(script)|\(font.pointSize)|\(scheme)|\(contrast)|\(outgoingMessage)|\(String(describing:playingRange))|\(String(describing:playingWordID))|\(String(describing:playingWordRange))|"
+            "\(view.contentIdentity)|\(revealed.sorted())|\(familiarWordIDs.sorted())|\(script)|\(baseLanguage ?? "")|\(practiceLanguage ?? "")|\(font.pointSize)|\(scheme)|\(contrast)|\(outgoingMessage)|\(String(describing:playingRange))|\(String(describing:playingWordID))|\(String(describing:playingWordRange))|"
             + Data(result.original.utf8).base64EncodedString()
         if view.renderingIdentity != identity {
             view.renderingIdentity = identity
@@ -544,7 +474,7 @@ struct StableImmersionText: UIViewRepresentable {
                 : reservedSentences.map { sentence in
                     let paragraph = NSMutableParagraphStyle()
                     paragraph.lineSpacing = 5
-                    paragraph.baseWritingDirection = .natural
+                    paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage)
                     return NSAttributedString(
                         string: sentence,
                         attributes: [.font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph])
@@ -638,7 +568,7 @@ struct StableImmersionText: UIViewRepresentable {
     ) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 5
-        paragraph.baseWritingDirection = .natural
+        paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph
         ]
@@ -679,17 +609,22 @@ struct StableImmersionText: UIViewRepresentable {
             }.prefix(8)
             let trailing =
                 suffix.isEmpty ? 0 : ceil((String(suffix) as NSString).size(withAttributes: [.font: font]).width) + 1
+            let showingOriginalWord = revealed.contains(word.id)
+            let wordLanguage = showingOriginalWord ? baseLanguage : (wordScript ? practiceLanguage : nil)
             let attachment = ImmersionWordAttachment(
                 displayed: value, forms: [word.original, word.displayedTarget, word.translated], font: drawFont,
                 measureFont: emphasis, ink: color, trailingWidth: trailing,
-                copySlotID: word.id, copyShowsOriginal: revealed.contains(word.id), copyRun: copyRun,
-                fill: wordFill, spokenFill: spokenFill, spokenInk: spokenInk)
+                copySlotID: word.id, copyShowsOriginal: showingOriginalWord, copyRun: copyRun,
+                fill: wordFill, spokenFill: spokenFill, spokenInk: spokenInk,
+                writingDirection: ImmersionBidi.baseWritingDirection(for: wordLanguage))
             if playingWordID == word.id {
                 attachment.playingRange = playingWordRange ?? NSRange(location: 0, length: value.utf16.count)
             }
             let token = NSMutableAttributedString(attachment: attachment)
             token.addAttributes(style, range: NSRange(location: 0, length: token.length))
+            text.append(NSAttributedString(string: ImmersionBidi.fsi, attributes: attributes))
             text.append(token)
+            text.append(NSAttributedString(string: ImmersionBidi.pdi, attributes: attributes))
             cursor = NSMaxRange(word.range)
         }
         if cursor < original.length { appendOriginal(NSRange(location: cursor, length: original.length - cursor)) }

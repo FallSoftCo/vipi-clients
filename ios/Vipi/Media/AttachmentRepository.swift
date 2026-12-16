@@ -17,6 +17,9 @@ final class AttachmentRepository: Sendable {
     private let root: URL
     private let verified: URL
     private let crypto = MediaCryptography.shared
+    static let maxCiphertextDiskBytes = 512 * 1024 * 1024
+    static let maxVerifiedDiskBytes = 64 * 1024 * 1024
+    static let stagingDirectoryName = "vipi-media-staging"
     init(account: UUID, directory: URL? = nil) throws {
         self.account = account
         let manager = FileManager.default
@@ -46,9 +49,25 @@ final class AttachmentRepository: Sendable {
             if fm.fileExists(atPath: owned.path) { try fm.removeItem(at: owned) }
         }
     }
+    static func mediaStagingDirectory(in tempDirectory: URL = FileManager.default.temporaryDirectory) throws -> URL {
+        let fm = FileManager.default
+        let staging = tempDirectory.appendingPathComponent(stagingDirectoryName, isDirectory: true)
+        try fm.createDirectory(
+            at: staging,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete])
+        return staging
+    }
     static func sweepTemporaryFiles(in directory: URL = FileManager.default.temporaryDirectory) {
         let fm = FileManager.default
-        let mediaExts: Set<String> = ["m4a", "wav", "caf", "mp4", "mov", "jpg", "jpeg", "png", "heic", "webp"]
+        let staging = directory.appendingPathComponent(stagingDirectoryName, isDirectory: true)
+        if fm.fileExists(atPath: staging.path) {
+            try? fm.removeItem(at: staging)
+        }
+        let mediaExts: Set<String> = [
+            "m4a", "wav", "caf", "mp4", "mov", "m4v", "3gp", "jpg", "jpeg", "png", "heic", "heif", "webp", "gif",
+            "dng", "tiff", "avif"
+        ]
         guard
             let items = try? fm.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
@@ -134,6 +153,114 @@ final class AttachmentRepository: Sendable {
         CGImageDestinationAddImage(output, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
         guard CGImageDestinationFinalize(output) else { throw MediaCryptography.Failure.invalidFile }
     }
+    private func writeStrippedPhoto(
+        _ image: CGImage,
+        preferPNG: Bool,
+        destination: URL
+    ) throws -> (contentType: String, filename: String) {
+        let fm = FileManager.default
+        if preferPNG {
+            if let pngOut = CGImageDestinationCreateWithURL(
+                destination as CFURL, UTType.png.identifier as CFString, 1, nil)
+            {
+                CGImageDestinationAddImage(pngOut, image, nil)
+                if CGImageDestinationFinalize(pngOut),
+                    let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize),
+                    size > 0, size <= MediaCryptography.maxBytes
+                {
+                    try fm.setAttributes(
+                        [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+                        ofItemAtPath: destination.path)
+                    return ("image/png", "photo.png")
+                }
+            }
+            try? fm.removeItem(at: destination)
+        }
+        for quality in [0.90, 0.82, 0.72] {
+            try? fm.removeItem(at: destination)
+            guard
+                let jpegOut = CGImageDestinationCreateWithURL(
+                    destination as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+            else {
+                throw MediaCryptography.Failure.invalidFile
+            }
+            CGImageDestinationAddImage(
+                jpegOut, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+            guard CGImageDestinationFinalize(jpegOut) else { throw MediaCryptography.Failure.invalidFile }
+            if let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize),
+                size > 0, size <= MediaCryptography.maxBytes
+            {
+                try fm.setAttributes(
+                    [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+                    ofItemAtPath: destination.path)
+                return ("image/jpeg", "photo.jpg")
+            }
+        }
+        throw MediaCryptography.Failure.tooLarge
+    }
+    private func exportStrippedVideo(asset: AVURLAsset, destination: URL) async throws {
+        let fm = FileManager.default
+        let presets = [
+            AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality, AVAssetExportPresetMediumQuality
+        ]
+        var lastError: Error = MediaCryptography.Failure.invalidFile
+        for preset in presets {
+            try Task.checkCancellation()
+            try? fm.removeItem(at: destination)
+            guard let exporter = AVAssetExportSession(asset: asset, presetName: preset) else { continue }
+            exporter.metadata = []
+            exporter.metadataItemFilter = .forSharing()
+            exporter.shouldOptimizeForNetworkUse = true
+            do {
+                try await exporter.export(to: destination, as: .mp4)
+                let values = try destination.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                if values.isRegularFile == true, let size = values.fileSize, size > 0 {
+                    if size <= MediaCryptography.maxBytes {
+                        try fm.setAttributes(
+                            [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+                            ofItemAtPath: destination.path)
+                        return
+                    }
+                    lastError = MediaCryptography.Failure.tooLarge
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+    private func pruneDirectory(_ directory: URL, limitBytes: Int, keeping protectedURLs: Set<URL>) {
+        let fm = FileManager.default
+        let keys: Set<URLResourceKey> = [
+            .isRegularFileKey, .fileSizeKey, .contentAccessDateKey, .contentModificationDateKey
+        ]
+        guard let urls = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys)) else {
+            return
+        }
+        var entries: [(url: URL, size: Int, stamp: Date)] = []
+        var total = 0
+        for url in urls {
+            guard let values = try? url.resourceValues(forKeys: keys),
+                values.isRegularFile == true,
+                let size = values.fileSize
+            else { continue }
+            let stamp = values.contentAccessDate ?? values.contentModificationDate ?? .distantPast
+            entries.append((url, size, stamp))
+            total += size
+        }
+        guard total > limitBytes else { return }
+        let protectedPaths = Set(protectedURLs.map { $0.standardizedFileURL.path })
+        entries.sort { $0.stamp < $1.stamp }
+        for entry in entries {
+            guard total > limitBytes else { break }
+            guard !protectedPaths.contains(entry.url.standardizedFileURL.path) else { continue }
+            if (try? fm.removeItem(at: entry.url)) != nil {
+                total -= entry.size
+            }
+        }
+    }
     func prepare(source: URL, kind: AttachmentKind) async throws -> AttachmentManifest {
         guard [.photo, .video, .voice].contains(kind) else { throw MediaCryptography.Failure.invalidManifest }
         let scoped = source.startAccessingSecurityScopedResource()
@@ -144,17 +271,22 @@ final class AttachmentRepository: Sendable {
         let sourceType = UTType(filenameExtension: source.pathExtension)
         let hint = sourceType?.preferredFilenameExtension ?? (kind == .voice ? "m4a" : kind == .video ? "mp4" : "img")
         let clear = verified.appendingPathComponent("inspect-\(UUID())").appendingPathExtension(hint)
+        let stripped = verified.appendingPathComponent("stripped-\(UUID())")
+            .appendingPathExtension(kind == .video ? "mp4" : kind == .photo ? "img" : hint)
         let thumb = verified.appendingPathComponent("thumbnail-\(UUID()).jpg")
         var created: [URL] = []
         defer {
             try? FileManager.default.removeItem(at: clear)
+            try? FileManager.default.removeItem(at: stripped)
             try? FileManager.default.removeItem(at: thumb)
         }
         do {
-            // Bound the provider import and inspect the same owned bytes we seal.
+            // Bound the provider import and inspect the same owned bytes we strip and seal.
             try copyBounded(source, clear)
             var width: Int?, height: Int?, duration: Int?, thumbnail: MediaPart?
             let contentType: String
+            let filename: String
+            let sealSource: URL
             var image: CGImage?
             if kind == .photo {
                 guard let decoder = CGImageSourceCreateWithURL(clear as CFURL, nil),
@@ -162,13 +294,28 @@ final class AttachmentRepository: Sendable {
                     let w = properties[kCGImagePropertyPixelWidth] as? NSNumber,
                     let h = properties[kCGImagePropertyPixelHeight] as? NSNumber,
                     (1...16384).contains(w.intValue), (1...16384).contains(h.intValue),
-                    let type = CGImageSourceGetType(decoder), let mime = UTType(type as String)?.preferredMIMEType,
-                    mime.hasPrefix("image/")
+                    let type = CGImageSourceGetType(decoder), let utType = UTType(type as String),
+                    let mime = utType.preferredMIMEType, mime.hasPrefix("image/")
                 else { throw MediaCryptography.Failure.invalidFile }
                 try Self.checkPhotoDimensions(width: w.intValue, height: h.intValue)
-                width = w.intValue
-                height = h.intValue
-                contentType = mime
+                // Re-encode an upright bitmap with zero EXIF/GPS/XMP/IPTC/TIFF metadata before sealing.
+                let maxSide = max(w.intValue, h.intValue)
+                guard
+                    let upright = CGImageSourceCreateThumbnailAtIndex(
+                        decoder, 0,
+                        [
+                            kCGImageSourceCreateThumbnailFromImageAlways: true,
+                            kCGImageSourceCreateThumbnailWithTransform: true,
+                            kCGImageSourceThumbnailMaxPixelSize: maxSide
+                        ] as CFDictionary)
+                else { throw MediaCryptography.Failure.invalidFile }
+                try Self.checkPhotoDimensions(width: upright.width, height: upright.height)
+                let encoded = try writeStrippedPhoto(upright, preferPNG: utType == .png, destination: stripped)
+                width = upright.width
+                height = upright.height
+                contentType = encoded.contentType
+                filename = encoded.filename
+                sealSource = stripped
                 image = CGImageSourceCreateThumbnailAtIndex(
                     decoder, 0,
                     [
@@ -194,21 +341,28 @@ final class AttachmentRepository: Sendable {
                     guard (1...16384).contains(width!), (1...16384).contains(height!) else {
                         throw MediaCryptography.Failure.invalidFile
                     }
-                    contentType = UTType(filenameExtension: source.pathExtension)?.preferredMIMEType ?? "video/mp4"
-                    guard contentType.hasPrefix("video/") else { throw MediaCryptography.Failure.invalidFile }
+                    let sourceMime = UTType(filenameExtension: source.pathExtension)?.preferredMIMEType ?? "video/mp4"
+                    guard sourceMime.hasPrefix("video/") else { throw MediaCryptography.Failure.invalidFile }
                     let generator = AVAssetImageGenerator(asset: asset)
                     generator.appliesPreferredTrackTransform = true
                     generator.maximumSize = CGSize(width: 256, height: 256)
                     image = try await generator.image(at: .zero).image
+                    // Re-export video stripping QuickTime/MP4 location, camera, and user-data atoms.
+                    try await exportStrippedVideo(asset: asset, destination: stripped)
+                    contentType = "video/mp4"
+                    filename = "video.mp4"
+                    sealSource = stripped
                 } else {
                     guard video.isEmpty, !audio.isEmpty else { throw MediaCryptography.Failure.invalidFile }
                     contentType = UTType(filenameExtension: source.pathExtension)?.preferredMIMEType ?? "audio/mp4"
                     guard contentType.hasPrefix("audio/") else { throw MediaCryptography.Failure.invalidFile }
+                    filename = "voice.m4a"
+                    sealSource = clear
                 }
             }
             try Task.checkCancellation()
             let (original, originalFile) = try await crypto.seal(
-                source: clear, directory: root, key: key, attachment: id, role: "original")
+                source: sealSource, directory: root, key: key, attachment: id, role: "original")
             created.append(originalFile)
             if let image {
                 try writeThumbnail(image, thumb)
@@ -218,12 +372,7 @@ final class AttachmentRepository: Sendable {
                 created.append(file)
             }
             try Task.checkCancellation()
-            let cleaned = String(
-                String.UnicodeScalarView(source.lastPathComponent.unicodeScalars.filter { $0.value >= 32 }))
-            let filename =
-                cleaned.isEmpty
-                ? (kind == .photo ? "Photo.jpg" : kind == .video ? "Video.mp4" : "Voice message.m4a")
-                : String(cleaned.prefix(255))
+            pruneDirectory(root, limitBytes: Self.maxCiphertextDiskBytes, keeping: Set(created))
             let manifest = AttachmentManifest(
                 version: 1, id: id, kind: kind, key: key, original: original,
                 thumbnail: thumbnail, filename: filename, contentType: contentType, width: width, height: height,
@@ -334,7 +483,9 @@ final class AttachmentRepository: Sendable {
     private func obtain(_ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential) async throws -> URL {
         let source = ciphertext(part)
         if try matches(part, at: source) { return source }
-        return try await bytes.download(part, destination: source, device: device)
+        let downloaded = try await bytes.download(part, destination: source, device: device)
+        pruneDirectory(root, limitBytes: Self.maxCiphertextDiskBytes, keeping: [downloaded])
+        return downloaded
     }
     func viewPhoto(_ manifest: AttachmentManifest, bytes: CiphertextTransport, device: DeviceCredential) async throws
         -> CGImage
@@ -387,10 +538,12 @@ final class AttachmentRepository: Sendable {
         let mediaType = thumbnail ? "image/jpeg" : manifest.contentType
         let suggested = UTType(mimeType: mediaType)?.preferredFilenameExtension ?? "bin"
         let suffix = suggested.range(of: "^[A-Za-z0-9]{1,10}$", options: .regularExpression) != nil ? suggested : "bin"
-        return try await crypto.open(
+        let opened = try await crypto.open(
             source: source,
             destination: verified.appendingPathComponent("\(manifest.id).\(part.role).verified.\(suffix)"),
             key: manifest.key, attachment: manifest.id, part: part)
+        pruneDirectory(verified, limitBytes: Self.maxVerifiedDiskBytes, keeping: [opened])
+        return opened
     }
 
     /// Returns `false` for groups above 25 members (`GroupsV2Policy.largeGroupUxThreshold`),
@@ -414,11 +567,14 @@ final class AttachmentRepository: Sendable {
         return try await open(manifest, thumbnail: preferThumbnail, bytes: bytes, device: device)
     }
 
-    /// Decrypts a locally cached thumbnail (or locally cached original) without ever hitting the network.
-    /// Returns `nil` when no authenticated ciphertext is stored on disk yet.
+    /// Decrypts a locally cached thumbnail (or locally cached original for photos only) without ever
+    /// hitting the network. Returns `nil` when no authenticated ciphertext is stored on disk yet.
     func cachedThumbnailImage(_ manifest: AttachmentManifest, maxPixelSize: Int = 320) async -> CGImage? {
         guard (try? manifest.validate()) != nil, manifest.kind == .photo || manifest.kind == .video else { return nil }
-        let candidates = [manifest.thumbnail, manifest.original].compactMap { $0 }
+        let candidates: [MediaPart] =
+            manifest.kind == .photo
+            ? [manifest.thumbnail, manifest.original].compactMap { $0 }
+            : [manifest.thumbnail].compactMap { $0 }
         for part in candidates {
             let source = ciphertext(part)
             guard (try? matches(part, at: source)) == true else { continue }

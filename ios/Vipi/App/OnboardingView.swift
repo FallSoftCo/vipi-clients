@@ -84,7 +84,7 @@ struct OnboardingView: View {
                 Button {
                     goBack()
                 } label: {
-                    Image(systemName: "chevron.left").font(.body.weight(.semibold))
+                    Image(systemName: "chevron.backward").font(.body.weight(.semibold))
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

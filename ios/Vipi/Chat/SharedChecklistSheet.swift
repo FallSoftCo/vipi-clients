@@ -181,10 +181,12 @@ struct SharedChecklistSheet: View {
                         Image(systemName: "plus.circle.fill")
                             .font(.title2)
                             .foregroundStyle(VipiDesign.highlight)
-                            .frame(minWidth: 40, minHeight: 40)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(newItemText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityLabel("Add item")
                     .accessibilityIdentifier("checklist-live-add-button")
                 }
             }

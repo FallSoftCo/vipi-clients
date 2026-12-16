@@ -116,21 +116,33 @@ extension ChatSession {
             },
             receipts: { [weak self] peer, seen, check in
                 guard let self, let core else { throw CancellationError() }
+                var acknowledgedSealed: [UUID] = []
+                var legacySeen = seen
                 if !seen.isEmpty {
-                    do {
-                        try await ensureSenderCertificate(core)
+                    try? await ensureSenderCertificate(core)
+                    if (try? core.canSendSealedReceipt(to: peer, now: now)) == true {
+                        // Never leak plaintext `seen` IDs to `/receipts` for Sealed Sender peers;
+                        // only mark `acknowledged` once `queueSealedReceipt` + send actually succeeds.
+                        legacySeen = []
                         if let routed = try core.queueSealedReceipt(ids: seen, kind: "read", peer: peer, now: now) {
                             let _: Status = try await request(
                                 "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+                            acknowledgedSealed = seen
                         }
-                    } catch {}
+                    }
                 }
-                return try await request(
+                if legacySeen.isEmpty && check.isEmpty {
+                    return ChatReadReply(acknowledged: acknowledgedSealed, read: [])
+                }
+                let serverReply: ChatReadReply = try await request(
                     "POST", "/v1/conversations/\(peer.uuidString.lowercased())/receipts",
                     body: body([
-                        "seen": seen.map { $0.uuidString.lowercased() },
+                        "seen": legacySeen.map { $0.uuidString.lowercased() },
                         "check": check.map { $0.uuidString.lowercased() }
                     ]), device: core.device)
+                return ChatReadReply(
+                    acknowledged: Array(Set(acknowledgedSealed + serverReply.acknowledged)),
+                    read: serverReply.read)
             }, changed: { [weak self] in try? self?.reload() })
     }
     func dismissFundingCard() { showingFundingSurvey = false }

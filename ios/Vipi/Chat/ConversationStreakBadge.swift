@@ -242,7 +242,7 @@ struct ConversationStreakLabel: View {
                         .accessibilityIdentifier("streak-explanation")
                     }
                 }
-                .frame(height: 44).frame(minWidth: 45)
+                .frame(minWidth: 45, minHeight: 44)
             }
             .alert(label, isPresented: $explaining) {
                 Button("OK", role: .cancel) {}

@@ -299,30 +299,7 @@ struct WhatsAppMessageOverlayHost: View {
                             .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
 
                             if more {
-                                HStack(spacing: 8) {
-                                    ReactionEmojiField(text: $input).frame(width: 150, height: 38)
-                                    Button("Use emoji") { apply(input, entry: entry) }
-                                        .buttonStyle(.borderedProminent)
-                                        .disabled(!valid(input, target: entry.target) || busy)
-                                }
-                                .padding(10)
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14).strokeBorder(
-                                        VipiDesign.bubbleBorder, lineWidth: 0.75)
-                                )
-                                .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-                                .transition(
-                                    reduceMotion
-                                        ? .opacity
-                                        : .opacity
-                                            .combined(
-                                                with: .scale(
-                                                    scale: 0.94,
-                                                    anchor: entry.outgoing ? .topTrailing : .topLeading)
-                                            )
-                                            .combined(with: .move(edge: .top))
-                                )
+                                moreEmojiRow(entry: entry)
                             }
                         }
                         .onGeometryChange(for: CGSize.self) {
@@ -433,6 +410,35 @@ struct WhatsAppMessageOverlayHost: View {
         } message: {
             Text(error ?? "")
         }
+    }
+
+    @ViewBuilder
+    private func moreEmojiRow(entry: MessageOverlayRegistry.Entry) -> some View {
+        HStack(spacing: 8) {
+            ReactionEmojiField(text: $input)
+                .frame(width: 150)
+                .frame(minHeight: 44)
+            Button("Use emoji") { apply(input, entry: entry) }
+                .buttonStyle(.borderedProminent)
+                .disabled(!valid(input, target: entry.target) || busy)
+        }
+        .padding(10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
+        )
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+        .transition(
+            reduceMotion
+                ? .opacity
+                : .opacity
+                    .combined(
+                        with: .scale(
+                            scale: 0.94,
+                            anchor: entry.outgoing ? .topTrailing : .topLeading)
+                    )
+                    .combined(with: .move(edge: .top))
+        )
     }
 
     private func emojiScale(index: Int, emoji: String) -> CGFloat {

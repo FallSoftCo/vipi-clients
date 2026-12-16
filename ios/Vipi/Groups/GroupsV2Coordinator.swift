@@ -330,8 +330,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             if !page.has_more || page.messages.isEmpty { break }
         }
 
-        if highestSeq > currentCursor.last_seq || highestSeq > currentCursor.last_acked_seq {
-            let finalSeq = highestSeq
+        let earliestControlGap = try await Task.detached(priority: .userInitiated) {
+            try worker.senderKeys.minUnresolvedControlSeq(groupID: group.id)
+        }.value
+        let safeSeq: Int
+        if let earliestControlGap {
+            // Never advance or ACK the server cursor past an unresolved control gap.
+            safeSeq = min(highestSeq, max(currentCursor.last_seq, earliestControlGap - 1))
+        } else {
+            safeSeq = highestSeq
+        }
+
+        if safeSeq > currentCursor.last_seq || safeSeq > currentCursor.last_acked_seq {
+            let finalSeq = safeSeq
             if finalSeq > currentCursor.last_seq {
                 try await Task.detached(priority: .userInitiated) {
                     try worker.advanceCursor(groupID: group.id, lastSeq: finalSeq)
@@ -363,7 +374,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             receivedMessages: receivedMessages,
             appliedControls: appliedControls,
             quarantinedCount: missingSenders.count,
-            ackedSeq: max(currentCursor.last_acked_seq, highestSeq))
+            ackedSeq: max(currentCursor.last_acked_seq, safeSeq))
     }
 
     // MARK: - Incoming SKDM & Quarantine Replay

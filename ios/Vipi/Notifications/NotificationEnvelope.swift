@@ -82,6 +82,8 @@ struct NotificationEnvelope: Decodable {
                 // from trusted, non-blocked, non-identity-changed peers produce a call notification.
                 guard callSignal.type == .offer,
                     !callSignal.isOfferStale(nowMs: effectiveNowMs),
+                    let sdp = callSignal.sdp,
+                    SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
                     try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
                     !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer))
                 else { throw MessageVault.Failure.invalidRecord }

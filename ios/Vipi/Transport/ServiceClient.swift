@@ -110,6 +110,22 @@ struct TurnCredentialsResponse: Decodable, Equatable, Sendable {
         let valid = iceServers.compactMap(\.validated)
         return valid.isEmpty ? Self.stunFallback : valid
     }
+
+    var resolvedResult: TurnCredentialsResult {
+        let valid = iceServers.compactMap(\.validated)
+        if valid.isEmpty {
+            return TurnCredentialsResult(iceServers: Self.stunFallback, ttlSeconds: nil, fromFallback: true)
+        }
+        return TurnCredentialsResult(iceServers: valid, ttlSeconds: ttlSeconds, fromFallback: false)
+    }
+}
+
+/// Resolved ICE/TURN credentials preserving TTL and fallback provenance so calls can
+/// refresh expiring TURN tokens (or transient STUN fallbacks) before ICE restarts.
+struct TurnCredentialsResult: Equatable, Sendable {
+    let iceServers: [TurnIceServer]
+    let ttlSeconds: Int?
+    let fromFallback: Bool
 }
 private struct ServiceErrorBody: Decodable {
     let error: String?
@@ -138,8 +154,8 @@ extension ChatTransport {
     }
 
     /// Requests ephemeral Cloudflare/Coturn ICE credentials from `POST /v1/calls/turn-credentials`,
-    /// falling back gracefully to public STUN servers on `503` / unconfigured relay.
-    func fetchTurnCredentials(device: DeviceCredential) async -> [TurnIceServer] {
+    /// preserving `ttlSeconds` and `fromFallback` provenance for mid-call TURN refresh on ICE restart.
+    func fetchTurnCredentialsResult(device: DeviceCredential) async -> TurnCredentialsResult {
         do {
             let response: TurnCredentialsResponse = try await request(
                 "POST",
@@ -147,10 +163,20 @@ extension ChatTransport {
                 body: Data("{}".utf8),
                 device: device
             )
-            return response.resolvedIceServers
+            return response.resolvedResult
         } catch {
-            return TurnCredentialsResponse.stunFallback
+            return TurnCredentialsResult(
+                iceServers: TurnCredentialsResponse.stunFallback,
+                ttlSeconds: nil,
+                fromFallback: true
+            )
         }
+    }
+
+    /// Requests ephemeral Cloudflare/Coturn ICE credentials from `POST /v1/calls/turn-credentials`,
+    /// falling back gracefully to public STUN servers on `503` / unconfigured relay.
+    func fetchTurnCredentials(device: DeviceCredential) async -> [TurnIceServer] {
+        await fetchTurnCredentialsResult(device: device).iceServers
     }
 }
 

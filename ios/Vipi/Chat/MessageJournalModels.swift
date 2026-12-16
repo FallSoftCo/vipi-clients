@@ -40,6 +40,7 @@ struct StoredChat: Codable {
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
     var callSignal: CallSignalPayload? = nil
+    var ignoredReactionEvent: Bool? = nil
 }
 
 struct DraftChat: Codable, Equatable {
@@ -146,4 +147,34 @@ extension MessageJournal {
             return pruned
         }
     }
+}
+
+struct EncodedProfileAvatar: Codable {
+    let value: PrivateProfileAvatar?
+    init(_ avatar: PrivateProfileAvatar) { value = avatar }
+    init(from decoder: Decoder) throws { value = try? PrivateProfileAvatar(from: decoder) }
+    func encode(to encoder: Encoder) throws { try value?.encode(to: encoder) }
+}
+
+struct ChatPayload: Codable {
+    let version: Int
+    let id: String
+    let sender: String
+    let recipient: String
+    let createdAt: Int64
+    let text: String
+    var attachments: [AttachmentManifest]? = nil
+    // Decode optional auxiliary fields independently. A malformed auxiliary
+    // field must never discard an otherwise valid authenticated chat message.
+    var profile_avatar: EncodedProfileAvatar? = nil
+    var learning_context: EncodedLearningContext? = nil
+    var timezone_hint: EncodedTimezoneHint? = nil
+    var payment_profile: EncodedPaymentProfile? = nil
+    var collab_obj: EncodedCollabObject? = nil
+    var call_me: EncodedCallMePayload? = nil
+    var payment_request: EncodedPaymentRequest? = nil
+    var call_signal: EncodedCallSignal? = nil
+    var chat_features: WireChatFeatures? = nil
+    var sender_device_id: String? = nil
+    var sender_name: String? = nil
 }

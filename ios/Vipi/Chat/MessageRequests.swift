@@ -125,7 +125,7 @@ enum MessageRequests {
     }
 
     static func classifyPeersInTransaction(
-        _ vault: MessageVault, threads: [ChatThread], blocked: Set<UUID>
+        _ vault: MessageVault, threads: [ChatThread], blocked: Set<UUID>, memoize: Bool = true
     ) throws -> (accepted: Set<UUID>, pending: Set<UUID>) {
         var accepted = Set<UUID>()
         for id in try vault.ids(acceptedRecord) {
@@ -147,7 +147,7 @@ enum MessageRequests {
                 }
                 continue
             }
-            if try isTrustedInTransaction(vault, peer: peer, memoize: true) {
+            if try isTrustedInTransaction(vault, peer: peer, memoize: memoize) {
                 accepted.insert(peer)
             } else if !blocked.contains(peer) {
                 if thread.latest != nil {

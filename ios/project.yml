@@ -144,7 +144,7 @@ targets:
         NSContactsUsageDescription: Choose a phone contact to invite. Names, numbers and email addresses stay on this device.
         WorkOSClientID: $(WORKOS_CLIENT_ID)
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)
-        UIBackgroundModes: [audio, remote-notification, fetch]
+        UIBackgroundModes: [audio, remote-notification, fetch, voip]
         BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
     settings:
       base:
@@ -181,7 +181,9 @@ targets:
       - path: InvitationShared
       - path: Vipi/UI/VipiPalette.swift
       - path: VipiClip
-        excludes: [Info.plist, VipiClip.entitlements]
+        excludes: [Info.plist, VipiClip.entitlements, PrivacyInfo.xcprivacy]
+      - path: VipiClip/PrivacyInfo.xcprivacy
+        buildPhase: resources
     info:
       path: VipiClip/Info.plist
       properties:

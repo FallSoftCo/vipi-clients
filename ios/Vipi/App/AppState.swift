@@ -97,10 +97,17 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             }
             return true
         }
-        guard let name = FriendInvitationLink.username(in: url) else { return false }
-        invitations.cancel()
-        invitationUsername = name
-        return true
+        if let name = FriendInvitationLink.username(in: url) {
+            invitations.cancel()
+            invitationUsername = name
+            return true
+        }
+        if InvitationContinuation.isInviteEndpoint(url) {
+            invitations.notice = String(
+                localized: "That invitation link looks incomplete. Ask your friend to share it again.")
+            return true
+        }
+        return false
     }
 
     func selectKnownLanguage(_ value: String) {

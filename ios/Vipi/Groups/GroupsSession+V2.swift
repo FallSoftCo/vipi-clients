@@ -277,7 +277,7 @@ extension GroupsSession {
                     let selfID = account.uuidString.lowercased()
                     let nextMembers = prevV2.members.filter { $0.canonicalUserID != selfID }
                     let control = CompactGroupControl(
-                        groupID: group.id.uuidString.lowercased(), action: .remove, epoch: group.epoch + 1,
+                        groupID: group.id.uuidString.lowercased(), action: .remove, epoch: group.epoch,
                         fromRevision: previous.revision, toRevision: previous.revision + 1,
                         prevRosterHash: GroupsV2RosterHash.compute(
                             groupID: prevV2.canonicalGroupID, revision: prevV2.revision, members: prevV2.members),

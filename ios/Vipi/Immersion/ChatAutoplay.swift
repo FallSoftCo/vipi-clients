@@ -90,7 +90,7 @@ import VipiCore
         bind(speech)
         guard seen.insert(message.id).inserted else { return }
         immersion.warmStored(id: message.id, load: message.load)
-        guard enabled, foreground, message.eligible else { return }
+        guard enabled, foreground, message.eligible, AudioSessionCoordinator.canStartNonCallAudio() else { return }
         queue.append(message)
         resume(immersion: immersion, speech: speech, foreground: foreground)
     }
@@ -181,7 +181,9 @@ import VipiCore
     }
     func resume(immersion: ConversationImmersion, speech: SpeechPlayback, foreground: Bool) {
         bind(speech)
-        guard enabled, foreground, runner == nil, !queue.isEmpty else { return }
+        guard enabled, foreground, runner == nil, !queue.isEmpty, AudioSessionCoordinator.canStartNonCallAudio() else {
+            return
+        }
         let active = epoch
         runner = Task { @MainActor [weak self, weak immersion, weak speech] in
             guard let self, let immersion, let speech else { return }
@@ -191,7 +193,9 @@ import VipiCore
                     currentAutomaticID = nil
                 }
             }
-            while enabled, epoch == active, !Task.isCancelled, let next = queue.first {
+            while enabled, epoch == active, !Task.isCancelled, AudioSessionCoordinator.canStartNonCallAudio(),
+                let next = queue.first
+            {
                 currentAutomaticID = next.id
                 guard let text = next.load() else {
                     queue.removeFirst()

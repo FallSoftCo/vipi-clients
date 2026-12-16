@@ -42,6 +42,8 @@ private struct GroupCleartext: Codable {
     var learning_context: EncodedLearningContext? = nil
     var payment_profile: EncodedPaymentProfile? = nil
     var collab_obj: EncodedCollabObject? = nil
+    var call_me: EncodedCallMePayload? = nil
+    var payment_request: EncodedPaymentRequest? = nil
     var chat_features: WireChatFeatures? = nil
 }
 private struct GroupFanoutLearningContext: Codable {
@@ -125,7 +127,8 @@ final class GroupsCrypto {
                     let saved = try localStore.messageInTransaction(message.groupID, id: message.id),
                     saved.sender == message.sender, saved.membershipRevision == message.membershipRevision,
                     saved.text == message.text, saved.features == message.features,
-                    saved.collabObj == message.collabObj, (saved.silent == true) == (message.silent == true),
+                    saved.collabObj == message.collabObj, saved.callMe == message.callMe,
+                    saved.paymentRequest == message.paymentRequest, (saved.silent == true) == (message.silent == true),
                     saved.createdAt == message.createdAt
                 else { throw MessageJournal.Failure.conflict }
                 return fanout
@@ -170,6 +173,8 @@ final class GroupsCrypto {
                     group_id: roster.id, group_epoch: roster.epoch, group_message_id: message.id,
                     group_revision: approved.revision,
                     collab_obj: message.collabObj.map(EncodedCollabObject.init),
+                    call_me: message.callMe.map(EncodedCallMePayload.init),
+                    payment_request: message.paymentRequest.map(EncodedPaymentRequest.init),
                     chat_features: message.features.map(WireChatFeatures.init))
                 var fitted = try ChatFeatures.fit(message.features) { value in
                     var candidate = clear
@@ -227,7 +232,11 @@ final class GroupsCrypto {
                 "envelopes": envelopes
             ]
             if message.features?.reaction != nil { body["required_chat_features_version"] = 1 }
-            if message.silent == true || message.collabObj?.op == .patch { body["silent"] = true }
+            if message.silent == true || message.collabObj?.op == .patch
+                || (message.callMe != nil && message.callMe?.action != .request)
+            {
+                body["silent"] = true
+            }
             let bytes = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
             guard bytes.count <= 1_400_000 else { throw GroupsFailure.invalidMessage }
             let result = GroupFanout(groupID: roster.id, messageID: message.id, epoch: roster.epoch, body: bytes)
@@ -424,12 +433,27 @@ final class GroupsCrypto {
                 && approved?.revision == payload.group_revision && approved?.contains(item.sender_id) == true
                 && approved?.contains(vault.account) == true
             let validCollab = payload.collab_obj?.value?.validated()
+            let validCallMe = payload.call_me?.value?.validated()
+            let validPaymentReq: PaymentRequestPayload?
+            if let candidate = payload.payment_request?.value?.validated(),
+                candidate.creditorID == key(item.sender_id)
+            {
+                validPaymentReq = candidate
+            } else {
+                validPaymentReq = nil
+            }
+            let validatedFeatures = payload.chat_features?.value?.validated(in: payload.text)
+            let ignoredReactionEvent =
+                payload.text == "Reaction" && payload.chat_features?.rawHadReaction == true
+                && validatedFeatures?.reaction == nil
             var value = GroupMessage(
                 id: item.group_message_id, groupID: item.group_id, epoch: item.group_epoch,
                 membershipRevision: payload.group_revision, sender: item.sender_id,
                 text: payload.text, createdAt: created, delivery: authorized ? .received : .withheld,
-                features: payload.chat_features?.value?.validated(in: payload.text),
-                collabObj: validCollab)
+                features: validatedFeatures,
+                collabObj: validCollab,
+                paymentRequest: validPaymentReq,
+                callMe: validCallMe)
             if !authorized {
                 value.withheldReason =
                     approved == nil || payload.group_revision > (approved?.revision ?? 0) ? "approval" : "changed"
@@ -455,9 +479,13 @@ final class GroupsCrypto {
                 try holdBudget.releaseInTransaction(kind: "quarantine", id: quarantineKey)
                 try vault.remove("group-quarantine-proof", quarantineKey)
             }
-            try localStore.saveMessageInTransaction(value)
+            if !ignoredReactionEvent || validCollab != nil || validPaymentReq != nil || validCallMe != nil {
+                try localStore.saveMessageInTransaction(value)
+            }
             if authorized {
-                try reduce(value, device: item.sender_device_id)
+                if !ignoredReactionEvent {
+                    try reduce(value, device: item.sender_device_id)
+                }
                 if let lc = payload.learning_context?.value {
                     try PeerLearningStore.receiveInTransaction(
                         vault, ref: .group(item.group_id), peer: item.sender_id, context: lc)
@@ -469,6 +497,10 @@ final class GroupsCrypto {
                 if let validCollab {
                     try VipiCollabStore.applyIncomingInTransaction(
                         vault, ref: .group(item.group_id), payload: validCollab, sender: item.sender_id, now: now)
+                }
+                if let validCallMe {
+                    _ = try? CallMeStore.receiveInTransaction(
+                        vault, peer: item.sender_id, payload: validCallMe, createdAt: created, now: now)
                 }
             }
             try vault.put("peer-device", key(item.sender_id), Data(key(item.sender_device_id).utf8))

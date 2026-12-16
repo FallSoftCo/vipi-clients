@@ -89,6 +89,9 @@ final class DurableSignalStore: IdentityKeyStore, PreKeyStore, SignedPreKeyStore
     func storeSignedPreKey(_ record: SignedPreKeyRecord, id: UInt32, context: StoreContext) throws {
         try vault.put("signed-prekey", String(id), record.serialize())
     }
+    func removeSignedPreKey(id: UInt32) throws {
+        try vault.remove("signed-prekey", String(id))
+    }
     func loadKyberPreKey(id: UInt32, context: StoreContext) throws -> KyberPreKeyRecord {
         try KyberPreKeyRecord(bytes: required("kyber-prekey", String(id)))
     }
@@ -98,6 +101,57 @@ final class DurableSignalStore: IdentityKeyStore, PreKeyStore, SignedPreKeyStore
     func storeLastResortKyberPreKey(_ record: KyberPreKeyRecord, id: UInt32, context: StoreContext) throws {
         try storeKyberPreKey(record, id: id, context: context)
         try vault.put("kyber-last-resort", String(id), Data([1]))
+    }
+    func removeLastResortKyberPreKey(id: UInt32) throws {
+        try vault.remove("kyber-prekey", String(id))
+        try vault.remove("kyber-last-resort", String(id))
+        let prefix = "\(id)/"
+        var cursor: String? = nil
+        while true {
+            let page = try vault.pageIDs("kyber-used", prefix: prefix, before: cursor, limit: 100)
+            for rowKey in page {
+                try vault.remove("kyber-used", rowKey)
+            }
+            if page.count < 100 { break }
+            cursor = page.last
+        }
+    }
+    /// Prunes expired Signed Pre-Keys and Last-Resort Kyber-1024 Pre-Keys (plus their `"kyber-used"`
+    /// replay markers) outside the grace window while always retaining the current and immediate
+    /// previous generation so in-flight PQXDH handshakes still decrypt cleanly.
+    func pruneExpiredPreKeysInTransaction(
+        currentSignedID: UInt32,
+        currentLastResortID: UInt32,
+        now: Int64,
+        retentionMs: UInt64 = 21 * 24 * 60 * 60 * 1000
+    ) throws {
+        let nowU64 = UInt64(max(0, now))
+        let signedKeepFloor: UInt32 = currentSignedID > 1 ? currentSignedID - 1 : currentSignedID
+        for rawID in try vault.ids("signed-prekey") {
+            guard let id = UInt32(rawID), id < signedKeepFloor else { continue }
+            if let bytes = try vault.get("signed-prekey", rawID),
+                let record = try? SignedPreKeyRecord(bytes: bytes)
+            {
+                let (expiry, overflow) = record.timestamp.addingReportingOverflow(retentionMs)
+                if !overflow, nowU64 >= expiry {
+                    try removeSignedPreKey(id: id)
+                }
+            }
+        }
+        let lrKeepFloor: UInt32 = currentLastResortID > 1 ? currentLastResortID - 1 : currentLastResortID
+        for rawID in try vault.ids("kyber-last-resort") {
+            guard let id = UInt32(rawID), id < lrKeepFloor else { continue }
+            if let bytes = try vault.get("kyber-prekey", rawID),
+                let record = try? KyberPreKeyRecord(bytes: bytes)
+            {
+                let (expiry, overflow) = record.timestamp.addingReportingOverflow(retentionMs)
+                if !overflow, nowU64 >= expiry {
+                    try removeLastResortKyberPreKey(id: id)
+                }
+            } else {
+                try removeLastResortKyberPreKey(id: id)
+            }
+        }
     }
     func markKyberPreKeyUsed(id: UInt32, signedPreKeyId: UInt32, baseKey: PublicKey, context: StoreContext) throws {
         if try vault.get("kyber-last-resort", String(id)) == nil {

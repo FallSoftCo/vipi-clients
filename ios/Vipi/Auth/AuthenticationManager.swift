@@ -2,6 +2,7 @@ import AuthenticationServices
 import Foundation
 import Observation
 import UIKit
+import UserNotifications
 import VipiCore
 import WorkOS
 
@@ -24,6 +25,28 @@ import WorkOS
     private var refreshTask: Task<String, Error>?
     private var refreshID = UUID()
     private var sessionGeneration = UUID()
+    private var lastSkewedRefreshToken: String?
+    private var lastSkewedRefreshAt: Date?
+    static let skewedRefreshCooldownSeconds: TimeInterval = 60
+    static let ephemeralNextSignInKey = "auth-ephemeral-next-signin"
+
+    func recordRecentRefresh(accessToken: String, at now: Date) {
+        lastSkewedRefreshToken = accessToken
+        lastSkewedRefreshAt = now
+    }
+
+    func clearRecentRefresh() {
+        lastSkewedRefreshToken = nil
+        lastSkewedRefreshAt = nil
+    }
+
+    func isRecentSkewedRefresh(accessToken: String, now: Date) -> Bool {
+        guard let token = lastSkewedRefreshToken, token == accessToken,
+            let refreshedAt = lastSkewedRefreshAt
+        else { return false }
+        let elapsed = now.timeIntervalSince(refreshedAt)
+        return elapsed >= 0 && elapsed < Self.skewedRefreshCooldownSeconds
+    }
 
     func setAuthBusy(_ value: Bool) { busy = value }
 
@@ -104,6 +127,7 @@ import WorkOS
         refreshTask = nil
         pendingProtectedDataReload = false
         lastRefreshBlockedBySignIn = false
+        UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
         session = value
         return true
     }
@@ -233,6 +257,8 @@ import WorkOS
             }
         }
         auth.presentationContextProvider = self
+        auth.prefersEphemeralWebBrowserSession =
+            reauthenticate || UserDefaults.standard.bool(forKey: Self.ephemeralNextSignInKey)
         webSession = auth
         if !auth.start() {
             busy = false
@@ -398,6 +424,7 @@ import WorkOS
             refreshTask = nil
             pendingProtectedDataReload = false
             lastRefreshBlockedBySignIn = false
+            UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
             session = value
             if let intent = pending.sourceLink {
                 guard pending.authority == .vipiProduction, result.userID == intent.oldUserID else {
@@ -574,6 +601,19 @@ import WorkOS
         PushNotifications.shared.clearOutsidePreviews()
         SessionKeepAlive.shared.cancel()
         NativePronunciationStore.shared.clearTransientCache()
+        try? MessageSpeechCache.erase()
+        AttachmentRepository.sweepCachesOnLaunch()
+        AttachmentRepository.sweepTemporaryFiles()
+        ConversationImmersion.evictActiveMemoryCaches()
+        Task {
+            await VoiceTranscriptCoordinator.shared.reset()
+            await ChatMediaDrawerThumbnailCache.shared.reset()
+            await LocalPhotoVision.shared.reset()
+        }
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        UserDefaults.standard.set(true, forKey: Self.ephemeralNextSignInKey)
+        clearRecentRefresh()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()

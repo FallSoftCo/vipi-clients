@@ -99,7 +99,9 @@ extension ImmersionBrowserModel {
         }
         modelNotReady = false
 
-        let spacedBoosts = parentImmersion.spacedCandidateBoosts(source: knownLanguage, target: targetLanguage)
+        // Never feed private E2EE chat spaced-exposure history into live webpage DOM rewriting
+        // so untrusted page scripts cannot probe personal chat vocabulary via MutationObserver.
+        let spacedBoosts: [String: Double] = [:]
         var results: [BrowserTranslatedSegment] = []
         results.reserveCapacity(segments.count)
         for segment in segments {
@@ -340,11 +342,6 @@ extension ImmersionBrowserModel {
         for tok in tokens where replacements[tok.key] == nil {
             if let sessionWord = sessionVocabulary[tok.key] {
                 replacements[tok.key] = sessionWord
-            } else if let vaultWord = try? parentImmersion.introducedWords.word(
-                source: knownLanguage, target: targetLanguage, key: tok.key)
-            {
-                sessionVocabulary[tok.key] = vaultWord.translation
-                replacements[tok.key] = vaultWord.translation
             } else {
                 unknown.append(tok)
             }

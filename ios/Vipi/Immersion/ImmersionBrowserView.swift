@@ -58,7 +58,7 @@ struct ImmersionBrowserHostModifier: ViewModifier {
                         autoplay?.stop(speech: speech)
                         speech.stop()
                         activeDestination = ActiveBrowserDestination(url: url)
-                    } else {
+                    } else if ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(url.absoluteString) {
                         openURL(url)
                     }
                 }
@@ -96,7 +96,7 @@ struct ImmersionLinkPreviewRow: View {
                 Button {
                     if let openInImmersionBrowser {
                         openInImmersionBrowser(url)
-                    } else {
+                    } else if ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(url.absoluteString) {
                         openURL(url)
                     }
                 } label: {
@@ -248,7 +248,9 @@ struct ImmersionBrowserView: View {
                 Button {
                     let target = model.currentURL
                     model.teardown()
-                    openURL(target)
+                    if ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(target.absoluteString) {
+                        openURL(target)
+                    }
                     onClose()
                 } label: {
                     Image(systemName: "safari")

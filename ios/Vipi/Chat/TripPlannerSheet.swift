@@ -335,7 +335,7 @@ struct TripPlannerSheet: View {
                     Image(systemName: "ellipsis")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(VipiDesign.secondary)
-                        .frame(width: 32, height: 32)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Stop actions")

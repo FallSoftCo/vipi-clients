@@ -1,5 +1,12 @@
 import Foundation
 import Observation
+import VipiCore
+
+struct PendingGroupInviteJoin: Identifiable {
+    let id: UUID
+    let invite: InvitationContinuation
+    let preview: GroupInviteLinkPreview
+}
 
 struct OutgoingInvitation: Codable {
     let url: URL
@@ -146,7 +153,10 @@ struct OutgoingInvitation: Codable {
             }
         } else if let failure = error as? ServiceFailure, failure.code == "group_full" {
             cancel()
-            if pending == nil { notice = String(localized: "This group already has 16 people.") }
+            if pending == nil {
+                notice = String(
+                    localized: "This group is already full (up to \(GroupsV2Policy.maxGroupMembersDefault) people).")
+            }
         } else if let failure = error as? ServiceFailure, failure.code == "awaiting_inviter" {
             notice = String(localized: "Your invitation is saved. You can open the chat after your friend signs up.")
         } else {
