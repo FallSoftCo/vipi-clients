@@ -21,6 +21,7 @@ from ops.pronunciation_ingest.audio_dsp import (
     analyze_wav_48k,
     condition_audio_file,
     measure_active_speech_k_lufs,
+    score_raw_audio_file,
     validate_ogg_opus_bytes,
 )
 from ops.pronunciation_ingest.dsp_cache import (
@@ -509,3 +510,34 @@ def test_dsp_cache_v3_invalidates_stale_v1_and_v2_entries(tmp_path: Path) -> Non
         assert (
             load_conditioned_cache(cache_dir, k_default, expected_bitrate="20k") is None
         )
+
+
+def test_ffmpeg_handles_non_utf8_metadata_bytes_without_crashing(tmp_path: Path) -> None:
+    """Real audio file containing invalid UTF-8 metadata (0xf0) must decode & score cleanly."""
+    clean_wav = write_speech_like_wav(tmp_path / "clean.wav", speech_ms=700, amplitude=0.25)
+    # Build a valid RIFF/WAVE with a LIST/INFO INAM chunk containing raw invalid UTF-8 byte 0xf0.
+    raw = bytearray(clean_wav.read_bytes())
+    tag_val = b"portugues_\xf0_meta\x00"
+    if len(tag_val) % 2:
+        tag_val += b"\x00"
+    inam = b"INAM" + len(tag_val).to_bytes(4, "little") + tag_val
+    list_body = b"INFO" + inam
+    list_chunk = b"LIST" + len(list_body).to_bytes(4, "little") + list_body
+    raw.extend(list_chunk)
+    raw[4:8] = (len(raw) - 8).to_bytes(4, "little")
+    latin_wav = tmp_path / "latin_meta.wav"
+    latin_wav.write_bytes(bytes(raw))
+
+    # Prove real ffmpeg actually echoes raw non-UTF-8 bytes to stderr on this fixture!
+    raw_probe = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(latin_wav), "-f", "null", "-"],
+        capture_output=True,
+        check=False,
+    )
+    assert b"\xf0" in raw_probe.stderr
+
+    score = score_raw_audio_file(latin_wav)
+    assert score is not None and 0.0 <= score <= 1.0
+    conditioned = condition_audio_file(latin_wav)
+    validate_ogg_opus_bytes(conditioned.opus_bytes)
+
