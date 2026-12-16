@@ -17,14 +17,17 @@
       href="/assets/icon.png?v=eba796ece22b"
     /><link
       rel="stylesheet"
-      href="/style.css?v=580c82d1bd26"
+      href="/style.css?v=a8badd05ecbd"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=5b44e80492a5"
+      href="/demo-conversation.js?v=0f3c14dd93be"
+    /><link
+      rel="modulepreload"
+      href="/demos-v111.js?v=ff76ae0b85a7"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=479ccfe41269"
-    /><script type="module" src="/app.js?v=52bb082931c0"></script>
+    /><script type="module" src="/app.js?v=f08931cde43a"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -58,10 +61,22 @@
       <a class="brand" href="/" aria-label="Vipi home"
         ><img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="56" height="56" decoding="async"
       /></a>
+      <nav class="masthead-nav" aria-label="Page sections">
+        <a href="#immersion" data-i18n="navDemos">इमर्शन</a>
+        <a href="#voices" data-i18n="navVoices">आवाज़ें</a>
+        <a href="#photo-vision" data-i18n="navPhotoWeb">फ़ोटो व वेब</a>
+        <a href="#features" data-i18n="navMessenger">मैसेंजर</a>
+        <a href="#privacy" data-i18n="navPrivacy">गोपनीयता</a>
+      </nav>
+      <a class="masthead-cta" href="#download">
+        <span data-i18n="cta">डाउनलोड करें</span>
+        <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
+      </a>
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
+          <p class="hero-eyebrow" data-i18n="heroEyebrow">Vipi · चैट करते हुए भाषा सीखें</p>
           <h1 id="headline" data-i18n="headline">चैट करते-करते अंग्रेज़ी सीखें।</h1>
           <p class="hero-lead" data-i18n="heroLead">दोस्तों के साथ मुफ़्त में अंग्रेज़ी सीखें। हिन्दी में लिखें — आपका फ़ोन बातचीत को अपने आप डिवाइस पर अंग्रेज़ी में अनुवाद करके पढ़कर सुनाता है।</p>
           <div class="lang-pair" role="group" aria-label="Language pair">
@@ -84,6 +99,10 @@
             </span>
           </form>
         </div>
+          <div class="hero-store-row" role="group" aria-label="Download Vipi">
+            <a class="store-btn store-btn--primary" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-ios" /></svg><span class="store-btn-copy"><span class="store-btn-kicker">App Store</span><strong data-i18n="iosMeta">App Store से डाउनलोड करें</strong></span></a> <a class="store-btn store-btn--secondary" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-android" /></svg><span class="store-btn-copy"><span class="store-btn-kicker">Google Play</span><strong data-i18n="androidMeta">Google Play पर पाएँ</strong></span></a>
+          </div>
+          <p class="hero-trust" data-i18n="heroBadge">मुफ़्त · 55+ भाषाएँ · 65 मूल आवाज़ पैक · Signal एन्क्रिप्टेड</p>
         </div>
         <div class="hero-stage">
         <figure class="conversation-example" aria-label="Example conversation with Auntie">
@@ -169,96 +188,196 @@
               ></div> </section
           ></div>
         </figure>
-          <a class="cta hero-cta" href="#download"
-            ><span class="cta-platforms" aria-hidden="true"><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
-            ><span data-i18n="cta">डाउनलोड करें</span>
-            <svg class="ui-icon" aria-hidden="true" focusable="false">
-              <use href="#i-arrow-right" /></svg
-          ></a>
         </div>
       </section>
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
-        <div class="section-intro">
-          <h2 id="immersion-title" data-i18n="immersionTitle">हर संदेश पढ़ने के दो तरीक़े।</h2>
-          <p data-i18n="immersionLead">चैट हेडर में ही बिना ड्राफ़्ट खोए हल्के और गहरे मोड के बीच बदलें।</p>
+        <div class="immersion-layout" id="immersion-playground">
+          <div class="immersion-sidebar">
+            <h2 id="immersion-title" data-i18n="immersionTitle">हर संदेश पढ़ने के दो तरीक़े।</h2>
+            <p class="immersion-lead" data-i18n="immersionInteractiveLead">हर संदेश में एक शब्द से पूरे वाक्यों तक बढ़ें। किसी भी हाइलाइट शब्द पर टैप करें और अर्थ व असली मूल उच्चारण सुनें।</p>
+
+            <div class="pg-control-group">
+              <div class="script-tabs pg-lang-tabs" role="group" aria-label="Interactive chat language">
+                <button type="button" class="script-tab is-active" data-pg-lang="es" aria-pressed="true">Español</button>
+                <button type="button" class="script-tab" data-pg-lang="ja" aria-pressed="false">日本語</button>
+                <button type="button" class="script-tab" data-pg-lang="fr" aria-pressed="false">Français</button>
+                <button type="button" class="script-tab" data-pg-lang="ar" aria-pressed="false">العربية</button>
+                <button type="button" class="script-tab" data-pg-lang="sw" aria-pressed="false">Kiswahili</button>
+              </div>
+            </div>
+
+            <div class="pg-depth-box" role="group" aria-label="Immersion depth">
+              <div class="pg-depth-pills">
+                <button type="button" class="pg-depth-btn is-active" data-pg-depth="shallow" aria-pressed="true">
+                  <svg class="pg-depth-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q2.5-3 5 0t5 0 5 0 5 0M2 15q2.5-3 5 0t5 0 5 0 5 0"/></svg>
+                  <span data-i18n="shallowName">हल्का</span>
+                </button>
+                <button type="button" class="pg-depth-btn" data-pg-depth="medium" aria-pressed="false">
+                  <svg class="pg-depth-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg>
+                  <span data-i18n="mediumName">मध्यम</span>
+                </button>
+                <button type="button" class="pg-depth-btn" data-pg-depth="deep" aria-pressed="false">
+                  <svg class="pg-depth-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 6.5v13.5M8 10.5h8M4 14.5q1 6 8 6t8-6"/></svg>
+                  <span data-i18n="deepName">गहरा</span>
+                </button>
+              </div>
+              <div class="pg-meter-row">
+                <div class="pg-meter-track" aria-hidden="true"><span class="pg-meter-fill" data-pg-meter style="width:33%"></span></div>
+                <span class="pg-meter-caption" data-pg-caption>1 new word per text</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pg-phone-wrap" dir="ltr">
+            <div class="pg-phone" role="region" aria-label="Interactive immersion chat demo">
+              <div class="pg-phone-top">
+                <span class="avatar avatar-m" data-pg-avatar aria-hidden="true">M</span>
+                <div class="pg-contact-meta">
+                  <strong data-pg-contact>Maya</strong>
+                  <span class="pg-streak-pill" aria-label="Daily streak">🔥 <span data-pg-streak>14</span></span>
+                </div>
+                <span class="pg-lang-chip" data-pg-lang-chip>Español</span>
+                <div class="pg-top-actions">
+                  <button type="button" class="pg-mini-pill is-on" data-pg-reading aria-pressed="true" hidden>Aa</button>
+                  <button type="button" class="pg-mini-pill" data-pg-peek aria-pressed="false" data-i18n="originalBadge">Original</button>
+                </div>
+              </div>
+
+              <div class="pg-thread" data-pg-thread aria-live="polite">
+                <div class="pg-turn pg-turn--in">
+                  <div class="pg-bubble">
+                    <div class="pg-bubble-text">Still up for <button type="button" class="pg-word-token" data-clip="es-cafe" lang="es">café</button> before the movie?</div>
+                    <span class="pg-stamp">4:11 PM</span>
+                  </div>
+                </div>
+                <div class="pg-turn pg-turn--out">
+                  <div class="pg-bubble">
+                    <div class="pg-bubble-text">Yes! Grabbing my <button type="button" class="pg-word-token" data-clip="es-llaves" lang="es">llaves</button> right now</div>
+                    <span class="pg-stamp">4:12 PM<span class="checks">✓✓</span></span>
+                  </div>
+                </div>
+                <div class="pg-turn pg-turn--in">
+                  <div class="pg-bubble">
+                    <div class="pg-bubble-text">Meet me by the <button type="button" class="pg-word-token" data-clip="es-parque" lang="es">parque</button> at five!</div>
+                    <span class="pg-stamp">4:13 PM</span>
+                  </div>
+                </div>
+                <div class="pg-turn pg-turn--out">
+                  <div class="pg-bubble">
+                    <div class="pg-bubble-text">Can I bring fresh <button type="button" class="pg-word-token" data-clip="es-pan" lang="es">pan</button> for <button type="button" class="pg-word-token" data-clip="es-cena" lang="es">cena</button>?</div>
+                    <span class="pg-stamp">4:14 PM<span class="checks">✓✓</span></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pg-popover" data-pg-popover hidden role="region" aria-label="Word breakdown">
+                <div class="pg-pop-head">
+                  <div class="pg-pop-words">
+                    <strong class="pg-pop-word" data-pg-pop-word>café</strong>
+                    <span class="pg-pop-ipa" data-pg-pop-ipa>/kafe/</span>
+                  </div>
+                  <button type="button" class="pg-pop-close" data-pg-pop-close aria-label="Close word card">×</button>
+                </div>
+                <div class="pg-pop-body">
+                  <span class="pg-pop-gloss" data-pg-pop-gloss>coffee</span>
+                  <button type="button" class="pg-pop-play" data-pg-pop-play>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <span>Hear native voice</span>
+                  </button>
+                </div>
+                <span class="pg-pop-speaker" data-pg-pop-speaker>Native speaker · Studio</span>
+              </div>
+
+              <div class="pg-compose-dock">
+                <div class="pg-reply-chips" data-pg-reply-chips role="group" aria-label="Try a live reply preview"></div>
+                <div class="pg-live-preview">
+                  <div class="pg-live-meta">
+                    <span class="pg-live-kicker">✨ Live reply preview</span>
+                    <span class="pg-live-en" data-pg-compose-en>Typing: “Bringing coffee &amp; bread!”</span>
+                  </div>
+                  <div class="pg-live-bar">
+                    <span class="pg-live-target" data-pg-compose-target lang="es">¡Llevo café y pan!</span>
+                    <button type="button" class="pg-live-hear" data-pg-compose-hear data-clip="es-cafe" aria-label="Hear live preview">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="pg-foot-hint">Tap any highlighted word above for instant gloss, IPA &amp; real studio voice</p>
+          </div>
+
+          <div class="pg-explain-grid">
+            <article class="pg-explain-card" id="shallow">
+              <h3 data-i18n="shallowHeading">हल्का मोड</h3>
+              <p data-i18n="shallowDesc" data-pg-shallow-desc>हर संदेश में ज़्यादा से ज़्यादा एक नया अंग्रेज़ी शब्द जोड़ता है और पहले देखे शब्दों को दोहराता है।</p>
+            </article>
+            <article class="pg-explain-card" id="deep">
+              <h3 data-i18n="deepHeading">गहरा मोड</h3>
+              <p data-i18n="deepDesc" data-pg-deep-desc>पूरा संदेश अंग्रेज़ी में पढ़ें। मूल हिन्दी देखने के लिए ऐप में किसी भी संदेश को दबाए रखें।</p>
+            </article>
+          </div>
         </div>
-        <div class="mode-grid">
-          <article class="mode-card shallow" id="shallow">
-            <div class="mode-phone" dir="ltr">
-              <div class="mode-phone-bar">
-                <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name" data-i18n="auntie">मौसी</span>
-                <span class="mode-badge"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
-                    /></svg
-                  ><span data-i18n="shallowName">हल्का</span></span
-                >
+      </section>
+
+      <section class="voices-section shell" id="voices" aria-labelledby="voices-title">
+        <div class="voices-stage" id="voices-studio">
+          <div class="voices-head">
+            <div class="voices-head-copy">
+              <div class="voices-badges">
+                <span class="voices-offline-pill" data-i18n="voicesOfflineBadge">65 पैक · ~6–24 MB · 100% ऑफ़लाइन</span>
+                <span class="voices-dsp-pill">Broadcast DSP v3 · −16 LUFS</span>
               </div>
-              <div class="mode-phone-body">
-                <div
-                  class="app-bubble immersion-bubble"
-                  id="shallow-bubble"
-                  data-immersion-bubble="shallow"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Tap to hear the practiced word, press and hold for original wording"
-                  lang="hi"
-                >
-                  <span class="bubble-copy" data-preview="bread-shallow"><span>क्या रात के खाने के लिए <mark lang="en" dir="ltr">bread</mark> ला सकते हो?</span></span>
-                  <span class="stamp" aria-hidden="true"
-                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
-                  >
-                  <svg class="gesture gesture--demo gesture--tap" viewBox="0 0 68 76" aria-hidden="true" focusable="false"><circle class="touch-ring" cx="17" cy="14" r="11" fill="none" stroke="#853656" stroke-width="2.2" /><use href="#i-hand" /></svg>
-                </div>
-                <p class="gesture-hint" data-gesture-hint="shallow">Tap bubble to hear · Hold chat for original</p>
-                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
-              </div>
+              <h2 id="voices-title" data-i18n="voicesTitle">रोबोटिक ऑडियो नहीं, असली मूल वक्ताओं को सुनें।</h2>
+              <p data-i18n="voicesLead">65 क्षेत्रीय पैक में स्टूडियो-मानक मानव आवाज़ें (~6–24 MB), 100% ऑफ़लाइन — सामान्य, धीमा या शब्द-दर-शब्द।</p>
             </div>
-            <h3 data-i18n="shallowHeading">हल्का मोड</h3>
-            <p data-i18n="shallowDesc">हर संदेश में ज़्यादा से ज़्यादा एक नया अंग्रेज़ी शब्द जोड़ता है और पहले देखे शब्दों को दोहराता है।</p>
-          </article>
-          <article class="mode-card deep" id="deep">
-            <div class="mode-phone" dir="ltr">
-              <div class="mode-phone-bar">
-                <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name" data-i18n="auntie">मौसी</span>
-                <span class="mode-badge"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="4" r="2" />
-                    <path
-                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
-                    /></svg
-                  ><span data-i18n="deepName">गहरा</span></span
-                >
-              </div>
-              <div class="mode-phone-body">
-                <div
-                  class="app-bubble immersion-bubble"
-                  id="deep-bubble"
-                  data-immersion-bubble="deep"
-                  data-preview="bread-deep-wrap"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Tap to hear the message, press and hold for original wording"
-                  lang="en"
-                  dir="ltr"
-                >
-                  <span class="bubble-copy" data-preview="bread-deep">Can you bring the bread for dinner?</span>
-                  <span class="stamp" aria-hidden="true"
-                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
-                  >
-                </div>
-                <svg class="gesture gesture--demo gesture--hold" viewBox="0 0 68 76" aria-hidden="true" focusable="false"><circle class="touch-ring" cx="17" cy="14" r="11" fill="none" stroke="#853656" stroke-width="2.2" /><use href="#i-hand" /></svg>
-                <p class="gesture-hint" data-gesture-hint="deep">Tap bubble to hear · Hold chat for original</p>
-                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
-              </div>
+            <button type="button" class="voices-credits-btn" data-open-credits data-i18n="voicesCreditsBtn">आवाज़ श्रेय व CC लाइसेंस</button>
+          </div>
+
+          <div class="vs-lang-bar" dir="ltr" role="group" aria-label="Native voice pack language">
+            <button type="button" class="vs-lang-pill is-active" data-vs-lang="es" aria-pressed="true">Español</button>
+            <button type="button" class="vs-lang-pill" data-vs-lang="ja" aria-pressed="false">日本語</button>
+            <button type="button" class="vs-lang-pill" data-vs-lang="fr" aria-pressed="false">Français</button>
+            <button type="button" class="vs-lang-pill" data-vs-lang="ar" aria-pressed="false">العربية</button>
+            <button type="button" class="vs-lang-pill" data-vs-lang="de" aria-pressed="false">Deutsch</button>
+            <button type="button" class="vs-lang-pill" data-vs-lang="sw" aria-pressed="false">Kiswahili</button>
+            <span class="vs-lang-more">+59 more</span>
+          </div>
+
+          <div class="vs-player-card" dir="ltr">
+            <div class="vs-player-top">
+              <span class="vs-region-tag"><i class="vs-dot" aria-hidden="true"></i><span data-vs-region>Spanish · Broadcast DSP v3</span></span>
+              <span class="vs-pack-size" data-vs-pack-size>23.4 MB · 8,407 words · 100% offline</span>
             </div>
-            <h3 data-i18n="deepHeading">गहरा मोड</h3>
-            <p data-i18n="deepDesc">पूरा संदेश अंग्रेज़ी में पढ़ें। मूल हिन्दी देखने के लिए ऐप में किसी भी संदेश को दबाए रखें।</p>
-          </article>
+
+            <div class="vs-mode-row">
+              <div class="vs-mode-pills" role="group" aria-label="Playback speed mode">
+                <button type="button" class="vs-mode-btn is-active" data-vs-mode="normal" aria-pressed="true" data-i18n="voicesModeNormal">मूल वक्ता</button>
+                <button type="button" class="vs-mode-btn" data-vs-mode="slow" aria-pressed="false" data-i18n="voicesModeSlow">धीमा और साफ़</button>
+                <button type="button" class="vs-mode-btn" data-vs-mode="words" aria-pressed="false" data-i18n="voicesModeWords">शब्द-दर-शब्द</button>
+              </div>
+              <button type="button" class="vs-cycle-btn" data-vs-cycle>Tap to cycle · 1.0× Native</button>
+            </div>
+
+            <div class="vs-phrase-wrap" data-vs-phrase aria-label="Interactive phrase words"></div>
+            <p class="vs-phrase-gloss" data-vs-gloss>“Hello! Coffee &amp; bread tomorrow at the park — thank you.”</p>
+
+            <div class="vs-wave-row">
+              <button type="button" class="vs-play-btn" data-vs-play aria-pressed="false" aria-label="Play native human phrase">
+                <svg class="vs-ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                <svg class="vs-ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="14" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>
+              </button>
+              <div class="vs-waveform" data-vs-waveform aria-hidden="true"></div>
+            </div>
+
+            <div class="vs-player-foot">
+              <span class="vs-speaker-meta" data-vs-speaker>Speaker: Nicolas Lopez de Silanes WMFr · −16.0 LUFS · CC-BY-SA-4.0</span>
+              <button type="button" class="vs-inline-credit" data-open-credits>CC attribution ↗</button>
+            </div>
+          </div>
+
+          <div class="vs-word-grid" data-vs-cards dir="ltr" role="group" aria-label="Tap any word to hear native studio speaker"></div>
         </div>
       </section>
 
@@ -319,6 +438,12 @@
 
       <section class="photo-vision shell" id="photo-vision" aria-labelledby="photo-vision-title">
         <div class="photo-vision-stage-wrap" id="photo-vision-demo" dir="ltr">
+          <div class="pw-mode-bar" role="group" aria-label="Photo and browser demo mode">
+            <button type="button" class="pw-mode-btn is-active" data-pw-mode="labels" aria-pressed="true" data-i18n="photoTabLabels">फ़ोटो लेबल</button>
+            <button type="button" class="pw-mode-btn" data-pw-mode="ocr" aria-pressed="false" data-i18n="photoTabOcr">फ़ोटो OCR</button>
+            <button type="button" class="pw-mode-btn" data-pw-mode="browser" aria-pressed="false" data-i18n="photoTabBrowser">इमर्शन ब्राउज़र</button>
+          </div>
+          <div class="pw-pane" data-pw-pane="labels">
           <div class="script-tabs photo-vision-tabs" role="group" aria-label="Sample photo language">
             <button type="button" class="script-tab is-active" data-vision-lang="en" aria-pressed="true">English</button>
             <button type="button" class="script-tab" data-vision-lang="es" aria-pressed="false">Spanish</button>
@@ -429,6 +554,90 @@
             <span class="gesture-hint" id="photo-vision-hint" data-i18n="photoVisionHint">सुनने के लिए लेबल टैप करें · अर्थ के लिए दबाए रखें</span>
             <p class="audio-feedback" id="photo-vision-feedback" role="status" aria-live="polite"></p>
           </div>
+          </div>
+          <div class="pw-pane" data-pw-pane="ocr" hidden>
+            <div class="script-tabs pw-sub-tabs" role="group" aria-label="Photo OCR sample language">
+              <button type="button" class="script-tab is-active" data-ocr-lang="es" aria-pressed="true">Español</button>
+              <button type="button" class="script-tab" data-ocr-lang="ja" aria-pressed="false">日本語</button>
+              <button type="button" class="script-tab" data-ocr-lang="fr" aria-pressed="false">Français</button>
+              <button type="button" class="script-tab" data-ocr-lang="ar" aria-pressed="false">العربية</button>
+            </div>
+            <div class="photo-viewer ocr-viewer">
+              <div class="photo-viewer-bar">
+                <div class="photo-viewer-sender">
+                  <span class="avatar avatar-m" aria-hidden="true">M</span>
+                  <span class="photo-viewer-meta">
+                    <strong>Maya · Café Sign</strong>
+                    <span>On-device Vision OCR</span>
+                  </span>
+                </div>
+                <span class="photo-dock-privacy">Zero cloud upload</span>
+              </div>
+              <div class="ocr-board">
+                <div class="ocr-board-head">
+                  <strong class="ocr-shop-title" data-ocr-shop lang="es">CAFETERÍA EL SOL</strong>
+                  <span class="ocr-shop-sub" data-ocr-sub>Madrid · Abierto hoy 08:00</span>
+                </div>
+                <div class="ocr-hotspot-list" data-ocr-list role="group" aria-label="Detected text lines in photo"></div>
+              </div>
+              <div class="photo-viewer-dock ocr-dock">
+                <button type="button" class="photo-dock-main" data-ocr-hear data-clip="es-cafe">
+                  <span class="photo-dock-icon" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="photo-dock-words">
+                    <strong class="photo-dock-target" data-ocr-res-word>Café con leche</strong>
+                    <span class="photo-dock-reading" data-ocr-res-read hidden></span>
+                    <span class="photo-dock-sep" aria-hidden="true">→</span>
+                    <span class="photo-dock-gloss" data-ocr-res-gloss>Coffee with milk</span>
+                  </span>
+                </button>
+                <span class="photo-dock-privacy">On-device OCR</span>
+              </div>
+            </div>
+            <p class="gesture-hint pw-pane-hint">Tap any line on the sign to inspect OCR translation &amp; hear real native speech</p>
+          </div>
+
+          <div class="pw-pane" data-pw-pane="browser" hidden>
+            <div class="pw-browser-controls">
+              <div class="script-tabs pw-sub-tabs" role="group" aria-label="Immersion Browser language">
+                <button type="button" class="script-tab is-active" data-br-lang="es" aria-pressed="true">Español</button>
+                <button type="button" class="script-tab" data-br-lang="ja" aria-pressed="false">日本語</button>
+                <button type="button" class="script-tab" data-br-lang="fr" aria-pressed="false">Français</button>
+                <button type="button" class="script-tab" data-br-lang="ar" aria-pressed="false">العربية</button>
+              </div>
+              <div class="br-depth-toggle" role="group" aria-label="Reader immersion depth">
+                <button type="button" class="br-depth-btn is-active" data-br-depth="shallow" aria-pressed="true">Shallow</button>
+                <button type="button" class="br-depth-btn" data-br-depth="deep" aria-pressed="false">Deep</button>
+              </div>
+            </div>
+            <div class="photo-viewer br-viewer">
+              <div class="br-chrome">
+                <span class="br-url-pill"><span aria-hidden="true">🔒</span> <span data-br-url>cafeteria-guia.es/manana</span></span>
+                <span class="photo-dock-privacy">Sandboxed · No cookies</span>
+              </div>
+              <article class="br-article">
+                <span class="br-kicker">IN-CHAT IMMERSION READER</span>
+                <h3 class="br-title" data-br-title>A Morning Ritual: Fresh Coffee &amp; Warm Bread</h3>
+                <p class="br-body" data-br-body></p>
+              </article>
+              <div class="photo-viewer-dock br-gloss-dock" data-br-gloss-bar>
+                <button type="button" class="photo-dock-main" data-br-gloss-play data-clip="es-cafe">
+                  <span class="photo-dock-icon" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="photo-dock-words">
+                    <strong class="photo-dock-target" data-br-gloss-word>café</strong>
+                    <span class="photo-dock-reading" data-br-gloss-ipa>/kafe/</span>
+                    <span class="photo-dock-sep" aria-hidden="true">·</span>
+                    <span class="photo-dock-gloss" data-br-gloss-meaning>coffee</span>
+                  </span>
+                </button>
+                <span class="photo-dock-privacy">Isolated WebView</span>
+              </div>
+            </div>
+            <p class="gesture-hint pw-pane-hint">Tap any highlighted word in the article for instant gloss &amp; native voice — zero trackers</p>
+          </div>
         </div>
         <div class="photo-vision-copy">
           <h2 id="photo-vision-title" data-i18n="photoVisionTitle">दोस्तों की भेजी तस्वीरों से सीखें।</h2>
@@ -442,121 +651,156 @@
           <h2 id="features-title" data-i18n="featuresTitle">रोज़मर्रा की चैट की हर ज़रूरी सुविधा।</h2>
           <p data-i18n="featuresLead">दैनिक स्ट्रीक्स, ग्रुप चैट, उद्धृत उत्तर, इमोजी प्रतिक्रियाएँ, लिंक प्रीव्यू, फ़ोटो, वीडियो और वॉइस नोट्स।</p>
         </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
-              <img class="inbox-fish" src="/assets/mackerel.svg?v=48157cd5a7a7" alt="" width="240" height="64" loading="lazy" decoding="async" />
-              <div class="inbox-bar">
-                <img class="inbox-mark" src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="28" height="28" loading="lazy" decoding="async" />
-                <span class="inbox-lang" data-preview="inbox-lang">English ▾</span>
-                <img class="inbox-spot" src="/assets/new-chat.svg?v=acabedd5f139" alt="" width="44" height="26" loading="lazy" decoding="async" />
-              </div>
-              <div class="inbox-rows">
-                <div class="inbox-row">
-                  <span class="avatar avatar-a">A</span>
-                  <div class="inbox-meta">
-                    <strong
-                      ><span data-i18n="auntie">मौसी</span>
-                      <span class="streak-chip"
-                        ><img
-                          src="/assets/friend-streak-wave.svg?v=f1cdd340d280"
-                          alt=""
-                          width="13"
-                          height="13"
-                          loading="lazy"
-                          decoding="async"
-                        />12</span
-                      ></strong
-                    >
-                    <span class="inbox-snippet" data-preview="inbox-snippet" lang="hi">✓✓ क्या रात के खाने के लिए ब्रेड ला सकते हो?</span>
-                  </div>
-                  <span class="inbox-time">4:14 PM</span>
-                </div>
-                <div class="inbox-row">
-                  <span class="avatar avatar-m">M</span>
-                  <div class="inbox-meta">
-                    <strong
-                      >Maya
-                      <span class="streak-chip"
-                        ><img
-                          src="/assets/friend-streak-wave.svg?v=f1cdd340d280"
-                          alt=""
-                          width="13"
-                          height="13"
-                          loading="lazy"
-                          decoding="async"
-                        />7</span
-                      ></strong
-                    >
-                    <span class="inbox-snippet" data-preview="photo-snippet" lang="hi">यह झील देखो!</span>
-                  </div>
-                  <span class="inbox-time">2:08 PM</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat1Title">स्ट्रीक्स और हर चैट के लिए अलग भाषा</h3>
-            <p data-i18n="feat1Body">जब आप और आपका मित्र संदेश भेजते हैं तो दिन जुड़ता है। हर चैट के लिए अलग भाषा चुन सकते हैं।</p>
-          </article>
 
-          <article class="feature-card">
-            <div class="app-mock group-mock" dir="ltr" aria-hidden="true">
-              <div class="mode-phone-bar">
-                <img
-                  class="group-spot"
-                  src="/assets/new-group.svg?v=98bfc41cdbc6"
-                  alt=""
-                  width="46"
-                  height="28"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="group-head-text">
-                  <strong>Sunday Dinner</strong>
-                  <span>3 members · 5 day streak</span>
-                </div>
-              </div>
-              <div class="group-body">
-                <div class="app-bubble group-bubble">
-                  <span class="sender-tag" data-i18n="auntie">मौसी</span>
-                  <span class="bubble-copy" data-preview="group-q" lang="en">Can you bring the bread for dinner?</span>
-                </div>
-                <div class="app-bubble app-bubble--out group-bubble">
-                  <span class="quote-bar" data-preview="group-quote" lang="hi">मौसी: क्या रात के खाने के लिए ब्रेड ला सकते हो?</span>
-                  <span class="bubble-copy" data-preview="group-a" lang="en">I got the bread. See you at seven!</span>
-                  <span class="reaction-chip">❤️ 2</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat2Title">ग्रुप, रिप्लाई और रिएक्शन</h3>
-            <p data-i18n="feat2Body">भेजने वाले के नाम, उद्धृत उत्तर, रिएक्शन, लिंक प्रीव्यू और ग्रुप स्ट्रीक्स के साथ ग्रुप चैट बनाएँ।</p>
-          </article>
+        <div class="messenger-studio" id="messenger-studio">
+          <div class="ms-tabs" role="group" aria-label="Messenger feature demos">
+            <button type="button" class="script-tab is-active" data-ms-tab="groups" aria-pressed="true" data-i18n="messengerTabGroups">ग्रुप (250 तक)</button>
+            <button type="button" class="script-tab" data-ms-tab="voice" aria-pressed="false" data-i18n="messengerTabVoice">वॉइस नोट्स</button>
+            <button type="button" class="script-tab" data-ms-tab="calls" aria-pressed="false" data-i18n="messengerTabCalls">एन्क्रिप्टेड कॉल</button>
+            <button type="button" class="script-tab" data-ms-tab="replies" aria-pressed="false" data-i18n="messengerTabReplies">गायब होने वाले व उत्तर</button>
+          </div>
 
-          <article class="feature-card">
-            <div class="app-mock media-mock" dir="ltr" aria-hidden="true">
-              <div class="media-body">
-                <div class="app-bubble media-bubble">
-                  <img
-                    class="chat-photo"
-                    src="/assets/photo-for-maya.webp?v=1e7d68745d30"
-                    alt=""
-                    width="640"
-                    height="360"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span class="bubble-copy" data-preview="media-caption" lang="en">Look at this lake!</span>
-                  <span class="stamp">2:08 PM</span>
+          <div class="ms-grid">
+            <div class="ms-stage" dir="ltr">
+              <div class="ms-pane" data-ms-pane="groups">
+                <div class="ms-phone">
+                  <div class="ms-phone-bar">
+                    <span class="avatar avatar-a" aria-hidden="true">SD</span>
+                    <div class="ms-bar-meta">
+                      <strong>Sunday Dinner <span class="pg-streak-pill">🔥 12</span></strong>
+                      <span>6 members · Up to 250 · Signal E2EE</span>
+                    </div>
+                    <button type="button" class="ms-mode-pill" data-grp-mode aria-pressed="true">⚓ Deep</button>
+                  </div>
+                  <div class="ms-chat-body">
+                    <div class="app-bubble group-bubble" data-grp-quote-target>
+                      <span class="sender-tag">Maya</span>
+                      <span class="bubble-copy" data-grp-shallow="What time are we meeting for cena tonight?" data-grp-deep="¿A qué hora nos vemos para la cena hoy?">¿A qué hora nos vemos para la cena hoy?</span>
+                    </div>
+                    <div class="app-bubble app-bubble--out group-bubble">
+                      <button type="button" class="quote-bar ms-quote-btn" data-grp-quote-jump>Maya: What time are we meeting for dinner tonight?</button>
+                      <span class="bubble-copy" data-grp-shallow="Heading out with fresh pan right now!" data-grp-deep="¡Ya voy saliendo con el pan recién hecho!">¡Ya voy saliendo con el pan recién hecho!</span>
+                      <div class="ms-rx-row">
+                        <button type="button" class="reaction-chip ms-rx-btn" data-rx-btn data-rx-emoji="❤️" data-rx-count="3" aria-pressed="false">❤️ 3</button>
+                        <button type="button" class="reaction-chip ms-rx-btn" data-rx-btn data-rx-emoji="🙌" data-rx-count="2" aria-pressed="false">🙌 2</button>
+                        <button type="button" class="reaction-chip ms-rx-btn" data-rx-btn data-rx-emoji="☕" data-rx-count="1" aria-pressed="false">☕ 1</button>
+                      </div>
+                    </div>
+                    <div class="app-bubble group-bubble">
+                      <span class="sender-tag">Leo</span>
+                      <span class="bubble-copy" data-grp-shallow="Save me a seat by the parque!" data-grp-deep="¡Guárdame sitio cerca del parque!">¡Guárdame sitio cerca del parque!</span>
+                    </div>
+                  </div>
+                  <p class="ms-phone-foot">Tap reactions to react · Tap quoted reply to highlight · Toggle Shallow/Deep</p>
                 </div>
-                <div class="app-bubble app-bubble--out voice-bubble">
-                  <span class="voice-play">▶</span>
-                  <span class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                  <span class="voice-time">0:08</span>
+              </div>
+
+              <div class="ms-pane" data-ms-pane="voice" hidden>
+                <div class="ms-phone">
+                  <div class="ms-phone-bar">
+                    <span class="avatar avatar-m" aria-hidden="true">L</span>
+                    <div class="ms-bar-meta">
+                      <strong data-vn-sender>Leo</strong>
+                      <span>Encrypted voice note · On-device captions</span>
+                    </div>
+                    <div class="ms-mini-langs" role="group" aria-label="Voice note language">
+                      <button type="button" class="ms-lang-dot is-active" data-vn-lang="es" aria-pressed="true">ES</button>
+                      <button type="button" class="ms-lang-dot" data-vn-lang="ja" aria-pressed="false">JA</button>
+                      <button type="button" class="ms-lang-dot" data-vn-lang="fr" aria-pressed="false">FR</button>
+                    </div>
+                  </div>
+                  <div class="ms-chat-body">
+                    <div class="ms-vn-card">
+                      <div class="ms-vn-row">
+                        <button type="button" class="ms-vn-play" data-vn-play aria-label="Play encrypted voice note">▶</button>
+                        <span class="ms-vn-bars" data-vn-bars aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                        <span class="voice-time">0:04</span>
+                      </div>
+                      <div class="ms-vn-actions">
+                        <button type="button" class="ms-caption-pill is-on" data-vn-caption-toggle aria-pressed="true">CC Live captions &amp; translation</button>
+                        <span class="ms-local-badge">On-device · E2EE</span>
+                      </div>
+                      <div class="ms-vn-captions" data-vn-caption-box>
+                        <p class="ms-vn-orig" data-vn-orig lang="es">“¡Hola! Traigo café y pan para el parque.”</p>
+                        <p class="ms-vn-trans" data-vn-trans>“Hi! I’m bringing coffee and bread for the park.”</p>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="ms-phone-foot">Tap play to hear studio voice note audio with synchronized progress</p>
+                </div>
+              </div>
+
+              <div class="ms-pane" data-ms-pane="calls" hidden>
+                <div class="ms-phone ms-phone--call">
+                  <div class="ms-call-top">
+                    <span class="ms-call-pill">🔒 Signal E2EE Voice Call</span>
+                    <span class="ms-call-codec">DTLS-SRTP · Opus</span>
+                  </div>
+                  <div class="ms-call-center">
+                    <div class="ms-call-avatar-ring">
+                      <span class="avatar avatar-m ms-call-avatar" aria-hidden="true">M</span>
+                    </div>
+                    <strong class="ms-call-name">Maya</strong>
+                    <span class="ms-call-status" data-call-status>04:18 · Signal DTLS-SRTP encrypted</span>
+                    <div class="ms-call-fingerprint" data-call-fingerprint hidden>
+                      <span>Verified keys:</span>
+                      <code>48219 · 73041 · 19504 · 88213</code>
+                    </div>
+                  </div>
+                  <div class="ms-call-controls">
+                    <button type="button" class="ms-call-btn" data-call-mute aria-pressed="false">🎙 Mute</button>
+                    <button type="button" class="ms-call-btn is-on" data-call-speaker aria-pressed="true">🔊 Speaker</button>
+                    <button type="button" class="ms-call-btn" data-call-verify aria-pressed="false">🛡 Verify</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ms-pane" data-ms-pane="replies" hidden>
+                <div class="ms-phone">
+                  <div class="ms-phone-bar">
+                    <span class="avatar avatar-a" aria-hidden="true">A</span>
+                    <div class="ms-bar-meta">
+                      <strong data-i18n="auntie">मौसी</strong>
+                      <span>Disappearing messages &amp; replies</span>
+                    </div>
+                    <div class="ms-timer-pills" role="group" aria-label="Disappearing timer">
+                      <button type="button" class="ms-lang-dot" data-disappear-timer="off" aria-pressed="false">Off</button>
+                      <button type="button" class="ms-lang-dot is-active" data-disappear-timer="24h" aria-pressed="true">24h</button>
+                      <button type="button" class="ms-lang-dot" data-disappear-timer="7d" aria-pressed="false">7d</button>
+                    </div>
+                  </div>
+                  <div class="ms-chat-body">
+                    <p class="ms-disappear-banner" data-disappear-banner>Disappearing timer: 24 hours after reading</p>
+                    <div class="app-bubble group-bubble">
+                      <span class="bubble-copy">Grabbing keys — meet you by the <mark lang="es">parque</mark>!</span>
+                      <span class="stamp"><span class="ms-timer-tag" data-disappear-badge>⏱ 24h</span> 5:10 PM</span>
+                    </div>
+                    <div class="app-bubble app-bubble--out group-bubble">
+                      <span class="quote-bar">Auntie: Grabbing keys — meet you by the park!</span>
+                      <span class="bubble-copy">Perfect, bringing <mark lang="es">café</mark> for both of us!</span>
+                      <span class="stamp"><span class="ms-timer-tag" data-disappear-badge>⏱ 24h</span> 5:11 PM<span class="checks">✓✓</span></span>
+                    </div>
+                  </div>
+                  <p class="ms-phone-foot">Switch Off / 24h / 7d above to preview auto-expiring messages</p>
                 </div>
               </div>
             </div>
-            <h3 data-i18n="feat3Title">फ़ोटो, वीडियो और वॉइस नोट्स</h3>
-            <p data-i18n="feat3Body">एंड-टू-एंड एन्क्रिप्टेड फ़ोटो, वीडियो और वॉइस नोट्स भेजें जो फ़ुल-स्क्रीन में खुलते हैं।</p>
-          </article>
+
+            <div class="ms-highlights">
+              <article class="ms-highlight-card">
+                <h3 data-i18n="feat1Title">स्ट्रीक्स और हर चैट के लिए अलग भाषा</h3>
+                <p data-i18n="feat1Body">जब आप और आपका मित्र संदेश भेजते हैं तो दिन जुड़ता है। हर चैट के लिए अलग भाषा चुन सकते हैं।</p>
+              </article>
+              <article class="ms-highlight-card">
+                <h3 data-i18n="feat2Title">ग्रुप, रिप्लाई और रिएक्शन</h3>
+                <p data-i18n="feat2Body">भेजने वाले के नाम, उद्धृत उत्तर, रिएक्शन, लिंक प्रीव्यू और ग्रुप स्ट्रीक्स के साथ ग्रुप चैट बनाएँ।</p>
+              </article>
+              <article class="ms-highlight-card">
+                <h3 data-i18n="feat3Title">फ़ोटो, वीडियो और वॉइस नोट्स</h3>
+                <p data-i18n="feat3Body">एंड-टू-एंड एन्क्रिप्टेड फ़ोटो, वीडियो और वॉइस नोट्स भेजें जो फ़ुल-स्क्रीन में खुलते हैं।</p>
+              </article>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -588,6 +832,34 @@
           </div>
         </div>
         <div class="privacy-visual" dir="ltr">
+          <div class="privacy-flow" id="privacy-flow" role="region" aria-label="Zero-knowledge architecture explorer">
+            <div class="priv-nodes" role="group" aria-label="Inspect privacy hops">
+              <button type="button" class="priv-node is-active" data-priv-node="device" aria-pressed="true">
+                <span class="priv-node-num">1</span>
+                <strong>Your Phone</strong>
+                <span>Signal + Bergamot / ML Kit / .vpack</span>
+              </button>
+              <span class="priv-arrow" aria-hidden="true">→</span>
+              <button type="button" class="priv-node" data-priv-node="relay" aria-pressed="false">
+                <span class="priv-node-num">2</span>
+                <strong>Vipi Relay</strong>
+                <span>Ciphertext only · 0 B plaintext</span>
+              </button>
+              <span class="priv-arrow" aria-hidden="true">→</span>
+              <button type="button" class="priv-node" data-priv-node="friend" aria-pressed="false">
+                <span class="priv-node-num">3</span>
+                <strong>Friend’s Phone</strong>
+                <span>Verified E2EE decryption</span>
+              </button>
+            </div>
+            <div class="priv-detail-card" aria-live="polite">
+              <div class="priv-detail-head">
+                <strong data-priv-detail-title>Your Phone — Full Plaintext &amp; On-Device AI</strong>
+                <span class="verified-pill" data-priv-detail-badge>100% Local</span>
+              </div>
+              <p data-priv-detail-body>Messages are encrypted via Signal Protocol (X3DH + Double Ratchet) before leaving your phone. Translation (Bergamot / ML Kit), photo labels &amp; OCR, reading guides, and .vpack native voice packs all execute locally — zero cloud translation calls.</p>
+            </div>
+          </div>
           <div class="security-card" aria-label="Example encryption security number verification">
             <div class="security-head">
               <strong data-i18n="securityHead">मौसी · Security number</strong>
@@ -850,11 +1122,12 @@
       </section>
 
       <section class="download shell" id="download" aria-labelledby="download-title" data-available="true">
-        <div class="download-intro">
-          <h2 id="download-title" data-i18n="downloadTitle">अब iOS और Android के लिए उपलब्ध</h2>
-          <p data-i18n="downloadIntro">दोस्तों के साथ मुफ़्त में अंग्रेज़ी सीखें।</p>
-        </div>
-        <div class="platform-grid">
+        <div class="download-main">
+          <div class="download-intro">
+            <h2 id="download-title" data-i18n="downloadTitle">अब iOS और Android के लिए उपलब्ध</h2>
+            <p data-i18n="downloadIntro">दोस्तों के साथ मुफ़्त में अंग्रेज़ी सीखें।</p>
+          </div>
+          <div class="platform-grid">
           <a class="platform-card platform-card--live" data-store-platform="ios" href="https://apps.apple.com/app/id6832624092" target="_blank" rel="noopener noreferrer">
           <span class="platform-icon" aria-hidden="true">
             <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
@@ -875,6 +1148,28 @@
           </div>
             <svg class="ui-icon platform-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
           </a>
+          </div>
+        </div>
+        <div class="download-qr-card" id="download-qr" dir="ltr">
+          <div class="qr-tabs" role="group" aria-label="QR store platform">
+            <button type="button" class="qr-tab is-active" data-qr-platform="ios" aria-pressed="true">iOS</button>
+            <button type="button" class="qr-tab" data-qr-platform="android" aria-pressed="false">Android</button>
+          </div>
+          <div class="qr-frame">
+            <img
+              data-qr-img
+              src="/assets/qr-ios.svg?v=b9b1e6852fa2"
+              data-src-ios="/assets/qr-ios.svg?v=b9b1e6852fa2"
+              data-src-android="/assets/qr-android.svg?v=ce8a336746e3"
+              alt="QR code for iOS App Store"
+              width="132"
+              height="132"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <p class="qr-label" data-i18n="downloadQrLabel">फ़ोन पर इंस्टॉल करने के लिए स्कैन करें</p>
+          <span class="qr-caption" data-qr-caption>App Store · iPhone &amp; iPad</span>
         </div>
       </section>
     </main>
@@ -884,8 +1179,22 @@
         ><a href="https://api.mambovipi.app/help" data-i18n="footerHelp">सहायता</a><a href="/privacy.html" data-i18n="footerAppPrivacy">ऐप गोपनीयता</a
         ><a href="/website-privacy.html" data-i18n="footerWebPrivacy">वेबसाइट गोपनीयता</a><a href="/terms.html" data-i18n="footerTerms">शर्तें</a
         ><a href="https://github.com/FallSoftCo/vipi-clients" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">सोर्स कोड</a
+        ><button type="button" class="footer-link-btn" data-open-credits data-i18n="footerCredits">आवाज़ श्रेय</button
         ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">खाता हटाएँ</a></nav
       ></footer
     >
+    <dialog class="credits-dialog" id="voice-credits-dialog" aria-labelledby="credits-dialog-title">
+      <div class="credits-dialog-head">
+        <div>
+          <h2 id="credits-dialog-title">Native Voice Credits &amp; Licenses</h2>
+          <p>Every interactive pronunciation sample on this page uses verified open-licensed recordings from real human speakers, normalized via Vipi’s Broadcast DSP v3 pipeline.</p>
+        </div>
+        <button type="button" class="credits-close-btn" data-credits-close aria-label="Close voice credits">×</button>
+      </div>
+      <div class="credits-dialog-body">
+        <div class="credits-notices" data-credits-notices></div>
+        <div class="credits-list" data-credits-list></div>
+      </div>
+    </dialog>
   </body>
 </html>

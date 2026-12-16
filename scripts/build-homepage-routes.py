@@ -6,6 +6,17 @@ import json
 from pathlib import Path
 import re
 
+from homepage_v111_sections import (
+    render_download_qr_card,
+    render_hero_store_actions,
+    render_immersion_playground,
+    render_masthead_nav,
+    render_messenger_studio,
+    render_photo_ocr_and_browser_panes,
+    render_privacy_flow,
+    render_voice_credits_dialog,
+    render_voices_studio,
+)
 from i18n.any_pair import ANY_PAIR_UI
 from i18n.availability import ANDROID_ONLY_TITLE, AVAILABILITY_UI
 from i18n.name_origin import NAME_ORIGIN_COPY
@@ -17,6 +28,7 @@ from i18n.photo_vision import (
     PHOTO_VISION_READINGS,
 )
 from i18n.roles import ROLE_LABELS
+from i18n.v111_demos import V111_DEMO_COPY, V111_DEMO_KEYS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,8 +46,33 @@ CLIENT_SOURCE_REPO_URL = "https://github.com/FallSoftCo/vipi-clients"
 SITE = ROOT / "release" / "marketing-homepage"
 DATA = json.loads((ROOT / "data" / "marketing-languages.json").read_text())["languages"]
 EN_DATA = json.loads((ROOT / "data" / "marketing-english-sources.json").read_text())
+STUDIO_VOICE_RAW = json.loads((ROOT / "data" / "studio-voice-clips.json").read_text())
 EN_SOURCES = EN_DATA["sources"]
 FULL_LOCALES = EN_DATA["locales"]
+
+
+def _v111_ui_dict(code):
+    vals = V111_DEMO_COPY.get(code, V111_DEMO_COPY["en"])
+    return dict(zip(V111_DEMO_KEYS, vals, strict=True))
+
+
+def _versioned_studio_voice_data():
+    """Append ?v=000000000000 to studio audio URLs so check-homepage-assets.py verifies & hashes them."""
+    out = {
+        "pack_meta": STUDIO_VOICE_RAW["pack_meta"],
+        "notices": STUDIO_VOICE_RAW["notices"],
+        "attributions": STUDIO_VOICE_RAW["attributions"],
+        "clips": {},
+    }
+    for cid, clip in STUDIO_VOICE_RAW["clips"].items():
+        c = dict(clip)
+        if c.get("ogg") and "?v=" not in c["ogg"]:
+            c["ogg"] = f"{c['ogg']}?v=000000000000"
+        if c.get("mp3") and "?v=" not in c["mp3"]:
+            c["mp3"] = f"{c['mp3']}?v=000000000000"
+        out["clips"][cid] = c
+    return out
+
 
 BY_CODE = {lang["code"]: lang for lang in DATA}
 EN_BY_CODE = {src["code"]: src for src in EN_SOURCES}
@@ -450,6 +487,12 @@ def render_photo_vision_section(target_code, source_code, ui):
 
     return f"""      <section class="photo-vision shell" id="photo-vision" aria-labelledby="photo-vision-title">
         <div class="photo-vision-stage-wrap" id="photo-vision-demo" dir="ltr">
+          <div class="pw-mode-bar" role="group" aria-label="Photo and browser demo mode">
+            <button type="button" class="pw-mode-btn is-active" data-pw-mode="labels" aria-pressed="true" data-i18n="photoTabLabels">{esc(ui.get("photoTabLabels", EN_DEFAULT_UI["photoTabLabels"]))}</button>
+            <button type="button" class="pw-mode-btn" data-pw-mode="ocr" aria-pressed="false" data-i18n="photoTabOcr">{esc(ui.get("photoTabOcr", EN_DEFAULT_UI["photoTabOcr"]))}</button>
+            <button type="button" class="pw-mode-btn" data-pw-mode="browser" aria-pressed="false" data-i18n="photoTabBrowser">{esc(ui.get("photoTabBrowser", EN_DEFAULT_UI["photoTabBrowser"]))}</button>
+          </div>
+          <div class="pw-pane" data-pw-pane="labels">
           <div class="script-tabs photo-vision-tabs" role="group" aria-label="Sample photo language">
             {tabs_html}
           </div>
@@ -548,6 +591,8 @@ def render_photo_vision_section(target_code, source_code, ui):
             <span class="gesture-hint" id="photo-vision-hint" data-i18n="{hint_key}">{esc(hint_text)}</span>
             <p class="audio-feedback" id="photo-vision-feedback" role="status" aria-live="polite"></p>
           </div>
+          </div>
+{render_photo_ocr_and_browser_panes()}
         </div>
         <div class="photo-vision-copy">
           <h2 id="photo-vision-title" data-i18n="photoVisionTitle">{esc(ui.get("photoVisionTitle", EN_DEFAULT_UI["photoVisionTitle"]))}</h2>
@@ -707,8 +752,10 @@ def render_platform_card(platform_id, name, meta_key, meta_text, store_url, live
     return f'          <div class="platform-card">\n{inner}\n          </div>'
 
 
-def render_download_section(download_title, download_intro, ios_meta, android_meta):
-    """Render the iOS & Android availability section toggled per platform."""
+def render_download_section(
+    download_title, download_intro, ios_meta, android_meta, ui=None
+):
+    """Render the iOS & Android availability section toggled per platform, plus mobile QR handoff."""
     available = "true" if any_app_available() else "false"
     ios_card = render_platform_card(
         "ios", "iOS", "iosMeta", ios_meta, IOS_STORE_URL, IOS_AVAILABLE
@@ -726,16 +773,23 @@ def render_download_section(download_title, download_intro, ios_meta, android_me
         if (ANDROID_AVAILABLE and not IOS_AVAILABLE)
         else (ios_card, android_card)
     )
+    qr_html = (
+        f"\n{render_download_qr_card(ui or EN_DEFAULT_UI)}"
+        if any_app_available()
+        else ""
+    )
     return (
         f'      <section class="download shell" id="download" aria-labelledby="download-title" data-available="{available}">\n'
-        f'        <div class="download-intro">\n'
-        f'          <h2 id="download-title" data-i18n="downloadTitle">{esc(download_title)}</h2>\n'
-        f'          <p data-i18n="downloadIntro">{esc(download_intro)}</p>\n'
-        f"        </div>\n"
-        f'        <div class="platform-grid">\n'
+        f'        <div class="download-main">\n'
+        f'          <div class="download-intro">\n'
+        f'            <h2 id="download-title" data-i18n="downloadTitle">{esc(download_title)}</h2>\n'
+        f'            <p data-i18n="downloadIntro">{esc(download_intro)}</p>\n'
+        f"          </div>\n"
+        f'          <div class="platform-grid">\n'
         f"{cards[0]}\n"
         f"{cards[1]}\n"
-        f"        </div>\n"
+        f"          </div>\n"
+        f"        </div>{qr_html}\n"
         f"      </section>"
     )
 
@@ -822,6 +876,7 @@ def render_cta_section(
     submit_label,
     waitlist_privacy,
     landing_path="/",
+    ui=None,
 ):
     """Render either the launch mailing list or the store-availability section."""
     if is_waitlist_mode():
@@ -837,11 +892,12 @@ def render_cta_section(
             landing_path=landing_path,
         )
     return render_download_section(
-        download_title, download_intro, ios_meta, android_meta
+        download_title, download_intro, ios_meta, android_meta, ui=ui
     )
 
 
 EN_DEFAULT_UI = {
+    **_v111_ui_dict("en"),
     "htmlLang": "en",
     "rtlUI": False,
     "roleFrom": ROLE_LABELS["en"][0],
@@ -1158,10 +1214,10 @@ def render_target_page(active_lang, is_root=False):
     is_english_hub = (not is_root) and code == "en"
 
     if is_root:
-        title = "Vipi — Fluency with friends."
+        title = "Vipi: Fluency with Friends — Learn Languages as You Chat"
         desc = (
-            "Learn a language in your everyday chats. Vipi encrypts your messages end to end "
-            "with the Signal Protocol and translates and reads them aloud on your phone."
+            "Learn languages as you chat. Real native speakers across 65 voice packs, "
+            "Signal-encrypted messages & calls, on-device photo labels & OCR, 100% free."
         )
         canonical = "https://mambovipi.app/"
         landing_path = "/"
@@ -1405,6 +1461,9 @@ def render_target_page(active_lang, is_root=False):
       href="/demo-conversation.js?v=000000000000"
     /><link
       rel="modulepreload"
+      href="/demos-v111.js?v=000000000000"
+    /><link
+      rel="modulepreload"
       href="/waitlist.js?v=000000000000"
     /><script type="module" src="/app.js?v=000000000000"></script>
   </head>
@@ -1434,120 +1493,35 @@ def render_target_page(active_lang, is_root=False):
       <a class="brand" href="/" aria-label="Vipi home"
         ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
       /></a>
+{render_masthead_nav(ui, "#waitlist" if is_waitlist_mode() else "#download")}
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
+          <p class="hero-eyebrow" data-i18n="heroEyebrow">{esc(ui["heroEyebrow"])}</p>
           <h1 id="headline" data-i18n="headline">{esc(headline)}</h1>
           <p class="hero-lead" data-i18n="heroLead">{esc(lead)}</p>
           {header_pair_html}
+{
+        render_hero_store_actions(
+            ui, IOS_STORE_URL, ANDROID_STORE_URL, IOS_AVAILABLE, ANDROID_AVAILABLE
+        )
+    }
         </div>
         <div class="hero-stage">
 {hero_demo_html}
-{render_hero_cta(EN_DEFAULT_UI["cta"])}
         </div>
       </section>
 
-      <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
-        <div class="section-intro">
-          <h2 id="immersion-title" data-i18n="immersionTitle">Two ways to read every message.</h2>
-          <p data-i18n="immersionLead"
-            >Switch between Shallow and Deep right in the chat header without losing your place or
-            your draft.</p
-          >
-        </div>
-        <div class="mode-grid">
-          <article class="mode-card shallow" id="shallow">
-            <div class="mode-phone" dir="ltr">
-              <div class="mode-phone-bar">
-                <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
-                <span class="mode-badge"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
-                    /></svg
-                  ><span data-i18n="shallowName">Shallow</span></span
-                >
-              </div>
-              <div class="mode-phone-body">
-                <div
-                  class="app-bubble immersion-bubble"
-                  id="shallow-bubble"
-                  data-immersion-bubble="shallow"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Tap to hear the practiced word, press and hold for original wording"
-                >
-                  <span class="bubble-copy" data-preview="bread-shallow">{
-        shallow_html
-    }</span>
-                  <span class="stamp" aria-hidden="true"
-                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
-                  >
-                  {gesture_hand_svg("gesture--tap")}
-                </div>
-                <p class="gesture-hint" data-gesture-hint="shallow">{
-        esc(shallow_hint)
-    }</p>
-                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
-              </div>
-            </div>
-            <h3 data-i18n="shallowHeading">Shallow Immersion</h3>
-            <p data-i18n="shallowDesc"
-              >Introduces at most one new {
-        esc(name)
-    } word per message while keeping the rest
-              familiar, and repeats words you’ve already seen.</p
-            >
-          </article>
-          <article class="mode-card deep" id="deep">
-            <div class="mode-phone" dir="ltr">
-              <div class="mode-phone-bar">
-                <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
-                <span class="mode-badge"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="4" r="2" />
-                    <path
-                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
-                    /></svg
-                  ><span data-i18n="deepName">Deep</span></span
-                >
-              </div>
-              <div class="mode-phone-body">
-                <div
-                  class="app-bubble immersion-bubble"
-                  id="deep-bubble"
-                  data-immersion-bubble="deep"
-                  data-preview="bread-deep-wrap"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Tap to hear the message, press and hold for original wording"
-                  lang="{esc(deep_initial_lang)}"{deep_initial_dir}
-                >
-                  <span class="bubble-copy" data-preview="bread-deep">{
-        esc(deep_initial_text)
-    }</span>
-                  <span class="stamp" aria-hidden="true"
-                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
-                  >
-                </div>
-                {gesture_hand_svg("gesture--hold")}
-                <p class="gesture-hint" data-gesture-hint="deep">{esc(deep_hint)}</p>
-                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
-              </div>
-            </div>
-            <h3 data-i18n="deepHeading">Deep Immersion</h3>
-            <p data-i18n="deepDesc"
-              >Read the whole message in {
-        esc(name)
-    }. Press and hold any bubble in the app to check
-              the exact original wording.</p
-            >
-          </article>
-        </div>
-      </section>
+{
+        render_immersion_playground(
+            ui,
+            shallow_desc=f"Introduces at most one new {name} word per message while keeping the rest familiar, and repeats words you’ve already seen.",
+            deep_desc=f"Read the whole message in {name}. Press and hold any bubble in the app to check the exact original wording.",
+        )
+    }
+
+{render_voices_studio(ui)}
 
       <section class="readings shell" id="readings" aria-labelledby="readings-title">
         <div class="readings-copy">
@@ -1612,154 +1586,7 @@ def render_target_page(active_lang, is_root=False):
 
 {render_photo_vision_section(code, "es" if is_english_hub else "en", ui)}
 
-      <section class="features shell" id="features" aria-labelledby="features-title">
-        <div class="section-intro">
-          <h2 id="features-title" data-i18n="featuresTitle">Everything you expect from everyday chat.</h2>
-          <p data-i18n="featuresLead"
-            >Streaks, group chats, quoted replies, emoji reactions, link previews, photos, videos,
-            and voice notes, built around real conversations with friends.</p
-          >
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
-              <img class="inbox-fish" src="/assets/mackerel.svg?v=000000000000" alt="" width="240" height="64" loading="lazy" decoding="async" />
-              <div class="inbox-bar">
-                <img class="inbox-mark" src="/assets/vipi.svg?v=000000000000" alt="" width="28" height="28" loading="lazy" decoding="async" />
-                <span class="inbox-lang" data-preview="inbox-lang">{esc(name)} ▾</span>
-                <img class="inbox-spot" src="/assets/new-chat.svg?v=000000000000" alt="" width="44" height="26" loading="lazy" decoding="async" />
-              </div>
-              <div class="inbox-rows">
-                <div class="inbox-row">
-                  <span class="avatar avatar-a">A</span>
-                  <div class="inbox-meta">
-                    <strong
-                      ><span data-i18n="auntie">Auntie</span>
-                      <span class="streak-chip"
-                        ><img
-                          src="/assets/friend-streak-wave.svg?v=000000000000"
-                          alt=""
-                          width="13"
-                          height="13"
-                          loading="lazy"
-                          decoding="async"
-                        />12</span
-                      ></strong
-                    >
-                    <span class="inbox-snippet" data-preview="inbox-snippet">✓✓ {
-        esc(bread["original"])
-    }</span>
-                  </div>
-                  <span class="inbox-time">4:14 PM</span>
-                </div>
-                <div class="inbox-row">
-                  <span class="avatar avatar-m">M</span>
-                  <div class="inbox-meta">
-                    <strong
-                      >Maya
-                      <span class="streak-chip"
-                        ><img
-                          src="/assets/friend-streak-wave.svg?v=000000000000"
-                          alt=""
-                          width="13"
-                          height="13"
-                          loading="lazy"
-                          decoding="async"
-                        />7</span
-                      ></strong
-                    >
-                    <span class="inbox-snippet" data-preview="photo-snippet">{
-        esc(photo_caption)
-    }</span>
-                  </div>
-                  <span class="inbox-time">2:08 PM</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat1Title">Daily streaks &amp; per-chat languages</h3>
-            <p data-i18n="feat1Body"
-              >A streak day counts once you and a friend each send a message. Switch your practice
-              language in the Chats bar or set a different language per conversation.</p
-            >
-          </article>
-
-          <article class="feature-card">
-            <div class="app-mock group-mock" dir="ltr" aria-hidden="true">
-              <div class="mode-phone-bar">
-                <img
-                  class="group-spot"
-                  src="/assets/new-group.svg?v=000000000000"
-                  alt=""
-                  width="46"
-                  height="28"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="group-head-text">
-                  <strong>Sunday Dinner</strong>
-                  <span>3 members · 5 day streak</span>
-                </div>
-              </div>
-              <div class="group-body">
-                <div class="app-bubble group-bubble">
-                  <span class="sender-tag" data-i18n="auntie">Auntie</span>
-                  <span class="bubble-copy" data-preview="group-q" lang="{esc(code)}"{
-        dir_attr
-    }>{esc(bread["deep"])}</span>
-                </div>
-                <div class="app-bubble app-bubble--out group-bubble">
-                  <span class="quote-bar" data-preview="group-quote">Auntie: {
-        esc(bread["original"])
-    }</span>
-                  <span class="bubble-copy" data-preview="group-a" lang="{esc(code)}"{
-        dir_attr
-    }>{esc(active_lang["thread"][9]["deep"])}</span>
-                  <span class="reaction-chip">❤️ 2</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat2Title">Group chats, replies &amp; reactions</h3>
-            <p data-i18n="feat2Body"
-              >Start a group from Chats and invite friends. Every message shows who sent it and
-              supports quoted replies, emoji reactions, HTTPS link previews, and shared group
-              streaks.</p
-            >
-          </article>
-
-          <article class="feature-card">
-            <div class="app-mock media-mock" dir="ltr" aria-hidden="true">
-              <div class="media-body">
-                <div class="app-bubble media-bubble">
-                  <img
-                    class="chat-photo"
-                    src="/assets/photo-for-maya.webp?v=000000000000"
-                    alt=""
-                    width="640"
-                    height="360"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span class="bubble-copy" data-preview="media-caption" lang="{
-        esc(code)
-    }"{dir_attr}>{esc(photo_caption)}</span>
-                  {photo_reading_html}
-                  <span class="stamp">2:08 PM</span>
-                </div>
-                <div class="app-bubble app-bubble--out voice-bubble">
-                  <span class="voice-play">▶</span>
-                  <span class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                  <span class="voice-time">0:08</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat3Title">Photos, video &amp; voice notes</h3>
-            <p data-i18n="feat3Body"
-              >Send photos or videos with the camera button, or hold the microphone to record a
-              voice note. Media opens full-screen and is encrypted before leaving your phone.</p
-            >
-          </article>
-        </div>
-      </section>
+{render_messenger_studio(ui)}
 
       <section class="privacy shell" id="privacy" aria-labelledby="privacy-title">
         <div class="privacy-copy">
@@ -1803,6 +1630,7 @@ def render_target_page(active_lang, is_root=False):
           </div>
         </div>
         <div class="privacy-visual" dir="ltr">
+{render_privacy_flow()}
           <div class="security-card" aria-label="Example encryption security number verification">
             <div class="security-head">
               <strong data-i18n="securityHead">Auntie · Security number</strong>
@@ -1895,6 +1723,7 @@ def render_target_page(active_lang, is_root=False):
             submit_label=EN_DEFAULT_UI["submit"],
             waitlist_privacy=EN_DEFAULT_UI["waitlistPrivacy"],
             landing_path=landing_path,
+            ui=ui,
         )
     }
     </main>
@@ -1916,11 +1745,15 @@ def render_target_page(active_lang, is_root=False):
     }" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">{
         esc(ui.get("footerSource", EN_DEFAULT_UI["footerSource"]))
     }</a
+        ><button type="button" class="footer-link-btn" data-open-credits data-i18n="footerCredits">{
+        esc(ui.get("footerCredits", EN_DEFAULT_UI["footerCredits"]))
+    }</button
         ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">{
         esc(ui.get("footerDelete", "Delete account"))
     }</a></nav
       ></footer
     >
+{render_voice_credits_dialog()}
   </body>
 </html>
 """
@@ -1932,11 +1765,13 @@ def ui_for_source(src):
     native = src["nativeName"]
     avail = availability_ui(code)
     pv_ui = _photo_vision_ui_dict(code)
+    v111_ui = _v111_ui_dict(code)
     os_bullet, os_link, os_footer = OPEN_SOURCE_COPY.get(code, OPEN_SOURCE_COPY["en"])
     if code in FULL_LOCALES:
         ui = dict(FULL_LOCALES[code])
         ui.update(avail)
         ui.update(pv_ui)
+        ui.update(v111_ui)
         ui["privacyBullets"] = [*ui["privacyBullets"], os_bullet]
         ui["sourceLink"] = os_link
         ui["footerSource"] = os_footer
@@ -1948,6 +1783,7 @@ def ui_for_source(src):
         return ui
     cta_label = "Join the launch list" if is_waitlist_mode() else avail["cta"]
     return {
+        **v111_ui,
         "nameNative": native,
         "rtlUI": False,
         "headline": f"Learn English from {name} as you chat.",
@@ -2140,6 +1976,9 @@ def render_english_from_page(src):
       href="/demo-conversation.js?v=000000000000"
     /><link
       rel="modulepreload"
+      href="/demos-v111.js?v=000000000000"
+    /><link
+      rel="modulepreload"
       href="/waitlist.js?v=000000000000"
     /><script type="module" src="/app.js?v=000000000000"></script>
   </head>
@@ -2169,117 +2008,35 @@ def render_english_from_page(src):
       <a class="brand" href="/" aria-label="Vipi home"
         ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
       /></a>
+{render_masthead_nav(ui, "#waitlist" if is_waitlist_mode() else "#download")}
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
+          <p class="hero-eyebrow" data-i18n="heroEyebrow">{esc(ui["heroEyebrow"])}</p>
           <h1 id="headline" data-i18n="headline">{esc(ui["headline"])}</h1>
           <p class="hero-lead" data-i18n="heroLead">{esc(ui["lead"])}</p>
           {header_pair_html}
+{
+        render_hero_store_actions(
+            ui, IOS_STORE_URL, ANDROID_STORE_URL, IOS_AVAILABLE, ANDROID_AVAILABLE
+        )
+    }
         </div>
         <div class="hero-stage">
 {en_hero_demo_html}
-{render_hero_cta(ui["cta"])}
         </div>
       </section>
 
-      <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
-        <div class="section-intro">
-          <h2 id="immersion-title" data-i18n="immersionTitle">{
-        esc(ui["immersionTitle"])
-    }</h2>
-          <p data-i18n="immersionLead">{esc(ui["immersionLead"])}</p>
-        </div>
-        <div class="mode-grid">
-          <article class="mode-card shallow" id="shallow">
-            <div class="mode-phone" dir="ltr">
-              <div class="mode-phone-bar">
-                <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name" data-i18n="auntie">{
-        esc(ui["auntie"])
-    }</span>
-                <span class="mode-badge"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
-                    /></svg
-                  ><span data-i18n="shallowName">{esc(ui["shallowName"])}</span></span
-                >
-              </div>
-              <div class="mode-phone-body">
-                <div
-                  class="app-bubble immersion-bubble"
-                  id="shallow-bubble"
-                  data-immersion-bubble="shallow"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Tap to hear the practiced word, press and hold for original wording"
-                  lang="{esc(code)}"{src_dir_attr}
-                >
-                  <span class="bubble-copy" data-preview="bread-shallow">{
-        shallow_html
-    }</span>
-                  <span class="stamp" aria-hidden="true"
-                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
-                  >
-                  {gesture_hand_svg("gesture--tap")}
-                </div>
-                <p class="gesture-hint" data-gesture-hint="shallow">{
-        esc(ui.get("gestureRoman", "Tap bubble to hear · Hold chat for original"))
-    }</p>
-                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
-              </div>
-            </div>
-            <h3 data-i18n="shallowHeading">{esc(ui["shallowHeading"])}</h3>
-            <p data-i18n="shallowDesc">{esc(ui["shallowDesc"])}</p>
-          </article>
-          <article class="mode-card deep" id="deep">
-            <div class="mode-phone" dir="ltr">
-              <div class="mode-phone-bar">
-                <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name" data-i18n="auntie">{
-        esc(ui["auntie"])
-    }</span>
-                <span class="mode-badge"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="4" r="2" />
-                    <path
-                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
-                    /></svg
-                  ><span data-i18n="deepName">{esc(ui["deepName"])}</span></span
-                >
-              </div>
-              <div class="mode-phone-body">
-                <div
-                  class="app-bubble immersion-bubble"
-                  id="deep-bubble"
-                  data-immersion-bubble="deep"
-                  data-preview="bread-deep-wrap"
-                  tabindex="0"
-                  role="button"
-                  aria-label="Tap to hear the message, press and hold for original wording"
-                  lang="en"
-                  dir="ltr"
-                >
-                  <span class="bubble-copy" data-preview="bread-deep">{
-        esc(bread["deep"])
-    }</span>
-                  <span class="stamp" aria-hidden="true"
-                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
-                  >
-                </div>
-                {gesture_hand_svg("gesture--hold")}
-                <p class="gesture-hint" data-gesture-hint="deep">{
-        esc(ui.get("gestureRoman", "Tap bubble to hear · Hold chat for original"))
-    }</p>
-                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
-              </div>
-            </div>
-            <h3 data-i18n="deepHeading">{esc(ui["deepHeading"])}</h3>
-            <p data-i18n="deepDesc">{esc(ui["deepDesc"])}</p>
-          </article>
-        </div>
-      </section>
+{
+        render_immersion_playground(
+            ui,
+            shallow_desc=ui["shallowDesc"],
+            deep_desc=ui["deepDesc"],
+        )
+    }
+
+{render_voices_studio(ui)}
 
       <section class="readings shell" id="readings" aria-labelledby="readings-title">
         <div class="readings-copy">
@@ -2339,140 +2096,7 @@ def render_english_from_page(src):
 
 {render_photo_vision_section("en", code, ui)}
 
-      <section class="features shell" id="features" aria-labelledby="features-title">
-        <div class="section-intro">
-          <h2 id="features-title" data-i18n="featuresTitle">{
-        esc(ui["featuresTitle"])
-    }</h2>
-          <p data-i18n="featuresLead">{esc(ui["featuresLead"])}</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
-              <img class="inbox-fish" src="/assets/mackerel.svg?v=000000000000" alt="" width="240" height="64" loading="lazy" decoding="async" />
-              <div class="inbox-bar">
-                <img class="inbox-mark" src="/assets/vipi.svg?v=000000000000" alt="" width="28" height="28" loading="lazy" decoding="async" />
-                <span class="inbox-lang" data-preview="inbox-lang">English ▾</span>
-                <img class="inbox-spot" src="/assets/new-chat.svg?v=000000000000" alt="" width="44" height="26" loading="lazy" decoding="async" />
-              </div>
-              <div class="inbox-rows">
-                <div class="inbox-row">
-                  <span class="avatar avatar-a">A</span>
-                  <div class="inbox-meta">
-                    <strong
-                      ><span data-i18n="auntie">{esc(ui["auntie"])}</span>
-                      <span class="streak-chip"
-                        ><img
-                          src="/assets/friend-streak-wave.svg?v=000000000000"
-                          alt=""
-                          width="13"
-                          height="13"
-                          loading="lazy"
-                          decoding="async"
-                        />12</span
-                      ></strong
-                    >
-                    <span class="inbox-snippet" data-preview="inbox-snippet" lang="{
-        esc(code)
-    }"{src_dir_attr}>✓✓ {esc(bread["original"])}</span>
-                  </div>
-                  <span class="inbox-time">4:14 PM</span>
-                </div>
-                <div class="inbox-row">
-                  <span class="avatar avatar-m">M</span>
-                  <div class="inbox-meta">
-                    <strong
-                      >Maya
-                      <span class="streak-chip"
-                        ><img
-                          src="/assets/friend-streak-wave.svg?v=000000000000"
-                          alt=""
-                          width="13"
-                          height="13"
-                          loading="lazy"
-                          decoding="async"
-                        />7</span
-                      ></strong
-                    >
-                    <span class="inbox-snippet" data-preview="photo-snippet" lang="{
-        esc(code)
-    }"{src_dir_attr}>{esc(photo_caption)}</span>
-                  </div>
-                  <span class="inbox-time">2:08 PM</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat1Title">{esc(ui["feat1Title"])}</h3>
-            <p data-i18n="feat1Body">{esc(ui["feat1Body"])}</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="app-mock group-mock" dir="ltr" aria-hidden="true">
-              <div class="mode-phone-bar">
-                <img
-                  class="group-spot"
-                  src="/assets/new-group.svg?v=000000000000"
-                  alt=""
-                  width="46"
-                  height="28"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="group-head-text">
-                  <strong>Sunday Dinner</strong>
-                  <span>3 members · 5 day streak</span>
-                </div>
-              </div>
-              <div class="group-body">
-                <div class="app-bubble group-bubble">
-                  <span class="sender-tag" data-i18n="auntie">{esc(ui["auntie"])}</span>
-                  <span class="bubble-copy" data-preview="group-q" lang="en">{
-        esc(bread["deep"])
-    }</span>
-                </div>
-                <div class="app-bubble app-bubble--out group-bubble">
-                  <span class="quote-bar" data-preview="group-quote" lang="{esc(code)}"{
-        src_dir_attr
-    }>{esc(ui["auntie"])}: {esc(bread["original"])}</span>
-                  <span class="bubble-copy" data-preview="group-a" lang="en">{
-        esc(src["thread"][9]["deep"])
-    }</span>
-                  <span class="reaction-chip">❤️ 2</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat2Title">{esc(ui["feat2Title"])}</h3>
-            <p data-i18n="feat2Body">{esc(ui["feat2Body"])}</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="app-mock media-mock" dir="ltr" aria-hidden="true">
-              <div class="media-body">
-                <div class="app-bubble media-bubble">
-                  <img
-                    class="chat-photo"
-                    src="/assets/photo-for-maya.webp?v=000000000000"
-                    alt=""
-                    width="640"
-                    height="360"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span class="bubble-copy" data-preview="media-caption" lang="en">Look at this lake!</span>
-                  <span class="stamp">2:08 PM</span>
-                </div>
-                <div class="app-bubble app-bubble--out voice-bubble">
-                  <span class="voice-play">▶</span>
-                  <span class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                  <span class="voice-time">0:08</span>
-                </div>
-              </div>
-            </div>
-            <h3 data-i18n="feat3Title">{esc(ui["feat3Title"])}</h3>
-            <p data-i18n="feat3Body">{esc(ui["feat3Body"])}</p>
-          </article>
-        </div>
-      </section>
+{render_messenger_studio(ui)}
 
       <section class="privacy shell" id="privacy" aria-labelledby="privacy-title">
         <div class="privacy-copy">
@@ -2501,6 +2125,7 @@ def render_english_from_page(src):
           </div>
         </div>
         <div class="privacy-visual" dir="ltr">
+{render_privacy_flow()}
           <div class="security-card" aria-label="Example encryption security number verification">
             <div class="security-head">
               <strong data-i18n="securityHead">{
@@ -2604,6 +2229,7 @@ def render_english_from_page(src):
             submit_label=ui["submit"],
             waitlist_privacy=ui["waitlistPrivacy"],
             landing_path=f"/learn/english/from/{slug}/",
+            ui=ui,
         )
     }
     </main>
@@ -2625,11 +2251,15 @@ def render_english_from_page(src):
     }" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">{
         esc(ui.get("footerSource", EN_DEFAULT_UI["footerSource"]))
     }</a
+        ><button type="button" class="footer-link-btn" data-open-credits data-i18n="footerCredits">{
+        esc(ui.get("footerCredits", EN_DEFAULT_UI["footerCredits"]))
+    }</button
         ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">{
         esc(ui.get("footerDelete", "Delete account"))
     }</a></nav
       ></footer
     >
+{render_voice_credits_dialog()}
   </body>
 </html>
 """
@@ -2835,12 +2465,18 @@ def build():
         "photoVisionHintScript",
         "photoVisionPrivatePill",
         "photoVisionReadingBtn",
+        *V111_DEMO_KEYS,
     )
     locale_ui_payload = {
         "en": {k: EN_DEFAULT_UI[k] for k in ui_keys if k in EN_DEFAULT_UI}
     }
     for code, loc in FULL_LOCALES.items():
-        merged = {**loc, **availability_ui(code), **_photo_vision_ui_dict(code)}
+        merged = {
+            **loc,
+            **availability_ui(code),
+            **_photo_vision_ui_dict(code),
+            **_v111_ui_dict(code),
+        }
         if is_waitlist_mode():
             merged["cta"] = loc["cta"]
         locale_ui_payload[code] = {k: merged[k] for k in ui_keys if k in merged}
@@ -2854,6 +2490,7 @@ def build():
             for obj in PHOTO_VISION_OBJECTS
         )
     )
+    studio_voice_payload = _versioned_studio_voice_data()
 
     demo_js = "\n".join(
         [
@@ -2869,6 +2506,7 @@ def build():
             f"export const photoVisionLabels = {json.dumps(PHOTO_VISION_LABELS, ensure_ascii=False, separators=(',', ':'))};",
             f"export const photoVisionReadings = {json.dumps(PHOTO_VISION_READINGS, ensure_ascii=False, separators=(',', ':'))};",
             f"export const photoVisionAudioLangs = new Set({json.dumps(pv_audio_langs, ensure_ascii=False, separators=(',', ':'))});",
+            f"export const studioVoiceData = {json.dumps(studio_voice_payload, ensure_ascii=False, separators=(',', ':'))};",
             f"export const localeUrls = {json.dumps(locale_urls, ensure_ascii=False, separators=(',', ':'))};",
             f"export const localeUI = {json.dumps(locale_ui_payload, ensure_ascii=False, separators=(',', ':'))};",
             """const slugIndex = Object.fromEntries(Object.values(allLangs).map((l) => [l.s, l.c]));
