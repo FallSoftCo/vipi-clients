@@ -968,4 +968,82 @@ class PronunciationCoreVectorsTest {
         assertEquals("v1/es/b/00.vpack", VpackBucketKey.validatedBucketPath("es", "cafetería", 1))
         assertTrue(VpackBucketKey.isValidBucketCount(65_536))
     }
+
+    @Test
+    fun vpackLicenseDeedUrlsAndAttributionUrlNormalizationMatchPolicy() {
+        assertEquals(
+            "https://creativecommons.org/publicdomain/zero/1.0/",
+            VpackLicense.CC0_1_0.deedUrl,
+        )
+        assertEquals(
+            "https://creativecommons.org/publicdomain/mark/1.0/",
+            VpackLicense.PUBLIC_DOMAIN.deedUrl,
+        )
+        assertEquals(
+            "https://creativecommons.org/licenses/by/2.0/fr/",
+            VpackLicense.CC_BY_2_0_FR.deedUrl,
+        )
+        assertEquals(
+            "https://creativecommons.org/licenses/by/3.0/",
+            VpackLicense.CC_BY_3_0.deedUrl,
+        )
+        assertEquals(
+            "https://creativecommons.org/licenses/by/4.0/",
+            VpackLicense.CC_BY_4_0.deedUrl,
+        )
+        assertEquals(
+            "https://creativecommons.org/licenses/by-sa/3.0/",
+            VpackLicense.CC_BY_SA_3_0.deedUrl,
+        )
+        assertEquals(
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+            VpackLicense.CC_BY_SA_4_0.deedUrl,
+        )
+
+        assertEquals(
+            "https://commons.wikimedia.org/",
+            normalizeAttributionBaseUrl("https://commons.wikimedia.org/wiki/File:"),
+        )
+        assertEquals(
+            "https://commons.wikimedia.org/",
+            normalizeAttributionBaseUrl("https://commons.wikimedia.org/wiki/File:/"),
+        )
+        assertEquals(
+            "https://commons.wikimedia.org/",
+            normalizeAttributionBaseUrl("https://commons.wikimedia.org/wiki/Special:FilePath/"),
+        )
+        assertEquals(
+            "https://lingualibre.org/",
+            normalizeAttributionBaseUrl("HTTPS://lingualibre.org/wiki/File:"),
+        )
+        assertEquals(
+            "https://commons.wikimedia.org/wiki/File:De-Hallo.ogg",
+            normalizeAttributionBaseUrl("https://commons.wikimedia.org/wiki/File:De-Hallo.ogg"),
+        )
+        assertEquals(
+            "https://lingualibre.org",
+            normalizeAttributionBaseUrl("  https://lingualibre.org  "),
+        )
+        assertEquals(
+            "http://127.0.0.1:8080/audio",
+            normalizeAttributionBaseUrl("http://127.0.0.1:8080/audio"),
+        )
+        for (bad in
+            listOf(
+                "",
+                "   ",
+                "javascript:alert(1)",
+                "file:///etc/passwd",
+                "ftp://example.com/clip.ogg",
+                "https://",
+                "https://user:pass@commons.wikimedia.org/",
+                "https://commons.wikimedia.org/bad path",
+            )) {
+            assertEquals(
+                "Expected invalid URL rejected: $bad",
+                "",
+                normalizeAttributionBaseUrl(bad),
+            )
+        }
+    }
 }

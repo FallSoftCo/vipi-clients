@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.immersion.NativePronunciationStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -28,34 +27,33 @@ private const val CLIENT_SOURCE_URL = "https://github.com/FallSoftCo/vipi-client
 private data class LicenseEntry(
     val title: String,
     val assets: List<String>,
-    val inlineParagraphs: List<String>? = null,
+    val isAudioNotices: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LegalNoticesScreen(back: () -> Unit) {
+internal fun LegalNoticesScreen(initialAudioNotices: Boolean = false, back: () -> Unit) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var selected by remember { mutableStateOf<LicenseEntry?>(null) }
+    var showAudioNotices by remember(initialAudioNotices) { mutableStateOf(initialAudioNotices) }
     val catalogScroll = rememberLazyListState()
     val documentScroll = remember(selected) { LazyListState() }
+    val audioScroll = remember(showAudioNotices) { LazyListState() }
     var error by remember { mutableStateOf<String?>(null) }
     val entries by
-        produceState<List<LicenseEntry>?>(null) {
+        produceState<List<LicenseEntry>?>(null, showAudioNotices) {
+            if (showAudioNotices && value == null) return@produceState
+            if (value != null) return@produceState
             value =
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        val audioAttributions =
-                            NativePronunciationStore.collectAudioAttributions(context)
                         val audioNoticesEntry =
                             LicenseEntry(
                                 title =
                                     context.getString(R.string.pronunciation_audio_notices_title),
                                 assets = emptyList(),
-                                inlineParagraphs =
-                                    NativePronunciationStore.formatAudioAttributionNotice(
-                                        audioAttributions
-                                    ),
+                                isAudioNotices = true,
                             )
                         val result =
                             mutableListOf(
@@ -114,36 +112,45 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
     val paragraphs by
         produceState<List<String>?>(null, selected) {
             value = selected?.let { entry ->
-                entry.inlineParagraphs
-                    ?: withContext(Dispatchers.IO) {
-                        runCatching {
-                            entry.assets.flatMap { asset ->
-                                require(
-                                    asset.startsWith("legal/") || asset.startsWith("licenses/vipi/")
-                                )
-                                context.assets
-                                    .open(asset)
-                                    .bufferedReader()
-                                    .use { it.readText() }
-                                    .split("\n\n")
-                                    .flatMap { it.chunked(4000) }
-                            }
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        entry.assets.flatMap { asset ->
+                            require(
+                                asset.startsWith("legal/") || asset.startsWith("licenses/vipi/")
+                            )
+                            context.assets
+                                .open(asset)
+                                .bufferedReader()
+                                .use { it.readText() }
+                                .split("\n\n")
+                                .flatMap { it.chunked(4000) }
                         }
-                            .getOrElse { listOf(context.getString(R.string.licenses_open_failed)) }
                     }
+                        .getOrElse { listOf(context.getString(R.string.licenses_open_failed)) }
+                }
             }
         }
     fun goBack() {
-        if (selected != null) selected = null else back()
+        when {
+            selected != null -> selected = null
+            showAudioNotices && !initialAudioNotices -> showAudioNotices = false
+            else -> back()
+        }
     }
-    BackHandler(enabled = selected != null) { selected = null }
+    BackHandler(enabled = selected != null || (showAudioNotices && !initialAudioNotices)) {
+        goBack()
+    }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        if (selected == null) stringResource(R.string.licenses_title)
-                        else stringResource(R.string.licenses_section_license)
+                        when {
+                            showAudioNotices ->
+                                stringResource(R.string.pronunciation_audio_notices_title)
+                            selected == null -> stringResource(R.string.licenses_title)
+                            else -> stringResource(R.string.licenses_section_license)
+                        }
                     )
                 },
                 navigationIcon = {
@@ -157,46 +164,59 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
             )
         }
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            state = if (selected == null) catalogScroll else documentScroll,
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (selected == null) {
-                item { Text(stringResource(R.string.licenses_agpl_summary)) }
-                error?.let { item { Text(it) } }
-                items(entries.orEmpty()) { entry ->
-                    Text(
-                        entry.title,
-                        Modifier.fillMaxWidth()
-                            .clickable { selected = entry }
-                            .padding(vertical = 10.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+        if (showAudioNotices) {
+            AudioNoticesSection(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                listState = audioScroll,
+            )
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize().padding(padding),
+                state = if (selected == null) catalogScroll else documentScroll,
+                contentPadding = PaddingValues(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (selected == null) {
+                    item { Text(stringResource(R.string.licenses_agpl_summary)) }
+                    error?.let { item { Text(it) } }
+                    items(entries.orEmpty(), key = { it.title }) { entry ->
+                        Text(
+                            entry.title,
+                            Modifier.fillMaxWidth()
+                                .clickable {
+                                    if (entry.isAudioNotices) showAudioNotices = true
+                                    else selected = entry
+                                }
+                                .padding(vertical = 10.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    if (entries == null) item { CircularProgressIndicator() }
+                } else {
+                    item { Text(selected!!.title, style = MaterialTheme.typography.titleMedium) }
+                    items(paragraphs.orEmpty()) { paragraph ->
+                        if (paragraph.trim() == CLIENT_SOURCE_URL) {
+                            TextButton(
+                                onClick = {
+                                    runCatching { uri.openUri(CLIENT_SOURCE_URL) }
+                                        .onFailure {
+                                            error =
+                                                context.getString(
+                                                    R.string.settings_page_open_failed
+                                                )
+                                        }
+                                },
+                                modifier =
+                                    Modifier.heightIn(min = 48.dp)
+                                        .testTag("licenses-client-source"),
+                            ) {
+                                Text(stringResource(R.string.licenses_client_source))
+                            }
+                        } else Text(paragraph, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    error?.let { item { Text(it) } }
+                    if (paragraphs == null) item { CircularProgressIndicator() }
                 }
-                if (entries == null) item { CircularProgressIndicator() }
-            } else {
-                item { Text(selected!!.title, style = MaterialTheme.typography.titleMedium) }
-                items(paragraphs.orEmpty()) { paragraph ->
-                    if (paragraph.trim() == CLIENT_SOURCE_URL) {
-                        TextButton(
-                            onClick = {
-                                runCatching { uri.openUri(CLIENT_SOURCE_URL) }
-                                    .onFailure {
-                                        error =
-                                            context.getString(R.string.settings_page_open_failed)
-                                    }
-                            },
-                            modifier =
-                                Modifier.heightIn(min = 48.dp).testTag("licenses-client-source"),
-                        ) {
-                            Text(stringResource(R.string.licenses_client_source))
-                        }
-                    } else Text(paragraph, style = MaterialTheme.typography.bodyLarge)
-                }
-                error?.let { item { Text(it) } }
-                if (paragraphs == null) item { CircularProgressIndicator() }
             }
         }
     }

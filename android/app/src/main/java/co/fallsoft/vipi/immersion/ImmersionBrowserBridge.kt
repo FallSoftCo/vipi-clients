@@ -355,7 +355,7 @@ internal fun createImmersionWebView(
                     if (request.hasGesture()) {
                         if (ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(next)) {
                             callbacks.onOpenExternalHttp(next)
-                        } else if (next.startsWith("mailto:") || next.startsWith("tel:")) {
+                        } else if (isAllowedExternalSchemeUri(next)) {
                             callbacks.onOpenSchemeUri(next)
                         }
                     }
@@ -404,6 +404,9 @@ internal fun createImmersionWebView(
         }
     }
 }
+
+internal fun isAllowedExternalSchemeUri(url: String): Boolean =
+    url.startsWith("mailto:", ignoreCase = true) || url.startsWith("tel:", ignoreCase = true)
 
 internal fun destroyImmersionWebView(webView: WebView) {
     (webView.parent as? ViewGroup)?.removeView(webView)

@@ -241,7 +241,11 @@ internal constructor(
     internal fun openGroups(create: Boolean, query: String) = openGroupsFlow(create, query)
 
     internal var languageReturnScreen = Screen.SETTINGS
+    internal var licensesReturnScreen = Screen.SETTINGS
+    internal var openAudioNoticesOnEntry by mutableStateOf(false)
     internal var tutorialReturnScreen = Screen.ACCOUNT
+
+    internal fun openAudioCredits() = openAudioCreditsScreen()
 
     fun openTutorial() {
         if (screen == Screen.LANGUAGE) confirmTourLanguages()

@@ -730,4 +730,58 @@ final class PronunciationCoreVectorsTests: XCTestCase {
         )
         XCTAssertTrue(VpackBucketKey.isValidBucketCount(65_536))
     }
+
+    func testVpackLicenseCanonicalLegalURLsAndDisplayNamesMatchPolicy() {
+        let expected: [(VpackLicense, String, String, String)] = [
+            (
+                .cc0_1_0,
+                "CC0-1.0",
+                "CC0 1.0 Universal (Public Domain Dedication)",
+                "https://creativecommons.org/publicdomain/zero/1.0/"
+            ),
+            (
+                .publicDomain,
+                "Public Domain",
+                "Public Domain",
+                "https://creativecommons.org/publicdomain/mark/1.0/"
+            ),
+            (
+                .ccBy2_0Fr,
+                "CC-BY-2.0-FR",
+                "Creative Commons Attribution 2.0 France",
+                "https://creativecommons.org/licenses/by/2.0/fr/"
+            ),
+            (
+                .ccBy3_0,
+                "CC-BY-3.0",
+                "Creative Commons Attribution 3.0 Unported",
+                "https://creativecommons.org/licenses/by/3.0/"
+            ),
+            (
+                .ccBy4_0,
+                "CC-BY-4.0",
+                "Creative Commons Attribution 4.0 International",
+                "https://creativecommons.org/licenses/by/4.0/"
+            ),
+            (
+                .ccBySa3_0,
+                "CC-BY-SA-3.0",
+                "Creative Commons Attribution-ShareAlike 3.0 Unported",
+                "https://creativecommons.org/licenses/by-sa/3.0/"
+            ),
+            (
+                .ccBySa4_0,
+                "CC-BY-SA-4.0",
+                "Creative Commons Attribution-ShareAlike 4.0 International",
+                "https://creativecommons.org/licenses/by-sa/4.0/"
+            )
+        ]
+        XCTAssertEqual(VpackLicense.allCases.count, expected.count)
+        for (license, spdx, displayName, legalURL) in expected {
+            XCTAssertEqual(license.spdxLabel, spdx)
+            XCTAssertEqual(license.displayName, displayName)
+            XCTAssertEqual(license.legalURL, legalURL)
+            XCTAssertNotNil(URL(string: license.legalURL))
+        }
+    }
 }

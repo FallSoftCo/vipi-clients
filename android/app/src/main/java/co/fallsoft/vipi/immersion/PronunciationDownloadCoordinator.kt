@@ -278,6 +278,30 @@ internal class PronunciationDownloadCoordinator(
         synchronized(stateLock) { catalogProbedLanguages.clear() }
     }
 
+    internal fun cancelAllForAccountDeletion() {
+        val jobsToCancel: List<Job>
+        val cancelledLangs: List<Pair<String, Long>>
+        synchronized(stateLock) {
+            jobsToCancel = activeJobs.values.toList()
+            cancelledLangs = activeJobs.keys.map { lang -> lang to nextEpochLocked(lang) }
+            activeJobs.clear()
+            catalogProbedLanguages.clear()
+            val updated = _statesFlow.value.toMutableMap()
+            for ((lang, _) in cancelledLangs) {
+                if (updated[lang] is PronunciationPackState.Downloading) {
+                    updated[lang] = PronunciationPackState.Idle
+                }
+            }
+            _statesFlow.value = updated
+        }
+        jobsToCancel.forEach { it.cancel() }
+        for ((lang, epoch) in cancelledLangs) {
+            onStatePublished(lang, PronunciationPackState.Idle, false) {
+                isEpochCurrent(lang, epoch)
+            }
+        }
+    }
+
     private fun nextEpochLocked(language: String): Long {
         val next = (stateEpochs[language] ?: 0L) + 1L
         stateEpochs[language] = next

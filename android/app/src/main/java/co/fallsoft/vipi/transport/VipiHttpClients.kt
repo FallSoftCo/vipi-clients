@@ -125,6 +125,21 @@ internal object VipiHttpClients {
             }
             .build()
 
+    /**
+     * Derives a large-pack download client from [baseClient] preserving all CDN security/privacy
+     * interceptors, `CookieJar.NO_COOKIES`, and no-redirect policies, while disabling whole-call
+     * `callTimeout` (`0`) so multi-megabyte Stage 1 Core Packs never abort mid-stream on slow
+     * mobile links (`readTimeout` of `45 s` still detects stalled sockets).
+     */
+    fun pronunciationCorePackClient(
+        baseClient: OkHttpClient = pronunciationCdnClient()
+    ): OkHttpClient =
+        baseClient
+            .newBuilder()
+            .readTimeout(45, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .build()
+
     fun cancelByTag(client: OkHttpClient, tag: Any) {
         val dispatcher = client.dispatcher
         for (call in dispatcher.queuedCalls()) {

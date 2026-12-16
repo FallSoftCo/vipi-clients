@@ -347,8 +347,15 @@ def compute_acoustic_studio_score(
     samples: array.array,
     sample_rate: int,
     analysis: AudioAnalysis,
+    *,
+    hpf_samples: array.array | None = None,
+    hpf_sample_rate: int | None = None,
 ) -> float:
-    """Deterministic `[0.0, 1.0]` studio waveform score (measured on RAW pre-LPF 48 kHz PCM).
+    """Deterministic `[0.0, 1.0]` studio waveform score.
+
+    Uses `samples` (raw pre-LPF 48 kHz PCM) for 8–12 kHz fullband air FFT, ADC clipping,
+    and digital-zero gate forensics, while measuring `tail_drop_db` / `lead_drop_db` on
+    `hpf_samples` (same 90 Hz high-pass domain as `analysis.rms_dbfs`) when provided.
 
     Combines five acoustic detectors:
     1. True Fullband Air Ratio (`8–12 kHz` vs `4–8 kHz` active speech FFT): full credit at
@@ -356,7 +363,7 @@ def compute_acoustic_studio_score(
     2. Full-bandwidth vocal clarity (`2.5–8 kHz` vs broadband active speech FFT).
     3. Sane SNR (`15 -> 42 dB` cap, noise floor clamped at `-68 dBFS` so synthetic `-120 dBFS`
        digital zeros never outscore a quiet studio booth).
-    4. Dry close-mic release tail cleanliness (post-core voiced energy decay).
+    4. Dry close-mic release tail cleanliness (post-core voiced energy decay on 90 Hz HPF PCM).
     5. Heavy multiplicative penalties for ADC clipping (`> 0.05%` hits `>= 32700`) and WebRTC
        digital-zero noise-gate pumping (`> 6%` exact zero samples).
     """
@@ -412,36 +419,53 @@ def compute_acoustic_studio_score(
             else:
                 air_score = (air_ratio_db + 32.0) / 16.0
 
-    # 3. Dry close-mic cleanliness (post-core voiced energy drop).
-    frame_step = max(1, sample_rate // 100)  # 10 ms
+    # 3. Dry close-mic cleanliness (post-core voiced energy drop in the 90 Hz HPF domain,
+    #    matching `analysis.rms_dbfs` so harmless 50/60 Hz AC rumble never distorts tail_drop_db).
+    tail_samples = hpf_samples if hpf_samples is not None else samples
+    tail_sr = (
+        hpf_sample_rate
+        if (hpf_samples is not None and hpf_sample_rate and hpf_sample_rate > 0)
+        else sample_rate
+    )
+    tail_total_n = len(tail_samples)
+    tail_start_samp = max(
+        0, min(tail_total_n, int(round(raw_start_ms * tail_sr / 1000.0)))
+    )
+    tail_end_samp = max(
+        tail_start_samp, min(tail_total_n, int(round(raw_end_ms * tail_sr / 1000.0)))
+    )
+    if tail_end_samp - tail_start_samp < max(16, tail_sr // 100):
+        tail_start_samp, tail_end_samp = 0, tail_total_n
+
+    frame_step = max(1, tail_sr // 100)  # 10 ms
     speech_frame_dbs: list[tuple[int, float]] = []
-    for off in range(start_samp, end_samp, frame_step):
-        stop = min(end_samp, off + frame_step)
+    for off in range(tail_start_samp, tail_end_samp, frame_step):
+        stop = min(tail_end_samp, off + frame_step)
         if stop - off >= frame_step // 4:
-            speech_frame_dbs.append((stop, _slice_rms_dbfs(samples, off, stop)))
-    core_end_samp = end_samp
+            speech_frame_dbs.append((stop, _slice_rms_dbfs(tail_samples, off, stop)))
+    core_end_samp = tail_end_samp
     if speech_frame_dbs:
         peak_sp_db = max(db for _, db in speech_frame_dbs)
         core_stops = [stop for stop, db in speech_frame_dbs if db >= peak_sp_db - 15.0]
         if core_stops:
             core_end_samp = core_stops[-1]
 
-    min_pocket = max(16, int(round(0.040 * sample_rate)))
-    gap_60ms = int(round(0.060 * sample_rate))
-    win_220ms = int(round(0.220 * sample_rate))
-    tail_a = min(total_n, core_end_samp + gap_60ms)
-    tail_b = min(total_n, core_end_samp + win_220ms)
+    min_pocket = max(16, int(round(0.040 * tail_sr)))
+    gap_60ms = int(round(0.060 * tail_sr))
+    win_220ms = int(round(0.220 * tail_sr))
+    tail_a = min(tail_total_n, core_end_samp + gap_60ms)
+    tail_b = min(tail_total_n, core_end_samp + win_220ms)
     if tail_b - tail_a >= min_pocket:
         tail_drop_db = float(analysis.rms_dbfs) - _slice_rms_dbfs(
-            samples, tail_a, tail_b
+            tail_samples, tail_a, tail_b
         )
         dry_score = max(0.0, min(1.0, (tail_drop_db - 12.0) / 20.0))
     else:
-        lead_a = max(0, start_samp - win_220ms)
-        lead_b = max(0, start_samp - gap_60ms)
+        lead_a = max(0, tail_start_samp - win_220ms)
+        lead_b = max(0, tail_start_samp - gap_60ms)
         if lead_b - lead_a >= min_pocket:
             lead_drop_db = float(analysis.rms_dbfs) - _slice_rms_dbfs(
-                samples, lead_a, lead_b
+                tail_samples, lead_a, lead_b
             )
             dry_score = max(0.0, min(1.0, (lead_drop_db - 12.0) / 20.0))
         else:

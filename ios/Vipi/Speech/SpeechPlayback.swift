@@ -527,6 +527,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                         spanCursor += 1
                     }
                 }
+                guard !Task.isCancelled, request == self.epoch else { return }
                 if !renderedAny {
                     guard let pair = self.pair else { throw LocalSpeechError.unavailable }
                     if activeDecision.mode.isHuman {
@@ -599,6 +600,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             Self.sessionOwner = nil
         }
+        VoiceAudioHandoff.release(self)
         activeMessage = nil
         activeCycleTargetID = nil
         activeFace = nil

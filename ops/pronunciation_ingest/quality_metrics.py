@@ -16,7 +16,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ops.pronunciation_ingest.dsp_cache import atomic_write_text
+from ops.pronunciation_ingest.dsp_cache import (
+    CONDITION_CACHE_VERSION,
+    atomic_write_text,
+)
 from ops.pronunciation_ingest.models import ClipFlags, ConditionedClip, TermEntry
 from ops.pronunciation_ingest.normalizer import canonical_lang_code
 
@@ -143,6 +146,7 @@ def build_language_quality_report(
     non_studio_n = sum(total_counts[b] for b in NON_STUDIO_BUCKETS)
     summary: dict[str, object] = {
         "lang": canon,
+        "dsp_version": CONDITION_CACHE_VERSION,
         "studio_score_threshold": FULLBAND_STUDIO_THRESHOLD,
         "total_terms": total_terms,
         "core_terms": core_total,

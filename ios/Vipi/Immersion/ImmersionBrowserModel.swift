@@ -472,18 +472,31 @@ import WebKit
 /// WebKit's Content Blocker regex engine forbids alternation (`|`) and grouped anchors,
 /// so each private host pattern is emitted as a flat DFA-compatible rule.
 @MainActor enum ImmersionBrowserContentRules {
-    static let rulesIdentifier = "co.fallsoft.vipi.immersion-browser.private-network-block-v3"
-    private static let schemePrefixes = ["^https?://", "^wss?://"]
+    static let rulesIdentifier = "co.fallsoft.vipi.immersion-browser.private-network-block-v4"
+    private static let schemePrefixes = [
+        "^https?://",
+        "^wss?://",
+        "^https?://[^/?#]+@",
+        "^wss?://[^/?#]+@"
+    ]
     private static let privateHostPatterns: [String] = [
-        // Localhost and private mDNS / internal suffixes
+        // Localhost and private mDNS / internal suffixes (including trailing-dot FQDNs)
         "localhost[:/?#]",
         "localhost$",
+        "localhost\\.[:/?#]",
+        "localhost\\.$",
         "[^/?#]+\\.local[:/?#]",
         "[^/?#]+\\.local$",
+        "[^/?#]+\\.local\\.[:/?#]",
+        "[^/?#]+\\.local\\.$",
         "[^/?#]+\\.internal[:/?#]",
         "[^/?#]+\\.internal$",
+        "[^/?#]+\\.internal\\.[:/?#]",
+        "[^/?#]+\\.internal\\.$",
         "[^/?#]+\\.localhost[:/?#]",
         "[^/?#]+\\.localhost$",
+        "[^/?#]+\\.localhost\\.[:/?#]",
+        "[^/?#]+\\.localhost\\.$",
         // IPv4 loopback, RFC1918, link-local, CGNAT, and unspecified
         "127\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
         "127\\.[0-9]+\\.[0-9]+\\.[0-9]+$",

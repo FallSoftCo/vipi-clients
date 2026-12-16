@@ -22,8 +22,6 @@ private struct DependencyNotice: Decodable, Identifiable {
 }
 struct NoticesView: View {
     private let entries = DependencyNotice.all
-    private let pronunciationStore: NativePronunciationStore = .shared
-    @State private var pronunciationCredits: [PronunciationAttributionEntry] = []
 
     var body: some View {
         List {
@@ -36,26 +34,10 @@ struct NoticesView: View {
                 }.accessibilityIdentifier("vipi-source-releases")
             }
             Section("Human pronunciation audio") {
-                NavigationLink("Open-licensed pronunciation audio sources") {
-                    NoticeTextView(text: Self.humanPronunciationAudioNoticeText)
-                        .navigationTitle("Human pronunciation audio")
-                        .navigationBarTitleDisplayMode(.inline)
+                NavigationLink("Human pronunciation audio") {
+                    PronunciationAudioCreditsView()
                 }
                 .accessibilityIdentifier("human-pronunciation-audio-notice")
-                ForEach(pronunciationCredits) { credit in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(credit.speakerName) · \(credit.source)")
-                            .font(.body)
-                        Text("\(credit.language.uppercased()) · \(credit.licenseSPDX)")
-                            .font(.caption)
-                            .foregroundStyle(VipiDesign.secondary)
-                        if let url = Self.allowedAttributionURL(credit.baseURL) {
-                            Link(credit.baseURL, destination: url)
-                                .font(.caption2)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
             }
             if entries.isEmpty { Text("Notices could not be opened. Please reopen Vipi.") }
             ForEach(entries) { entry in
@@ -68,18 +50,12 @@ struct NoticesView: View {
         .background(VipiDesign.canvas)
         .navigationTitle("Licenses and notices")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: pronunciationStore.revision) {
-            let storage = pronunciationStore.storage
-            let credits = await Task.detached(priority: .utility) {
-                storage.collectAllAttributionEntries()
-            }.value
-            guard !Task.isCancelled else { return }
-            pronunciationCredits = credits
-        }
     }
 
     static let humanPronunciationAudioNoticeText = """
         Vipi uses exclusively commercial-safe, open-licensed human pronunciation recordings verified against strict SPDX allowlists (CC0, Public Domain, CC-BY, CC-BY-SA).
+
+        \(PronunciationAudioCreditsView.modificationDisclosureText)
 
         Audio packs may incorporate recordings from the following open-licensed sources, each retaining its original speaker attribution and license metadata embedded directly in every .vpack container:
 
@@ -104,19 +80,11 @@ struct NoticesView: View {
         • Mozilla Common Voice (CC0-1.0)
           https://commonvoice.mozilla.org
 
-        When offline pronunciation packs or cached buckets are installed on this device, per-speaker attributions, source names, licenses, and reference links appear directly in this Licenses and notices screen.
+        When offline pronunciation packs or cached buckets are installed on this device, per-speaker attributions, source names, licenses, and reference links appear in the Human pronunciation audio credits screen.
         """
 
     static func allowedAttributionURL(_ raw: String) -> URL? {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty,
-            let url = URL(string: trimmed),
-            let scheme = url.scheme?.lowercased(),
-            scheme == "https" || scheme == "http",
-            let host = url.host,
-            !host.isEmpty
-        else { return nil }
-        return url
+        PronunciationAttributionFormatter.allowedAttributionURL(raw)
     }
 }
 private struct NoticeTextView: UIViewRepresentable {

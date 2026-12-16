@@ -1,6 +1,115 @@
 import Foundation
 import VipiCore
 
+struct PronunciationAttributionEntry: Sendable, Equatable, Hashable, Identifiable {
+    let language: String
+    let speakerName: String
+    let source: String
+    let license: VpackLicense
+    let baseURL: String
+
+    var licenseSPDX: String { license.spdxLabel }
+    var licenseURL: String { license.legalURL }
+    var displaySource: String {
+        PronunciationAttributionFormatter.displaySource(source: source, license: license, baseURL: baseURL)
+    }
+    var languageDisplayName: String {
+        PronunciationAttributionFormatter.languageDisplayName(for: language)
+    }
+
+    init(
+        language: String,
+        speakerName: String,
+        source: String,
+        license: VpackLicense,
+        baseURL: String
+    ) {
+        self.language = language
+        self.speakerName = speakerName
+        self.source = source
+        self.license = license
+        self.baseURL = PronunciationAttributionFormatter.normalizedBaseURL(baseURL)
+    }
+
+    var id: String {
+        "\(language)|\(source)|\(speakerName)|\(licenseSPDX)|\(baseURL)"
+    }
+}
+
+/// Canonical attribution metadata formatting, URL sanitization, and Wikimedia bare-prefix normalization
+/// for open-licensed human pronunciation speakers.
+enum PronunciationAttributionFormatter: Sendable {
+    static let cdnFullNoticesURLString = "https://voices.mambovipi.app/v1/THIRD_PARTY_AUDIO_NOTICES.json"
+
+    static func normalizedBaseURL(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let lowered = trimmed.lowercased()
+        if lowered == "https://commons.wikimedia.org/wiki/file:"
+            || lowered == "http://commons.wikimedia.org/wiki/file:"
+        {
+            return "https://commons.wikimedia.org/"
+        }
+        return trimmed
+    }
+
+    static func displaySource(source: String, license: VpackLicense, baseURL: String) -> String {
+        let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        let slug = trimmed.lowercased()
+        let urlLower = baseURL.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch slug {
+        case "commons_studio":
+            return "Wikimedia Commons"
+        case "lingualibre_wikipa":
+            return "Lingua Libre / WikIPA"
+        case "lingualibre":
+            return "Lingua Libre"
+        case "wiktionary_commons":
+            return "Wiktionary / Wikimedia Commons"
+        case "shtooka_swac":
+            return "Shtooka"
+        case "common_voice":
+            return "Mozilla Common Voice"
+        case "fleurs":
+            return "Google FLEURS"
+        case "tatoeba":
+            return "Tatoeba"
+        case "cv_extracted":
+            if license == .ccBy4_0 || urlLower.contains("fleurs") {
+                return "Google FLEURS (Word-Extracted)"
+            }
+            if license == .cc0_1_0 || urlLower.contains("commonvoice") {
+                return "Mozilla Common Voice (Word-Extracted)"
+            }
+            return "Open-Licensed Speech (Word-Extracted)"
+        default:
+            return trimmed.isEmpty ? "Open-licensed audio" : trimmed
+        }
+    }
+
+    static func languageDisplayName(for code: String) -> String {
+        let canonical = PronunciationTextNormalizer.canonicalizeLanguage(code)
+        guard !canonical.isEmpty else { return code.uppercased() }
+        if VipiLanguage.initial.contains(where: { $0.id == canonical }) {
+            return VipiLanguage.named(canonical).localizedName
+        }
+        let locale = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0) } ?? .current
+        return locale.localizedString(forLanguageCode: canonical) ?? canonical.uppercased()
+    }
+
+    static func allowedAttributionURL(_ raw: String) -> URL? {
+        let normalized = normalizedBaseURL(raw)
+        guard !normalized.isEmpty,
+            let url = URL(string: normalized),
+            let scheme = url.scheme?.lowercased(),
+            scheme == "https" || scheme == "http",
+            let host = url.host,
+            !host.isEmpty
+        else { return nil }
+        return url
+    }
+}
+
 /// Maintenance, selective erasure, orphan sweep, and attribution registry helpers for
 /// `NativePronunciationStorage`.
 extension NativePronunciationStorage {
@@ -28,6 +137,7 @@ extension NativePronunciationStorage {
         let installed = Set(installedCorePackLanguages())
         lock.lock()
         defer { lock.unlock() }
+        erasureGeneration &+= 1
         pendingFlushWorkItem?.cancel()
         pendingFlushWorkItem = nil
         cachedLRUIndex = nil
@@ -66,6 +176,7 @@ extension NativePronunciationStorage {
     func clearAllBloomFilters() {
         lock.lock()
         defer { lock.unlock() }
+        erasureGeneration &+= 1
         cachedPackMetadata = nil
         let fm = FileManager.default
         if let coreRoot = try? corePacksDirectory(),
@@ -85,6 +196,9 @@ extension NativePronunciationStorage {
     func removeLanguageData(language: String) throws {
         let lang = try sanitizeLanguage(language)
         let fm = FileManager.default
+        lock.lock()
+        defer { lock.unlock() }
+        erasureGeneration &+= 1
         try removeCorePack(language: lang)
         if let bloomURL = try? bloomFilterURL(for: lang), fm.fileExists(atPath: bloomURL.path) {
             try? fm.removeItem(at: bloomURL)
@@ -92,8 +206,6 @@ extension NativePronunciationStorage {
         if let legacyBloom = try? legacyBloomFilterURL(for: lang), fm.fileExists(atPath: legacyBloom.path) {
             try? fm.removeItem(at: legacyBloom)
         }
-        lock.lock()
-        defer { lock.unlock() }
         if let bucketRoot = try? bucketCacheDirectory() {
             let langDir = bucketRoot.appendingPathComponent(lang, isDirectory: true)
             if fm.fileExists(atPath: langDir.path) {
@@ -141,7 +253,7 @@ extension NativePronunciationStorage {
                             language: loaded.reader.header.language,
                             speakerName: speaker.name,
                             source: speaker.source,
-                            licenseSPDX: speaker.license.spdxLabel,
+                            license: speaker.license,
                             baseURL: speaker.baseURL
                         )
                     )
@@ -161,7 +273,7 @@ extension NativePronunciationStorage {
                                 language: reader.header.language,
                                 speakerName: speaker.name,
                                 source: speaker.source,
-                                licenseSPDX: speaker.license.spdxLabel,
+                                license: speaker.license,
                                 baseURL: speaker.baseURL
                             )
                         )
@@ -172,7 +284,9 @@ extension NativePronunciationStorage {
         return seen.sorted { lhs, rhs in
             if lhs.language != rhs.language { return lhs.language < rhs.language }
             if lhs.source != rhs.source { return lhs.source < rhs.source }
-            return lhs.speakerName < rhs.speakerName
+            if lhs.speakerName != rhs.speakerName { return lhs.speakerName < rhs.speakerName }
+            if lhs.licenseSPDX != rhs.licenseSPDX { return lhs.licenseSPDX < rhs.licenseSPDX }
+            return lhs.baseURL < rhs.baseURL
         }
     }
 

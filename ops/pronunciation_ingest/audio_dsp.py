@@ -43,6 +43,20 @@ from ops.pronunciation_ingest.dsp_cache import (
     DEFAULT_FADE_OUT_MS,
     DEFAULT_PRE_ROLL_MS,
     DEFAULT_RELEASE_TAIL_MS,
+    DSP_BROADBAND_VAD_FLOOR_DBFS,
+    DSP_COMP_RATIO,
+    DSP_COMP_THRESHOLD_DB,
+    DSP_EQ_LOW_CUT_DB,
+    DSP_EQ_LOW_CUT_HZ,
+    DSP_EQ_PRESENCE_DB,
+    DSP_EQ_PRESENCE_HZ,
+    DSP_HF_MIN_DYNAMIC_RANGE_DB,
+    DSP_HF_VAD_FLOOR_DBFS,
+    DSP_HPF_HZ,
+    DSP_LPF_HZ,
+    DSP_PRE_GAIN_TARGET_LUFS,
+    DSP_TARGET_LUFS,
+    DSP_TARGET_TRUE_PEAK,
     ConditionedAudioResult,
     compute_audio_cache_key,
     load_conditioned_cache,
@@ -55,14 +69,14 @@ from ops.pronunciation_ingest.models import (
 )
 
 OPUS_SAMPLE_RATE = 48000
-TARGET_LUFS = -16.0
-TARGET_TRUE_PEAK = -1.5
-PRE_GAIN_TARGET_LUFS = -18.0
+TARGET_LUFS = DSP_TARGET_LUFS
+TARGET_TRUE_PEAK = DSP_TARGET_TRUE_PEAK
+PRE_GAIN_TARGET_LUFS = DSP_PRE_GAIN_TARGET_LUFS
 PRE_GAIN_MIN_DB = -24.0
 PRE_GAIN_MAX_DB = 30.0
 MAKEUP_MIN_DB = -18.0
 MAKEUP_MAX_DB = 18.0
-COMP_THRESHOLD_LINEAR = 10.0 ** (-22.0 / 20.0)
+COMP_THRESHOLD_LINEAR = 10.0 ** (DSP_COMP_THRESHOLD_DB / 20.0)
 LIMITER_CEILING_LINEAR = 10.0 ** (TARGET_TRUE_PEAK / 20.0)
 PRE_ROLL_MS = DEFAULT_PRE_ROLL_MS
 RELEASE_TAIL_MS = DEFAULT_RELEASE_TAIL_MS
@@ -73,9 +87,9 @@ MAX_DURATION_MS = 6000
 MAX_OPUS_BYTES = 65536
 MIN_SPEECH_RMS_DBFS = -45.0
 MIN_SNR_DB = 6.0
-BROADBAND_VAD_FLOOR_DBFS = -50.0
-HF_VAD_FLOOR_DBFS = -58.0
-HF_MIN_DYNAMIC_RANGE_DB = 12.0
+BROADBAND_VAD_FLOOR_DBFS = DSP_BROADBAND_VAD_FLOOR_DBFS
+HF_VAD_FLOOR_DBFS = DSP_HF_VAD_FLOOR_DBFS
+HF_MIN_DYNAMIC_RANGE_DB = DSP_HF_MIN_DYNAMIC_RANGE_DB
 
 
 class AudioQualityError(ValueError):
@@ -275,7 +289,13 @@ def analyze_wav_48k(
                 raw_arr = array.array("h")
                 raw_arr.frombytes(rwf.readframes(rwf.getnframes()))
                 score_samples = raw_arr
-    studio_score = compute_acoustic_studio_score(score_samples, score_sr, prelim)
+    studio_score = compute_acoustic_studio_score(
+        score_samples,
+        score_sr,
+        prelim,
+        hpf_samples=samples,
+        hpf_sample_rate=sample_rate,
+    )
     return AudioAnalysis(
         total_duration_ms=total_ms,
         trim_start_ms=trim_start_ms,
@@ -369,7 +389,7 @@ def condition_audio_file(
                 "-map_metadata",
                 "-1",
                 "-af",
-                "highpass=f=90:poles=2,lowpass=f=11000:poles=2",
+                f"highpass=f={DSP_HPF_HZ}:poles=2,lowpass=f={DSP_LPF_HZ}:poles=2",
                 *pcm_args,
                 str(hpf_wav),
             ]
@@ -401,10 +421,10 @@ def condition_audio_file(
         premaster_filter = (
             f"atrim=start={start_s:.4f}:duration={dur_s:.4f},asetpts=PTS-STARTPTS,"
             f"volume={pre_gain_db:.3f}dB,"
-            "equalizer=f=280:t=q:w=1.1:g=-2.0,"
-            "equalizer=f=3200:t=q:w=1.2:g=2.5,"
+            f"equalizer=f={DSP_EQ_LOW_CUT_HZ}:t=q:w=1.1:g={DSP_EQ_LOW_CUT_DB:.1f},"
+            f"equalizer=f={DSP_EQ_PRESENCE_HZ}:t=q:w=1.2:g={DSP_EQ_PRESENCE_DB:.1f},"
             f"acompressor=threshold={COMP_THRESHOLD_LINEAR:.4f}"
-            ":ratio=2.5:attack=10:release=80:knee=4:makeup=1"
+            f":ratio={DSP_COMP_RATIO:.1f}:attack=10:release=80:knee=4:makeup=1"
         )
         _run_ffmpeg(
             [

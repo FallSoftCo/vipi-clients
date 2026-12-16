@@ -169,6 +169,11 @@ struct HumanPronunciationSettingsSection: View {
                 .foregroundStyle(VipiDesign.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
+
+            NavigationLink("Audio credits & licenses") {
+                PronunciationAudioCreditsView(store: store)
+            }
+            .accessibilityIdentifier("human-pronunciation-audio-credits")
         }
         .task(id: "\(code)-\(store.offlineOnly)") {
             await store.refreshCatalogAvailability(for: code)

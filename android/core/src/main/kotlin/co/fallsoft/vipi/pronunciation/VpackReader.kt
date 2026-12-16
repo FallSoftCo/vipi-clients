@@ -1,7 +1,9 @@
 package co.fallsoft.vipi.pronunciation
 
+import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
+import java.util.Locale
 
 /** Pack kind encoded in the `.vpack` v1 header `flags` field. */
 enum class VpackPackKind(val wireValue: Int) {
@@ -17,18 +19,53 @@ enum class VpackPackKind(val wireValue: Int) {
  * Commercial-safe license allowlist enum (`0..6`). Any `.vpack` speaker referencing a license ID
  * outside `0..6` is HARD-REJECTED by [VpackReader].
  */
-enum class VpackLicense(val id: Int, val spdxLabel: String) {
-    CC0_1_0(0, "CC0-1.0"),
-    PUBLIC_DOMAIN(1, "Public Domain"),
-    CC_BY_2_0_FR(2, "CC-BY-2.0-FR"),
-    CC_BY_3_0(3, "CC-BY-3.0"),
-    CC_BY_4_0(4, "CC-BY-4.0"),
-    CC_BY_SA_3_0(5, "CC-BY-SA-3.0"),
-    CC_BY_SA_4_0(6, "CC-BY-SA-4.0");
+enum class VpackLicense(val id: Int, val spdxLabel: String, val deedUrl: String) {
+    CC0_1_0(0, "CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+    PUBLIC_DOMAIN(1, "Public Domain", "https://creativecommons.org/publicdomain/mark/1.0/"),
+    CC_BY_2_0_FR(2, "CC-BY-2.0-FR", "https://creativecommons.org/licenses/by/2.0/fr/"),
+    CC_BY_3_0(3, "CC-BY-3.0", "https://creativecommons.org/licenses/by/3.0/"),
+    CC_BY_4_0(4, "CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/"),
+    CC_BY_SA_3_0(5, "CC-BY-SA-3.0", "https://creativecommons.org/licenses/by-sa/3.0/"),
+    CC_BY_SA_4_0(6, "CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/");
 
     companion object {
         fun fromId(id: Int): VpackLicense? = entries.firstOrNull { it.id == id }
     }
+}
+
+/**
+ * Validates and normalizes an open-licensed audio attribution URL so links only open safe
+ * `https://` / `http://` destinations and never land on Wikimedia `"Bad title"` empty-file-prefix
+ * pages such as `https://commons.wikimedia.org/wiki/File:`.
+ */
+fun normalizeAttributionBaseUrl(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || trimmed.any { it <= ' ' || it.code == 0x7F }) return ""
+    val uri =
+        try {
+            URI(trimmed)
+        } catch (_: Exception) {
+            return ""
+        }
+    val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return ""
+    if (scheme != "https" && scheme != "http") return ""
+    if (uri.rawUserInfo != null) return ""
+    val host = uri.host?.takeIf { it.isNotBlank() }?.lowercase(Locale.ROOT) ?: return ""
+    val authority = if (uri.port > 0) "$host:${uri.port}" else host
+    val lowerPath = uri.rawPath.orEmpty().lowercase(Locale.ROOT)
+    if (
+        lowerPath == "/wiki/file:" ||
+            lowerPath == "/wiki/file:/" ||
+            lowerPath == "/wiki/special:filepath" ||
+            lowerPath == "/wiki/special:filepath/" ||
+            lowerPath.endsWith("/wiki/file:") ||
+            lowerPath.endsWith("/wiki/file:/")
+    ) {
+        return "$scheme://$authority/"
+    }
+    val sepIdx = trimmed.indexOf("://")
+    if (sepIdx < 0) return ""
+    return "$scheme://${trimmed.substring(sepIdx + 3)}"
 }
 
 /** Structured parse error codes enforced identically across Kotlin and Swift. */

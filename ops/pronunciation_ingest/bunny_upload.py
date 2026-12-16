@@ -156,14 +156,24 @@ def _list_remote_dir_checksums(
     }
     try:
         status, raw = transport("GET", url, headers, None, timeout_sec)
-    except OSError:
+    except OSError as exc:
+        raise RuntimeError(
+            f"Bunny Storage list network error for {dir_clean}/: {exc}"
+        ) from exc
+    if status == 404:
         return {}
-    if status != 200 or not raw:
+    if status != 200:
+        raise RuntimeError(
+            f"Bunny Storage list failed (HTTP {status}) for {dir_clean}/"
+        )
+    if not raw:
         return {}
     try:
         items = json.loads(raw.decode("utf-8"))
-    except ValueError:
-        return {}
+    except ValueError as exc:
+        raise RuntimeError(
+            f"Bunny Storage list returned invalid JSON for {dir_clean}/"
+        ) from exc
     result: dict[str, tuple[int, str]] = {}
     if isinstance(items, list):
         for obj in items:
@@ -215,12 +225,43 @@ def _upload_single_file(
     raise RuntimeError(f"Bunny PUT failed (HTTP {last_status}) for {rel_path}")
 
 
+def _post_purge_with_retry(
+    endpoint: str,
+    headers: dict[str, str],
+    transport: BunnyTransportFn,
+    *,
+    label: str,
+    max_attempts: int = 3,
+    timeout_sec: float = 30.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> None:
+    """POST to Bunny edge purge API with exponential backoff retry (default 3 attempts)."""
+    last_status = 0
+    for attempt in range(max_attempts):
+        try:
+            status, _body = transport("POST", endpoint, headers, b"", timeout_sec)
+            if 200 <= status < 300:
+                return
+            last_status = status
+            if status in (429, 500, 502, 503, 504) and attempt + 1 < max_attempts:
+                sleep_fn(min(8.0, 0.75 * (2**attempt)))
+                continue
+            raise RuntimeError(f"{label} failed (HTTP {status})")
+        except OSError as exc:
+            if attempt + 1 >= max_attempts:
+                raise RuntimeError(f"{label} network error: {exc}") from exc
+            sleep_fn(min(8.0, 0.75 * (2**attempt)))
+    raise RuntimeError(f"{label} failed (HTTP {last_status})")
+
+
 def _purge_cdn_url(
     config: BunnyVoicesConfig,
     url_to_purge: str,
     transport: BunnyTransportFn,
     *,
+    max_attempts: int = 3,
     timeout_sec: float = 30.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> bool:
     if not config.account_api_key:
         return False
@@ -230,11 +271,15 @@ def _purge_cdn_url(
         "AccessKey": config.account_api_key,
         "Accept": "application/json",
     }
-    status, _body = transport("POST", purge_endpoint, headers, b"", timeout_sec)
-    if not (200 <= status < 300):
-        raise RuntimeError(
-            f"Bunny Pull Zone purge failed (HTTP {status}) for {url_to_purge}"
-        )
+    _post_purge_with_retry(
+        purge_endpoint,
+        headers,
+        transport,
+        label=f"Bunny Pull Zone purge for {url_to_purge}",
+        max_attempts=max_attempts,
+        timeout_sec=timeout_sec,
+        sleep_fn=sleep_fn,
+    )
     return True
 
 
@@ -242,7 +287,9 @@ def _purge_pull_zone_cache(
     config: BunnyVoicesConfig,
     transport: BunnyTransportFn,
     *,
+    max_attempts: int = 3,
     timeout_sec: float = 30.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> bool:
     if not config.account_api_key or not config.pull_zone_id:
         return False
@@ -252,11 +299,15 @@ def _purge_pull_zone_cache(
         "AccessKey": config.account_api_key,
         "Accept": "application/json",
     }
-    status, _body = transport("POST", endpoint, headers, b"", timeout_sec)
-    if not (200 <= status < 300):
-        raise RuntimeError(
-            f"Bunny Pull Zone {config.pull_zone_id} purgeCache failed (HTTP {status})"
-        )
+    _post_purge_with_retry(
+        endpoint,
+        headers,
+        transport,
+        label=f"Bunny Pull Zone {config.pull_zone_id} purgeCache",
+        max_attempts=max_attempts,
+        timeout_sec=timeout_sec,
+        sleep_fn=sleep_fn,
+    )
     return True
 
 
@@ -268,9 +319,17 @@ def _plan_edge_purge(
     purge_pullzone: bool,
 ) -> tuple[bool, list[str]]:
     """Decide between full Pull Zone cache purge (>10 assets) vs per-URL purges."""
-    if not purge_catalog or not config.account_api_key:
+    if not purge_catalog:
         return False, []
     unique_assets = sorted({rel for rel in updated_rels if rel != "v1/catalog-v1.json"})
+    if len(unique_assets) > PULLZONE_PURGE_ASSET_THRESHOLD and not config.pull_zone_id:
+        raise ValueError(
+            f"Refusing to purge {len(unique_assets)} (> {PULLZONE_PURGE_ASSET_THRESHOLD}) "
+            "changed assets with BUNNY_VOICES_PULL_ZONE_ID unset; configure "
+            "BUNNY_VOICES_PULL_ZONE_ID or pass --no-purge"
+        )
+    if not config.account_api_key:
+        return False, []
     if (
         purge_pullzone
         and config.pull_zone_id
@@ -314,6 +373,7 @@ def upload_cdn_tree(
     purge_catalog: bool = True,
     purge_pullzone: bool = True,
     transport: BunnyTransportFn = _default_bunny_transport,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict[str, object]:
     """Verify & upload `v1/` to Bunny Storage, publishing `v1/catalog-v1.json` atomically last."""
     if concurrency < 1:
@@ -353,13 +413,16 @@ def upload_cdn_tree(
         and remote_cat[1] == catalog_sha
     )
 
+    # Validate purge configuration BEFORE uploading anything so >10 changed assets without
+    # BUNNY_VOICES_PULL_ZONE_ID fails fast instead of leaving unpurged files on Bunny Storage.
+    will_purge_pz, planned_urls = _plan_edge_purge(
+        [rel for rel, _, _ in to_upload],
+        config=config,
+        purge_catalog=purge_catalog,
+        purge_pullzone=purge_pullzone,
+    )
+
     if dry_run:
-        will_purge_pz, planned_urls = _plan_edge_purge(
-            [rel for rel, _, _ in to_upload],
-            config=config,
-            purge_catalog=purge_catalog,
-            purge_pullzone=purge_pullzone,
-        )
         return {
             "dry_run": True,
             "cdn_base_url": config.cdn_base_url,
@@ -410,10 +473,10 @@ def upload_cdn_tree(
     pullzone_purged = False
     purged_urls: list[str] = []
     if will_purge_pz:
-        pullzone_purged = _purge_pull_zone_cache(config, transport)
+        pullzone_purged = _purge_pull_zone_cache(config, transport, sleep_fn=sleep_fn)
     else:
         for full_url in planned_urls:
-            if _purge_cdn_url(config, full_url, transport):
+            if _purge_cdn_url(config, full_url, transport, sleep_fn=sleep_fn):
                 purged_urls.append(full_url)
 
     return {

@@ -14,7 +14,10 @@ from pathlib import Path
 
 from ops.pronunciation_ingest.downloader import emit_progress
 from ops.pronunciation_ingest.dsp_cache import atomic_write_text
-from ops.pronunciation_ingest.license_policy import classify_license
+from ops.pronunciation_ingest.license_policy import (
+    COMMONS_LANDING_URL,
+    classify_license,
+)
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.sources.commons_az import _chunk_titles_url_safe
 from ops.pronunciation_ingest.sources.commons_az_scan import fetch_category_file_counts
@@ -279,6 +282,12 @@ def _query_imageinfo_batch(
 def _verified_row_from_candidate(
     cand: AudioCandidate, *, origin: str, freq_rank: int | None = None
 ) -> dict[str, object]:
+    raw_base = (cand.base_url or "").strip()
+    base_url = (
+        COMMONS_LANDING_URL
+        if (not raw_base or raw_base.startswith(COMMONS_FILE_BASE_URL))
+        else raw_base
+    )
     return {
         "lang": cand.lang,
         "display_text": cand.display_text,
@@ -288,7 +297,7 @@ def _verified_row_from_candidate(
         "origin_source": origin,
         "raw_license": cand.raw_license,
         "source_url": cand.source_url,
-        "base_url": cand.base_url or COMMONS_FILE_BASE_URL,
+        "base_url": base_url,
         "slug": cand.slug,
         "audio_url": cand.audio_url,
         "region_tag": cand.region_tag or cand.lang,

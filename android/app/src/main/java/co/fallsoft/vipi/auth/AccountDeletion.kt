@@ -296,6 +296,7 @@ internal class AccountDeletion(
                 .remove("pendingNotificationPreviews")
                 .remove("invitationUsername")
                 .apply()
+            NativePronunciationStore.notifyOfflineOnlyReset()
             SessionKeepAliveWorker.cancel(context)
             MessageReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)

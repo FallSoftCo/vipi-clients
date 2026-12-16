@@ -19,7 +19,7 @@ enum PronunciationCdnError: Error, Equatable, Sendable {
 /// Security: Strictly enforces HTTPS-only URLs and redirects (allowing loopback HTTP solely when
 /// `allowLoopbackHTTP == true` for local tests), zero `Authorization`/`Cookie`/`X-Vipi-*` headers,
 /// and hard response byte budgets.
-final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+final class PronunciationCdnClient: @unchecked Sendable {
     static let defaultBaseURL = URL(string: "https://voices.mambovipi.app")!
     static let maxCatalogBytes: Int64 = 512 * 1024
     static let maxBloomBytes: Int64 = 4 * 1024 * 1024
@@ -28,6 +28,57 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
 
     let baseURL: URL
     let allowLoopbackHTTP: Bool
+
+    private final class DelegateProxy: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        weak var owner: PronunciationCdnClient?
+
+        init(owner: PronunciationCdnClient) {
+            self.owner = owner
+            super.init()
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            guard let owner else {
+                task.cancel()
+                completionHandler(nil)
+                return
+            }
+            owner.handleWillPerformHTTPRedirection(
+                session, task: task, response: response, newRequest: request, completionHandler: completionHandler)
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            dataTask: URLSessionDataTask,
+            didReceive response: URLResponse,
+            completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+        ) {
+            guard let owner else {
+                completionHandler(.cancel)
+                return
+            }
+            owner.handleDidReceiveResponse(
+                session, dataTask: dataTask, response: response, completionHandler: completionHandler)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            guard let owner else {
+                dataTask.cancel()
+                return
+            }
+            owner.handleDidReceiveData(session, dataTask: dataTask, data: data)
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            owner?.handleDidComplete(session, task: task, error: error)
+        }
+    }
 
     private final class StreamTransfer {
         let maxBytes: Int64
@@ -88,6 +139,10 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
     private var sessionStorage: URLSession?
     private let requestTimeout: TimeInterval
 
+    var delegateQueueMaxConcurrentOperationCount: Int {
+        delegateQueue.maxConcurrentOperationCount
+    }
+
     init(
         baseURL: URL = PronunciationCdnClient.defaultBaseURL,
         allowLoopbackHTTP: Bool = false,
@@ -98,9 +153,8 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         self.requestTimeout = requestTimeout
         let queue = OperationQueue()
         queue.name = "co.fallsoft.vipi.pronunciation-cdn"
-        queue.maxConcurrentOperationCount = 8
+        queue.maxConcurrentOperationCount = 1
         self.delegateQueue = queue
-        super.init()
     }
 
     deinit {
@@ -266,7 +320,8 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         config.httpMaximumConnectionsPerHost = 8
         config.waitsForConnectivity = false
         config.httpAdditionalHeaders = nil
-        let created = URLSession(configuration: config, delegate: self, delegateQueue: delegateQueue)
+        let proxy = DelegateProxy(owner: self)
+        let created = URLSession(configuration: config, delegate: proxy, delegateQueue: delegateQueue)
         sessionStorage = created
         return created
     }
@@ -321,10 +376,10 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         }
     }
 
-    func urlSession(
+    private func handleWillPerformHTTPRedirection(
         _ session: URLSession,
         task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
+        response: HTTPURLResponse,
         newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
@@ -334,10 +389,10 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         completionHandler(nil)
     }
 
-    func urlSession(
+    private func handleDidReceiveResponse(
         _ session: URLSession,
         dataTask: URLSessionDataTask,
-        didReceive response: URLResponse,
+        response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
     ) {
         guard let http = response as? HTTPURLResponse else {
@@ -392,7 +447,7 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         completionHandler(.allow)
     }
 
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+    private func handleDidReceiveData(_ session: URLSession, dataTask: URLSessionDataTask, data: Data) {
         var progressEvent: (@Sendable (Int64) -> Void, Int64)?
         var shouldCancel = false
 
@@ -433,7 +488,7 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         }
     }
 
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    private func handleDidComplete(_ session: URLSession, task: URLSessionTask, error: Error?) {
         lock.lock()
         guard let transfer = transfers.removeValue(forKey: task.taskIdentifier) else {
             lock.unlock()

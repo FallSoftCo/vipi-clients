@@ -8,12 +8,8 @@ import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.PronunciationWordSpan
 import co.fallsoft.vipi.speech.PcmWave
 import co.fallsoft.vipi.speech.SpeechMark
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -188,20 +184,42 @@ internal class HumanSpeechStitcher(
             }
         if (decoded.isEmpty()) return null
 
+        val trimmed =
+            trimClipByVadWithPadding(
+                decoded,
+                chosen.clip.vadStartMs,
+                chosen.clip.vadEndMs,
+                WHOLE_PHRASE_PRE_PAD_MS,
+                WHOLE_PHRASE_POST_PAD_MS,
+            )
+        if (trimmed.pcm.isEmpty()) return null
+
         val leadFrames = msToSamples(LEAD_PAD_MS)
         val tailFrames = msToSamples(TAIL_PAD_MS)
-        val totalFrames = leadFrames + decoded.size + tailFrames
+        val totalFrames = leadFrames + trimmed.pcm.size + tailFrames
         if (totalFrames > maxUtteranceSamples) return null
         val output = generateFilteredRoomTone(totalFrames, seed = seedFor(plan.text, decision.mode))
-        blendClipWithHannCrossfade(output, leadFrames, decoded)
+        blendClipWithHannCrossfade(
+            destination = output,
+            offset = leadFrames,
+            clip = trimmed.pcm,
+            fadeInSamples = trimmed.fadeInSamples,
+            fadeOutSamples = trimmed.fadeOutSamples,
+        )
 
         val vadStartFrames =
-            (msToSamples(chosen.clip.vadStartMs)).coerceIn(0, maxOf(0, decoded.size - 1))
+            (msToSamples(chosen.clip.vadStartMs) - trimmed.startSample).coerceIn(
+                0,
+                maxOf(0, trimmed.pcm.size - 1),
+            )
         val vadEndFrames =
             if (chosen.clip.vadEndMs > chosen.clip.vadStartMs) {
-                msToSamples(chosen.clip.vadEndMs).coerceIn(vadStartFrames + 1, decoded.size)
+                (msToSamples(chosen.clip.vadEndMs) - trimmed.startSample).coerceIn(
+                    vadStartFrames + 1,
+                    trimmed.pcm.size,
+                )
             } else {
-                decoded.size
+                trimmed.pcm.size
             }
         val activeFrames = (vadEndFrames - vadStartFrames).coerceAtLeast(1)
         val weights = plan.spans.map { maxOf(1, it.token.length) + 1 }
@@ -245,12 +263,20 @@ internal class HumanSpeechStitcher(
         )
     }
 
+    private data class DecodedWordAudio(
+        val pcm: ShortArray,
+        val fadeInSamples: Int,
+        val fadeOutSamples: Int,
+        val speakerName: String?,
+        val accentCode: String?,
+    )
+
     private suspend fun decodeSingleClip(
         term: ResolvedPronunciationTerm,
         anchorSpeaker: String?,
         anchorAccent: String?,
         anchorF0: Int?,
-    ): Triple<ShortArray, String?, String?>? {
+    ): DecodedWordAudio? {
         val chosenClip =
             selectBestClip(term.clips, anchorSpeaker, anchorAccent, anchorF0) ?: return null
         val decoded =
@@ -263,12 +289,20 @@ internal class HumanSpeechStitcher(
             }
         if (decoded == null || decoded.isEmpty()) return null
         val trimmed =
-            trimHumanClipByVad(decoded, chosenClip.clip.vadStartMs, chosenClip.clip.vadEndMs)
-        if (trimmed.isEmpty()) return null
-        return Triple(
-            trimmed,
-            chosenClip.speaker.name.ifBlank { null },
-            chosenClip.clip.accentCode.ifBlank { null },
+            trimClipByVadWithPadding(
+                decoded,
+                chosenClip.clip.vadStartMs,
+                chosenClip.clip.vadEndMs,
+                VAD_PRE_PAD_MS,
+                VAD_POST_PAD_MS,
+            )
+        if (trimmed.pcm.isEmpty()) return null
+        return DecodedWordAudio(
+            pcm = trimmed.pcm,
+            fadeInSamples = trimmed.fadeInSamples,
+            fadeOutSamples = trimmed.fadeOutSamples,
+            speakerName = chosenClip.speaker.name.ifBlank { null },
+            accentCode = chosenClip.clip.accentCode.ifBlank { null },
         )
     }
 
@@ -279,31 +313,40 @@ internal class HumanSpeechStitcher(
         anchorF0: Int?,
         slow: Boolean,
         seed: Long,
-    ): Triple<ShortArray, String?, String?>? {
-        val decodedParts = ArrayList<ShortArray>(terms.size)
-        var firstSpeaker: String? = null
-        var firstAccent: String? = null
+    ): DecodedWordAudio? {
+        val decodedParts = ArrayList<DecodedWordAudio>(terms.size)
         for (partTerm in terms) {
             currentCoroutineContext().ensureActive()
             val part =
                 decodeSingleClip(partTerm, anchorSpeaker, anchorAccent, anchorF0) ?: return null
-            decodedParts.add(part.first)
-            if (firstSpeaker == null) firstSpeaker = part.second
-            if (firstAccent == null) firstAccent = part.third
+            decodedParts.add(part)
         }
         val gapFrames = msToSamples(if (slow) COMPOUND_GAP_SLOW_MS else COMPOUND_GAP_NORMAL_MS)
         val total =
-            decodedParts.sumOf { it.size } + gapFrames * (decodedParts.size - 1).coerceAtLeast(0)
+            decodedParts.sumOf { it.pcm.size } +
+                gapFrames * (decodedParts.size - 1).coerceAtLeast(0)
         if (total <= 0 || total > maxUtteranceSamples) return null
         val combined = generateFilteredRoomTone(total, seed = seed)
         var cursor = 0
         for (idx in decodedParts.indices) {
             val part = decodedParts[idx]
-            blendClipWithHannCrossfade(combined, cursor, part)
-            cursor += part.size
+            blendClipWithHannCrossfade(
+                combined,
+                cursor,
+                part.pcm,
+                part.fadeInSamples,
+                part.fadeOutSamples,
+            )
+            cursor += part.pcm.size
             if (idx < decodedParts.lastIndex) cursor += gapFrames
         }
-        return Triple(combined, firstSpeaker, firstAccent)
+        return DecodedWordAudio(
+            pcm = combined,
+            fadeInSamples = decodedParts.first().fadeInSamples,
+            fadeOutSamples = decodedParts.last().fadeOutSamples,
+            speakerName = decodedParts.firstNotNullOfOrNull { it.speakerName },
+            accentCode = decodedParts.firstNotNullOfOrNull { it.accentCode },
+        )
     }
 
     private suspend fun synthesizeStitchedWords(
@@ -344,6 +387,8 @@ internal class HumanSpeechStitcher(
         data class PreparedWord(
             val span: PronunciationWordSpan,
             val pcm: ShortArray,
+            val fadeInSamples: Int,
+            val fadeOutSamples: Int,
             val isHuman: Boolean,
             val speakerName: String?,
             val accentCode: String?,
@@ -363,22 +408,12 @@ internal class HumanSpeechStitcher(
             val span = plan.spans[i]
             val resolution = plan.spanResolutions.getOrNull(i) ?: ResolvedSpanAudio.Missing
 
-            var pcm: ShortArray? = null
-            var isHuman = false
-            var spkName: String? = null
-            var accCode: String? = null
-
-            when (resolution) {
-                is ResolvedSpanAudio.Exact -> {
-                    decodeSingleClip(resolution.term, anchorSpeaker, anchorAccent, anchorF0)?.let {
-                        pcm = it.first
-                        isHuman = true
-                        spkName = it.second
-                        accCode = it.third
-                    }
-                }
-                is ResolvedSpanAudio.CompoundParts -> {
-                    decodeCompoundParts(
+            val decodedHuman =
+                when (resolution) {
+                    is ResolvedSpanAudio.Exact ->
+                        decodeSingleClip(resolution.term, anchorSpeaker, anchorAccent, anchorF0)
+                    is ResolvedSpanAudio.CompoundParts ->
+                        decodeCompoundParts(
                             terms = resolution.terms,
                             anchorSpeaker = anchorSpeaker,
                             anchorAccent = anchorAccent,
@@ -386,17 +421,23 @@ internal class HumanSpeechStitcher(
                             slow = slow,
                             seed = seedFor("${plan.text}#$i", decision.mode),
                         )
-                        ?.let {
-                            pcm = it.first
-                            isHuman = true
-                            spkName = it.second
-                            accCode = it.third
-                        }
+                    ResolvedSpanAudio.Missing -> null
                 }
-                ResolvedSpanAudio.Missing -> Unit
-            }
 
-            if (pcm == null) {
+            val wordPcm: ShortArray
+            val fadeInSamples: Int
+            val fadeOutSamples: Int
+            val isHuman: Boolean
+            val spkName: String?
+            val accCode: String?
+            if (decodedHuman != null) {
+                wordPcm = decodedHuman.pcm
+                fadeInSamples = decodedHuman.fadeInSamples
+                fadeOutSamples = decodedHuman.fadeOutSamples
+                isHuman = true
+                spkName = decodedHuman.speakerName
+                accCode = decodedHuman.accentCode
+            } else {
                 val fallback = neuralWordFallback(span.token, plan.language)
                 if (fallback == null || fallback.isEmpty()) {
                     // NEVER silently omit any word from a stitched sentence: abort cleanly so
@@ -405,11 +446,15 @@ internal class HumanSpeechStitcher(
                 }
                 val conditioned = conditionNeuralBridgeWord(fallback)
                 if (conditioned.isEmpty()) return null
-                pcm = conditioned
+                wordPcm = conditioned
+                val neuralFade = boundedFadeSamples(msToSamples(NEURAL_BRIDGE_PAD_MS))
+                fadeInSamples = neuralFade
+                fadeOutSamples = neuralFade
                 isHuman = false
+                spkName = null
+                accCode = null
             }
 
-            val wordPcm = pcm
             val pauseMs =
                 if (i < plan.spans.lastIndex) {
                     if (slow) span.pauseSlowMs else span.pauseNormalMs
@@ -427,6 +472,8 @@ internal class HumanSpeechStitcher(
                 PreparedWord(
                     span = span,
                     pcm = wordPcm,
+                    fadeInSamples = fadeInSamples,
+                    fadeOutSamples = fadeOutSamples,
                     isHuman = isHuman,
                     speakerName = spkName,
                     accentCode = accCode,
@@ -453,7 +500,13 @@ internal class HumanSpeechStitcher(
         for (idx in prepared.indices) {
             val word = prepared[idx]
             val startFrame = cursor
-            blendClipWithHannCrossfade(output, cursor, word.pcm)
+            blendClipWithHannCrossfade(
+                output,
+                cursor,
+                word.pcm,
+                word.fadeInSamples,
+                word.fadeOutSamples,
+            )
             val endFrame = cursor + word.pcm.size
             timedWords.add(
                 TimedWord(
@@ -588,153 +641,65 @@ internal class HumanSpeechStitcher(
     }
 
     companion object {
-        const val SAMPLE_RATE = OggOpusDecoder.TARGET_SAMPLE_RATE
+        const val SAMPLE_RATE = HumanSpeechDsp.SAMPLE_RATE
         const val MAX_UTTERANCE_SAMPLES = SAMPLE_RATE * 120 // 2,880,000 samples (120 s @ 24 kHz)
-        const val CROSSFADE_MS = 18
-        const val CROSSFADE_SAMPLES = SAMPLE_RATE * CROSSFADE_MS / 1000 // 432 samples
-        const val ROOM_TONE_DBFS = -62.0
+        const val CROSSFADE_MS = HumanSpeechDsp.CROSSFADE_MS
+        const val CROSSFADE_SAMPLES = HumanSpeechDsp.CROSSFADE_SAMPLES
+        const val ROOM_TONE_DBFS = HumanSpeechDsp.ROOM_TONE_DBFS
         const val LEAD_PAD_MS = 12
         const val TAIL_PAD_MS = 20
         const val COMPOUND_GAP_NORMAL_MS = 20
         const val COMPOUND_GAP_SLOW_MS = 50
 
-        private const val VAD_PRE_PAD_MS = 10
-        private const val VAD_POST_PAD_MS = 15
-        private const val MIN_TRIMMED_SAMPLES = SAMPLE_RATE * 20 / 1000 // 20 ms
-        private const val ROOM_TONE_LPF_ALPHA = 0.18
-        private const val NEURAL_SILENCE_THRESHOLD = 96
-        private const val NEURAL_TARGET_DBFS = -16.0
+        internal const val VAD_PRE_PAD_MS = HumanSpeechDsp.VAD_PRE_PAD_MS
+        internal const val VAD_POST_PAD_MS = HumanSpeechDsp.VAD_POST_PAD_MS
+        internal const val WHOLE_PHRASE_PRE_PAD_MS = HumanSpeechDsp.WHOLE_PHRASE_PRE_PAD_MS
+        internal const val WHOLE_PHRASE_POST_PAD_MS = HumanSpeechDsp.WHOLE_PHRASE_POST_PAD_MS
+        private const val NEURAL_BRIDGE_PAD_MS = HumanSpeechDsp.NEURAL_BRIDGE_PAD_MS
 
-        fun msToSamples(ms: Int): Int = (ms.toLong() * SAMPLE_RATE / 1000L).toInt().coerceAtLeast(0)
+        fun msToSamples(ms: Int): Int = HumanSpeechDsp.msToSamples(ms)
 
-        /**
-         * Generates a deterministic, low-pass filtered room-tone bed calibrated to exactly
-         * [ROOM_TONE_DBFS] (`-62 dBFS`) RMS using zero intermediate heap arrays, eliminating harsh
-         * digital dead-air gating between stitched word clips.
-         */
+        internal fun boundedFadeSamples(availablePadSamples: Int): Int =
+            HumanSpeechDsp.boundedFadeSamples(availablePadSamples)
+
         fun generateFilteredRoomTone(
             sampleCount: Int,
             seed: Long = 0x56495049524F4F4DL,
-        ): ShortArray {
-            if (sampleCount <= 0) return ShortArray(0)
-            val initState = if (seed != 0L) seed else 0x9E3779B97F4A7C15UL.toLong()
-            // Pass 1: mean
-            var state = initState
-            var filtered = 0.0
-            var sum = 0.0
-            for (i in 0 until sampleCount) {
-                state = xorshift64(state)
-                val u1 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                state = xorshift64(state)
-                val u2 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                filtered += ROOM_TONE_LPF_ALPHA * ((u1 + u2) - filtered)
-                sum += filtered
-            }
-            val mean = sum / sampleCount.toDouble()
-            // Pass 2: centered RMS
-            state = initState
-            filtered = 0.0
-            var sumSq = 0.0
-            for (i in 0 until sampleCount) {
-                state = xorshift64(state)
-                val u1 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                state = xorshift64(state)
-                val u2 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                filtered += ROOM_TONE_LPF_ALPHA * ((u1 + u2) - filtered)
-                val centered = filtered - mean
-                sumSq += centered * centered
-            }
-            val currentRms = sqrt(sumSq / sampleCount.toDouble())
-            if (currentRms <= 1e-12) return ShortArray(sampleCount)
-            val targetRms = 10.0.pow(ROOM_TONE_DBFS / 20.0) * 32768.0
-            val gain = targetRms / currentRms
-            // Pass 3: write calibrated PCM16 directly
-            state = initState
-            filtered = 0.0
-            return ShortArray(sampleCount) {
-                state = xorshift64(state)
-                val u1 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                state = xorshift64(state)
-                val u2 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                filtered += ROOM_TONE_LPF_ALPHA * ((u1 + u2) - filtered)
-                ((filtered - mean) * gain).roundToInt().coerceIn(-32768, 32767).toShort()
-            }
-        }
+        ): ShortArray = HumanSpeechDsp.generateFilteredRoomTone(sampleCount, seed)
 
-        /**
-         * Blends [clip] into [destination] starting at [offset] using a raised-cosine `18 ms`
-         * (`432`-sample) Hann crossfade at both boundaries so transitions into and out of the `-62
-         * dBFS` room-tone floor are completely click-free.
-         */
-        fun blendClipWithHannCrossfade(destination: ShortArray, offset: Int, clip: ShortArray) {
-            if (clip.isEmpty()) return
-            val fadeLen = minOf(CROSSFADE_SAMPLES, clip.size / 4)
-            for (i in clip.indices) {
-                val dstIdx = offset + i
-                if (dstIdx !in destination.indices) break
-                val weight =
-                    when {
-                        fadeLen > 0 && i < fadeLen -> {
-                            0.5 * (1.0 - cos(PI * i.toDouble() / fadeLen.toDouble()))
-                        }
-                        fadeLen > 0 && i >= clip.size - fadeLen -> {
-                            val distFromEnd = (clip.size - 1 - i).toDouble()
-                            0.5 * (1.0 - cos(PI * distFromEnd / fadeLen.toDouble()))
-                        }
-                        else -> 1.0
-                    }
-                val blended =
-                    destination[dstIdx].toDouble() * (1.0 - weight) + clip[i].toDouble() * weight
-                destination[dstIdx] = blended.roundToInt().coerceIn(-32768, 32767).toShort()
-            }
-        }
+        fun blendClipWithHannCrossfade(
+            destination: ShortArray,
+            offset: Int,
+            clip: ShortArray,
+            fadeInSamples: Int = CROSSFADE_SAMPLES,
+            fadeOutSamples: Int = CROSSFADE_SAMPLES,
+        ) =
+            HumanSpeechDsp.blendClipWithHannCrossfade(
+                destination,
+                offset,
+                clip,
+                fadeInSamples,
+                fadeOutSamples,
+            )
+
+        internal fun trimClipByVadWithPadding(
+            pcm: ShortArray,
+            vadStartMs: Int,
+            vadEndMs: Int,
+            prePadMs: Int,
+            postPadMs: Int,
+        ): HumanSpeechDsp.VadTrimResult =
+            HumanSpeechDsp.trimClipByVadWithPadding(pcm, vadStartMs, vadEndMs, prePadMs, postPadMs)
 
         internal fun trimHumanClipByVad(
             pcm: ShortArray,
             vadStartMs: Int,
             vadEndMs: Int,
-        ): ShortArray {
-            if (pcm.size <= MIN_TRIMMED_SAMPLES || vadEndMs <= vadStartMs) return pcm
-            val start =
-                msToSamples((vadStartMs - VAD_PRE_PAD_MS).coerceAtLeast(0)).coerceIn(0, pcm.size)
-            val end = msToSamples(vadEndMs + VAD_POST_PAD_MS).coerceIn(start, pcm.size)
-            if (end - start < MIN_TRIMMED_SAMPLES) return pcm
-            return pcm.copyOfRange(start, end)
-        }
+        ): ShortArray =
+            trimClipByVadWithPadding(pcm, vadStartMs, vadEndMs, VAD_PRE_PAD_MS, VAD_POST_PAD_MS).pcm
 
-        internal fun conditionNeuralBridgeWord(pcm: ShortArray): ShortArray {
-            if (pcm.isEmpty()) return pcm
-            var first = 0
-            while (first < pcm.size && abs(pcm[first].toInt()) < NEURAL_SILENCE_THRESHOLD) {
-                first++
-            }
-            var last = pcm.lastIndex
-            while (last > first && abs(pcm[last].toInt()) < NEURAL_SILENCE_THRESHOLD) {
-                last--
-            }
-            val pad = msToSamples(12)
-            val start = (first - pad).coerceAtLeast(0)
-            val end = (last + 1 + pad).coerceAtMost(pcm.size)
-            val trimmed =
-                if (end - start >= MIN_TRIMMED_SAMPLES) pcm.copyOfRange(start, end) else pcm
-
-            var sumSq = 0.0
-            var peak = 0
-            for (s in trimmed) {
-                val v = s.toInt()
-                sumSq += v.toDouble() * v.toDouble()
-                val a = abs(v)
-                if (a > peak) peak = a
-            }
-            val rms = sqrt(sumSq / trimmed.size.toDouble())
-            if (rms < 64.0 || peak == 0) return trimmed
-            val targetRms = 10.0.pow(NEURAL_TARGET_DBFS / 20.0) * 32768.0
-            val maxPeakGain = (0.92 * 32767.0) / peak.toDouble()
-            val gain = (targetRms / rms).coerceIn(0.5, minOf(2.5, maxPeakGain))
-            return ShortArray(trimmed.size) { i ->
-                (trimmed[i].toDouble() * gain).roundToInt().coerceIn(-32768, 32767).toShort()
-            }
-        }
+        internal fun conditionNeuralBridgeWord(pcm: ShortArray): ShortArray =
+            HumanSpeechDsp.conditionNeuralBridgeWord(pcm)
 
         private fun seedFor(text: String, mode: PronunciationPlaybackMode): Long {
             var h = 0x56495049524F4F4DL xor mode.ordinal.toLong()
@@ -742,14 +707,6 @@ internal class HumanSpeechStitcher(
                 h = h * 6364136223846793005L + ch.code.toLong()
             }
             return if (h == 0L) 1L else h
-        }
-
-        private fun xorshift64(x: Long): Long {
-            var v = x
-            v = v xor (v shl 13)
-            v = v xor (v ushr 7)
-            v = v xor (v shl 17)
-            return v
         }
     }
 }

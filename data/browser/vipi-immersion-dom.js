@@ -132,6 +132,7 @@
     rootMargin: "120px 0px",
     batchMaxNodes: 20,
     batchMaxChars: 3600,
+    maxSingleSegmentChars: 4000,
     holdDelayMs: 320,
     moveTolerancePx: 8,
     maxFrameworkRewrites: 3,
@@ -662,6 +663,10 @@
     const segments = [];
     let totalChars = 0;
     const pickedIds = [];
+    const maxSingleSegmentChars =
+      typeof config.maxSingleSegmentChars === "number" && config.maxSingleSegmentChars > 0
+        ? Math.min(config.maxSingleSegmentChars, 4000)
+        : 4000;
 
     for (const id of pendingNodeIds) {
       if (id.startsWith("b")) {
@@ -669,6 +674,14 @@
         if (!block || !block.element.isConnected) {
           pendingNodeIds.delete(id);
           continue;
+        }
+        if (block.serializedText.length > maxSingleSegmentChars) {
+          pendingNodeIds.delete(id);
+          block.status = "skipped";
+          continue;
+        }
+        if (totalChars > 0 && (segments.length >= config.batchMaxNodes || totalChars + block.serializedText.length > config.batchMaxChars)) {
+          break;
         }
         segments.push({ id: block.id, text: block.serializedText, kind: "blockSlots" });
         totalChars += block.serializedText.length;
@@ -678,6 +691,11 @@
         const entry = nodeById.get(id);
         if (!entry || !entry.node.isConnected) {
           pendingNodeIds.delete(id);
+          continue;
+        }
+        if (entry.originalText.length > maxSingleSegmentChars) {
+          pendingNodeIds.delete(id);
+          entry.status = "skipped";
           continue;
         }
         if (totalChars > 0 && (segments.length >= config.batchMaxNodes || totalChars + entry.originalText.length > config.batchMaxChars)) {

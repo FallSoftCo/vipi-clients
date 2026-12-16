@@ -88,7 +88,10 @@ def validate_catalog_manifest_parity(
             f"Unsupported schema_version: {manifest.get('schema_version')!r}"
         )
 
-    cdn_base = str(manifest.get("cdn_base_url") or DEFAULT_CDN_BASE_URL).strip()
+    raw_cdn_base = manifest.get("cdn_base_url")
+    if not isinstance(raw_cdn_base, str) or not raw_cdn_base.strip():
+        raise CatalogValidationError(f"Missing or empty cdn_base_url: {raw_cdn_base!r}")
+    cdn_base = raw_cdn_base.strip()
     is_loopback = cdn_base.startswith(
         ("http://127.0.0.1", "http://localhost", "http://[::1]")
     )

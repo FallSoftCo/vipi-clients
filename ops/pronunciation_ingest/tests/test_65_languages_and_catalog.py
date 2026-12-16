@@ -621,13 +621,17 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
     )
     cfg = BunnyVoicesConfig.from_env_file(env_file)
 
-    # Pretend `v1/el/bloom-v1.bin` is already uploaded remotely with matching SHA-256 -> MUST skip!
+    # Pretend `v1/el/bloom-v1.bin` is already uploaded remotely with matching SHA-256.
     el_bloom = unified / "v1" / "el" / "bloom-v1.bin"
     el_bloom_sha = sha256_file(el_bloom).upper()
     el_bloom_len = el_bloom.stat().st_size
+    el_notices = unified / "v1" / "el" / "THIRD_PARTY_AUDIO_NOTICES.json"
+    el_notices_sha = sha256_file(el_notices).upper()
+    el_notices_len = el_notices.stat().st_size
 
     put_order: list[str] = []
     purged: list[str] = []
+    skip_notices = {"enabled": False}
 
     def _bunny_transport(
         method: str,
@@ -637,16 +641,24 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
         _timeout: float,
     ) -> tuple[int, bytes]:
         if method == "GET" and url.endswith("/v1/el/"):
-            return 200, json.dumps(
-                [
+            entries = [
+                {
+                    "ObjectName": "bloom-v1.bin",
+                    "Length": el_bloom_len,
+                    "Checksum": el_bloom_sha,
+                    "IsDirectory": False,
+                }
+            ]
+            if skip_notices["enabled"]:
+                entries.append(
                     {
-                        "ObjectName": "bloom-v1.bin",
-                        "Length": el_bloom_len,
-                        "Checksum": el_bloom_sha,
+                        "ObjectName": "THIRD_PARTY_AUDIO_NOTICES.json",
+                        "Length": el_notices_len,
+                        "Checksum": el_notices_sha,
                         "IsDirectory": False,
                     }
-                ]
-            ).encode()
+                )
+            return 200, json.dumps(entries).encode()
         if method == "GET":
             return 200, b"[]"
         if method == "PUT":
@@ -660,22 +672,29 @@ def test_merge_catalog_android_ios_parity_and_bunny_atomic_upload(
             return 200, b"{}"
         return 404, b""
 
+    # >10 changed assets with BUNNY_VOICES_PULL_ZONE_ID unset MUST fail fast before any PUT!
+    with pytest.raises(ValueError, match="BUNNY_VOICES_PULL_ZONE_ID"):
+        upload_cdn_tree(unified, cfg, dry_run=False, transport=_bunny_transport)
+    assert put_order == []
+
+    # With <=10 changed assets (2 files already synced), per-URL purge succeeds cleanly!
+    skip_notices["enabled"] = True
     dry = upload_cdn_tree(unified, cfg, dry_run=True, transport=_bunny_transport)
     assert dry["dry_run"] is True
-    assert dry["skipped_unchanged"] == 1
+    assert dry["skipped_unchanged"] == 2
     assert put_order == []
 
     report = upload_cdn_tree(
         unified, cfg, concurrency=4, dry_run=False, transport=_bunny_transport
     )
-    assert report["skipped_unchanged"] == 1
+    assert report["skipped_unchanged"] == 2
     assert report["catalog_uploaded_last"] is True
     assert report["pullzone_purged"] is False
     assert not any(u.endswith("/v1/el/bloom-v1.bin") for u in put_order)
     # CRITICAL INVARIANT: catalog-v1.json MUST be the very last PUT!
     assert put_order[-1].endswith("/v1/catalog-v1.json")
     assert any("catalog-v1.json" in u for u in purged)
-    # Overwritten/uploaded vpack assets MUST also be purged per-URL when pull_zone_id is unset!
+    # Overwritten/uploaded vpack assets MUST also be purged per-URL when <=10 assets change!
     assert any("es-core-v1.vpack" in u for u in purged)
     assert any("sw-core-v1.vpack" in u for u in purged)
     assert not any("el%2Fbloom-v1.bin" in u for u in purged)

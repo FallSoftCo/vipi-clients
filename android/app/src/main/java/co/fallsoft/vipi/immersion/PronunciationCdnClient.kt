@@ -10,6 +10,7 @@ import co.fallsoft.vipi.pronunciation.VpackCatalogCorePack
 import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import co.fallsoft.vipi.pronunciation.VpackPackKind
 import co.fallsoft.vipi.pronunciation.VpackReader
+import co.fallsoft.vipi.pronunciation.normalizeAttributionBaseUrl
 import co.fallsoft.vipi.transport.VipiHttpClients
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -21,8 +22,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
+import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -57,6 +60,13 @@ internal class PronunciationCdnClient(
         VipiHttpClients.pronunciationCdnClient(allowCleartextLoopback = allowCleartextLoopback),
 ) {
     private val normalizedBaseUrl: String = baseUrl.trim().trimEnd('/')
+    private val corePackHttp: OkHttpClient = VipiHttpClients.pronunciationCorePackClient(http)
+
+    internal val metadataHttpClient: OkHttpClient
+        get() = http
+
+    internal val corePackHttpClient: OkHttpClient
+        get() = corePackHttp
 
     init {
         validateEndpointUrl(normalizedBaseUrl, allowCleartextLoopback)
@@ -78,6 +88,7 @@ internal class PronunciationCdnClient(
         spec: VpackCatalogCorePack,
         targetFile: File,
         onProgress: (Float) -> Unit = {},
+        shouldCommit: () -> Boolean = { true },
     ): VpackReader =
         withContext(Dispatchers.IO) {
             val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
@@ -91,7 +102,7 @@ internal class PronunciationCdnClient(
             val tempFile = File(parent, "${targetFile.name}.partial")
             val request = Request.Builder().url(url).get().build()
             try {
-                executeCancellable(request).use { response ->
+                executeCancellable(request, client = corePackHttp).use { response ->
                     if (!response.isSuccessful) {
                         throw IOException("Core pack HTTP ${response.code}")
                     }
@@ -147,6 +158,9 @@ internal class PronunciationCdnClient(
                         "Downloaded pack language mismatch (${verifiedTemp.header.language} != $baseLang)"
                     )
                 }
+                if (!shouldCommit()) {
+                    throw CancellationException("Core pack download aborted by store purge")
+                }
                 atomicReplaceFile(tempFile, targetFile)
                 FileChannel.open(targetFile.toPath(), StandardOpenOption.READ).use { ch ->
                     val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
@@ -192,26 +206,28 @@ internal class PronunciationCdnClient(
             getBytes(relativePath = relativePath, maxBytes = MAX_BUCKET_BYTES, allow404 = true)
         }
 
-    private suspend fun executeCancellable(request: Request): Response =
-        suspendCancellableCoroutine { cont ->
-            val call = http.newCall(request)
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(
-                object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        if (cont.isActive) cont.resumeWithException(e)
-                    }
+    private suspend fun executeCancellable(
+        request: Request,
+        client: OkHttpClient = http,
+    ): Response = suspendCancellableCoroutine { cont ->
+        val call = client.newCall(request)
+        cont.invokeOnCancellation { call.cancel() }
+        call.enqueue(
+            object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
 
-                    override fun onResponse(call: Call, response: Response) {
-                        if (cont.isActive) {
-                            cont.resume(response)
-                        } else {
-                            response.close()
-                        }
+                override fun onResponse(call: Call, response: Response) {
+                    if (cont.isActive) {
+                        cont.resume(response)
+                    } else {
+                        response.close()
                     }
                 }
-            )
-        }
+            }
+        )
+    }
 
     private suspend fun getBytes(
         relativePath: String,
@@ -270,7 +286,7 @@ internal class PronunciationCdnClient(
         const val MAX_CATALOG_BYTES = PronunciationCatalogParser.MAX_CATALOG_BYTES.toLong()
         const val MAX_BLOOM_BYTES = PronunciationCatalogParser.MAX_BLOOM_BYTES
         const val MAX_BUCKET_BYTES = 2L * 1024L * 1024L
-        const val MAX_CORE_PACK_BYTES = 25L * 1024L * 1024L
+        const val MAX_CORE_PACK_BYTES = PronunciationCatalogParser.MAX_CORE_PACK_BYTES
 
         internal fun isSafeLangCode(code: String): Boolean =
             PronunciationCatalogParser.isSafeLanguageCode(code)
@@ -363,13 +379,15 @@ internal object PronunciationPackDiskOps {
         coreDir: File,
         bucketsRootDir: File,
         cachedCoreReader: (String) -> VpackReader?,
+        cachedBucketReader: (String, String) -> VpackReader? = { _, _ -> null },
     ): List<PronunciationAudioAttribution> {
         val seen = LinkedHashMap<String, PronunciationAudioAttribution>()
         fun addFromReader(reader: VpackReader) {
             for (speaker in reader.speakers) {
+                val normalizedUrl = normalizeAttributionBaseUrl(speaker.baseUrl)
                 val dedupKey =
-                    "${reader.header.language}|${reader.header.packKind.name}|" +
-                        "${speaker.name}|${speaker.source}|${speaker.license.spdxLabel}|${speaker.baseUrl}"
+                    "${reader.header.language}|${speaker.name}|${speaker.source}|" +
+                        "${speaker.license.spdxLabel}|$normalizedUrl"
                 seen.putIfAbsent(
                     dedupKey,
                     PronunciationAudioAttribution(
@@ -377,7 +395,7 @@ internal object PronunciationPackDiskOps {
                         packKind = reader.header.packKind,
                         speakerName = speaker.name,
                         source = speaker.source,
-                        baseUrl = speaker.baseUrl,
+                        baseUrl = normalizedUrl,
                         license = speaker.license,
                     ),
                 )
@@ -411,24 +429,26 @@ internal object PronunciationPackDiskOps {
                     if (!file.isFile || !file.name.endsWith(".vpack")) continue
                     val hex = file.name.removeSuffix(".vpack")
                     if (!BUCKET_HEX_REGEX.matches(hex)) continue
-                    val reader = runCatching {
-                        openMmapVerified(file).also {
-                            require(
-                                it.header.packKind == VpackPackKind.BUCKET &&
-                                    it.header.language == lang
-                            )
-                        }
-                    }
-                        .getOrNull()
+                    val reader =
+                        cachedBucketReader(lang, hex)
+                            ?: runCatching {
+                                openMmapVerified(file).also {
+                                    require(
+                                        it.header.packKind == VpackPackKind.BUCKET &&
+                                            it.header.language == lang
+                                    )
+                                }
+                            }
+                                .getOrNull()
                     reader?.let(::addFromReader)
                 }
             }
         }
         return seen.values.sortedWith(
             compareBy<PronunciationAudioAttribution> { it.language }
-                .thenBy { it.packKind.wireValue }
                 .thenBy { it.source }
-                .thenBy { it.speakerName }
+                .thenBy { it.speakerName.lowercase(Locale.ROOT) }
+                .thenBy { it.license.id }
         )
     }
 
@@ -478,14 +498,45 @@ internal object PronunciationPackDiskOps {
         }
     }
 
-    fun readBucketCountMeta(metaFile: File, fallback: Int, maxBucketCount: Int): Int {
-        if (!metaFile.isFile) return fallback
-        return runCatching {
-                val value = org.json.JSONObject(metaFile.readText()).optInt("bucket_count", -1)
-                if (value in 1..maxBucketCount && (value and (value - 1)) == 0) value else fallback
-            }
-            .getOrDefault(fallback)
+    internal data class BucketMeta(val bucketCount: Int, val urlTemplate: String?)
+
+    fun writeBucketMeta(metaFile: File, bucketCount: Int, urlTemplate: String?) {
+        val obj = org.json.JSONObject().put("bucket_count", bucketCount)
+        sanitizeBucketUrlTemplate(urlTemplate)?.let { obj.put("url_template", it) }
+        atomicWrite(metaFile, obj.toString().toByteArray(Charsets.UTF_8))
     }
+
+    fun sanitizeBucketUrlTemplate(rawTemplate: String?): String? {
+        val trimmed = rawTemplate?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return runCatching {
+            val clean =
+                PronunciationCatalogParser.sanitizeRelativePath(
+                    trimmed,
+                    allowTemplateBraces = true,
+                )
+            require(clean.contains("{bucket_hex}"))
+            PronunciationCatalogParser.sanitizeRelativePath(clean.replace("{bucket_hex}", "00"))
+            clean
+        }
+            .getOrNull()
+    }
+
+    fun readBucketMeta(metaFile: File, fallback: Int, maxBucketCount: Int): BucketMeta {
+        if (!metaFile.isFile) return BucketMeta(fallback, null)
+        return runCatching {
+                val obj = org.json.JSONObject(metaFile.readText())
+                val value = obj.optInt("bucket_count", -1)
+                val count =
+                    if (value in 1..maxBucketCount && (value and (value - 1)) == 0) value
+                    else fallback
+                val template = sanitizeBucketUrlTemplate(obj.optString("url_template", ""))
+                BucketMeta(count, template)
+            }
+            .getOrDefault(BucketMeta(fallback, null))
+    }
+
+    fun readBucketCountMeta(metaFile: File, fallback: Int, maxBucketCount: Int): Int =
+        readBucketMeta(metaFile, fallback, maxBucketCount).bucketCount
 
     fun readAndMigrateBloomFile(primaryFile: File, legacyFile: File): VpackBloomFilter? {
         val sourceFile =

@@ -140,7 +140,7 @@ def load_tatoeba_audio(
                 continue
 
             source_url = attribution_url or f"{TATOEBA_BASE_URL}{sid}"
-            if not source_url.startswith(("http://", "https://")):
+            if not source_url.startswith("https://"):
                 source_url = f"{TATOEBA_BASE_URL}{sid}"
 
             slug = f"tatoeba/{canon_lang}/{audio_id or sid}.mp3"

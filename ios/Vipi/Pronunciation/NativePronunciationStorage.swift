@@ -10,18 +10,6 @@ enum PronunciationPackState: Equatable, Sendable {
     case failed
 }
 
-struct PronunciationAttributionEntry: Sendable, Equatable, Hashable, Identifiable {
-    let language: String
-    let speakerName: String
-    let source: String
-    let licenseSPDX: String
-    let baseURL: String
-
-    var id: String {
-        "\(language)|\(source)|\(speakerName)|\(licenseSPDX)"
-    }
-}
-
 struct PronunciationTermMatch: Sendable {
     enum Stage: Sendable, Equatable {
         case corePack
@@ -77,6 +65,13 @@ final class NativePronunciationStorage: @unchecked Sendable {
     var lruDirty = false
     var pendingFlushWorkItem: DispatchWorkItem?
     var activeTempFilePaths: Set<String> = []
+    var erasureGeneration: UInt64 = 0
+
+    func currentErasureGeneration() -> UInt64 {
+        lock.lock()
+        defer { lock.unlock() }
+        return erasureGeneration
+    }
 
     init(
         corePacksDirectory: URL? = nil,
@@ -266,11 +261,20 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return nil
     }
 
-    func storeBloomFilter(_ data: Data, language: String, bucketCount: Int? = nil) throws -> VpackBloomFilter {
+    func storeBloomFilter(
+        _ data: Data,
+        language: String,
+        bucketCount: Int? = nil,
+        expectedErasureGeneration: UInt64? = nil
+    ) throws -> VpackBloomFilter {
+        let capturedGeneration = expectedErasureGeneration ?? currentErasureGeneration()
         let lang = try sanitizeLanguage(language)
         let filter = try VpackBloomFilter.parse(data)
         lock.lock()
         defer { lock.unlock() }
+        guard erasureGeneration == capturedGeneration else {
+            throw CancellationError()
+        }
         var root = try corePacksDirectory()
         try ensureProtectedExcludedDirectory(&root)
         let target = root.appendingPathComponent("\(lang)-bloom-v1.bin")
@@ -297,31 +301,67 @@ final class NativePronunciationStorage: @unchecked Sendable {
     }
 
     /// Zero-copy runtime open over `.mappedIfSafe` using `VpackReader.openVerified(mappedData:)`.
-    /// Enforces `packKind == .bucket` and canonical language match; auto-deletes corrupted on-disk files.
+    /// Enforces `packKind == .bucket` and canonical language match; auto-deletes ONLY on verified
+    /// parse/header corruption under `lock` (never unlinks on transient missing-file read errors).
     func loadCachedBucket(language: String, bucketHex: String) -> VpackReader? {
         guard let lang = try? sanitizeLanguage(language),
             let hex = try? sanitizeHex(bucketHex),
-            let url = try? bucketURL(language: lang, bucketHex: hex),
-            FileManager.default.fileExists(atPath: url.path)
+            let url = try? bucketURL(language: lang, bucketHex: hex)
         else {
             return nil
         }
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-            let reader = try? VpackReader.openVerified(mappedData: data),
+        lock.lock()
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            lock.unlock()
+            return nil
+        }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url, options: .mappedIfSafe)
+        } catch {
+            lock.unlock()
+            return nil
+        }
+        guard let reader = try? VpackReader.openVerified(mappedData: data),
             reader.header.packKind == .bucket,
             reader.header.language == lang
         else {
             try? FileManager.default.removeItem(at: url)
-            removeBucketFromLRUIndex(language: lang, bucketHex: hex)
+            var index = readLRUIndexLocked()
+            let rel = "\(lang)/\(hex).vpack"
+            if index.entries.removeValue(forKey: rel) != nil {
+                persistLRUIndexLocked(index)
+            }
+            lock.unlock()
             return nil
         }
+        lock.unlock()
         touchBucket(language: lang, bucketHex: hex, bytes: Int64(data.count))
         return reader
     }
 
     /// Download/install-time full CRC32C + structural validation via `VpackReader.parse(_:)`,
     /// enforcing `packKind == .bucket` before atomic publish and LRU eviction.
-    func storeVerifiedBucket(_ data: Data, language: String, bucketHex: String) throws -> VpackReader {
+    func storeVerifiedBucket(
+        _ data: Data,
+        language: String,
+        bucketHex: String,
+        expectedErasureGeneration: UInt64? = nil
+    ) throws -> VpackReader {
+        try storeVerifiedBucketWithEvictions(
+            data, language: language, bucketHex: bucketHex, expectedErasureGeneration: expectedErasureGeneration
+        ).reader
+    }
+
+    /// Variant of `storeVerifiedBucket` that also returns memory-cache keys (`"{lang}:{hex}"`) for
+    /// any buckets evicted from disk so RAM `bucketReaders` remain strictly coherent with disk LRU.
+    func storeVerifiedBucketWithEvictions(
+        _ data: Data,
+        language: String,
+        bucketHex: String,
+        expectedErasureGeneration: UInt64? = nil
+    ) throws -> (reader: VpackReader, evictedMemoryKeys: [String]) {
+        let capturedGeneration = expectedErasureGeneration ?? currentErasureGeneration()
         let lang = try sanitizeLanguage(language)
         let hex = try sanitizeHex(bucketHex)
         let size = Int64(data.count)
@@ -338,6 +378,9 @@ final class NativePronunciationStorage: @unchecked Sendable {
 
         lock.lock()
         defer { lock.unlock() }
+        guard erasureGeneration == capturedGeneration else {
+            throw CancellationError()
+        }
         var root = try bucketCacheDirectory()
         try ensureProtectedExcludedDirectory(&root)
         var langDir = root.appendingPathComponent(lang, isDirectory: true)
@@ -358,11 +401,12 @@ final class NativePronunciationStorage: @unchecked Sendable {
         let seq = index.nextSeq
         index.nextSeq &+= 1
         index.entries[rel] = LRUEntry(relativePath: rel, bytes: size, accessSeq: seq)
-        evictIfNeededLocked(index: &index, root: root, protectedKey: rel)
+        let evictedKeys = evictIfNeededLocked(index: &index, root: root, protectedKey: rel)
         persistLRUIndexLocked(index)
 
         let mapped = try Data(contentsOf: target, options: .mappedIfSafe)
-        return try VpackReader.openVerified(mappedData: mapped)
+        let reader = try VpackReader.openVerified(mappedData: mapped)
+        return (reader, evictedKeys)
     }
 
     /// Records a bucket hit in-memory immediately and schedules an off-Main debounced flush
@@ -553,16 +597,6 @@ final class NativePronunciationStorage: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func removeBucketFromLRUIndex(language: String, bucketHex: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        var index = readLRUIndexLocked()
-        let rel = "\(language)/\(bucketHex).vpack"
-        if index.entries.removeValue(forKey: rel) != nil {
-            persistLRUIndexLocked(index)
-        }
-    }
-
     func enumerateBucketFiles(root: URL) -> [String: Int64] {
         var files: [String: Int64] = [:]
         let fm = FileManager.default
@@ -605,18 +639,34 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return index
     }
 
-    private func evictIfNeededLocked(index: inout LRUIndex, root: URL, protectedKey: String) {
+    private func evictIfNeededLocked(index: inout LRUIndex, root: URL, protectedKey: String) -> [String] {
         var total = index.entries.values.reduce(Int64(0)) { $0 + $1.bytes }
-        guard total > maxBucketCacheBytes else { return }
+        guard total > maxBucketCacheBytes else { return [] }
         let ordered = index.entries.values
             .filter { $0.relativePath != protectedKey }
             .sorted { $0.accessSeq < $1.accessSeq }
+        var evictedKeys: [String] = []
         for victim in ordered {
             guard total > maxBucketCacheBytes else { break }
             let fileURL = root.appendingPathComponent(victim.relativePath)
             try? FileManager.default.removeItem(at: fileURL)
             index.entries.removeValue(forKey: victim.relativePath)
             total -= victim.bytes
+            if let memKey = Self.memoryBucketKey(fromRelativePath: victim.relativePath) {
+                evictedKeys.append(memKey)
+            }
         }
+        return evictedKeys
+    }
+
+    static func memoryBucketKey(fromRelativePath relativePath: String) -> String? {
+        let parts = relativePath.split(separator: "/", maxSplits: 1)
+        guard parts.count == 2 else { return nil }
+        let lang = String(parts[0]).lowercased()
+        let filename = String(parts[1])
+        guard filename.hasSuffix(".vpack") else { return nil }
+        let hex = String(filename.dropLast(".vpack".count)).lowercased()
+        guard !lang.isEmpty, !hex.isEmpty else { return nil }
+        return "\(lang):\(hex)"
     }
 }

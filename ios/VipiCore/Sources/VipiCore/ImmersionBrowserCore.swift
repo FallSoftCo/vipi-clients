@@ -367,8 +367,14 @@ public enum ImmersionBrowserBridgeCodec {
         let type: String
     }
 
+    public static let maxInboundPayloadBytes = 256_000
+    public static let maxBatchSegments = 64
+    public static let maxSegmentCharacters = 4_000
+    public static let maxReaderParagraphs = 150
+
     public static func decodeInbound(_ json: String) -> BrowserBridgeInbound? {
-        guard let data = json.data(using: .utf8),
+        guard json.utf8.count <= maxInboundPayloadBytes,
+            let data = json.data(using: .utf8),
             let envelope = try? JSONDecoder().decode(Envelope.self, from: data)
         else { return nil }
         switch envelope.type {
@@ -379,10 +385,13 @@ public enum ImmersionBrowserBridgeCodec {
                 cspStyleBlocked: envelope.cspStyleBlocked ?? false)
         case "translateBatch":
             guard let batchId = envelope.batchId, !batchId.isEmpty,
-                let segments = envelope.segments
+                let segments = envelope.segments,
+                segments.count <= maxBatchSegments
             else { return nil }
             let nonBlank = segments.filter {
-                !$0.id.isEmpty && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                !$0.id.isEmpty
+                    && $0.text.count <= maxSegmentCharacters
+                    && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }
             return .translateBatch(
                 batchId: batchId,
@@ -398,7 +407,9 @@ public enum ImmersionBrowserBridgeCodec {
         case "revealChanged":
             return .revealChanged(revealed: envelope.revealed ?? false, source: envelope.source ?? "api")
         case "readerArticle":
-            let validParagraphs = (envelope.paragraphs ?? []).filter {
+            let rawParagraphs = envelope.paragraphs ?? []
+            guard rawParagraphs.count <= maxReaderParagraphs else { return nil }
+            let validParagraphs = rawParagraphs.filter {
                 !$0.id.isEmpty && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }
             return .readerArticle(

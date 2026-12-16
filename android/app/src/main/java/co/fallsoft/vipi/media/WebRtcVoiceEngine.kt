@@ -51,8 +51,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     private var remoteDescriptionSet = false
     private var remoteOfferApplying = false
     private var pendingAnswerAfterOffer = false
-    private var userMuted = false
-    private var answeredOrOutgoing = false
+    private val muteState = VoiceCallAudioMuteState()
     @Volatile private var closed = false
 
     private val statsTracker = InboundAudioStatsTracker()
@@ -79,8 +78,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         executor.execute {
             if (closed) return@execute
             this.listener = listener
-            this.answeredOrOutgoing = true
-            this.userMuted = false
+            this.muteState.reset(answeredOrOutgoing = true)
             this.remoteDescriptionSet = false
             this.remoteOfferApplying = false
             this.pendingAnswerAfterOffer = false
@@ -109,8 +107,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                 notifyFailure()
                 return@execute
             }
-            this.answeredOrOutgoing = false
-            this.userMuted = false
+            this.muteState.reset(answeredOrOutgoing = false)
             this.remoteDescriptionSet = false
             this.remoteOfferApplying = true
             this.pendingAnswerAfterOffer = false
@@ -130,7 +127,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                             remoteOfferApplying = false
                             remoteDescriptionSet = true
                             flushPendingRemoteIce(pc)
-                            if (pendingAnswerAfterOffer || answeredOrOutgoing) {
+                            if (pendingAnswerAfterOffer || muteState.answeredOrOutgoing) {
                                 pendingAnswerAfterOffer = false
                                 attachLocalAudioTrackIfNeeded(pc)
                                 applyAudioMuteStates()
@@ -154,7 +151,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     override fun answerIncomingCall() {
         runOnEngine {
             val pc = peerConnection ?: return@runOnEngine
-            answeredOrOutgoing = true
+            muteState.answeredOrOutgoing = true
             if (remoteOfferApplying || !remoteDescriptionSet) {
                 pendingAnswerAfterOffer = true
                 return@runOnEngine
@@ -199,7 +196,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                                 remoteOfferApplying = false
                                 remoteDescriptionSet = true
                                 flushPendingRemoteIce(pc)
-                                if (answeredOrOutgoing) attachLocalAudioTrackIfNeeded(pc)
+                                if (muteState.answeredOrOutgoing) attachLocalAudioTrackIfNeeded(pc)
                                 createAndSetLocalAnswer(pc)
                             }
                         },
@@ -247,7 +244,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     override fun setMicrophoneMuted(muted: Boolean) {
         executor.execute {
             if (closed) return@execute
-            userMuted = muted
+            muteState.userMuted = muted
             applyAudioMuteStates()
         }
     }
@@ -255,8 +252,8 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     override fun setRemotePlayoutMuted(muted: Boolean) {
         executor.execute {
             if (closed) return@execute
-            isRemotePlayoutMuted = muted
-            runCatching { audioDeviceModule?.setSpeakerMute(muted) }
+            muteState.callerRemotePlayoutMuted = muted
+            applyAudioMuteStates()
         }
     }
 
@@ -265,7 +262,10 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             if (closed || isRedEnabled == enabled) return@execute
             isRedEnabled = enabled
             val pc = peerConnection ?: return@execute
-            if (pc.signalingState() == PeerConnection.SignalingState.STABLE && answeredOrOutgoing) {
+            if (
+                pc.signalingState() == PeerConnection.SignalingState.STABLE &&
+                    muteState.answeredOrOutgoing
+            ) {
                 // Mid-call RED renegotiation MUST travel as silent ICE_RESTART (never loud OFFER).
                 createOfferAndEmit(
                     pc,
@@ -389,6 +389,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             closed = true
             healthChannelOpen = false
             clipsChannelOpen = false
+            muteState.reset(answeredOrOutgoing = false)
             isMicEnabled = false
             isRemotePlayoutMuted = true
             remoteOfferApplying = false
@@ -471,8 +472,8 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         // Pre-Ring safety: defer AudioRecord / local mic track attachment on incoming calls until
         // answerIncomingCall() (after RECORD_AUDIO permission is confirmed), avoiding Android 12+
         // premature mic indicator and dead first-call audio capture.
-        isMicEnabled = !preRingMuted && !userMuted
-        isRemotePlayoutMuted = preRingMuted
+        isMicEnabled = !preRingMuted && muteState.isMicEnabled
+        isRemotePlayoutMuted = preRingMuted || muteState.isRemotePlayoutMuted
         runCatching { adm.setMicrophoneMute(!isMicEnabled) }
         runCatching { adm.setSpeakerMute(isRemotePlayoutMuted) }
         if (!preRingMuted) {
@@ -488,7 +489,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         audioSource = source
         val track = pcf.createAudioTrack("vipi-audio-0", source)
         localAudioTrack = track
-        track.setEnabled(answeredOrOutgoing && !userMuted)
+        track.setEnabled(muteState.isMicEnabled)
         val audioTransceiver =
             pc.transceivers.firstOrNull {
                 it.mediaType == MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO
@@ -539,7 +540,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                 val payload = IceCandidatePayload(c.sdpMid ?: "0", c.sdpMLineIndex, c.sdp)
                 if (!payload.isValid()) return
                 runOnEngine {
-                    if (answeredOrOutgoing) {
+                    if (muteState.answeredOrOutgoing) {
                         listener?.onLocalIceCandidate(payload)
                     } else if (pendingLocalIce.size < MAX_BUFFERED_ICE) {
                         pendingLocalIce.add(payload)
@@ -682,7 +683,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     private fun flushPendingLocalIce() {
-        if (!answeredOrOutgoing || pendingLocalIce.isEmpty()) return
+        if (!muteState.answeredOrOutgoing || pendingLocalIce.isEmpty()) return
         val queued = pendingLocalIce.toList()
         pendingLocalIce.clear()
         for (cand in queued) {
@@ -730,9 +731,9 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     private fun applyAudioMuteStates() {
-        val allowMic = answeredOrOutgoing && !userMuted
+        val allowMic = muteState.isMicEnabled
         isMicEnabled = allowMic
-        isRemotePlayoutMuted = !answeredOrOutgoing
+        isRemotePlayoutMuted = muteState.isRemotePlayoutMuted
         runCatching { localAudioTrack?.setEnabled(allowMic) }
         runCatching { audioDeviceModule?.setMicrophoneMute(!allowMic) }
         runCatching { audioDeviceModule?.setSpeakerMute(isRemotePlayoutMuted) }

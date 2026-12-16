@@ -308,6 +308,9 @@ internal fun VipiApp(model: VipiModel) {
             screen = model.screen,
             replayingGuide = model.replayingGuide,
             tutorialFromApp = model.tutorialReturnScreen != Screen.ACCOUNT,
+            audioCreditsFromDownloads =
+                model.screen == Screen.LICENSES &&
+                    model.licensesReturnScreen == Screen.LANGUAGE_DOWNLOAD,
         )
     val destination =
         VipiNavDestination(
@@ -391,7 +394,12 @@ internal fun VipiApp(model: VipiModel) {
                             target.screen == Screen.NEW_CHAT -> NewChatView(model)
                             target.screen == Screen.BACKUP && activeChat != null ->
                                 HistoryBackupScreen(activeChat) { model.back() }
-                            target.screen == Screen.LICENSES -> LegalNoticesScreen { model.back() }
+                            target.screen == Screen.LICENSES ->
+                                LegalNoticesScreen(
+                                    initialAudioNotices = model.openAudioNoticesOnEntry
+                                ) {
+                                    model.back()
+                                }
                             target.screen == Screen.CONVERSATION &&
                                 activeChat != null &&
                                 peer != null -> {

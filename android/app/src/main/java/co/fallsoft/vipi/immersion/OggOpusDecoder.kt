@@ -186,7 +186,7 @@ internal object OggOpusDecoder : OpusAudioDecoder {
                             inputDone = true
                         } else {
                             val ptsUs = extractor.sampleTime.coerceAtLeast(0L)
-                            val flags = extractor.sampleFlags
+                            val flags = translateExtractorSampleFlags(extractor.sampleFlags)
                             codec.queueInputBuffer(inIdx, 0, sampleSize, ptsUs, flags)
                             extractor.advance()
                         }
@@ -278,6 +278,13 @@ internal object OggOpusDecoder : OpusAudioDecoder {
             runCatching { extractor.release() }
         }
     }
+
+    internal fun translateExtractorSampleFlags(extractorSampleFlags: Int): Int =
+        if ((extractorSampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+            MediaCodec.BUFFER_FLAG_KEY_FRAME
+        } else {
+            0
+        }
 
     internal fun validateCompressedInput(bytes: ByteArray, offset: Int, length: Int) {
         if (offset < 0 || length < MIN_OGG_OPUS_BYTES || offset + length > bytes.size) {

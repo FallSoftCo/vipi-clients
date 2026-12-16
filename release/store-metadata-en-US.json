@@ -5,7 +5,7 @@
   "application_id": "co.fallsoft.vipi",
   "seller": "Fallible Software, Co.",
   "app_store": {
-    "name": "Vipi: Immersive Chat",
+    "name": "Vipi: Fluency with Friends",
     "subtitle": "Learn from your everyday chats",
     "promotional_text": "Text a friend. Pick up a Spanish word in an English message, or switch to Deep to read the whole conversation in Spanish. Tap a message to hear it.",
     "keywords": "chat,language,immersion,messaging,vocabulary,translation,conversation",
@@ -14,7 +14,7 @@
     "app_id": "6832624092"
   },
   "google_play": {
-    "title": "Vipi: Immersive Chat",
+    "title": "Vipi: Fluency with Friends",
     "short_description": "Chat with friends in two languages, one word or a whole message at a time.",
     "category": "Communication"
   },

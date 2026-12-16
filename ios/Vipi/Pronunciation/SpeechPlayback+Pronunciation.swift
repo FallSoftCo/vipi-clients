@@ -193,17 +193,23 @@ extension SpeechPlayback {
 
     private func makeTTSWordBridge() -> HumanSpeechStitcher.TTSWordBridge {
         return { [weak self] word, language in
+            try Task.checkCancellation()
             let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
             if NeuralSpeech.isRuntimeAvailable, await MainActor.run(body: { NeuralVoiceStore.shared.isInstalled(code) })
             {
-                if let rendered = try? await NeuralSpeech.shared.render(word, language: code, to: nil),
-                    let pcm = rendered.pcm
-                {
-                    return pcm
-                }
+                do {
+                    let rendered = try await NeuralSpeech.shared.render(word, language: code, to: nil)
+                    if let pcm = rendered.pcm {
+                        return pcm
+                    }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {}
             }
+            try Task.checkCancellation()
             guard let self else { return nil }
-            let speech = await self.renderFallbackWordViaPair(word: word, language: language)
+            let speech = try await self.renderFallbackWordViaPair(word: word, language: language)
+            try Task.checkCancellation()
             guard let speech else { return nil }
             if let pcm = speech.pcm {
                 return pcm
@@ -215,9 +221,16 @@ extension SpeechPlayback {
         }
     }
 
-    private func renderFallbackWordViaPair(word: String, language: String) async -> RenderedSpeech? {
+    private func renderFallbackWordViaPair(word: String, language: String) async throws -> RenderedSpeech? {
+        try Task.checkCancellation()
         guard let pair = activeSpeechPair else { return nil }
-        return try? await pair.render([(word, language)])
+        do {
+            return try await pair.render([(word, language)])
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return nil
+        }
     }
 
     nonisolated private static func readPCMFromAudioFile(_ file: AVAudioFile) -> BufferedPCM? {

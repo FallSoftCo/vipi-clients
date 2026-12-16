@@ -97,7 +97,58 @@ final class NeuralVoiceNetworkMonitor: @unchecked Sendable {
 
 /// Streaming HTTPS-only downloader enforcing redirect protocol checks, exact byte budgets, and
 /// incremental SHA-256 verification before atomic publish.
-final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+final class VerifiedVoiceDownloader: @unchecked Sendable {
+    private final class DelegateProxy: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        weak var owner: VerifiedVoiceDownloader?
+
+        init(owner: VerifiedVoiceDownloader) {
+            self.owner = owner
+            super.init()
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping @Sendable (URLRequest?) -> Void
+        ) {
+            guard let owner else {
+                task.cancel()
+                completionHandler(nil)
+                return
+            }
+            owner.handleWillPerformHTTPRedirection(
+                session, task: task, response: response, newRequest: request, completionHandler: completionHandler)
+        }
+
+        func urlSession(
+            _ session: URLSession,
+            dataTask: URLSessionDataTask,
+            didReceive response: URLResponse,
+            completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+        ) {
+            guard let owner else {
+                completionHandler(.cancel)
+                return
+            }
+            owner.handleDidReceiveResponse(
+                session, dataTask: dataTask, response: response, completionHandler: completionHandler)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            guard let owner else {
+                dataTask.cancel()
+                return
+            }
+            owner.handleDidReceiveData(session, dataTask: dataTask, data: data)
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            owner?.handleDidComplete(session, task: task, error: error)
+        }
+    }
+
     private final class Transfer {
         let expectedBytes: Int64
         let expectedSha256: String
@@ -147,7 +198,6 @@ final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecke
             config.waitsForConnectivity = false
             self.sessionConfiguration = config
         }
-        super.init()
     }
 
     deinit {
@@ -160,7 +210,8 @@ final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecke
         if let existing = sessionStorage {
             return existing
         }
-        let created = URLSession(configuration: sessionConfiguration, delegate: self, delegateQueue: delegateQueue)
+        let proxy = DelegateProxy(owner: self)
+        let created = URLSession(configuration: sessionConfiguration, delegate: proxy, delegateQueue: delegateQueue)
         sessionStorage = created
         return created
     }
@@ -205,10 +256,10 @@ final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecke
         }
     }
 
-    func urlSession(
+    private func handleWillPerformHTTPRedirection(
         _ session: URLSession,
         task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
+        response: HTTPURLResponse,
         newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
@@ -221,10 +272,10 @@ final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecke
         }
     }
 
-    func urlSession(
+    private func handleDidReceiveResponse(
         _ session: URLSession,
         dataTask: URLSessionDataTask,
-        didReceive response: URLResponse,
+        response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
     ) {
         guard let http = response as? HTTPURLResponse else {
@@ -268,7 +319,7 @@ final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecke
         completionHandler(.allow)
     }
 
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+    private func handleDidReceiveData(_ session: URLSession, dataTask: URLSessionDataTask, data: Data) {
         var progressReport: (@Sendable (Int64) -> Void, Int64)?
         var shouldCancel = false
 
@@ -302,7 +353,7 @@ final class VerifiedVoiceDownloader: NSObject, URLSessionDataDelegate, @unchecke
         }
     }
 
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    private func handleDidComplete(_ session: URLSession, task: URLSessionTask, error: Error?) {
         lock.lock()
         guard let transfer = transfers.removeValue(forKey: task.taskIdentifier) else {
             lock.unlock()

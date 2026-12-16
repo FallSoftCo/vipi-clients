@@ -152,3 +152,25 @@ internal class InboundAudioStatsTracker {
         )
     }
 }
+
+/**
+ * Pure mute state machine for [WebRtcVoiceEngine], preserving caller-requested remote playout mute
+ * (e.g. audio-focus loss) across microphone toggles and SDP/answer mute re-application.
+ */
+internal class VoiceCallAudioMuteState {
+    var answeredOrOutgoing: Boolean = false
+    var userMuted: Boolean = false
+    var callerRemotePlayoutMuted: Boolean = false
+
+    val isMicEnabled: Boolean
+        get() = answeredOrOutgoing && !userMuted
+
+    val isRemotePlayoutMuted: Boolean
+        get() = !answeredOrOutgoing || callerRemotePlayoutMuted
+
+    fun reset(answeredOrOutgoing: Boolean) {
+        this.answeredOrOutgoing = answeredOrOutgoing
+        this.userMuted = false
+        this.callerRemotePlayoutMuted = false
+    }
+}

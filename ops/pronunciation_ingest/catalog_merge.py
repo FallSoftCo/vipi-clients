@@ -17,7 +17,13 @@ from ops.pronunciation_ingest.catalog_validation import (
     validate_catalog_manifest_parity,
 )
 from ops.pronunciation_ingest.dsp_cache import atomic_write_text
-from ops.pronunciation_ingest.license_policy import ALLOWED_LICENSES, LicenseId
+from ops.pronunciation_ingest.license_policy import (
+    ALLOWED_LICENSES,
+    CC_BY_SA_SHARE_ALIKE_NOTICE,
+    CC_BY_WARRANTY_DISCLAIMER,
+    LicenseId,
+    build_collection_policy,
+)
 from ops.pronunciation_ingest.models import PackFlags
 from ops.pronunciation_ingest.normalizer import (
     bucket_count_for_catalog,
@@ -193,6 +199,25 @@ def merge_catalog(
             est_stage2_terms = _fast_bucket_term_count(bucket_files)
             total_lang_terms = core_v.header.term_cnt + est_stage2_terms
             if total_lang_terms < min_terms:
+                stale_dst_dir = out_v1 / lang
+                if (
+                    copy_assets
+                    and stale_dst_dir.is_dir()
+                    and stale_dst_dir.resolve() != src_lang_dir.resolve()
+                ):
+                    shutil.rmtree(stale_dst_dir)
+                stale_quality = output_dir / f"{lang}-quality-report.json"
+                if (
+                    copy_assets
+                    and stale_quality.is_file()
+                    and stale_quality.resolve()
+                    != (src_lang_dir / f"{lang}-quality-report.json").resolve()
+                    and stale_quality.resolve()
+                    != (
+                        src_lang_dir.parent.parent / f"{lang}-quality-report.json"
+                    ).resolve()
+                ):
+                    stale_quality.unlink(missing_ok=True)
                 skipped_languages.append(
                     {
                         "lang": lang,
@@ -322,15 +347,9 @@ def merge_catalog(
     master_notices = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "collection_policy": {
-            "audio_only_collection": True,
-            "no_video_sync": True,
-            "no_drm": True,
-            "format_conversion_note": (
-                "Standalone Ogg Opus clips normalized to -16.0 LUFS for uniform playback; "
-                "no expressive modifications or adaptations."
-            ),
-        },
+        "collection_policy": build_collection_policy(),
+        "warranty_disclaimer": CC_BY_WARRANTY_DISCLAIMER,
+        "share_alike_notice": CC_BY_SA_SHARE_ALIKE_NOTICE,
         "languages_count": len(master_languages_notices),
         "total_clips": sum(master_license_counts.values()),
         "license_summary": [
@@ -339,6 +358,7 @@ def merge_catalog(
                 "license_id": int(lic_id),
                 "display_name": ALLOWED_LICENSES[lic_id].display_name,
                 "legal_url": ALLOWED_LICENSES[lic_id].legal_url,
+                "share_alike": ALLOWED_LICENSES[lic_id].share_alike,
                 "clip_count": master_license_counts[int(lic_id)],
             }
             for lic_id in LicenseId

@@ -21,15 +21,32 @@ enum HumanSpeechStitcher: Sendable {
     static let samplesPerMillisecond: Int = 24
     static let hannCrossfadeMs: Int = 18
     static let hannCrossfadeSamples: Int = 432  // 18 ms @ 24 kHz
+    static let deepPrePadMs: Int = 25
+    static let deepPostPadMs: Int = 45
+    static let wholePhrasePrePadMs: Int = 25
+    static let wholePhrasePostPadMs: Int = 65
+    static let minEdgeFadeMs: Int = 5
+    static let minEdgeFadeSamples: Int = 120  // 5 ms @ 24 kHz
+    static let wholePhraseMaxEdgeFadeMs: Int = 5
+    static let wholePhraseMaxEdgeFadeSamples: Int = 120  // 5 ms @ 24 kHz
     static let roomToneDbfs: Double = -62.0
-    static let targetBridgeRmsDbfs: Double = -16.0
+    static let targetBridgeRmsDbfs: Double = -18.5
     static let maxUtteranceSamples: Int = 24_000 * 120  // 120 s safety ceiling
 
     typealias TTSWordBridge = @Sendable (String, String) async throws -> BufferedPCM?
 
+    struct TrimmedClip: Sendable {
+        let samples: [Float]
+        let leadingPadSamples: Int
+        let trailingPadSamples: Int
+        let vadStartSample: Int
+        let vadEndSample: Int
+        let hasVadBounds: Bool
+    }
+
     private struct ResolvedWordClip: Sendable {
         let span: PronunciationWordSpan
-        let samples: [Float]
+        let clip: TrimmedClip
         let isHuman: Bool
         let speakerName: String?
         let accentCode: String?
@@ -66,10 +83,10 @@ enum HumanSpeechStitcher: Sendable {
                     preferAlternateAccent: decision.preferAlternateAccent
                 )
             {
-                return try await Task.detached(priority: .userInitiated) {
+                let worker = Task.detached(priority: .userInitiated) {
                     try Task.checkCancellation()
                     guard let audioData = try? phraseMatch.reader.readClipAudioVerified(for: selected.clip) else {
-                        return nil
+                        return Optional<StitchedHumanSpeech>.none
                     }
                     return try buildWholePhraseSpeech(
                         text: text,
@@ -79,7 +96,12 @@ enum HumanSpeechStitcher: Sendable {
                         speaker: selected.speaker,
                         decision: decision
                     )
-                }.value
+                }
+                return try await withTaskCancellationHandler {
+                    try await worker.value
+                } onCancel: {
+                    worker.cancel()
+                }
             }
             return nil
         }
@@ -100,7 +122,7 @@ enum HumanSpeechStitcher: Sendable {
         let compoundsByIndex = resolved.compoundWords
         guard !matchesByIndex.isEmpty || !compoundsByIndex.isEmpty else { return nil }
 
-        return try await Task.detached(priority: .userInitiated) {
+        let worker = Task.detached(priority: .userInitiated) { () -> StitchedHumanSpeech? in
             var anchorPool = Array(matchesByIndex.values)
             for parts in compoundsByIndex.values {
                 for entry in parts {
@@ -127,7 +149,7 @@ enum HumanSpeechStitcher: Sendable {
                     resolvedClips.append(
                         ResolvedWordClip(
                             span: span,
-                            samples: decoded.samples,
+                            clip: decoded.clip,
                             isHuman: true,
                             speakerName: decoded.speakerName,
                             accentCode: decoded.accentCode
@@ -138,7 +160,7 @@ enum HumanSpeechStitcher: Sendable {
 
                 // Compound / apostrophe elision sequential fallback (only after exact miss; ZERO dropped parts!).
                 if let compoundParts = compoundsByIndex[idx], !compoundParts.isEmpty {
-                    var partBuffers: [[Float]] = []
+                    var partBuffers: [TrimmedClip] = []
                     partBuffers.reserveCapacity(compoundParts.count)
                     var allHuman = true
                     var firstSpeaker: String?
@@ -151,25 +173,36 @@ enum HumanSpeechStitcher: Sendable {
                             let decoded = decodePreferredHumanWord(
                                 in: match, anchor: anchor, preferAlternateAccent: decision.preferAlternateAccent)
                         {
-                            partBuffers.append(decoded.samples)
+                            partBuffers.append(decoded.clip)
                             if firstSpeaker == nil { firstSpeaker = decoded.speakerName }
                             if firstAccent == nil && !decoded.accentCode.isEmpty { firstAccent = decoded.accentCode }
                             if usedAccent == nil && !decoded.accentCode.isEmpty { usedAccent = decoded.accentCode }
-                        } else if let bridged = try? await ttsWordBridge(partEntry.part, baseLang),
-                            let normalized = try? prepareBridgedWordPCM(bridged),
-                            !normalized.isEmpty
-                        {
-                            allHuman = false
-                            partBuffers.append(normalized)
                         } else {
-                            compoundFailed = true
-                            break
+                            let bridged: BufferedPCM?
+                            do {
+                                bridged = try await ttsWordBridge(partEntry.part, baseLang)
+                            } catch is CancellationError {
+                                throw CancellationError()
+                            } catch {
+                                bridged = nil
+                            }
+                            try Task.checkCancellation()
+                            if let bridged,
+                                let normalized = try? prepareBridgedWordTrimmed(bridged),
+                                !normalized.samples.isEmpty
+                            {
+                                allHuman = false
+                                partBuffers.append(normalized)
+                            } else {
+                                compoundFailed = true
+                                break
+                            }
                         }
                     }
 
                     guard !compoundFailed, partBuffers.count == compoundParts.count,
                         let joined = joinCompoundPartClips(partBuffers, isHyphenated: span.canonicalKey.contains("-")),
-                        !joined.isEmpty
+                        !joined.samples.isEmpty
                     else {
                         return nil
                     }
@@ -177,7 +210,7 @@ enum HumanSpeechStitcher: Sendable {
                     resolvedClips.append(
                         ResolvedWordClip(
                             span: span,
-                            samples: joined,
+                            clip: joined,
                             isHuman: allHuman,
                             speakerName: allHuman ? firstSpeaker : nil,
                             accentCode: allHuman ? firstAccent : nil
@@ -188,9 +221,18 @@ enum HumanSpeechStitcher: Sendable {
 
                 // Rare missing word -> bridge seamlessly via Piper Neural TTS / local voice PCM.
                 // NEVER silently drop a word: if bridging fails or returns empty PCM, abort stitching cleanly!
-                guard let bridged = try? await ttsWordBridge(span.token, baseLang),
-                    let normalized = try? prepareBridgedWordPCM(bridged),
-                    !normalized.isEmpty
+                let bridged: BufferedPCM?
+                do {
+                    bridged = try await ttsWordBridge(span.token, baseLang)
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    bridged = nil
+                }
+                try Task.checkCancellation()
+                guard let bridged,
+                    let normalized = try? prepareBridgedWordTrimmed(bridged),
+                    !normalized.samples.isEmpty
                 else {
                     return nil
                 }
@@ -198,7 +240,7 @@ enum HumanSpeechStitcher: Sendable {
                 resolvedClips.append(
                     ResolvedWordClip(
                         span: span,
-                        samples: normalized,
+                        clip: normalized,
                         isHuman: false,
                         speakerName: nil,
                         accentCode: nil
@@ -227,7 +269,12 @@ enum HumanSpeechStitcher: Sendable {
                 anchorSpeakerName: anchor?.speakerName,
                 accentCode: usedAccent ?? anchor?.accentCode
             )
-        }.value
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
     }
 
     // MARK: - Anchor & Accent Selection
@@ -243,7 +290,7 @@ enum HumanSpeechStitcher: Sendable {
         in match: PronunciationTermMatch,
         anchor: AnchorProfile?,
         preferAlternateAccent: Bool
-    ) -> (samples: [Float], speakerName: String, accentCode: String)? {
+    ) -> (clip: TrimmedClip, speakerName: String, accentCode: String)? {
         guard
             let picked = pickWordClip(
                 in: match,
@@ -253,8 +300,9 @@ enum HumanSpeechStitcher: Sendable {
                 preferAlternateAccent: preferAlternateAccent
             ),
             let opusData = try? match.reader.readClipAudioVerified(for: picked.clip),
-            let decoded = try? decodeAndTrimClip(opusData, clip: picked.clip),
-            !decoded.isEmpty
+            let decoded = try? decodeAndTrimClip(
+                opusData, clip: picked.clip, prePadMs: deepPrePadMs, postPadMs: deepPostPadMs),
+            !decoded.samples.isEmpty
         else {
             return nil
         }
@@ -375,24 +423,38 @@ enum HumanSpeechStitcher: Sendable {
         speaker: VpackSpeaker,
         decision: PronunciationCycleDecision
     ) throws -> StitchedHumanSpeech? {
-        let trimmed = try decodeAndTrimClip(audioData, clip: clip)
-        guard !trimmed.isEmpty else { return nil }
+        let trimmed = try decodeAndTrimClip(
+            audioData, clip: clip, prePadMs: wholePhrasePrePadMs, postPadMs: wholePhrasePostPadMs)
+        guard !trimmed.samples.isEmpty else { return nil }
 
         let padFrames = 12 * samplesPerMillisecond  // 12 ms leading/trailing room-tone cushion
-        let totalFrames = padFrames + trimmed.count + padFrames
+        let totalFrames = padFrames + trimmed.samples.count + padFrames
         var output = generateFilteredRoomTone(count: totalFrames, seed: 0x5649_5049_5048_5241)
-        mixWithHannCrossfade(clip: trimmed, into: &output, at: padFrames)
+        let fadeIn = boundedWholePhraseFadeSamples(
+            availablePadSamples: trimmed.leadingPadSamples,
+            hasVadBounds: trimmed.hasVadBounds,
+            clipCount: trimmed.samples.count
+        )
+        let fadeOut = boundedWholePhraseFadeSamples(
+            availablePadSamples: trimmed.trailingPadSamples,
+            hasVadBounds: trimmed.hasVadBounds,
+            clipCount: trimmed.samples.count
+        )
+        mixWithHannCrossfade(
+            clip: trimmed.samples, into: &output, at: padFrames, fadeInSamples: fadeIn, fadeOutSamples: fadeOut)
 
         let words = PronunciationTokenizer.tokenize(text, language: language)
         let marks: [SpeechMark]
         if words.count == 1, let single = words.first {
+            let markStart = padFrames + trimmed.vadStartSample
+            let markEnd = max(markStart + 1, padFrames + trimmed.vadEndSample)
             marks = [
                 SpeechMark(
                     start: single.startUTF16,
                     length: single.endUTF16 - single.startUTF16,
-                    byteSampleOffset: padFrames * 4,
+                    byteSampleOffset: markStart * 4,
                     source: "human_phrase_vpack",
-                    endByteSampleOffset: (padFrames + trimmed.count) * 4
+                    endByteSampleOffset: markEnd * 4
                 )
             ]
         } else {
@@ -442,21 +504,20 @@ enum HumanSpeechStitcher: Sendable {
         )
     }
 
-    nonisolated private static func decodeAndTrimClip(_ opusData: Data, clip: VpackClip) throws -> [Float] {
+    nonisolated private static func decodeAndTrimClip(
+        _ opusData: Data,
+        clip: VpackClip,
+        prePadMs: Int,
+        postPadMs: Int
+    ) throws -> TrimmedClip {
         let decoded = try OggOpusDecoder.decode(opusData)
-        let samples = decoded.samples
-        guard !samples.isEmpty else { return [] }
-
-        // Respect VAD bounds when they fit cleanly inside the decoded buffer (protecting compact test fixtures).
-        if clip.vadEndMs > clip.vadStartMs {
-            let start = max(0, (Int(clip.vadStartMs) - 15) * samplesPerMillisecond)
-            let end = min(samples.count, (Int(clip.vadEndMs) + 35) * samplesPerMillisecond)
-            let minKept = 20 * samplesPerMillisecond  // 20 ms minimum
-            if start < end && end <= samples.count && (end - start) >= minKept {
-                return Array(samples[start..<end])
-            }
-        }
-        return samples
+        return trimDecodedSamples(
+            decoded.samples,
+            vadStartMs: Int(clip.vadStartMs),
+            vadEndMs: Int(clip.vadEndMs),
+            prePadMs: prePadMs,
+            postPadMs: postPadMs
+        )
     }
 
     nonisolated private static func stitchClipsDSP(clips: [ResolvedWordClip], slow: Bool) -> RenderedSpeech? {
@@ -469,7 +530,7 @@ enum HumanSpeechStitcher: Sendable {
 
         for (index, item) in clips.enumerated() {
             let startFrame = totalFrames
-            totalFrames += item.samples.count
+            totalFrames += item.clip.samples.count
             let pauseFrames: Int
             if index + 1 < clips.count {
                 let pauseMs = slow ? item.span.pauseSlowMs : item.span.pauseNormalMs
@@ -489,8 +550,16 @@ enum HumanSpeechStitcher: Sendable {
         marks.reserveCapacity(placement.count)
 
         for entry in placement {
-            mixWithHannCrossfade(clip: entry.clip.samples, into: &output, at: entry.startFrame)
-            let endFrame = entry.startFrame + entry.clip.samples.count
+            let fadeIn = boundedDeepFadeSamples(availablePadSamples: entry.clip.clip.leadingPadSamples)
+            let fadeOut = boundedDeepFadeSamples(availablePadSamples: entry.clip.clip.trailingPadSamples)
+            mixWithHannCrossfade(
+                clip: entry.clip.clip.samples,
+                into: &output,
+                at: entry.startFrame,
+                fadeInSamples: fadeIn,
+                fadeOutSamples: fadeOut
+            )
+            let endFrame = entry.startFrame + entry.clip.clip.samples.count
             marks.append(
                 SpeechMark(
                     start: entry.clip.span.startUTF16,

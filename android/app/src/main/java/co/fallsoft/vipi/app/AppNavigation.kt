@@ -35,6 +35,7 @@ internal fun vipiScreenDepth(
     screen: Screen,
     replayingGuide: Boolean = false,
     tutorialFromApp: Boolean = false,
+    audioCreditsFromDownloads: Boolean = false,
 ): Int =
     when (screen) {
         Screen.WELCOME -> if (replayingGuide) 8 else 0
@@ -48,8 +49,8 @@ internal fun vipiScreenDepth(
         Screen.CONVERSATION,
         Screen.GROUPS,
         Screen.BACKUP,
-        Screen.LICENSES,
         Screen.HELP -> 7
+        Screen.LICENSES -> if (audioCreditsFromDownloads) 9 else 7
         Screen.LANGUAGE_DOWNLOAD,
         Screen.DELETE_ACCOUNT -> 8
     }
@@ -73,6 +74,12 @@ internal interface VipiWorkflowBoundary {
     fun translationClient(): LanguageTranslation = HybridLocalTranslation()
 }
 
+internal fun VipiModel.openAudioCreditsScreen() {
+    licensesReturnScreen = screen
+    openAudioNoticesOnEntry = true
+    navigateToScreen(Screen.LICENSES)
+}
+
 internal fun VipiModel.navigateToScreen(requested: Screen) {
     val value =
         if (
@@ -87,8 +94,16 @@ internal fun VipiModel.navigateToScreen(requested: Screen) {
     if (value != Screen.WELCOME) guideReturnScreen = null
     if (value != Screen.GROUPS && !(screen == Screen.GROUPS && value == Screen.NEW_CHAT))
         groupPickerState = null
-    if (value == Screen.LANGUAGE_DOWNLOAD && screen != value) {
+    if (value == Screen.LANGUAGE_DOWNLOAD && screen != value && screen != Screen.LICENSES) {
         languageReturnScreen = if (screen == Screen.CONVERSATION) screen else Screen.SETTINGS
+    }
+    if (value != Screen.LICENSES) {
+        openAudioNoticesOnEntry = false
+        if (screen == Screen.LICENSES) {
+            licensesReturnScreen = Screen.SETTINGS
+        }
+    } else if (screen != Screen.LICENSES && !openAudioNoticesOnEntry) {
+        licensesReturnScreen = if (screen == Screen.LANGUAGE_DOWNLOAD) screen else Screen.SETTINGS
     }
     screen = value
     val stepToPersist =
@@ -117,8 +132,8 @@ internal fun VipiModel.navigateBack() {
             Screen.DELETE_ACCOUNT ->
                 if (chat?.needsProfile == true) Screen.PROFILE else Screen.SETTINGS
             Screen.GROUPS -> if (inboxGroup != null) Screen.HOME else Screen.NEW_CHAT
+            Screen.LICENSES -> licensesReturnScreen
             Screen.BACKUP,
-            Screen.LICENSES,
             Screen.HELP -> Screen.SETTINGS
             else -> Screen.HOME
         }

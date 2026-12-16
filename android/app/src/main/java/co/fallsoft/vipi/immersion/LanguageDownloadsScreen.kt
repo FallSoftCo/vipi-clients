@@ -93,6 +93,7 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
         model::selectKnown,
         model::selectTarget,
         downloads,
+        onOpenAudioCredits = model::openAudioCredits,
     )
 }
 
@@ -103,6 +104,7 @@ internal fun LanguageDownloadsContent(
     onSource: (String) -> Unit,
     onTarget: (String) -> Unit,
     downloads: LanguageDownloads,
+    onOpenAudioCredits: (() -> Unit)? = null,
 ) {
     val voices = rememberPracticeOptions()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -127,7 +129,7 @@ internal fun LanguageDownloadsContent(
         if (voices.missingVoice(target))
             Text(stringResource(R.string.voice_download_needed, languageName(target)))
         PairDownloadControls(DownloadPair(source, target), downloads)
-        HumanPronunciationSettingsCard(target)
+        HumanPronunciationSettingsCard(target, onOpenAudioCredits = onOpenAudioCredits)
         NeuralVoiceSettingsCard(target)
         PhotoVisionSettingsCard()
     }

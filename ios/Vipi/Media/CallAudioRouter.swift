@@ -318,6 +318,8 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
 
     func audioSessionActivatedByCallKit(_ session: AVAudioSession) {
         _ = session
+        VoiceAudioHandoff.stopCurrent()
+        SpeechPlayback.stopActiveSession()
         configureVoiceChatSession()
         refreshRoute()
         startEarconEngineIfPossible()

@@ -1,0 +1,60 @@
+{
+  "schema": "vipi-store-localized-titles-1",
+  "canonical_english_title": "Vipi: Fluency with Friends",
+  "max_length_chars": 30,
+  "verified_against_live_stores_date": "2026-12-16",
+  "app_store_connect": {
+    "app_id": "6832624092",
+    "bundle_id": "co.fallsoft.vipi",
+    "locale_count": 13,
+    "titles": {
+      "en-US": "Vipi: Fluency with Friends",
+      "ar-SA": "Vipi: الطلاقة مع الأصدقاء",
+      "de-DE": "Vipi: Fließend mit Freunden",
+      "es-ES": "Vipi: Fluidez con amigos",
+      "es-MX": "Vipi: Fluidez con amigos",
+      "fr-FR": "Vipi : Langues entre amis",
+      "it": "Vipi: Lingue con gli amici",
+      "ja": "Vipi：友だちと語学を身につける",
+      "ko": "Vipi: 친구와 함께하는 외국어",
+      "pt-BR": "Vipi: Fluência com amigos",
+      "pt-PT": "Vipi: Fluência com amigos",
+      "zh-Hans": "Vipi：和朋友流利说外语",
+      "zh-Hant": "Vipi：和朋友流利說外語"
+    }
+  },
+  "google_play": {
+    "package_name": "co.fallsoft.vipi",
+    "locale_count": 14,
+    "titles": {
+      "en-US": "Vipi: Fluency with Friends",
+      "ar": "Vipi: الطلاقة مع الأصدقاء",
+      "de-DE": "Vipi: Fließend mit Freunden",
+      "es-419": "Vipi: Fluidez con amigos",
+      "es-ES": "Vipi: Fluidez con amigos",
+      "fr-FR": "Vipi : Langues entre amis",
+      "it-IT": "Vipi: Lingue con gli amici",
+      "ja-JP": "Vipi：友だちと語学を身につける",
+      "ko-KR": "Vipi: 친구와 함께하는 외국어",
+      "pt-BR": "Vipi: Fluência com amigos",
+      "pt-PT": "Vipi: Fluência com amigos",
+      "sw": "Vipi: Ufasaha na marafiki",
+      "zh-CN": "Vipi：和朋友流利说外语",
+      "zh-TW": "Vipi：和朋友流利說外語"
+    }
+  },
+  "locale_notes": {
+    "en-US": "Founder-approved canonical English store title (26/30 chars).",
+    "ar": "Matches Vipi Arabic campaign tagline ('الطلاقة مع الأصدقاء', MSA for 'Fluency with Friends', 25/30 chars).",
+    "de-DE": "Matches Vipi German campaign tagline ('Fließend mit Freunden', idiomatic 'Fluently with Friends', 27/30 chars).",
+    "es": "Matches Vipi Spanish campaign tagline ('Fluidez con amigos', natural across both es-ES and es-MX/es-419, 24/30 chars).",
+    "fr-FR": "Uses French typographic colon spacing ('Vipi : ') and idiomatic 'Langues entre amis' ('Languages with friends', 25/30 chars) so store search results unambiguously signal language learning (campaign video end-card used 'Parler entre amis').",
+    "it": "Uses natural native Italian 'Lingue con gli amici' ('Languages with friends', 26/30 chars), avoiding the clinical/Anglicized 'fluenza' from the video end-card.",
+    "ja": "Uses fullwidth colon ('：') and warm '友だち' matching existing Vipi Japanese copy; '語学を身につける' ('acquire/master languages', 17/30 chars) is language-agnostic (avoiding English-only '英語' from the English-learner campaign).",
+    "ko": "Adapts Vipi Korean campaign tagline ('친구와 함께하는 영어') to language-agnostic '외국어' ('Foreign languages with friends', 18/30 chars).",
+    "pt": "Matches Vipi Portuguese campaign tagline ('Fluência com amigos', fully idiomatic in both pt-BR and pt-PT, 25/30 chars).",
+    "sw": "Google Play only; 'Ufasaha na marafiki' is idiomatic Swahili for 'Fluency with friends' (25/30 chars), matching Vipi's Swahili roots and existing 'na marafiki' copy.",
+    "zh-Hans": "Uses fullwidth colon ('：') matching existing Vipi Chinese copy; '和朋友流利说外语' ('Speak foreign languages fluently with friends', 13/30 chars).",
+    "zh-Hant": "Authentic Traditional Chinese counterpart ('和朋友流利說外語', 13/30 chars) using Taiwan/HK standard glyphs ('說', '外語')."
+  }
+}

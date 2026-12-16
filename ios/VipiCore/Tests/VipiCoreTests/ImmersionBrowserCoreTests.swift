@@ -208,4 +208,68 @@ final class ImmersionBrowserCoreTests: XCTestCase {
         XCTAssertEqual(BrowserImmersionMode.shallow.next(), .reader)
         XCTAssertEqual(BrowserImmersionMode.reader.next(), .off)
     }
+
+    func testDecodeInboundEnforcesHardPayloadSegmentAndParagraphBounds() throws {
+        // 1. Payload > 256_000 UTF-8 bytes is rejected before JSON parsing.
+        let hugeText = String(repeating: "a", count: ImmersionBrowserBridgeCodec.maxInboundPayloadBytes + 64)
+        let hugeJson = #"{"type":"speechText","requestId":"r1","text":"\#(hugeText)","segmentCount":1}"#
+        XCTAssertGreaterThan(hugeJson.utf8.count, ImmersionBrowserBridgeCodec.maxInboundPayloadBytes)
+        XCTAssertNil(ImmersionBrowserBridgeCodec.decodeInbound(hugeJson))
+
+        // 2. translateBatch: 64 segments accepted; 65 segments rejected!
+        func makeBatchJson(count: Int, text: String = "hello") -> String {
+            let segs = (0..<count).map { i in #"{"id":"t\#(i)","text":"\#(text)","kind":"textNode"}"# }
+                .joined(separator: ",")
+            return """
+                {"type":"translateBatch","batchId":"b1","mode":"shallow","sourceLanguage":"en",\
+                "targetLanguage":"es","segments":[\(segs)]}
+                """
+        }
+        let maxOk = ImmersionBrowserBridgeCodec.decodeInbound(
+            makeBatchJson(count: ImmersionBrowserBridgeCodec.maxBatchSegments))
+        guard case .translateBatch(_, _, _, _, let okSegs)? = maxOk else {
+            return XCTFail("64-segment translateBatch should decode cleanly")
+        }
+        XCTAssertEqual(okSegs.count, ImmersionBrowserBridgeCodec.maxBatchSegments)
+        XCTAssertNil(
+            ImmersionBrowserBridgeCodec.decodeInbound(
+                makeBatchJson(count: ImmersionBrowserBridgeCodec.maxBatchSegments + 1)),
+            "65-segment translateBatch must be rejected"
+        )
+
+        // 3. Per-segment text cap (<= 4_000 chars): exact 4_000 kept, 4_001 dropped!
+        let exact4k = String(repeating: "x", count: ImmersionBrowserBridgeCodec.maxSegmentCharacters)
+        let over4k = String(repeating: "y", count: ImmersionBrowserBridgeCodec.maxSegmentCharacters + 1)
+        let mixedBatch = """
+            {"type":"translateBatch","batchId":"b2","mode":"shallow","sourceLanguage":"en","targetLanguage":"es",\
+            "segments":[{"id":"ok","text":"\(exact4k)","kind":"textNode"},{"id":"too_big","text":"\(over4k)","kind":"textNode"}]}
+            """
+        let decodedMixed = try XCTUnwrap(ImmersionBrowserBridgeCodec.decodeInbound(mixedBatch))
+        guard case .translateBatch(_, _, _, _, let mixedSegs) = decodedMixed else {
+            return XCTFail("Expected translateBatch")
+        }
+        XCTAssertEqual(mixedSegs.map(\.id), ["ok"])
+        XCTAssertEqual(mixedSegs.first?.text.count, ImmersionBrowserBridgeCodec.maxSegmentCharacters)
+
+        // 4. readerArticle: 150 paragraphs accepted; 151 paragraphs rejected!
+        func makeArticleJson(count: Int) -> String {
+            let paras = (0..<count).map { i in #"{"id":"r_\#(i)","kind":"paragraph","text":"Line \#(i)."}"# }
+                .joined(separator: ",")
+            return """
+                {"type":"readerArticle","requestId":"rq1","title":"Title","byline":"",\
+                "siteName":"example.com","url":"https://example.com","isReaderable":true,"paragraphs":[\(paras)]}
+                """
+        }
+        let okArticle = ImmersionBrowserBridgeCodec.decodeInbound(
+            makeArticleJson(count: ImmersionBrowserBridgeCodec.maxReaderParagraphs))
+        guard case .readerArticle(let parsedArticle)? = okArticle else {
+            return XCTFail("150-paragraph readerArticle should decode cleanly")
+        }
+        XCTAssertEqual(parsedArticle.paragraphs.count, ImmersionBrowserBridgeCodec.maxReaderParagraphs)
+        XCTAssertNil(
+            ImmersionBrowserBridgeCodec.decodeInbound(
+                makeArticleJson(count: ImmersionBrowserBridgeCodec.maxReaderParagraphs + 1)),
+            "151-paragraph readerArticle must be rejected"
+        )
+    }
 }

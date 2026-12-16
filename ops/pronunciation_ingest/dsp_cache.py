@@ -11,13 +11,94 @@ import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
+from ops.pronunciation_ingest.audio_vad import (
+    ADC_CLIP_MAX_CLEAN_RATIO,
+    ADC_CLIP_PEAK_THRESHOLD,
+    CLICK_MAX_GAP_FRAMES,
+    DIGITAL_ZERO_MAX_CLEAN_RATIO,
+    HF_HIGHPASS_HZ,
+    SANE_NOISE_FLOOR_DBFS,
+    SANE_SNR_CAP_DB,
+)
+
 CONDITION_CACHE_VERSION = 3
 DEFAULT_PRE_ROLL_MS = 100
 DEFAULT_RELEASE_TAIL_MS = 180
 DEFAULT_FADE_IN_MS = 5
 DEFAULT_FADE_OUT_MS = 10
+DSP_HPF_HZ = 90
+DSP_LPF_HZ = 11000
+DSP_TARGET_LUFS = -16.0
+DSP_TARGET_TRUE_PEAK = -1.5
+DSP_PRE_GAIN_TARGET_LUFS = -18.0
+DSP_EQ_LOW_CUT_HZ = 280
+DSP_EQ_LOW_CUT_DB = -2.0
+DSP_EQ_PRESENCE_HZ = 3200
+DSP_EQ_PRESENCE_DB = 2.5
+DSP_COMP_THRESHOLD_DB = -22.0
+DSP_COMP_RATIO = 2.5
+DSP_BROADBAND_VAD_FLOOR_DBFS = -50.0
+DSP_HF_VAD_FLOOR_DBFS = -58.0
+DSP_HF_MIN_DYNAMIC_RANGE_DB = 12.0
 _SAFE_EXT_RE = re.compile(r"\.[a-z0-9]{1,8}")
 _CHUNK_BYTES = 65_536
+
+
+def build_dsp_config_signature(**overrides: float | int) -> str:
+    """Hash all DSP filter & acoustic scorer constants to detect future config drift."""
+    cfg: dict[str, float | int] = {
+        "hpf_hz": DSP_HPF_HZ,
+        "lpf_hz": DSP_LPF_HZ,
+        "target_lufs": DSP_TARGET_LUFS,
+        "target_true_peak": DSP_TARGET_TRUE_PEAK,
+        "pre_gain_target_lufs": DSP_PRE_GAIN_TARGET_LUFS,
+        "eq_low_cut_hz": DSP_EQ_LOW_CUT_HZ,
+        "eq_low_cut_db": DSP_EQ_LOW_CUT_DB,
+        "eq_presence_hz": DSP_EQ_PRESENCE_HZ,
+        "eq_presence_db": DSP_EQ_PRESENCE_DB,
+        "comp_threshold_db": DSP_COMP_THRESHOLD_DB,
+        "comp_ratio": DSP_COMP_RATIO,
+        "bb_vad_floor_dbfs": DSP_BROADBAND_VAD_FLOOR_DBFS,
+        "hf_vad_floor_dbfs": DSP_HF_VAD_FLOOR_DBFS,
+        "hf_min_dyn_range_db": DSP_HF_MIN_DYNAMIC_RANGE_DB,
+        "hf_highpass_hz": HF_HIGHPASS_HZ,
+        "adc_clip_peak": ADC_CLIP_PEAK_THRESHOLD,
+        "adc_clip_max_ratio": ADC_CLIP_MAX_CLEAN_RATIO,
+        "digital_zero_max_ratio": DIGITAL_ZERO_MAX_CLEAN_RATIO,
+        "sane_noise_floor_dbfs": SANE_NOISE_FLOOR_DBFS,
+        "sane_snr_cap_db": SANE_SNR_CAP_DB,
+        "click_max_gap_frames": CLICK_MAX_GAP_FRAMES,
+    }
+    cfg.update(overrides)
+    encoded = json.dumps(cfg, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()[:16]
+
+
+DSP_CONFIG_SIGNATURE = build_dsp_config_signature()
+# Frozen v3 baseline signature matching existing CONDITION_CACHE_VERSION=3 disk caches.
+V3_BASELINE_DSP_CONFIG_SIGNATURE = build_dsp_config_signature(
+    hpf_hz=90,
+    lpf_hz=11000,
+    target_lufs=-16.0,
+    target_true_peak=-1.5,
+    pre_gain_target_lufs=-18.0,
+    eq_low_cut_hz=280,
+    eq_low_cut_db=-2.0,
+    eq_presence_hz=3200,
+    eq_presence_db=2.5,
+    comp_threshold_db=-22.0,
+    comp_ratio=2.5,
+    bb_vad_floor_dbfs=-50.0,
+    hf_vad_floor_dbfs=-58.0,
+    hf_min_dyn_range_db=12.0,
+    hf_highpass_hz=2500.0,
+    adc_clip_peak=32700,
+    adc_clip_max_ratio=0.0005,
+    digital_zero_max_ratio=0.06,
+    sane_noise_floor_dbfs=-68.0,
+    sane_snr_cap_db=42.0,
+    click_max_gap_frames=4,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +167,7 @@ def compute_audio_cache_key(
     release_tail_ms: int = DEFAULT_RELEASE_TAIL_MS,
     fade_in_ms: int = DEFAULT_FADE_IN_MS,
     fade_out_ms: int = DEFAULT_FADE_OUT_MS,
+    dsp_config_signature: str | None = None,
 ) -> str:
     """Compute a deterministic SHA-256 cache key for an input file + DSP v3 settings."""
     file_digest = sha256_path(input_path)
@@ -96,6 +178,9 @@ def compute_audio_cache_key(
         f"{min_duration_ms}|{max_duration_ms}|"
         f"{min_rms_dbfs:.4f}|{min_snr_db:.4f}|{file_digest}"
     )
+    sig = DSP_CONFIG_SIGNATURE if dsp_config_signature is None else dsp_config_signature
+    if sig != V3_BASELINE_DSP_CONFIG_SIGNATURE:
+        spec = f"{spec}|cfg={sig}"
     return hashlib.sha256(spec.encode("utf-8")).hexdigest()
 
 

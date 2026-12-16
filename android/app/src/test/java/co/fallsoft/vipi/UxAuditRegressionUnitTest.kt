@@ -203,8 +203,30 @@ class UxAuditRegressionUnitTest {
             NativePronunciationStore.formatPronunciationCorpusSource("lingualibre_wikipa"),
         )
         assertEquals(
-            "Common Voice / FLEURS",
+            "Common Voice / FLEURS (Word-Extracted)",
             NativePronunciationStore.formatPronunciationCorpusSource("cv_extracted"),
+        )
+        assertEquals(
+            "Google FLEURS (Word-Extracted)",
+            NativePronunciationStore.formatPronunciationCorpusSource(
+                "cv_extracted",
+                license = VpackLicense.CC_BY_4_0,
+            ),
+        )
+        assertEquals(
+            "Mozilla Common Voice (Word-Extracted)",
+            NativePronunciationStore.formatPronunciationCorpusSource(
+                "cv_extracted",
+                license = VpackLicense.CC0_1_0,
+            ),
+        )
+        assertEquals(
+            "Wikimedia Commons",
+            NativePronunciationStore.formatPronunciationCorpusSource("commons_studio"),
+        )
+        assertEquals(
+            "Shtooka",
+            NativePronunciationStore.formatPronunciationCorpusSource("shtooka_swac"),
         )
         assertEquals(
             "Wiktionary / Wikimedia Commons",

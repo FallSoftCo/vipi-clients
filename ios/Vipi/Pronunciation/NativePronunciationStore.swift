@@ -70,6 +70,9 @@ import VipiCore
     var offlineOnly: Bool {
         didSet {
             defaults.set(offlineOnly, forKey: Self.offlineOnlyDefaultsKey)
+            if offlineOnly {
+                cancelInFlightNetworkWorkForOfflineOnly()
+            }
             revision += 1
         }
     }
@@ -84,6 +87,7 @@ import VipiCore
     @ObservationIgnored var bloomRehydrateBackoffUntil: [String: TimeInterval] = [:]
     @ObservationIgnored var bloomRehydrateFailureCount: [String: Int] = [:]
     @ObservationIgnored var activeCoreDownloads: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var automaticCoreDownloads: Set<String> = []
     @ObservationIgnored var downloadEpochs: [String: UInt64] = [:]
     @ObservationIgnored var hydratedLanguages: Set<String> = []
     @ObservationIgnored var cachedCatalog: (manifest: VpackCatalogManifest, fetchedAtUptime: TimeInterval)?
@@ -187,12 +191,23 @@ import VipiCore
     }
 
     @discardableResult
-    func installBloomFilterData(_ data: Data, language: String, bucketCount: Int) throws -> VpackBloomFilter {
+    func installBloomFilterData(
+        _ data: Data,
+        language: String,
+        bucketCount: Int,
+        expectedErasureGeneration: UInt64? = nil
+    ) throws -> VpackBloomFilter {
+        try Task.checkCancellation()
         guard PronunciationCatalogParser.isValidBucketCount(bucketCount) else {
             throw PronunciationCatalogError.invalidBucketCount
         }
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        let filter = try storage.storeBloomFilter(data, language: code, bucketCount: bucketCount)
+        let filter = try storage.storeBloomFilter(
+            data,
+            language: code,
+            bucketCount: bucketCount,
+            expectedErasureGeneration: expectedErasureGeneration
+        )
         bloomFilters[code] = filter
         bucketCounts[code] = bucketCount
         bloomRehydrateBackoffUntil.removeValue(forKey: code)
@@ -270,6 +285,11 @@ import VipiCore
         let epoch = bumpDownloadEpoch(for: code)
         hydratedLanguages.insert(code)
         corePackStates[code] = .downloading(progress: 0)
+        if automatic {
+            automaticCoreDownloads.insert(code)
+        } else {
+            automaticCoreDownloads.remove(code)
+        }
 
         let storage = self.storage
         let client = self.cdnClient
@@ -279,6 +299,7 @@ import VipiCore
             defer {
                 if let self, self.downloadEpochs[code] == epoch {
                     self.activeCoreDownloads.removeValue(forKey: code)
+                    self.automaticCoreDownloads.remove(code)
                 }
             }
             do {
@@ -343,16 +364,22 @@ import VipiCore
                     termCount: installed.reader.header.termCount, bytes: installed.bytes)
 
                 self.setBucketCount(entry.buckets.numBuckets, for: code)
-                if let bloomSpec = entry.bloom,
-                    let bloomBytes = try? await client.fetchBloomFilter(
+                if let bloomSpec = entry.bloom {
+                    let bloomGen = storage.currentErasureGeneration()
+                    if let bloomBytes = try? await client.fetchBloomFilter(
                         language: code,
                         relativePath: bloomSpec.path,
                         expectedBytes: bloomSpec.bytes,
                         expectedSha256: bloomSpec.sha256
-                    )
-                {
-                    _ = try? self.installBloomFilterData(
-                        bloomBytes, language: code, bucketCount: entry.buckets.numBuckets)
+                    ) {
+                        guard !Task.isCancelled, self.downloadEpochs[code] == epoch else { return }
+                        _ = try? self.installBloomFilterData(
+                            bloomBytes,
+                            language: code,
+                            bucketCount: entry.buckets.numBuckets,
+                            expectedErasureGeneration: bloomGen
+                        )
+                    }
                 }
                 self.revision += 1
             } catch is CancellationError {
@@ -377,6 +404,7 @@ import VipiCore
     func cancelCorePackDownload(language: String) {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
         _ = bumpDownloadEpoch(for: code)
+        automaticCoreDownloads.remove(code)
         activeCoreDownloads.removeValue(forKey: code)?.cancel()
         if case .installed = corePackStates[code] { return }
         corePackStates[code] = .idle
@@ -388,6 +416,7 @@ import VipiCore
         let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
         guard !code.isEmpty else { return }
         let epoch = bumpDownloadEpoch(for: code)
+        automaticCoreDownloads.remove(code)
         let running = activeCoreDownloads.removeValue(forKey: code)
         running?.cancel()
         await running?.value
@@ -563,6 +592,7 @@ import VipiCore
             }
         }
         activeCoreDownloads.removeAll()
+        automaticCoreDownloads.removeAll()
         clearTransientCache()
         bloomFilters.removeAll()
         bucketCounts.removeAll()
@@ -572,66 +602,7 @@ import VipiCore
         revision += 1
     }
 
-    func loadedAttributionEntries() -> [PronunciationAttributionEntry] {
-        storage.collectAllAttributionEntries()
-    }
-
-    func loadAttributionEntries() async -> [PronunciationAttributionEntry] {
-        let storage = self.storage
-        return await Task.detached(priority: .utility) {
-            storage.collectAllAttributionEntries()
-        }.value
-    }
-
     // MARK: - Internal Helpers Shared With Prefetch Extension
-
-    func hasFreshCachedCatalog() -> Bool {
-        guard let cached = cachedCatalog else { return false }
-        let nowUptime = clock()
-        return nowUptime >= cached.fetchedAtUptime
-            && (nowUptime - cached.fetchedAtUptime) < Self.catalogCacheTTLSeconds
-    }
-
-    func fetchCatalogIfNeeded() async throws -> VpackCatalogManifest {
-        if let cached = cachedCatalog, hasFreshCachedCatalog() {
-            return cached.manifest
-        }
-        let manifest = try await cdnClient.fetchCatalog()
-        cachedCatalog = (manifest, clock())
-        return manifest
-    }
-
-    func hydrateCorePackIfNeeded(_ code: String) {
-        guard !hydratedLanguages.contains(code), activeCoreDownloads[code] == nil else { return }
-        hydratedLanguages.insert(code)
-        let epoch = downloadEpochs[code] ?? 0
-        let storage = self.storage
-        Task { @MainActor [weak self] in
-            let loaded = await Task.detached(priority: .utility) {
-                let core = storage.loadCorePack(language: code)
-                let bloom = storage.loadBloomFilter(language: code)
-                let count = storage.bucketCount(for: code)
-                return (core, bloom, count)
-            }.value
-            guard let self, (self.downloadEpochs[code] ?? 0) == epoch, self.activeCoreDownloads[code] == nil else {
-                return
-            }
-            if let core = loaded.0 {
-                self.coreReaders[code] = core.reader
-                self.corePackStates[code] = .installed(
-                    termCount: core.reader.header.termCount, bytes: core.bytes)
-                self.revision += 1
-            } else if self.corePackStates[code] != .unavailable {
-                self.corePackStates[code] = .idle
-            }
-            if let bloom = loaded.1 {
-                self.bloomFilters[code] = bloom
-            }
-            if let count = loaded.2, PronunciationCatalogParser.isValidBucketCount(count) {
-                self.bucketCounts[code] = count
-            }
-        }
-    }
 
     func loadCoreReaderIfPresent(for code: String) -> VpackReader? {
         if let cached = coreReaders[code] { return cached }
@@ -685,7 +656,20 @@ import VipiCore
         bucketReaderOrder.append(key)
     }
 
-    private func bumpDownloadEpoch(for code: String) -> UInt64 {
+    func setCorePackState(_ state: PronunciationPackState, for code: String) {
+        corePackStates[code] = state
+    }
+
+    func bumpRevision() {
+        revision += 1
+    }
+
+    func evictInMemoryBucketReader(key: String) {
+        bucketReaders.removeValue(forKey: key)
+        bucketReaderOrder.removeAll { $0 == key }
+    }
+
+    func bumpDownloadEpoch(for code: String) -> UInt64 {
         let next = (downloadEpochs[code] ?? 0) &+ 1
         downloadEpochs[code] = next
         return next

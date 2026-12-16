@@ -2,27 +2,102 @@ import AVFoundation
 import Foundation
 
 /// Pure off-Main DSP primitives for `HumanSpeechStitcher`: filtered `-62 dBFS` room tone,
-/// 18 ms Hann crossfade mixing, compound part joining, bridged TTS word loudness matching,
+/// asymmetric pad-bounded Hann crossfade mixing, VAD trimming, compound part joining,
+/// bridged TTS word loudness matching (`-18.5 dBFS` RMS matching Broadcast DSP v3 `-16.0 LUFS`),
 /// and 24 kHz mono resampling.
 extension HumanSpeechStitcher {
-    nonisolated static func joinCompoundPartClips(_ parts: [[Float]], isHyphenated: Bool) -> [Float]? {
+    nonisolated static func trimDecodedSamples(
+        _ samples: [Float],
+        vadStartMs: Int,
+        vadEndMs: Int,
+        prePadMs: Int,
+        postPadMs: Int
+    ) -> TrimmedClip {
+        guard !samples.isEmpty else {
+            return TrimmedClip(
+                samples: [],
+                leadingPadSamples: 0,
+                trailingPadSamples: 0,
+                vadStartSample: 0,
+                vadEndSample: 0,
+                hasVadBounds: false
+            )
+        }
+        if vadEndMs > vadStartMs {
+            let vadStartFrame = max(0, min(samples.count, vadStartMs * samplesPerMillisecond))
+            let vadEndFrame = max(vadStartFrame, min(samples.count, vadEndMs * samplesPerMillisecond))
+            let start = max(0, vadStartFrame - max(0, prePadMs) * samplesPerMillisecond)
+            let end = min(samples.count, vadEndFrame + max(0, postPadMs) * samplesPerMillisecond)
+            let minKept = 20 * samplesPerMillisecond
+            if start < end && (end - start) >= minKept {
+                let sliced = Array(samples[start..<end])
+                let rebasedStart = vadStartFrame - start
+                let rebasedEnd = vadEndFrame - start
+                return TrimmedClip(
+                    samples: sliced,
+                    leadingPadSamples: rebasedStart,
+                    trailingPadSamples: max(0, sliced.count - rebasedEnd),
+                    vadStartSample: rebasedStart,
+                    vadEndSample: rebasedEnd,
+                    hasVadBounds: true
+                )
+            }
+        }
+        return TrimmedClip(
+            samples: samples,
+            leadingPadSamples: 0,
+            trailingPadSamples: 0,
+            vadStartSample: 0,
+            vadEndSample: samples.count,
+            hasVadBounds: false
+        )
+    }
+
+    nonisolated static func boundedDeepFadeSamples(availablePadSamples: Int) -> Int {
+        min(hannCrossfadeSamples, max(minEdgeFadeSamples, availablePadSamples))
+    }
+
+    nonisolated static func boundedWholePhraseFadeSamples(
+        availablePadSamples: Int,
+        hasVadBounds: Bool,
+        clipCount: Int
+    ) -> Int {
+        if hasVadBounds {
+            return min(wholePhraseMaxEdgeFadeSamples, max(0, availablePadSamples))
+        }
+        return min(wholePhraseMaxEdgeFadeSamples, clipCount / 4)
+    }
+
+    nonisolated static func joinCompoundPartClips(_ parts: [TrimmedClip], isHyphenated: Bool) -> TrimmedClip? {
         guard !parts.isEmpty else { return nil }
         if parts.count == 1 { return parts[0] }
         let gapFrames = (isHyphenated ? 25 : 10) * samplesPerMillisecond
         var total = 0
         for (i, part) in parts.enumerated() {
-            total += part.count
+            total += part.samples.count
             if i + 1 < parts.count { total += gapFrames }
         }
         guard total > 0, total <= maxUtteranceSamples else { return nil }
         var output = generateFilteredRoomTone(count: total, seed: 0x5649_5049_434F_4D50)
         var cursor = 0
         for (i, part) in parts.enumerated() {
-            mixWithHannCrossfade(clip: part, into: &output, at: cursor)
-            cursor += part.count
+            let fadeIn = boundedDeepFadeSamples(availablePadSamples: part.leadingPadSamples)
+            let fadeOut = boundedDeepFadeSamples(availablePadSamples: part.trailingPadSamples)
+            mixWithHannCrossfade(
+                clip: part.samples, into: &output, at: cursor, fadeInSamples: fadeIn, fadeOutSamples: fadeOut)
+            cursor += part.samples.count
             if i + 1 < parts.count { cursor += gapFrames }
         }
-        return output
+        let firstLead = parts.first?.leadingPadSamples ?? 0
+        let lastTrail = parts.last?.trailingPadSamples ?? 0
+        return TrimmedClip(
+            samples: output,
+            leadingPadSamples: firstLead,
+            trailingPadSamples: lastTrail,
+            vadStartSample: firstLead,
+            vadEndSample: max(firstLead, output.count - lastTrail),
+            hasVadBounds: parts.contains(where: \.hasVadBounds)
+        )
     }
 
     /// Generates a deterministic low-passed room-tone bed calibrated precisely to `-62 dBFS` RMS.
@@ -56,20 +131,28 @@ extension HumanSpeechStitcher {
         return buffer
     }
 
-    /// Applies an 18 ms Hann crossfade at both edges of `clip` against the existing room-tone floor in `output`.
-    nonisolated static func mixWithHannCrossfade(clip: [Float], into output: inout [Float], at startOffset: Int) {
+    /// Applies an asymmetric raised-cosine Hann crossfade at both edges of `clip` against the existing
+    /// room-tone floor in `output`, keeping the active interior strictly at unity gain (`1.0`).
+    nonisolated static func mixWithHannCrossfade(
+        clip: [Float],
+        into output: inout [Float],
+        at startOffset: Int,
+        fadeInSamples: Int = hannCrossfadeSamples,
+        fadeOutSamples: Int = hannCrossfadeSamples
+    ) {
         let count = clip.count
         guard count > 0, startOffset >= 0, startOffset + count <= output.count else { return }
-        let fade = min(hannCrossfadeSamples, count / 4)
+        let fadeIn = max(0, min(fadeInSamples, count / 2))
+        let fadeOut = max(0, min(fadeOutSamples, count - fadeIn))
         for i in 0..<count {
             let dstIdx = startOffset + i
             let sample = clip[i].isFinite ? clip[i] : 0
-            if fade > 0 && i < fade {
-                let w = 0.5 * (1.0 - cos(Float.pi * Float(i) / Float(fade)))
+            if fadeIn > 0 && i < fadeIn {
+                let w = 0.5 * (1.0 - cos(Float.pi * Float(i) / Float(fadeIn)))
                 output[dstIdx] = sample * w + output[dstIdx] * (1.0 - w)
-            } else if fade > 0 && i >= count - fade {
-                let tailPos = i - (count - fade)
-                let w = 0.5 * (1.0 + cos(Float.pi * Float(tailPos) / Float(fade)))
+            } else if fadeOut > 0 && i >= count - fadeOut {
+                let distFromEnd = count - 1 - i
+                let w = 0.5 * (1.0 - cos(Float.pi * Float(distFromEnd) / Float(fadeOut)))
                 output[dstIdx] = sample * w + output[dstIdx] * (1.0 - w)
             } else {
                 output[dstIdx] = sample
@@ -78,9 +161,22 @@ extension HumanSpeechStitcher {
     }
 
     /// Resamples Piper / local TTS fallback word audio to 24 kHz mono Float32, trims dead-air margins,
-    /// and matches loudness to `-16 dBFS` RMS so bridged rare words blend seamlessly with human clips.
+    /// and matches loudness to `-18.5 dBFS` RMS (Broadcast DSP v3 `-16.0 LUFS` K-weighted parity).
     nonisolated static func prepareBridgedWordPCM(_ input: BufferedPCM) throws -> [Float] {
-        guard input.sampleRate > 0, !input.samples.isEmpty else { return [] }
+        try prepareBridgedWordTrimmed(input).samples
+    }
+
+    nonisolated static func prepareBridgedWordTrimmed(_ input: BufferedPCM) throws -> TrimmedClip {
+        guard input.sampleRate > 0, !input.samples.isEmpty else {
+            return TrimmedClip(
+                samples: [],
+                leadingPadSamples: 0,
+                trailingPadSamples: 0,
+                vadStartSample: 0,
+                vadEndSample: 0,
+                hasVadBounds: false
+            )
+        }
         let mono: [Float]
         let channels = max(1, Int(input.channels))
         if channels == 1 {
@@ -99,9 +195,18 @@ extension HumanSpeechStitcher {
         }
 
         let resampled = resampleTo24k(samples: mono, sourceRate: input.sampleRate)
-        guard !resampled.isEmpty else { return [] }
+        guard !resampled.isEmpty else {
+            return TrimmedClip(
+                samples: [],
+                leadingPadSamples: 0,
+                trailingPadSamples: 0,
+                vadStartSample: 0,
+                vadEndSample: 0,
+                hasVadBounds: false
+            )
+        }
 
-        // Trim excessive leading/trailing silence while retaining natural 15 ms pre-roll / 25 ms tail.
+        // Trim excessive leading/trailing silence while retaining 25 ms pre-roll / 45 ms release tail.
         let threshold: Float = 0.004
         var firstActive = 0
         while firstActive < resampled.count && abs(resampled[firstActive]) < threshold {
@@ -112,22 +217,40 @@ extension HumanSpeechStitcher {
             lastActive -= 1
         }
         let trimmed: [Float]
+        let leadingPad: Int
+        let trailingPad: Int
+        let hasActiveBounds: Bool
         if firstActive < lastActive {
-            let start = max(0, firstActive - 15 * samplesPerMillisecond)
-            let end = min(resampled.count, lastActive + 25 * samplesPerMillisecond)
+            let start = max(0, firstActive - deepPrePadMs * samplesPerMillisecond)
+            let end = min(resampled.count, lastActive + 1 + deepPostPadMs * samplesPerMillisecond)
             trimmed = Array(resampled[start..<end])
+            leadingPad = firstActive - start
+            trailingPad = max(0, end - (lastActive + 1))
+            hasActiveBounds = true
         } else {
             trimmed = resampled
+            leadingPad = 0
+            trailingPad = 0
+            hasActiveBounds = false
         }
 
-        // Loudness-match bridged TTS word to -16 dBFS active RMS (with 0.90 soft ceiling).
+        // Loudness-match bridged TTS word to -18.5 dBFS active RMS (Broadcast DSP v3 -16.0 LUFS parity).
         var sumSq: Double = 0
         var activeCount = 0
         for s in trimmed where abs(s) >= threshold {
             sumSq += Double(s) * Double(s)
             activeCount += 1
         }
-        guard activeCount > 0 else { return trimmed }
+        guard activeCount > 0 else {
+            return TrimmedClip(
+                samples: trimmed,
+                leadingPadSamples: leadingPad,
+                trailingPadSamples: trailingPad,
+                vadStartSample: leadingPad,
+                vadEndSample: max(leadingPad, trimmed.count - trailingPad),
+                hasVadBounds: hasActiveBounds
+            )
+        }
         let rms = sqrt(sumSq / Double(activeCount))
         let targetRms = pow(10.0, targetBridgeRmsDbfs / 20.0)
         let rawGain = rms > 1e-6 ? Float(targetRms / rms) : 1.0
@@ -137,7 +260,14 @@ extension HumanSpeechStitcher {
             let v = trimmed[i] * gain
             out[i] = max(-0.90, min(0.90, v.isFinite ? v : 0))
         }
-        return out
+        return TrimmedClip(
+            samples: out,
+            leadingPadSamples: leadingPad,
+            trailingPadSamples: trailingPad,
+            vadStartSample: leadingPad,
+            vadEndSample: max(leadingPad, out.count - trailingPad),
+            hasVadBounds: hasActiveBounds
+        )
     }
 
     nonisolated static func resampleTo24k(samples: [Float], sourceRate: Double) -> [Float] {

@@ -91,14 +91,21 @@ extension NativePronunciationStore {
             return await existing.value
         }
 
+        let epoch = downloadEpochs[code] ?? 0
+        let erasureGen = storage.currentErasureGeneration()
         let task = Task<VpackBloomFilter?, Never> { @MainActor [weak self] in
             defer { self?.inFlightBloomRehydrations.removeValue(forKey: code) }
-            guard let self, !Task.isCancelled, !self.offlineOnly, self.isCorePackInstalled(for: code) else {
+            guard let self, !Task.isCancelled, !self.offlineOnly,
+                (self.downloadEpochs[code] ?? 0) == epoch,
+                self.isCorePackInstalled(for: code)
+            else {
                 return nil
             }
             do {
                 let manifest = try await self.fetchCatalogIfNeeded()
-                guard !Task.isCancelled else { return nil }
+                guard !Task.isCancelled, !self.offlineOnly, (self.downloadEpochs[code] ?? 0) == epoch else {
+                    return nil
+                }
                 guard let entry = manifest.entry(for: code), let bloomSpec = entry.bloom else {
                     self.recordBloomRehydrationBackoff(for: code)
                     return nil
@@ -109,8 +116,18 @@ extension NativePronunciationStore {
                     expectedBytes: bloomSpec.bytes,
                     expectedSha256: bloomSpec.sha256
                 )
-                guard !Task.isCancelled else { return nil }
-                return try self.installBloomFilterData(bytes, language: code, bucketCount: entry.buckets.numBuckets)
+                guard !Task.isCancelled, !self.offlineOnly,
+                    (self.downloadEpochs[code] ?? 0) == epoch,
+                    self.isCorePackInstalled(for: code)
+                else {
+                    return nil
+                }
+                return try self.installBloomFilterData(
+                    bytes,
+                    language: code,
+                    bucketCount: entry.buckets.numBuckets,
+                    expectedErasureGeneration: erasureGen
+                )
             } catch is CancellationError {
                 return nil
             } catch {
@@ -277,7 +294,7 @@ extension NativePronunciationStore {
     }
 
     func fetchAndCacheBucket(language: String, bucketHex: String) async -> VpackReader? {
-        guard !Task.isCancelled else { return nil }
+        guard !Task.isCancelled, !offlineOnly else { return nil }
         let key = "\(language):\(bucketHex.lowercased())"
         if let existingReader = loadInMemoryBucketReader(language: language, bucketHex: bucketHex) {
             return existingReader
@@ -290,25 +307,45 @@ extension NativePronunciationStore {
             let created = InFlightBucketFetch()
             let client = self.cdnClient
             let storage = self.storage
+            let erasureGen = storage.currentErasureGeneration()
             created.underlying = Task { @MainActor [weak self, weak created] in
                 var fetchedReader: VpackReader? = nil
+                var evictedKeys: [String] = []
                 defer { created?.finish(with: fetchedReader) }
                 do {
                     let data = try await client.fetchBucket(
                         language: language, bucketHex: bucketHex, relativePath: relativePath)
                     try Task.checkCancellation()
-                    fetchedReader = try await Task.detached(priority: .userInitiated) {
-                        try storage.storeVerifiedBucket(data, language: language, bucketHex: bucketHex)
+                    let stored = try await Task.detached(priority: .userInitiated) {
+                        try storage.storeVerifiedBucketWithEvictions(
+                            data,
+                            language: language,
+                            bucketHex: bucketHex,
+                            expectedErasureGeneration: erasureGen
+                        )
                     }.value
+                    fetchedReader = stored.reader
+                    evictedKeys = stored.evictedMemoryKeys
                 } catch {
                     fetchedReader = nil
                 }
-                guard let self, let created else { return }
-                if self.inFlightBucketFetches[key] === created {
+                guard let self, let created else {
+                    fetchedReader = nil
+                    return
+                }
+                let stillCurrent = self.inFlightBucketFetches[key] === created
+                if stillCurrent {
                     self.inFlightBucketFetches.removeValue(forKey: key)
+                }
+                guard !Task.isCancelled, !self.offlineOnly, stillCurrent else {
+                    fetchedReader = nil
+                    return
                 }
                 if let fetchedReader {
                     self.storeMemoryBucket(key: key, reader: fetchedReader)
+                    for evictedKey in evictedKeys {
+                        self.evictInMemoryBucketReader(key: evictedKey)
+                    }
                 }
             }
             inFlightBucketFetches[key] = created
@@ -335,6 +372,104 @@ extension NativePronunciationStore {
                 }
             }
         }
+    }
+
+    func cancelInFlightNetworkWorkForOfflineOnly() {
+        let activeFetches = Array(inFlightBucketFetches.values)
+        inFlightBucketFetches.removeAll()
+        for entry in activeFetches {
+            entry.underlying?.cancel()
+            entry.finish(with: nil)
+        }
+        for task in inFlightBloomRehydrations.values {
+            task.cancel()
+        }
+        inFlightBloomRehydrations.removeAll()
+        let autoCodes = Array(automaticCoreDownloads)
+        automaticCoreDownloads.removeAll()
+        for code in autoCodes {
+            _ = bumpDownloadEpoch(for: code)
+            activeCoreDownloads.removeValue(forKey: code)?.cancel()
+            if case .downloading = corePackStates[code] {
+                setCorePackState(.idle, for: code)
+            }
+        }
+    }
+
+    func loadedAttributionEntries() -> [PronunciationAttributionEntry] {
+        storage.collectAllAttributionEntries()
+    }
+
+    func loadAttributionEntries() async -> [PronunciationAttributionEntry] {
+        let storage = self.storage
+        return await Task.detached(priority: .utility) {
+            storage.collectAllAttributionEntries()
+        }.value
+    }
+
+    func installedLanguageNoticeLinks() -> [(language: String, displayName: String, url: URL)] {
+        guard let manifest = cachedCatalog?.manifest else { return [] }
+        var langs = Set(storage.installedCorePackLanguages())
+        langs.formUnion(coreReaders.keys)
+        var links: [(language: String, displayName: String, url: URL)] = []
+        for lang in langs {
+            guard let noticesPath = manifest.entry(for: lang)?.notices,
+                let url = try? cdnClient.resolvedURL(relativePath: noticesPath)
+            else { continue }
+            links.append((lang, PronunciationAttributionFormatter.languageDisplayName(for: lang), url))
+        }
+        return links.sorted { lhs, rhs in
+            if lhs.displayName != rhs.displayName { return lhs.displayName < rhs.displayName }
+            return lhs.language < rhs.language
+        }
+    }
+
+    func hasFreshCachedCatalog() -> Bool {
+        guard let cached = cachedCatalog else { return false }
+        let nowUptime = clock()
+        return nowUptime >= cached.fetchedAtUptime
+            && (nowUptime - cached.fetchedAtUptime) < Self.catalogCacheTTLSeconds
+    }
+
+    func hydrateCorePackIfNeeded(_ code: String) {
+        guard !hydratedLanguages.contains(code), activeCoreDownloads[code] == nil else { return }
+        hydratedLanguages.insert(code)
+        let epoch = downloadEpochs[code] ?? 0
+        let storage = self.storage
+        Task { @MainActor [weak self] in
+            let loaded = await Task.detached(priority: .utility) {
+                let core = storage.loadCorePack(language: code)
+                let bloom = storage.loadBloomFilter(language: code)
+                let count = storage.bucketCount(for: code)
+                return (core, bloom, count)
+            }.value
+            guard let self, (self.downloadEpochs[code] ?? 0) == epoch, self.activeCoreDownloads[code] == nil else {
+                return
+            }
+            if let core = loaded.0 {
+                self.coreReaders[code] = core.reader
+                self.setCorePackState(
+                    .installed(termCount: core.reader.header.termCount, bytes: core.bytes), for: code)
+                self.bumpRevision()
+            } else if self.corePackStates[code] != .unavailable {
+                self.setCorePackState(.idle, for: code)
+            }
+            if let bloom = loaded.1 {
+                self.bloomFilters[code] = bloom
+            }
+            if let count = loaded.2, PronunciationCatalogParser.isValidBucketCount(count) {
+                self.bucketCounts[code] = count
+            }
+        }
+    }
+
+    func fetchCatalogIfNeeded() async throws -> VpackCatalogManifest {
+        if let cached = cachedCatalog, hasFreshCachedCatalog() {
+            return cached.manifest
+        }
+        let manifest = try await cdnClient.fetchCatalog()
+        cachedCatalog = (manifest, clock())
+        return manifest
     }
 
     private func resolvedBucketRelativePath(language: String, bucketHex: String) -> String? {

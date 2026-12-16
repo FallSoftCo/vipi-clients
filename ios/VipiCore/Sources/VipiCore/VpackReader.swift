@@ -15,7 +15,7 @@ public enum VpackPackKind: UInt16, Sendable, Equatable, Hashable {
 
 /// Commercial-safe license allowlist enum (`0..6`). Any `.vpack` speaker referencing a license ID
 /// outside `0..6` is HARD-REJECTED by `VpackReader`.
-public enum VpackLicense: UInt8, Sendable, Equatable, Hashable {
+public enum VpackLicense: UInt8, CaseIterable, Sendable, Equatable, Hashable {
     case cc0_1_0 = 0
     case publicDomain = 1
     case ccBy2_0Fr = 2
@@ -45,6 +45,30 @@ public enum VpackLicense: UInt8, Sendable, Equatable, Hashable {
         case .ccBy4_0: return "CC-BY-4.0"
         case .ccBySa3_0: return "CC-BY-SA-3.0"
         case .ccBySa4_0: return "CC-BY-SA-4.0"
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .cc0_1_0: return "CC0 1.0 Universal (Public Domain Dedication)"
+        case .publicDomain: return "Public Domain"
+        case .ccBy2_0Fr: return "Creative Commons Attribution 2.0 France"
+        case .ccBy3_0: return "Creative Commons Attribution 3.0 Unported"
+        case .ccBy4_0: return "Creative Commons Attribution 4.0 International"
+        case .ccBySa3_0: return "Creative Commons Attribution-ShareAlike 3.0 Unported"
+        case .ccBySa4_0: return "Creative Commons Attribution-ShareAlike 4.0 International"
+        }
+    }
+
+    public var legalURL: String {
+        switch self {
+        case .cc0_1_0: return "https://creativecommons.org/publicdomain/zero/1.0/"
+        case .publicDomain: return "https://creativecommons.org/publicdomain/mark/1.0/"
+        case .ccBy2_0Fr: return "https://creativecommons.org/licenses/by/2.0/fr/"
+        case .ccBy3_0: return "https://creativecommons.org/licenses/by/3.0/"
+        case .ccBy4_0: return "https://creativecommons.org/licenses/by/4.0/"
+        case .ccBySa3_0: return "https://creativecommons.org/licenses/by-sa/3.0/"
+        case .ccBySa4_0: return "https://creativecommons.org/licenses/by-sa/4.0/"
         }
     }
 }

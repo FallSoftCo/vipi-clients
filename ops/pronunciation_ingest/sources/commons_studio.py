@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import time
+import urllib.parse
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -32,7 +33,10 @@ from ops.pronunciation_ingest.dsp_cache import (
     sha256_path,
 )
 from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
-from ops.pronunciation_ingest.license_policy import classify_license
+from ops.pronunciation_ingest.license_policy import (
+    COMMONS_LANDING_URL,
+    classify_license,
+)
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import (
     canonical_lang_code,
@@ -514,6 +518,19 @@ def load_commons_studio_candidates(lang: str, studio_dir: Path) -> list[AudioCan
             if isinstance(raw_q, (int, float)) and not isinstance(raw_q, bool)
             else 0.92
         )
+        raw_source = str(row.get("source_url") or "").strip()
+        if not raw_source or raw_source == COMMONS_FILE_BASE_URL:
+            slug_part = slug[5:] if slug.startswith("File:") else slug
+            encoded = urllib.parse.quote(slug_part.replace(" ", "_"), safe="/():,-.")
+            source_url = f"{COMMONS_FILE_BASE_URL}{encoded}"
+        else:
+            source_url = raw_source
+        raw_base = str(row.get("base_url") or "").strip()
+        base_url = (
+            COMMONS_LANDING_URL
+            if (not raw_base or raw_base.startswith(COMMONS_FILE_BASE_URL))
+            else raw_base
+        )
         candidates.append(
             AudioCandidate(
                 lang=canon,
@@ -522,8 +539,8 @@ def load_commons_studio_candidates(lang: str, studio_dir: Path) -> list[AudioCan
                 speaker_name=speaker,
                 source_id=COMMONS_STUDIO_SOURCE_ID,
                 raw_license=raw_license,
-                source_url=str(row.get("source_url") or COMMONS_FILE_BASE_URL).strip(),
-                base_url=str(row.get("base_url") or COMMONS_FILE_BASE_URL).strip(),
+                source_url=source_url,
+                base_url=base_url,
                 slug=slug,
                 audio_url=str(row.get("audio_url") or "").strip() or None,
                 local_audio_path=audio_path,

@@ -918,7 +918,10 @@ class NativePronunciationUnitTest {
     fun capParityAndUtteranceCeiling120SecondsAndDecoderCancellation() = runBlocking {
         // P2-5A constant parity with iOS
         assertEquals(2_880_000, HumanSpeechStitcher.MAX_UTTERANCE_SAMPLES)
-        assertEquals(25L * 1024L * 1024L, PronunciationCdnClient.MAX_CORE_PACK_BYTES)
+        assertEquals(
+            PronunciationCatalogParser.MAX_CORE_PACK_BYTES,
+            PronunciationCdnClient.MAX_CORE_PACK_BYTES,
+        )
         assertEquals(2L * 1024L * 1024L, PronunciationCdnClient.MAX_BUCKET_BYTES)
         assertEquals(1_800L, PronunciationStoreInstance.STAGE2_PREFETCH_TIMEOUT_MS)
 

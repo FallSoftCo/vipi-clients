@@ -9,7 +9,7 @@ substitutes plus regional secondary accents within Stage 1 Core Pack byte budget
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.models import (
@@ -402,7 +402,7 @@ def select_pack_terms(
         primary = ordered[0]
         primary_tier = _clip_source_tier(primary)
         if anchor_key is not None and speaker_key_for_clip(primary) == anchor_key:
-            primary.clip_flags |= ClipFlags.ANCHOR
+            primary = replace(primary, clip_flags=primary.clip_flags | ClipFlags.ANCHOR)
 
         max_extra = (
             max_secondary_accents_core
@@ -416,9 +416,14 @@ def select_pack_terms(
             for cand in ordered[1:]:
                 if len(chosen_clips) >= 1 + max_extra:
                     break
-                if primary_tier == 0 and ClipFlags.CV_EXTRACTED in cand.clip_flags:
+                if primary_tier == 0 and (
+                    ClipFlags.CV_EXTRACTED in cand.clip_flags
+                    or cand.quality_score < _FULLBAND_STUDIO_MIN_SCORE
+                ):
                     continue
                 reg = cand.region_tag.lower()
+                if reg == canon_lang and any("-" in r for r in used_regions):
+                    continue
                 spk = speaker_key_for_clip(cand)
                 if reg not in used_regions and spk not in used_speakers:
                     if for_core and (

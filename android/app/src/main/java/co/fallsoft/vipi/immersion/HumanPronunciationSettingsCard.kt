@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -45,7 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
+import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
+import co.fallsoft.vipi.pronunciation.VpackLicense
 import co.fallsoft.vipi.pronunciation.VpackPackKind
+import co.fallsoft.vipi.pronunciation.normalizeAttributionBaseUrl as coreNormalizeAttributionBaseUrl
 import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import java.io.File
 import java.util.Locale
@@ -62,8 +66,16 @@ import kotlinx.coroutines.launch
  * license attributions.
  */
 internal object NativePronunciationStore {
-    const val APPROXIMATE_CORE_PACK_MB = 15
+    const val APPROXIMATE_CORE_PACK_MB = 24
     const val PREF_OFFLINE_ONLY = "pronunciation_offline_only"
+    const val GLOBAL_AUDIO_NOTICES_URL =
+        "${PronunciationCdnClient.DEFAULT_BASE_URL}/v1/THIRD_PARTY_AUDIO_NOTICES.json"
+    const val AUDIO_PROCESSING_DISCLOSURE =
+        "Audio recordings are trimmed, band-pass filtered, loudness-normalized to -16 LUFS, " +
+            "and encoded as 48 kHz Ogg Opus for consistent playback; word-extracted clips from " +
+            "Common Voice / FLEURS are segmented from open-licensed sentences via forced " +
+            "alignment. Spoken content is unmodified; licensed audio is provided as-is without " +
+            "warranties."
     private const val PREFS_NAME = "preferences"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -86,8 +98,8 @@ internal object NativePronunciationStore {
 
     val catalogCoreBytes = mutableStateMapOf<String, Long>()
 
-    val statesFlow: StateFlow<Map<String, PronunciationPackState>>
-        get() = requireNotNull(activeCoordinator).statesFlow
+    fun statesFlow(context: Context): StateFlow<Map<String, PronunciationPackState>> =
+        coordinator(context).statesFlow
 
     fun instance(context: Context): PronunciationStoreInstance {
         val app = context.applicationContext
@@ -154,6 +166,10 @@ internal object NativePronunciationStore {
             .edit()
             .putBoolean(PREF_OFFLINE_ONLY, offlineOnly)
             .apply()
+        notifyOfflineOnlyReset()
+    }
+
+    fun notifyOfflineOnlyReset() {
         scope.launch(uiDispatcher) { offlineOnlyRevision++ }
     }
 
@@ -219,10 +235,12 @@ internal object NativePronunciationStore {
     }
 
     /**
-     * Atomically wipes Stage 2 LRU buckets AND Bloom filters during full local account deletion.
+     * Atomically cancels in-flight downloads and wipes Stage 2 LRU buckets AND Bloom filters during
+     * full local account deletion.
      */
     fun clearForAccountDeletion(context: Context) {
         val app = context.applicationContext
+        activeCoordinator?.cancelAllForAccountDeletion()
         runCatching { instance(app).clearTransientCache(clearInstalledBloom = true) }
         runCatching {
             File(app.cacheDir, PronunciationStoreInstance.BUCKETS_DIR_NAME).deleteRecursively()
@@ -234,29 +252,48 @@ internal object NativePronunciationStore {
             File(app.noBackupFilesDir, PronunciationStoreInstance.BLOOM_DIR_NAME)
                 .deleteRecursively()
         }
-        activeCoordinator?.resetProbesForTransientClear()
+        notifyOfflineOnlyReset()
     }
 
     fun collectAudioAttributions(context: Context): List<PronunciationAudioAttribution> =
         instance(context).collectAudioAttributions()
 
-    fun formatPronunciationCorpusSource(source: String): String {
+    fun cachedCatalog(context: Context): VpackCatalogManifest? =
+        instance(context).cachedCatalogSnapshot()
+
+    fun normalizeAttributionBaseUrl(raw: String): String = coreNormalizeAttributionBaseUrl(raw)
+
+    fun formatPronunciationCorpusSource(
+        source: String,
+        license: VpackLicense? = null,
+        baseUrl: String = "",
+    ): String {
         val raw = source.trim()
         if (raw.isEmpty()) return "Open Pronunciation Corpus"
         return when (raw.lowercase(Locale.ROOT)) {
+            "commons_studio" -> "Wikimedia Commons"
             "lingualibre_wikipa" -> "Lingua Libre / WikIPA"
             "lingualibre" -> "Lingua Libre"
+            "wiktionary_commons",
             "wikipa",
             "wiktionary",
             "wikimedia",
             "wikimedia_commons" -> "Wiktionary / Wikimedia Commons"
-            "cv_extracted",
+            "shtooka",
+            "shtooka_swac" -> "Shtooka"
+            "tatoeba" -> "Tatoeba"
             "common_voice",
-            "commonvoice" -> "Common Voice / FLEURS"
+            "commonvoice" -> "Mozilla Common Voice"
             "fleurs",
             "google_fleurs" -> "Google FLEURS"
-            "shtooka" -> "Shtooka"
-            "tatoeba" -> "Tatoeba"
+            "cv_extracted" ->
+                when {
+                    license == VpackLicense.CC_BY_4_0 ||
+                        baseUrl.contains("fleurs", ignoreCase = true) ->
+                        "Google FLEURS (Word-Extracted)"
+                    license == VpackLicense.CC0_1_0 -> "Mozilla Common Voice (Word-Extracted)"
+                    else -> "Common Voice / FLEURS (Word-Extracted)"
+                }
             else ->
                 raw.replace('_', ' ')
                     .split(' ')
@@ -283,19 +320,23 @@ internal object NativePronunciationStore {
             return listOf(
                 intro,
                 corpora,
+                AUDIO_PROCESSING_DISCLOSURE,
                 "No human pronunciation packs or cached rare-word audio are currently loaded on this device.",
             )
         }
-        val lines = ArrayList<String>(attributions.size + 2)
+        val lines = ArrayList<String>(attributions.size + 3)
         lines.add(intro)
         lines.add(corpora)
+        lines.add(AUDIO_PROCESSING_DISCLOSURE)
         for (item in attributions) {
             val packLabel = if (item.packKind == VpackPackKind.CORE) "Core Pack" else "Cached Audio"
-            val sourceLabel = formatPronunciationCorpusSource(item.source)
-            val urlPart = if (item.baseUrl.isNotBlank()) " · ${item.baseUrl}" else ""
+            val sourceLabel =
+                formatPronunciationCorpusSource(item.source, item.license, item.baseUrl)
+            val safeUrl = normalizeAttributionBaseUrl(item.baseUrl)
+            val urlPart = if (safeUrl.isNotEmpty()) " · $safeUrl" else ""
             lines.add(
                 "[${item.language} · $packLabel] ${item.speakerName} ($sourceLabel) — " +
-                    "${item.license.spdxLabel}$urlPart"
+                    "${item.license.spdxLabel} (${item.license.deedUrl})$urlPart"
             )
         }
         return lines
@@ -314,7 +355,10 @@ internal object NativePronunciationStore {
  * pronunciations only" privacy toggle displayed in Language Downloads alongside neural voices.
  */
 @Composable
-internal fun HumanPronunciationSettingsCard(target: String) {
+internal fun HumanPronunciationSettingsCard(
+    target: String,
+    onOpenAudioCredits: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val app = context.applicationContext
     val scope = rememberCoroutineScope()
@@ -505,6 +549,25 @@ internal fun HumanPronunciationSettingsCard(target: String) {
                             contentDescription = offlineSwitchLabel
                         },
                 )
+            }
+
+            if (onOpenAudioCredits != null) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                TextButton(
+                    onClick = onOpenAudioCredits,
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("pronunciation-audio-credits-link"),
+                ) {
+                    Text(
+                        stringResource(R.string.pronunciation_audio_credits_link),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Start,
+                    )
+                }
             }
         }
     }

@@ -1119,7 +1119,7 @@
     <string name="pronunciation_pack_downloading">Downloading human %1$s pack… %2$d%%</string>
     <string name="pronunciation_pack_ready">Offline human recordings ready for %1$s (%2$s). Played first before fallback voices.</string>
     <string name="pronunciation_pack_prompt">Download offline human %1$s recordings (%2$s) — played first for authentic word and phrase pronunciation.</string>
-    <string name="pronunciation_pack_size_fallback" formatted="false">~6–20&#160;MB</string>
+    <string name="pronunciation_pack_size_fallback" formatted="false">~6–24&#160;MB</string>
     <string name="pronunciation_pack_failed">Couldn’t download the human %1$s pronunciation pack. Check your connection or try again later.</string>
     <string name="pronunciation_pack_cancel_action" formatted="false">Cancel download</string>
     <string name="pronunciation_pack_download_action">Download human %1$s pack (%2$s)</string>
@@ -1136,7 +1136,21 @@
     <string name="pronunciation_pack_downloading_short">Downloading human %1$s pronunciation… %2$d%%</string>
     <string name="pronunciation_offline_only_title" formatted="false">Offline pronunciations only</string>
     <string name="pronunciation_offline_only_summary" formatted="false">Only use saved recordings on this phone; never download rare-word audio packs online.</string>
-    <string name="pronunciation_audio_notices_title" formatted="false">Third-Party Audio Notices</string>
+    <string name="pronunciation_audio_notices_title" formatted="false">Human pronunciation audio</string>
+    <string name="pronunciation_audio_credits_link" formatted="false">Audio credits &amp; licenses</string>
+    <string name="pronunciation_audio_notices_overview" formatted="false">Vipi uses exclusively commercial-safe, open-licensed human pronunciation recordings verified against strict SPDX allowlists (CC0-1.0, Public Domain, CC-BY-2.0-FR, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0) from Lingua Libre, Wikimedia Commons, Wiktionary, Shtooka, Tatoeba, Google FLEURS, and Mozilla Common Voice.</string>
+    <string name="pronunciation_audio_notices_disclosure" formatted="false">Audio recordings are trimmed, band-pass filtered, loudness-normalized to -16 LUFS, and encoded as 48 kHz Ogg Opus for consistent playback; word-extracted clips from Common Voice / FLEURS are segmented from open-licensed sentences via forced alignment. Spoken content is unmodified; licensed audio is provided as-is without warranties.</string>
+    <string name="pronunciation_audio_notices_licenses_heading" formatted="false">Creative Commons license deeds</string>
+    <string name="pronunciation_audio_notices_ledgers_heading" formatted="false">Per-clip attribution ledgers</string>
+    <string name="pronunciation_audio_notices_global_ledger" formatted="false">Complete per-clip attribution ledger (JSON)</string>
+    <string name="pronunciation_audio_notices_lang_ledger">%1$s per-clip ledger (JSON)</string>
+    <string name="pronunciation_audio_notices_search_placeholder" formatted="false">Search speaker, corpus, language, or license</string>
+    <string name="pronunciation_audio_notices_clear_search" formatted="false">Clear search</string>
+    <string name="pronunciation_audio_notices_empty" formatted="false">No human pronunciation packs or cached rare-word audio are currently loaded on this device.</string>
+    <string name="pronunciation_audio_notices_no_matches" formatted="false">No matching speakers found.</string>
+    <string name="pronunciation_audio_notices_group_summary">%1$s · %2$d contributors</string>
+    <string name="pronunciation_audio_notices_group_summary_one">%1$s · 1 contributor</string>
+    <string name="pronunciation_audio_notices_source_link" formatted="false">Source</string>
 
     <!-- UX Audit Polish -->
     <string name="chat_person_fallback" formatted="false">Someone</string>

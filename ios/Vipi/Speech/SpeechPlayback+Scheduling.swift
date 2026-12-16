@@ -15,6 +15,7 @@ extension SpeechPlayback {
         let bytesPerFrame = max(1, Int(format.streamDescription.pointee.mBytesPerFrame))
         let session = AVAudioSession.sharedInstance()
         if Self.sessionOwner !== self {
+            VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }
             Self.sessionOwner?.stop()
             try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
             try session.setActive(true)

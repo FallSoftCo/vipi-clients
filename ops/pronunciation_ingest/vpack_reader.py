@@ -23,6 +23,7 @@ from ops.pronunciation_ingest.license_policy import (
     ALLOWED_LICENSES,
     MAX_ALLOWED_LICENSE_ID,
     LicenseId,
+    _URL_SCHEME_RE,
 )
 from ops.pronunciation_ingest.models import (
     ClipFlags,
@@ -327,6 +328,16 @@ class VpackVerifier:
             name = self._read_pool_str(name_off, name_len)
             src = self._read_pool_str(src_off, src_len)
             base_url = self._read_pool_str(url_off, url_len)
+            if not name.strip() or not src.strip():
+                raise VpackFormatError(
+                    VpackErrorCode.INVALID_SPEAKER_RECORD,
+                    f"Empty speaker_name or source_id on speaker #{idx}",
+                )
+            if base_url and not _URL_SCHEME_RE.match(base_url.strip()):
+                raise VpackFormatError(
+                    VpackErrorCode.INVALID_SPEAKER_RECORD,
+                    f"Invalid non-HTTPS base_url on speaker #{idx}: {base_url!r}",
+                )
             timbre = (
                 TimbreClass(timbre_raw)
                 if timbre_raw <= int(TimbreClass.HIGH)
@@ -372,7 +383,7 @@ class VpackVerifier:
                 or audio_rel_off + audio_len > blob_len
                 or speaker_idx >= self.header.spk_cnt
                 or duration_ms == 0
-                or vad_start_ms > vad_end_ms
+                or vad_start_ms >= vad_end_ms
                 or vad_end_ms > duration_ms
             ):
                 raise VpackFormatError(
