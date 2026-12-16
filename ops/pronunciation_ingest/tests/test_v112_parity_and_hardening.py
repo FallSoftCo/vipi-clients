@@ -546,6 +546,31 @@ def test_browser_dom_hardening_and_groups_v2_a_p0_1_vectors() -> None:
             assert ctrl["title_key_b64"] is not None
             assert len(base64.b64decode(ctrl["title_key_b64"])) == 32
 
+    # Verify wire-vectors-v1.json E-P0-2 invite-link tolerance & schema integrity.
+    w_data = json.loads(
+        (REPO_ROOT / "qa" / "protocol" / "wire-vectors-v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    inv = w_data["friend_invitation_link"]
+    assert (
+        "https://api.mambovipi.app/invite/maya_chen?ref=evil"
+        not in inv["rejected_links"]
+    )
+    valid_urls = [entry["url"] for entry in inv["valid_links"]]
+    assert any("?fbclid=" in u for u in valid_urls)
+    assert any("?igsh=" in u for u in valid_urls)
+    assert any("?utm_source=instagram" in u for u in valid_urls)
+    assert any("#" in u for u in valid_urls)
+    assert any(u.endswith("/maya_chen/") for u in valid_urls)
+    assert any(u.startswith("HTTPS://API.MAMBOVIPI.APP/") for u in valid_urls)
+    token_entries = inv["valid_token_links"]
+    assert any(
+        e["url"].startswith("co.fallsoft.vipi://invite/join/") for e in token_entries
+    )
+    for e in token_entries:
+        assert re.fullmatch(r"[A-Za-z0-9_-]{43}", e["expected_token"])
+
 
 def _compute_roster_hash_b64(
     group_id: str, revision: int, members: list[dict[str, str]]
