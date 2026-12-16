@@ -17,6 +17,25 @@ import Foundation
             "vipi-speech", isDirectory: true)
     }
     static var directory: URL { parent.appendingPathComponent(generation.uuidString.lowercased(), isDirectory: true) }
+    nonisolated static func ensureProtectedDirectory(at url: URL) throws {
+        var mutable = url
+        try FileManager.default.createDirectory(
+            at: mutable,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.completeUnlessOpen])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? mutable.setResourceValues(values)
+    }
+    nonisolated static func protectFile(at url: URL) {
+        var mutable = url
+        try? FileManager.default.setAttributes(
+            [.posixPermissions: 0o600, .protectionKey: FileProtectionType.completeUnlessOpen],
+            ofItemAtPath: mutable.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? mutable.setResourceValues(values)
+    }
     static func erase() throws {
         generation = UUID()
         UserDefaults.standard.set(generation.uuidString, forKey: key)

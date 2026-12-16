@@ -19,8 +19,8 @@ struct ChosenMedia: Identifiable, Sendable {
         let hint =
             sourceType.flatMap { $0.conforms(to: expected) ? $0.preferredFilenameExtension : nil }
             ?? type.preferredFilenameExtension ?? (kind == .video ? "mp4" : "jpg")
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(hint)
+        let staging = try AttachmentRepository.mediaStagingDirectory()
+        let url = staging.appendingPathComponent(UUID().uuidString).appendingPathExtension(hint)
         try FileManager.default.copyItem(at: source, to: url)
         do {
             try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
@@ -110,8 +110,8 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
                     guard let data = image.jpegData(compressionQuality: 0.85),
                         data.count <= MediaCryptography.maxBytes
                     else { throw MediaCryptography.Failure.invalidFile }
-                    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-                        .appendingPathExtension("jpg")
+                    let staging = try AttachmentRepository.mediaStagingDirectory()
+                    let url = staging.appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
                     try data.write(to: url, options: [.atomic, .completeFileProtection])
                     return ChosenMedia(url: url, kind: .photo)
                 }

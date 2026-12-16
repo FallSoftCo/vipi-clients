@@ -450,7 +450,8 @@ public enum GroupsV2ControlValidator: Sendable {
     public static func applyCompactControl(
         currentRoster: GroupsV2Roster,
         control: CompactGroupControl,
-        authenticatedSender: String
+        authenticatedSender: String,
+        envelopeEpoch: Int? = nil
     ) throws -> GroupsV2Roster {
         guard control.version == CompactGroupControl.version else {
             throw GroupsV2ValidationError.unsupportedVersion
@@ -487,11 +488,19 @@ public enum GroupsV2ControlValidator: Sendable {
             }
             guard control.epoch >= currentRoster.epoch else { throw GroupsV2ValidationError.epochRegression }
         }
+        if let envelopeEpoch {
+            guard control.epoch == envelopeEpoch else { throw GroupsV2ValidationError.invalidEpoch }
+        }
 
         guard control.prevRosterHash == GroupsV2RosterHash.compute(roster: currentRoster) else {
             throw GroupsV2ValidationError.prevRosterHashMismatch
         }
         if let titleKey = control.titleKeyB64 {
+            guard actorRole == .owner || actorRole == .admin,
+                control.action == .add || control.action == .titleRotated || control.action == .resync
+            else {
+                throw GroupsV2ValidationError.invalidTitleKey
+            }
             try groupsV2ValidateTitleKeyB64(titleKey)
         }
 

@@ -158,7 +158,7 @@ import VipiCore
                 {
                     var ranges: [NSRange] = []
                     view.attributedText.enumerateAttribute(
-                        .backgroundColor, in: NSRange(location: 0, length: view.attributedText.length)
+                        .vipiSpokenHighlight, in: NSRange(location: 0, length: view.attributedText.length)
                     ) { value, range, _ in if value != nil { ranges.append(range) } }
                     if let range = ranges.first {
                         XCTAssertGreaterThan(range.length, 0)

@@ -82,11 +82,13 @@ struct VoiceEngineStatsSnapshot: Equatable, Sendable {
     var onRemoteInstantClip: ((InstantClipWirePacket) -> Void)? { get set }
 
     func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String
+    func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool, initialMuted: Bool) async throws -> String
     func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws
     func acceptIncomingAndCreateAnswer() async throws -> String
     func applyRemoteAnswer(sdp: String) async throws
     func applyRemoteOfferAndCreateAnswer(sdp: String) async throws -> String
     func applyRemoteOfferAndCreateAnswer(sdp: String, polite: Bool) async throws -> String?
+    func updateIceServers(_ iceServers: [TurnIceServer], forceRelay: Bool)
     func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String
     func addRemoteIceCandidate(_ candidate: IceCandidatePayload) async
     func setLocalAudioEnabled(_ enabled: Bool)
@@ -102,6 +104,16 @@ struct VoiceEngineStatsSnapshot: Equatable, Sendable {
 extension VoiceCallMediaEngine {
     var hasLocalOfferPending: Bool { false }
     var signalingStateAllowsRemoteAnswer: Bool { true }
+
+    func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool, initialMuted: Bool) async throws -> String {
+        let sdp = try await startOutgoingOffer(iceServers: iceServers, forceRelay: forceRelay)
+        if initialMuted { setLocalAudioEnabled(false) }
+        return sdp
+    }
+
+    func updateIceServers(_ iceServers: [TurnIceServer], forceRelay: Bool) {
+        _ = (iceServers, forceRelay)
+    }
 
     func applyRemoteOfferAndCreateAnswer(sdp: String, polite: Bool) async throws -> String? {
         if hasLocalOfferPending && !polite { return nil }

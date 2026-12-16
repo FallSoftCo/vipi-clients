@@ -45,17 +45,103 @@ public enum PronunciationTextNormalizer: Sendable {
     private static let clausePunct: Set<Unicode.Scalar> = Set(",;:،؛、，：；".unicodeScalars)
     private static let sentenceEndPunct: Set<Unicode.Scalar> = Set(".?!؟。？！…".unicodeScalars)
     private static let openingPunct: Set<Unicode.Scalar> = Set("([{¿¡«“‘「『【".unicodeScalars)
+    private static let slavicAcuteLanguages: Set<String> = ["ru", "uk", "be", "bg", "sr", "mk"]
+    private static let persianUrduLanguages: Set<String> = ["fa", "ur"]
+    private static let indicJoinerLanguages: Set<String> = [
+        "ml", "hi", "bn", "ta", "te", "kn", "mr", "gu", "pa", "si"
+    ]
+    private static let indicViramas: Set<UInt32> = [
+        0x094D, 0x09CD, 0x0A4D, 0x0ACD, 0x0B4D, 0x0BCD, 0x0C4D, 0x0CCD, 0x0D4D, 0x0DCA
+    ]
 
-    /// Extracts the canonical lowercase primary language subtag (e.g. `"es-MX"` -> `"es"`).
+    /// ISO-639-1 / ISO-639-2(B/T) / ISO-639-3 / macrolanguage & legacy aliases -> Vipi canonical code
+    /// (mirrored identically from `ops/pronunciation_ingest/normalizer.py`).
+    private static let isoToVipiLang: [String: String] = [
+        // 11 Core languages
+        "en": "en", "eng": "en",
+        "es": "es", "spa": "es",
+        "fr": "fr", "fra": "fr", "fre": "fr",
+        "de": "de", "deu": "de", "ger": "de",
+        "it": "it", "ita": "it",
+        "pt": "pt", "por": "pt",
+        "ja": "ja", "jpn": "ja",
+        "ko": "ko", "kor": "ko",
+        "zh": "zh", "zho": "zh", "chi": "zh", "cmn": "zh", "yue": "zh", "wuu": "zh",
+        "ar": "ar", "ara": "ar", "arb": "ar", "arz": "ar", "arq": "ar", "ary": "ar",
+        "apc": "ar", "ars": "ar", "acm": "ar", "acw": "ar", "ajp": "ar",
+        "sw": "sw", "swa": "sw", "swh": "sw", "swc": "sw",
+        // 48 Additional ML Kit languages
+        "af": "af", "afr": "af",
+        "be": "be", "bel": "be",
+        "bg": "bg", "bul": "bg",
+        "bn": "bn", "ben": "bn",
+        "ca": "ca", "cat": "ca",
+        "cs": "cs", "ces": "cs", "cze": "cs",
+        "cy": "cy", "cym": "cy", "wel": "cy",
+        "da": "da", "dan": "da",
+        "el": "el", "ell": "el", "gre": "el",
+        "eo": "eo", "epo": "eo",
+        "et": "et", "est": "et", "ekk": "et",
+        "fa": "fa", "fas": "fa", "pes": "fa", "per": "fa", "prs": "fa",
+        "fi": "fi", "fin": "fi",
+        "ga": "ga", "gle": "ga",
+        "gl": "gl", "glg": "gl",
+        "gu": "gu", "guj": "gu",
+        "he": "he", "heb": "he", "iw": "he",
+        "hi": "hi", "hin": "hi",
+        "hr": "hr", "hrv": "hr",
+        "ht": "ht", "hat": "ht",
+        "hu": "hu", "hun": "hu",
+        "id": "id", "ind": "id", "in": "id",
+        "is": "is", "isl": "is", "ice": "is",
+        "ka": "ka", "kat": "ka", "geo": "ka",
+        "kn": "kn", "kan": "kn",
+        "lt": "lt", "lit": "lt",
+        "lv": "lv", "lav": "lv", "lvs": "lv",
+        "mk": "mk", "mkd": "mk", "mac": "mk",
+        "mr": "mr", "mar": "mr",
+        "ms": "ms", "msa": "ms", "zsm": "ms", "zlm": "ms", "may": "ms",
+        "mt": "mt", "mlt": "mt",
+        "nl": "nl", "nld": "nl", "dut": "nl",
+        "no": "no", "nor": "no", "nob": "no", "nno": "no", "nb": "no", "nn": "no",
+        "pl": "pl", "pol": "pl",
+        "ro": "ro", "ron": "ro", "rum": "ro", "mo": "ro", "mol": "ro",
+        "ru": "ru", "rus": "ru",
+        "sk": "sk", "slk": "sk", "slo": "sk",
+        "sl": "sl", "slv": "sl",
+        "sq": "sq", "sqi": "sq", "alb": "sq", "als": "sq", "aln": "sq",
+        "sv": "sv", "swe": "sv",
+        "ta": "ta", "tam": "ta",
+        "te": "te", "tel": "te",
+        "th": "th", "tha": "th",
+        "tl": "tl", "tgl": "tl", "fil": "tl",
+        "tr": "tr", "tur": "tr",
+        "uk": "uk", "ukr": "uk",
+        "ur": "ur", "urd": "ur",
+        "vi": "vi", "vie": "vi",
+        // 6 Bergamot-only languages
+        "az": "az", "aze": "az", "azj": "az", "azb": "az",
+        "bs": "bs", "bos": "bs",
+        "eu": "eu", "eus": "eu", "baq": "eu",
+        "ml": "ml", "mal": "ml",
+        "sr": "sr", "srp": "sr",
+        "ug": "ug", "uig": "ug"
+    ]
+
+    /// Extracts the canonical lowercase Vipi language code (e.g. `"es-MX"` -> `"es"`, `"nb-NO"` -> `"no"`,
+    /// `"iw"` -> `"he"`, `"fil"` -> `"tl"`, `"cmn-Hans"` -> `"zh"`).
     public static func canonicalizeLanguage(_ language: String) -> String {
         let cleaned = language.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
             .replacingOccurrences(of: "_", with: "-")
         guard !cleaned.isEmpty else { return "" }
+        let primary: String
         if let dash = cleaned.firstIndex(of: "-") {
-            return String(cleaned[..<dash])
+            primary = String(cleaned[..<dash])
+        } else {
+            primary = cleaned
         }
-        return cleaned
+        return isoToVipiLang[primary] ?? primary
     }
 
     /// Returns the punctuation-sensitive inter-word pause duration in milliseconds.
@@ -190,9 +276,16 @@ public enum PronunciationTextNormalizer: Sendable {
                 let start = i
                 i += 1
                 while i < n {
-                    if isWordContinuationScalar(scalars[i]) {
+                    let s = scalars[i]
+                    if isWordContinuationScalar(s) {
                         i += 1
-                    } else if isInternalJoiner(scalars[i]), i + 1 < n, isWordStartScalar(scalars[i + 1]) {
+                    } else if isInternalJoiner(s, baseLang: baseLang), i + 1 < n, isWordStartScalar(scalars[i + 1]) {
+                        i += 1
+                    } else if s.value == 0x200D,
+                        indicJoinerLanguages.contains(baseLang),
+                        i > start,
+                        indicViramas.contains(scalars[i - 1].value)
+                    {
                         i += 1
                     } else {
                         break
@@ -215,7 +308,7 @@ public enum PronunciationTextNormalizer: Sendable {
             for g in end..<nextStart {
                 let s = scalars[g]
                 if !isWhitespaceScalar(s) && !isWordContinuationScalar(s) && !isVariationSelector(s)
-                    && !openingPunct.contains(s)
+                    && !openingPunct.contains(s) && s.value != 0x200C && s.value != 0x200D
                 {
                     punctScalars.append(s)
                 }
@@ -240,31 +333,180 @@ public enum PronunciationTextNormalizer: Sendable {
 
     private static func normalizeSingleToken(_ token: String, baseLang: String) -> String {
         let nfkc = token.precomposedStringWithCompatibilityMapping
-        let lowered = nfkc.lowercased()
+        let lowered: String
+        if baseLang == "tr" || baseLang == "az" {
+            lowered = lowercaseTurkic(nfkc)
+        } else {
+            lowered = nfkc.lowercased()
+        }
+
+        let keepHebrewJoiners = baseLang == "he"
+        let keepZWNJ = persianUrduLanguages.contains(baseLang) || indicJoinerLanguages.contains(baseLang)
+        let keepZWJ = indicJoinerLanguages.contains(baseLang)
+
         var out = String.UnicodeScalarView()
         for scalar in lowered.unicodeScalars {
             if isApostrophe(scalar) {
                 out.append("'")
             } else if isHyphen(scalar) {
                 out.append("-")
+            } else if keepHebrewJoiners && (scalar.value == 0x05F3 || scalar.value == 0x05F4) {
+                out.append(scalar)
+            } else if keepZWNJ && scalar.value == 0x200C {
+                out.append(scalar)
+            } else if keepZWJ && scalar.value == 0x200D {
+                out.append(scalar)
             } else if isWordContinuationScalar(scalar) {
                 out.append(scalar)
             }
         }
-        let trimmed = trimJoiners(String(out))
-        let normalized = baseLang == "ar" ? normalizeArabicCore(trimmed) : trimmed
-        return normalized.precomposedStringWithCanonicalMapping
+        let trimmed = trimJoiners(String(out), baseLang: baseLang)
+        let scriptNormalized: String
+        switch baseLang {
+        case "ar":
+            scriptNormalized = normalizeArabicCore(trimmed)
+        case "el":
+            scriptNormalized = normalizeGreekFinalSigma(trimmed)
+        case "he":
+            scriptNormalized = stripHebrewNiqqud(trimmed)
+        case let lang where slavicAcuteLanguages.contains(lang):
+            scriptNormalized = stripCyrillicStressAcute(trimmed)
+        case let lang where persianUrduLanguages.contains(lang):
+            scriptNormalized = normalizePersianUrdu(trimmed)
+        default:
+            scriptNormalized = trimmed
+        }
+        return scriptNormalized.precomposedStringWithCanonicalMapping
     }
 
-    private static func trimJoiners(_ text: String) -> String {
+    private static func lowercaseTurkic(_ nfkc: String) -> String {
+        var prefolded = String.UnicodeScalarView()
+        for scalar in nfkc.unicodeScalars {
+            switch scalar.value {
+            case 0x0130:  // İ -> i
+                prefolded.append("\u{0069}")
+            case 0x0049:  // I -> ı
+                prefolded.append("\u{0131}")
+            default:
+                prefolded.append(scalar)
+            }
+        }
+        let lowered = String(prefolded).lowercased()
+        var out = String.UnicodeScalarView()
+        var prevWasSmallI = false
+        for scalar in lowered.unicodeScalars {
+            if prevWasSmallI && scalar.value == 0x0307 {
+                prevWasSmallI = false
+                continue
+            }
+            out.append(scalar)
+            prevWasSmallI = (scalar.value == 0x0069)
+        }
+        return String(out)
+    }
+
+    private static func normalizeGreekFinalSigma(_ text: String) -> String {
+        var scalars = Array(text.unicodeScalars)
+        guard !scalars.isEmpty else { return text }
+        // Fold any un-NFKC'd capital lunate sigma (U+03F9) to lowercase sigma first.
+        for idx in 0..<scalars.count where scalars[idx].value == 0x03F9 {
+            scalars[idx] = "\u{03C3}"
+        }
+        for idx in 0..<scalars.count where scalars[idx].value == 0x03C3 {
+            // Preceded by a cased letter (skipping Unicode Case_Ignorable scalars such as Mn/apostrophe,
+            // never crossing `-`).
+            var prev = idx - 1
+            while prev >= 0 && isGreekCaseIgnorable(scalars[prev]) {
+                prev -= 1
+            }
+            let hasPrecedingCased = prev >= 0 && scalars[prev].properties.isCased
+            guard hasPrecedingCased else { continue }
+
+            // NOT followed by a cased letter (skipping Unicode Case_Ignorable scalars).
+            var next = idx + 1
+            while next < scalars.count && isGreekCaseIgnorable(scalars[next]) {
+                next += 1
+            }
+            let hasFollowingCased = next < scalars.count && scalars[next].properties.isCased
+            if !hasFollowingCased {
+                scalars[idx] = "\u{03C2}"
+            }
+        }
+        return String(String.UnicodeScalarView(scalars))
+    }
+
+    private static func isGreekCaseIgnorable(_ scalar: Unicode.Scalar) -> Bool {
+        if scalar.value == 0x2D { return false }
+        return scalar.value == 0x27 || scalar.properties.isCaseIgnorable
+    }
+
+    private static func stripHebrewNiqqud(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars where !(0x0591...0x05C7).contains(scalar.value) {
+            out.append(scalar)
+        }
+        return String(out)
+    }
+
+    private static func stripCyrillicStressAcute(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        var afterCyrillic = false
+        for scalar in text.unicodeScalars {
+            let v = scalar.value
+            if v == 0x0301 && afterCyrillic {
+                continue
+            }
+            out.append(scalar)
+            if (0x0400...0x052F).contains(v) {
+                afterCyrillic = true
+            } else if scalar.properties.generalCategory != .nonspacingMark {
+                afterCyrillic = false
+            }
+        }
+        return String(out)
+    }
+
+    private static func normalizePersianUrdu(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            let v = scalar.value
+            if (0x064B...0x065F).contains(v) || (0x06D6...0x06ED).contains(v) || v == 0x0670 || v == 0x0640 {
+                continue
+            }
+            switch v {
+            case 0x064A:
+                out.append("\u{06CC}")
+            case 0x0643:
+                out.append("\u{06A9}")
+            default:
+                out.append(scalar)
+            }
+        }
+        return String(out)
+    }
+
+    private static func trimJoiners(_ text: String, baseLang: String) -> String {
         let scalars = Array(text.unicodeScalars)
         var start = 0
         var end = scalars.count
-        while start < end && (scalars[start] == "'" || scalars[start] == "-") {
+        let isIndic = indicJoinerLanguages.contains(baseLang)
+        func isRemovableEdge(_ s: Unicode.Scalar) -> Bool {
+            let v = s.value
+            return v == 0x27 || v == 0x2D || v == 0x05F3 || v == 0x05F4 || v == 0x200C || v == 0x200D
+        }
+        while start < end && isRemovableEdge(scalars[start]) {
             start += 1
         }
-        while end > start && (scalars[end - 1] == "'" || scalars[end - 1] == "-") {
-            end -= 1
+        while end > start {
+            let last = scalars[end - 1]
+            if last.value == 0x200D && isIndic && end - 1 > start && indicViramas.contains(scalars[end - 2].value) {
+                break
+            }
+            if isRemovableEdge(last) {
+                end -= 1
+            } else {
+                break
+            }
         }
         return String(String.UnicodeScalarView(scalars[start..<end]))
     }
@@ -340,7 +582,12 @@ public enum PronunciationTextNormalizer: Sendable {
         return v == 0x2D || v == 0x2010 || v == 0x2011
     }
 
-    private static func isInternalJoiner(_ scalar: Unicode.Scalar) -> Bool {
-        isApostrophe(scalar) || isHyphen(scalar)
+    private static func isInternalJoiner(_ scalar: Unicode.Scalar, baseLang: String) -> Bool {
+        if isApostrophe(scalar) || isHyphen(scalar) { return true }
+        let v = scalar.value
+        if baseLang == "he", v == 0x05F3 || v == 0x05F4 { return true }
+        if persianUrduLanguages.contains(baseLang), v == 0x200C { return true }
+        if indicJoinerLanguages.contains(baseLang), v == 0x200C || v == 0x200D { return true }
+        return false
     }
 }

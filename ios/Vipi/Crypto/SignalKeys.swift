@@ -296,6 +296,12 @@ final class SignalKeys {
             )
             try setInteger("high", high + UInt32(count))
             try vault.put("key-directory", "pending", JSONEncoder().encode(body))
+            if spkRotated || generatedLastResort {
+                try store.pruneExpiredPreKeysInTransaction(
+                    currentSignedID: signed.id,
+                    currentLastResortID: lastResortRecord.id,
+                    now: now)
+            }
             return body
         }
     }
@@ -456,10 +462,26 @@ final class SignalKeys {
             return r.device_id
         }
     }
+    /// Large-group (>25) auto-accept MUST NEVER downgrade TOFU pinning or clear an active
+    /// `"identity-change"` alert (which protects `PeerPaymentProfileStore` locks) for any peer
+    /// who has an existing 1:1 thread/history, accepted direct request, pending request,
+    /// safety-number verification, or active identity-change alert.
+    static func canAutoAcceptLargeGroupIdentityChangeInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
+        let peerKey = peer.uuidString.lowercased()
+        if try vault.get("identity-verification", peerKey) != nil { return false }
+        if try vault.get("identity-change", peerKey) != nil { return false }
+        if try vault.get("pending-review-claim", peerKey) != nil { return false }
+        if try vault.get("thread", peerKey) != nil { return false }
+        if try vault.get(MessageRequests.unacceptedRecord, peerKey) != nil { return false }
+        if try MessageRequests.isTrustedInTransaction(vault, peer: peer, memoize: false) { return false }
+        if try MessageRequests.hasHistoryInTransaction(vault, peer: peer) { return false }
+        return true
+    }
+
     /// Establishes a pairwise PQXDH session for Groups v2 SKDM fanout.
-    /// In large groups (`> 25` members), automatically accepts identity/device replacement for peers
-    /// who have NOT been explicitly safety-number verified (`identity-verification == nil`), matching
-    /// Android so a single reinstalled co-member never permanently stalls SKDM delivery.
+    /// In large groups (`> 25` members), automatically accepts identity/device replacement ONLY for
+    /// group-only peers with no direct 1:1 thread, direct request, safety-number verification, or
+    /// active `"identity-change"` alert.
     func establishGroupPeer(
         peer: UUID, requestID: UUID, response r: ClaimedKeys, autoAcceptUnverifiedChange: Bool = false
     ) throws -> UUID {
@@ -483,8 +505,8 @@ final class SignalKeys {
                 return r.device_id
             }
             if !deviceMatches || !identityMatches {
-                let explicitlyVerified = try vault.get("identity-verification", peerKey) != nil
-                guard autoAcceptUnverifiedChange && !explicitlyVerified else {
+                let canAutoAccept = try Self.canAutoAcceptLargeGroupIdentityChangeInTransaction(vault, peer: peer)
+                guard autoAcceptUnverifiedChange && canAutoAccept else {
                     throw DurableSignalStore.Failure.identityChanged
                 }
                 if let existingDevice, existingDevice != newDeviceData {

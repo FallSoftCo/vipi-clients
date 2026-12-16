@@ -79,6 +79,23 @@ enum GroupsV2BroadcastCodec: Sendable {
         return fitted.1
     }
 
+    static let maxClockSkewMs: Int64 = 300_000
+    static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000
+
+    static func parseBroadcastTimestampMs(_ raw: String) -> Int64? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var date = formatter.date(from: raw)
+        if date == nil {
+            formatter.formatOptions = [.withInternetDateTime]
+            date = formatter.date(from: raw)
+        }
+        guard let date, date.timeIntervalSince1970 >= 0, date.timeIntervalSince1970 < 10_000_000_000 else {
+            return nil
+        }
+        return Int64((date.timeIntervalSince1970 * 1000).rounded())
+    }
+
     static func applyMessagePlaintextInTransaction(
         _ clear: Data,
         item: GroupBroadcastItem,
@@ -93,14 +110,26 @@ enum GroupsV2BroadcastCodec: Sendable {
             payload.messageID == item.message_id.uuidString.lowercased(),
             payload.senderID == senderKey,
             payload.senderDeviceID == item.sender_device_id.uuidString.lowercased(),
+            payload.epoch == item.epoch,
+            payload.createdAtMs > 0,
+            nowMs >= 0,
+            nowMs <= Int64.max - Self.maxClockSkewMs,
+            payload.createdAtMs <= nowMs + Self.maxClockSkewMs,
+            payload.createdAtMs <= Int64.max - Self.maxBroadcastTTLMs,
+            nowMs <= payload.createdAtMs + Self.maxBroadcastTTLMs,
+            let itemCreatedAtMs = Self.parseBroadcastTimestampMs(item.created_at),
+            abs(payload.createdAtMs - itemCreatedAtMs) <= Self.maxClockSkewMs,
             payload.text.utf8.count <= 32_768
         else { throw GroupsFailure.invalidMessage }
 
         let decoder = JSONDecoder()
         let attachments = decodeAttachments(payload.attachmentJSON, decoder: decoder)
-        let features = payload.chatFeaturesJSON.flatMap { raw in
-            (try? decoder.decode(WireChatFeatures.self, from: Data(raw.utf8)))?.value?.validated(in: payload.text)
+        let wireFeatures = payload.chatFeaturesJSON.flatMap { raw in
+            try? decoder.decode(WireChatFeatures.self, from: Data(raw.utf8))
         }
+        let features = wireFeatures?.value?.validated(in: payload.text)
+        let ignoredReactionEvent =
+            payload.text == "Reaction" && wireFeatures?.rawHadReaction == true && features?.reaction == nil
         let validCollab = payload.collabObjJSON.flatMap { raw in
             (try? decoder.decode(EncodedCollabObject.self, from: Data(raw.utf8)))?.value?.validated()
         }
@@ -145,6 +174,11 @@ enum GroupsV2BroadcastCodec: Sendable {
             callMe: validCallMe)
 
         let behavior = group.largeRoomBehavior
+        if ignoredReactionEvent, (attachments ?? []).isEmpty, validCollab == nil,
+            validPaymentReq == nil, validCallMe == nil
+        {
+            return (message, false)
+        }
         let existed = try store.messageInTransaction(group.id, id: message.id) != nil
         try store.saveMessageInTransaction(message)
         if let reaction = message.features?.reaction {

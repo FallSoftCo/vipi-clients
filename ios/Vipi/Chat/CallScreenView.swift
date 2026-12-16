@@ -1,6 +1,26 @@
+import AVKit
 import SwiftUI
 import UIKit
 import VipiCore
+
+/// Native iOS audio route picker (`AVRoutePickerView`) allowing one-tap switching between
+/// Bluetooth HFP headsets, wired headphones, iPhone earpiece, and speaker during an active call.
+private struct CallAudioRoutePicker: UIViewRepresentable {
+    let tintColor: UIColor
+
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.prioritizesVideoDevices = false
+        picker.tintColor = tintColor
+        picker.activeTintColor = tintColor
+        return picker
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
+        uiView.tintColor = tintColor
+        uiView.activeTintColor = tintColor
+    }
+}
 
 /// Hosts the full-screen Guava & ink voice call presentation across the signed-in app root
 /// so incoming or active calls surface cleanly above any open sheets or modal covers.
@@ -503,14 +523,37 @@ struct CallScreenView: View {
                     controller.toggleMute()
                 }
 
-                callDockButton(
-                    title: call.audioRoute.displayName,
-                    symbol: call.audioRoute.symbolName,
-                    background: call.isSpeakerOn ? VipiDesign.highlight : VipiDesign.surface,
-                    foreground: call.isSpeakerOn ? VipiDesign.onHighlight : VipiDesign.ink,
-                    id: "call-speaker-button"
-                ) {
-                    controller.toggleSpeaker()
+                VStack(spacing: 6) {
+                    ZStack(alignment: .topTrailing) {
+                        Button {
+                            controller.toggleSpeaker()
+                        } label: {
+                            Image(systemName: call.audioRoute.symbolName)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(call.isSpeakerOn ? VipiDesign.onHighlight : VipiDesign.ink)
+                                .frame(width: 60, height: 60)
+                                .background(
+                                    call.isSpeakerOn ? VipiDesign.highlight : VipiDesign.surface,
+                                    in: Circle()
+                                )
+                                .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(call.audioRoute.displayName)
+                        .accessibilityIdentifier("call-speaker-button")
+
+                        CallAudioRoutePicker(tintColor: UIColor(VipiDesign.ink))
+                            .frame(width: 24, height: 24)
+                            .background(VipiDesign.surface, in: Circle())
+                            .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
+                            .offset(x: 4, y: -4)
+                            .accessibilityLabel(String(localized: "Choose audio route"))
+                            .accessibilityIdentifier("call-audio-route-picker")
+                    }
+                    Text(call.audioRoute.displayName)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(VipiDesign.secondary)
+                        .lineLimit(1)
                 }
 
                 callDockButton(

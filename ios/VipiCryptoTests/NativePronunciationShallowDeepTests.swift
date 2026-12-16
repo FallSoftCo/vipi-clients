@@ -1082,9 +1082,11 @@ import XCTest
             initialMode: .incremental)
         defer { browser.teardown() }
 
+        browser.toggleSpeech(sendToPage: { _ in })
+        let req1 = try XCTUnwrap(browser.pendingSpeechRequestID)
         browser.handleInbound(
             .speechText(
-                requestId: "r1",
+                requestId: req1,
                 text: "\(ImmersionBrowserModel.shallowSpanDelimiter)café",
                 segmentCount: 1)
         ) { _ in }
@@ -1093,9 +1095,11 @@ import XCTest
         speech.stop()
 
         clock.now += 0.5
+        browser.toggleSpeech(sendToPage: { _ in })
+        let req2 = try XCTUnwrap(browser.pendingSpeechRequestID)
         browser.handleInbound(
             .speechText(
-                requestId: "r2",
+                requestId: req2,
                 text: "\(ImmersionBrowserModel.shallowSpanDelimiter)agua",
                 segmentCount: 1)
         ) { _ in }

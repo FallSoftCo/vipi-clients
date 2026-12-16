@@ -195,6 +195,7 @@ extension LocalSpeechPair {
         }
         destination = nil
         try FileManager.default.moveItem(at: temporary, to: output)
+        MessageSpeechCache.protectFile(at: output)
         let pcm = BufferedPCM(sampleRate: format.sampleRate, channels: format.channelCount, samples: joinedSamples)
         return RenderedSpeech(
             file: output,

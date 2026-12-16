@@ -48,7 +48,7 @@ extension PreparedSpeechPair {
     init(source: String, target: String, root: URL) throws {
         self.root = root
         languages = source == target ? [source] : [source, target]
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try MessageSpeechCache.ensureProtectedDirectory(at: root)
     }
 
     private func cacheIdentity(for spans: [(text: String, language: String)]) -> (
@@ -222,7 +222,10 @@ extension PreparedSpeechPair {
         let inputs = parts
         let result = try await Task.detached(priority: .userInitiated) { [inputs, output, metadata] in
             let rendered = try Self.join(inputs, to: output)
-            try JSONEncoder().encode(rendered.marks).write(to: metadata, options: .atomic)
+            try JSONEncoder().encode(rendered.marks).write(
+                to: metadata, options: [.atomic, .completeFileProtectionUnlessOpen])
+            MessageSpeechCache.protectFile(at: output)
+            MessageSpeechCache.protectFile(at: metadata)
             Self.pruneCache(in: output.deletingLastPathComponent(), keeping: output)
             return rendered
         }.value

@@ -158,14 +158,17 @@ enum HumanSpeechStitcher: Sendable {
                     continue
                 }
 
-                // Compound / apostrophe elision sequential fallback (only after exact miss; ZERO dropped parts!).
-                if let compoundParts = compoundsByIndex[idx], !compoundParts.isEmpty {
+                // Compound / apostrophe elision sequential fallback (aligned with Android's
+                // all-human-or-whole-word-bridge rule: never splice human clitic + TTS stem inside one word).
+                if let compoundParts = compoundsByIndex[idx],
+                    !compoundParts.isEmpty,
+                    compoundParts.allSatisfy({ $0.match != nil })
+                {
                     var partBuffers: [TrimmedClip] = []
                     partBuffers.reserveCapacity(compoundParts.count)
-                    var allHuman = true
                     var firstSpeaker: String?
                     var firstAccent: String?
-                    var compoundFailed = false
+                    var allDecoded = true
 
                     for partEntry in compoundParts {
                         try Task.checkCancellation()
@@ -178,45 +181,28 @@ enum HumanSpeechStitcher: Sendable {
                             if firstAccent == nil && !decoded.accentCode.isEmpty { firstAccent = decoded.accentCode }
                             if usedAccent == nil && !decoded.accentCode.isEmpty { usedAccent = decoded.accentCode }
                         } else {
-                            let bridged: BufferedPCM?
-                            do {
-                                bridged = try await ttsWordBridge(partEntry.part, baseLang)
-                            } catch is CancellationError {
-                                throw CancellationError()
-                            } catch {
-                                bridged = nil
-                            }
-                            try Task.checkCancellation()
-                            if let bridged,
-                                let normalized = try? prepareBridgedWordTrimmed(bridged),
-                                !normalized.samples.isEmpty
-                            {
-                                allHuman = false
-                                partBuffers.append(normalized)
-                            } else {
-                                compoundFailed = true
-                                break
-                            }
+                            allDecoded = false
+                            break
                         }
                     }
 
-                    guard !compoundFailed, partBuffers.count == compoundParts.count,
+                    if allDecoded,
+                        partBuffers.count == compoundParts.count,
                         let joined = joinCompoundPartClips(partBuffers, isHyphenated: span.canonicalKey.contains("-")),
                         !joined.samples.isEmpty
-                    else {
-                        return nil
-                    }
-                    if allHuman { humanCount += 1 } else { bridgedCount += 1 }
-                    resolvedClips.append(
-                        ResolvedWordClip(
-                            span: span,
-                            clip: joined,
-                            isHuman: allHuman,
-                            speakerName: allHuman ? firstSpeaker : nil,
-                            accentCode: allHuman ? firstAccent : nil
+                    {
+                        humanCount += 1
+                        resolvedClips.append(
+                            ResolvedWordClip(
+                                span: span,
+                                clip: joined,
+                                isHuman: true,
+                                speakerName: firstSpeaker,
+                                accentCode: firstAccent
+                            )
                         )
-                    )
-                    continue
+                        continue
+                    }
                 }
 
                 // Rare missing word -> bridge seamlessly via Piper Neural TTS / local voice PCM.

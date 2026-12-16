@@ -92,7 +92,13 @@ import XCTest
             _ = try await MediaCryptography.shared.open(
                 source: repository.ciphertext(manifest.original), destination: clear,
                 key: manifest.key, attachment: manifest.id, part: manifest.original)
-            XCTAssertEqual(try Data(contentsOf: clear), try Data(contentsOf: source))
+            let decodedSource = try XCTUnwrap(CGImageSourceCreateWithURL(clear as CFURL, nil))
+            let decodedProps = try XCTUnwrap(
+                CGImageSourceCopyPropertiesAtIndex(decodedSource, 0, nil) as? [CFString: Any])
+            XCTAssertEqual((decodedProps[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue, 96)
+            XCTAssertEqual((decodedProps[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue, 72)
+            XCTAssertNil(decodedProps[kCGImagePropertyGPSDictionary])
+            XCTAssertEqual(manifest.filename, "photo.jpg")
             let thumbnail = try XCTUnwrap(manifest.thumbnail)
             let thumb = root.appendingPathComponent("thumbnail-verified.jpg")
             _ = try await MediaCryptography.shared.open(

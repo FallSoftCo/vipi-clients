@@ -39,6 +39,7 @@ import UserNotifications
             registered = nil
         }
         if let key = preferenceKey { enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        await PushKitBridge.shared.attach(chat)
         await refresh()
     }
     var canShowAlerts: Bool {
@@ -50,6 +51,7 @@ import UserNotifications
     }
     func detach() {
         if chat != nil { clearOutsidePreviews() }
+        PushKitBridge.shared.detach()
         chat = nil
         registered = nil
     }
@@ -248,6 +250,7 @@ import UserNotifications
         UNUserNotificationCenter.current().delegate = self
         SessionKeepAlive.shared.register()
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            PushKitBridge.shared.start()
             AttachmentRepository.sweepCachesOnLaunch()
         }
         return true

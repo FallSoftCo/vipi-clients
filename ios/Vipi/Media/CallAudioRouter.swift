@@ -130,6 +130,9 @@ struct CallPcmGuardState: Equatable, Sendable {
     func audioSessionDeactivatedByCallKit(_ session: AVAudioSession)
     func setSpeakerEnabled(_ enabled: Bool)
     func switchToPhoneMic()
+    func clearPreferredInput()
+    func reconfigureForLiveCallAfterClips()
+    var isAudioSessionActiveForHealth: Bool { get }
     func playEarcon(_ cue: CallHealthEarconCue)
     func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64)
     func ingestMediaSourceTelemetry(
@@ -141,6 +144,12 @@ struct CallPcmGuardState: Equatable, Sendable {
     func playInstantClip(data: Data, rate: Float, onFinish: @escaping @MainActor () -> Void)
     func stopInstantClipPlayback()
     func teardown()
+}
+
+extension CallAudioRouting {
+    func clearPreferredInput() {}
+    func reconfigureForLiveCallAfterClips() {}
+    var isAudioSessionActiveForHealth: Bool { true }
 }
 
 /// Thread-safe `NWPathMonitor` watcher firing proactive make-before-break handoff callbacks.
@@ -225,28 +234,48 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     private(set) var currentRoute: CallAudioRoute = .earpiece
     private(set) var isSpeakerEnabled = false
     private(set) var isNetworkTransitioning = false
+    private(set) var isCallKitAudioActive = false
+    private(set) var isAudioInterrupted = false
+    private var callKitManagedSession = false
+    private var earconGeneration: UInt64 = 0
     private var pcmGuard = CallPcmGuardState()
     var localVad: Bool { pcmGuard.localVad }
     var zeroPcmFault: Bool { pcmGuard.zeroPcmFault }
+    var isAudioSessionActiveForHealth: Bool { !isAudioInterrupted && (!callKitManagedSession || isCallKitAudioActive) }
 
     var onRouteChanged: ((CallAudioRoute) -> Void)?
     var onNetworkPathTransition: ((Bool, String) -> Void)?
 
     private final class ResourceBox: @unchecked Sendable {
         var routeObserver: NSObjectProtocol?
+        var interruptionObserver: NSObjectProtocol?
+        var mediaResetObserver: NSObjectProtocol?
         var networkWatcher: CallNetworkPathWatcher?
         var earconEngine: AVAudioEngine?
         var earconPlayer: AVAudioPlayerNode?
         var clipRecorder: AVAudioRecorder?
         var clipRecordingURL: URL?
         var clipPlayer: AVAudioPlayer?
+        var coordinatorOwnerID: ObjectIdentifier?
 
         func teardown() {
+            if let ownerID = coordinatorOwnerID {
+                AudioSessionCoordinator.releaseOwnerIfDeallocated(ownerID)
+                coordinatorOwnerID = nil
+            }
             networkWatcher?.stop()
             networkWatcher = nil
             if let routeObserver {
                 NotificationCenter.default.removeObserver(routeObserver)
                 self.routeObserver = nil
+            }
+            if let interruptionObserver {
+                NotificationCenter.default.removeObserver(interruptionObserver)
+                self.interruptionObserver = nil
+            }
+            if let mediaResetObserver {
+                NotificationCenter.default.removeObserver(mediaResetObserver)
+                self.mediaResetObserver = nil
             }
             earconPlayer?.stop()
             earconEngine?.stop()
@@ -271,6 +300,14 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         get { resources.routeObserver }
         set { resources.routeObserver = newValue }
     }
+    private var interruptionObserver: NSObjectProtocol? {
+        get { resources.interruptionObserver }
+        set { resources.interruptionObserver = newValue }
+    }
+    private var mediaResetObserver: NSObjectProtocol? {
+        get { resources.mediaResetObserver }
+        set { resources.mediaResetObserver = newValue }
+    }
     private var networkWatcher: CallNetworkPathWatcher? {
         get { resources.networkWatcher }
         set { resources.networkWatcher = newValue }
@@ -283,20 +320,29 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         get { resources.earconPlayer }
         set { resources.earconPlayer = newValue }
     }
-    private var clipRecorder: AVAudioRecorder? {
+    var clipRecorder: AVAudioRecorder? {
         get { resources.clipRecorder }
         set { resources.clipRecorder = newValue }
     }
-    private var clipRecordingURL: URL? {
+    var clipRecordingURL: URL? {
         get { resources.clipRecordingURL }
         set { resources.clipRecordingURL = newValue }
     }
-    private var clipRecordingStartMs: Int64 = 0
-    private var clipPlayer: AVAudioPlayer? {
+    var clipRecordingStartMs: Int64 = 0
+    var clipPlayer: AVAudioPlayer? {
         get { resources.clipPlayer }
         set { resources.clipPlayer = newValue }
     }
-    private var onClipPlaybackFinished: (@MainActor () -> Void)?
+    var onClipPlaybackFinished: (@MainActor () -> Void)?
+
+    /// Synchronous helper safe to call from CallKit's `provider(_:perform: CXStartCallAction/CXAnswerCallAction)`
+    /// BEFORE `action.fulfill()` so iOS activates `.voiceChat` cleanly.
+    nonisolated static func configureVoiceChatSessionSynchronously() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP])
+        try? session.setPreferredSampleRate(Double(CallEarconSynthesizer.sampleRate))
+        try? session.setPreferredIOBufferDuration(0.02)
+    }
 
     deinit {
         resources.teardown()
@@ -307,26 +353,30 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     }
 
     func prepareForCall() {
-        VoiceAudioHandoff.stopCurrent()
-        SpeechPlayback.stopActiveSession()
+        resources.coordinatorOwnerID = ObjectIdentifier(self)
+        AudioSessionCoordinator.beginCall(owner: self)
+        isAudioInterrupted = false
         pcmGuard.reset()
         configureVoiceChatSession()
         refreshRoute()
-        observeRouteChanges()
+        observeAudioSessionNotifications()
         startNetworkMonitoring()
     }
 
     func audioSessionActivatedByCallKit(_ session: AVAudioSession) {
         _ = session
-        VoiceAudioHandoff.stopCurrent()
-        SpeechPlayback.stopActiveSession()
+        callKitManagedSession = true
+        isCallKitAudioActive = true
+        isAudioInterrupted = false
+        resources.coordinatorOwnerID = ObjectIdentifier(self)
+        AudioSessionCoordinator.beginCall(owner: self)
         configureVoiceChatSession()
         refreshRoute()
-        startEarconEngineIfPossible()
     }
 
     func audioSessionDeactivatedByCallKit(_ session: AVAudioSession) {
         _ = session
+        isCallKitAudioActive = false
         stopEarconEngine()
         stopInstantClipPlayback()
         cancelInstantClipRecording()
@@ -350,6 +400,19 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         }
         try? session.overrideOutputAudioPort(isSpeakerEnabled ? .speaker : .none)
         pcmGuard.reset()
+        refreshRoute()
+    }
+
+    func clearPreferredInput() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setPreferredInput(nil)
+        refreshRoute()
+    }
+
+    func reconfigureForLiveCallAfterClips() {
+        cancelInstantClipRecording()
+        stopInstantClipPlayback()
+        configureVoiceChatSession()
         refreshRoute()
     }
 
@@ -385,6 +448,9 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         }
 
+        // Only play earcons while the call audio session is active and uninterrupted;
+        // start `earconEngine` on-demand and tear it down immediately when the buffer finishes.
+        guard isAudioSessionActiveForHealth else { return }
         let samples = CallEarconSynthesizer.synthesizeFloat32(kind)
         guard !samples.isEmpty else { return }
         startEarconEngineIfPossible()
@@ -403,120 +469,17 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         for index in samples.indices {
             channel[index] = samples[index]
         }
+        earconGeneration &+= 1
+        let generation = earconGeneration
         player.stop()
-        player.scheduleBuffer(buffer, at: nil, options: .interrupts)
-        player.play()
-    }
-
-    // MARK: - Instant Clips Compact Capture & 0.75× Learner Replay
-
-    func startInstantClipRecording() async throws {
-        cancelInstantClipRecording()
-        stopInstantClipPlayback()
-        let allowed = await AVAudioApplication.requestRecordPermission()
-        guard allowed else {
-            throw ServiceFailure(status: 0, code: "microphone_permission_denied")
-        }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(
-            .playAndRecord,
-            mode: .voiceChat,
-            options: [.allowBluetoothHFP, .allowBluetoothA2DP, .defaultToSpeaker]
-        )
-        try? session.setActive(true)
-
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vipi-clip-\(UUID().uuidString.lowercased())")
-            .appendingPathExtension("m4a")
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: 16_000,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: 16_000
-        ]
-        FileManager.default.createFile(
-            atPath: url.path,
-            contents: nil,
-            attributes: [.protectionKey: FileProtectionType.complete]
-        )
-        let recorder = try AVAudioRecorder(url: url, settings: settings)
-        recorder.prepareToRecord()
-        try? FileManager.default.setAttributes(
-            [.protectionKey: FileProtectionType.complete],
-            ofItemAtPath: url.path
-        )
-        // 12 s at 16 kbps AAC stays reliably under `maxInstantClipBytes` (32_000 bytes).
-        guard recorder.record(forDuration: 12.0) else {
-            try? FileManager.default.removeItem(at: url)
-            throw MediaCryptography.Failure.invalidFile
-        }
-        clipRecorder = recorder
-        clipRecordingURL = url
-        clipRecordingStartMs = Int64(Date().timeIntervalSince1970 * 1_000)
-    }
-
-    func stopInstantClipRecording() -> (data: Data, durationMs: Int, mime: String)? {
-        guard let recorder = clipRecorder, let url = clipRecordingURL else { return nil }
-        let measuredSeconds = recorder.currentTime
-        recorder.stop()
-        clipRecorder = nil
-        clipRecordingURL = nil
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let fallbackMs = max(0, Int(Int64(Date().timeIntervalSince1970 * 1_000) - clipRecordingStartMs))
-        let durationMs = max(Int((measuredSeconds * 1_000.0).rounded()), fallbackMs)
-        guard durationMs >= CallSignalPayload.minClipDurationMs,
-            let data = try? Data(contentsOf: url),
-            !data.isEmpty,
-            data.count <= Self.maxInstantClipBytes
-        else { return nil }
-        return (data, min(durationMs, CallSignalPayload.maxClipDurationMs), "audio/mp4")
-    }
-
-    func cancelInstantClipRecording() {
-        clipRecorder?.stop()
-        clipRecorder = nil
-        if let url = clipRecordingURL {
-            try? FileManager.default.removeItem(at: url)
-        }
-        clipRecordingURL = nil
-    }
-
-    func playInstantClip(data: Data, rate: Float, onFinish: @escaping @MainActor () -> Void) {
-        stopInstantClipPlayback()
-        do {
-            let player = try AVAudioPlayer(data: data)
-            player.delegate = self
-            player.enableRate = true
-            player.rate = max(0.5, min(2.0, rate))
-            player.prepareToPlay()
-            clipPlayer = player
-            onClipPlaybackFinished = onFinish
-            if !player.play() {
-                stopInstantClipPlayback()
-                onFinish()
+        player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionCallbackType: .dataPlayedBack) {
+            [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.earconGeneration == generation else { return }
+                self.stopEarconEngine()
             }
-        } catch {
-            onFinish()
         }
-    }
-
-    func stopInstantClipPlayback() {
-        clipPlayer?.delegate = nil
-        clipPlayer?.stop()
-        clipPlayer = nil
-        onClipPlaybackFinished = nil
-    }
-
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        _ = flag
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let finish = self.onClipPlaybackFinished
-            self.clipPlayer = nil
-            self.onClipPlaybackFinished = nil
-            finish?()
-        }
+        player.play()
     }
 
     func teardown() {
@@ -525,28 +488,46 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
             NotificationCenter.default.removeObserver(routeObserver)
             self.routeObserver = nil
         }
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+            self.interruptionObserver = nil
+        }
+        if let mediaResetObserver {
+            NotificationCenter.default.removeObserver(mediaResetObserver)
+            self.mediaResetObserver = nil
+        }
         stopEarconEngine()
         stopInstantClipPlayback()
         cancelInstantClipRecording()
         pcmGuard.reset()
         isSpeakerEnabled = false
         isNetworkTransitioning = false
+        isAudioInterrupted = false
+        let wasCallKitManaged = callKitManagedSession
+        callKitManagedSession = false
+        isCallKitAudioActive = false
         let session = AVAudioSession.sharedInstance()
         try? session.setPreferredInput(nil)
         try? session.overrideOutputAudioPort(.none)
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
-        try? session.setCategory(.ambient, mode: .default)
+        // Let CallKit deactivate the call's AVAudioSession when CallKit owns it; only deactivate
+        // directly if CallKit never activated this session.
+        if !wasCallKitManaged {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            try? session.setCategory(.ambient, mode: .default)
+        }
+        AudioSessionCoordinator.endCall(owner: self)
+        resources.coordinatorOwnerID = nil
     }
 
     // MARK: - Private Audio Session & Engine Setup
 
-    private func configureVoiceChatSession() {
+    func configureVoiceChatSession() {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(
                 .playAndRecord,
                 mode: .voiceChat,
-                options: [.allowBluetoothHFP, .allowBluetoothA2DP]
+                options: [.allowBluetoothHFP]
             )
             try session.setPreferredSampleRate(Double(CallEarconSynthesizer.sampleRate))
             try session.setPreferredIOBufferDuration(0.02)
@@ -556,15 +537,60 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         } catch {}
     }
 
-    private func observeRouteChanges() {
-        guard routeObserver == nil else { return }
-        routeObserver = NotificationCenter.default.addObserver(
-            forName: AVAudioSession.routeChangeNotification,
-            object: AVAudioSession.sharedInstance(),
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.refreshRoute()
+    private func observeAudioSessionNotifications() {
+        let session = AVAudioSession.sharedInstance()
+        if routeObserver == nil {
+            routeObserver = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.routeChangeNotification,
+                object: session,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.refreshRoute()
+                }
+            }
+        }
+        if interruptionObserver == nil {
+            interruptionObserver = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.interruptionNotification,
+                object: session,
+                queue: .main
+            ) { [weak self] note in
+                let rawType = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                Task { @MainActor [weak self] in
+                    guard let self, let rawType, let type = AVAudioSession.InterruptionType(rawValue: rawType) else {
+                        return
+                    }
+                    switch type {
+                    case .began:
+                        self.isAudioInterrupted = true
+                        self.stopEarconEngine()
+                        self.pcmGuard.reset()
+                    case .ended:
+                        self.isAudioInterrupted = false
+                        self.configureVoiceChatSession()
+                        self.refreshRoute()
+                    @unknown default:
+                        break
+                    }
+                }
+            }
+        }
+        if mediaResetObserver == nil {
+            mediaResetObserver = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.mediaServicesWereResetNotification,
+                object: session,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.stopEarconEngine()
+                    self.stopInstantClipPlayback()
+                    self.cancelInstantClipRecording()
+                    self.pcmGuard.reset()
+                    self.configureVoiceChatSession()
+                    self.refreshRoute()
+                }
             }
         }
     }

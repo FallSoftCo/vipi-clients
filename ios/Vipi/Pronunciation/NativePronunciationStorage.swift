@@ -53,6 +53,26 @@ final class NativePronunciationStorage: @unchecked Sendable {
 
     struct PackMetadata: Codable {
         var bucketCounts: [String: Int] = [:]
+        var urlTemplates: [String: String] = [:]
+        var corePackSha256s: [String: String] = [:]
+        var corePackRevisions: [String: UInt32] = [:]
+        var bloomSha256s: [String: String] = [:]
+
+        init() {}
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            bucketCounts = try c.decodeIfPresent([String: Int].self, forKey: .bucketCounts) ?? [:]
+            urlTemplates = try c.decodeIfPresent([String: String].self, forKey: .urlTemplates) ?? [:]
+            corePackSha256s = try c.decodeIfPresent([String: String].self, forKey: .corePackSha256s) ?? [:]
+            corePackRevisions = try c.decodeIfPresent([String: UInt32].self, forKey: .corePackRevisions) ?? [:]
+            bloomSha256s = try c.decodeIfPresent([String: String].self, forKey: .bloomSha256s) ?? [:]
+        }
+
+        var isEmpty: Bool {
+            bucketCounts.isEmpty && urlTemplates.isEmpty && corePackSha256s.isEmpty
+                && corePackRevisions.isEmpty && bloomSha256s.isEmpty
+        }
     }
 
     let maxBucketCacheBytes: Int64

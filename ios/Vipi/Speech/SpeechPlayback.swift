@@ -445,11 +445,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         message: String, spans: [(text: String, language: String)], autoplay: Bool,
         pauseBetweenSpans: Bool, face: ImmersionTextFace?, wordID: Int?
     ) {
+        guard AudioSessionCoordinator.canStartNonCallAudio() else { return }
         guard ready, (pair != nil || hasHumanPackForAnySpan(spans)) else { return }
         LiveImmersionQualification.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
         stop()
+        // Claim audio handoff BEFORE async synthesis so starting a voice recording or call
+        // while speech is rendering immediately cancels this render instead of getting clobbered.
+        VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }
         let cycleTargetID = wordID.map { "\(message)#word:\($0)" } ?? message
         let initialDecision = resolveNextPlaybackDecision(
             targetID: cycleTargetID, spans: spans, autoplay: autoplay)
@@ -597,7 +601,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         engine?.pause()
         scheduled.removeAll()
         if Self.sessionOwner === self {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
             Self.sessionOwner = nil
         }
         VoiceAudioHandoff.release(self)

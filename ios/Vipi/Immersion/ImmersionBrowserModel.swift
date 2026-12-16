@@ -69,6 +69,7 @@ import WebKit
     var readerTask: Task<Void, Never>?
     var readerExtractTimeoutTask: Task<Void, Never>?
     var pendingReaderRequestID: String?
+    var pendingSpeechRequestID: String?
     var readerQueue: [BrowserReaderParagraph] = []
     var readerQueuedIDs: Set<String> = []
 
@@ -174,6 +175,7 @@ import WebKit
         readerFallbackHint = nil
         readerRevealingOriginal = false
         pendingReaderRequestID = nil
+        pendingSpeechRequestID = nil
         readerExtractTimeoutTask?.cancel()
         readerExtractTimeoutTask = nil
         shallowTask?.cancel()
@@ -183,6 +185,9 @@ import WebKit
         readerTranslatedTitle = nil
         readerParagraphTranslations = [:]
         visibleReaderParagraphIDs = []
+        sessionVocabulary = [:]
+        shallowSegmentCache = [:]
+        shallowCacheOrder = []
         shallowTranslatedHighlights = []
         shallowTranslatedHighlightKeys = []
         if isSpeaking { speech.stop() }
@@ -228,6 +233,7 @@ import WebKit
             readerExtracting = false
             readerFallbackHint = nil
             pendingReaderRequestID = nil
+            pendingSpeechRequestID = nil
             readerExtractTimeoutTask?.cancel()
             readerExtractTimeoutTask = nil
             shallowTask?.cancel()
@@ -240,12 +246,14 @@ import WebKit
             readerExtracting = false
             readerFallbackHint = nil
             pendingReaderRequestID = nil
+            pendingSpeechRequestID = nil
             readerExtractTimeoutTask?.cancel()
             readerExtractTimeoutTask = nil
             cancelReaderTranslation()
             sendLiveDomMode(.shallow, sendToPage: sendToPage)
 
         case .reader:
+            pendingSpeechRequestID = nil
             readerFallbackHint = nil
             if let cached = cachedArticlesByURL[currentURL.absoluteString], cached.canPresentReader {
                 mode = .reader
@@ -273,7 +281,9 @@ import WebKit
         switch message {
         case .ready, .revealChanged:
             break
-        case .speechText(_, let text, _):
+        case .speechText(let requestId, let text, _):
+            guard let pending = pendingSpeechRequestID, !requestId.isEmpty, requestId == pending else { return }
+            pendingSpeechRequestID = nil
             guard canSpeak, mode != .off else { return }
             if mode == .shallow {
                 let spans = extractShallowTargetSpans(from: text)
@@ -359,6 +369,7 @@ import WebKit
             return
         }
         let requestID = UUID().uuidString
+        pendingSpeechRequestID = requestID
         if mode == .shallow, let evaluateScript {
             evaluateScript(Self.shallowSpeechExtractionScript(requestId: requestID))
             return
@@ -378,6 +389,7 @@ import WebKit
         readerExtractTimeoutTask?.cancel()
         readerExtractTimeoutTask = nil
         pendingReaderRequestID = nil
+        pendingSpeechRequestID = nil
         cancelReaderTranslation()
         speech.stop()
         browserImmersion.close()
@@ -419,7 +431,8 @@ import WebKit
         sendToPage: @escaping @MainActor (String) -> Void
     ) {
         guard let pending = pendingReaderRequestID,
-            article.requestId == pending || article.requestId.isEmpty
+            !article.requestId.isEmpty,
+            article.requestId == pending
         else { return }
         pendingReaderRequestID = nil
         readerExtractTimeoutTask?.cancel()
@@ -472,7 +485,11 @@ import WebKit
 /// WebKit's Content Blocker regex engine forbids alternation (`|`) and grouped anchors,
 /// so each private host pattern is emitted as a flat DFA-compatible rule.
 @MainActor enum ImmersionBrowserContentRules {
-    static let rulesIdentifier = "co.fallsoft.vipi.immersion-browser.private-network-block-v4"
+    static let rulesIdentifier = "co.fallsoft.vipi.immersion-browser.private-network-block-v5"
+    private static let cleartextPatterns = [
+        "^http://",
+        "^ws://"
+    ]
     private static let schemePrefixes = [
         "^https?://",
         "^wss?://",
@@ -480,7 +497,7 @@ import WebKit
         "^wss?://[^/?#]+@"
     ]
     private static let privateHostPatterns: [String] = [
-        // Localhost and private mDNS / internal suffixes (including trailing-dot FQDNs)
+        // Localhost and private mDNS / internal / reserved suffixes (including trailing-dot FQDNs)
         "localhost[:/?#]",
         "localhost$",
         "localhost\\.[:/?#]",
@@ -489,21 +506,61 @@ import WebKit
         "[^/?#]+\\.local$",
         "[^/?#]+\\.local\\.[:/?#]",
         "[^/?#]+\\.local\\.$",
+        "[^/?#]+\\.localdomain[:/?#]",
+        "[^/?#]+\\.localdomain$",
+        "[^/?#]+\\.localdomain\\.[:/?#]",
+        "[^/?#]+\\.localdomain\\.$",
         "[^/?#]+\\.internal[:/?#]",
         "[^/?#]+\\.internal$",
         "[^/?#]+\\.internal\\.[:/?#]",
         "[^/?#]+\\.internal\\.$",
+        "[^/?#]+\\.corp[:/?#]",
+        "[^/?#]+\\.corp$",
+        "[^/?#]+\\.corp\\.[:/?#]",
+        "[^/?#]+\\.corp\\.$",
+        "[^/?#]+\\.home[:/?#]",
+        "[^/?#]+\\.home$",
+        "[^/?#]+\\.home\\.[:/?#]",
+        "[^/?#]+\\.home\\.$",
+        "[^/?#]+\\.lan[:/?#]",
+        "[^/?#]+\\.lan$",
+        "[^/?#]+\\.lan\\.[:/?#]",
+        "[^/?#]+\\.lan\\.$",
+        "[^/?#]+\\.test[:/?#]",
+        "[^/?#]+\\.test$",
+        "[^/?#]+\\.test\\.[:/?#]",
+        "[^/?#]+\\.test\\.$",
+        "[^/?#]+\\.onion[:/?#]",
+        "[^/?#]+\\.onion$",
+        "[^/?#]+\\.onion\\.[:/?#]",
+        "[^/?#]+\\.onion\\.$",
+        "[^/?#]+\\.arpa[:/?#]",
+        "[^/?#]+\\.arpa$",
+        "[^/?#]+\\.arpa\\.[:/?#]",
+        "[^/?#]+\\.arpa\\.$",
         "[^/?#]+\\.localhost[:/?#]",
         "[^/?#]+\\.localhost$",
         "[^/?#]+\\.localhost\\.[:/?#]",
         "[^/?#]+\\.localhost\\.$",
-        // IPv4 loopback, RFC1918, link-local, CGNAT, and unspecified
+        // IPv4 loopback, RFC1918, link-local, CGNAT, documentation/benchmark/reserved/multicast, and unspecified
         "127\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
         "127\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
         "10\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
         "10\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
         "192\\.168\\.[0-9]+\\.[0-9]+[:/?#]",
         "192\\.168\\.[0-9]+\\.[0-9]+$",
+        "192\\.0\\.0\\.[0-9]+[:/?#]",
+        "192\\.0\\.0\\.[0-9]+$",
+        "192\\.0\\.2\\.[0-9]+[:/?#]",
+        "192\\.0\\.2\\.[0-9]+$",
+        "192\\.88\\.99\\.[0-9]+[:/?#]",
+        "192\\.88\\.99\\.[0-9]+$",
+        "198\\.1[89]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "198\\.1[89]\\.[0-9]+\\.[0-9]+$",
+        "198\\.51\\.100\\.[0-9]+[:/?#]",
+        "198\\.51\\.100\\.[0-9]+$",
+        "203\\.0\\.113\\.[0-9]+[:/?#]",
+        "203\\.0\\.113\\.[0-9]+$",
         "169\\.254\\.[0-9]+\\.[0-9]+[:/?#]",
         "169\\.254\\.[0-9]+\\.[0-9]+$",
         "172\\.1[6-9]\\.[0-9]+\\.[0-9]+[:/?#]",
@@ -520,20 +577,31 @@ import WebKit
         "100\\.1[0-1][0-9]\\.[0-9]+\\.[0-9]+$",
         "100\\.12[0-7]\\.[0-9]+\\.[0-9]+[:/?#]",
         "100\\.12[0-7]\\.[0-9]+\\.[0-9]+$",
+        "22[4-9]\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
+        "22[4-9]\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
+        "2[34][0-9]\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
+        "2[34][0-9]\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
+        "25[0-5]\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
+        "25[0-5]\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
         "0\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
         "0\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
-        // IPv6 loopback, unspecified, full fe80::/10 link-local, unique-local, and all IPv4-mapped (hex & dotted)
+        // IPv6 loopback, unspecified, link-local, site-local, unique-local, NAT64, multicast, and IPv4-mapped
         "\\[::1\\]",
         "\\[::\\]",
         "\\[fe[89ab][0-9a-f]:",
+        "\\[fe[cdef][0-9a-f]:",
         "\\[fc[0-9a-f][0-9a-f]:",
         "\\[fd[0-9a-f][0-9a-f]:",
+        "\\[ff[0-9a-f][0-9a-f]:",
+        "\\[64:ff9b:",
         "\\[::ffff:"
     ]
 
-    static let urlFilterPatterns: [String] = schemePrefixes.flatMap { scheme in
-        privateHostPatterns.map { scheme + $0 }
-    }
+    static let urlFilterPatterns: [String] =
+        cleartextPatterns
+        + schemePrefixes.flatMap { scheme in
+            privateHostPatterns.map { scheme + $0 }
+        }
 
     static var rulesJSON: String {
         let rules: [[String: Any]] = urlFilterPatterns.map { pattern in

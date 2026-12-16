@@ -41,8 +41,24 @@ import XCTest
         }
         await Task.yield()
     }
+    private func makeIsolatedPronunciationStore() throws -> (NativePronunciationStore, URL, String) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-speech-timeout-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let suite = "vipi-speech-timeout-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        let storage = NativePronunciationStorage(
+            corePacksDirectory: dir.appendingPathComponent("core", isDirectory: true),
+            bucketCacheDirectory: dir.appendingPathComponent("buckets", isDirectory: true))
+        return (NativePronunciationStore(storage: storage, defaults: defaults), dir, suite)
+    }
     func testPreparationTimeoutLeavesPreparingAndRetrySucceeds() async throws {
-        let controller = SpeechPlayback()
+        let (store, dir, suite) = try makeIsolatedPronunciationStore()
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        let controller = SpeechPlayback(pronunciationStore: store)
         defer { controller.close() }
         controller.qualificationPrepare = { throw LocalSpeechError.timedOut }
         controller.prepare(source: "en", target: "es", warmups: [:])
@@ -54,7 +70,12 @@ import XCTest
         XCTAssertNil(controller.error)
     }
     func testUnexpectedCancellationFailsButClosedPreparationCannotReturnReady() async throws {
-        let controller = SpeechPlayback()
+        let (store, dir, suite) = try makeIsolatedPronunciationStore()
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        let controller = SpeechPlayback(pronunciationStore: store)
         controller.qualificationPrepare = { throw CancellationError() }
         controller.prepare(source: "en", target: "es", warmups: [:])
         try await wait(.unavailable, on: controller)

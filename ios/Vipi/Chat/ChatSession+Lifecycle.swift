@@ -106,8 +106,9 @@ extension ChatSession {
     func reload() throws {
         threads = try history?.threads() ?? []
         if let vault {
-            let classified = try vault.transaction {
-                try MessageRequests.classifyPeersInTransaction(vault, threads: threads, blocked: blockedPeers)
+            let classified = try vault.readTransaction {
+                try MessageRequests.classifyPeersInTransaction(
+                    vault, threads: threads, blocked: blockedPeers, memoize: false)
             }
             acceptedPeers = classified.accepted
             pendingRequestPeers = classified.pending
@@ -116,6 +117,46 @@ extension ChatSession {
             pendingRequestPeers = []
         }
         revision += 1
+    }
+
+    /// Executes `reload()` read-only SQLite queries off the main thread so foreground resume
+    /// and sync completion never block the UI thread behind WAL/NSE contention.
+    func reloadAsync() async throws {
+        guard !closed else { return }
+        let history = self.history
+        let vault = self.vault
+        let blocked = self.blockedPeers
+        let loaded: (threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>) = try await Task.detached(
+            priority: .userInitiated
+        ) {
+            let loadedThreads = try history?.threads() ?? []
+            if let vault {
+                let classified = try vault.readTransaction {
+                    try MessageRequests.classifyPeersInTransaction(
+                        vault, threads: loadedThreads, blocked: blocked, memoize: false)
+                }
+                return (loadedThreads, classified.accepted, classified.pending)
+            }
+            return (loadedThreads, [], [])
+        }.value
+        guard !closed, self.vault === vault else { return }
+        threads = loaded.threads
+        acceptedPeers = loaded.accepted
+        pendingRequestPeers = loaded.pending
+        revision += 1
+    }
+
+    /// Runs `PRAGMA wal_checkpoint(TRUNCATE)` and closes the main app's SQLite handle on
+    /// `.background` when idle and no voice call is active, eliminating `0xdead10cc` kills
+    /// and WAL/SHM bloat against NSE's 24 MB ceiling.
+    func prepareForBackgroundSuspension() {
+        events?.stop()
+        guard !closed, !syncing, !historyBusy, voiceCalls?.activeCall == nil, let vault else { return }
+        let lease = BackgroundTaskLease(name: "vipi-vault-background-checkpoint")
+        Task.detached(priority: .utility) {
+            try? vault.checkpointAndSuspend()
+            await MainActor.run { lease.end() }
+        }
     }
     func start() async {
         guard !busy, !closed else { return }
@@ -424,6 +465,12 @@ extension ChatSession {
             "PUT", "/v1/devices/push",
             body: body(["provider": "apns", "token": token, "environment": environment]), device: core.device)
     }
+    func registerVoipPush(token: String, environment: String) async throws {
+        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let _: PushResult = try await request(
+            "PUT", "/v1/devices/push",
+            body: body(["provider": "apns_voip", "token": token, "environment": environment]), device: core.device)
+    }
     func removePushRegistration() async throws {
         guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         let _: PushResult = try await request("DELETE", "/v1/devices/push", device: core.device)
@@ -478,11 +525,13 @@ extension ChatSession {
         try ensureOpen()
         guard !historyBusy, !syncing, !busy, let vault else { throw ServiceFailure(status: 0, code: "history_busy") }
         historyBusy = true
+        let lease = BackgroundTaskLease(name: "vipi-history-work")
         let task = Task.detached(priority: .userInitiated) { try operation(vault) }
         cancelHistoryWork = { task.cancel() }
         defer {
             historyBusy = false
             cancelHistoryWork = nil
+            lease.end()
             if syncAgain && !closed { Task { @MainActor [weak self] in await self?.synchronize() } }
         }
         let result = try await withTaskCancellationHandler(

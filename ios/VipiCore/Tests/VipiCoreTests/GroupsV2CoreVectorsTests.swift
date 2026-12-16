@@ -135,11 +135,13 @@ final class GroupsV2CoreVectorsTests: XCTestCase {
             let currentRoster = try Self.parseRoster(try XCTUnwrap(entry["current_roster"] as? [String: Any]))
             let sender = try XCTUnwrap(entry["authenticated_sender"] as? String)
             let control = try CompactGroupControl.fromJSON(try XCTUnwrap(entry["control"] as? [String: Any]))
+            let envelopeEpoch = (entry["envelope_epoch"] as? NSNumber)?.intValue
 
             let next = try GroupsV2ControlValidator.applyCompactControl(
                 currentRoster: currentRoster,
                 control: control,
-                authenticatedSender: sender
+                authenticatedSender: sender,
+                envelopeEpoch: envelopeEpoch
             )
             XCTAssertEqual(next.epoch, (entry["expected_next_epoch"] as? NSNumber)?.intValue, name)
             XCTAssertEqual(next.revision, (entry["expected_next_revision"] as? NSNumber)?.intValue, name)
@@ -166,12 +168,14 @@ final class GroupsV2CoreVectorsTests: XCTestCase {
             let currentRoster = try Self.parseRoster(try XCTUnwrap(entry["current_roster"] as? [String: Any]))
             let sender = try XCTUnwrap(entry["authenticated_sender"] as? String)
             let control = try CompactGroupControl.fromJSON(try XCTUnwrap(entry["control"] as? [String: Any]))
+            let envelopeEpoch = (entry["envelope_epoch"] as? NSNumber)?.intValue
 
             do {
                 _ = try GroupsV2ControlValidator.applyCompactControl(
                     currentRoster: currentRoster,
                     control: control,
-                    authenticatedSender: sender
+                    authenticatedSender: sender,
+                    envelopeEpoch: envelopeEpoch
                 )
                 XCTFail("Expected GroupsV2ValidationError(\(expectedError)) for \(name)")
             } catch let error as GroupsV2ValidationError {

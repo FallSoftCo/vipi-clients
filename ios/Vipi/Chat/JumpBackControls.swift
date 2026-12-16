@@ -39,7 +39,7 @@ struct JumpBackPill: View {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(VipiDesign.secondary)
-                    .frame(width: 32, height: 40)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

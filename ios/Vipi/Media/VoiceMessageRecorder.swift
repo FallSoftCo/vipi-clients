@@ -27,7 +27,7 @@ import AVFoundation
                 self.url = nil
             }
             if ownsSession {
-                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafeFromAnyThread()
                 ownsSession = false
             }
         }
@@ -69,6 +69,10 @@ import AVFoundation
         // gesture starts capture after the dialog goes away.
         if firstPermissionPrompt {
             phase = .permissionReady
+            return
+        }
+        guard AudioSessionCoordinator.canStartNonCallAudio() else {
+            phase = .failed
             return
         }
         VoiceAudioHandoff.stopCurrent()
@@ -146,7 +150,7 @@ import AVFoundation
     }
     private func deactivate() {
         if ownsSession {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
             ownsSession = false
         }
     }

@@ -52,7 +52,8 @@ struct PhotoTextPeekCard: View {
                         Image(systemName: "xmark")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.8))
-                            .frame(width: 36, height: 36)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss text card")
@@ -204,7 +205,8 @@ struct PhotoTextCalmNoticeBanner: View {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.72))
-                    .frame(width: 32, height: 32)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss note")

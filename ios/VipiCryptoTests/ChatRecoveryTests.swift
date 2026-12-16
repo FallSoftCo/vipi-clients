@@ -37,6 +37,7 @@ import XCTest
             case "/v1/devices":
                 let input = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(body)) as? [String: Any])
                 value = ["id": input["device_id"]!, "active": true]
+            case "/v1/devices/chat-features": value = ["version": 1]
             case "/v1/keys": value = ["revision": 1, "remaining": 20]
             case "/v1/messages/pending":
                 pages.append(query["after"])

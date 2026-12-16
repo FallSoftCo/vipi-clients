@@ -41,11 +41,19 @@ import XCTest
         XCTAssertEqual(InvitationContinuation.groupToken(in: customURL), token)
         XCTAssertNil(InvitationContinuation.token(in: customURL))
 
+        for accepted in [
+            "https://api.mambovipi.app/invite/group/\(token)?x=1",
+            "https://api.mambovipi.app/invite/group/\(token)#frag",
+            "https://api.mambovipi.app/invite/group/\(token)/?fbclid=IwAR123"
+        ] {
+            XCTAssertEqual(InvitationContinuation.groupToken(in: try XCTUnwrap(URL(string: accepted))), token, accepted)
+        }
+
         for bad in [
             "https://evil.example/invite/group/\(token)",
             "https://api.mambovipi.app/invite/group/short",
-            "https://api.mambovipi.app/invite/group/\(token)?x=1",
-            "https://api.mambovipi.app/invite/group/\(token)#frag"
+            "http://api.mambovipi.app/invite/group/\(token)",
+            "https://api.mambovipi.app/invite/group/\(token)/extra"
         ] {
             XCTAssertNil(InvitationContinuation.groupToken(in: try XCTUnwrap(URL(string: bad))), bad)
         }

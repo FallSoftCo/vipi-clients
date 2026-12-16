@@ -813,7 +813,8 @@ import XCTest
         controller.handleIncomingSignal(
             .makeOffer(
                 callID: call2,
-                sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=rtpmap:111 opus/48000/2\r\n",
+                sdp:
+                    "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(fp1)\r\na=rtpmap:111 opus/48000/2\r\n",
                 sentAtMs: now
             ),
             from: env.alice,

@@ -178,7 +178,8 @@ final class MessagingCore {
             // history. Only local protocol state belongs to the replaced device.
             for kind in [
                 "session", "prekey", "signed-prekey", "kyber-prekey", "kyber-last-resort", "kyber-used", "sender-key",
-                "group-sk-meta", "group-sk-count", "group-sk-skip", "group-sk-quarantine", "group-skdm-envelope",
+                "group-sk-meta", "group-sk-count", "group-sk-skip", "group-sk-quarantine",
+                "group-sk-control-quarantine", "group-sk-peer-gen", "group-skdm-envelope",
                 "group-broadcast-cursor", "group-failed-control",
                 "key-directory", "pending-claim", "pending-review-claim", "identity-verification", "receipt"
             ] {
@@ -242,8 +243,9 @@ final class MessagingCore {
                 localAddress: local, sessionStore: store, identityStore: store, context: context)
             try vault.put("outgoing-route", id.uuidString.lowercased(), target)
             if let cert = try keys.cachedSenderCertificateInTransaction(now: now) {
-                let hint: UnidentifiedSenderMessageContent.ContentHint =
-                    (features?.reaction != nil || callSignal != nil) ? .implicit : .default
+                let isSilent = MessageJournal.isSilentControlMessage(
+                    features: features, collabObj: collabObj, callMe: callMe, callSignal: callSignal)
+                let hint: UnidentifiedSenderMessageContent.ContentHint = isSilent ? .implicit : .default
                 let content = try UnidentifiedSenderMessageContent(
                     encrypted, from: cert, contentHint: hint, groupId: Data())
                 let sealed = try sealedSenderEncrypt(content, for: address, identityStore: store, context: context)
@@ -265,6 +267,19 @@ final class MessagingCore {
             requiresChatFeatures: saved.features?.reaction != nil,
             silent: saved.silent == true || silent,
             urgency: resolvedUrgency)
+    }
+
+    func canSendSealedReceipt(to peer: UUID, now: Int64) throws -> Bool {
+        try vault.readTransaction {
+            let peerKey = peer.uuidString.lowercased()
+            let address = try ProtocolAddress(name: peerKey, deviceId: 1)
+            guard try keys.cachedSenderCertificateInTransaction(now: now) != nil,
+                let targetData = try vault.get("peer-device", peerKey),
+                UUID(uuidString: String(decoding: targetData, as: UTF8.self)) != nil,
+                try store.loadSession(for: address, context: context) != nil
+            else { return false }
+            return true
+        }
     }
 
     func queueSealedReceipt(ids: [UUID], kind: String, peer: UUID, now: Int64) throws -> RoutedMessage? {
@@ -381,13 +396,25 @@ final class MessagingCore {
         }
     }
 
-    func peekSenderUUID(_ item: RoutedMessage.Received) -> UUID? {
+    func peekSenderUUID(
+        _ item: RoutedMessage.Received,
+        now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) -> UUID? {
         if let senderID = item.sender_id { return senderID }
-        guard item.cipher_type == 4,
-            let usmc = try? UnidentifiedSenderMessageContent(
+        guard item.cipher_type == 4 else { return nil }
+        let certTime = Self.resolveCertValidationTimeMs(
+            now: now, stampedAtMs: item.accepted_at_ms, maxAgeMs: Self.pendingCertMaxAgeMs)
+        return try? vault.readTransaction {
+            let usmc = try UnidentifiedSenderMessageContent(
                 message: item.ciphertext, identityStore: store, context: context)
-        else { return nil }
-        return UUID(uuidString: usmc.senderCertificate.senderUuid)
+            let cert = usmc.senderCertificate
+            guard cert.validate(trustRoots: trustRoots, time: UInt64(max(0, certTime))),
+                cert.deviceId == 1,
+                let senderUUID = UUID(uuidString: cert.senderUuid),
+                senderUUID != vault.account
+            else { return nil }
+            return senderUUID
+        }
     }
 
     func receiveIncoming(
@@ -500,7 +527,11 @@ final class MessagingCore {
             let outcome = try journal.receiveInTransaction(
                 env, now: now, senderDevice: senderDevice, commitMetadata: commitMetadata,
                 decrypt: { _, _ in clear })
-            if outcome.inserted, outcome.chat.features?.reaction == nil, outcome.chat.callSignal == nil {
+            let isSilent = MessageJournal.isSilentControlMessage(
+                features: outcome.chat.features, collabObj: outcome.chat.collabObj,
+                callMe: outcome.chat.callMe, callSignal: outcome.chat.callSignal,
+                ignoredReactionEvent: outcome.chat.ignoredReactionEvent == true)
+            if outcome.inserted, !isSilent {
                 try journal.queueSealedDeliveryReceiptInTransaction(id: item.id, peer: senderUUID)
             }
             return (ReceivedOutcome(sender: senderUUID, chat: outcome.chat, isReceipt: false), outcome.inserted)

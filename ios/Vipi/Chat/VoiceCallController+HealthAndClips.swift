@@ -28,9 +28,12 @@ extension VoiceCallController {
         audioRouter.cancelInstantClipRecording()
         audioRouter.stopInstantClipPlayback()
         if stateMachine.apply(.resumeLiveAudio) {
+            audioRouter.reconfigureForLiveCallAfterClips()
             engine.setLocalAudioEnabled(!call.isMuted)
             engine.setRemotePlayoutEnabled(true)
             activeCall?.state = .connected
+            activeCall?.audioRoute = audioRouter.currentRoute
+            activeCall?.isSpeakerOn = audioRouter.isSpeakerEnabled
             activeCall?.isRecordingClip = false
             activeCall?.playingClipID = nil
             activeCall?.canResumeLiveFromClips = false
@@ -49,9 +52,12 @@ extension VoiceCallController {
         audioRouter.cancelInstantClipRecording()
         audioRouter.stopInstantClipPlayback()
         if stateMachine.apply(.resumeLiveAudio) {
+            audioRouter.reconfigureForLiveCallAfterClips()
             engine.setLocalAudioEnabled(!call.isMuted)
             engine.setRemotePlayoutEnabled(true)
             activeCall?.state = .connected
+            activeCall?.audioRoute = audioRouter.currentRoute
+            activeCall?.isSpeakerOn = audioRouter.isSpeakerEnabled
             activeCall?.isRecordingClip = false
             activeCall?.playingClipID = nil
             activeCall?.canResumeLiveFromClips = false
@@ -196,6 +202,9 @@ extension VoiceCallController {
         guard let call = activeCall,
             call.state == .connected || call.state == .reconnecting || call.state == .instantClips
         else { return }
+        // Pause health classification while audio session is interrupted or deactivated by CallKit
+        // so Siri/alarms/media resets never trigger false MIC_ROUTE_FAULT or ICE restarts.
+        guard audioRouter.isAudioSessionActiveForHealth else { return }
         let now = nowMs ?? clockMs()
         if stats.receivedMediaNow {
             lastRemoteActivityMs = now
@@ -293,18 +302,106 @@ extension VoiceCallController {
         }
     }
 
+    static func hasValidAudioOfferSdp(_ sdp: String) -> Bool {
+        SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp) && sdp.contains("m=audio")
+    }
+
+    func recordTurnFetch(_ result: TurnCredentialsResult, nowMs: Int64) {
+        turnFetchedAtMs = nowMs
+        turnTtlSeconds = result.ttlSeconds
+        turnFromFallback = result.fromFallback
+    }
+
+    func needsTurnRefresh(nowMs: Int64) -> Bool {
+        if turnFromFallback { return true }
+        guard let ttl = turnTtlSeconds, ttl > 0 else { return false }
+        let refreshMarginSec = max(30, ttl / 4)
+        let refreshThresholdMs = Int64(max(15, ttl - refreshMarginSec)) * 1_000
+        return (nowMs - turnFetchedAtMs) >= refreshThresholdMs
+    }
+
+    func scheduleRingTimeout(for callID: UUID, isOutgoing: Bool) {
+        ringTimeoutTask?.cancel()
+        let timeout = ringTimeoutDuration
+        ringTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled, let self, let call = self.activeCall, call.callID == callID,
+                call.state == .outgoingDialing || call.state == .incomingRinging
+            else { return }
+            if isOutgoing {
+                self.missedCallFollowUpPeer = call.peer
+            }
+            self.teardownCall(
+                reason: .missed,
+                notifyPeer: isOutgoing,
+                callKitAction: .reportRemoteOrFailure
+            )
+        }
+    }
+
+    func handleCallFirstConnected(_ call: ActiveVoiceCall) {
+        ringTimeoutTask?.cancel()
+        ringTimeoutTask = nil
+        iceFailedRestartAttempts = 0
+        let now = clockMs()
+        activeCall?.connectedAtMs = now
+        activeCall?.statusHint = nil
+        if call.isOutgoing { callKit.reportOutgoingCallConnected(callUUID: currentCallKitUUID ?? call.callID) }
+        if let vault = chat?.vault {
+            let cancelledIDs =
+                (try? CallMeStore.resolveOnCallConnected(
+                    vault: vault, peerKey: call.peer.uuidString.lowercased(), now: now
+                )) ?? []
+            CallMeSnoozeScheduler.cancel(identifiers: cancelledIDs)
+            chat?.revision += 1
+        }
+    }
+
+    func flushPendingRemoteIce() async {
+        let queued = pendingRemoteIce
+        pendingRemoteIce.removeAll()
+        for candidate in queued { await engine.addRemoteIceCandidate(candidate) }
+    }
+
+    func flushPendingLocalIceBeforeAnswer(callID: UUID, peer: UUID) {
+        let queued = pendingLocalIceBeforeAnswer
+        pendingLocalIceBeforeAnswer.removeAll()
+        for candidate in queued {
+            let signal = CallSignalPayload.makeIce(callID: callID, candidate: candidate, sentAtMs: clockMs())
+            try? dispatchSignal(signal, to: peer)
+        }
+    }
+
+    func dispatchSignal(_ signal: CallSignalPayload, to peer: UUID) throws {
+        guard let chat else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        _ = try chat.send(
+            signal.fallbackText(), peer: peer, silent: signal.shouldSendSilently, callSignal: signal
+        )
+        if autoSync {
+            Task { @MainActor [weak chat] in await chat?.synchronize() }
+        }
+    }
+
     func triggerProactiveIceRestartIfNeeded(
         nowMs: Int64,
         packetLossPercent: Double,
-        spottyTier1: Bool
+        spottyTier1: Bool,
+        forceTurnRefresh: Bool = false
     ) {
         guard let call = activeCall,
             call.state == .connected || call.state == .reconnecting || call.state == .instantClips,
-            nowMs - lastIceRestartMs >= 4_000
+            forceTurnRefresh || nowMs - lastIceRestartMs >= 4_000
         else { return }
         lastIceRestartMs = nowMs
+        let shouldRefreshTurn = forceTurnRefresh || needsTurnRefresh(nowMs: nowMs)
         Task { @MainActor [weak self] in
             guard let self, self.activeCall?.callID == call.callID else { return }
+            if shouldRefreshTurn, let chat = self.chat, let device = chat.core?.device {
+                let fresh = await chat.api.fetchTurnCredentialsResult(device: device)
+                guard self.activeCall?.callID == call.callID else { return }
+                self.recordTurnFetch(fresh, nowMs: self.clockMs())
+                self.engine.updateIceServers(fresh.iceServers, forceRelay: false)
+            }
             if let restartSdp = try? await self.engine.triggerIceRestart(
                 packetLossPercent: packetLossPercent,
                 spottyTier1: spottyTier1
@@ -323,6 +420,11 @@ extension VoiceCallController {
     func wireDelegates() {
         engine.onLocalIceCandidate = { [weak self] candidate in
             guard let self, let call = self.activeCall else { return }
+            // Never leak callee local ICE candidates before the user answers.
+            guard call.state != .incomingRinging else {
+                self.pendingLocalIceBeforeAnswer.append(candidate)
+                return
+            }
             let signal = CallSignalPayload.makeIce(callID: call.callID, candidate: candidate, sentAtMs: self.clockMs())
             try? self.dispatchSignal(signal, to: call.peer)
         }
@@ -350,13 +452,13 @@ extension VoiceCallController {
         }
 
         callKit.onAnswerCall = { [weak self] callUUID in
-            guard let self, self.activeCall?.callID == callUUID else { return }
+            guard let self, self.matchesActiveCallKitUUID(callUUID) else { return }
             Task { @MainActor [weak self] in
                 await self?.answerIncomingCallAsync()
             }
         }
         callKit.onEndCall = { [weak self] callUUID in
-            guard let self, self.activeCall?.callID == callUUID else { return }
+            guard let self, self.matchesActiveCallKitUUID(callUUID) else { return }
             if self.activeCall?.state == .incomingRinging {
                 self.declineIncomingCall(fromCallKit: true)
             } else {
@@ -364,7 +466,7 @@ extension VoiceCallController {
             }
         }
         callKit.onSetMuted = { [weak self] callUUID, muted in
-            guard let self, self.activeCall?.callID == callUUID else { return }
+            guard let self, self.matchesActiveCallKitUUID(callUUID) else { return }
             self.setMuted(muted)
         }
         callKit.onProviderDidReset = { [weak self] in
@@ -415,6 +517,7 @@ extension VoiceCallController {
             }
             activeCall?.state = stateMachine.state
             lastRemoteActivityMs = clockMs()
+            iceFailedRestartAttempts = 0
             if !wasConnected { handleCallFirstConnected(call) }
 
         case .disconnected:
@@ -427,7 +530,17 @@ extension VoiceCallController {
 
         case .failed:
             if call.state != .instantClips {
-                teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+                if (call.state == .connected || call.state == .reconnecting), iceFailedRestartAttempts < 2 {
+                    iceFailedRestartAttempts += 1
+                    _ = stateMachine.apply(.networkHandoffStarted)
+                    activeCall?.state = stateMachine.state
+                    activeCall?.healthState = .handoffReconnecting
+                    triggerProactiveIceRestartIfNeeded(
+                        nowMs: clockMs(), packetLossPercent: 10.0, spottyTier1: true, forceTurnRefresh: true
+                    )
+                } else {
+                    teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+                }
             }
 
         case .connecting, .closed:

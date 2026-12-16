@@ -13,6 +13,9 @@ extension SpeechPlayback {
         let format = buffer?.format ?? file!.processingFormat
         let frameLength = buffer.map { Int64($0.frameLength) } ?? file!.length
         let bytesPerFrame = max(1, Int(format.streamDescription.pointee.mBytesPerFrame))
+        guard AudioSessionCoordinator.canStartNonCallAudio(), VoiceAudioHandoff.owns(self) else {
+            throw CancellationError()
+        }
         let session = AVAudioSession.sharedInstance()
         if Self.sessionOwner !== self {
             VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }

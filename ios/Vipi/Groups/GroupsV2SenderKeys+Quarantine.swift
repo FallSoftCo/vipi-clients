@@ -1,0 +1,133 @@
+import Foundation
+
+extension GroupsV2SenderKeys {
+    static let controlQuarantineKind = "group-sk-control-quarantine"
+    static let peerKeyGenKind = "group-sk-peer-gen"
+
+    func seqQuarantineKey(groupID: UUID, seq: Int, messageID: UUID) -> String {
+        let paddedSeq = String(format: "%019lld", Int64(max(0, seq)))
+        return "\(groupID.uuidString.lowercased())/\(paddedSeq)/\(messageID.uuidString.lowercased())"
+    }
+
+    private func legacyQuarantineKey(groupID: UUID, messageID: UUID) -> String {
+        "\(groupID.uuidString.lowercased())/\(messageID.uuidString.lowercased())"
+    }
+
+    // MARK: - Self-Healing Quarantine for Missing Sender Keys & Out-of-Order Controls
+
+    func quarantineBroadcast(_ item: GroupV2QuarantinedBroadcast) throws {
+        try vault.transaction {
+            try quarantineBroadcastInTransaction(item)
+        }
+    }
+
+    func quarantineBroadcastInTransaction(_ item: GroupV2QuarantinedBroadcast) throws {
+        let prefix = item.group_id.uuidString.lowercased() + "/"
+        let rowKey = seqQuarantineKey(groupID: item.group_id, seq: item.seq, messageID: item.message_id)
+        let encoded = try JSONEncoder().encode(item)
+        if item.kind == "control" {
+            // Controls maintain the cryptographic roster hash chain and MUST NEVER be evicted
+            // by regular message floods.
+            try vault.put(Self.controlQuarantineKind, rowKey, encoded)
+            return
+        }
+        if try vault.get(Self.quarantineKind, rowKey) == nil {
+            let existingKeys = try vault.pageIDs(
+                Self.quarantineKind, prefix: prefix, before: nil, limit: Self.maxQuarantinedPerGroup)
+            if existingKeys.count >= Self.maxQuarantinedPerGroup, let oldest = existingKeys.last {
+                // `pageIDs` returns keys ordered DESC; with 19-digit zero-padded `seq`, `.last` is
+                // the oldest (lowest `seq`) non-control quarantined message.
+                try vault.remove(Self.quarantineKind, oldest)
+            }
+        }
+        try vault.put(Self.quarantineKind, rowKey, encoded)
+    }
+
+    func quarantinedBroadcasts(groupID: UUID, senderID: UUID? = nil) throws -> [GroupV2QuarantinedBroadcast] {
+        let prefix = groupID.uuidString.lowercased() + "/"
+        let decoder = JSONDecoder()
+        return try vault.readTransaction {
+            var items: [GroupV2QuarantinedBroadcast] = []
+            var seenIDs = Set<UUID>()
+            for kind in [Self.controlQuarantineKind, Self.quarantineKind] {
+                var cursor: String? = nil
+                while true {
+                    let page = try vault.pageIDs(kind, prefix: prefix, before: cursor, limit: 100)
+                    for rowKey in page {
+                        if let bytes = try vault.get(kind, rowKey),
+                            let decoded = try? decoder.decode(GroupV2QuarantinedBroadcast.self, from: bytes),
+                            seenIDs.insert(decoded.message_id).inserted
+                        {
+                            if senderID == nil || decoded.sender_id == senderID {
+                                items.append(decoded)
+                            }
+                        }
+                    }
+                    if page.count < 100 { break }
+                    cursor = page.last
+                }
+            }
+            return items.sorted { ($0.seq, $0.message_id.uuidString) < ($1.seq, $1.message_id.uuidString) }
+        }
+    }
+
+    func minUnresolvedControlSeq(groupID: UUID) throws -> Int? {
+        let prefix = groupID.uuidString.lowercased() + "/"
+        let decoder = JSONDecoder()
+        return try vault.readTransaction {
+            var earliest: Int?
+            var cursor: String? = nil
+            while true {
+                let page = try vault.pageIDs(Self.controlQuarantineKind, prefix: prefix, before: cursor, limit: 100)
+                for rowKey in page {
+                    if let bytes = try vault.get(Self.controlQuarantineKind, rowKey),
+                        let decoded = try? decoder.decode(GroupV2QuarantinedBroadcast.self, from: bytes)
+                    {
+                        earliest = earliest.map { min($0, decoded.seq) } ?? decoded.seq
+                    }
+                }
+                if page.count < 100 { break }
+                cursor = page.last
+            }
+            return earliest
+        }
+    }
+
+    func removeQuarantinedBroadcast(groupID: UUID, seq: Int? = nil, messageID: UUID, kind: String? = nil) throws {
+        try vault.transaction {
+            try removeQuarantinedBroadcastInTransaction(
+                groupID: groupID, seq: seq, messageID: messageID, kind: kind)
+        }
+    }
+
+    func removeQuarantinedBroadcastInTransaction(
+        groupID: UUID, seq: Int? = nil, messageID: UUID, kind: String? = nil
+    ) throws {
+        if let seq {
+            let rowKey = seqQuarantineKey(groupID: groupID, seq: seq, messageID: messageID)
+            if kind == "control" {
+                try vault.remove(Self.controlQuarantineKind, rowKey)
+            } else if kind != nil {
+                try vault.remove(Self.quarantineKind, rowKey)
+            } else {
+                try vault.remove(Self.controlQuarantineKind, rowKey)
+                try vault.remove(Self.quarantineKind, rowKey)
+            }
+        } else {
+            let suffix = "/" + messageID.uuidString.lowercased()
+            let prefix = groupID.uuidString.lowercased() + "/"
+            for bucket in [Self.controlQuarantineKind, Self.quarantineKind] {
+                var cursor: String? = nil
+                while true {
+                    let page = try vault.pageIDs(bucket, prefix: prefix, before: cursor, limit: 100)
+                    for rowKey in page where rowKey.hasSuffix(suffix) {
+                        try vault.remove(bucket, rowKey)
+                    }
+                    if page.count < 100 { break }
+                    cursor = page.last
+                }
+            }
+        }
+        try vault.remove(Self.quarantineKind, legacyQuarantineKey(groupID: groupID, messageID: messageID))
+    }
+}

@@ -236,22 +236,42 @@ public enum ImmersionBrowserPolicy {
 
 public enum ImmersionBrowserUrlPolicy {
     private static let blockedSuffixes = [
-        ".localhost", ".local", ".internal", ".home", ".lan", ".test", ".onion", ".arpa"
+        ".localhost", ".local", ".localdomain", ".internal", ".corp", ".home", ".lan", ".test", ".onion", ".arpa"
     ]
 
     public static func isAllowedHttpsUrl(_ rawUrl: String) -> Bool {
+        isAllowedUrl(rawUrl, allowHttp: false)
+    }
+
+    public static func isAllowedExternalWebUrl(_ rawUrl: String) -> Bool {
+        isAllowedUrl(rawUrl, allowHttp: true)
+    }
+
+    private static func isAllowedUrl(_ rawUrl: String, allowHttp: Bool) -> Bool {
         guard !rawUrl.isEmpty, rawUrl.utf8.count <= 2048,
-            let url = URL(string: rawUrl),
-            url.scheme?.lowercased() == "https",
-            url.user == nil, url.password == nil,
-            url.port == nil || url.port == 443,
-            let host = url.host?.lowercased(),
-            !host.isEmpty, !host.contains(":"), host.contains("."), !host.hasSuffix("."),
-            host != "localhost",
-            !blockedSuffixes.contains(where: { host.hasSuffix($0) })
+            let components = URLComponents(string: rawUrl),
+            let scheme = components.scheme?.lowercased()
+        else { return false }
+        let allowedPort: Int
+        if scheme == "https" {
+            allowedPort = 443
+        } else if allowHttp && scheme == "http" {
+            allowedPort = 80
+        } else {
+            return false
+        }
+        guard components.percentEncodedUser == nil, components.percentEncodedPassword == nil,
+            components.port == nil || components.port == allowedPort,
+            let rawHost = components.percentEncodedHost?.lowercased(),
+            !rawHost.isEmpty,
+            rawHost.utf8.allSatisfy({ ($0 >= 48 && $0 <= 57) || ($0 >= 97 && $0 <= 122) || $0 == 45 || $0 == 46 }),
+            rawHost.contains("."), !rawHost.hasPrefix("."), !rawHost.hasSuffix("."),
+            rawHost != "localhost",
+            !blockedSuffixes.contains(where: { rawHost.hasSuffix($0) })
         else { return false }
 
-        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        let parts = rawHost.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.allSatisfy({ !$0.isEmpty && !$0.hasPrefix("-") && !$0.hasSuffix("-") }) else { return false }
         // Reject non-canonical numeric/octal/hex/short IPv4 host forms (e.g. 0177.0.0.1, 0x7f.0.0.1, 127.1).
         if (1...4).contains(parts.count), parts.allSatisfy({ isIPv4NumericLabel($0) }) {
             guard parts.count == 4,

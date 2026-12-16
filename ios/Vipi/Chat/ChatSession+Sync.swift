@@ -1,4 +1,10 @@
 import Foundation
+import VipiCore
+
+private struct SyncCallBatchKey: Hashable {
+    let sender: UUID
+    let callID: String
+}
 
 extension ChatSession {
     func replenish() async throws {
@@ -91,7 +97,11 @@ extension ChatSession {
             return
         }
         syncing = true
-        defer { syncing = false }
+        let backgroundLease = BackgroundTaskLease(name: "vipi-vault-sync")
+        defer {
+            syncing = false
+            backgroundLease.end()
+        }
         repeat {
             syncAgain = false
             var passHadNotice = false
@@ -106,6 +116,7 @@ extension ChatSession {
                         let inbox: Inbox = try await request(
                             "GET", "/v1/messages/pending", device: core.device,
                             query: cursor.map { ["after": $0] } ?? [:])
+                        var batchCallSignals: [(sender: UUID, signal: CallSignalPayload)] = []
                         for item in inbox.messages {
                             if item.hasGroupContext {
                                 // Incomplete/unknown metadata can never fall through to direct chat.
@@ -127,8 +138,8 @@ extension ChatSession {
                                         incoming.group_kind == "skdm"
                                         && (groups.snapshot(incoming.group_id)?.largeRoomBehavior.isLargeGroup == true)
                                         && ((try? vault.readTransaction {
-                                            try vault.get("identity-verification", senderID.uuidString.lowercased())
-                                                == nil
+                                            try SignalKeys.canAutoAcceptLargeGroupIdentityChangeInTransaction(
+                                                vault, peer: senderID)
                                         }) == true)
                                     if changedRoute && !largeGroupUnverifiedAutoAccept {
                                         try recordIdentityChange(senderID)
@@ -166,12 +177,12 @@ extension ChatSession {
                                 if !outcome.isReceipt && !outcome.droppedBlocked, let received = outcome.chat {
                                     invalidateAvatar(for: outcome.sender)
                                     if (inserted || notificationArrival), let signal = received.callSignal {
-                                        ensureVoiceCalls().handleIncomingSignal(
-                                            signal, from: outcome.sender, nowMs: now)
+                                        batchCallSignals.append((sender: outcome.sender, signal: signal))
                                     }
                                     if !MessageJournal.isSilentControlMessage(
                                         features: received.features, collabObj: received.collabObj,
-                                        callMe: received.callMe, callSignal: received.callSignal)
+                                        callMe: received.callMe, callSignal: received.callSignal,
+                                        ignoredReactionEvent: received.ignoredReactionEvent == true)
                                         && (inserted || notificationArrival)
                                     {
                                         activity?.event(.typing(outcome.sender, false))
@@ -189,7 +200,7 @@ extension ChatSession {
                             } catch DurableSignalStore.Failure.retiredDevice {
                                 continue
                             } catch DurableSignalStore.Failure.identityChanged {
-                                if let senderID = core.peekSenderUUID(item) {
+                                if let senderID = core.peekSenderUUID(item, now: now) {
                                     try recordIdentityChange(senderID)
                                 }
                                 passHadNotice = true
@@ -202,6 +213,26 @@ extension ChatSession {
                                 notice = String(
                                     localized:
                                         "A message couldn’t be opened securely. Your existing conversations are saved.")
+                            }
+                        }
+                        if !batchCallSignals.isEmpty {
+                            // Pre-scan the decrypted batch for matching `(sender, call_id, HANGUP)` so a
+                            // cancelled call arriving in the same inbox page never flashes CallKit ringing.
+                            let cancelledKeys = Set(
+                                batchCallSignals.compactMap { entry -> SyncCallBatchKey? in
+                                    guard entry.signal.type == .hangup else { return nil }
+                                    return SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
+                                }
+                            )
+                            for entry in batchCallSignals {
+                                let batchKey = SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
+                                if cancelledKeys.contains(batchKey),
+                                    entry.signal.type == .offer || entry.signal.type == .ringing
+                                        || entry.signal.type == .ice
+                                {
+                                    continue
+                                }
+                                ensureVoiceCalls().handleIncomingSignal(entry.signal, from: entry.sender, nowMs: now)
                             }
                         }
                         guard let next = inbox.next_cursor else { break }
@@ -373,7 +404,7 @@ extension ChatSession {
             }
         } while syncAgain && !Task.isCancelled
         do {
-            try reload()
+            try await reloadAsync()
             try await resolveUnknownNames()
         } catch is CancellationError {} catch {
             notice = String(localized: "Your saved conversations couldn’t be opened. Please try again.")

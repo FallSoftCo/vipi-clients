@@ -47,6 +47,12 @@ enum PronunciationAttributionFormatter: Sendable {
         let lowered = trimmed.lowercased()
         if lowered == "https://commons.wikimedia.org/wiki/file:"
             || lowered == "http://commons.wikimedia.org/wiki/file:"
+            || lowered == "https://commons.wikimedia.org/wiki/file:/"
+            || lowered == "http://commons.wikimedia.org/wiki/file:/"
+            || lowered == "https://commons.wikimedia.org/wiki/special:filepath"
+            || lowered == "http://commons.wikimedia.org/wiki/special:filepath"
+            || lowered == "https://commons.wikimedia.org/wiki/special:filepath/"
+            || lowered == "http://commons.wikimedia.org/wiki/special:filepath/"
         {
             return "https://commons.wikimedia.org/"
         }
@@ -113,6 +119,133 @@ enum PronunciationAttributionFormatter: Sendable {
 /// Maintenance, selective erasure, orphan sweep, and attribution registry helpers for
 /// `NativePronunciationStorage`.
 extension NativePronunciationStorage {
+    func bucketUrlTemplate(for language: String) -> String? {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        return readPackMetadataLocked().urlTemplates[lang]
+    }
+
+    func setBucketUrlTemplate(_ template: String, for language: String) {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty, template.contains("{bucket_hex}") else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var meta = readPackMetadataLocked()
+        meta.urlTemplates[lang] = template
+        persistPackMetadataLocked(meta)
+    }
+
+    func installedCorePackSha256(for language: String) -> String? {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        return readPackMetadataLocked().corePackSha256s[lang]
+    }
+
+    func installedCorePackRevision(for language: String) -> UInt32? {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        return readPackMetadataLocked().corePackRevisions[lang]
+    }
+
+    func installedBloomSha256(for language: String) -> String? {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        return readPackMetadataLocked().bloomSha256s[lang]
+    }
+
+    func recordCorePackMetadata(
+        language: String,
+        sha256: String?,
+        packRevision: UInt32?,
+        bucketCount: Int?,
+        urlTemplate: String?
+    ) {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var meta = readPackMetadataLocked()
+        if let sha256 { meta.corePackSha256s[lang] = sha256.lowercased() }
+        if let packRevision { meta.corePackRevisions[lang] = packRevision }
+        if let bucketCount, PronunciationCatalogParser.isValidBucketCount(bucketCount) {
+            meta.bucketCounts[lang] = bucketCount
+            var index = readLRUIndexLocked()
+            index.bucketCounts[lang] = bucketCount
+            persistLRUIndexLocked(index)
+        }
+        if let urlTemplate, urlTemplate.contains("{bucket_hex}") {
+            meta.urlTemplates[lang] = urlTemplate
+        }
+        persistPackMetadataLocked(meta)
+    }
+
+    func recordBloomMetadata(
+        language: String,
+        sha256: String?,
+        bucketCount: Int?,
+        urlTemplate: String?
+    ) {
+        let lang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !lang.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var meta = readPackMetadataLocked()
+        if let sha256 { meta.bloomSha256s[lang] = sha256.lowercased() }
+        if let bucketCount, PronunciationCatalogParser.isValidBucketCount(bucketCount) {
+            meta.bucketCounts[lang] = bucketCount
+            var index = readLRUIndexLocked()
+            index.bucketCounts[lang] = bucketCount
+            persistLRUIndexLocked(index)
+        }
+        if let urlTemplate, urlTemplate.contains("{bucket_hex}") {
+            meta.urlTemplates[lang] = urlTemplate
+        }
+        persistPackMetadataLocked(meta)
+    }
+
+    func hasCachedBucket(language: String, bucketHex: String) -> Bool {
+        guard let url = try? bucketURL(language: language, bucketHex: bucketHex) else { return false }
+        return FileManager.default.fileExists(atPath: url.path)
+    }
+
+    func cachedBucketLanguages() -> [String] {
+        var langs = Set<String>()
+        for rel in cachedBucketRelativePaths() {
+            if let first = rel.split(separator: "/", maxSplits: 1).first, !first.isEmpty {
+                langs.insert(String(first))
+            }
+        }
+        return langs.sorted()
+    }
+
+    /// Wipes cached Stage 2 buckets for a single language (e.g., when catalog `num_buckets` or
+    /// `url_template` changes) without touching the installed Core Pack or Bloom filter.
+    func clearCachedBuckets(for language: String) {
+        guard let lang = try? sanitizeLanguage(language) else { return }
+        let fm = FileManager.default
+        lock.lock()
+        defer { lock.unlock() }
+        guard let bucketRoot = try? bucketCacheDirectory() else { return }
+        let langDir = bucketRoot.appendingPathComponent(lang, isDirectory: true)
+        if fm.fileExists(atPath: langDir.path) {
+            try? fm.removeItem(at: langDir)
+        }
+        var index = readLRUIndexLocked()
+        let prefix = "\(lang)/"
+        if index.entries.keys.contains(where: { $0.hasPrefix(prefix) }) {
+            index.entries = index.entries.filter { !$0.key.hasPrefix(prefix) }
+            persistLRUIndexLocked(index)
+        }
+    }
+
     /// Sweeps orphaned `.partial*` and `.tmp-*` staging files left behind by SIGKILL/OOM
     /// inside `PronunciationPacks/` and `PronunciationBuckets/`.
     @discardableResult
@@ -159,10 +292,21 @@ extension NativePronunciationStorage {
             }
         }
         var meta = readPackMetadataLocked()
-        let filtered = meta.bucketCounts.filter { installed.contains($0.key) }
-        if filtered != meta.bucketCounts {
-            meta.bucketCounts = filtered
-            if filtered.isEmpty, let coreRoot = try? corePacksDirectory() {
+        let filteredCounts = meta.bucketCounts.filter { installed.contains($0.key) }
+        let filteredTemplates = meta.urlTemplates.filter { installed.contains($0.key) }
+        let filteredCoreShas = meta.corePackSha256s.filter { installed.contains($0.key) }
+        let filteredCoreRevs = meta.corePackRevisions.filter { installed.contains($0.key) }
+        let filteredBloomShas = meta.bloomSha256s.filter { installed.contains($0.key) }
+        if filteredCounts != meta.bucketCounts || filteredTemplates != meta.urlTemplates
+            || filteredCoreShas != meta.corePackSha256s || filteredCoreRevs != meta.corePackRevisions
+            || filteredBloomShas != meta.bloomSha256s
+        {
+            meta.bucketCounts = filteredCounts
+            meta.urlTemplates = filteredTemplates
+            meta.corePackSha256s = filteredCoreShas
+            meta.corePackRevisions = filteredCoreRevs
+            meta.bloomSha256s = filteredBloomShas
+            if meta.isEmpty, let coreRoot = try? corePacksDirectory() {
                 cachedPackMetadata = nil
                 try? fm.removeItem(at: coreRoot.appendingPathComponent(Self.packMetadataFileName))
             } else {
@@ -231,8 +375,13 @@ extension NativePronunciationStorage {
             }
         }
         var meta = readPackMetadataLocked()
-        if meta.bucketCounts.removeValue(forKey: lang) != nil {
-            if meta.bucketCounts.isEmpty, let coreRoot = try? corePacksDirectory() {
+        let removedCount = meta.bucketCounts.removeValue(forKey: lang) != nil
+        let removedTemplate = meta.urlTemplates.removeValue(forKey: lang) != nil
+        let removedCoreSha = meta.corePackSha256s.removeValue(forKey: lang) != nil
+        let removedCoreRev = meta.corePackRevisions.removeValue(forKey: lang) != nil
+        let removedBloomSha = meta.bloomSha256s.removeValue(forKey: lang) != nil
+        if removedCount || removedTemplate || removedCoreSha || removedCoreRev || removedBloomSha {
+            if meta.isEmpty, let coreRoot = try? corePacksDirectory() {
                 cachedPackMetadata = nil
                 try? fm.removeItem(at: coreRoot.appendingPathComponent(Self.packMetadataFileName))
             } else {

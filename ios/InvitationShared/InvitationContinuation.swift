@@ -31,6 +31,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
 
     static let prefix = "https://api.mambovipi.app/invite/join/"
     static let groupPrefix = "https://api.mambovipi.app/invite/group/"
+    static let customFriendPrefix = "co.fallsoft.vipi://invite/join/"
     static let customGroupPrefix = "co.fallsoft.vipi://invite/group/"
 
     static func isValidToken(_ token: String) -> Bool {
@@ -38,24 +39,57 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         return token.utf8.count == 43 && token.utf8.allSatisfy(alphabet.contains)
     }
 
+    private static func extractPathToken(from url: URL, httpsPrefix: String, customPrefix: String) -> String? {
+        guard url.absoluteString.utf8.count <= 2048,
+            let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            parts.user == nil, parts.password == nil,
+            let scheme = parts.scheme?.lowercased(),
+            let host = parts.host?.lowercased()
+        else { return nil }
+
+        let pathPrefix: String
+        switch (scheme, host) {
+        case ("https", "api.mambovipi.app"):
+            guard parts.port == nil || parts.port == 443 else { return nil }
+            pathPrefix = httpsPrefix
+        case ("co.fallsoft.vipi", "invite"):
+            guard parts.port == nil else { return nil }
+            pathPrefix = customPrefix
+        default:
+            return nil
+        }
+
+        let rawPath = parts.percentEncodedPath
+        guard rawPath.hasPrefix(pathPrefix) else { return nil }
+        var candidate = String(rawPath.dropFirst(pathPrefix.count))
+        if candidate.hasSuffix("/") {
+            candidate.removeLast()
+        }
+        guard !candidate.contains("/") else { return nil }
+        return isValidToken(candidate) ? candidate : nil
+    }
+
     static func token(in url: URL) -> String? {
-        let raw = url.absoluteString
-        guard raw.hasPrefix(prefix) else { return nil }
-        let token = String(raw.dropFirst(prefix.count))
-        return isValidToken(token) ? token : nil
+        extractPathToken(from: url, httpsPrefix: "/invite/join/", customPrefix: "/join/")
     }
 
     static func groupToken(in url: URL) -> String? {
-        let raw = url.absoluteString
-        let candidate: String
-        if raw.hasPrefix(groupPrefix) {
-            candidate = String(raw.dropFirst(groupPrefix.count))
-        } else if raw.hasPrefix(customGroupPrefix) {
-            candidate = String(raw.dropFirst(customGroupPrefix.count))
-        } else {
-            return nil
+        extractPathToken(from: url, httpsPrefix: "/invite/group/", customPrefix: "/group/")
+    }
+
+    static func isInviteEndpoint(_ url: URL) -> Bool {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            let scheme = parts.scheme?.lowercased(),
+            let host = parts.host?.lowercased()
+        else { return false }
+        switch (scheme, host) {
+        case ("https", "api.mambovipi.app"):
+            return parts.path == "/invite" || parts.path.hasPrefix("/invite/")
+        case ("co.fallsoft.vipi", "invite"):
+            return true
+        default:
+            return false
         }
-        return isValidToken(candidate) ? candidate : nil
     }
 
     static func groupURL(token: String) -> URL? {
@@ -99,6 +133,10 @@ enum ClipInvitationHandoff {
         guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw Failure.unavailable }
         do {
             try Data(id.uuidString.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+            var mutableURL = url
+            var resourceValues = URLResourceValues()
+            resourceValues.isExcludedFromBackup = true
+            try? mutableURL.setResourceValues(resourceValues)
         } catch {
             SecItemDelete(query(id) as CFDictionary)
             throw error

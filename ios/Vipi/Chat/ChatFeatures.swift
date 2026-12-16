@@ -38,8 +38,10 @@ struct ChatFeatures: Codable, Equatable, Sendable {
             guard url.absoluteString.utf8.count <= 2048, url.scheme?.lowercased() == "https",
                 url.user == nil, url.password == nil, url.port == nil || url.port == 443,
                 let host = url.host?.lowercased(), host.contains("."), !host.hasSuffix("."),
-                ![".localhost", ".local", ".internal", ".home", ".lan", ".test", ".onion", ".arpa"].contains(
-                    where: host.hasSuffix),
+                ![
+                    ".localhost", ".local", ".localdomain", ".corp", ".internal", ".home", ".lan", ".test", ".onion",
+                    ".arpa"
+                ].contains(where: host.hasSuffix),
                 host.split(separator: ".").last?.contains(where: { $0.isLetter }) == true,
                 host.utf8.allSatisfy({ ($0 >= 97 && $0 <= 122) || ($0 >= 48 && $0 <= 57) || $0 == 45 || $0 == 46 })
             else { return false }
@@ -134,8 +136,19 @@ struct ChatFeatures: Codable, Equatable, Sendable {
 /// Decode independently, preserving message text if an optional field is malformed.
 struct WireChatFeatures: Codable, Sendable {
     let value: ChatFeatures?
-    init(_ features: ChatFeatures) { value = features }
-    init(from decoder: Decoder) throws { value = try? ChatFeatures(from: decoder) }
+    let rawHadReaction: Bool
+
+    private enum ProbeKey: String, CodingKey { case reaction }
+
+    init(_ features: ChatFeatures) {
+        value = features
+        rawHadReaction = features.reaction != nil
+    }
+    init(from decoder: Decoder) throws {
+        let probe = try? decoder.container(keyedBy: ProbeKey.self)
+        rawHadReaction = probe?.contains(.reaction) == true
+        value = try? ChatFeatures(from: decoder)
+    }
     func encode(to encoder: Encoder) throws { try value?.encode(to: encoder) }
 }
 

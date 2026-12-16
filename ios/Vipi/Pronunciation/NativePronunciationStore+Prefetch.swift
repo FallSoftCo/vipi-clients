@@ -57,7 +57,7 @@ extension NativePronunciationStore {
                 let usable = partMatch.flatMap { $0.term.clips.isEmpty ? nil : $0 }
                 resolvedParts.append((part, usable))
             }
-            if resolvedParts.count == parts.count {
+            if resolvedParts.count == parts.count && resolvedParts.allSatisfy({ $0.match != nil }) {
                 compounds[idx] = resolvedParts
             }
         }
@@ -122,12 +122,20 @@ extension NativePronunciationStore {
                 else {
                     return nil
                 }
-                return try self.installBloomFilterData(
+                let filter = try self.installBloomFilterData(
                     bytes,
                     language: code,
                     bucketCount: entry.buckets.numBuckets,
                     expectedErasureGeneration: erasureGen
                 )
+                self.bucketUrlTemplates[code] = entry.buckets.urlTemplate
+                self.storage.recordBloomMetadata(
+                    language: code,
+                    sha256: bloomSpec.sha256,
+                    bucketCount: entry.buckets.numBuckets,
+                    urlTemplate: entry.buckets.urlTemplate
+                )
+                return filter
             } catch is CancellationError {
                 return nil
             } catch {
@@ -238,7 +246,7 @@ extension NativePronunciationStore {
             guard !key.isEmpty, bloom.mightContain(language: code, canonicalKey: key) else { return }
             let hex = VpackBucketKey.bucketHex(language: code, canonicalKey: key, bucketCount: count)
             let memKey = "\(code):\(hex.lowercased())"
-            guard bucketReaders[memKey] == nil else { return }
+            guard bucketReaders[memKey] == nil, !storage.hasCachedBucket(language: code, bucketHex: hex) else { return }
             let target = BucketTarget(language: code, bucketHex: hex)
             if seenTargets.insert(target).inserted {
                 targets.append(target)
@@ -298,6 +306,10 @@ extension NativePronunciationStore {
         let key = "\(language):\(bucketHex.lowercased())"
         if let existingReader = loadInMemoryBucketReader(language: language, bucketHex: bucketHex) {
             return existingReader
+        }
+        if let diskReader = storage.loadCachedBucket(language: language, bucketHex: bucketHex) {
+            storeMemoryBucket(key: key, reader: diskReader)
+            return diskReader
         }
         let relativePath = resolvedBucketRelativePath(language: language, bucketHex: bucketHex)
         let entry: InFlightBucketFetch
@@ -385,6 +397,10 @@ extension NativePronunciationStore {
             task.cancel()
         }
         inFlightBloomRehydrations.removeAll()
+        for task in inFlightCoreRefreshes.values {
+            task.cancel()
+        }
+        inFlightCoreRefreshes.removeAll()
         let autoCodes = Array(automaticCoreDownloads)
         automaticCoreDownloads.removeAll()
         for code in autoCodes {
@@ -408,14 +424,14 @@ extension NativePronunciationStore {
     }
 
     func installedLanguageNoticeLinks() -> [(language: String, displayName: String, url: URL)] {
-        guard let manifest = cachedCatalog?.manifest else { return [] }
+        let manifest = cachedCatalog?.manifest
         var langs = Set(storage.installedCorePackLanguages())
         langs.formUnion(coreReaders.keys)
+        langs.formUnion(storage.cachedBucketLanguages())
         var links: [(language: String, displayName: String, url: URL)] = []
         for lang in langs {
-            guard let noticesPath = manifest.entry(for: lang)?.notices,
-                let url = try? cdnClient.resolvedURL(relativePath: noticesPath)
-            else { continue }
+            let noticesPath = manifest?.entry(for: lang)?.notices ?? "v1/\(lang)/THIRD_PARTY_AUDIO_NOTICES.json"
+            guard let url = try? cdnClient.resolvedURL(relativePath: noticesPath) else { continue }
             links.append((lang, PronunciationAttributionFormatter.languageDisplayName(for: lang), url))
         }
         return links.sorted { lhs, rhs in
@@ -441,7 +457,8 @@ extension NativePronunciationStore {
                 let core = storage.loadCorePack(language: code)
                 let bloom = storage.loadBloomFilter(language: code)
                 let count = storage.bucketCount(for: code)
-                return (core, bloom, count)
+                let template = storage.bucketUrlTemplate(for: code)
+                return (core, bloom, count, template)
             }.value
             guard let self, (self.downloadEpochs[code] ?? 0) == epoch, self.activeCoreDownloads[code] == nil else {
                 return
@@ -460,6 +477,9 @@ extension NativePronunciationStore {
             if let count = loaded.2, PronunciationCatalogParser.isValidBucketCount(count) {
                 self.bucketCounts[code] = count
             }
+            if let template = loaded.3 {
+                self.bucketUrlTemplates[code] = template
+            }
         }
     }
 
@@ -469,13 +489,16 @@ extension NativePronunciationStore {
         }
         let manifest = try await cdnClient.fetchCatalog()
         cachedCatalog = (manifest, clock())
+        reconcileCatalogUpdate(manifest)
         return manifest
     }
 
-    private func resolvedBucketRelativePath(language: String, bucketHex: String) -> String? {
-        guard let template = cachedCatalog?.manifest.entry(for: language)?.buckets.urlTemplate,
-            template.contains("{bucket_hex}")
-        else {
+    func resolvedBucketRelativePath(language: String, bucketHex: String) -> String? {
+        let template =
+            cachedCatalog?.manifest.entry(for: language)?.buckets.urlTemplate
+            ?? bucketUrlTemplates[language]
+            ?? storage.bucketUrlTemplate(for: language)
+        guard let template, template.contains("{bucket_hex}") else {
             return nil
         }
         return template.replacingOccurrences(of: "{bucket_hex}", with: bucketHex.lowercased())

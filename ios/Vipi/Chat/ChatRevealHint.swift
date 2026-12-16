@@ -253,35 +253,43 @@ struct ChatGesturesFloatingBanner: View {
 
 struct ChatGesturesGuideSheet: View {
     let onDismiss: () -> Void
+    @Environment(\.layoutDirection) private var layoutDirection
     private struct Item: Identifiable {
         let id: String
         let symbol: String
         let title: String
         let detail: String
     }
-    private let items: [Item] = [
-        .init(
-            id: "tap", symbol: "speaker.wave.2.fill",
-            title: String(localized: "Tap a message"),
-            detail: String(
-                localized: "Hear it spoken aloud. Single taps anywhere except the quoted box trigger playback.")),
-        .init(
-            id: "hold", symbol: "hand.point.up.left.fill",
-            title: String(localized: "Press & hold"),
-            detail: String(localized: "Hold anywhere on a message to reveal its original meaning while you hold.")),
-        .init(
-            id: "double", symbol: "character.bubble.fill",
-            title: String(localized: "Double-tap"),
-            detail: String(localized: "Switch between native writing and its phonetic reading guide.")),
-        .init(
-            id: "swipe", symbol: "arrowshape.turn.up.left.fill",
-            title: String(localized: "Swipe inward"),
-            detail: String(localized: "Swipe right on any message to reply. Swipe left in chat for Plans and Media.")),
-        .init(
-            id: "react", symbol: "face.smiling.fill",
-            title: String(localized: "Hold top-outer corner"),
-            detail: String(localized: "Press the top-right corner of their message or top-left of yours to react."))
-    ]
+    private var items: [Item] {
+        let isRTL = layoutDirection == .rightToLeft
+        return [
+            .init(
+                id: "tap", symbol: "speaker.wave.2.fill",
+                title: String(localized: "Tap a message"),
+                detail: String(
+                    localized: "Hear it spoken aloud. Single taps anywhere except the quoted box trigger playback.")),
+            .init(
+                id: "hold", symbol: "hand.point.up.left.fill",
+                title: String(localized: "Press & hold"),
+                detail: String(localized: "Hold anywhere on a message to reveal its original meaning while you hold.")),
+            .init(
+                id: "double", symbol: "character.bubble.fill",
+                title: String(localized: "Double-tap"),
+                detail: String(localized: "Switch between native writing and its phonetic reading guide.")),
+            .init(
+                id: "swipe", symbol: "arrowshape.turn.up.left.fill",
+                title: String(localized: "Swipe inward"),
+                detail: isRTL
+                    ? String(localized: "Swipe left on any message to reply. Swipe right in chat for Plans and Media.")
+                    : String(localized: "Swipe right on any message to reply. Swipe left in chat for Plans and Media.")),
+            .init(
+                id: "react", symbol: "face.smiling.fill",
+                title: String(localized: "Hold top-outer corner"),
+                detail: isRTL
+                    ? String(localized: "Press the top-left corner of their message or top-right of yours to react.")
+                    : String(localized: "Press the top-right corner of their message or top-left of yours to react."))
+        ]
+    }
 
     var body: some View {
         NavigationStack {

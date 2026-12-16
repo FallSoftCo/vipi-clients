@@ -1,7 +1,7 @@
 import Foundation
 import VipiCore
 
-struct ChatItem: Identifiable {
+struct ChatItem: Identifiable, Sendable {
     let id: UUID
     let peer: UUID
     let text: String
@@ -24,7 +24,7 @@ struct ChatItem: Identifiable {
         attachments.count == 1 && attachments[0].kind == .voice && Self.voiceTitles.contains(text)
     }
 }
-struct ChatThread: Identifiable {
+struct ChatThread: Identifiable, Sendable {
     var id: UUID { peer }
     let peer: UUID
     let latest: ChatItem?
@@ -69,7 +69,8 @@ final class ConversationHistory: @unchecked Sendable {
                             guard
                                 !MessageJournal.isSilentControlMessage(
                                     features: item.features, collabObj: item.collabObj, callMe: item.callMe,
-                                    callSignal: item.callSignal)
+                                    callSignal: item.callSignal,
+                                    ignoredReactionEvent: item.ignoredReactionEvent == true)
                             else { continue }
                             try Self.record(
                                 vault, kind: kind, id: envelope.id,

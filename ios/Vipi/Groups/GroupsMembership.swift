@@ -315,7 +315,8 @@ final class GroupsMembership: @unchecked Sendable {
         _ control: CompactGroupControl,
         currentEpoch: Int,
         maxMembers: Int = GroupsV2Policy.maxGroupMembersDefault,
-        authenticatedSender: UUID
+        authenticatedSender: UUID,
+        envelopeEpoch: Int? = nil
     ) throws -> GroupApprovedRoster {
         guard let groupID = UUID(uuidString: control.groupID) else { throw GroupsFailure.invalidResponse }
         guard let current = try currentInTransaction(groupID) else { throw GroupsFailure.retryRequiresReview }
@@ -327,7 +328,15 @@ final class GroupsMembership: @unchecked Sendable {
                     revision: existing.revision,
                     members: existingV2.members)
                 guard existingHash == control.nextRosterHash else { throw MessageJournal.Failure.conflict }
-                if let tkB64 = control.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
+                if let tkB64 = control.titleKeyB64,
+                    control.actorID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        == authenticatedSender.uuidString.lowercased(),
+                    control.action == .add || control.action == .titleRotated || control.action == .resync,
+                    let senderRole = existing.members.first(where: { $0.user_id == authenticatedSender })?.role,
+                    senderRole == .owner || senderRole == .admin,
+                    control.epoch <= currentEpoch,
+                    let tkData = Data(base64Encoded: tkB64), tkData.count == 32
+                {
                     try GroupTitleCrypto.saveKeyInTransaction(
                         tkData, epoch: max(control.epoch, control.toRevision), for: groupID, in: vault)
                 }
@@ -344,7 +353,8 @@ final class GroupsMembership: @unchecked Sendable {
         let validatedV2 = try GroupsV2ControlValidator.applyCompactControl(
             currentRoster: previousV2,
             control: control,
-            authenticatedSender: authenticatedSender.uuidString.lowercased())
+            authenticatedSender: authenticatedSender.uuidString.lowercased(),
+            envelopeEpoch: envelopeEpoch)
         let next = try GroupApprovedRoster.fromV2Roster(validatedV2)
         if let existing = try historyInTransaction(groupID, revision: next.revision) {
             guard Set(existing.members) == Set(next.members) else { throw MessageJournal.Failure.conflict }

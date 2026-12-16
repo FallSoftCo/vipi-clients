@@ -177,6 +177,11 @@ struct ImmersionBubble: View {
         view.reservedSentences = incremental ? [] : faces
         view.sentenceIdentity = String(describing: binding) + "|" + faces.joined(separator: "\u{0}")
         view.incremental = incremental
+        view.baseLanguage =
+            (incremental || controls.showingMeaning)
+            ? (inputLanguage ?? sourceLanguage)
+            : (showNativeFullMessage ? targetLanguage : nil)
+        view.practiceLanguage = targetLanguage
         view.familiarWordIDs = familiarWordIDs
         if let word = playing {
             if incremental {

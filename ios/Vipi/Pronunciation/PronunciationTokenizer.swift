@@ -18,13 +18,17 @@ enum PronunciationTokenizer: Sendable {
         guard unspacedLanguages.contains(baseLang) else {
             return PronunciationTextNormalizer.tokenize(text, language: baseLang)
         }
-        return tokenizeUnspaced(text, baseLang: baseLang)
+        return tokenizeUnspaced(text, rawLanguage: language, baseLang: baseLang)
     }
 
-    nonisolated private static func tokenizeUnspaced(_ text: String, baseLang: String) -> [PronunciationWordSpan] {
+    nonisolated private static func tokenizeUnspaced(
+        _ text: String,
+        rawLanguage: String,
+        baseLang: String
+    ) -> [PronunciationWordSpan] {
         let tokenizer = NLTokenizer(unit: .word)
         tokenizer.string = text
-        tokenizer.setLanguage(nlLanguage(for: baseLang))
+        tokenizer.setLanguage(nlLanguage(forRawLanguage: rawLanguage, baseLang: baseLang))
 
         var rawRanges: [(range: Range<String.Index>, token: String, canonical: String)] = []
         tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
@@ -74,10 +78,21 @@ enum PronunciationTokenizer: Sendable {
         return spans
     }
 
-    nonisolated private static func nlLanguage(for baseLang: String) -> NLLanguage {
+    nonisolated static func nlLanguage(forRawLanguage rawLanguage: String, baseLang: String) -> NLLanguage {
         switch baseLang {
         case "ja": return .japanese
-        case "zh": return .simplifiedChinese
+        case "zh":
+            let subtags =
+                rawLanguage
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+                .replacingOccurrences(of: "_", with: "-")
+                .split(separator: "-")
+                .dropFirst()
+            if subtags.contains(where: { $0 == "hant" || $0 == "tw" || $0 == "hk" || $0 == "mo" }) {
+                return .traditionalChinese
+            }
+            return .simplifiedChinese
         case "th": return .thai
         default: return NLLanguage(rawValue: baseLang)
         }

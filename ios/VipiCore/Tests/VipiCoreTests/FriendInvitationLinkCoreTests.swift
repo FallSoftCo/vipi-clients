@@ -7,7 +7,11 @@ final class FriendInvitationLinkCoreTests: XCTestCase {
         let valid = [
             "https://api.mambovipi.app/invite/alice_123",
             "HTTPS://API.MAMBOVIPI.APP/invite/Alice_123",
+            "https://api.mambovipi.app/invite/alice_123/",
+            "https://api.mambovipi.app/invite/alice_123?fbclid=IwAR12345&utm_source=ig",
+            "https://api.mambovipi.app/invite/alice_123/?igsh=abc123#section",
             "co.fallsoft.vipi://invite/alice_123",
+            "CO.FALLSOFT.VIPI://INVITE/Alice_123?utm_medium=share",
             "co.fallsoft.vipi://invite/bob"
         ]
         for raw in valid {
@@ -15,19 +19,21 @@ final class FriendInvitationLinkCoreTests: XCTestCase {
             XCTAssertNotNil(FriendInvitationLink.username(in: url), raw)
         }
         XCTAssertEqual(
-            FriendInvitationLink.username(in: try XCTUnwrap(URL(string: "HTTPS://API.MAMBOVIPI.APP/invite/Alice_123"))),
+            FriendInvitationLink.username(
+                in: try XCTUnwrap(URL(string: "HTTPS://API.MAMBOVIPI.APP/invite/Alice_123/?fbclid=IwAR99#top"))),
             "alice_123")
     }
 
-    func testRejectsReservedMalformedParameterizedAndOversizedInviteLinks() throws {
+    func testRejectsReservedMalformedAndOversizedInviteLinks() throws {
         let invalid = [
             "https://api.mambovipi.app/invite/vipi",
             "https://api.mambovipi.app/invite/admin",
             "https://api.mambovipi.app/invite/support",
+            "https://api.mambovipi.app/invite/join",
+            "https://api.mambovipi.app/invite/group",
             "https://api.mambovipi.app/invite/ab",
             "https://api.mambovipi.app/invite/1alice",
-            "https://api.mambovipi.app/invite/alice?next=1",
-            "https://api.mambovipi.app/invite/alice#frag",
+            "https://api.mambovipi.app/invite/alice/extra",
             "https://api.mambovipi.app:443/invite/alice",
             "https://user@api.mambovipi.app/invite/alice",
             "https://evil.example/invite/alice",

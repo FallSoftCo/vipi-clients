@@ -22,6 +22,16 @@ import VipiCore
         completion: @escaping @Sendable (Error?) -> Void
     )
 
+    /// Synchronously reports a PushKit VoIP incoming call before decrypting the caller identity.
+    func reportIncomingVoipCall(
+        callUUID: UUID,
+        placeholderName: String,
+        completion: @escaping @Sendable (Error?) -> Void
+    )
+
+    /// Updates an already-reported CallKit incoming call once the E2EE offer decrypts.
+    func updateIncomingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String)
+
     func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String)
     func requestAnswerCall(callUUID: UUID, completion: @escaping @Sendable (Error?) -> Void)
     func reportOutgoingCallConnecting(callUUID: UUID)
@@ -29,6 +39,25 @@ import VipiCore
     func requestEndCall(callUUID: UUID)
     func requestSetMuted(callUUID: UUID, muted: Bool)
     func reportCallEnded(callUUID: UUID, reason: CallHangupReason)
+}
+
+extension CallKitManaging {
+    func reportIncomingVoipCall(
+        callUUID: UUID,
+        placeholderName: String,
+        completion: @escaping @Sendable (Error?) -> Void
+    ) {
+        reportIncomingCallSynchronously(
+            callUUID: callUUID,
+            peerDisplayName: placeholderName,
+            peerHandle: callUUID.uuidString.lowercased(),
+            completion: completion
+        )
+    }
+
+    func updateIncomingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
+        _ = (callUUID, peerDisplayName, peerHandle)
+    }
 }
 
 private struct UncheckedSendableBox<T>: @unchecked Sendable {
@@ -43,6 +72,10 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
 /// - `reportIncomingCallSynchronously` invokes `CXProvider.reportNewIncomingCall` synchronously
 ///   without awaiting any network round trip (honoring Apple's PushKit `SIGABRT` invariant).
 @MainActor final class CallKitBridge: NSObject, CallKitManaging {
+    /// Process-wide CallKit provider shared between `PushKitBridge` (terminated/background VoIP wakes)
+    /// and `VoiceCallController` so provisional VoIP reports update seamlessly without double-ringing.
+    static let shared = CallKitBridge()
+
     var onStartOutgoing: ((UUID) -> Void)?
     var onAnswerCall: ((UUID) -> Void)?
     var onEndCall: ((UUID) -> Void)?
@@ -89,6 +122,31 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
         update.supportsHolding = false
         update.supportsDTMF = false
         provider.reportNewIncomingCall(with: callUUID, update: update, completion: completion)
+    }
+
+    func reportIncomingVoipCall(
+        callUUID: UUID,
+        placeholderName: String,
+        completion: @escaping @Sendable (Error?) -> Void
+    ) {
+        reportIncomingCallSynchronously(
+            callUUID: callUUID,
+            peerDisplayName: placeholderName,
+            peerHandle: callUUID.uuidString.lowercased(),
+            completion: completion
+        )
+    }
+
+    func updateIncomingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
+        let update = CXCallUpdate()
+        update.remoteHandle = CXHandle(type: .generic, value: peerHandle)
+        update.localizedCallerName = peerDisplayName
+        update.hasVideo = false
+        update.supportsGrouping = false
+        update.supportsUngrouping = false
+        update.supportsHolding = false
+        update.supportsDTMF = false
+        provider.reportCall(with: callUUID, updated: update)
     }
 
     func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
@@ -147,6 +205,8 @@ extension CallKitBridge: CXProviderDelegate {
     nonisolated func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         _ = provider
         let callUUID = action.callUUID
+        // Configure AVAudioSession BEFORE fulfilling so CallKit activates `.voiceChat` cleanly.
+        CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
             self?.onStartOutgoing?(callUUID)
@@ -156,6 +216,8 @@ extension CallKitBridge: CXProviderDelegate {
     nonisolated func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
         _ = provider
         let callUUID = action.callUUID
+        // Configure AVAudioSession BEFORE fulfilling so iOS does not activate a stale `.playback`/`.ambient` session.
+        CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
             self?.onAnswerCall?(callUUID)

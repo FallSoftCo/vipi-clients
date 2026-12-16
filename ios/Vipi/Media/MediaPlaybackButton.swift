@@ -1,6 +1,8 @@
 import SwiftUI
 import AVKit
 
+private final class LocalMediaAudioToken: NSObject {}
+
 struct LocalMediaPlayer: View {
     let url: URL
     let video: Bool
@@ -9,6 +11,7 @@ struct LocalMediaPlayer: View {
     @State private var ownsSession = false
     @State private var failed = false
     @State private var duration = 0.0
+    @State private var audioToken = LocalMediaAudioToken()
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         VStack(spacing: 14) {
@@ -82,15 +85,26 @@ struct LocalMediaPlayer: View {
                 pause()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
+            if (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+                == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            {
+                pause()
+            }
+        }
         .onDisappear {
             pause()
             player = nil
         }
     }
     private func activate() throws {
+        guard AudioSessionCoordinator.canStartNonCallAudio() else { throw CancellationError() }
         guard !ownsSession else { return }
+        VoiceAudioHandoff.claim(audioToken) { [weak player] in
+            player?.pause()
+        }
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .default, options: .mixWithOthers)
+        try session.setCategory(.playback, mode: .default)
         try session.setActive(true)
         ownsSession = true
     }
@@ -98,9 +112,10 @@ struct LocalMediaPlayer: View {
         player?.pause()
         playing = false
         if ownsSession {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
             ownsSession = false
         }
+        VoiceAudioHandoff.release(audioToken)
     }
 }
 struct MediaPlaybackButton: View {

@@ -357,6 +357,17 @@ import XCTest
             try await real.startOutgoingOffer(iceServers: iceServers, forceRelay: forceRelay)
         }
 
+        func startOutgoingOffer(
+            iceServers: [TurnIceServer], forceRelay: Bool, initialMuted: Bool
+        ) async throws -> String {
+            try await real.startOutgoingOffer(
+                iceServers: iceServers, forceRelay: forceRelay, initialMuted: initialMuted)
+        }
+
+        func updateIceServers(_ iceServers: [TurnIceServer], forceRelay: Bool) {
+            real.updateIceServers(iceServers, forceRelay: forceRelay)
+        }
+
         func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
             try await real.prepareIncomingOffer(sdp: sdp, iceServers: iceServers, forceRelay: forceRelay)
             preRingPrepared = true

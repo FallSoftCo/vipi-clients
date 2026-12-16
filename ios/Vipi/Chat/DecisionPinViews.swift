@@ -43,12 +43,12 @@ struct DecisionPinStrip: View {
 
                         Spacer(minLength: 4)
 
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(VipiDesign.secondary)
                             .accessibilityHidden(true)
                     }
-                    .frame(minHeight: 34)
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -60,7 +60,7 @@ struct DecisionPinStrip: View {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(VipiDesign.secondary)
-                        .frame(width: 28, height: 28)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

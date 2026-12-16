@@ -180,6 +180,13 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")
         UserDefaults.standard.removeObject(forKey: "invitationUsername")
         UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")
+        UserDefaults.standard.removeObject(forKey: "onboardingStep")
+        UserDefaults.standard.removeObject(forKey: "knownLanguage")
+        UserDefaults.standard.removeObject(forKey: "targetLanguage")
+        UserDefaults.standard.removeObject(forKey: "immersionMode")
+        UserDefaults.standard.removeObject(forKey: "guestMode")
+        UserDefaults.standard.removeObject(forKey: "full-message-gestures-v1-seen")
+        UserDefaults.standard.set(true, forKey: AuthenticationManager.ephemeralNextSignInKey)
         let invitationFolder = URL.applicationSupportDirectory.appendingPathComponent("Invitation", isDirectory: true)
         if FileManager.default.fileExists(atPath: invitationFolder.path) {
             try FileManager.default.removeItem(at: invitationFolder)

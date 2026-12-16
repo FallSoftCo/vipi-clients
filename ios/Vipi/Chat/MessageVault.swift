@@ -25,6 +25,8 @@ final class MessageVault: @unchecked Sendable {
     let url: URL
     private var database: OpaquePointer?
     private let key: SymmetricKey
+    private let isPreviewConnection: Bool
+    private var isSuspended = false
     private let lock = NSRecursiveLock()
     private var transactionThread: Thread?
     private var transactionMode: TransactionMode?
@@ -40,6 +42,7 @@ final class MessageVault: @unchecked Sendable {
 
     init(account: UUID, directory: URL? = nil, previewKey: Data? = nil) throws {
         self.account = account
+        self.isPreviewConnection = previewKey != nil
         Self.keyLock.lock()
         defer { Self.keyLock.unlock() }
         let root: URL
@@ -89,7 +92,10 @@ final class MessageVault: @unchecked Sendable {
             try folder.setResourceValues(values)
             #endif
         }
-        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX | (previewKey == nil ? SQLITE_OPEN_CREATE : 0)
+        let flags =
+            SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+            | SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
+            | (previewKey == nil ? SQLITE_OPEN_CREATE : 0)
         let code = sqlite3_open_v2(url.path, &database, flags, nil)
         guard code == SQLITE_OK else {
             if let database { sqlite3_close(database) }
@@ -97,23 +103,7 @@ final class MessageVault: @unchecked Sendable {
             throw Failure.database(code)
         }
         do {
-            sqlite3_busy_timeout(database, 5000)
-            if previewKey == nil {
-                try execute("PRAGMA auto_vacuum=INCREMENTAL")
-            }
-            try execute("PRAGMA journal_mode=WAL")
-            try execute("PRAGMA synchronous=FULL")
-            try execute("PRAGMA mmap_size=0")
-            if previewKey != nil {
-                try execute("PRAGMA cache_size=-1000")
-                try execute("PRAGMA wal_autocheckpoint=0")
-            } else {
-                try execute("PRAGMA cache_size=-4000")
-                try execute("PRAGMA wal_autocheckpoint=1000")
-                try execute(
-                    "CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(kind,id))"
-                )
-            }
+            try configureOpenConnection(createTable: previewKey == nil)
             if previewKey != nil {
                 try readTransaction {
                     guard try get("metadata", "schema") == Data([1]) else { throw Failure.incompatible }
@@ -130,6 +120,7 @@ final class MessageVault: @unchecked Sendable {
                     }
                 }
             }
+            NotificationAccess.applyBackgroundSafeProtection(to: folder, databaseURL: url)
             #if !VIPI_NOTIFICATION_EXTENSION
             if previewKey == nil, directory == nil, newAccount {
                 try KeychainStore.deleteChecked(account: initializationKey)
@@ -141,6 +132,77 @@ final class MessageVault: @unchecked Sendable {
             database = nil
             throw error
         }
+    }
+
+    private func configureOpenConnection(createTable: Bool) throws {
+        sqlite3_busy_timeout(database, 5000)
+        if !isPreviewConnection {
+            try execute("PRAGMA auto_vacuum=INCREMENTAL")
+        }
+        try execute("PRAGMA journal_mode=WAL")
+        try execute("PRAGMA synchronous=FULL")
+        try execute("PRAGMA mmap_size=0")
+        if isPreviewConnection {
+            try execute("PRAGMA cache_size=-1000")
+            try execute("PRAGMA wal_autocheckpoint=0")
+        } else {
+            try execute("PRAGMA cache_size=-4000")
+            try execute("PRAGMA wal_autocheckpoint=1000")
+            if createTable {
+                try execute(
+                    "CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(kind,id))"
+                )
+            }
+        }
+    }
+
+    private func reopenIfSuspendedLocked() throws {
+        guard database == nil, isSuspended else { return }
+        let flags =
+            SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+            | SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
+        var handle: OpaquePointer?
+        let code = sqlite3_open_v2(url.path, &handle, flags, nil)
+        guard code == SQLITE_OK, let handle else {
+            if let handle { sqlite3_close(handle) }
+            throw Failure.database(code)
+        }
+        database = handle
+        do {
+            try configureOpenConnection(createTable: false)
+            NotificationAccess.applyBackgroundSafeProtection(
+                to: url.deletingLastPathComponent(), databaseURL: url)
+            isSuspended = false
+        } catch {
+            finalizePreparedStatements()
+            sqlite3_close(handle)
+            database = nil
+            throw error
+        }
+    }
+
+    /// Runs `PRAGMA wal_checkpoint(TRUNCATE)` and closes the SQLite handle cleanly before iOS
+    /// background suspension so zero WAL/SHM POSIX locks remain open (`0xdead10cc` prevention).
+    /// Any subsequent transaction transparently reopens the connection.
+    func checkpointAndSuspend() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        guard transactionThread == nil else { throw Failure.nestedTransaction }
+        guard let database else { return }
+        _ = try? execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        NotificationAccess.applyBackgroundSafeProtection(
+            to: url.deletingLastPathComponent(), databaseURL: url)
+        finalizePreparedStatements()
+        let code = sqlite3_close(database)
+        guard code == SQLITE_OK else { throw Failure.database(code) }
+        self.database = nil
+        self.isSuspended = true
+    }
+
+    var isHandleOpen: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return database != nil
     }
     func notificationConsent() throws -> NotificationConsent? {
         guard let data = try get("local", "outside-previews"), data != Data([0]) else { return nil }
@@ -170,6 +232,7 @@ final class MessageVault: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
+        isSuspended = false
         guard let database else { return }
         finalizePreparedStatements()
         let code = sqlite3_close(database)
@@ -180,6 +243,7 @@ final class MessageVault: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
+        try reopenIfSuspendedLocked()
         try execute("PRAGMA incremental_vacuum(\(max(1, pages)))")
     }
     func readTransaction<T>(_ operation: () throws -> T) throws -> T {
@@ -195,6 +259,7 @@ final class MessageVault: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
+        try reopenIfSuspendedLocked()
         try execute(beginSQL)
         transactionThread = Thread.current
         transactionMode = mode

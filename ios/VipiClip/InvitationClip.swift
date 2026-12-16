@@ -11,6 +11,7 @@ struct InvitationClipView: View {
     @State private var kind: InvitationContinuation.Kind = .friend
     @State private var saved = false
     @State private var failed = false
+    @State private var invalidLink = false
     @State private var showStore = false
 
     var body: some View {
@@ -38,6 +39,11 @@ struct InvitationClipView: View {
                         kind == .group
                             ? "Save this group invitation, then install Vipi to join the group. You can write in your own language."
                             : "Save this invitation, then install Vipi to chat with your friend. You can write in your own language."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                } else if invalidLink {
+                    Text(
+                        "This invitation link looks incomplete or uses an older format. Install Vipi to get started or ask your friend for a fresh link."
                     )
                     .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -80,6 +86,21 @@ struct InvitationClipView: View {
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity)
                 .background(VipiPalette.color(.canvas))
+            } else {
+                Button {
+                    showStore = true
+                } label: {
+                    Text("Get Vipi").font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent).foregroundStyle(VipiPalette.color(.onAction))
+                .buttonBorderShape(.capsule)
+                .frame(maxWidth: 500)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity)
+                .background(VipiPalette.color(.canvas))
+                .accessibilityIdentifier("clip-get-vipi-fallback")
             }
         }
         .foregroundStyle(VipiPalette.color(.ink))
@@ -95,9 +116,11 @@ struct InvitationClipView: View {
         let incomingFriend = incomingGroup == nil ? url.flatMap(InvitationContinuation.token) : nil
         let incomingToken = incomingGroup ?? incomingFriend
         let incomingKind: InvitationContinuation.Kind = incomingGroup != nil ? .group : .friend
-        if token != incomingToken || kind != incomingKind {
+        let incomingInvalid = incomingToken == nil && url.map(InvitationContinuation.isInviteEndpoint) == true
+        if token != incomingToken || kind != incomingKind || invalidLink != incomingInvalid {
             token = incomingToken
             kind = incomingKind
+            invalidLink = incomingInvalid
             saved = false
             failed = false
             showStore = false

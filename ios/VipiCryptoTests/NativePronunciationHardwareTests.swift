@@ -863,8 +863,8 @@ import XCTest
     // MARK: - 7. Wave 4B Audit: Block All HTTP Redirects, Catalog Host Hijack, Byte Caps & NoticesView Scheme Allowlist
 
     func testCdnBlocksAllRedirectsCatalogHostHijackEnforcesByteCapsAndNoticesSchemeAllowlist() async throws {
-        // 1. Aligned byte caps with Android.
-        XCTAssertEqual(PronunciationCdnClient.maxCorePackBytes, 25 * 1024 * 1024)
+        // 1. Aligned byte caps with Android & PronunciationCatalogParser (25 MB decimal).
+        XCTAssertEqual(PronunciationCdnClient.maxCorePackBytes, PronunciationCatalogParser.maxCorePackBytes)
         XCTAssertEqual(PronunciationCdnClient.maxBucketBytes, 2 * 1024 * 1024)
 
         // 2. Catalog path traversal & host/query/fragment hijack rejection.

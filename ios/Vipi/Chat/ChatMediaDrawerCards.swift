@@ -96,7 +96,7 @@ struct DrawerEntrySummaryCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if showChevron {
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(VipiDesign.secondary)
                     .accessibilityHidden(true)

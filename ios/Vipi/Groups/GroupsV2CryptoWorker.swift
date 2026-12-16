@@ -448,14 +448,15 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 if item.kind == "control" {
                     guard let obj = try? JSONSerialization.jsonObject(with: clear) as? [String: Any],
                         let control = try? CompactGroupControl.fromJSON(obj),
-                        control.groupID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key(group.id)
+                        control.groupID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key(group.id),
+                        control.epoch == item.epoch
                     else {
                         throw GroupsFailure.invalidMessage
                     }
                     decryptedControlIfFailed = control
                     let updated = try membership.applyCompactControlInTransaction(
                         control, currentEpoch: group.epoch, maxMembers: group.effectiveMaxMembers,
-                        authenticatedSender: item.sender_id)
+                        authenticatedSender: item.sender_id, envelopeEpoch: item.epoch)
                     if control.action == .remove || control.rotateSenderKey {
                         let removed = control.delta.removed.compactMap(UUID.init(uuidString:))
                         for uid in removed {
@@ -612,7 +613,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 guard entry.sender_id != account,
                     entry.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
                 else {
-                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
                     continue
                 }
                 let blockedInVault =
@@ -620,7 +622,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                         try store.vault.get("blocked", key(entry.sender_id)) != nil
                     }) == true
                 if blockedSnapshot.contains(entry.sender_id) || blockedInVault {
-                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
                     continue
                 }
                 guard approvedIDs?.contains(entry.sender_id) == true,
@@ -637,20 +640,24 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
 
                 switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: false) {
                 case .message(let msg, let inserted):
-                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
                     if inserted { recovered.append(msg) }
                 case .controlApplied(let updated):
                     approvedIDs = Set(updated.members.map(\.user_id))
                     appliedControlInPass = true
                     totalControls += 1
-                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
                 case .quarantinedMissingKey, .quarantinedOutOfOrderControl:
                     continue
                 case .conflictRecorded:
-                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
                     hitConflict = true
                 case .ignored:
-                    try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
                 }
                 if hitConflict { break }
             }

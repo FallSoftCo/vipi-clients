@@ -50,6 +50,16 @@ enum NotificationAccess {
         let status = SecItemDelete(try query() as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw MessageVault.Failure.missingKey }
     }
+    static func applyBackgroundSafeProtection(to folder: URL, databaseURL: URL) {
+        let fm = FileManager.default
+        let attrs: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        try? fm.setAttributes(attrs, ofItemAtPath: folder.path)
+        let dbPaths = [databaseURL.path, databaseURL.path + "-wal", databaseURL.path + "-shm"]
+        for path in dbPaths where fm.fileExists(atPath: path) {
+            try? fm.setAttributes(attrs, ofItemAtPath: path)
+        }
+    }
+
     #if !VIPI_NOTIFICATION_EXTENSION
     static func authorize(_ grant: NotificationGrant) throws {
         let data = try JSONEncoder().encode(grant)
@@ -74,7 +84,12 @@ enum NotificationAccess {
             return legacy
         }
         let fm = FileManager.default
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        try fm.createDirectory(
+            at: root, withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        try? fm.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: root.path)
         let name = account.uuidString.lowercased()
         let old = legacy.appendingPathComponent(name)
         let destination = root.appendingPathComponent(name)
