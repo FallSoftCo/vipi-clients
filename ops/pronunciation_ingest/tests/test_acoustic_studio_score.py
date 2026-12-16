@@ -9,6 +9,8 @@ import wave
 from pathlib import Path
 
 from ops.pronunciation_ingest.audio_dsp import condition_audio_file, condition_candidate
+from ops.pronunciation_ingest.catalog import merge_catalog
+from ops.pronunciation_ingest.cli import run_build_pipeline
 from ops.pronunciation_ingest.dsp_cache import (
     compute_audio_cache_key,
     load_conditioned_cache,
@@ -21,6 +23,7 @@ from ops.pronunciation_ingest.sources import (
     COMMONS_STUDIO_SOURCE_ID,
     plan_studio_language_gaps,
 )
+from ops.pronunciation_ingest.zipf_metrics import compute_cdn_zipf_report
 
 
 def write_calibrated_wav(
@@ -358,3 +361,77 @@ def test_fullband_48k_outranks_7500hz_brickwall_digital_zero_gated_fake_100db_sn
     )
     assert plan.top_freq_targets[0]["max_clips"] == 2
     assert len(plan.top_freq_targets[0]["backups"]) >= 1
+
+    # Verify explicit 4-bucket studio-vs-non-studio quality breakdown in build + zipf-report + merge-catalog!
+    fw_dir = tmp_path / "freqwords"
+    fw_dir.mkdir()
+    fw_es = fw_dir / "es_50k.txt"
+    fw_es.write_text(
+        "hola 500000\nestoy 250000\ntengo 150000\nraro 100000\n", encoding="utf-8"
+    )
+    build_dir = tmp_path / "build_q"
+    cands = [
+        _make_candidate(
+            "es",
+            "hola",
+            speaker="StudioPro",
+            source_id=COMMONS_STUDIO_SOURCE_ID,
+            wav_path=fullband_wav,
+        ),
+        _make_candidate(
+            "es",
+            "estoy",
+            speaker="Precision27",
+            source_id=COMMONS_STUDIO_SOURCE_ID,
+            wav_path=webrtc_wav,
+        ),
+        _make_candidate(
+            "es",
+            "tengo",
+            speaker="CVFullband",
+            source_id="cv_extracted",
+            wav_path=fullband_wav,
+            is_studio=False,
+            is_cv_extracted=True,
+        ),
+        _make_candidate(
+            "es",
+            "raro",
+            speaker="CVCrushed",
+            source_id="cv_extracted",
+            wav_path=webrtc_wav,
+            is_studio=False,
+            is_cv_extracted=True,
+        ),
+    ]
+    build_rep = run_build_pipeline(
+        lang="es",
+        candidates=cands,
+        output_dir=build_dir,
+        frequency_files=[fw_es],
+        workers=1,
+    )
+    qb = build_rep["quality_breakdown"]
+    assert isinstance(qb, dict)
+    assert qb["counts"] == {
+        "isolated_fullband_studio": 1,
+        "isolated_non_studio": 1,
+        "extracted_fullband": 1,
+        "extracted_non_studio": 1,
+    }
+    assert qb["top_1000_zipf_mass_pct"]["isolated_fullband_studio"] == 50.0
+    assert qb["top_1000_zipf_mass_pct"]["isolated_non_studio"] == 25.0
+    assert qb["top_1000_zipf_mass_pct"]["extracted_fullband"] == 15.0
+    assert qb["top_1000_zipf_mass_pct"]["extracted_non_studio"] == 10.0
+    assert qb["top_1000_zipf_mass_pct"]["non_studio_total"] == 50.0
+
+    # Merge into a clean CDN dir and verify quality report propagates into zipf-coverage-report.json!
+    merged_dir = tmp_path / "merged_cdn"
+    merge_catalog([build_dir], merged_dir, copy_assets=True, freqwords_dir=fw_dir)
+    zrep = compute_cdn_zipf_report(merged_dir, freqwords_dir=fw_dir)
+    assert zrep["summary"]["languages_with_quality_report"] == 1  # type: ignore[index]
+    assert (
+        zrep["summary"]["mean_top_1000_isolated_fullband_studio_mass_pct"] == 50.0  # type: ignore[index]
+    )
+    assert zrep["summary"]["mean_top_1000_non_studio_mass_pct"] == 50.0  # type: ignore[index]
+    assert zrep["languages"]["es"]["quality_breakdown"]["counts"] == qb["counts"]  # type: ignore[index]

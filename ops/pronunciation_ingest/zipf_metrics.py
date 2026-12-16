@@ -15,6 +15,11 @@ from pathlib import Path
 from ops.pronunciation_ingest.bloom import LanguageBloomFilter
 from ops.pronunciation_ingest.dsp_cache import atomic_write_text
 from ops.pronunciation_ingest.normalizer import canonical_lang_code, normalize_term
+from ops.pronunciation_ingest.quality_metrics import (
+    QUALITY_BUCKETS,
+    find_language_quality_report,
+    summarize_quality_report_with_zipf,
+)
 from ops.pronunciation_ingest.sources.lang_catalog import VIPI_TO_FREQWORDS_CODE
 from ops.pronunciation_ingest.vpack_reader import (
     HEADER_STRUCT,
@@ -173,8 +178,12 @@ def compute_language_zipf_coverage(
         bloom_bytes = bloom_path.stat().st_size
         bloom = LanguageBloomFilter.read(bloom_path, lang=canon_lang)
 
+    quality_path = find_language_quality_report(canon_lang, lang_dir)
     fw_file = freqwords_path or find_freqwords_file(canon_lang, freqwords_dir)
     if fw_file is None or not fw_file.is_file():
+        quality_bd = (
+            summarize_quality_report_with_zipf(quality_path) if quality_path else None
+        )
         return {
             "lang": canon_lang,
             "core_terms": len(core_keys),
@@ -186,9 +195,15 @@ def compute_language_zipf_coverage(
             "tiers": {},
             "missed_head_words": [],
             "missed_core_head_words": [],
+            "quality_breakdown": quality_bd,
         }
 
     ranked = load_frequency_counts(fw_file, canon_lang)
+    quality_bd = (
+        summarize_quality_report_with_zipf(quality_path, ranked_freq_counts=ranked)
+        if quality_path
+        else None
+    )
     total_mass_all = sum(cnt for _, cnt in ranked)
 
     # Precompute membership once across the frequency vocabulary for O(N) tier slicing.
@@ -274,6 +289,7 @@ def compute_language_zipf_coverage(
         "tiers": tiers,
         "missed_head_words": missed_head,
         "missed_core_head_words": missed_core_head,
+        "quality_breakdown": quality_bd,
     }
 
 
@@ -326,9 +342,35 @@ def compute_cdn_zipf_report(
         ]
         return round(sum(vals) / len(vals), 2) if vals else 0.0
 
+    quality_rows = [
+        row["quality_breakdown"]
+        for row in per_lang.values()
+        if isinstance(row.get("quality_breakdown"), dict)
+    ]
+    total_q_counts: dict[str, int] = {b: 0 for b in QUALITY_BUCKETS}
+    top1k_studio_vals: list[float] = []
+    top1k_non_studio_vals: list[float] = []
+    for qrow in quality_rows:
+        counts_obj = qrow.get("counts")  # type: ignore[union-attr]
+        if isinstance(counts_obj, dict):
+            for b in QUALITY_BUCKETS:
+                total_q_counts[b] += int(counts_obj.get(b, 0))
+        t1k = qrow.get("top_1000_zipf_mass_pct")  # type: ignore[union-attr]
+        if isinstance(t1k, dict):
+            top1k_studio_vals.append(float(t1k.get("isolated_fullband_studio", 0.0)))
+            top1k_non_studio_vals.append(float(t1k.get("non_studio_total", 0.0)))
+    total_q_terms = sum(total_q_counts.values())
+    total_q_pct = {
+        b: round((total_q_counts[b] / total_q_terms) * 100.0, 2)
+        if total_q_terms
+        else 0.0
+        for b in QUALITY_BUCKETS
+    }
+
     summary = {
         "languages_evaluated": len(per_lang),
         "languages_with_freqwords": len(scored_rows),
+        "languages_with_quality_report": len(quality_rows),
         "total_core_terms": sum(int(r["core_terms"]) for r in per_lang.values()),
         "total_stage2_terms": sum(int(r["stage2_terms"]) for r in per_lang.values()),
         "mean_core_top_1000_mass_pct": _mean_tier("top_1000", "core_token_mass_pct"),
@@ -339,6 +381,18 @@ def compute_cdn_zipf_report(
         "mean_total_full_50k_mass_pct": _mean_tier(
             "full_50k", "core_plus_stage2_token_mass_pct"
         ),
+        "total_terms_by_quality_bucket": total_q_counts,
+        "total_terms_pct_by_quality_bucket": total_q_pct,
+        "mean_top_1000_isolated_fullband_studio_mass_pct": round(
+            sum(top1k_studio_vals) / len(top1k_studio_vals), 2
+        )
+        if top1k_studio_vals
+        else 0.0,
+        "mean_top_1000_non_studio_mass_pct": round(
+            sum(top1k_non_studio_vals) / len(top1k_non_studio_vals), 2
+        )
+        if top1k_non_studio_vals
+        else 0.0,
     }
 
     return {

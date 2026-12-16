@@ -255,6 +255,15 @@ def merge_catalog(
         dst_notices = _stage_asset(
             src_notices, dst_lang_dir / "THIRD_PARTY_AUDIO_NOTICES.json", copy_assets
         )
+        src_quality = src_lang_dir / f"{lang}-quality-report.json"
+        if not src_quality.is_file():
+            alt_q = src_lang_dir.parent.parent / f"{lang}-quality-report.json"
+            if alt_q.is_file():
+                src_quality = alt_q
+        if src_quality.is_file():
+            _stage_asset(
+                src_quality, output_dir / f"{lang}-quality-report.json", copy_assets
+            )
 
         notices_obj = json.loads(dst_notices.read_text(encoding="utf-8"))
         for row in notices_obj.get("license_summary", []):

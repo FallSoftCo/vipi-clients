@@ -298,7 +298,7 @@ def collect_cdn_upload_files(cdn_root: Path) -> tuple[list[tuple[str, Path]], Pa
         rel = path.relative_to(cdn_root).as_posix()
         if rel == "v1/catalog-v1.json":
             continue
-        if path.name.startswith("."):
+        if path.name.startswith(".") or path.name.endswith("-quality-report.json"):
             continue
         asset_files.append((rel, path))
     return asset_files, catalog_path

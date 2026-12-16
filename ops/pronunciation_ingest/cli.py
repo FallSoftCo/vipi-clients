@@ -48,6 +48,10 @@ from ops.pronunciation_ingest.orchestrator import (
     parse_language_selector,
     run_multi_language_ingest,
 )
+from ops.pronunciation_ingest.quality_metrics import (
+    build_language_quality_report,
+    write_language_quality_report,
+)
 from ops.pronunciation_ingest.selector import select_pack_terms
 from ops.pronunciation_ingest.sources import (
     PoliteHttpClient,
@@ -64,6 +68,7 @@ from ops.pronunciation_ingest.vpack_writer import (
 )
 from ops.pronunciation_ingest.zipf_metrics import (
     compute_cdn_zipf_report,
+    load_frequency_counts,
     write_zipf_coverage_report,
 )
 
@@ -254,9 +259,25 @@ def run_build_pipeline(
         v1_catalog_path, entries=[catalog_entry], cdn_base_url=cdn_base_url
     )
 
+    ranked_freq_counts = (
+        load_frequency_counts(frequency_files[0], canon_lang)
+        if frequency_files and frequency_files[0].is_file()
+        else None
+    )
+    quality_full, quality_summary = build_language_quality_report(
+        canon_lang,
+        kept_core,
+        long_tail,
+        ranked_freq_counts=ranked_freq_counts,
+    )
+    quality_report_path = output_dir / f"{canon_lang}-quality-report.json"
+    write_language_quality_report(quality_report_path, quality_full)
+
     return {
         "lang": canon_lang,
         "anchor_speaker": selection.anchor_speaker_key,
+        "quality_breakdown": quality_summary,
+        "quality_report_path": str(quality_report_path),
         "license_audit": gate.summary(),
         "dsp_conditioned": len(conditioned),
         "dsp_rejected": dsp_rejected,
