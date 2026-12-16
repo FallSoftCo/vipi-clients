@@ -351,7 +351,7 @@ def render_photo_ocr_and_browser_panes() -> str:
 
 
 def render_messenger_studio(ui: dict[str, str]) -> str:
-    """Render the interactive Private Messenger Studio (Groups 250, Voice Notes, Calls, Disappearing)."""
+    """Render the interactive Private Messenger Studio (Groups 250, Voice Notes, Calls, Replies & Shared Plans)."""
     return f"""      <section class="features shell" id="features" aria-labelledby="features-title">
         <div class="section-intro">
           <h2 id="features-title" data-i18n="featuresTitle">{_e(ui["featuresTitle"])}</h2>
@@ -464,30 +464,41 @@ def render_messenger_studio(ui: dict[str, str]) -> str:
               <div class="ms-pane" data-ms-pane="replies" hidden>
                 <div class="ms-phone">
                   <div class="ms-phone-bar">
-                    <span class="avatar avatar-a" aria-hidden="true">A</span>
+                    <span class="avatar avatar-a" aria-hidden="true">LW</span>
                     <div class="ms-bar-meta">
-                      <strong data-i18n="auntie">{_e(ui["auntie"])}</strong>
-                      <span>Disappearing messages &amp; replies</span>
+                      <strong>Lisbon Weekend</strong>
+                      <span>Replies, reactions &amp; shared plans · E2EE</span>
                     </div>
-                    <div class="ms-timer-pills" role="group" aria-label="Disappearing timer">
-                      <button type="button" class="ms-lang-dot" data-disappear-timer="off" aria-pressed="false">Off</button>
-                      <button type="button" class="ms-lang-dot is-active" data-disappear-timer="24h" aria-pressed="true">24h</button>
-                      <button type="button" class="ms-lang-dot" data-disappear-timer="7d" aria-pressed="false">7d</button>
-                    </div>
+                  </div>
+                  <div class="ms-plan-pills" role="group" aria-label="Collaborative plan types">
+                    <button type="button" class="ms-plan-pill is-active" data-plan-kind="poll" aria-pressed="true">Poll</button>
+                    <button type="button" class="ms-plan-pill" data-plan-kind="split" aria-pressed="false">Split-a-Tab</button>
+                    <button type="button" class="ms-plan-pill" data-plan-kind="trip" aria-pressed="false">Trip</button>
+                    <button type="button" class="ms-plan-pill" data-plan-kind="checklist" aria-pressed="false">Checklist</button>
                   </div>
                   <div class="ms-chat-body">
-                    <p class="ms-disappear-banner" data-disappear-banner>Disappearing timer: 24 hours after reading</p>
-                    <div class="app-bubble group-bubble">
-                      <span class="bubble-copy">Grabbing keys — meet you by the <mark lang="es">parque</mark>!</span>
-                      <span class="stamp"><span class="ms-timer-tag" data-disappear-badge>⏱ 24h</span> 5:10 PM</span>
+                    <div class="ms-plan-card" data-plan-card>
+                      <div class="ms-plan-head">
+                        <strong data-plan-title>Saturday brunch spot?</strong>
+                        <span class="ms-plan-meta" data-plan-meta>Live poll · 7 votes</span>
+                      </div>
+                      <div class="ms-plan-items" data-plan-items>
+                        <button type="button" class="ms-plan-opt is-picked" data-plan-opt="0" aria-pressed="true"><span class="ms-plan-fill" style="width: 57%"></span><span class="ms-plan-row"><span>✓ Café Fabrica</span><strong>4</strong></span></button>
+                        <button type="button" class="ms-plan-opt" data-plan-opt="1" aria-pressed="false"><span class="ms-plan-fill" style="width: 29%"></span><span class="ms-plan-row"><span>Pastéis de Belém</span><strong>2</strong></span></button>
+                        <button type="button" class="ms-plan-opt" data-plan-opt="2" aria-pressed="false"><span class="ms-plan-fill" style="width: 14%"></span><span class="ms-plan-row"><span>Mercado da Ribeira</span><strong>1</strong></span></button>
+                      </div>
                     </div>
                     <div class="app-bubble app-bubble--out group-bubble">
-                      <span class="quote-bar">Auntie: Grabbing keys — meet you by the park!</span>
-                      <span class="bubble-copy">Perfect, bringing <mark lang="es">café</mark> for both of us!</span>
-                      <span class="stamp"><span class="ms-timer-tag" data-disappear-badge>⏱ 24h</span> 5:11 PM<span class="checks">✓✓</span></span>
+                      <button type="button" class="quote-bar ms-quote-btn" data-plan-quote-jump data-plan-quote>Poll: Saturday brunch spot? — Café Fabrica leads</button>
+                      <span class="bubble-copy" data-plan-reply>Count me in — grabbing <mark lang="es">café</mark> at 10!</span>
+                      <div class="ms-rx-row">
+                        <button type="button" class="reaction-chip ms-rx-btn" data-rx-btn data-rx-emoji="🔥" data-rx-count="3" aria-pressed="false">🔥 3</button>
+                        <button type="button" class="reaction-chip ms-rx-btn" data-rx-btn data-rx-emoji="🙌" data-rx-count="2" aria-pressed="false">🙌 2</button>
+                        <button type="button" class="reaction-chip ms-rx-btn" data-rx-btn data-rx-emoji="❤️" data-rx-count="4" aria-pressed="false">❤️ 4</button>
+                      </div>
                     </div>
                   </div>
-                  <p class="ms-phone-foot">Switch Off / 24h / 7d above to preview auto-expiring messages</p>
+                  <p class="ms-phone-foot" data-plan-foot>Tap any option to vote, split, upvote stops, or check off items</p>
                 </div>
               </div>
             </div>

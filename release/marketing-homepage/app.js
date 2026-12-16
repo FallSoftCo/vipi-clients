@@ -13,8 +13,8 @@ import {
   photoVisionReadings,
   studioVoiceData,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=0f3c14dd93be';
-import { initializeV111Demos } from './demos-v111.js?v=ff76ae0b85a7';
+} from './demo-conversation.js?v=7cb23c1c3fbf';
+import { initializeV111Demos } from './demos-v111.js?v=a07bf8ffbf90';
 import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
 function escapeHtml(text) {

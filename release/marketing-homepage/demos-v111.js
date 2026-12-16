@@ -2106,7 +2106,7 @@ function initPhotoOcrAndBrowser(studioAudio, studioClips) {
 }
 
 // ============================================================================
-// 5. PRIVATE MESSENGER STUDIO (Groups 250, Voice Notes, Encrypted Calls, Disappearing)
+// 5. PRIVATE MESSENGER STUDIO (Groups 250, Voice Notes, Calls, Replies & Shared Plans)
 // ============================================================================
 
 const VOICE_NOTE_SAMPLES = {
@@ -2290,30 +2290,188 @@ function initMessengerStudio(studioAudio) {
     if (callFinger) callFinger.hidden = !on;
   });
 
-  // Pane 4: Disappearing messages timer & reaction bar
-  const timerBtns = [...root.querySelectorAll('[data-disappear-timer]')];
-  const timerBanner = root.querySelector('[data-disappear-banner]');
-  const timerBadges = [...root.querySelectorAll('[data-disappear-badge]')];
-  const TIMER_TEXT = {
-    off: 'Disappearing messages off — saved encrypted on your phone',
-    '24h': 'Disappearing timer: 24 hours after reading',
-    '7d': 'Disappearing timer: 7 days after reading',
+  // Pane 4: Replies, Reactions & Shared Plans (Poll, Split-a-Tab, Trip Planner, Shared Checklist)
+  const planBtns = [...root.querySelectorAll('[data-plan-kind]')];
+  const planCard = root.querySelector('[data-plan-card]');
+  const planTitle = root.querySelector('[data-plan-title]');
+  const planMeta = root.querySelector('[data-plan-meta]');
+  const planItemsEl = root.querySelector('[data-plan-items]');
+  const planQuoteEl = root.querySelector('[data-plan-quote]');
+  const planReplyEl = root.querySelector('[data-plan-reply]');
+  const planFootEl = root.querySelector('[data-plan-foot]');
+  const planQuoteJump = root.querySelector('[data-plan-quote-jump]');
+
+  planQuoteJump?.addEventListener('click', () => {
+    if (!planCard) return;
+    planCard.classList.remove('is-pulsed');
+    void planCard.offsetWidth;
+    planCard.classList.add('is-pulsed');
+  });
+
+  const PLAN_STATE = {
+    active: 'poll',
+    pollPicked: 0,
+    pollOptions: [
+      { label: 'Café Fabrica', base: 3 },
+      { label: 'Pastéis de Belém', base: 2 },
+      { label: 'Mercado da Ribeira', base: 1 },
+    ],
+    splitSettled: [true, true, false],
+    splitMembers: [
+      { name: 'Maya', share: '€28.00' },
+      { name: 'Leo', share: '€28.00' },
+      { name: 'You', share: '€28.00' },
+    ],
+    tripUpvoted: [true, false],
+    tripStops: [
+      { time: '09:30', title: 'Tram 28 Scenic Loop', tag: 'Transit', base: 2 },
+      { time: '13:00', title: 'Mercado da Ribeira', tag: 'Food', base: 3 },
+    ],
+    checkDone: [true, false, false],
+    checkItems: [
+      { label: 'Espresso beans', claim: 'Claimed · Maya' },
+      { label: 'Portable charger', claim: 'Claimed · You' },
+      { label: 'Train tickets', claim: 'Unclaimed' },
+    ],
   };
-  for (const btn of timerBtns) {
+
+  function renderPlan() {
+    const kind = PLAN_STATE.active;
+    for (const b of planBtns) {
+      const on = b.dataset.planKind === kind;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    if (!planItemsEl) return;
+    planItemsEl.innerHTML = '';
+
+    if (kind === 'poll') {
+      const counts = PLAN_STATE.pollOptions.map(
+        (opt, i) => opt.base + (PLAN_STATE.pollPicked === i ? 1 : 0),
+      );
+      const total = counts.reduce((sum, n) => sum + n, 0);
+      const leaderIdx = counts.indexOf(Math.max(...counts));
+      if (planTitle) planTitle.textContent = 'Saturday brunch spot?';
+      if (planMeta) planMeta.textContent = `Live poll · ${total} votes`;
+      if (planQuoteEl) {
+        planQuoteEl.textContent = `Poll: Saturday brunch spot? — ${PLAN_STATE.pollOptions[leaderIdx].label} leads`;
+      }
+      if (planReplyEl) {
+        planReplyEl.innerHTML = 'Count me in — grabbing <mark lang="es">café</mark> at 10!';
+      }
+      if (planFootEl) {
+        planFootEl.textContent = 'Tap any option to move your vote · Tap quote or reactions below';
+      }
+      PLAN_STATE.pollOptions.forEach((opt, i) => {
+        const count = counts[i];
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        const picked = PLAN_STATE.pollPicked === i;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ms-plan-opt${picked ? ' is-picked' : ''}`;
+        btn.setAttribute('aria-pressed', String(picked));
+        btn.innerHTML = `<span class="ms-plan-fill" style="width:${pct}%"></span><span class="ms-plan-row"><span>${picked ? '✓ ' : ''}${opt.label}</span><strong>${count}</strong></span>`;
+        btn.addEventListener('click', () => {
+          PLAN_STATE.pollPicked = i;
+          renderPlan();
+        });
+        planItemsEl.appendChild(btn);
+      });
+    } else if (kind === 'split') {
+      const settledCount = PLAN_STATE.splitSettled.filter(Boolean).length;
+      if (planTitle) planTitle.textContent = 'Dinner at Taberna · €84.00';
+      if (planMeta) {
+        planMeta.textContent =
+          settledCount === PLAN_STATE.splitMembers.length
+            ? '3 of 3 settled · All clear'
+            : `${settledCount} of 3 settled · Equal split`;
+      }
+      if (planQuoteEl) {
+        planQuoteEl.textContent = `Split-a-Tab: Dinner at Taberna (€84.00) — ${settledCount}/3 settled`;
+      }
+      if (planReplyEl) {
+        planReplyEl.innerHTML = 'Sending my share for the <mark lang="es">cena</mark> now!';
+      }
+      if (planFootEl) {
+        planFootEl.textContent = 'Tap any member row to mark paid or unpaid live';
+      }
+      PLAN_STATE.splitMembers.forEach((member, i) => {
+        const paid = PLAN_STATE.splitSettled[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ms-plan-opt${paid ? ' is-picked' : ''}`;
+        btn.setAttribute('aria-pressed', String(paid));
+        btn.innerHTML = `<span class="ms-plan-row"><span>${member.name} · ${member.share}</span><strong class="ms-plan-badge${paid ? ' is-done' : ''}">${paid ? 'Paid ✓' : 'Mark paid'}</strong></span>`;
+        btn.addEventListener('click', () => {
+          PLAN_STATE.splitSettled[i] = !PLAN_STATE.splitSettled[i];
+          renderPlan();
+        });
+        planItemsEl.appendChild(btn);
+      });
+    } else if (kind === 'trip') {
+      if (planTitle) planTitle.textContent = 'Lisbon · May 15–17';
+      if (planMeta) planMeta.textContent = 'Day 1 itinerary · 2 stops';
+      if (planQuoteEl) {
+        planQuoteEl.textContent = 'Trip Planner: Lisbon Day 1 — 09:30 Tram 28 & Mercado';
+      }
+      if (planReplyEl) {
+        planReplyEl.innerHTML = 'Upvoted the morning stop near the <mark lang="es">parque</mark>!';
+      }
+      if (planFootEl) {
+        planFootEl.textContent = 'Tap any itinerary stop to upvote it for the group';
+      }
+      PLAN_STATE.tripStops.forEach((stop, i) => {
+        const up = PLAN_STATE.tripUpvoted[i];
+        const votes = stop.base + (up ? 1 : 0);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ms-plan-opt${up ? ' is-picked' : ''}`;
+        btn.setAttribute('aria-pressed', String(up));
+        btn.innerHTML = `<span class="ms-plan-row"><span><strong>${stop.time}</strong> ${stop.title} <em class="ms-plan-tag">${stop.tag}</em></span><strong class="ms-plan-badge${up ? ' is-done' : ''}">▲ ${votes}</strong></span>`;
+        btn.addEventListener('click', () => {
+          PLAN_STATE.tripUpvoted[i] = !PLAN_STATE.tripUpvoted[i];
+          renderPlan();
+        });
+        planItemsEl.appendChild(btn);
+      });
+    } else {
+      const doneCount = PLAN_STATE.checkDone.filter(Boolean).length;
+      if (planTitle) planTitle.textContent = 'Weekend Packing & Café List';
+      if (planMeta) {
+        planMeta.textContent = `${doneCount} of ${PLAN_STATE.checkItems.length} done · Shared`;
+      }
+      if (planQuoteEl) {
+        planQuoteEl.textContent = `Shared Checklist: ${doneCount} of ${PLAN_STATE.checkItems.length} items ready`;
+      }
+      if (planReplyEl) {
+        planReplyEl.innerHTML = 'Bringing fresh <mark lang="es">pan</mark> and the charger!';
+      }
+      if (planFootEl) {
+        planFootEl.textContent = 'Tap any checklist item to check or uncheck it live';
+      }
+      PLAN_STATE.checkItems.forEach((item, i) => {
+        const done = PLAN_STATE.checkDone[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ms-plan-opt${done ? ' is-picked' : ''}`;
+        btn.setAttribute('aria-pressed', String(done));
+        btn.innerHTML = `<span class="ms-plan-row"><span class="${done ? 'ms-check-done' : ''}">${done ? '☑' : '☐'} ${item.label}</span><em class="ms-plan-tag">${item.claim}</em></span>`;
+        btn.addEventListener('click', () => {
+          PLAN_STATE.checkDone[i] = !PLAN_STATE.checkDone[i];
+          renderPlan();
+        });
+        planItemsEl.appendChild(btn);
+      });
+    }
+  }
+
+  for (const btn of planBtns) {
     btn.addEventListener('click', () => {
-      const val = btn.dataset.disappearTimer;
-      for (const b of timerBtns) {
-        const on = b.dataset.disappearTimer === val;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-pressed', String(on));
-      }
-      if (timerBanner) timerBanner.textContent = TIMER_TEXT[val] || TIMER_TEXT['24h'];
-      for (const badge of timerBadges) {
-        badge.hidden = val === 'off';
-        badge.textContent = val === 'off' ? '' : `⏱ ${val}`;
-      }
+      PLAN_STATE.active = btn.dataset.planKind || 'poll';
+      renderPlan();
     });
   }
+  renderPlan();
 }
 
 // ============================================================================
