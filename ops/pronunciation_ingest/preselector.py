@@ -212,11 +212,13 @@ def _candidate_rank_tuple(
     spk_key: str,
     anchor_key: str | None,
     speaker_scores: dict[str, float],
-) -> tuple[int, int, int, float, float, str]:
+) -> tuple[int, int, int, int, float, float, str]:
     """Higher tuple = better clip to download for a given canonical term."""
+    degraded_isolated = (not cand.is_cv_extracted) and cand.quality_score < 0.55
     return (
+        0 if degraded_isolated else 1,
         1 if (anchor_key is not None and spk_key == anchor_key) else 0,
-        1 if cand.is_studio else 0,
+        1 if (cand.is_studio and not degraded_isolated) else 0,
         _SOURCE_PRIORITY.get(cand.source_id, 1),
         float(cand.quality_score)
         + (0.05 if cand.local_audio_path is not None else 0.0),
@@ -396,7 +398,9 @@ def preselect_candidates(
             reverse=True,
         )
 
-        primary_is_cv = entries[0][0].is_cv_extracted
+        primary_clean_isolated = (not entries[0][0].is_cv_extracted) and (
+            entries[0][0].quality_score >= 0.55
+        )
         chosen: list[AudioCandidate] = [entries[0][0]]
         used_regions = {entries[0][0].region_tag.lower()}
         used_speakers = {entries[0][2]}
@@ -406,7 +410,7 @@ def preselect_candidates(
             for cand, _lic, spk_key in entries[1:]:
                 if len(chosen) >= clip_quota:
                     break
-                if not primary_is_cv and cand.is_cv_extracted:
+                if primary_clean_isolated and cand.is_cv_extracted:
                     continue
                 if (
                     cand.region_tag.lower() not in used_regions
@@ -419,7 +423,7 @@ def preselect_candidates(
             for cand, _lic, spk_key in entries[1:]:
                 if len(chosen) >= clip_quota:
                     break
-                if not primary_is_cv and cand.is_cv_extracted:
+                if primary_clean_isolated and cand.is_cv_extracted:
                     continue
                 if spk_key not in used_speakers:
                     chosen.append(cand)

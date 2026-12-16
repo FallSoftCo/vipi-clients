@@ -313,7 +313,14 @@ def stage3_verify_metadata(
         cursor_path.unlink(missing_ok=True)
 
     verified_rows = load_jsonl_dicts(meta_path)
-    covered_words = {str(r.get("canonical_key") or "") for r in verified_rows} - {""}
+    word_speakers: dict[str, set[str]] = {}
+    for r in verified_rows:
+        w_key = str(r.get("canonical_key") or "")
+        if w_key:
+            word_speakers.setdefault(w_key, set()).add(
+                str(r.get("speaker_name") or "").strip().lower()
+            )
+    covered_words = set(word_speakers.keys())
 
     cursor: dict[str, object] = {}
     if cursor_path.is_file():
@@ -364,17 +371,31 @@ def stage3_verify_metadata(
             while idx < len(targets) and len(batch) < 50:
                 tgt = targets[idx]
                 idx += 1
-                if str(tgt.get("word") or "") not in covered_words:
+                w_key = str(tgt.get("word") or "")
+                quota = max(1, int(tgt.get("max_clips") or 1))
+                if len(word_speakers.get(w_key, ())) < quota:
                     batch.append(tgt)
             if not batch:
                 break
 
-            unresolved = list(batch)
-            for rnd in range(3):
-                if not unresolved or len(covered_words) >= plan.max_new_words:
-                    break
+            # Flatten candidate titles per target by round; Top-2k words collect up to `max_clips`
+            # distinct speakers so real fullband acoustic scoring can reject WebRTC-crushed mics!
+            max_rounds = max(
+                (1 + len(t.get("backups") or []) for t in batch),
+                default=1,  # type: ignore[arg-type]
+            )
+            for rnd in range(min(max_rounds, 5)):
                 pairs: list[tuple[dict[str, object], str]] = []
-                for tgt in unresolved:
+                for tgt in batch:
+                    w_key = str(tgt.get("word") or "")
+                    quota = max(1, int(tgt.get("max_clips") or 1))
+                    if len(word_speakers.get(w_key, ())) >= quota:
+                        continue
+                    if (
+                        w_key not in covered_words
+                        and len(covered_words) >= plan.max_new_words
+                    ):
+                        continue
                     if rnd == 0:
                         t_str = str(tgt.get("title") or "")
                     else:
@@ -400,13 +421,16 @@ def stage3_verify_metadata(
                     except HttpCircuitBreakerOpenError:
                         return batch_start, False
 
-                next_unresolved: list[dict[str, object]] = []
                 new_rows: list[dict[str, object]] = []
                 for tgt, t_str in pairs:
                     word = str(tgt.get("word") or "")
+                    quota = max(1, int(tgt.get("max_clips") or 1))
+                    seen_spks = word_speakers.get(word, set())
+                    if len(seen_spks) >= quota:
+                        continue
                     if (
-                        word in covered_words
-                        or len(covered_words) >= plan.max_new_words
+                        word not in covered_words
+                        and len(covered_words) >= plan.max_new_words
                     ):
                         continue
                     cand = found_map.get(t_str) or found_map.get(
@@ -414,11 +438,12 @@ def stage3_verify_metadata(
                     )
                     if cand is None:
                         missing_titles += 1
-                        next_unresolved.append(tgt)
                         continue
                     if not classify_license(cand.raw_license).allowed:
                         rejected_license += 1
-                        next_unresolved.append(tgt)
+                        continue
+                    spk_low = cand.speaker_name.strip().lower()
+                    if spk_low in seen_spks:
                         continue
                     fr = tgt.get("freq_rank")
                     row = _verified_row_from_candidate(
@@ -427,11 +452,11 @@ def stage3_verify_metadata(
                         freq_rank=fr if isinstance(fr, int) else None,
                     )
                     row["canonical_key"] = word
+                    word_speakers.setdefault(word, set()).add(spk_low)
                     covered_words.add(word)
                     verified_rows.append(row)
                     new_rows.append(row)
                 append_jsonl_lines(meta_path, new_rows)
-                unresolved = next_unresolved
 
             if label == "top_freq":
                 nonlocal top_idx

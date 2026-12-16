@@ -1,17 +1,9 @@
 """Anchor-Speaker Continuity Solver & Core/Long-Tail Pack Selector.
 
-Implements Section 3.1 of native_pronunciation_flagship_blueprint.md:
-- Computes frequency-weighted speaker coverage over target surface forms with a
-  +15% Piper-voice affinity bonus (dialect + F0 register alignment).
-- Always places the primary anchor speaker first for voice consistency during
-  word-by-word Human Read-Along playback.
-- When the anchor speaker lacks a word, picks the substitute minimizing vocal
-  distance:
-    d(u, u*) = 0.50 * |F0(u) - F0(u*)| / 50Hz
-             + 0.30 * ||mu_MFCC(u) - mu_MFCC(u*)||_2
-             + 0.20 * I[dialect(u) != dialect(u*)]
-  plus acoustic quality preference (SNR / duration cleanliness).
-- Adds secondary distinct regional accent clips for the top high-frequency words.
+Weights anchor speakers by `log(term_coverage) * median_acoustic_studio_score` with
+Piper voice affinity, keeps fullband studio clips strictly above `cv_extracted` while
+demoting crushed WebRTC/narrowband uploads (`< 0.55`), and selects timbre-matched
+substitutes plus regional secondary accents within Stage 1 Core Pack byte budgets.
 """
 
 from __future__ import annotations
@@ -69,6 +61,16 @@ _CORE_SINGLE_MIN_BYTE_RATIO = 0.85
 _CORE_PHRASE_MAX_BYTE_RATIO = 0.15
 _CORE_MAX_PHRASE_WORDS = 3
 _CORE_HIGH_FREQ_PHRASE_SCORE = 4.0
+_FULLBAND_STUDIO_MIN_SCORE = 0.55
+_CLEAN_CV_MIN_SCORE = 0.65
+
+
+def _clip_source_tier(clip: ConditionedClip) -> int:
+    """Grant full isolated-studio priority ONLY when fullband acoustics pass (>= 0.55)."""
+    is_cv = ClipFlags.CV_EXTRACTED in clip.clip_flags
+    if not is_cv:
+        return 0 if clip.quality_score >= _FULLBAND_STUDIO_MIN_SCORE else 2
+    return 1 if clip.quality_score >= _CLEAN_CV_MIN_SCORE else 3
 
 
 def is_synthetic_bulk_speaker(source_id: str, speaker_name: str) -> bool:
@@ -379,11 +381,11 @@ def select_pack_terms(
             ordered = sorted(
                 term_clips,
                 key=lambda c: (
-                    1 if ClipFlags.CV_EXTRACTED in c.clip_flags else 0,
+                    _clip_source_tier(c),
                     0
                     if (
                         speaker_key_for_clip(c) == anchor_key
-                        and _clip_quality_factor(c) >= 0.45
+                        and c.quality_score >= _FULLBAND_STUDIO_MIN_SCORE
                     )
                     else 1,
                     vocal_distance(profiles[speaker_key_for_clip(c)], anchor, c),
@@ -394,15 +396,11 @@ def select_pack_terms(
         else:
             ordered = sorted(
                 term_clips,
-                key=lambda c: (
-                    1 if ClipFlags.CV_EXTRACTED in c.clip_flags else 0,
-                    -_clip_quality_factor(c),
-                    c.slug,
-                ),
+                key=lambda c: (_clip_source_tier(c), -_clip_quality_factor(c), c.slug),
             )
 
         primary = ordered[0]
-        primary_is_cv = ClipFlags.CV_EXTRACTED in primary.clip_flags
+        primary_tier = _clip_source_tier(primary)
         if anchor_key is not None and speaker_key_for_clip(primary) == anchor_key:
             primary.clip_flags |= ClipFlags.ANCHOR
 
@@ -418,7 +416,7 @@ def select_pack_terms(
             for cand in ordered[1:]:
                 if len(chosen_clips) >= 1 + max_extra:
                     break
-                if not primary_is_cv and ClipFlags.CV_EXTRACTED in cand.clip_flags:
+                if primary_tier == 0 and ClipFlags.CV_EXTRACTED in cand.clip_flags:
                     continue
                 reg = cand.region_tag.lower()
                 spk = speaker_key_for_clip(cand)
@@ -452,11 +450,7 @@ def select_pack_terms(
             is_phrase=is_phrase,
         )
 
-    # Hard Single-Word First Core Quota (audit P0-6):
-    # 1. Single words pack FIRST up to >= 85% of max_core_bytes (100% if no high-freq phrases).
-    # 2. Eligible <= 3-word phrases are capped at <= 15% of max_core_bytes (unless single words
-    #    consume < 85%, in which case eligible phrases may fill remaining core space cleanly).
-    # 3. Any slack left after high-freq phrases is filled with remaining single words.
+    # Hard Single-Word First Core Quota (audit P0-6): >= 85% single words, <= 15% short phrases.
     eligible_phrases = [
         item for item in ranked_phrases if _is_core_eligible_phrase(item[0], canon_lang)
     ]

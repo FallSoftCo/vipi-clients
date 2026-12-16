@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ops.pronunciation_ingest.audio_dsp import score_raw_audio_file
 from ops.pronunciation_ingest.downloader import emit_progress
 from ops.pronunciation_ingest.dsp_cache import (
     atomic_write_text,
@@ -226,16 +227,16 @@ def _stage4_download_audio(
             upload_client.download_to_file(str(row["audio_url"]), dest)
             if not dest.is_file() or dest.stat().st_size <= 0:
                 return "failed", None, "empty download"
-            return (
-                "ok",
-                {
-                    **row,
-                    "local_audio_path": f"04_audio/{dest.name}",
-                    "bytes": dest.stat().st_size,
-                    "sha256": sha256_path(dest),
-                },
-                "",
-            )
+            studio_score = score_raw_audio_file(dest)
+            mrow: dict[str, object] = {
+                **row,
+                "local_audio_path": f"04_audio/{dest.name}",
+                "bytes": dest.stat().st_size,
+                "sha256": sha256_path(dest),
+            }
+            if studio_score is not None:
+                mrow["acoustic_studio_score"] = studio_score
+            return "ok", mrow, ""
         except HttpCircuitBreakerOpenError as exc:
             return "circuit_open", None, str(exc)
         except (RuntimeError, OSError) as exc:
@@ -507,6 +508,12 @@ def load_commons_studio_candidates(lang: str, studio_dir: Path) -> list[AudioCan
         region_tag = normalize_region_tag(
             str(row.get("region_tag") or "").strip() or None, canon
         )
+        raw_q = row.get("acoustic_studio_score")
+        quality = (
+            max(0.0, min(1.0, float(raw_q)))
+            if isinstance(raw_q, (int, float)) and not isinstance(raw_q, bool)
+            else 0.92
+        )
         candidates.append(
             AudioCandidate(
                 lang=canon,
@@ -524,7 +531,7 @@ def load_commons_studio_candidates(lang: str, studio_dir: Path) -> list[AudioCan
                 is_phrase=False,
                 is_studio=True,
                 is_cv_extracted=False,
-                quality_score=0.92,
+                quality_score=quality,
                 extra={
                     "origin_source": str(row.get("origin_source") or "commons_studio")
                 },

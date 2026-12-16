@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import array
 import math
+import subprocess
 import wave
 from pathlib import Path
 
@@ -16,7 +17,10 @@ from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.license_policy import LicenseId
 from ops.pronunciation_ingest.models import AudioCandidate, ClipFlags, ConditionedClip
 from ops.pronunciation_ingest.selector import select_pack_terms
-from ops.pronunciation_ingest.sources import COMMONS_STUDIO_SOURCE_ID
+from ops.pronunciation_ingest.sources import (
+    COMMONS_STUDIO_SOURCE_ID,
+    plan_studio_language_gaps,
+)
 
 
 def write_calibrated_wav(
@@ -26,8 +30,10 @@ def write_calibrated_wav(
     amp: float = 0.25,
     noise_amp: float = 0.0004,
     hf_amp: float = 0.11,
+    air_amp: float = 0.07,
     hot_clip: bool = False,
     reverb_amp: float = 0.0,
+    digital_zero_silence: bool = False,
     speech_ms: int = 500,
 ) -> Path:
     """Synthesize real 48 kHz mono PCM16 WAV with controllable studio defects."""
@@ -39,7 +45,11 @@ def write_calibrated_wav(
     seed = 777123
     for i in range(lead_n + speech_n + tail_n):
         seed = (1103515245 * seed + 12345) & 0x7FFFFFFF
-        val = ((seed / 0x7FFFFFFF) * 2.0 - 1.0) * noise_amp
+        val = (
+            0.0
+            if (digital_zero_silence and not (lead_n <= i < lead_n + speech_n))
+            else ((seed / 0x7FFFFFFF) * 2.0 - 1.0) * noise_amp
+        )
         t = i / float(sr)
         if lead_n <= i < lead_n + speech_n:
             u = (i - lead_n) / max(1.0, float(speech_n - 1))
@@ -52,6 +62,11 @@ def write_calibrated_wav(
                 * (
                     math.sin(2.0 * math.pi * 3200.0 * t)
                     + math.sin(2.0 * math.pi * 5400.0 * t)
+                )
+                + air_amp
+                * (
+                    math.sin(2.0 * math.pi * 9200.0 * t)
+                    + math.sin(2.0 * math.pi * 10800.0 * t)
                 )
             )
             val += amp * env * sig
@@ -234,3 +249,112 @@ def test_acoustic_studio_score_outranks_clipped_muffled_muddy_and_drives_anchor(
     assert by_key["café"].clips[0].speaker_name == "CrispStudio"
     assert ClipFlags.STUDIO in by_key["café"].clips[0].clip_flags
     assert ClipFlags.CV_EXTRACTED not in by_key["café"].clips[0].clip_flags
+
+
+def test_fullband_48k_outranks_7500hz_brickwall_digital_zero_gated_fake_100db_snr(
+    tmp_path: Path,
+) -> None:
+    """True 48 kHz fullband speech crushes a 7.5 kHz WebRTC brickwall + digital-zero mic."""
+    fullband_wav = write_calibrated_wav(
+        tmp_path / "fullband_studio.wav", noise_amp=0.0007, hf_amp=0.11, air_amp=0.07
+    )
+    # Build a 7.5 kHz brickwall-filtered + digital-zero-gated (fake ~100 dB SNR!) mic clip:
+    # resample through 15 kHz (hard 7.5 kHz brickwall!) back to 48 kHz, then zero outer silence.
+    pre_bw = write_calibrated_wav(
+        tmp_path / "pre_bw.wav", noise_amp=0.0001, hf_amp=0.11, air_amp=0.07
+    )
+    bw_tmp = tmp_path / "bw_15k.wav"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-nostdin",
+            "-y",
+            "-i",
+            str(pre_bw),
+            "-af",
+            "aresample=15000,aresample=48000",
+            "-ac",
+            "1",
+            "-ar",
+            "48000",
+            "-c:a",
+            "pcm_s16le",
+            str(bw_tmp),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    # Hard WebRTC digital-zero gate outer 250 ms lead & 300 ms tail -> ~50% exact zeros & >90 dB SNR!
+    with wave.open(str(bw_tmp), "rb") as wf:
+        arr = array.array("h")
+        arr.frombytes(wf.readframes(wf.getnframes()))
+    sr = 48000
+    for i in range(int(sr * 0.23)):
+        arr[i] = 0
+    for i in range(int(sr * 0.77), len(arr)):
+        arr[i] = 0
+    webrtc_wav = tmp_path / "webrtc_crushed.wav"
+    with wave.open(str(webrtc_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(arr.tobytes())
+
+    res_full = condition_audio_file(fullband_wav)
+    res_webrtc = condition_audio_file(webrtc_wav)
+
+    assert res_webrtc.snr_db > 65.0  # Fake huge SNR from digital zeros!
+    assert res_full.acoustic_studio_score >= 0.88
+    assert res_webrtc.acoustic_studio_score < 0.50
+    assert res_full.acoustic_studio_score > res_webrtc.acoustic_studio_score + 0.40
+
+    # Verify crushed WebRTC isolated upload (< 0.55) is demoted below clean fullband Tier-A cv_extracted!
+    crushed_clip = condition_candidate(
+        _make_candidate(
+            "es",
+            "estoy",
+            speaker="Precision27",
+            source_id=COMMONS_STUDIO_SOURCE_ID,
+            wav_path=webrtc_wav,
+        ),
+        license_id=int(LicenseId.CC_BY_SA_4_0),
+        audio_path=webrtc_wav,
+    )
+    clean_cv_clip = condition_candidate(
+        _make_candidate(
+            "es",
+            "estoy",
+            speaker="CVTierA",
+            source_id="cv_extracted",
+            wav_path=fullband_wav,
+            is_studio=False,
+            is_cv_extracted=True,
+        ),
+        license_id=int(LicenseId.CC0_1_0),
+        audio_path=fullband_wav,
+    )
+    sel = select_pack_terms(
+        "es",
+        [crushed_clip, clean_cv_clip],
+        SurfaceFrequencyRanker("es", use_wordfreq=False),
+        max_core_terms=10,
+    )
+    assert sel.core_terms[0].clips[0].speaker_name == "CVTierA"
+
+    # Verify Top-2,000 missing head words plan `max_clips == 2` distinct candidate speakers!
+    freq_file = tmp_path / "es_50k.txt"
+    freq_file.write_text("de 900000\n", encoding="utf-8")
+    plan = plan_studio_language_gaps(
+        "es",
+        titles=[
+            "File:LL-Q1321 (spa)-Precision27-de.wav",
+            "File:LL-Q1321 (spa)-Rodrigo5260-de.wav",
+        ],
+        wikipa_covered=set(),
+        ranker=SurfaceFrequencyRanker(
+            "es", frequency_files=[freq_file], use_wordfreq=False
+        ),
+    )
+    assert plan.top_freq_targets[0]["max_clips"] == 2
+    assert len(plan.top_freq_targets[0]["backups"]) >= 1

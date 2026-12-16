@@ -102,6 +102,7 @@ def _run_ffmpeg(
 def analyze_wav_48k(
     wav_path: Path,
     *,
+    raw_wav_path: Path | None = None,
     min_duration_ms: int = MIN_DURATION_MS,
     max_duration_ms: int = MAX_DURATION_MS,
     min_rms_dbfs: float = MIN_SPEECH_RMS_DBFS,
@@ -259,7 +260,20 @@ def analyze_wav_48k(
         snr_db=snr_db,
         f0_median_hz=f0_median,
     )
-    studio_score = compute_acoustic_studio_score(samples, sample_rate, prelim)
+    score_samples = samples
+    score_sr = sample_rate
+    if raw_wav_path is not None and raw_wav_path.is_file():
+        with wave.open(str(raw_wav_path), "rb") as rwf:
+            if (
+                rwf.getnchannels() == 1
+                and rwf.getsampwidth() == 2
+                and rwf.getnframes() > 0
+            ):
+                score_sr = rwf.getframerate()
+                raw_arr = array.array("h")
+                raw_arr.frombytes(rwf.readframes(rwf.getnframes()))
+                score_samples = raw_arr
+    studio_score = compute_acoustic_studio_score(score_samples, score_sr, prelim)
     return AudioAnalysis(
         total_duration_ms=total_ms,
         trim_start_ms=trim_start_ms,
@@ -330,16 +344,24 @@ def condition_audio_file(
 
     with tempfile.TemporaryDirectory(prefix="vipi_dsp_") as tmp:
         tmp_dir = Path(tmp)
+        raw_wav = tmp_dir / "raw_48k.wav"
         hpf_wav = tmp_dir / "hpf_48k.wav"
         premaster_wav = tmp_dir / "premaster_48k.wav"
         out_opus = tmp_dir / "out.opus"
         pcm_args = ["-ac", "1", "-ar", str(OPUS_SAMPLE_RATE), "-c:a", "pcm_s16le"]
 
-        # Stage 1: Decode -> 48 kHz mono PCM16 + 90 Hz HPF & 11 kHz LPF, strip metadata.
+        # Stage 1: Single-pass decode -> raw 48 kHz mono (for pre-LPF fullband air & zero-gate
+        # forensics) AND 90 Hz–11 kHz cleaned 48 kHz mono (for dual-band VAD & mastering).
         _run_ffmpeg(
             [
                 "-i",
                 str(input_path),
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "-1",
+                *pcm_args,
+                str(raw_wav),
                 "-map",
                 "0:a:0",
                 "-map_metadata",
@@ -351,9 +373,10 @@ def condition_audio_file(
             ]
         )
 
-        # Stage 2: Dual-band VAD trim + quality gate + F0 profiling.
+        # Stage 2: Dual-band VAD trim + quality gate + F0 + pre-LPF studio acoustic score.
         analysis = analyze_wav_48k(
             hpf_wav,
+            raw_wav_path=raw_wav,
             min_duration_ms=min_duration_ms,
             max_duration_ms=max_duration_ms,
             min_rms_dbfs=min_rms_dbfs,
@@ -503,3 +526,37 @@ def condition_candidate(
         is_phrase=candidate.is_phrase,
         quality_score=res.acoustic_studio_score,
     )
+
+
+def score_raw_audio_file(input_path: Path) -> float | None:
+    """Fast pre-LPF acoustic studio quality probe (`0.0..1.0`) for downloaded studio files."""
+    if not input_path.is_file() or input_path.stat().st_size <= 0:
+        return None
+    pcm_args = ["-ac", "1", "-ar", str(OPUS_SAMPLE_RATE), "-c:a", "pcm_s16le"]
+    try:
+        with tempfile.TemporaryDirectory(prefix="vipi_score_") as tmp:
+            tmp_dir = Path(tmp)
+            raw_wav, hpf_wav = tmp_dir / "raw.wav", tmp_dir / "hpf.wav"
+            _run_ffmpeg(
+                [
+                    "-i",
+                    str(input_path),
+                    "-map",
+                    "0:a:0",
+                    "-map_metadata",
+                    "-1",
+                    *pcm_args,
+                    str(raw_wav),
+                    "-map",
+                    "0:a:0",
+                    "-map_metadata",
+                    "-1",
+                    "-af",
+                    "highpass=f=90:poles=2,lowpass=f=11000:poles=2",
+                    *pcm_args,
+                    str(hpf_wav),
+                ]
+            )
+            return analyze_wav_48k(hpf_wav, raw_wav_path=raw_wav).acoustic_studio_score
+    except (AudioQualityError, OSError, subprocess.SubprocessError):
+        return None

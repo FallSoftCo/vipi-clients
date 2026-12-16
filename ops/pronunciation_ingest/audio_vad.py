@@ -9,10 +9,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HF_HIGHPASS_HZ = 2500.0
-HF_LOWPASS_HZ = 8000.0
 ADC_CLIP_PEAK_THRESHOLD = 32700
 ADC_CLIP_MAX_CLEAN_RATIO = 0.0005  # 0.05% of active speech samples
+DIGITAL_ZERO_MAX_CLEAN_RATIO = 0.06  # > 6% exact zeros flags WebRTC digital noise gate
+SANE_NOISE_FLOOR_DBFS = (
+    -68.0
+)  # Never reward synthetic -120 dBFS silence over a studio booth
+SANE_SNR_CAP_DB = 42.0
 CLICK_MAX_GAP_FRAMES = 4  # 40 ms at 10 ms frame step
+
+_FFT_SIZE = 512
+_HANN_512: tuple[float, ...] = tuple(
+    0.5 * (1.0 - math.cos(2.0 * math.pi * i / (_FFT_SIZE - 1)))
+    for i in range(_FFT_SIZE)
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,34 +268,114 @@ def _slice_rms_dbfs(samples: array.array, start: int, end: int) -> float:
     return 20.0 * math.log10(max(math.sqrt(sq / n) / 32768.0, 1e-6))
 
 
+def _fft_radix2(buf: list[complex]) -> list[complex]:
+    """In-place radix-2 Cooley-Tukey FFT (`len(buf)` must be a power of 2)."""
+    n = len(buf)
+    j = 0
+    for i in range(1, n):
+        bit = n >> 1
+        while j & bit:
+            j ^= bit
+            bit >>= 1
+        j ^= bit
+        if i < j:
+            buf[i], buf[j] = buf[j], buf[i]
+    length = 2
+    while length <= n:
+        ang = -2.0 * math.pi / length
+        wlen = complex(math.cos(ang), math.sin(ang))
+        half = length // 2
+        for i in range(0, n, length):
+            w = 1.0 + 0.0j
+            for k in range(half):
+                u = buf[i + k]
+                v = buf[i + k + half] * w
+                buf[i + k] = u + v
+                buf[i + k + half] = u - v
+                w *= wlen
+        length <<= 1
+    return buf
+
+
+def _measure_spectral_bands_fft(
+    samples: array.array, sample_rate: int, start_samp: int, end_samp: int
+) -> tuple[float, float, float, float]:
+    """Measure active-speech FFT power in broadband, 2.5–8 kHz, 4–8 kHz, and 8–12 kHz."""
+    span = end_samp - start_samp
+    if span < _FFT_SIZE:
+        pad = [0.0] * _FFT_SIZE
+        for i in range(span):
+            pad[i] = samples[start_samp + i] / 32768.0
+        offsets = [-1]
+    else:
+        pad = []
+        max_frames = 14
+        step = max(_FFT_SIZE // 2, (span - _FFT_SIZE) // max(1, max_frames - 1))
+        offsets = list(range(start_samp, end_samp - _FFT_SIZE + 1, step))[:max_frames]
+
+    bin_hz = sample_rate / float(_FFT_SIZE)
+    half = _FFT_SIZE // 2
+    b_lo = max(1, int(math.ceil(90.0 / bin_hz)))
+    b_2k5 = max(1, int(round(2500.0 / bin_hz)))
+    b_4k = max(1, int(round(4000.0 / bin_hz)))
+    b_8k = min(half, int(round(8000.0 / bin_hz)))
+    b_12k = min(half, int(round(12000.0 / bin_hz)))
+
+    bb_pow = mid_hi_pow = hi_pow = air_pow = 0.0
+    inv_scale = 1.0 / 32768.0
+    for off in offsets:
+        if off < 0:
+            buf = [complex(pad[i] * _HANN_512[i], 0.0) for i in range(_FFT_SIZE)]
+        else:
+            buf = [
+                complex(samples[off + i] * inv_scale * _HANN_512[i], 0.0)
+                for i in range(_FFT_SIZE)
+            ]
+        spec = _fft_radix2(buf)
+        mags2 = [z.real * z.real + z.imag * z.imag for z in spec[: half + 1]]
+        bb_pow += sum(mags2[b_lo : b_12k + 1])
+        if b_2k5 < b_8k:
+            mid_hi_pow += sum(mags2[b_2k5 : b_8k + 1])
+        if b_4k < b_8k:
+            hi_pow += sum(mags2[b_4k : b_8k + 1])
+        if b_8k < b_12k:
+            air_pow += sum(mags2[b_8k + 1 : b_12k + 1])
+    return bb_pow, mid_hi_pow, hi_pow, air_pow
+
+
 def compute_acoustic_studio_score(
     samples: array.array,
     sample_rate: int,
     analysis: AudioAnalysis,
 ) -> float:
-    """Deterministic `[0.0, 1.0]` studio waveform quality score for speaker & clip ranking.
+    """Deterministic `[0.0, 1.0]` studio waveform score (measured on RAW pre-LPF 48 kHz PCM).
 
-    Combines four acoustic dimensions:
-    1. True SNR linearly rewarding `15 dB -> 40+ dB` studio noise floor (capped at 45 dB).
-    2. Full-bandwidth vocal clarity comparing `2.5–8 kHz` active speech energy vs broadband
-       (penalizes muffled / 8 kHz narrowband telephone mics whose HF band is dead).
-    3. Dry close-mic cleanliness via post-speech release tail decay vs active speech RMS.
-    4. Heavy multiplicative ADC clipping penalty when `> 0.05%` of speech hits `>= 32700`.
+    Combines five acoustic detectors:
+    1. True Fullband Air Ratio (`8–12 kHz` vs `4–8 kHz` active speech FFT): full credit at
+       `>= -16 dB`, linear penalty to `0.0` at `-32 dB` (flags WebRTC / 16 kHz brickwall mics).
+    2. Full-bandwidth vocal clarity (`2.5–8 kHz` vs broadband active speech FFT).
+    3. Sane SNR (`15 -> 42 dB` cap, noise floor clamped at `-68 dBFS` so synthetic `-120 dBFS`
+       digital zeros never outscore a quiet studio booth).
+    4. Dry close-mic release tail cleanliness (post-core voiced energy decay).
+    5. Heavy multiplicative penalties for ADC clipping (`> 0.05%` hits `>= 32700`) and WebRTC
+       digital-zero noise-gate pumping (`> 6%` exact zero samples).
     """
     total_n = len(samples)
     if total_n == 0 or sample_rate <= 0:
         return 0.0
 
-    # 1. True SNR score (15 dB -> 40+ dB studio floor, capped at 45 dB).
-    snr = max(0.0, min(45.0, float(analysis.snr_db)))
-    if snr <= 15.0:
-        snr_score = 0.25 * max(0.0, (snr - 6.0) / 9.0)
-    elif snr <= 40.0:
-        snr_score = 0.25 + 0.70 * ((snr - 15.0) / 25.0)
+    # 1. Sane SNR score (clamped studio booth floor, capped at 42 dB).
+    eff_floor = max(SANE_NOISE_FLOOR_DBFS, float(analysis.noise_floor_dbfs))
+    eff_snr = min(
+        SANE_SNR_CAP_DB,
+        max(0.0, min(float(analysis.snr_db), float(analysis.rms_dbfs) - eff_floor)),
+    )
+    if eff_snr <= 15.0:
+        snr_score = 0.25 * max(0.0, (eff_snr - 6.0) / 9.0)
     else:
-        snr_score = 0.95 + 0.05 * ((snr - 40.0) / 5.0)
+        snr_score = 0.25 + 0.75 * ((eff_snr - 15.0) / (SANE_SNR_CAP_DB - 15.0))
 
-    # Locate active speech span inside the full waveform.
+    # Locate active speech span inside the full raw waveform.
     raw_start_ms = analysis.trim_start_ms + analysis.speech_start_ms
     raw_end_ms = analysis.trim_start_ms + analysis.speech_end_ms
     start_samp = max(0, min(total_n, int(round(raw_start_ms * sample_rate / 1000.0))))
@@ -295,64 +385,34 @@ def compute_acoustic_studio_score(
     if end_samp - start_samp < max(16, sample_rate // 100):
         start_samp, end_samp = 0, total_n
 
-    # 2. Full-bandwidth vocal clarity (2.5–8 kHz Butterworth bandpass vs broadband) + ADC clip check.
-    fc_hp = min(HF_HIGHPASS_HZ, sample_rate * 0.42)
-    w_hp = 2.0 * math.pi * fc_hp / sample_rate
-    cos_hp = math.cos(w_hp)
-    alpha_hp = math.sin(w_hp) / math.sqrt(2.0)
-    ha0 = 1.0 + alpha_hp
-    hb0 = (1.0 + cos_hp) * 0.5 / ha0
-    hb1 = -(1.0 + cos_hp) / ha0
-    hb2 = hb0
-    ha1 = (-2.0 * cos_hp) / ha0
-    ha2 = (1.0 - alpha_hp) / ha0
-
-    fc_lp = min(HF_LOWPASS_HZ, sample_rate * 0.45)
-    w_lp = 2.0 * math.pi * fc_lp / sample_rate
-    cos_lp = math.cos(w_lp)
-    alpha_lp = math.sin(w_lp) / math.sqrt(2.0)
-    la0 = 1.0 + alpha_lp
-    lb0 = (1.0 - cos_lp) * 0.5 / la0
-    lb1 = (1.0 - cos_lp) / la0
-    lb2 = lb0
-    la1 = (-2.0 * cos_lp) / la0
-    la2 = (1.0 - alpha_lp) / la0
-
-    hx1 = hx2 = float(samples[start_samp])
-    hy1 = hy2 = 0.0
-    lx1 = lx2 = ly1 = ly2 = 0.0
-    bb_sq = 0.0
-    bp_sq = 0.0
-    clipped_count = 0
-
-    for idx in range(start_samp, end_samp):
-        raw_s = samples[idx]
-        if raw_s >= ADC_CLIP_PEAK_THRESHOLD or raw_s <= -ADC_CLIP_PEAK_THRESHOLD:
-            clipped_count += 1
-        sf = float(raw_s)
-        bb_sq += sf * sf
-        hp_y = hb0 * sf + hb1 * hx1 + hb2 * hx2 - ha1 * hy1 - ha2 * hy2
-        hx2, hx1, hy2, hy1 = hx1, sf, hy1, hp_y
-        bp_y = lb0 * hp_y + lb1 * lx1 + lb2 * lx2 - la1 * ly1 - la2 * ly2
-        lx2, lx1, ly2, ly1 = lx1, hp_y, ly1, bp_y
-        bp_sq += bp_y * bp_y
-
-    if bb_sq <= 1e-12:
+    # 2. Exact forensic FFT bands: True Fullband Air (8–12 kHz vs 4–8 kHz) + 2.5–8 kHz clarity.
+    bb_pow, mid_hi_pow, hi_pow, air_pow = _measure_spectral_bands_fft(
+        samples, sample_rate, start_samp, end_samp
+    )
+    if bb_pow <= 1e-18:
         clarity_score = 0.0
+        air_score = 0.0
     else:
-        hf_ratio_db = 10.0 * math.log10(max(bp_sq, 1e-12) / bb_sq)
+        hf_ratio_db = 10.0 * math.log10(max(mid_hi_pow, 1e-18) / bb_pow)
         if hf_ratio_db >= -18.0:
             clarity_score = 1.0
         elif hf_ratio_db <= -36.0:
             clarity_score = 0.05
         else:
             clarity_score = 0.05 + 0.95 * ((hf_ratio_db + 36.0) / 18.0)
-    if sample_rate <= 9000:
-        clarity_score = min(clarity_score, 0.30)
 
-    # 3. Dry close-mic cleanliness: measure energy drop in the release window following
-    # the last core voiced frame (`>= peak - 15 dB`), catching lingering room reverb tails
-    # that VAD may have extended into `speech_end_ms`.
+        if sample_rate < 24000 or hi_pow <= 1e-18:
+            air_score = 0.0
+        else:
+            air_ratio_db = 10.0 * math.log10(max(air_pow, 1e-18) / hi_pow)
+            if air_ratio_db >= -16.0:
+                air_score = 1.0
+            elif air_ratio_db <= -32.0:
+                air_score = 0.0
+            else:
+                air_score = (air_ratio_db + 32.0) / 16.0
+
+    # 3. Dry close-mic cleanliness (post-core voiced energy drop).
     frame_step = max(1, sample_rate // 100)  # 10 ms
     speech_frame_dbs: list[tuple[int, float]] = []
     for off in range(start_samp, end_samp, frame_step):
@@ -387,14 +447,28 @@ def compute_acoustic_studio_score(
         else:
             dry_score = 0.75
 
-    # 4. Zero ADC clipping multiplicative penalty.
-    speech_len = max(1, end_samp - start_samp)
-    clip_ratio = clipped_count / speech_len
+    # 4. Zero ADC clipping + WebRTC digital-zero noise-gate penalties.
+    clipped_count = 0
+    for idx in range(start_samp, end_samp):
+        raw_s = samples[idx]
+        if raw_s >= ADC_CLIP_PEAK_THRESHOLD or raw_s <= -ADC_CLIP_PEAK_THRESHOLD:
+            clipped_count += 1
+    clip_ratio = clipped_count / max(1, end_samp - start_samp)
     if clip_ratio <= ADC_CLIP_MAX_CLEAN_RATIO:
         clip_mult = 1.0
     else:
         excess = clip_ratio - ADC_CLIP_MAX_CLEAN_RATIO
         clip_mult = max(0.15, 1.0 - min(0.85, 0.40 + 45.0 * excess))
 
-    combined = (0.40 * snr_score + 0.35 * clarity_score + 0.25 * dry_score) * clip_mult
+    zero_count = sum(1 for s in samples if s == 0)
+    zero_ratio = zero_count / total_n
+    if zero_ratio <= DIGITAL_ZERO_MAX_CLEAN_RATIO:
+        gate_mult = 1.0
+    else:
+        z_excess = zero_ratio - DIGITAL_ZERO_MAX_CLEAN_RATIO
+        gate_mult = max(0.35, 1.0 - min(0.65, 0.20 + 2.5 * z_excess))
+
+    combined = (
+        0.30 * air_score + 0.25 * clarity_score + 0.25 * snr_score + 0.20 * dry_score
+    ) * (clip_mult * gate_mult)
     return round(max(0.0, min(1.0, combined)), 4)

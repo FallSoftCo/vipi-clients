@@ -72,6 +72,8 @@ DEFAULT_STUDIO_LOCK_FILE = Path(
 )
 DEFAULT_MAX_NEW_WORDS = 4000
 DEFAULT_TOP_FREQ_WINDOW = 10_000
+DEFAULT_HEAD_MULTI_SPEAKER_TOP = 2000
+DEFAULT_HEAD_CLIPS_PER_WORD = 2
 DEFAULT_MAX_CATEGORY_FILES = 120_000
 
 _AMBIGUOUS_ISO_TAGS = frozenset({"mis", "und", "mul", "other", "qxx"})
@@ -356,9 +358,11 @@ def plan_studio_language_gaps(
     ranker: SurfaceFrequencyRanker,
     max_new_words: int = DEFAULT_MAX_NEW_WORDS,
     top_freq_window: int = DEFAULT_TOP_FREQ_WINDOW,
+    head_multi_speaker_top: int = DEFAULT_HEAD_MULTI_SPEAKER_TOP,
+    head_clips_per_word: int = DEFAULT_HEAD_CLIPS_PER_WORD,
     probe_wiktionary: bool = True,
 ) -> StudioGapPlan:
-    """Rank missing single words (FrequencyWords Top-10k first), max 1 best studio clip/word."""
+    """Rank missing single words (Top-2k gets up to 2 speakers so fullband acoustics wins!)."""
     canon = canonical_lang_code(lang)
     entries = parse_studio_single_word_titles(titles, canon)
 
@@ -405,12 +409,19 @@ def plan_studio_language_gaps(
             ),
             reverse=True,
         )
+        frank = top_freq_rank.get(word)
+        want_clips = (
+            max(1, head_clips_per_word)
+            if (frank is not None and frank <= head_multi_speaker_top)
+            else 1
+        )
         primary = ranked_entries[0]
-        backups = [e.title for e in ranked_entries[1:3]]
+        backups = [e.title for e in ranked_entries[1 : want_clips + 3]]
         return {
             "word": word,
-            "freq_rank": top_freq_rank.get(word),
+            "freq_rank": frank,
             "score": round(ranker.score(word), 4),
+            "max_clips": want_clips,
             "title": primary.title,
             "backups": backups,
         }
