@@ -4,7 +4,7 @@ UVX ?= uvx
 RUFF ?= $(UVX) --from ruff==0.15.13 ruff
 CLANG_FORMAT ?= $(UVX) --from clang-format==23.1.5 clang-format
 JNI_SOURCES = android/app/src/main/cpp/*.cpp android/app/src/main/cpp/*.c android/app/src/main/cpp/*.h
-PYTHON_SOURCES = ios/*.py scripts/*.py
+PYTHON_SOURCES = ios/*.py scripts/*.py ops/pronunciation_ingest
 
 .PHONY: check check-source check-architecture check-python check-website check-js check-shell check-jni-format check-android-format check-swift-format
 .PHONY: format-python format-website format-js format-jni format-android format-swift test-core
@@ -21,6 +21,8 @@ check-source:
 check-architecture:
 	$(PYTHON) scripts/check-ios-structure.py --skip-swift-format
 	$(PYTHON) scripts/check-android-architecture.py
+	$(PYTHON) scripts/check-python-architecture.py
+	$(PYTHON) scripts/test-quality-gates.py
 
 check-python:
 	$(RUFF) format --check $(PYTHON_SOURCES)

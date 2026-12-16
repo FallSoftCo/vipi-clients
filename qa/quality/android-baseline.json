@@ -1,0 +1,1093 @@
+{
+  "complex_functions": {
+    "android/app/src/main/java/co/fallsoft/vipi/app/AppNavigation.kt::navigateToScreen": {
+      "cc": 27,
+      "kind": "logic",
+      "loc": 38,
+      "nesting": 2
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/app/AudioNoticesSection.kt::AudioNoticesSection": {
+      "cc": 18,
+      "kind": "composable",
+      "loc": 257,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/app/InvitationCoordinator.kt::drivePendingInvitation": {
+      "cc": 55,
+      "kind": "logic",
+      "loc": 103,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/app/MamboAccountSheet.kt::MamboAccountSheet": {
+      "cc": 23,
+      "kind": "composable",
+      "loc": 405,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/app/MamboNotificationsPage.kt::MamboNotificationsPage": {
+      "cc": 24,
+      "kind": "composable",
+      "loc": 323,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/app/SettingsScreen.kt::SettingsView": {
+      "cc": 30,
+      "kind": "composable",
+      "loc": 260,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/app/VipiApp.kt::VipiApp": {
+      "cc": 77,
+      "kind": "composable",
+      "loc": 425,
+      "nesting": 11
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/auth/PhoneContactInvitations.kt::PhoneContactInvitations": {
+      "cc": 42,
+      "kind": "composable",
+      "loc": 247,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/backup/HistoryBackupScreen.kt::HistoryBackupScreen": {
+      "cc": 55,
+      "kind": "composable",
+      "loc": 428,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/backup/HistoryBackupStore.kt::merge": {
+      "cc": 16,
+      "kind": "logic",
+      "loc": 98,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/AvailabilityFinderSheet.kt::AvailabilityDetailContent": {
+      "cc": 21,
+      "kind": "composable",
+      "loc": 250,
+      "nesting": 9
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/CallMeUI.kt::CallMeBanner": {
+      "cc": 14,
+      "kind": "composable",
+      "loc": 224,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatFeatures.kt::parse": {
+      "cc": 33,
+      "kind": "logic",
+      "loc": 132,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatMediaDrawerBody.kt::ChatMediaDrawerBody": {
+      "cc": 64,
+      "kind": "composable",
+      "loc": 513,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSynchronizer.kt::deliverPendingEnvelopes": {
+      "cc": 27,
+      "kind": "logic",
+      "loc": 80,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSynchronizer.kt::encryptPendingDrafts": {
+      "cc": 16,
+      "kind": "logic",
+      "loc": 61,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSynchronizer.kt::handleDirectPacket": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 63,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatsInbox.kt::ChatsInbox": {
+      "cc": 75,
+      "kind": "composable",
+      "loc": 420,
+      "nesting": 11
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationHeader.kt::ConversationHeader": {
+      "cc": 36,
+      "kind": "composable",
+      "loc": 273,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationTimeline.kt::DirectTimelineScrollObservers": {
+      "cc": 38,
+      "kind": "composable",
+      "loc": 135,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationChrome.kt::FriendConversationTimeline": {
+      "cc": 21,
+      "kind": "composable",
+      "loc": 287,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationChrome.kt::FriendConversationTopBar": {
+      "cc": 38,
+      "kind": "composable",
+      "loc": 214,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationComposer.kt::FriendConversationComposer": {
+      "cc": 76,
+      "kind": "composable",
+      "loc": 455,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationDialogs.kt::MessageRequestDialogs": {
+      "cc": 28,
+      "kind": "composable",
+      "loc": 252,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationRow.kt::FriendConversationRow": {
+      "cc": 86,
+      "kind": "composable",
+      "loc": 544,
+      "nesting": 14
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationScreen.kt::FriendConversationScreen": {
+      "cc": 69,
+      "kind": "composable",
+      "loc": 641,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/LanguageBridgeSheet.kt::LanguageBridgeSheet": {
+      "cc": 25,
+      "kind": "composable",
+      "loc": 253,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/LiveComposerLens.kt::LiveComposerLensInput": {
+      "cc": 57,
+      "kind": "composable",
+      "loc": 347,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageJournal.kt::queue": {
+      "cc": 24,
+      "kind": "logic",
+      "loc": 159,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageJournal.kt::receiveInTransaction": {
+      "cc": 19,
+      "kind": "logic",
+      "loc": 131,
+      "nesting": 2
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageReactionsUI.kt::MessageReactionOverlayHost": {
+      "cc": 31,
+      "kind": "composable",
+      "loc": 246,
+      "nesting": 11
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageRequests.kt::deleteConversationInTransaction": {
+      "cc": 33,
+      "kind": "logic",
+      "loc": 166,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageRequests.kt::hasOutgoingHistoryInTransaction": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 68,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageSwipeGestures.kt::transcriptSwipes": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 94,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/NewChatView.kt::NewChatView": {
+      "cc": 35,
+      "kind": "composable",
+      "loc": 216,
+      "nesting": 9
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/PaymentProfileSettingsSheet.kt::PaymentProfileSettingsSheet": {
+      "cc": 12,
+      "kind": "composable",
+      "loc": 275,
+      "nesting": 9
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ProfileSetupScreen.kt::ProfileSetupScreen": {
+      "cc": 47,
+      "kind": "composable",
+      "loc": 326,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/SenderLinkPreview.kt::publicAddress": {
+      "cc": 27,
+      "kind": "logic",
+      "loc": 20,
+      "nesting": 1
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/SharedChecklistSheet.kt::ChecklistDetailContent": {
+      "cc": 18,
+      "kind": "composable",
+      "loc": 256,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/TabSplitCards.kt::PaymentRequestDmCard": {
+      "cc": 19,
+      "kind": "composable",
+      "loc": 314,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/TabSplitSheet.kt::TabSplitSheet": {
+      "cc": 61,
+      "kind": "composable",
+      "loc": 516,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/TripPlannerSheet.kt::TripDetailContent": {
+      "cc": 21,
+      "kind": "composable",
+      "loc": 239,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/UnreadDigestCard.kt::UnreadDigestCard": {
+      "cc": 9,
+      "kind": "composable",
+      "loc": 179,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceCallInstantClips.kt::buildEngineListener": {
+      "cc": 21,
+      "kind": "logic",
+      "loc": 131,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceCallInstantClips.kt::dispatchActiveCallSignal": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 82,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceNoteCaptionSection.kt::VoiceTranscriptReadyContent": {
+      "cc": 31,
+      "kind": "composable",
+      "loc": 289,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/crypto/MessagingCore.kt::receiveIncoming": {
+      "cc": 23,
+      "kind": "logic",
+      "loc": 146,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/crypto/SecurityNumberSheet.kt::SecurityNumberSheet": {
+      "cc": 23,
+      "kind": "composable",
+      "loc": 257,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationComposer.kt::GroupMessageRow": {
+      "cc": 63,
+      "kind": "composable",
+      "loc": 383,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationScreen.kt::GroupConversationScreen": {
+      "cc": 83,
+      "kind": "composable",
+      "loc": 700,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationTimeline.kt::GroupConversationTimeline": {
+      "cc": 14,
+      "kind": "composable",
+      "loc": 237,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupInfoScreen.kt::GroupInfoScreen": {
+      "cc": 82,
+      "kind": "composable",
+      "loc": 688,
+      "nesting": 10
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsControlCrypto.kt::receive": {
+      "cc": 32,
+      "kind": "logic",
+      "loc": 159,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsCrypto.kt::prepare": {
+      "cc": 27,
+      "kind": "logic",
+      "loc": 139,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsCrypto.kt::receive": {
+      "cc": 39,
+      "kind": "logic",
+      "loc": 175,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsMembership.kt::validated": {
+      "cc": 32,
+      "kind": "logic",
+      "loc": 77,
+      "nesting": 2
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsRecoveryCoordinator.kt::checkSavedGroupChange": {
+      "cc": 13,
+      "kind": "logic",
+      "loc": 94,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2Coordinator.kt::distributeMissingSkdms": {
+      "cc": 34,
+      "kind": "logic",
+      "loc": 207,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/BergamotPackStore.kt::download": {
+      "cc": 34,
+      "kind": "logic",
+      "loc": 173,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/FullMessageBubble.kt::FullMessageBubble": {
+      "cc": 147,
+      "kind": "composable",
+      "loc": 525,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/FullMessagePipeline.kt::fullMessage": {
+      "cc": 24,
+      "kind": "logic",
+      "loc": 158,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/FullMessageTranslationModels.kt::purgeMessagesInTransaction": {
+      "cc": 47,
+      "kind": "logic",
+      "loc": 149,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/HumanPronunciationSettingsCard.kt::HumanPronunciationSettingsCard": {
+      "cc": 22,
+      "kind": "composable",
+      "loc": 253,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/HumanSpeechStitcher.kt::synthesizeStitchedWords": {
+      "cc": 30,
+      "kind": "logic",
+      "loc": 193,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserBridge.kt::createImmersionWebView": {
+      "cc": 17,
+      "kind": "logic",
+      "loc": 154,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserBridge.kt::parseInbound": {
+      "cc": 38,
+      "kind": "logic",
+      "loc": 123,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserScreen.kt::ImmersionBrowserSheet": {
+      "cc": 89,
+      "kind": "composable",
+      "loc": 597,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserScreen.kt::startReaderTranslation": {
+      "cc": 9,
+      "kind": "logic",
+      "loc": 45,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/IncrementalWordPipeline.kt::incrementalNativeTokens": {
+      "cc": 25,
+      "kind": "logic",
+      "loc": 124,
+      "nesting": 2
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/IncrementalWordPipeline.kt::incrementalRomanizedMessage": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 189,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/IndicXlitNormalizer.kt::beamWord": {
+      "cc": 30,
+      "kind": "logic",
+      "loc": 157,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/OggOpusDecoder.kt::decodeSliceCore": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 170,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoTextOverlayController.kt::runAnalysis": {
+      "cc": 37,
+      "kind": "logic",
+      "loc": 141,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionOverlay.kt::PhotoVisionViewportOverlay": {
+      "cc": 68,
+      "kind": "composable",
+      "loc": 435,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionStore.kt::downloadPack": {
+      "cc": 13,
+      "kind": "logic",
+      "loc": 80,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionStore.kt::downloadVerifiedFile": {
+      "cc": 19,
+      "kind": "logic",
+      "loc": 76,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PronunciationCdnClient.kt::downloadVerifiedCorePack": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 87,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/media/AttachmentRepository.kt::prepare": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 201,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/media/CameraCaptureOverlay.kt::CameraCaptureOverlay": {
+      "cc": 71,
+      "kind": "composable",
+      "loc": 407,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/media/FullScreenPhotoViewer.kt::FullScreenPhotoViewer": {
+      "cc": 73,
+      "kind": "composable",
+      "loc": 523,
+      "nesting": 9
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/media/VoiceNoteTranscriptController.kt::startTranscription": {
+      "cc": 31,
+      "kind": "logic",
+      "loc": 132,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/media/VoiceRecorderButton.kt::VoiceComposer": {
+      "cc": 127,
+      "kind": "composable",
+      "loc": 553,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/readings/ChineseReadings.kt::resolve": {
+      "cc": 44,
+      "kind": "logic",
+      "loc": 105,
+      "nesting": 3
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/readings/FullMessageReadings.kt::read": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 63,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/readings/JapaneseReadings.kt::plain": {
+      "cc": 43,
+      "kind": "logic",
+      "loc": 148,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/LocalSpeech.kt::renderWave": {
+      "cc": 18,
+      "kind": "logic",
+      "loc": 130,
+      "nesting": 6
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/LocalSpeech.kt::select": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 74,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralSpeech.kt::render": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 153,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceStore.kt::downloadVerifiedFile": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 91,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/PiperPhonemizer.kt::splitPinyinSyllable": {
+      "cc": 31,
+      "kind": "logic",
+      "loc": 58,
+      "nesting": 4
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/SpeechPlayback.kt::play": {
+      "cc": 50,
+      "kind": "logic",
+      "loc": 273,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/SpeechPlayback.kt::streamQueueToTrack": {
+      "cc": 11,
+      "kind": "logic",
+      "loc": 59,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/SwahiliSpeech.kt::prepare": {
+      "cc": 14,
+      "kind": "logic",
+      "loc": 63,
+      "nesting": 8
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/speech/SwahiliSpeech.kt::render": {
+      "cc": 18,
+      "kind": "logic",
+      "loc": 77,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/transport/ForegroundInboxEvents.kt::connection": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 132,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/transport/ForegroundInboxEvents.kt::start": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 92,
+      "nesting": 7
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/transport/ServiceClient.kt::exchange": {
+      "cc": 47,
+      "kind": "logic",
+      "loc": 138,
+      "nesting": 5
+    },
+    "android/app/src/main/java/co/fallsoft/vipi/ui/ConversationWaterScene.kt::ConversationWaterScene": {
+      "cc": 39,
+      "kind": "composable",
+      "loc": 208,
+      "nesting": 5
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/PeerTimezoneHint.kt::parseFlatJsonObject": {
+      "cc": 72,
+      "kind": "logic",
+      "loc": 139,
+      "nesting": 6
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/PeerTimezoneHint.kt::parseValue": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 48,
+      "nesting": 4
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/ReceiptLayoutParser.kt::parse": {
+      "cc": 31,
+      "kind": "logic",
+      "loc": 121,
+      "nesting": 4
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/SavedMessageModel.kt::parseObject": {
+      "cc": 50,
+      "kind": "logic",
+      "loc": 101,
+      "nesting": 6
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/SmartLinkClassifier.kt::classifyMusic": {
+      "cc": 42,
+      "kind": "logic",
+      "loc": 86,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/SmartLinkClassifier.kt::classifyPlaces": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 73,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/SmartLinkClassifier.kt::classifySocial": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 65,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/chat/VipiCollabCore.kt::fromJsonValue": {
+      "cc": 37,
+      "kind": "logic",
+      "loc": 80,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/groups/GroupsV2BootstrapPacket.kt::decodeAndVerify": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 158,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/groups/GroupsV2Roster.kt::applyCompactControl": {
+      "cc": 23,
+      "kind": "logic",
+      "loc": 125,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/groups/GroupsV2Roster.kt::applyDelta": {
+      "cc": 56,
+      "kind": "logic",
+      "loc": 197,
+      "nesting": 5
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/GenAiTranslationPrompt.kt::validateAndRestoreSentence": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 70,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/GenAiTranslationPrompt.kt::validateWordInContext": {
+      "cc": 35,
+      "kind": "logic",
+      "loc": 57,
+      "nesting": 1
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/ImmersionBrowserModels.kt::isAllowedUrl": {
+      "cc": 50,
+      "kind": "logic",
+      "loc": 55,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/MessageSegmentation.kt::classifySegment": {
+      "cc": 50,
+      "kind": "logic",
+      "loc": 105,
+      "nesting": 4
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/MessageSegmentation.kt::scriptRuns": {
+      "cc": 34,
+      "kind": "logic",
+      "loc": 107,
+      "nesting": 4
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/PhotoTextOverlayLayout.kt::mergeLines": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 139,
+      "nesting": 5
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/PhotoVisionLayout.kt::resolvePinLayout": {
+      "cc": 38,
+      "kind": "logic",
+      "loc": 161,
+      "nesting": 6
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/PhotoVisionPipelineCore.kt::classifyProposal": {
+      "cc": 36,
+      "kind": "logic",
+      "loc": 128,
+      "nesting": 4
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/RomanizedScriptShield.kt::assess": {
+      "cc": 52,
+      "kind": "logic",
+      "loc": 108,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/media/CallHealthClassifier.kt::evaluate": {
+      "cc": 46,
+      "kind": "logic",
+      "loc": 166,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/media/CallSignalingCore.kt::applyAudioPolicy": {
+      "cc": 35,
+      "kind": "logic",
+      "loc": 117,
+      "nesting": 4
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/media/CallSignalingCore.kt::parseJson": {
+      "cc": 59,
+      "kind": "logic",
+      "loc": 139,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/pronunciation/PronunciationCatalogParser.kt::parseLanguageEntry": {
+      "cc": 25,
+      "kind": "logic",
+      "loc": 171,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/pronunciation/PronunciationCatalogParser.kt::sanitizeRelativePath": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 47,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/pronunciation/PronunciationTextNormalizer.kt::splitCompoundFallback": {
+      "cc": 43,
+      "kind": "logic",
+      "loc": 57,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/pronunciation/PronunciationTextNormalizer.kt::tokenize": {
+      "cc": 35,
+      "kind": "logic",
+      "loc": 104,
+      "nesting": 5
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/readings/IndoAryanReadings.kt::applySchwaDeletion": {
+      "cc": 39,
+      "kind": "logic",
+      "loc": 68,
+      "nesting": 3
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/readings/IndoAryanReadings.kt::consonantMap": {
+      "cc": 55,
+      "kind": "logic",
+      "loc": 67,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/readings/IndoAryanReadings.kt::independentVowelMap": {
+      "cc": 45,
+      "kind": "logic",
+      "loc": 57,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/readings/IndoAryanReadings.kt::matraMap": {
+      "cc": 42,
+      "kind": "logic",
+      "loc": 53,
+      "nesting": 2
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/readings/IndoAryanReadings.kt::parseUnits": {
+      "cc": 47,
+      "kind": "logic",
+      "loc": 138,
+      "nesting": 5
+    },
+    "android/core/src/main/kotlin/co/fallsoft/vipi/readings/KoreanReadings.kt::resolve": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 67,
+      "nesting": 2
+    }
+  },
+  "dag_all_edges": {
+    "app": [
+      "auth",
+      "backup",
+      "chat",
+      "crypto",
+      "groups",
+      "immersion",
+      "media",
+      "notifications",
+      "speech",
+      "transport",
+      "ui"
+    ],
+    "auth": [
+      "app",
+      "backup",
+      "chat",
+      "crypto",
+      "groups",
+      "immersion",
+      "media",
+      "notifications",
+      "speech",
+      "transport",
+      "ui"
+    ],
+    "backup": [
+      "chat",
+      "crypto",
+      "ui"
+    ],
+    "chat": [
+      "app",
+      "auth",
+      "backup",
+      "crypto",
+      "debug",
+      "groups",
+      "immersion",
+      "media",
+      "notifications",
+      "speech",
+      "transport",
+      "ui"
+    ],
+    "crypto": [
+      "chat",
+      "groups",
+      "media",
+      "transport"
+    ],
+    "debug": [
+      "crypto"
+    ],
+    "groups": [
+      "app",
+      "auth",
+      "chat",
+      "crypto",
+      "immersion",
+      "media",
+      "notifications",
+      "speech",
+      "transport",
+      "ui"
+    ],
+    "immersion": [
+      "app",
+      "chat",
+      "crypto",
+      "media",
+      "readings",
+      "speech",
+      "transport",
+      "ui"
+    ],
+    "media": [
+      "crypto",
+      "transport"
+    ],
+    "notifications": [
+      "app",
+      "auth",
+      "chat",
+      "immersion",
+      "media",
+      "transport",
+      "ui"
+    ],
+    "readings": [
+      "speech"
+    ],
+    "speech": [
+      "debug",
+      "immersion",
+      "readings",
+      "transport"
+    ],
+    "transport": [
+      "auth",
+      "chat",
+      "crypto",
+      "media"
+    ],
+    "ui": [
+      "immersion"
+    ]
+  },
+  "dag_back_edges": {
+    "auth": [
+      "app",
+      "backup",
+      "chat",
+      "groups",
+      "immersion",
+      "media",
+      "notifications",
+      "speech"
+    ],
+    "backup": [
+      "chat"
+    ],
+    "chat": [
+      "app",
+      "debug",
+      "groups"
+    ],
+    "crypto": [
+      "chat",
+      "groups",
+      "media",
+      "transport"
+    ],
+    "groups": [
+      "app",
+      "chat"
+    ],
+    "immersion": [
+      "app",
+      "chat"
+    ],
+    "notifications": [
+      "app",
+      "auth",
+      "chat",
+      "immersion",
+      "media",
+      "ui"
+    ],
+    "readings": [
+      "speech"
+    ],
+    "speech": [
+      "debug",
+      "immersion"
+    ],
+    "transport": [
+      "auth",
+      "chat",
+      "media"
+    ],
+    "ui": [
+      "immersion"
+    ]
+  },
+  "empty_catch_blocks": {
+    "android/app/src/main/java/co/fallsoft/vipi/app/FeedbackInvitation.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/auth/SessionKeepAliveWorker.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatActivityEvents.kt": 3,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatContactsAndInvitations.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatDeviceProvisioning.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatMediaDrawerBody.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSessionLifecycle.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSynchronizer.kt": 3,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationScreen.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ConversationTranslation.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ConversationTranslationQueues.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserScreen.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/LanguageDownloads.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/NativePronunciationStore.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PracticeLanguages.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/CallMeReminderWorker.kt": 4,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/MessageReminderWorker.kt": 5,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/PushDelivery.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/speech/LocalSpeech.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/speech/TtsEngineSelection.kt": 1
+  },
+  "long_parameter_lists": {
+    "android/app/src/main/java/co/fallsoft/vipi/chat/AvailabilityFinderSheet.kt::AvailabilityFinderSheet": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatFooterModeBar.kt::ChatInlineMediaPane": 13,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatFooterModeBar.kt::DirectConversationArtifactPager": 16,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatFooterModeBar.kt::DirectConversationChatPaneShell": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatFooterModeBar.kt::sendDirectConversationText": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatMediaDrawerBody.kt::ChatMediaDrawerBody": 17,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatMediaDrawerHost.kt::DirectConversationDrawerOverlays": 25,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatMediaDrawerHost.kt::DirectConversationOverlaysHost": 26,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatMediaDrawerSheet.kt::ChatMediaDrawerSheet": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/CollabPlansHost.kt::CollabPlansOverlaysHost": 13,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationHeader.kt::ConversationHeader": 26,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationHeader.kt::HeaderAction": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationQolHelpers.kt::jumpToDirectMessageWithAnchor": 15,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationQolHelpers.kt::rememberDirectQolActions": 19,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationTimeline.kt::hasFriendConversationStatus": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ConversationTimeline.kt::refreshDirectConversation": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/DecisionPinControls.kt::DecisionDetailSheet": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationChrome.kt::FriendConversationTimeline": 42,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationChrome.kt::FriendConversationTopBar": 36,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationComposer.kt::FriendConversationComposer": 47,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationDialogs.kt::FriendConversationDialogs": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationRow.kt::FriendConversationRow": 33,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/FriendConversationScreen.kt::FriendConversationScreen": 15,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/LanguageBridgeSheet.kt::LanguageBridgeSheet": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/LiveComposerLens.kt::LiveComposerLensInput": 23,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageReactionsUI.kt::ActionFooter": 18,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/SharedChecklistSheet.kt::SharedChecklistSheet": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/TripPlannerSheet.kt::TripPlannerSheet": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/TripPlannerStops.kt::QuickAddPlaceToTripSheet": 13,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationComposer.kt::GroupConversationComposer": 27,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationComposer.kt::GroupMessageRow": 36,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationQol.kt::GroupConversationTopBar": 22,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationScreen.kt::GroupConversationScreen": 21,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupConversationTimeline.kt::GroupConversationTimeline": 46,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupInfoMemberRow.kt::GroupInfoMemberRow": 16,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupInfoScreen.kt::GroupInfoScreen": 13,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsNavigator.kt::GroupsNavigator": 23,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/FullMessageBubble.kt::FullMessageBubble": 13,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/FullMessageTextView.kt::bind": 15,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/NativeCandidateSelector.kt::selectAttestedNativeCandidate": 16,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionPin.kt::PhotoVisionFloatingPin": 15,
+    "android/app/src/main/java/co/fallsoft/vipi/media/FullScreenPhotoViewer.kt::FullScreenPhotoViewer": 14,
+    "android/app/src/main/java/co/fallsoft/vipi/media/PhotoAttachmentButton.kt::ConversationPhoto": 14
+  },
+  "schema_version": 1,
+  "state_class_extensions": {
+    "android/app/src/main/java/co/fallsoft/vipi/app/AppNavigation.kt::VipiModel": 9,
+    "android/app/src/main/java/co/fallsoft/vipi/app/InvitationCoordinator.kt::VipiModel": 11,
+    "android/app/src/main/java/co/fallsoft/vipi/auth/IdentityLinkCoordinator.kt::Authentication": 5,
+    "android/app/src/main/java/co/fallsoft/vipi/auth/MagicAuth.kt::Authentication": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatContactsAndInvitations.kt::ChatSession": 17,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatDeviceProvisioning.kt::ChatSession": 9,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatNotificationCoordinator.kt::ChatSession": 3,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatOutgoingPipeline.kt::ChatSession": 8,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSessionLifecycle.kt::ChatSession": 13,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSynchronizer.kt::ChatSession": 11,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageRequests.kt::ChatSession": 10,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/PeerLearningFormatting.kt::ChatSession": 8,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/PeerTimezoneStore.kt::ChatSession": 3,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceCallInstantClips.kt::VoiceCallController": 11,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupInviteLinksCoordinator.kt::GroupsSession": 5,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsMutationCoordinator.kt::GroupsSession": 17,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsRecoveryCoordinator.kt::GroupsSession": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/ConversationTranslationQueues.kt::ConversationTranslation": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/FullMessagePipeline.kt::ConversationTranslation": 5,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/IncrementalWordPipeline.kt::ConversationTranslation": 8,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/LiveDraftTranslation.kt::ConversationTranslation": 5,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/MessageLanguageDetector.kt::ConversationTranslation": 8
+  },
+  "suspend_run_catching": {
+    "android/app/src/main/java/co/fallsoft/vipi/auth/Authentication.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/auth/IdentityLinkCoordinator.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatDeviceProvisioning.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSessionLifecycle.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/MessageRequests.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/SenderLinkPreview.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/chat/TabSplitTriggers.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupInviteLinksCoordinator.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsMutationCoordinator.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsSession.kt": 8,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2Coordinator.kt": 7,
+    "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2MutationBridge.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/BergamotPackStore.kt": 7,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/BergamotTranslationEngine.kt": 4,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/HumanPronunciationSettingsCard.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/NativePronunciationStore.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoTagImmersion.kt": 3,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoTextRecognizer.kt": 9,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/PracticeLanguages.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/immersion/VoiceTranscriptImmersion.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/media/AndroidOfflineVoiceTranscriber.kt": 12,
+    "android/app/src/main/java/co/fallsoft/vipi/media/AttachmentRepository.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/media/PickedPhoto.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/media/VoiceNoteTranscriptController.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/CallMeReminderWorker.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/InboxWorker.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/MessageReminderWorker.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/notifications/PushDelivery.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/speech/LocalSpeech.kt": 1,
+    "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralSpeech.kt": 4,
+    "android/app/src/main/java/co/fallsoft/vipi/speech/PcmSpeechPlayer.kt": 2,
+    "android/app/src/main/java/co/fallsoft/vipi/transport/ServiceClient.kt": 1
+  },
+  "thresholds": {
+    "composable_max_cc": 35,
+    "composable_max_loc": 220,
+    "composable_max_nesting": 8,
+    "hard_max_loc": 2200,
+    "logic_max_cc": 25,
+    "logic_max_loc": 120,
+    "logic_max_nesting": 6,
+    "max_params": 12,
+    "soft_warn_loc": 1500
+  }
+}

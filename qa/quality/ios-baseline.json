@@ -1,0 +1,604 @@
+{
+  "complex_functions": {
+    "ios/Vipi/App/HomeView.swift::body": {
+      "cc": 87,
+      "kind": "view",
+      "loc": 446
+    },
+    "ios/Vipi/Chat/ChatMediaDrawerStore.swift::extractEntries": {
+      "cc": 15,
+      "kind": "logic",
+      "loc": 151
+    },
+    "ios/Vipi/Chat/ChatSession+Immersion.swift::replayTranslations": {
+      "cc": 39,
+      "kind": "logic",
+      "loc": 97
+    },
+    "ios/Vipi/Chat/ChatSession+Sync.swift::synchronize": {
+      "cc": 124,
+      "kind": "logic",
+      "loc": 324
+    },
+    "ios/Vipi/Chat/FriendConversationComposer.swift::composer": {
+      "cc": 36,
+      "kind": "view",
+      "loc": 232
+    },
+    "ios/Vipi/Chat/FriendConversationTimeline.swift::timeline": {
+      "cc": 152,
+      "kind": "view",
+      "loc": 478
+    },
+    "ios/Vipi/Chat/MessageJournal.swift::queue": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 161
+    },
+    "ios/Vipi/Chat/MessageJournal.swift::receiveInTransaction": {
+      "cc": 30,
+      "kind": "logic",
+      "loc": 107
+    },
+    "ios/Vipi/Chat/MessageOverlayHost.swift::body": {
+      "cc": 49,
+      "kind": "view",
+      "loc": 256
+    },
+    "ios/Vipi/Chat/MessageRequests.swift::deleteConversationInTransaction": {
+      "cc": 33,
+      "kind": "logic",
+      "loc": 178
+    },
+    "ios/Vipi/Chat/MessagingCore.swift::receiveIncoming": {
+      "cc": 21,
+      "kind": "logic",
+      "loc": 122
+    },
+    "ios/Vipi/Chat/VoiceCallController.swift::handleIncomingSignal": {
+      "cc": 53,
+      "kind": "logic",
+      "loc": 126
+    },
+    "ios/Vipi/DebugQualification/FirstMonthRootQualification+Transport.swift::request": {
+      "cc": 77,
+      "kind": "logic",
+      "loc": 271
+    },
+    "ios/Vipi/DebugQualification/SurfacesQualification.swift::seedSurfacesState": {
+      "cc": 11,
+      "kind": "logic",
+      "loc": 205
+    },
+    "ios/Vipi/DebugQualification/TimelineQualification.swift::prepareTimelineIfNeeded": {
+      "cc": 30,
+      "kind": "logic",
+      "loc": 135
+    },
+    "ios/Vipi/Groups/GroupConversationRows.swift::messageRow": {
+      "cc": 55,
+      "kind": "view",
+      "loc": 205
+    },
+    "ios/Vipi/Groups/GroupConversationView.swift::conversationScroll": {
+      "cc": 38,
+      "kind": "view",
+      "loc": 158
+    },
+    "ios/Vipi/Groups/GroupInboxSummary.swift::load": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 111
+    },
+    "ios/Vipi/Groups/GroupInfoView.swift::groupInfoList": {
+      "cc": 82,
+      "kind": "view",
+      "loc": 489
+    },
+    "ios/Vipi/Groups/GroupsControlCrypto.swift::receive": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 131
+    },
+    "ios/Vipi/Groups/GroupsCrypto.swift::prepare": {
+      "cc": 26,
+      "kind": "logic",
+      "loc": 134
+    },
+    "ios/Vipi/Groups/GroupsCrypto.swift::receive": {
+      "cc": 39,
+      "kind": "logic",
+      "loc": 164
+    },
+    "ios/Vipi/Groups/GroupsStore.swift::markRead": {
+      "cc": 37,
+      "kind": "logic",
+      "loc": 115
+    },
+    "ios/Vipi/Groups/GroupsV2SenderKeys.swift::receivePairwiseSKDMEnvelopeInTransaction": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 124
+    },
+    "ios/Vipi/Immersion/ChatAutoplay.swift::manual": {
+      "cc": 35,
+      "kind": "logic",
+      "loc": 85
+    },
+    "ios/Vipi/Immersion/ChatAutoplay.swift::resume": {
+      "cc": 32,
+      "kind": "logic",
+      "loc": 70
+    },
+    "ios/Vipi/Immersion/ConversationImmersion+DraftLens.swift::translateFullDraftReadOnly": {
+      "cc": 35,
+      "kind": "logic",
+      "loc": 152
+    },
+    "ios/Vipi/Immersion/ConversationImmersion+Romanized.swift::translateRomanizedFullMessage": {
+      "cc": 34,
+      "kind": "logic",
+      "loc": 110
+    },
+    "ios/Vipi/Immersion/ConversationImmersion+Romanized.swift::translateRomanizedIncremental": {
+      "cc": 49,
+      "kind": "logic",
+      "loc": 198
+    },
+    "ios/Vipi/Immersion/ConversationImmersion+Translation.swift::translateFullMessage": {
+      "cc": 69,
+      "kind": "logic",
+      "loc": 212
+    },
+    "ios/Vipi/Immersion/ConversationImmersion+Translation.swift::translateMessage": {
+      "cc": 51,
+      "kind": "logic",
+      "loc": 151
+    },
+    "ios/Vipi/Immersion/IndicXlitNormalizer.swift::beamWord": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 116
+    },
+    "ios/Vipi/Immersion/MessageLanguage.swift::classifySegment": {
+      "cc": 55,
+      "kind": "logic",
+      "loc": 173
+    },
+    "ios/Vipi/Immersion/StableImmersionText.swift::updateUIView": {
+      "cc": 53,
+      "kind": "logic",
+      "loc": 179
+    },
+    "ios/Vipi/Media/AttachmentRepository.swift::prepare": {
+      "cc": 24,
+      "kind": "logic",
+      "loc": 123
+    },
+    "ios/Vipi/Pronunciation/HumanSpeechStitcher.swift::renderSpan": {
+      "cc": 33,
+      "kind": "logic",
+      "loc": 206
+    },
+    "ios/Vipi/Pronunciation/NativePronunciationStore+Prefetch.swift::runParallelStage2Prefetch": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 83
+    },
+    "ios/Vipi/Pronunciation/NativePronunciationStore+Reconcile.swift::reconcileInstalledLanguage": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 50
+    },
+    "ios/Vipi/Pronunciation/NativePronunciationStore.swift::beginCorePackDownload": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 134
+    },
+    "ios/Vipi/Pronunciation/OggOpusDecoder.swift::decode": {
+      "cc": 24,
+      "kind": "logic",
+      "loc": 125
+    },
+    "ios/Vipi/Pronunciation/OggOpusDecoder.swift::parse": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 104
+    },
+    "ios/Vipi/Readings/ChineseFullReading.swift::resolve": {
+      "cc": 35,
+      "kind": "logic",
+      "loc": 82
+    },
+    "ios/Vipi/Readings/JapaneseFullReading.swift::resolve": {
+      "cc": 38,
+      "kind": "logic",
+      "loc": 148
+    },
+    "ios/Vipi/Readings/KoreanFullReading.swift::resolve": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 105
+    },
+    "ios/Vipi/Speech/BundledSpeech.swift::phonemizeLocked": {
+      "cc": 32,
+      "kind": "logic",
+      "loc": 74
+    },
+    "ios/Vipi/Speech/NeuralSpeech.swift::synthesizeLocked": {
+      "cc": 22,
+      "kind": "logic",
+      "loc": 128
+    },
+    "ios/Vipi/Speech/SpeechPlayback.swift::beginPlayback": {
+      "cc": 40,
+      "kind": "logic",
+      "loc": 140
+    },
+    "ios/Vipi/Transport/ForegroundEvents.swift::run": {
+      "cc": 29,
+      "kind": "logic",
+      "loc": 74
+    },
+    "ios/VipiCore/Sources/VipiCore/CallHealthClassifier.swift::evaluate": {
+      "cc": 60,
+      "kind": "logic",
+      "loc": 231
+    },
+    "ios/VipiCore/Sources/VipiCore/CallSignalingCore.swift::apply": {
+      "cc": 30,
+      "kind": "logic",
+      "loc": 79
+    },
+    "ios/VipiCore/Sources/VipiCore/GroupsV2BootstrapPacket.swift::decodeAndVerify": {
+      "cc": 33,
+      "kind": "logic",
+      "loc": 118
+    },
+    "ios/VipiCore/Sources/VipiCore/GroupsV2Roster.swift::applyDelta": {
+      "cc": 39,
+      "kind": "logic",
+      "loc": 117
+    },
+    "ios/VipiCore/Sources/VipiCore/ImmersionBrowserCore.swift::decodeInbound": {
+      "cc": 28,
+      "kind": "logic",
+      "loc": 53
+    },
+    "ios/VipiCore/Sources/VipiCore/ImmersionBrowserCore.swift::isAllowedUrl": {
+      "cc": 44,
+      "kind": "logic",
+      "loc": 50
+    },
+    "ios/VipiCore/Sources/VipiCore/IndoAryanReadings.swift::applySchwaDeletion": {
+      "cc": 40,
+      "kind": "logic",
+      "loc": 42
+    },
+    "ios/VipiCore/Sources/VipiCore/IndoAryanReadings.swift::consonantMap": {
+      "cc": 49,
+      "kind": "logic",
+      "loc": 54
+    },
+    "ios/VipiCore/Sources/VipiCore/IndoAryanReadings.swift::independentVowelMap": {
+      "cc": 41,
+      "kind": "logic",
+      "loc": 54
+    },
+    "ios/VipiCore/Sources/VipiCore/IndoAryanReadings.swift::matraMap": {
+      "cc": 38,
+      "kind": "logic",
+      "loc": 51
+    },
+    "ios/VipiCore/Sources/VipiCore/IndoAryanReadings.swift::parseUnits": {
+      "cc": 41,
+      "kind": "logic",
+      "loc": 95
+    },
+    "ios/VipiCore/Sources/VipiCore/PaymentProfileCore.swift::normalizeAndValidate": {
+      "cc": 40,
+      "kind": "logic",
+      "loc": 98
+    },
+    "ios/VipiCore/Sources/VipiCore/PhotoTextOverlayLayout.swift::mergeLines": {
+      "cc": 37,
+      "kind": "logic",
+      "loc": 118
+    },
+    "ios/VipiCore/Sources/VipiCore/PhotoVisionPipelineCore.swift::resolveObjectTag": {
+      "cc": 37,
+      "kind": "logic",
+      "loc": 111
+    },
+    "ios/VipiCore/Sources/VipiCore/PronunciationCatalogParser.swift::parseLanguageEntry": {
+      "cc": 27,
+      "kind": "logic",
+      "loc": 114
+    },
+    "ios/VipiCore/Sources/VipiCore/PronunciationTextNormalizer.swift::splitCompoundFallback": {
+      "cc": 38,
+      "kind": "logic",
+      "loc": 60
+    },
+    "ios/VipiCore/Sources/VipiCore/PronunciationTextNormalizer.swift::tokenize": {
+      "cc": 33,
+      "kind": "logic",
+      "loc": 94
+    },
+    "ios/VipiCore/Sources/VipiCore/ReceiptLayoutParser.swift::parse": {
+      "cc": 34,
+      "kind": "logic",
+      "loc": 146
+    },
+    "ios/VipiCore/Sources/VipiCore/RomanizedScriptShield.swift::assess": {
+      "cc": 51,
+      "kind": "logic",
+      "loc": 106
+    },
+    "ios/VipiCore/Sources/VipiCore/SmartLinkClassifier.swift::classifyMusic": {
+      "cc": 40,
+      "kind": "logic",
+      "loc": 104
+    },
+    "ios/VipiCore/Sources/VipiCore/TranslationIntegrityGuard.swift::containsLetters": {
+      "cc": 41,
+      "kind": "logic",
+      "loc": 45
+    },
+    "ios/VipiCore/Sources/VipiCore/VipiCollabCore.swift::merge": {
+      "cc": 31,
+      "kind": "logic",
+      "loc": 120
+    }
+  },
+  "dag_all_edges": {
+    "App": [
+      "Auth",
+      "Backup",
+      "Chat",
+      "DebugQualification",
+      "Groups",
+      "Immersion",
+      "Media",
+      "Notifications",
+      "Pronunciation",
+      "Speech",
+      "UI"
+    ],
+    "Auth": [
+      "App",
+      "Backup",
+      "Chat",
+      "Groups",
+      "Immersion",
+      "Media",
+      "Notifications",
+      "Pronunciation",
+      "Speech",
+      "Transport",
+      "UI"
+    ],
+    "Backup": [
+      "Auth",
+      "Chat",
+      "UI"
+    ],
+    "Chat": [
+      "App",
+      "Auth",
+      "Backup",
+      "Crypto",
+      "DebugQualification",
+      "Groups",
+      "Immersion",
+      "Media",
+      "Notifications",
+      "Pronunciation",
+      "Speech",
+      "Transport",
+      "UI"
+    ],
+    "Crypto": [
+      "Chat",
+      "UI"
+    ],
+    "DebugQualification": [
+      "App",
+      "Auth",
+      "Backup",
+      "Chat",
+      "Crypto",
+      "Groups",
+      "Immersion",
+      "Media",
+      "Notifications",
+      "Readings",
+      "Speech",
+      "Transport",
+      "UI"
+    ],
+    "Groups": [
+      "App",
+      "Auth",
+      "Chat",
+      "Crypto",
+      "Immersion",
+      "Notifications",
+      "Speech",
+      "Transport",
+      "UI"
+    ],
+    "Immersion": [
+      "App",
+      "Backup",
+      "Chat",
+      "Crypto",
+      "DebugQualification",
+      "Media",
+      "Notifications",
+      "Pronunciation",
+      "Readings",
+      "Speech",
+      "UI"
+    ],
+    "Media": [
+      "App",
+      "Auth",
+      "Chat",
+      "Crypto",
+      "Immersion",
+      "Readings",
+      "Speech",
+      "Transport",
+      "UI"
+    ],
+    "Notifications": [
+      "App",
+      "Auth",
+      "Chat",
+      "Crypto",
+      "Immersion",
+      "Media",
+      "Transport",
+      "UI"
+    ],
+    "Pronunciation": [
+      "App",
+      "Speech",
+      "UI"
+    ],
+    "Readings": [
+      "Immersion"
+    ],
+    "Speech": [
+      "App",
+      "DebugQualification",
+      "Immersion",
+      "Media",
+      "Pronunciation",
+      "Readings",
+      "UI"
+    ],
+    "Transport": [
+      "Auth",
+      "Chat",
+      "Crypto",
+      "Groups"
+    ],
+    "UI": []
+  },
+  "dag_back_edges": {
+    "App": [
+      "DebugQualification"
+    ],
+    "Auth": [
+      "App",
+      "Backup",
+      "Chat",
+      "Groups",
+      "Immersion",
+      "Media",
+      "Notifications",
+      "Pronunciation",
+      "Speech"
+    ],
+    "Backup": [
+      "Auth",
+      "Chat"
+    ],
+    "Chat": [
+      "App",
+      "DebugQualification",
+      "Groups"
+    ],
+    "Crypto": [
+      "Chat",
+      "UI"
+    ],
+    "Groups": [
+      "App",
+      "Chat"
+    ],
+    "Immersion": [
+      "App",
+      "Backup",
+      "Chat",
+      "DebugQualification",
+      "Notifications"
+    ],
+    "Media": [
+      "App",
+      "Auth",
+      "Chat",
+      "Immersion",
+      "Readings",
+      "Speech"
+    ],
+    "Notifications": [
+      "App",
+      "Auth",
+      "Chat",
+      "Immersion",
+      "Media",
+      "UI"
+    ],
+    "Pronunciation": [
+      "App",
+      "Speech",
+      "UI"
+    ],
+    "Readings": [
+      "Immersion"
+    ],
+    "Speech": [
+      "App",
+      "DebugQualification",
+      "Immersion",
+      "Media",
+      "UI"
+    ],
+    "Transport": [
+      "Auth",
+      "Chat",
+      "Groups"
+    ]
+  },
+  "empty_catch_blocks": {
+    "ios/Vipi/App/ConnectedChatRoot.swift": 1,
+    "ios/Vipi/App/HomeView.swift": 1,
+    "ios/Vipi/App/SettingsView.swift": 1,
+    "ios/Vipi/Auth/InvitationInbox.swift": 1,
+    "ios/Vipi/Chat/ChatActivityEvents.swift": 3,
+    "ios/Vipi/Chat/ChatSession+Lifecycle.swift": 3,
+    "ios/Vipi/Chat/ChatSession+PreviewsAndFeedback.swift": 1,
+    "ios/Vipi/Chat/ChatSession+Sync.swift": 4,
+    "ios/Vipi/Chat/ConversationStreak.swift": 2,
+    "ios/Vipi/Chat/FriendConversationView.swift": 1,
+    "ios/Vipi/DebugQualification/NativeReadQualification.swift": 1,
+    "ios/Vipi/Groups/GroupSafetyControls.swift": 1,
+    "ios/Vipi/Groups/GroupsSession+V2.swift": 3,
+    "ios/Vipi/Groups/GroupsSession.swift": 1,
+    "ios/Vipi/Groups/GroupsV2Coordinator.swift": 1,
+    "ios/Vipi/Media/CallAudioRouter.swift": 2,
+    "ios/Vipi/Media/FullScreenPhotoViewer.swift": 1,
+    "ios/Vipi/Notifications/PushKitBridge.swift": 1,
+    "ios/Vipi/Pronunciation/NativePronunciationStore+Reconcile.swift": 1,
+    "ios/Vipi/Pronunciation/SpeechPlayback+Pronunciation.swift": 1,
+    "ios/Vipi/Speech/LocalSpeechPair+Joining.swift": 1,
+    "ios/Vipi/Speech/LocalVoice.swift": 2,
+    "ios/Vipi/Transport/ForegroundEvents.swift": 1
+  },
+  "internal_state_vars": {
+    "ios/Vipi/Chat/FriendConversationView.swift": 95,
+    "ios/Vipi/Groups/GroupConversationView.swift": 43
+  },
+  "schema_version": 1,
+  "thresholds": {
+    "hard_max_loc": 2200,
+    "logic_max_cc": 25,
+    "logic_max_loc": 120,
+    "soft_warn_loc": 1500,
+    "view_max_cc": 35,
+    "view_max_loc": 220
+  }
+}
