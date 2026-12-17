@@ -136,10 +136,10 @@ final class MessageVault: @unchecked Sendable {
 
     private func configureOpenConnection(createTable: Bool) throws {
         sqlite3_busy_timeout(database, 5000)
-        if !isPreviewConnection {
+        if !isPreviewConnection && createTable {
             try execute("PRAGMA auto_vacuum=INCREMENTAL")
+            try execute("PRAGMA journal_mode=WAL")
         }
-        try execute("PRAGMA journal_mode=WAL")
         try execute("PRAGMA synchronous=FULL")
         try execute("PRAGMA mmap_size=0")
         if isPreviewConnection {

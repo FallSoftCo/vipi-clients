@@ -36,6 +36,8 @@ internal interface GroupsV2CryptoBackend {
 
     fun deleteLocalSenderKeyInTransaction(groupId: UUID)
 
+    fun deletePeerSenderKeyInTransaction(groupId: UUID, senderUserId: UUID) {}
+
     fun createLocalSenderKeySkdmInTransaction(groupId: UUID): ByteArray
 
     fun encryptBroadcastInTransaction(groupId: UUID, plaintext: ByteArray): ByteArray
@@ -89,6 +91,10 @@ internal class LibsignalGroupsV2CryptoBackend(
 
     override fun deleteLocalSenderKeyInTransaction(groupId: UUID) {
         store.deleteSenderKey(localAddress, groupId)
+    }
+
+    override fun deletePeerSenderKeyInTransaction(groupId: UUID, senderUserId: UUID) {
+        store.deleteSenderKey(GroupsV2SenderKeys.senderAddress(senderUserId), groupId)
     }
 
     override fun createLocalSenderKeySkdmInTransaction(groupId: UUID): ByteArray =

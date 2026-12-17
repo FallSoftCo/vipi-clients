@@ -248,7 +248,8 @@ extension ChatSession {
             voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
             for group in groups?.groups ?? [] where group.isV2 && group.members.contains(where: { $0.user_id == peer })
             {
-                try? groups?.v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: peer)
+                try? groups?.v2.senderKeys.markRotationNeeded(
+                    groupID: group.id, removedUserID: peer, clearInboundSenderKey: true)
             }
         } else {
             blockedPeers.remove(peer)

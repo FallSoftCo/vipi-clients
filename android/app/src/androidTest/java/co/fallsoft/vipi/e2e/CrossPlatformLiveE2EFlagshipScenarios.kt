@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.media.AudioAttributes
 import android.net.Uri
+import android.util.Base64
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.MessageQuote
@@ -82,8 +83,10 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
     app: Context,
     chat: ChatSession,
     groups: GroupsSession,
+    vault: MessageVault,
     me: UUID,
     iosId: UUID,
+    scaleConfig: GroupsV2ScaleE2EConfig,
 ): JSONObject {
     log("Scenario 6: Creating dedicated Groups v2 group on PG16 and inviting iPhone SE")
     val created =
@@ -292,7 +295,11 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
         iosEchoText,
     )
 
-    // Live Forward-Secrecy REMOVE Rotation Proof
+    // Part A: 55-Member Live PG16 Group Fan-Out (>50 /keys/claim chunking + last_resort_kem +
+    // MENTIONS)
+    val scale55Proof = runScenario6PartAScale55(chat, groups, iosId, groupId, scaleConfig)
+
+    // Part B (first half): Live Forward-Secrecy REMOVE Rotation Proof across 55 -> 54 members
     val preMeta = requireNotNull(groups.v2.senderKeys.meta(groupId))
     val oldKeyGeneration = preMeta.keyGeneration
     val prePrepared = groups.v2.senderKeys.ensureLocalSenderKey(groupId, System.currentTimeMillis())
@@ -305,6 +312,8 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
     val postRemovalSeq: Long
     val newKeyGeneration: Int
     val removedPeerExcluded: Boolean
+    val postRemovalDistributedCount: Int
+    val postRemovalCiphertextB64: String
 
     try {
         MessageVault(app, snapshotAccountId).use { snapVault ->
@@ -318,8 +327,7 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
             // Prove snapshot decrypts a REAL live pre-removal wire SenderKeyMessage!
             val beforeProbeSeq =
                 groups.api.v2.fetchBroadcast(groupId, afterSeq = 0L, limit = 100).latestSeq
-            val fullBeforeProbe =
-                groups.v2.ensureFullRoster(requireNotNull(groups.group(groupId))).also(groups::put)
+            val fullBeforeProbe = syncFullV2Snapshot(groups, groupId)
             check(groups.send(fullBeforeProbe, "E2E_S6_PRE_REMOVAL_PROBE", silent = true)) {
                 "Pre-removal probe broadcast failed: ${groups.notice.orEmpty()}"
             }
@@ -343,15 +351,13 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
             preRemovalSnapshotDecrypted = true
 
             // Execute REMOVE -> rotates local Sender Key and excludes iPhone SE
-            val fullBeforeRemove =
-                groups.v2.ensureFullRoster(requireNotNull(groups.group(groupId))).also(groups::put)
+            val fullBeforeRemove = syncFullV2Snapshot(groups, groupId)
             check(groups.change(fullBeforeRemove, "DELETE", "/members/$iosId")) {
                 "Scenario 6 REMOVE mutation failed: ${groups.notice.orEmpty()}"
             }
 
             // Send post-removal secret broadcast under the newly rotated Sender Key
-            val fullAfterRemove =
-                groups.v2.ensureFullRoster(requireNotNull(groups.group(groupId))).also(groups::put)
+            val fullAfterRemove = syncFullV2Snapshot(groups, groupId)
             check(groups.send(fullAfterRemove, "E2E_S6_POST_REMOVAL_SECRET", silent = true)) {
                 "Post-removal broadcast failed: ${groups.notice.orEmpty()}"
             }
@@ -359,6 +365,7 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
             val postMeta = requireNotNull(groups.v2.senderKeys.meta(groupId))
             newKeyGeneration = postMeta.keyGeneration
             removedPeerExcluded = iosId !in postMeta.distributedToDevices
+            postRemovalDistributedCount = postMeta.distributedToDevices.size
             assertTrue(
                 "Sender Key generation must increment on REMOVE ($newKeyGeneration > $oldKeyGeneration)",
                 newKeyGeneration > oldKeyGeneration,
@@ -366,6 +373,11 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
             assertTrue(
                 "Removed iPhone SE must NOT be in post-removal distributedToDevices",
                 removedPeerExcluded,
+            )
+            assertEquals(
+                "Post-removal rotated SKDM must distribute to all 53 remaining peers",
+                scaleConfig.seededPeerCount,
+                postRemovalDistributedCount,
             )
 
             val postPage =
@@ -383,9 +395,10 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
             )
 
             // Prove genuine cryptographic forward secrecy: pre-removal snapshot CANNOT decrypt!
+            val postCtBytes = postItem.ciphertextBytes()
             val oldKeyResult = runCatching {
                 snapVault.transaction {
-                    GroupCipher(snapCore.store, pixelSenderAddr).decrypt(postItem.ciphertextBytes())
+                    GroupCipher(snapCore.store, pixelSenderAddr).decrypt(postCtBytes)
                 }
             }
             assertTrue(
@@ -393,6 +406,7 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
                 oldKeyResult.isFailure,
             )
             postRemovalRejectedByOldKey = true
+            postRemovalCiphertextB64 = Base64.encodeToString(postCtBytes, Base64.NO_WRAP)
         }
     } finally {
         runCatching {
@@ -406,9 +420,31 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
         }
     }
 
+    // Deliver the rotated post-removal wire ciphertext via 1:1 DM so physical iPhone SE ITSELF
+    // attempts LibSignal groupDecrypt with its real pre-kick Sender Key and proves rejection!
+    chat.sendWithFeatures(
+        "E2E_S6_POST_KICK_CT:${groupId.toString().lowercase(Locale.ROOT)}:$postRemovalCiphertextB64",
+        iosId,
+        ChatFeatures.EMPTY,
+        silent = true,
+    )
+    chat.synchronize()
+
+    // Parts B (Re-Invite), C (Voluntary leaveV2 -> Re-Invite), and D (3rd Admin DELETE /v1/me)
+    val reinviteAndAdminDeleteProof =
+        runScenario6PartsBCDReinviteAndAdminDelete(
+            chat = chat,
+            groups = groups,
+            vault = vault,
+            iosId = iosId,
+            groupId = groupId,
+            scale = scaleConfig,
+        )
+
     log(
         "Scenario 6 PASSED: v2 group=$groupId rev=$pixelRev roster_hash=$pixelRosterHash " +
-            "key_gen=$oldKeyGeneration->$newKeyGeneration post_seq=$postRemovalSeq"
+            "key_gen=$oldKeyGeneration->$newKeyGeneration post_seq=$postRemovalSeq " +
+            "scale55_ms=${scale55Proof.getLong("pixel_chunked_skdm_and_broadcast_ms")}"
     )
 
     return JSONObject()
@@ -436,6 +472,9 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
         .put("pre_removal_snapshot_decrypted_pre_probe", preRemovalSnapshotDecrypted)
         .put("post_removal_ciphertext_rejected_by_old_key", postRemovalRejectedByOldKey)
         .put("removed_peer_excluded_from_distribution", removedPeerExcluded)
+        .put("post_removal_distributed_peer_count", postRemovalDistributedCount)
+        .put("scale55", scale55Proof)
+        .put("reinvite_and_admin_delete", reinviteAndAdminDeleteProof)
 }
 
 /**

@@ -160,13 +160,22 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
 
     /// Marks the local Sender Key for mandatory rotation before the next group broadcast
     /// (e.g. after any member removal, departure, or peer block).
-    func markRotationNeeded(groupID: UUID, removedUserID: UUID? = nil) throws {
+    /// Pass `clearInboundSenderKey: true` ONLY after an authenticated `REMOVE` control or local
+    /// block has taken effect; unauthenticated server roster diffs must preserve the departed
+    /// peer's inbound Sender Key long enough to decrypt retained `kind="control"` broadcasts
+    /// (e.g. `leaveV2` or a deleted admin's final `TITLE_ROTATED` control under `A-P1-2`).
+    func markRotationNeeded(
+        groupID: UUID, removedUserID: UUID? = nil, clearInboundSenderKey: Bool = false
+    ) throws {
         try vault.transaction {
-            try markRotationNeededInTransaction(groupID: groupID, removedUserID: removedUserID)
+            try markRotationNeededInTransaction(
+                groupID: groupID, removedUserID: removedUserID, clearInboundSenderKey: clearInboundSenderKey)
         }
     }
 
-    func markRotationNeededInTransaction(groupID: UUID, removedUserID: UUID? = nil) throws {
+    func markRotationNeededInTransaction(
+        groupID: UUID, removedUserID: UUID? = nil, clearInboundSenderKey: Bool = false
+    ) throws {
         let gKey = key(groupID)
         if var existing = try metaInTransaction(for: groupID) {
             existing.needs_rotation = true
@@ -177,9 +186,21 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         }
         if let removedUserID {
             try vault.remove(Self.skipBackoffKind, skipKey(groupID: groupID, userID: removedUserID))
-            let remote = try Self.senderAddress(for: removedUserID)
-            try core.store.removeSenderKey(from: remote, distributionId: groupID)
+            if clearInboundSenderKey {
+                try clearPeerInboundStateInTransaction(groupID: groupID, userID: removedUserID)
+            }
         }
+    }
+
+    /// Clears a departed or newly re-added peer's inbound Sender Key, skip backoff, and monotonic
+    /// `key_generation` floor so a kick/leave → re-invite cycle can cleanly accept their fresh
+    /// `keyGeneration == 1` SKDM (`R4-P0-5`).
+    func clearPeerInboundStateInTransaction(groupID: UUID, userID: UUID) throws {
+        let scopeKey = "\(key(groupID))/\(key(userID))"
+        try vault.remove(Self.peerKeyGenKind, scopeKey)
+        try vault.remove(Self.skipBackoffKind, scopeKey)
+        let remote = try Self.senderAddress(for: userID)
+        try core.store.removeSenderKey(from: remote, distributionId: groupID)
     }
 
     /// Immediately wipes the local sending Sender Key record and generates a brand-new chain key +

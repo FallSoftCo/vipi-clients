@@ -324,7 +324,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             let removedIDs = control.delta.removed.compactMap(UUID.init(uuidString:))
             try store.vault.transaction {
                 for removed in removedIDs {
-                    try senderKeys.markRotationNeededInTransaction(groupID: roster.id, removedUserID: removed)
+                    try senderKeys.markRotationNeededInTransaction(
+                        groupID: roster.id, removedUserID: removed, clearInboundSenderKey: removed != account)
                 }
                 if removedIDs.isEmpty {
                     try senderKeys.markRotationNeededInTransaction(groupID: roster.id)
@@ -405,6 +406,13 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             _ = try membership.applyCompactControlInTransaction(
                 control, currentEpoch: roster.epoch, maxMembers: roster.effectiveMaxMembers,
                 authenticatedSender: account)
+            if control.action == .add {
+                for added in control.delta.added {
+                    if let uid = UUID(uuidString: added.canonicalUserID), uid != account {
+                        try senderKeys.clearPeerInboundStateInTransaction(groupID: roster.id, userID: uid)
+                    }
+                }
+            }
             try advanceCursorContiguouslyInTransaction(groupID: roster.id, seq: seq, joinedSeq: joinedSeq)
             if let outboxRecord {
                 try removeControlOutboxInTransaction(outboxRecord)
@@ -562,10 +570,17 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                     if control.action == .remove || control.rotateSenderKey {
                         let removed = control.delta.removed.compactMap(UUID.init(uuidString:))
                         for uid in removed {
-                            try senderKeys.markRotationNeededInTransaction(groupID: group.id, removedUserID: uid)
+                            try senderKeys.markRotationNeededInTransaction(
+                                groupID: group.id, removedUserID: uid, clearInboundSenderKey: true)
                         }
                         if removed.isEmpty {
                             try senderKeys.markRotationNeededInTransaction(groupID: group.id)
+                        }
+                    } else if control.action == .add {
+                        for added in control.delta.added {
+                            if let uid = UUID(uuidString: added.canonicalUserID), uid != account {
+                                try senderKeys.clearPeerInboundStateInTransaction(groupID: group.id, userID: uid)
+                            }
                         }
                     }
                     return .controlApplied(updated)

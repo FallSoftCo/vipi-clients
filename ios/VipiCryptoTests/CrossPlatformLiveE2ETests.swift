@@ -58,6 +58,14 @@ import XCTest
         let bucket_sha256: String
     }
 
+    struct GroupsV2ScaleConfig: Decodable {
+        let seeded_peer_count: Int
+        let expected_large_group_size: Int
+        let member_account_id: String
+        let member_username: String
+        let deleted_admin_title: String
+    }
+
     struct Config: Decodable {
         let run_id: String
         let relay_lan_host: String
@@ -68,6 +76,7 @@ import XCTest
         let ios: AccountFixture
         let ids: SharedIDs
         let pronunciation: PronunciationConfig
+        let groups_v2_scale: GroupsV2ScaleConfig
     }
 
     // MARK: - In-Test Loopback TCP Proxy (Zero Production ATS Edits)
@@ -488,9 +497,16 @@ import XCTest
         proof["scenario5"] = try await runScenario5LiveCalling(
             chat: chat, api: api, vault: vault, device: device, me: me, pixelID: pixelID, ids: config.ids)
 
-        // Scenario 6: Live Cross-Platform Universal Groups v2 (Sender Keys)
+        // Scenario 6: Live Cross-Platform Universal Groups v2 (55-Member Scale + Kick/Leave->Re-Invite + Admin-Delete Control Retention)
         proof["scenario6"] = try await runScenario6GroupsV2(
-            chat: chat, groups: groups, me: me, pixelID: pixelID, scenario4GroupID: scenario4GroupID)
+            chat: chat,
+            groups: groups,
+            vault: vault,
+            me: me,
+            pixelID: pixelID,
+            scenario4GroupID: scenario4GroupID,
+            scale: config.groups_v2_scale
+        )
 
         // Scenario 7: Live Cross-Platform Native Human Pronunciation
         proof["scenario7"] = try await runScenario7Pronunciation(pron: config.pronunciation)

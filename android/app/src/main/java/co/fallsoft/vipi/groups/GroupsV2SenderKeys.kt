@@ -811,8 +811,19 @@ internal class GroupsV2SenderKeys(
         }
     }
 
+    fun clearPeerSenderKeyStateInTransaction(groupId: UUID, peerId: UUID) {
+        backend.deletePeerSenderKeyInTransaction(groupId, peerId)
+        clearPeerKeyMetadataInTransaction(vault, groupId, peerId)
+    }
+
     fun purgeGroupInTransaction(groupId: UUID) {
         backend.deleteLocalSenderKeyInTransaction(groupId)
+        val suffix = "/$groupId"
+        val lowerSuffix = "/${groupId.toString().lowercase(Locale.ROOT)}"
+        vault
+            .ids(KIND_SENDER_KEY)
+            .filter { it.endsWith(suffix) || it.endsWith(lowerSuffix) }
+            .forEach { vault.remove(KIND_SENDER_KEY, it) }
         purgeGroupMetadataInTransaction(vault, groupId)
     }
 
@@ -859,6 +870,14 @@ internal class GroupsV2SenderKeys(
 
         fun senderAddress(senderUserId: UUID): SignalProtocolAddress =
             SignalProtocolAddress(senderUserId.toString().lowercase(Locale.ROOT), 1)
+
+        fun clearPeerKeyMetadataInTransaction(vault: VaultStore, groupId: UUID, peerId: UUID) {
+            val scopeKey =
+                "${groupId.toString().lowercase(Locale.ROOT)}/${peerId.toString().lowercase(Locale.ROOT)}"
+            vault.remove(KIND_SK_PEER, scopeKey)
+            vault.remove(KIND_SK_PEER_GEN, scopeKey)
+            vault.remove(KIND_SK_SKIP, scopeKey)
+        }
 
         fun purgePeerSkipsInTransaction(vault: VaultStore, peerId: UUID): Int {
             val suffix = "/${peerId.toString().lowercase(Locale.ROOT)}"

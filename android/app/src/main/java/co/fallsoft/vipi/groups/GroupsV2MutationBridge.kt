@@ -190,6 +190,19 @@ internal suspend fun applyAndBroadcastV2ChangeControl(
                 account,
                 updatedGroup.maxMembers,
             )
+            if (compact.action == CompactGroupControlAction.REMOVE) {
+                for (rawUid in compact.delta.removed) {
+                    val uid =
+                        try {
+                            UUID.fromString(rawUid)
+                        } catch (_: IllegalArgumentException) {
+                            null
+                        }
+                    if (uid != null) {
+                        v2.senderKeys.clearPeerSenderKeyStateInTransaction(previousGroup.id, uid)
+                    }
+                }
+            }
             enqueuePendingV2ControlInTransaction(
                 vault = store.vault,
                 groupId = previousGroup.id,
@@ -251,6 +264,7 @@ internal suspend fun applyAndBroadcastV2JoinApproval(
             authenticatedSender = account,
             maxMembers = plan.group.maxMembers,
         )
+        v2.senderKeys.clearPeerSenderKeyStateInTransaction(plan.group.id, plan.change.target)
         enqueuePendingV2ControlInTransaction(
             vault = store.vault,
             groupId = plan.group.id,

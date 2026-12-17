@@ -343,6 +343,9 @@ internal object GroupsV2BroadcastCodec {
                 authenticatedSender = account,
                 maxMembers = resolved.maxMembers,
             )
+            for (uid in approvedIds) {
+                GroupsV2SenderKeys.clearPeerKeyMetadataInTransaction(store.vault, full.id, uid)
+            }
             enqueuePendingV2ControlInTransaction(
                 vault = store.vault,
                 groupId = full.id,
@@ -711,6 +714,25 @@ internal object GroupsV2BroadcastCodec {
                         )
                 ) {
                     store.vault.put("group-membership-conflict", group.id.toString(), rejection)
+                }
+            }
+        }
+        if (applyResult.isSuccess) {
+            if (control.action == CompactGroupControlAction.REMOVE) {
+                for (rawUid in control.delta.removed) {
+                    runCatching { UUID.fromString(rawUid) }
+                        .getOrNull()
+                        ?.let { uid ->
+                            senderKeys.clearPeerSenderKeyStateInTransaction(group.id, uid)
+                        }
+                }
+            } else if (control.action == CompactGroupControlAction.ADD) {
+                for (added in control.delta.added) {
+                    runCatching { UUID.fromString(added.canonicalUserId) }
+                        .getOrNull()
+                        ?.let { uid ->
+                            senderKeys.clearPeerSenderKeyStateInTransaction(group.id, uid)
+                        }
                 }
             }
         }

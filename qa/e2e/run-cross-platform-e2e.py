@@ -47,6 +47,15 @@ from urllib.request import urlopen
 from uuid import uuid4
 import wave
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from groups_v2_e2e_support import (  # noqa: E402
+    LibSignalE2EWorkerClient,
+    audit_pg16_groups_v2_slice2,
+    register_third_admin_account,
+    seed_53_pg16_peers,
+    start_groups_v2_e2e_sidecar,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BACKEND_DIR = Path("/home/ai/Development/vipi-backend")
 DEFAULT_ANDROID_SDK = Path("/home/ai/Android/Sdk")
@@ -1650,6 +1659,7 @@ def cross_check_proofs(
     coturn_audit: dict,
     pron_cdn_audit: dict,
     pron_meta: dict,
+    pg16_groups_v2_audit: dict,
 ) -> dict:
     # Scenario 1
     a1, i1 = android_proof["scenario1"], ios_proof["scenario1"]
@@ -1730,7 +1740,7 @@ def cross_check_proofs(
     _assert_real_webrtc_stats("iPhone SE Relay-Only TURN Call", i5c["real_stats"], require_relay=True)
     assert coturn_audit["coturn_authenticated_alloc_events"] >= 1
 
-    # Scenario 6 — Live Cross-Platform Universal Groups v2 (Sender Keys)
+    # Scenario 6 — Live Cross-Platform Universal Groups v2 (55-Member Scale + Kick/Leave->Re-Invite + Admin-Delete Control Retention)
     a6, i6 = android_proof["scenario6"], ios_proof["scenario6"]
     assert a6["group_id"] == i6["group_id"]
     assert a6["group_id"] != a4["group_id"]
@@ -1756,8 +1766,49 @@ def cross_check_proofs(
     assert a6["pre_removal_snapshot_decrypted_pre_probe"] is True
     assert a6["post_removal_ciphertext_rejected_by_old_key"] is True
     assert a6["removed_peer_excluded_from_distribution"] is True
-    assert i6["revoked_fetch_http_status"] in (403, 404)
+    assert a6["post_removal_distributed_peer_count"] == 53
+    assert i6["revoked_fetch_http_status"] == 404
+    assert i6["revoked_fetch_error_code"] == "group_unavailable"
+    assert i6["revoked_send_http_status"] == 404
+    assert i6["revoked_send_error_code"] == "group_unavailable"
+    assert i6["post_kick_ciphertext_rejected_on_ios"] is True
     assert i6["removed_from_active_groups"] is True
+
+    # Part A: 55-member live PG16 scale fan-out (>50 /keys/claim chunking + MENTIONS)
+    a6a, i6a = a6["scale55"], i6["scale55"]
+    assert a6a["member_count"] == 55 and i6a["member_count"] == 55
+    assert a6a["is_large_group"] is True and i6a["is_large_group"] is True
+    assert a6a["push_level"] == "mentions" and i6a["push_level"] == "mentions"
+    assert a6a["membership_revision_after_scale"] == 6 and i6a["membership_revision_after_scale"] == 6
+    assert a6a["pixel_distributed_peer_count"] == 54 and i6a["ios_distributed_peer_count"] == 54
+    assert a6a["pixel_scale55_msg_id"] == i6a["pixel_scale55_msg_id"]
+    assert a6a["ios_scale55_msg_id"] == i6a["ios_scale55_msg_id"]
+
+    # Parts B, C, D: Kick->Re-Invite, Voluntary leaveV2->Re-Invite, 3rd Admin DELETE /v1/me control retention
+    a6bcd, i6bcd = a6["reinvite_and_admin_delete"], i6["reinvite_and_admin_delete"]
+    assert a6bcd["post_kick_reinvite_pixel_msg_id"] == i6bcd["post_kick_reinvite_pixel_msg_id"]
+    assert a6bcd["post_kick_reinvite_ios_msg_id"] == i6bcd["post_kick_reinvite_ios_msg_id"]
+    assert i6bcd["leave_v2_succeeded"] is True
+    assert i6bcd["leave_v2_fetch_http_status"] == 404
+    assert i6bcd["leave_v2_fetch_error_code"] == "group_unavailable"
+    assert a6bcd["post_leave_reinvite_pixel_msg_id"] == i6bcd["post_leave_reinvite_pixel_msg_id"]
+    assert a6bcd["post_leave_reinvite_ios_msg_id"] == i6bcd["post_leave_reinvite_ios_msg_id"]
+    assert a6bcd["rev_before_admin_delete"] == 12 and i6bcd["rev_before_admin_delete"] == 12
+    assert a6bcd["rev_after_admin_delete"] == 13 and i6bcd["rev_after_admin_delete"] == 13
+    assert a6bcd["title_after_admin_delete"] == "Vipi Groups v2 Deleted Admin Title"
+    assert i6bcd["title_after_admin_delete"] == "Vipi Groups v2 Deleted Admin Title"
+    assert a6bcd["membership_conflict_after_admin_delete"] is False
+    assert i6bcd["membership_conflict_after_admin_delete"] is False
+    assert a6bcd["deleted_admin_non_control_leaked"] is False
+    assert i6bcd["deleted_admin_non_control_leaked"] is False
+    assert a6bcd["final_member_count"] == 55 and i6bcd["final_member_count"] == 55
+    assert pg16_groups_v2_audit["active_members"] == 55
+    assert pg16_groups_v2_audit["android_key_claims"] >= 53
+    assert pg16_groups_v2_audit["ios_key_claims"] >= 53
+    assert pg16_groups_v2_audit["skdm_rows_total"] >= 106
+    assert pg16_groups_v2_audit["member_user_exists"] == 0
+    assert pg16_groups_v2_audit["deleted_admin_non_control_rows"] == 0
+    assert pg16_groups_v2_audit["retained_control_row"]["kind"] == "control"
 
     # Scenario 7 — Live Cross-Platform Native Human Pronunciation
     a7, i7 = android_proof["scenario7"], ios_proof["scenario7"]
@@ -1861,10 +1912,36 @@ def cross_check_proofs(
             "renamed_title": a6["renamed_title"],
             "membership_revision": a6["membership_revision"],
             "roster_hash": a6["roster_hash"],
+            "scale55": {
+                "member_count": a6a["member_count"],
+                "push_level": a6a["push_level"],
+                "ios_approve_53_and_skdm_ms": i6a["ios_approve_53_and_skdm_ms"],
+                "pixel_chunked_skdm_and_broadcast_ms": a6a["pixel_chunked_skdm_and_broadcast_ms"],
+                "pixel_distributed_peer_count": a6a["pixel_distributed_peer_count"],
+                "ios_distributed_peer_count": i6a["ios_distributed_peer_count"],
+                "pixel_scale55_msg_id": a6a["pixel_scale55_msg_id"],
+                "ios_scale55_msg_id": a6a["ios_scale55_msg_id"],
+            },
             "key_generation_rotation": f"{a6['pre_removal_key_generation']} -> {a6['post_removal_key_generation']}",
             "post_removal_seq": a6["post_removal_seq"],
-            "forward_secrecy_old_key_decrypt_rejected": True,
-            "ios_revoked_http_status": i6["revoked_fetch_http_status"],
+            "forward_secrecy_old_key_decrypt_rejected_both_phones": True,
+            "ios_revoked_fetch": f"{i6['revoked_fetch_http_status']} {i6['revoked_fetch_error_code']}",
+            "ios_revoked_send": f"{i6['revoked_send_http_status']} {i6['revoked_send_error_code']}",
+            "kick_reinvite_roundtrip": {
+                "pixel_msg_id": a6bcd["post_kick_reinvite_pixel_msg_id"],
+                "ios_msg_id": a6bcd["post_kick_reinvite_ios_msg_id"],
+            },
+            "leave_v2_reinvite_roundtrip": {
+                "leave_v2_fetch_status": f"{i6bcd['leave_v2_fetch_http_status']} {i6bcd['leave_v2_fetch_error_code']}",
+                "pixel_msg_id": a6bcd["post_leave_reinvite_pixel_msg_id"],
+                "ios_msg_id": a6bcd["post_leave_reinvite_ios_msg_id"],
+            },
+            "admin_delete_control_retention": {
+                "third_admin_id": a6bcd["third_admin_id"],
+                "rev_chained": f"{a6bcd['rev_before_admin_delete']} -> {a6bcd['rev_after_admin_delete']}",
+                "title_resolved_both_phones": a6bcd["title_after_admin_delete"],
+                "pg16_audit": pg16_groups_v2_audit,
+            },
         },
         "scenario7_live_native_human_pronunciation": {
             "language": pron_meta["language"],
@@ -2005,6 +2082,41 @@ def main() -> int:
         )
 
         accounts = relay_status["accounts"]
+        local_relay_url = f"http://127.0.0.1:{args.port}"
+        deleted_admin_title = "Vipi Groups v2 Deleted Admin Title"
+        libsignal_worker = LibSignalE2EWorkerClient(run_dir)
+        stack.callback(libsignal_worker.close)
+        seeded_peers = seed_53_pg16_peers(
+            backend_dir=args.backend_dir,
+            pg_sock_dir=pg_sock_dir,
+            run_dir=run_dir,
+            run_id=run_id,
+            worker=libsignal_worker,
+            count=53,
+            last_resort_only_count=3,
+        )
+        log(f"Seeded {len(seeded_peers)} real PG16 Curve25519+Kyber-1024 peers (50 one-time + 3 last-resort-only)")
+        member_info = register_third_admin_account(
+            relay_url=local_relay_url,
+            member_account=accounts["member"],
+            worker=libsignal_worker,
+        )
+        log(f"Registered 3rd Admin on live PG16 relay: account={member_info['account_id']} user={member_info['username']}")
+        groups_v2_sidecar = start_groups_v2_e2e_sidecar(
+            backend_dir=args.backend_dir,
+            pg_sock_dir=pg_sock_dir,
+            relay_url=local_relay_url,
+            relay_auth=relay_status["auth"],
+            seeded_peers=seeded_peers,
+            member_info=member_info,
+            ios_username=accounts["ios"]["username"],
+            android_username=accounts["android"]["username"],
+            deleted_admin_title=deleted_admin_title,
+            worker=libsignal_worker,
+            log_fn=log,
+            stack=stack,
+        )
+
         config = {
             "run_id": run_id,
             "endpoint_android": f"http://127.0.0.1:{args.port}",
@@ -2033,6 +2145,13 @@ def main() -> int:
                 "call_id": str(uuid4()),
                 "clip_id_a": str(uuid4()),
                 "clip_id_b": str(uuid4()),
+            },
+            "groups_v2_scale": {
+                "seeded_peer_count": len(seeded_peers),
+                "expected_large_group_size": len(seeded_peers) + 2,
+                "member_account_id": member_info["account_id"],
+                "member_username": member_info["username"],
+                "deleted_admin_title": deleted_admin_title,
             },
             "pronunciation": {
                 "cdn_port": cdn_port,
@@ -2101,7 +2220,7 @@ def main() -> int:
                 ],
                 capture_output=True,
                 text=True,
-                timeout=480,
+                timeout=720,
             )
             combined = proc.stdout + "\n" + proc.stderr
             (run_dir / "android-test.log").write_text(combined, encoding="utf-8")
@@ -2125,7 +2244,7 @@ def main() -> int:
                 args.mac_host,
                 f"vipi-e2e-ios-run-{run_id[:6]}",
                 test_cmd,
-                timeout=480,
+                timeout=720,
                 poll_interval=2.0,
             )
             (run_dir / "ios-test.log").write_text(ios_log, encoding="utf-8")
@@ -2182,6 +2301,15 @@ def main() -> int:
         )
         coturn_audit = audit_coturn_log(coturn_log_path)
         pron_cdn_audit = audit_pronunciation_cdn_requests(cdn_log_path, pron_meta)
+        pg16_groups_v2_audit = audit_pg16_groups_v2_slice2(
+            backend_dir=args.backend_dir,
+            pg_sock_dir=pg_sock_dir,
+            group_id=android_proof["scenario6"]["group_id"],
+            android_device_id=android_proof["phase0"]["device_id"],
+            ios_device_id=ios_proof["phase0"]["device_id"],
+            member_account_id=member_info["account_id"],
+            sidecar_state=groups_v2_sidecar,
+        )
 
         summary = cross_check_proofs(
             android_proof,
@@ -2191,6 +2319,7 @@ def main() -> int:
             coturn_audit,
             pron_cdn_audit,
             pron_meta,
+            pg16_groups_v2_audit,
         )
         full_report = {
             "run_id": run_id,

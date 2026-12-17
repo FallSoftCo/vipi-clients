@@ -17,9 +17,11 @@ extension CrossPlatformLiveE2ETests {
     func runScenario6GroupsV2(
         chat: ChatSession,
         groups: GroupsSession,
+        vault: MessageVault,
         me: UUID,
         pixelID: UUID,
-        scenario4GroupID: UUID
+        scenario4GroupID: UUID,
+        scale: GroupsV2ScaleConfig
     ) async throws -> [String: Any] {
         log("Scenario 6: Waiting for dedicated Groups v2 invitation from Pixel 6")
         var invite: GroupInvitation?
@@ -128,35 +130,102 @@ extension CrossPlatformLiveE2ETests {
         )
         log("Scenario 6: Synced rename '\(snapAfterRename.title)' rev=\(approved.revision) hash=\(iosRosterHash)")
 
-        // Zero-race rendezvous echo so Pixel 6 executes REMOVE strictly after iPhone SE finishes reading
+        // Zero-race rendezvous echo so Pixel 6 promotes iPhone SE and initiates Part A strictly after rev == 3
         let echoText = "E2E_S6_ROSTER_ECHO:\(approved.revision):\(iosRosterHash)"
         let sentEcho = await groups.send(snapAfterRename, text: echoText, silent: true)
         XCTAssertTrue(sentEcho, groups.notice ?? "Scenario 6 roster echo broadcast failed")
 
-        let lastSeqBeforeRemoval = max(1, (try? groups.v2.cursor(for: groupID).last_seq) ?? 1)
-        log("Scenario 6: Sent roster echo rendezvous. Waiting for REMOVE revocation (403/404)")
+        // Part A: 55-Member Live PG16 Group Fan-Out (>50 /keys/claim chunking + last_resort_kem + MENTIONS)
+        let scale55Proof = try await runScenario6PartAScale55(
+            chat: chat, groups: groups, me: me, pixelID: pixelID, groupID: groupID, scale: scale)
 
-        // Verify backend enforces membership revocation with HTTP 403 or 404 after Pixel 6 runs REMOVE
+        let snapBeforeKick = try XCTUnwrap(groups.snapshot(groupID))
+        let lastSeqBeforeRemoval = max(1, (try? groups.v2.cursor(for: groupID).last_seq) ?? 1)
+        log("Scenario 6 Part B: Waiting for REMOVE revocation (404 group_unavailable) on fetch & send")
+
+        // Verify backend enforces membership revocation with HTTP 404 group_unavailable on BOTH fetch AND send!
         var revokedStatus = 0
-        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 400, label: "s6_removal_revocation") {
+        var revokedCode = ""
+        try await waitUntil(timeoutSeconds: 90, pollIntervalMs: 400, label: "s6_removal_revocation") {
             do {
                 _ = try await groups.api.fetchBroadcasts(groupID: groupID, afterSeq: lastSeqBeforeRemoval)
                 return false
             } catch let failure as ServiceFailure {
                 if failure.status == 403 || failure.status == 404 {
                     revokedStatus = failure.status
+                    revokedCode = failure.code
                     return true
                 }
                 throw failure
             }
         }
+        XCTAssertEqual(revokedStatus, 404, "Expected HTTP 404 on fetchBroadcasts after kick")
+        XCTAssertEqual(revokedCode, "group_unavailable", "Expected group_unavailable on fetchBroadcasts after kick")
+
+        var revokedSendStatus = 0
+        var revokedSendCode = ""
+        do {
+            _ = try await groups.api.sendBroadcast(
+                groupID: groupID,
+                GroupBroadcastRequest(
+                    messageID: UUID(),
+                    expectedEpoch: snapBeforeKick.epoch,
+                    ciphertext: Data(repeating: 0x42, count: 64),
+                    silent: true
+                )
+            )
+            XCTFail("Expected HTTP 404 group_unavailable on sendBroadcast after kick")
+        } catch let failure as ServiceFailure {
+            revokedSendStatus = failure.status
+            revokedSendCode = failure.code
+        }
+        XCTAssertEqual(revokedSendStatus, 404, "Expected HTTP 404 on sendBroadcast after kick")
+        XCTAssertEqual(revokedSendCode, "group_unavailable", "Expected group_unavailable on sendBroadcast after kick")
+
+        // Prove cryptographic forward secrecy ON iPhone SE HARDWARE: before refresh() purges the group,
+        // receive Pixel 6's rotated post-kick ciphertext via 1:1 DM and verify iPhone SE's real pre-kick
+        // LibSignal Sender Key FAILS to decrypt it!
+        let ctPrefix = "E2E_S6_POST_KICK_CT:\(groupID.uuidString.lowercased()):"
+        var postKickCtMsg: ChatItem?
+        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 350, label: "s6_post_kick_ct_dm") {
+            await chat.synchronize()
+            postKickCtMsg = try chat.messages(pixelID).first { !$0.outgoing && $0.text.hasPrefix(ctPrefix) }
+            return postKickCtMsg != nil
+        }
+        let ctB64 = String(try XCTUnwrap(postKickCtMsg).text.dropFirst(ctPrefix.count))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let postKickCtData = try XCTUnwrap(Data(base64Encoded: ctB64), "Invalid post-kick ciphertext base64")
+        var postKickDecryptRejectedOnIos = false
+        do {
+            _ = try groups.v2.senderKeys.decryptBroadcast(postKickCtData, from: pixelID, groupID: groupID)
+            XCTFail("iPhone SE's pre-kick Sender Key MUST fail to decrypt Pixel 6's post-kick rotated broadcast!")
+        } catch {
+            postKickDecryptRejectedOnIos = true
+        }
+        XCTAssertTrue(postKickDecryptRejectedOnIos)
+
         try await waitUntil(timeoutSeconds: 15, pollIntervalMs: 600, label: "s6_departed_refresh") {
             await groups.refresh()
             return !groups.isActive(groupID)
         }
         let removedFromActive = !groups.isActive(groupID)
         XCTAssertTrue(removedFromActive, "Removed group must no longer appear in active groups")
-        log("Scenario 6 PASSED: rev=\(approved.revision) hash=\(iosRosterHash) revoked_http=\(revokedStatus)")
+
+        // Parts B (Re-Invite), C (Voluntary leaveV2 -> Re-Invite), and D (3rd Admin DELETE /v1/me)
+        let reinviteAndAdminDeleteProof = try await runScenario6PartsBCDReinviteAndAdminDelete(
+            chat: chat,
+            groups: groups,
+            vault: vault,
+            me: me,
+            pixelID: pixelID,
+            groupID: groupID,
+            scale: scale
+        )
+
+        log(
+            "Scenario 6 PASSED: rev=\(approved.revision) hash=\(iosRosterHash) "
+                + "revoked_fetch=\(revokedStatus)/\(revokedCode) revoked_send=\(revokedSendStatus)/\(revokedSendCode)"
+        )
 
         return [
             "group_id": groupID.uuidString.lowercased(),
@@ -173,7 +242,13 @@ extension CrossPlatformLiveE2ETests {
             "membership_revision": approved.revision,
             "roster_hash": iosRosterHash,
             "revoked_fetch_http_status": revokedStatus,
-            "removed_from_active_groups": removedFromActive
+            "revoked_fetch_error_code": revokedCode,
+            "revoked_send_http_status": revokedSendStatus,
+            "revoked_send_error_code": revokedSendCode,
+            "post_kick_ciphertext_rejected_on_ios": postKickDecryptRejectedOnIos,
+            "removed_from_active_groups": removedFromActive,
+            "scale55": scale55Proof,
+            "reinvite_and_admin_delete": reinviteAndAdminDeleteProof
         ]
     }
 

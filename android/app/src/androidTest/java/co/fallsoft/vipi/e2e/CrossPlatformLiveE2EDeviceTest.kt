@@ -91,6 +91,7 @@ class CrossPlatformLiveE2EDeviceTest {
         val clipIdA: String,
         val clipIdB: String,
         val pronunciation: PronunciationE2EConfig,
+        val groupsV2Scale: GroupsV2ScaleE2EConfig,
     )
 
     @Test
@@ -229,10 +230,19 @@ class CrossPlatformLiveE2EDeviceTest {
                             ),
                         )
 
-                        // Scenario 6: Live Cross-Platform Universal Groups v2 (Sender Keys)
+                        // Scenario 6: Live Cross-Platform Universal Groups v2 (55-Member Scale +
+                        // Kick/Leave->Re-Invite + Admin-Delete Control Retention)
                         proof.put(
                             "scenario6",
-                            runScenario6GroupsV2(isolated, chat, groups, me, iosId),
+                            runScenario6GroupsV2(
+                                isolated,
+                                chat,
+                                groups,
+                                vault,
+                                me,
+                                iosId,
+                                config.groupsV2Scale,
+                            ),
                         )
 
                         // Scenario 7: Live Cross-Platform Native Human Pronunciation
@@ -867,6 +877,15 @@ class CrossPlatformLiveE2EDeviceTest {
                 bloomBitCount = pronObj.getInt("bloom_bit_count"),
                 bucketSha256 = pronObj.getString("bucket_sha256"),
             )
+        val scaleObj = obj.getJSONObject("groups_v2_scale")
+        val groupsV2ScaleConfig =
+            GroupsV2ScaleE2EConfig(
+                seededPeerCount = scaleObj.getInt("seeded_peer_count"),
+                expectedLargeGroupSize = scaleObj.getInt("expected_large_group_size"),
+                memberAccountId = UUID.fromString(scaleObj.getString("member_account_id")),
+                memberUsername = scaleObj.getString("member_username"),
+                deletedAdminTitle = scaleObj.getString("deleted_admin_title"),
+            )
         return E2EConfig(
             runId = obj.getString("run_id"),
             endpoint = obj.getString("endpoint_android"),
@@ -885,6 +904,7 @@ class CrossPlatformLiveE2EDeviceTest {
             clipIdA = ids.getString("clip_id_a"),
             clipIdB = ids.getString("clip_id_b"),
             pronunciation = pronConfig,
+            groupsV2Scale = groupsV2ScaleConfig,
         )
     }
 
