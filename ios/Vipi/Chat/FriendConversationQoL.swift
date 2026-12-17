@@ -341,7 +341,7 @@ extension FriendConversationView {
     }
 
     func rowMetadata(_ item: ChatItem) -> some View {
-        messageMetadata(item).font(.caption2)
+        messageMetadata(item).font(.caption)
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(VipiDesign.messageSecondary(item.outgoing))
             .accessibilityElement(children: .contain)
@@ -368,49 +368,33 @@ extension FriendConversationView {
         let displayedTime = time ?? messageDate(item).formatted(date: .omitted, time: .shortened)
         let isSaved = savedMessageIDs.contains(item.id)
         let showMutedBell = item.outgoing && item.silent
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 4))
+        layout {
+            HStack(spacing: 3) {
                 if isSaved {
                     Image(systemName: "bookmark.fill")
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .accessibilityLabel("Saved")
                 }
                 if showMutedBell {
                     Image(systemName: "bell.slash")
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .accessibilityLabel("Sent quietly")
                         .accessibilityIdentifier("message-silent-" + item.id.uuidString)
                 }
-                Text(displayedTime).monospacedDigit().accessibilityRespondsToUserInteraction(false)
+                Text(displayedTime).monospacedDigit()
+                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                    .accessibilityRespondsToUserInteraction(false)
                     .accessibilityIdentifier("message-time-" + item.id.uuidString)
-                if item.state == "imported" {
-                    Text("Saved history")
-                } else if item.outgoing {
-                    MessageDeliveryMark(state: item.state)
-                }
-            }.fixedSize(horizontal: true, vertical: false)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 3) {
-                    if isSaved {
-                        Image(systemName: "bookmark.fill")
-                            .font(.caption2.weight(.semibold))
-                            .accessibilityLabel("Saved")
-                    }
-                    if showMutedBell {
-                        Image(systemName: "bell.slash")
-                            .font(.caption2.weight(.semibold))
-                            .accessibilityLabel("Sent quietly")
-                    }
-                    Text(displayedTime).monospacedDigit().fixedSize(horizontal: false, vertical: true)
-                        .accessibilityRespondsToUserInteraction(false)
-                        .accessibilityIdentifier("message-time-" + item.id.uuidString)
-                }
-                if item.state == "imported" {
-                    Text("Saved history")
-                } else if item.outgoing {
-                    MessageDeliveryMark(state: item.state)
-                }
             }
-        }.font(.caption2)
+            if item.state == "imported" {
+                Text("Saved history")
+            } else if item.outgoing {
+                MessageDeliveryMark(state: item.state)
+            }
+        }.font(.caption.weight(.medium))
     }
 }

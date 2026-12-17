@@ -30,7 +30,7 @@ struct LanguageDownloadView: View {
                     }.accessibilityIdentifier("language-target-picker")
                 }
             }
-            Section("On-device translation") {
+            Section {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: preparation.availability == .installed ? "checkmark.circle" : "arrow.down.circle")
                         .foregroundStyle(VipiDesign.highlight)
@@ -54,11 +54,13 @@ struct LanguageDownloadView: View {
                         }
                     } label: {
                         Text("Download languages").foregroundStyle(VipiDesign.highlight)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }.accessibilityIdentifier("language-download-start")
                 }
                 if let message = preparation.message {
                     Text(message).font(.body).foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("language-download-message")
                 }
                 if !preparation.busy && preparation.availability != .checking {
@@ -70,10 +72,15 @@ struct LanguageDownloadView: View {
                                 preparation.availability == .unsupported ? "Check again" : "Check downloads")
                         )
                         .foregroundStyle(VipiDesign.highlight)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .accessibilityIdentifier("language-download-check")
                 }
+            } header: {
+                Text("On-device translation")
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HumanPronunciationSettingsSection(target: pair.target)
             NeuralVoiceSettingsSection(target: pair.target)
@@ -83,10 +90,13 @@ struct LanguageDownloadView: View {
                         Button(role: .destructive) {
                             confirmRemoval = true
                         } label: {
-                            Label("Remove these translation downloads", systemImage: "trash")
-                                .foregroundStyle(VipiDesign.destructiveText)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Image(systemName: "trash").accessibilityHidden(true)
+                                Text("Remove these translation downloads")
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .foregroundStyle(VipiDesign.destructiveText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }.disabled(preparation.busy).accessibilityIdentifier("language-download-remove")
                     }
                     Text("Removing a language frees storage. You can download it again.")
@@ -102,6 +112,8 @@ struct LanguageDownloadView: View {
                     .accessibilityIdentifier("language-removal-explanation")
                 }
             }
+        }
+        .background {
             if let request = preparation.request {
                 LanguagePreparationTask(request: request, preparation: preparation).id(request.id)
             }
@@ -142,9 +154,11 @@ struct LanguageDownloadView: View {
         NavigationLink(destination: destination) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.callout).foregroundStyle(VipiDesign.secondary)
-                Text(VipiLanguage.named(language).localizedName).foregroundStyle(VipiDesign.highlight)
-            }.fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
-                .accessibilityElement(children: .combine)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(VipiLanguage.named(language).localizedName).font(.body).foregroundStyle(VipiDesign.highlight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }.disabled(preparation.busy)
     }
 

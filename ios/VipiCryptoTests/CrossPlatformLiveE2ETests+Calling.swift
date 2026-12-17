@@ -367,8 +367,12 @@ extension CrossPlatformLiveE2ETests {
             return controller.activeCall == nil
         }
         XCTAssertGreaterThanOrEqual(observingEngine.closeCount, 1)
-        // Allow CallKit audio session deactivation to settle before starting Phase 5C outgoing call.
-        try await Task.sleep(for: .milliseconds(700))
+        // Allow CallKit audio session teardown from 5B to settle cleanly before starting 5C.
+        let deactivateDeadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while audioRouter.isCallKitAudioActive && ContinuousClock.now < deactivateDeadline {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await Task.sleep(for: .milliseconds(400))
         log(
             "Scenario 5B PASSED: Real RTP + real CallKit/AVAudioSession + "
                 + "real health + mid-call mute + ICE restart + clips + hangup"

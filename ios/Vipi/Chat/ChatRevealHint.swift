@@ -105,7 +105,7 @@ struct ChatRevealCue: View {
     }
     var body: some View {
         VStack(spacing: 0) {
-            if !composing && ((visit.visible && eligible) || (visit.reservedDuringReveal && reading.holding)) {
+            if !composing && ((visit.visible && phase == .active) || (visit.reservedDuringReveal && reading.holding)) {
                 HStack(spacing: 4) {
                     Text("Hold to see the original").font(.footnote.weight(.medium))
                         .fixedSize(horizontal: false, vertical: true)
@@ -119,9 +119,12 @@ struct ChatRevealCue: View {
                 }
                 .foregroundStyle(VipiDesign.ink)
                 .padding(.leading, 12).padding(.trailing, 4)
-                .background(.regularMaterial, in: Capsule())
+                .background {
+                    Capsule()
+                        .fill(VipiDesign.surface)
+                        .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                }
                 .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
                 .padding(.top, 4)
                 .padding(.bottom, 2)
                 .opacity(visit.visible && eligible ? 1 : 0)
@@ -235,9 +238,12 @@ struct ChatGesturesFloatingBanner: View {
                 }
                 .padding(.trailing, 4)
                 .foregroundStyle(VipiDesign.ink)
-                .background(.regularMaterial, in: shape)
+                .background {
+                    shape
+                        .fill(VipiDesign.surface)
+                        .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                }
                 .overlay(shape.strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
                 .onGeometryChange(for: CGRect.self) {

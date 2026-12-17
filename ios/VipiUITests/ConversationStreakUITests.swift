@@ -77,7 +77,12 @@ final class ConversationStreakUITests: XCTestCase {
                 capture("search-language")
                 french.tap()
                 XCTAssertEqual(language.value as? String, "French")
-                XCTAssertGreaterThan(language.frame.width, 54, "Show the full language on a standard-width phone")
+                if app.frame.width >= 400 {
+                    XCTAssertGreaterThan(language.frame.width, 54, "Show the full language on a standard-width phone")
+                } else {
+                    XCTAssertGreaterThanOrEqual(
+                        language.frame.width, 44 - 0.001, "Compact phone shows an accessible ISO language pill")
+                }
                 XCTAssertGreaterThanOrEqual(language.frame.minX - badge.frame.maxX, 7.9)
             }
             capture(scenario + "-direct")
@@ -115,7 +120,12 @@ final class ConversationStreakUITests: XCTestCase {
                 XCTAssertTrue(german.waitForExistence(timeout: 4))
                 german.tap()
                 XCTAssertEqual(language.value as? String, "German")
-                XCTAssertGreaterThan(language.frame.width, 54, "Show the full language on a standard-width phone")
+                if app.frame.width >= 400 {
+                    XCTAssertGreaterThan(language.frame.width, 54, "Show the full language on a standard-width phone")
+                } else {
+                    XCTAssertGreaterThanOrEqual(
+                        language.frame.width, 44 - 0.001, "Compact phone shows an accessible ISO language pill")
+                }
                 XCTAssertGreaterThanOrEqual(language.frame.minX - badge.frame.maxX, 7.9)
                 capture("group-header")
                 language.tap()

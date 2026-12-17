@@ -53,7 +53,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     var activeSpeechPair: (any PreparedSpeechPair)? { pair }
     private var hasPreparedTTSVoice = false
     var hasNeuralTtsVoice: Bool { hasPreparedTTSVoice && pair != nil }
-    private var activeCycleTargetID: String?
+    @ObservationIgnored private var activeCycleTargetID: String?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
     private var clock: @MainActor () -> TimeInterval
@@ -62,7 +62,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         get { cleanup.autoDownloadTask }
         set { cleanup.autoDownloadTask = newValue }
     }
-    private var autoDownloadRequestedLanguages: Set<String> = []
+    @ObservationIgnored private var autoDownloadRequestedLanguages: Set<String> = []
     init(
         autoDownloadNeuralVoice: Bool = false,
         pronunciationStore: NativePronunciationStore = .shared,
@@ -102,8 +102,8 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         get { cleanup.engine }
         set { cleanup.engine = newValue }
     }
-    var engineFormat: AVAudioFormat?
-    private var cyclePolicy = PronunciationPlaybackCyclePolicy()
+    @ObservationIgnored var engineFormat: AVAudioFormat?
+    @ObservationIgnored private var cyclePolicy = PronunciationPlaybackCyclePolicy()
     private(set) var activePronunciationDecision: PronunciationCycleDecision?
     private(set) var transientModeLabel: String?
     private(set) var transientModeMessageID: String?
@@ -132,14 +132,14 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             maxRate: AVSpeechUtteranceMaximumSpeechRate
         )
     }
-    var scheduled: Set<UUID> = []
-    var schedulingFinished = false
-    var outputUnderruns = 0
+    @ObservationIgnored var scheduled: Set<UUID> = []
+    @ObservationIgnored var schedulingFinished = false
+    @ObservationIgnored var outputUnderruns = 0
     private var preparation: Task<Void, Never>? {
         get { cleanup.preparation }
         set { cleanup.preparation = newValue }
     }
-    private var preparationID = UUID()
+    @ObservationIgnored private var preparationID = UUID()
     private var rendering: Task<Void, Never>? {
         get { cleanup.rendering }
         set { cleanup.rendering = newValue }
@@ -148,13 +148,13 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let message: String
         let chunks: [[(text: String, language: String)]]
     }
-    private var prewarmQueue: [PrewarmRequest] = []
-    private var prewarmQueued = Set<String>()
+    @ObservationIgnored private var prewarmQueue: [PrewarmRequest] = []
+    @ObservationIgnored private var prewarmQueued = Set<String>()
     private var prewarmTask: Task<Void, Never>? {
         get { cleanup.prewarmTask }
         set { cleanup.prewarmTask = newValue }
     }
-    private var prewarmRendering = false
+    @ObservationIgnored private var prewarmRendering = false
     struct ActiveWord: Equatable {
         let range: NSRange
         let text: String
@@ -166,12 +166,12 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let start: Int64
         var end: Int64
     }
-    var timedWords: [TimedWord] = []
+    @ObservationIgnored var timedWords: [TimedWord] = []
     private var wordTracking: Task<Void, Never>? {
         get { cleanup.wordTracking }
         set { cleanup.wordTracking = newValue }
     }
-    var scheduledFrames: Int64 = 0
+    @ObservationIgnored var scheduledFrames: Int64 = 0
     func trackWords(request: Int) {
         guard wordTracking == nil else { return }
         wordTracking = Task { @MainActor [weak self] in

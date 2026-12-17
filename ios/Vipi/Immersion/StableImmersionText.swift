@@ -195,7 +195,9 @@ final class ImmersionWordAttachment: NSTextAttachment {
                 let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
                 let local = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer).offsetBy(
                     dx: textContainerInset.left, dy: textContainerInset.top)
-                return UIAccessibility.convertToScreenCoordinates(local, in: self)
+                let dx = min(0, -(44 - local.width) / 2)
+                let dy = min(0, -(44 - local.height) / 2)
+                return UIAccessibility.convertToScreenCoordinates(local.insetBy(dx: dx, dy: dy), in: self)
             }
             links.append(element)
         }
@@ -255,17 +257,16 @@ final class ImmersionWordAttachment: NSTextAttachment {
         }
         if reserveKey != key {
             reserveKey = key
+            let currentHeight = sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
             reserveHeight = max(
                 reserveHeight,
+                currentHeight,
                 variants.map { variant in
                     measurer.attributedText = variant
                     return measurer.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
                 }.max() ?? 0)
         }
-        return CGSize(
-            width: width,
-            height: ceil(
-                max(reserveHeight, sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)))
+        return CGSize(width: width, height: ceil(reserveHeight))
     }
 }
 
@@ -320,6 +321,9 @@ struct ImmersionTextFace: Equatable {
 
 @MainActor final class ImmersionTextViewAnchor {
     weak var textView: ImmersionNativeTextView?
+    var frame = CGRect.zero
+    var visibleInScroll = false
+    var retainedIdentity: ImmersionRequestIdentity?
 }
 
 struct StableImmersionText: UIViewRepresentable {

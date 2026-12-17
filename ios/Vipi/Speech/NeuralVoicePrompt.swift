@@ -191,7 +191,7 @@ struct NeuralVoiceSettingsSection: View {
         if let spec = NeuralVoiceCatalog.forLanguage(code) {
             let state = store.state(for: code)
             let name = VipiLanguage.named(code).localizedName
-            Section("Spoken voice") {
+            Section {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: statusSymbol(for: state))
                         .foregroundStyle(VipiDesign.highlight)
@@ -224,9 +224,13 @@ struct NeuralVoiceSettingsSection: View {
                             await store.remove(language: code)
                         }
                     } label: {
-                        Label("Remove downloaded voice", systemImage: "trash")
-                            .foregroundStyle(VipiDesign.destructiveText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Image(systemName: "trash").accessibilityHidden(true)
+                            Text("Remove downloaded voice")
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .foregroundStyle(VipiDesign.destructiveText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .disabled(removing)
                     .accessibilityIdentifier("neural-voice-remove")
@@ -247,6 +251,10 @@ struct NeuralVoiceSettingsSection: View {
                     }
                     .accessibilityIdentifier("neural-voice-download")
                 }
+            } header: {
+                Text("Spoken voice")
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .task(id: code) {
                 hasAppleVoice = await NeuralVoiceSettingsRow.hasInstalledAppleVoice(for: code)

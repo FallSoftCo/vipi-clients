@@ -89,38 +89,40 @@ struct ChatMessageArrival {
     }
     #endif
     var inputLanguages: [String: String] = [:]
-    var loadedInputLanguageKeys = Set<String>()
+    @ObservationIgnored var loadedInputLanguageKeys = Set<String>()
+    @ObservationIgnored var loadedInputLanguageMessageIDs = Set<String>()
+    @ObservationIgnored var loadedInputLanguagePair: TranslationPair?
     var translations: [ImmersionRequestIdentity: FullMessageTranslation] = [:]
     var linkTitles: [ImmersionRequestIdentity: FullMessageTranslation] = [:]
     var encounteredEntries: [SpacedExposureStore.Entry] = []
     @ObservationIgnored var exposureClock: @MainActor () -> TimeInterval = { Date().timeIntervalSince1970 }
-    weak var cacheVault: MessageVault?
+    @ObservationIgnored weak var cacheVault: MessageVault?
     let introducedWords = IntroducedWords()
-    var progressionTail: Task<Void, Never>?
+    @ObservationIgnored var progressionTail: Task<Void, Never>?
     typealias MessagePlan = MessageTranslationCache.MessagePlan
-    var transientPlans: [String: MessagePlan] = [:]
-    var residentOrder: [ImmersionRequestIdentity] = []
-    var residentCosts: [ImmersionRequestIdentity: Int] = [:]
+    @ObservationIgnored var transientPlans: [String: MessagePlan] = [:]
+    @ObservationIgnored var residentOrder: [ImmersionRequestIdentity] = []
+    @ObservationIgnored var residentCosts: [ImmersionRequestIdentity: Int] = [:]
     let memoryCacheLimit: Int
     let memoryCacheByteLimit: Int
-    var visibleTranslations: [ImmersionRequestIdentity: Int] = [:]
+    @ObservationIgnored var visibleTranslations: [ImmersionRequestIdentity: Int] = [:]
     var phases: [ImmersionRequestIdentity: Phase] = [:]
     var missingPairs: [TranslationPair] = []
     var requiredPairs: [ImmersionRequestIdentity: TranslationPair] = [:]
-    var inFlight: [ImmersionRequestIdentity: (UUID, Task<FullMessageTranslation?, Never>)] = [:]
-    var pending: [Request] = []
-    var replies: [UUID: CheckedContinuation<String?, Never>] = [:]
-    var deadlines: [UUID: Task<Void, Never>] = [:]
-    var requestTimeouts: [UUID: Duration] = [:]
+    @ObservationIgnored var inFlight: [ImmersionRequestIdentity: (UUID, Task<FullMessageTranslation?, Never>)] = [:]
+    @ObservationIgnored var pending: [Request] = []
+    @ObservationIgnored var replies: [UUID: CheckedContinuation<String?, Never>] = [:]
+    @ObservationIgnored var deadlines: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored var requestTimeouts: [UUID: Duration] = [:]
     struct WarmWork {
         let id: String
         let load: @MainActor () -> String?
     }
-    var warmQueue: [WarmWork] = []
-    var warmKnown = Set<String>()
-    var warmTask: Task<Void, Never>?
-    var timedOutRequests = Set<UUID>()
-    var providerFailures: [UUID: ProviderError] = [:]
+    @ObservationIgnored var warmQueue: [WarmWork] = []
+    @ObservationIgnored var warmKnown = Set<String>()
+    @ObservationIgnored var warmTask: Task<Void, Never>?
+    @ObservationIgnored var timedOutRequests = Set<UUID>()
+    @ObservationIgnored var providerFailures: [UUID: ProviderError] = [:]
     let identify: (String) async throws -> String?
     let customIdentify: Bool
     let nativeTranslation: ((String, TranslationPair) async throws -> String)?
@@ -129,8 +131,8 @@ struct ChatMessageArrival {
     let readings: FullReadingCache
     var readingRevision = 0
     var readingTasks: [ImmersionRequestIdentity: (UUID, Task<Void, Never>)] = [:]
-    var swahili: [String: SwahiliTranslation] = [:]
-    var foregroundRetryExhausted: Set<ImmersionRequestIdentity> = []
+    @ObservationIgnored var swahili: [String: SwahiliTranslation] = [:]
+    @ObservationIgnored var foregroundRetryExhausted: Set<ImmersionRequestIdentity> = []
 
     private final class WeakInstance {
         weak var value: ConversationImmersion?
@@ -380,6 +382,8 @@ struct ChatMessageArrival {
         invalidateOutstanding()
         inputLanguages.removeAll()
         loadedInputLanguageKeys.removeAll()
+        loadedInputLanguageMessageIDs.removeAll()
+        loadedInputLanguagePair = nil
         swahili.removeAll()
         lastOutcome = nil
         revision += 1

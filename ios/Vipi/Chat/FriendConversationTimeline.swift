@@ -50,7 +50,7 @@ extension FriendConversationView {
             }
             .font(.subheadline)
             .padding(.horizontal, 12).padding(.vertical, 2)
-            .background(.regularMaterial, in: Capsule())
+            .background(VipiDesign.surface, in: Capsule())
             .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
             .padding(.horizontal, 18)
             .padding(.top, 4)
@@ -119,8 +119,7 @@ extension FriendConversationView {
 
     var timeline: some View {
         let canBottomAnchorInitial = messages.count > 4
-        let sizeAnchorOwnsResize =
-            followingLatest && visibleTimeline.height > 120 && latestScrollY > -viewportTopInset + 1
+        let sizeAnchorOwnsResize = followingLatest && canAnchorBottomResize
         return ScrollView {
             LazyVStack(spacing: 10) {
                 if isMessageRequest {

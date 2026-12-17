@@ -20,6 +20,22 @@ import XCTest
 }
 
 @MainActor final class LocalSpeechTests: XCTestCase {
+    private func isolatedPronunciationStore() throws -> NativePronunciationStore {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-local-speech-pron-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let suite = "vipi-local-speech-pron-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        let storage = NativePronunciationStorage(
+            corePacksDirectory: dir.appendingPathComponent("core", isDirectory: true),
+            bucketCacheDirectory: dir.appendingPathComponent("buckets", isDirectory: true))
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: dir)
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        return NativePronunciationStore(storage: storage, defaults: defaults)
+    }
+
     func testProgressiveParagraphCompletesWithoutUnderruns() async throws {
         let fixture =
             try JSONSerialization.jsonObject(
@@ -27,7 +43,7 @@ import XCTest
                     contentsOf: Bundle(for: Self.self).url(forResource: "speech-lengths", withExtension: "json")!))
             as! [String: Any]
         let spans = (fixture["spans"] as! [[String: String]]).map { (text: $0["text"]!, language: $0["language"]!) }
-        let controller = SpeechPlayback()
+        let controller = SpeechPlayback(pronunciationStore: try isolatedPronunciationStore())
         defer { controller.close() }
         func awaitState(_ state: SpeechState) async throws {
             let deadline = Date().addingTimeInterval(45)
@@ -95,7 +111,7 @@ import XCTest
     }
 
     func testActualPlayerCompletionAndCancellation() async throws {
-        let controller = SpeechPlayback()
+        let controller = SpeechPlayback(pronunciationStore: try isolatedPronunciationStore())
         defer { controller.close() }
         var report: [String: Any] = ["evidence": "actual_player_callbacks_not_acoustic_or_listening_acceptance"]
         func awaitState(_ expected: SpeechState) async throws {
@@ -146,7 +162,7 @@ import XCTest
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let pair = try LocalSpeechPair(source: "en", target: "en", root: directory)
         let renderer = FailingAfterFirstChunk(pair)
-        let speaker = SpeechPlayback { _, _, _ in renderer }
+        let speaker = SpeechPlayback(pronunciationStore: try isolatedPronunciationStore()) { _, _, _ in renderer }
         defer {
             speaker.close()
             try? FileManager.default.removeItem(at: directory)
@@ -289,7 +305,7 @@ import XCTest
 
     func testPrewarmInMemoryPCMCacheAndWarmVoicePrepare() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let controller = SpeechPlayback()
+        let controller = SpeechPlayback(pronunciationStore: try isolatedPronunciationStore())
         defer {
             controller.close()
             try? FileManager.default.removeItem(at: directory)

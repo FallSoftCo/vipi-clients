@@ -174,6 +174,8 @@ extension ConversationImmersion {
         cacheVault = vault
         introducedWords.vault = vault
         loadedInputLanguageKeys.removeAll()
+        loadedInputLanguageMessageIDs.removeAll()
+        loadedInputLanguagePair = nil
         reloadEncounteredVocab()
     }
     func durableKey(_ identity: ImmersionRequestIdentity) -> String {
@@ -189,8 +191,15 @@ extension ConversationImmersion {
     }
     func resolvedInputLanguageOverride(for messageID: String) -> String? {
         if let cached = inputLanguages[messageID] { return cached }
+        guard let vault = cacheVault else { return nil }
+        if loadedInputLanguagePair != pair {
+            loadedInputLanguagePair = pair
+            loadedInputLanguageMessageIDs.removeAll()
+        }
+        guard !loadedInputLanguageMessageIDs.contains(messageID) else { return nil }
+        loadedInputLanguageMessageIDs.insert(messageID)
         let key = inputLanguageKey(for: messageID)
-        guard !loadedInputLanguageKeys.contains(key), let vault = cacheVault else { return nil }
+        guard !loadedInputLanguageKeys.contains(key) else { return nil }
         loadedInputLanguageKeys.insert(key)
         guard
             let data = try? vault.readTransaction({ try vault.get("message-input-language", key) }),
@@ -201,6 +210,9 @@ extension ConversationImmersion {
         return code
     }
     func saveInputLanguageOverride(_ language: String?, for messageID: String) {
+        if loadedInputLanguagePair == pair {
+            loadedInputLanguageMessageIDs.insert(messageID)
+        }
         let key = inputLanguageKey(for: messageID)
         loadedInputLanguageKeys.insert(key)
         guard let vault = cacheVault else { return }
@@ -245,6 +257,7 @@ extension ConversationImmersion {
         revision += 1
         for id in messageIDs {
             inputLanguages.removeValue(forKey: id)
+            loadedInputLanguageMessageIDs.remove(id)
             let inputPrefix = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined() + "/"
             loadedInputLanguageKeys = loadedInputLanguageKeys.filter { !$0.hasPrefix(inputPrefix) }
             let prefix = planPrefix(id)

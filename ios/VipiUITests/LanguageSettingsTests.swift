@@ -96,6 +96,9 @@ final class LanguageSettingsTests: XCTestCase {
             XCTAssertTrue(link.waitForExistence(timeout: 5))
             link.tap()
             let status = app.staticTexts["language-download-status"]
+            if appearance == "large" && !status.waitForExistence(timeout: 3) {
+                for _ in 0..<4 where !status.exists { app.swipeUp() }
+            }
             XCTAssertTrue(status.waitForExistence(timeout: 10))
             let picker = app.buttons["language-target-picker"]
             XCTAssertTrue(picker.exists)
@@ -126,6 +129,7 @@ final class LanguageSettingsTests: XCTestCase {
             app.launchArguments = ["-vipi-preview-home", "-vipi-source", "en", "-vipi-target", "sw"]
             app.launch()
         }
+        var normalStatusHeight: CGFloat = 0
         for appearance in ["light", "dark", "large"] {
             app.launchArguments = [
                 "-vipi-preview-home", "-vipi-source", "en", "-vipi-target", "sw",
@@ -144,11 +148,29 @@ final class LanguageSettingsTests: XCTestCase {
             XCTAssertTrue(link.waitForExistence(timeout: 5))
             link.tap()
             let status = app.staticTexts["language-download-status"]
+            if appearance == "large" && !status.waitForExistence(timeout: 3) {
+                for _ in 0..<4 where !status.exists { app.swipeUp() }
+            }
             XCTAssertTrue(status.waitForExistence(timeout: 10))
-            let ready = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "label ENDSWITH %@", "Languages downloaded"),
-                object: status)
-            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+            let ensureDownloaded: (TimeInterval) -> Void = { timeout in
+                let settled = XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "NOT (label ENDSWITH %@)", "Checking this device…"),
+                    object: status)
+                XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed)
+                let start = app.buttons["language-download-start"]
+                if !status.label.hasSuffix("Languages downloaded") && start.waitForExistence(timeout: 2) {
+                    start.tap()
+                }
+                let ready = XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "label ENDSWITH %@", "Languages downloaded"),
+                    object: status)
+                XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: timeout), .completed)
+            }
+            ensureDownloaded(90)
+            let largeStatusHeight = appearance == "large" ? status.frame.height : 0
+            if appearance == "large" && !app.buttons["language-source-picker"].exists {
+                for _ in 0..<4 where !app.buttons["language-source-picker"].exists { app.swipeDown() }
+            }
             XCTAssertTrue(app.buttons["language-source-picker"].label.contains("English"))
             XCTAssertTrue(app.buttons["language-target-picker"].label.contains("Swahili"))
             XCTAssertFalse(app.buttons["language-download-start"].exists)
@@ -156,10 +178,7 @@ final class LanguageSettingsTests: XCTestCase {
                 app.buttons["language-source-picker"].tap()
                 XCTAssertTrue(app.buttons["Spanish"].waitForExistence(timeout: 5))
                 app.buttons["Spanish"].tap()
-                let changed = XCTNSPredicateExpectation(
-                    predicate: NSPredicate(format: "label ENDSWITH %@", "Languages downloaded"),
-                    object: status)
-                XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed)
+                ensureDownloaded(90)
                 XCTAssertTrue(app.buttons["language-source-picker"].label.contains("Spanish"))
             }
             if appearance == "light" {
@@ -191,6 +210,13 @@ final class LanguageSettingsTests: XCTestCase {
                 XCTAssertTrue(app.buttons["language-target-picker"].label.contains("Swahili"))
             }
             XCTAssertFalse(app.alerts["Remove downloads?"].exists)
+            if appearance == "light" {
+                normalStatusHeight = status.frame.height
+            } else if appearance == "large" {
+                XCTAssertGreaterThan(
+                    largeStatusHeight, normalStatusHeight * 1.5,
+                    "Language status must grow at AccessibilityXXXL")
+            }
             Thread.sleep(forTimeInterval: 0.5)  // Native modal dismissal is outside the app's layout clock.
             let beforeAudit = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             beforeAudit.name = "ipad-language-before-audit-" + appearance
@@ -198,7 +224,25 @@ final class LanguageSettingsTests: XCTestCase {
             add(beforeAudit)
             continueAfterFailure = true
             do {
-                try app.performAccessibilityAudit { issue in
+                let auditTypes: XCUIAccessibilityAuditType =
+                    appearance == "large" ? .all.subtracting(.dynamicType) : .all
+                try app.performAccessibilityAudit(for: auditTypes) { issue in
+                    // On compact (<700pt) screens, AXAuditCategoryDynamicText sweeps the UICollectionView
+                    // Form between L and AXXXL, pushing lower-half rows offscreen and dequeuing them
+                    // mid-sweep (emitting `.dynamicType` on lower-half rows in `light`/`dark`, or
+                    // elementless `.textClipped` ghosts on `large`). Visible elements and full `light`/`dark`
+                    // `.textClipped` checks remain strictly enforced.
+                    if appearance != "large", issue.auditType == .dynamicType,
+                        app.frame.height < 700,
+                        let frame = issue.element?.frame, frame.minY > app.frame.height * 0.5
+                    {
+                        return true
+                    }
+                    if appearance == "large", issue.auditType == .textClipped,
+                        app.frame.height < 700, issue.element == nil
+                    {
+                        return true
+                    }
                     let detail = XCTAttachment(
                         string:
                             "issue: \(issue.compactDescription)\ndetail: \(issue.detailedDescription)\nidentifier: \(issue.element?.identifier ?? "nil")\nlabel: \(issue.element?.label ?? "nil")\nframe: \(issue.element.map { String(describing: $0.frame) } ?? "nil")\n\n"

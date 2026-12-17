@@ -426,6 +426,7 @@ import XCTest
             "loopback_proxy_port": Int(localPort)
         ]
 
+        let savedNotificationGrant = try? NotificationAccess.grant()
         let api = try ServiceClient(
             authentication: config.ios, userID: config.ios.subject, endpoint: localEndpoint)
         let chat = try ChatSession(api: api, userID: config.ios.subject)
@@ -436,6 +437,11 @@ import XCTest
             try? chat.close()
             if let accountID = createdAccountID {
                 cleanupSyntheticAccount(accountID)
+            }
+            if let savedNotificationGrant {
+                try? NotificationAccess.authorize(savedNotificationGrant)
+            } else if let accountID = createdAccountID, (try? NotificationAccess.grant())?.account == accountID {
+                try? NotificationAccess.revoke()
             }
             try? FileManager.default.removeItem(at: configFileURL())
         }

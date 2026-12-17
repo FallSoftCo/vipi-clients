@@ -423,21 +423,23 @@ struct LiveComposerLensInput: View {
                 },
                 hideVisualText: showLens,
                 accessibilityHintText: editorHint,
-                accessibilityIdentifier: accessibilityIdentifier
+                accessibilityIdentifier: accessibilityIdentifier,
+                contentInsets: UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14),
+                minimumHeight: minimumHeight
             )
             .disabled(!enabled)
             .id(typeSize)
 
             if showLens, let preview = controller.preview {
                 previewTextView(preview)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
                     .padding(.trailing, showSpeaker ? 34 : 0)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .accessibilityHidden(true)
                     .transition(.opacity)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
         .frame(minHeight: minimumHeight)
         .background {
             ZStack {

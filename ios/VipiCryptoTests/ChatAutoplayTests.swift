@@ -34,8 +34,24 @@ import VipiCore
         await value.configure(pair: .init(source: "fr", target: "en"), mode: .fullMessages)
         return value
     }
+    private func isolatedPronunciationStore() throws -> NativePronunciationStore {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-autoplay-pron-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let suite = "vipi-autoplay-pron-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        let storage = NativePronunciationStorage(
+            corePacksDirectory: dir.appendingPathComponent("core", isDirectory: true),
+            bucketCacheDirectory: dir.appendingPathComponent("buckets", isDirectory: true))
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: dir)
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        return NativePronunciationStore(storage: storage, defaults: defaults)
+    }
     func testIdleVoicePreparationFailureTurnsAutoplayOffAndKeepsNonmodalHelp() async throws {
-        let owner = await model(), speech = SpeechPlayback(), autoplay = ChatAutoplay(), gate = PreparationGate()
+        let owner = await model(), speech = SpeechPlayback(pronunciationStore: try isolatedPronunciationStore()),
+            autoplay = ChatAutoplay(), gate = PreparationGate()
         defer {
             gate.release()
             autoplay.stop(speech: speech)
@@ -160,8 +176,9 @@ import VipiCore
     private func nativeSpeech() throws -> (SpeechPlayback, RecordingPair) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("autoplay-native-" + UUID().uuidString)
         let pair = try RecordingPair(root: root)
+        let store = try isolatedPronunciationStore()
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
-        let speech = SpeechPlayback(pairFactory: { _, _, _ in pair })
+        let speech = SpeechPlayback(pronunciationStore: store, pairFactory: { _, _, _ in pair })
         speech.prepare(source: "en", target: "en", warmups: ["en": "Hello."])
         return (speech, pair)
     }
@@ -352,7 +369,9 @@ import VipiCore
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(
             "copy-native-preparation-" + UUID().uuidString)
         let pair = try RecordingPair(root: root), gate = CopyPreparationGate()
-        let speech = SpeechPlayback(pairFactory: { _, _, _ in CopyGatedPair(native: pair, gate: gate) })
+        let speech = SpeechPlayback(
+            pronunciationStore: try isolatedPronunciationStore(),
+            pairFactory: { _, _, _ in CopyGatedPair(native: pair, gate: gate) })
         let owner = await immediateModel(), autoplay = ChatAutoplay()
         let suite = "CopyPendingVoice-" + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite)), reading = ChatReadingState(defaults: defaults)

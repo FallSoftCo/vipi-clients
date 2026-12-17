@@ -99,7 +99,7 @@ struct HumanPronunciationSettingsSection: View {
         let catalogBytes = store.catalogCorePackBytes(for: code)
         let idleSizeLabel = catalogBytes.map { Self.formattedSize($0) } ?? "~6–20 MB"
 
-        Section("Human pronunciation") {
+        Section {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: statusSymbol(for: state))
                     .foregroundStyle(state == .unavailable ? VipiDesign.secondary : VipiDesign.highlight)
@@ -128,9 +128,13 @@ struct HumanPronunciationSettingsSection: View {
                 Button(role: .destructive) {
                     confirmRemoval = true
                 } label: {
-                    Label("Remove human pronunciation pack", systemImage: "trash")
-                        .foregroundStyle(VipiDesign.destructiveText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Image(systemName: "trash").accessibilityHidden(true)
+                        Text("Remove human pronunciation pack")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(VipiDesign.destructiveText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .disabled(removing)
                 .accessibilityIdentifier("human-pronunciation-remove")
@@ -154,12 +158,14 @@ struct HumanPronunciationSettingsSection: View {
 
             if state != .unavailable {
                 Toggle(
-                    "Offline pronunciations only",
                     isOn: Binding(
                         get: { store.offlineOnly },
                         set: { store.offlineOnly = $0 }
                     )
-                )
+                ) {
+                    Text("Offline pronunciations only")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 .accessibilityIdentifier("pronunciation-offline-only-toggle")
 
                 Text(
@@ -170,10 +176,17 @@ struct HumanPronunciationSettingsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            NavigationLink("Audio credits & licenses") {
+            NavigationLink {
                 PronunciationAudioCreditsView(store: store)
+            } label: {
+                Text("Audio credits & licenses")
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityIdentifier("human-pronunciation-audio-credits")
+        } header: {
+            Text("Human pronunciation")
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .task(id: "\(code)-\(store.offlineOnly)") {
             await store.refreshCatalogAvailability(for: code)

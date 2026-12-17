@@ -32,8 +32,6 @@ struct ImmersionBubble: View {
     var readingsGraduated = false
     var transitionFace: ImmersionTextFace?
     @State private var localReading = ChatReadingState()
-    @State private var frame = CGRect.zero
-    @State private var visibleInScroll = false
     @State private var playbackAlignment: [FullSentenceReadings.Alignment] = []
     @State private var textViewAnchor = ImmersionTextViewAnchor()
     @Environment(\.scenePhase) private var scenePhase
@@ -144,17 +142,17 @@ struct ImmersionBubble: View {
             multiWordShallow ? { audio in playWordAudio(audio) } : nil
         controls.register(
             .init(
-                identity: binding, frame: frame, activate: play, hasAlternateScript: hasAlternateScript,
+                identity: binding, frame: textViewAnchor.frame, activate: play, hasAlternateScript: hasAlternateScript,
                 onToggleLanguage: hasAlternateScript ? nil : onToggleLanguage,
                 audio: .init(face: transitionFace, spans: spans, incremental: incremental),
-                visibleTranslation: visibleInScroll
+                visibleTranslation: textViewAnchor.visibleInScroll
                     && (incremental
                         ? result.spans.contains { $0.original != $0.translated }
                         : (practice != result.original || meaning != result.original)),
                 wordAtPoint: wordLookup,
                 activateWord: wordActivator
             ))
-        if visibleInScroll, scenePhase == .active,
+        if textViewAnchor.visibleInScroll, scenePhase == .active,
             result.translation != nil || incremental, !spans.isEmpty
         {
             speech?.prewarm(message: messageID, spans: spans, pauseBetweenSpans: incremental)
@@ -309,13 +307,13 @@ struct ImmersionBubble: View {
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .global)
             } action: {
-                frame = $0
+                textViewAnchor.frame = $0
                 register()
             }
             .scaleEffect(isBubblePressed && !reduceMotion ? 0.985 : 1.0)
             .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isBubblePressed)
             .onScrollVisibilityChange(threshold: 0.1) { visible in
-                visibleInScroll = visible
+                textViewAnchor.visibleInScroll = visible
                 register()
             }
             .onAppear { register() }

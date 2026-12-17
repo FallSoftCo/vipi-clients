@@ -101,6 +101,7 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     private var queuedEndUUIDs: [UUID] = []
     private var queuedMuteActions: [(UUID, Bool)] = []
     private var queuedActivatedAudioSession: AVAudioSession?
+    private var activeAudioSession: AVAudioSession?
 
     nonisolated(unsafe) private let provider: CXProvider
     private let controller: CXCallController
@@ -130,7 +131,9 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     }
 
     private func replayPendingAudioSessionActivationIfBound() {
-        guard let handler = onAudioSessionActivated, let session = queuedActivatedAudioSession else { return }
+        guard let handler = onAudioSessionActivated,
+            let session = queuedActivatedAudioSession ?? activeAudioSession
+        else { return }
         queuedActivatedAudioSession = nil
         handler(session)
     }
@@ -288,6 +291,7 @@ extension CallKitBridge: CXProviderDelegate {
             self?.queuedEndUUIDs.removeAll()
             self?.queuedMuteActions.removeAll()
             self?.queuedActivatedAudioSession = nil
+            self?.activeAudioSession = nil
             self?.onProviderDidReset?()
             self?.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
         }
@@ -339,6 +343,7 @@ extension CallKitBridge: CXProviderDelegate {
         let box = UncheckedSendableBox(value: audioSession)
         Task { @MainActor [weak self] in
             guard let self else { return }
+            self.activeAudioSession = box.value
             if let handler = self.onAudioSessionActivated {
                 handler(box.value)
             } else {
@@ -352,6 +357,7 @@ extension CallKitBridge: CXProviderDelegate {
         let box = UncheckedSendableBox(value: audioSession)
         Task { @MainActor [weak self] in
             self?.queuedActivatedAudioSession = nil
+            self?.activeAudioSession = nil
             self?.onAudioSessionDeactivated?(box.value)
         }
     }

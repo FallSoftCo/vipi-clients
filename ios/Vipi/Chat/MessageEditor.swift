@@ -13,6 +13,8 @@ struct MessageEditor: View {
     var hideVisualText: Bool = false
     var accessibilityHintText: String? = nil
     var accessibilityIdentifier: String? = nil
+    var contentInsets: UIEdgeInsets = .zero
+    var minimumHeight: CGFloat = 0
 
     var body: some View {
         NativeMessageEditor(
@@ -22,13 +24,18 @@ struct MessageEditor: View {
             onMarkedTextChange: onMarkedTextChange,
             hideVisualText: hideVisualText,
             accessibilityHintText: accessibilityHintText,
-            accessibilityIdentifier: accessibilityIdentifier
+            accessibilityIdentifier: accessibilityIdentifier,
+            contentInsets: contentInsets,
+            minimumHeight: minimumHeight
         )
         .overlay(alignment: .topLeading) {
             if text.isEmpty && !hideVisualText {
                 Text(verbatim: placeholder)
                     .font(.body).foregroundStyle(VipiDesign.secondary)
                     .lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
+                    .padding(.top, contentInsets.top)
+                    .padding(.leading, contentInsets.left)
+                    .padding(.trailing, contentInsets.right)
                     .contentTransition(.opacity)
                     .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: placeholder)
             }
@@ -50,6 +57,8 @@ struct NativeMessageEditor: UIViewRepresentable {
     var hideVisualText: Bool = false
     var accessibilityHintText: String? = nil
     var accessibilityIdentifier: String? = nil
+    var contentInsets: UIEdgeInsets = .zero
+    var minimumHeight: CGFloat = 0
     @Environment(\.isEnabled) private var enabled
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -59,7 +68,7 @@ struct NativeMessageEditor: UIViewRepresentable {
         let view = DraftTextView.messageEditor()
         view.delegate = context.coordinator
         view.backgroundColor = .clear
-        view.textContainerInset = .zero
+        view.textContainerInset = contentInsets
         view.textContainer.lineFragmentPadding = 0
         view.isScrollEnabled = true
         view.adjustsFontForContentSizeCategory = true
@@ -73,6 +82,9 @@ struct NativeMessageEditor: UIViewRepresentable {
         defer { context.coordinator.isUpdatingUIView = false }
         context.coordinator.parent = self
         view.font = .preferredFont(forTextStyle: .body)
+        if view.textContainerInset != contentInsets {
+            view.textContainerInset = contentInsets
+        }
         view.textColor = hideVisualText ? .clear : VipiPalette.uiColor(.ink)
         view.tintColor = hideVisualText ? .clear : VipiPalette.uiColor(.focus)
         view.accessibilityLabel = placeholder
@@ -107,17 +119,19 @@ struct NativeMessageEditor: UIViewRepresentable {
     }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: DraftTextView, context: Context) -> CGSize? {
         guard let width = proposal.width, width > 0 else { return nil }
+        let vertical = contentInsets.top + contentInsets.bottom
         let line = ceil(uiView.font?.lineHeight ?? 22)
+        let floorHeight = max(minimumHeight, line + vertical)
         let measured = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         // Large text and a software keyboard still need room for the native
         // navigation bar and a visible validation message. The draft scrolls
         // inside the editor rather than pushing controls off the screen.
         let lines: CGFloat = verticalSizeClass == .compact ? 2 : typeSize.isAccessibilitySize ? 3 : 6
-        let desired = min(max(line, measured.height), line * lines)
+        let desired = min(max(floorHeight, measured.height), line * lines + vertical)
         // VStack proposes the space left after wrapped validation/recovery
         // copy. Respect it so a longer error cannot push above navigation.
         let available = proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? desired
-        return CGSize(width: width, height: max(line, min(desired, available)))
+        return CGSize(width: width, height: max(floorHeight, min(desired, available)))
     }
 
     @MainActor final class Coordinator: NSObject, UITextViewDelegate {

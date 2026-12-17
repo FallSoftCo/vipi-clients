@@ -220,17 +220,16 @@ extension FriendConversationView {
         let preview = item.features?.link_preview
         let peerTrustedAndActive =
             !isMessageRequest && !blocked && !chat.changedIdentities.contains(peer) && chat.isTrustedLive(peer)
-        let activeTrip =
+        let candidateSuggestion: TripPlaceSuggestion? =
             (peerTrustedAndActive && item.collabObj == nil)
-            ? directCollabContext?.activeTrips().first : nil
-        let placeSuggestion: TripPlaceSuggestion? =
-            activeTrip != nil
             ? TripPlaceSuggestion.detect(
                 previewURL: preview?.url,
                 previewTitle: preview?.title,
                 messageText: item.text
             )
             : nil
+        let activeTrip = candidateSuggestion != nil ? directCollabContext?.activeTrips().first : nil
+        let placeSuggestion: TripPlaceSuggestion? = activeTrip != nil ? candidateSuggestion : nil
 
         if preview != nil || placeSuggestion != nil {
             VStack(alignment: .leading, spacing: 6) {

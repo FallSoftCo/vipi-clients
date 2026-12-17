@@ -416,14 +416,14 @@ struct WhatsAppMessageOverlayHost: View {
     private func moreEmojiRow(entry: MessageOverlayRegistry.Entry) -> some View {
         HStack(spacing: 8) {
             ReactionEmojiField(text: $input)
-                .frame(width: 150)
-                .frame(minHeight: 44)
+                .frame(width: 150, height: 44)
             Button("Use emoji") { apply(input, entry: entry) }
                 .buttonStyle(.borderedProminent)
                 .disabled(!valid(input, target: entry.target) || busy)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
         )
@@ -555,6 +555,11 @@ private struct ReactionEmojiField: UIViewRepresentable {
     func updateUIView(_ view: Field, context: Context) {
         context.coordinator.owner = self
         if view.text != text { view.text = text }
+    }
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Field, context: Context) -> CGSize? {
+        let width = proposal.width ?? 150
+        let intrinsic = ceil(uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        return CGSize(width: width, height: max(44, intrinsic))
     }
 }
 

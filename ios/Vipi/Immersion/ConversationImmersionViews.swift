@@ -91,12 +91,11 @@ struct ConversationImmersionText: View {
     @Environment(AppState.self) private var state
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.scenePhase) private var scenePhase
-    @State private var frame = CGRect.zero
-    @State private var retainedIdentity: ImmersionRequestIdentity?
+    @State private var frameBox = ImmersionTextViewAnchor()
     private func retainMountedTranslation() {
-        guard retainedIdentity != identity else { return }
-        if let old = retainedIdentity { immersion.releaseVisible(old) }
-        retainedIdentity = identity
+        guard frameBox.retainedIdentity != identity else { return }
+        if let old = frameBox.retainedIdentity { immersion.releaseVisible(old) }
+        frameBox.retainedIdentity = identity
         immersion.retainVisible(identity)
     }
     private var identity: ImmersionRequestIdentity { immersion.identity(messageID: id, text: text) }
@@ -120,7 +119,7 @@ struct ConversationImmersionText: View {
         guard immersion.translation(for: identity) == nil,
             immersion.phase(for: identity) != .translating || immersion.previousModeTranslation(for: identity) == nil
         else { return }
-        state.chatReading.register(.init(identity: identity, frame: frame, activate: pendingActivation))
+        state.chatReading.register(.init(identity: identity, frame: frameBox.frame, activate: pendingActivation))
     }
     private var failureText: String {
         switch immersion.phase(for: identity) {
@@ -171,6 +170,7 @@ struct ConversationImmersionText: View {
                 BubbleFooterColumnLayout(outgoing: outgoingMessage, spacing: 6) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(text).font(.body).fixedSize(horizontal: false, vertical: true)
+                            .frame(minWidth: 44, minHeight: 24, alignment: .leading)
                             .accessibilityHint(accessibilityMessageContext ?? "")
                         if immersion.phase(for: identity) != .translating {
                             Button {
@@ -189,7 +189,7 @@ struct ConversationImmersionText: View {
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
         } action: {
-            frame = $0
+            frameBox.frame = $0
             registerPending()
         }
         .onAppear {
@@ -206,8 +206,8 @@ struct ConversationImmersionText: View {
             state.chatReading.remove(old)
         }
         .onDisappear {
-            if let retainedIdentity { immersion.releaseVisible(retainedIdentity) }
-            retainedIdentity = nil
+            if let retained = frameBox.retainedIdentity { immersion.releaseVisible(retained) }
+            frameBox.retainedIdentity = nil
             state.chatReading.remove(identity)
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { state.chatReading.cancelInteractions() } }

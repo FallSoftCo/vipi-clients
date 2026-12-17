@@ -23,6 +23,7 @@ struct OnboardingView: View {
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var page = MamboPage.name.rawValue
@@ -108,7 +109,7 @@ struct OnboardingView: View {
 
     private var namePage: some View {
         fullPage {
-            Spacer(minLength: 36)
+            Spacer(minLength: typeSize.isAccessibilitySize ? 12 : 36)
             onboardingCopy(
                 "Mambo Vipi", "A Swahili greeting meaning “What’s up?” It’s where our name comes from.",
                 titleIdentifier: "mambo-name-title")
@@ -135,7 +136,7 @@ struct OnboardingView: View {
                 }
                 .accessibilityIdentifier("mambo-continue")
             } else {
-                Spacer(minLength: 36)
+                Spacer(minLength: typeSize.isAccessibilitySize ? 12 : 36)
                 PrimaryButton(title: "Continue") { advance() }
                     .accessibilityIdentifier("mambo-continue")
                 if authentication.session?.userID == nil {

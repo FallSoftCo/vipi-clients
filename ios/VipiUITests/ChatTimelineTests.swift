@@ -445,7 +445,11 @@ final class ChatTimelineTests: XCTestCase {
             capture("ios-accessibility-before-" + appearance)
             let navMaxY = app.navigationBars.firstMatch.frame.maxY
             let gesturesBanner = app.buttons["chat-gestures-banner"]
-            let topCutoff = max(navMaxY + 24, gesturesBanner.exists ? gesturesBanner.frame.maxY + 8 : 0)
+            let statusBanner = app.buttons["Message status"]
+            let topCutoff = max(
+                navMaxY + 24,
+                gesturesBanner.exists ? gesturesBanner.frame.maxY + 8 : 0,
+                statusBanner.exists ? statusBanner.frame.maxY + 12 : 0)
             let composerInput = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
             let bottomCutoff =
                 min(

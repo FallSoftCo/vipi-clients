@@ -18,7 +18,107 @@ struct ConversationViewport: Equatable {
     var nearBottom: Bool { content + bottomInset - offset - height <= 44 }
 }
 
+/// Imperative scroll/row geometry storage that must not invalidate SwiftUI's `FriendConversationView.body`
+/// on every scroll frame or lazy row measurement.
+@MainActor final class DirectTimelineGeometryBox {
+    var messageFrames: [UUID: CGRect] = [:]
+    var timelineFrame = CGRect.zero
+    var composerFrame = CGRect.zero
+    var peerTypingFrame = CGRect.zero
+    var viewportTopInset: CGFloat = 0
+    var viewportContainerHeight: CGFloat = 0
+    var viewportHeight: CGFloat = 0
+    var viewportBottomInset: CGFloat = 0
+    var viewportLeadingInset: CGFloat = 0
+    var latestScrollY: CGFloat = 0
+    var scrollOffset: CGFloat = 0
+    var firstMessageFrame = CGRect.zero
+    var pageAnchorFrame = CGRect.zero
+    var textSizeAnchorFrame = CGRect.zero
+    var reportedIncoming = Set<UUID>()
+    var reportedOutgoing = Set<UUID>()
+    var readingStableAnchors: [FriendConversationView.ReadingPositionAnchor] = []
+}
+
 extension FriendConversationView {
+    var messageFrames: [UUID: CGRect] {
+        get { timelineGeometry.messageFrames }
+        nonmutating set { timelineGeometry.messageFrames = newValue }
+    }
+    var timelineFrame: CGRect {
+        get { timelineGeometry.timelineFrame }
+        nonmutating set {
+            timelineGeometry.timelineFrame = newValue
+            syncBottomResizeAnchor()
+        }
+    }
+    var composerFrame: CGRect {
+        get { timelineGeometry.composerFrame }
+        nonmutating set { timelineGeometry.composerFrame = newValue }
+    }
+    var peerTypingFrame: CGRect {
+        get { timelineGeometry.peerTypingFrame }
+        nonmutating set { timelineGeometry.peerTypingFrame = newValue }
+    }
+    var viewportTopInset: CGFloat {
+        get { timelineGeometry.viewportTopInset }
+        nonmutating set { timelineGeometry.viewportTopInset = newValue }
+    }
+    var viewportContainerHeight: CGFloat {
+        get { timelineGeometry.viewportContainerHeight }
+        nonmutating set { timelineGeometry.viewportContainerHeight = newValue }
+    }
+    var viewportHeight: CGFloat {
+        get { timelineGeometry.viewportHeight }
+        nonmutating set { timelineGeometry.viewportHeight = newValue }
+    }
+    var viewportBottomInset: CGFloat {
+        get { timelineGeometry.viewportBottomInset }
+        nonmutating set { timelineGeometry.viewportBottomInset = newValue }
+    }
+    var viewportLeadingInset: CGFloat {
+        get { timelineGeometry.viewportLeadingInset }
+        nonmutating set { timelineGeometry.viewportLeadingInset = newValue }
+    }
+    var latestScrollY: CGFloat {
+        get { timelineGeometry.latestScrollY }
+        nonmutating set {
+            timelineGeometry.latestScrollY = newValue
+            syncBottomResizeAnchor()
+        }
+    }
+    var scrollOffset: CGFloat {
+        get { timelineGeometry.scrollOffset }
+        nonmutating set { timelineGeometry.scrollOffset = newValue }
+    }
+    var firstMessageFrame: CGRect {
+        get { timelineGeometry.firstMessageFrame }
+        nonmutating set { timelineGeometry.firstMessageFrame = newValue }
+    }
+    var pageAnchorFrame: CGRect {
+        get { timelineGeometry.pageAnchorFrame }
+        nonmutating set { timelineGeometry.pageAnchorFrame = newValue }
+    }
+    var textSizeAnchorFrame: CGRect {
+        get { timelineGeometry.textSizeAnchorFrame }
+        nonmutating set { timelineGeometry.textSizeAnchorFrame = newValue }
+    }
+    var reportedIncoming: Set<UUID> {
+        get { timelineGeometry.reportedIncoming }
+        nonmutating set { timelineGeometry.reportedIncoming = newValue }
+    }
+    var reportedOutgoing: Set<UUID> {
+        get { timelineGeometry.reportedOutgoing }
+        nonmutating set { timelineGeometry.reportedOutgoing = newValue }
+    }
+    var readingStableAnchors: [ReadingPositionAnchor] {
+        get { timelineGeometry.readingStableAnchors }
+        nonmutating set { timelineGeometry.readingStableAnchors = newValue }
+    }
+    func syncBottomResizeAnchor() {
+        let next = visibleTimeline.height > 120 && latestScrollY > -viewportTopInset + 1
+        if canAnchorBottomResize != next { canAnchorBottomResize = next }
+    }
     var visibleTimeline: CGRect {
         ChatMessageVisibility.viewport(
             frame: timelineFrame, containerHeight: viewportContainerHeight,
@@ -106,6 +206,7 @@ extension FriendConversationView {
         // using any surviving visible row before falling back to a single ID scroll.
         var settled = 0
         var didIDFallback = false
+        var pendingCommand: (message: UUID, rowMinY: CGFloat)?
         for step in 0..<14 {
             await Task.yield()
             guard !Task.isCancelled else { return }
@@ -119,23 +220,35 @@ extension FriendConversationView {
                 let row = messageFrames[match.message]
             {
                 didIDFallback = false
-                let delta = row.minY - visibleTimeline.minY - match.top
-                if abs(delta) > max(viewportHeight, 900) {
+                if let pending = pendingCommand,
+                    pending.message == match.message,
+                    abs(pending.rowMinY - row.minY) < 0.5
+                {
+                    // Wait for onGeometryChange to report the post-scroll row frame so we never
+                    // compound the same delta across multiple ticks of a keyboard resize animation.
                     settled = 0
-                } else if abs(delta) > 0.5 {
-                    let target = min(latestScrollY, max(-viewportTopInset, scrollOffset + delta))
-                    if abs(target - scrollOffset) > 0.5 {
+                } else {
+                    pendingCommand = nil
+                    let delta = row.minY - visibleTimeline.minY - match.top
+                    if abs(delta) > max(viewportHeight, 900) {
                         settled = 0
-                        scrollVertically(to: target)
+                    } else if abs(delta) > 0.5 {
+                        let target = min(latestScrollY, max(-viewportTopInset, scrollOffset + delta))
+                        if abs(target - scrollOffset) > 0.5 {
+                            settled = 0
+                            pendingCommand = (match.message, row.minY)
+                            scrollVertically(to: target)
+                        } else {
+                            settled += 1
+                            if settled >= 2 { break }
+                        }
                     } else {
                         settled += 1
                         if settled >= 2 { break }
                     }
-                } else {
-                    settled += 1
-                    if settled >= 2 { break }
                 }
             } else {
+                pendingCommand = nil
                 settled = 0
                 if step >= 2 && !didIDFallback {
                     didIDFallback = true

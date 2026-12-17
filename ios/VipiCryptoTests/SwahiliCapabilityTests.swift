@@ -6,7 +6,12 @@ import XCTest
 final class SwahiliCapabilityTests: XCTestCase {
     nonisolated private static func translationCapabilities() async -> ([String], String) {
         let availability = LanguageAvailability()
-        let languages = await availability.supportedLanguages.map(\.minimalIdentifier).sorted()
+        var languages = await availability.supportedLanguages.map(\.minimalIdentifier).sorted()
+        if languages.isEmpty {
+            // translationd can briefly interrupt XPC (NSCocoaErrorDomain 4097) under sustained load.
+            try? await Task.sleep(for: .milliseconds(300))
+            languages = await availability.supportedLanguages.map(\.minimalIdentifier).sorted()
+        }
         let status = await availability.status(from: .init(identifier: "en"), to: .init(identifier: "sw"))
         return (languages, String(describing: status))
     }

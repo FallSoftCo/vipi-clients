@@ -69,14 +69,8 @@ struct FriendConversationView: View {
     @State var followingLatest = true
     @State var conversationActive = false
     @State var unseenIncoming = Set<UUID>()
-    @State var messageFrames: [UUID: CGRect] = [:]
-    @State var timelineFrame = CGRect.zero
-    @State var composerFrame = CGRect.zero
-    @State var peerTypingFrame = CGRect.zero
-    @State var viewportTopInset: CGFloat = 0
-    @State var viewportContainerHeight: CGFloat = 0
-    @State var reportedIncoming = Set<UUID>()
-    @State var reportedOutgoing = Set<UUID>()
+    @State var timelineGeometry = DirectTimelineGeometryBox()
+    @State var canAnchorBottomResize = false
     @State var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State var notificationTask: Task<Void, Never>?
     @State var foregroundResumeTask: Task<Void, Never>?
@@ -87,12 +81,6 @@ struct FriendConversationView: View {
     static let bottomScrollID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     @State var position = ScrollPosition(idType: UUID.self, edge: .bottom)
     @State var jumpRevision = 0
-    @State var firstMessageFrame = CGRect.zero
-    @State var viewportHeight: CGFloat = 0
-    @State var viewportBottomInset: CGFloat = 0
-    @State var viewportLeadingInset: CGFloat = 0
-    @State var latestScrollY: CGFloat = 0
-    @State var scrollOffset: CGFloat = 0
     struct ModeReadingAnchor {
         let message: UUID
         let top: CGFloat
@@ -102,7 +90,6 @@ struct FriendConversationView: View {
     @State var modeAnchor: ModeReadingAnchor?
     @State var modeAnchorTask: Task<Void, Never>?
     @State var pageAnchorID: UUID?
-    @State var pageAnchorFrame = CGRect.zero
     @State var pageRestore: Task<Void, Never>?
     @State var viewportRestore: Task<Void, Never>?
     struct ReadingPositionAnchor: Equatable {
@@ -110,10 +97,8 @@ struct FriendConversationView: View {
         let top: CGFloat
     }
     @State var readingRestore: Task<Void, Never>?
-    @State var readingStableAnchors: [ReadingPositionAnchor] = []
     @State var textSizeRestore: Task<Void, Never>?
     @State var textSizeAnchorID: UUID?
-    @State var textSizeAnchorFrame = CGRect.zero
     @State var rejectedDraftEdit = false
     @State var headerViewport: CGFloat = 0
     @State var composing = false

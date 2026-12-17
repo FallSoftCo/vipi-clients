@@ -89,6 +89,7 @@ final class ImmersionTutorialTests: XCTestCase {
         capture("ios-mambo-arabic-largest", app: app)
         for page in ["mambo-languages-title", "mambo-preview-title", "mambo-notifications-title"] {
             tapContinue(app)
+            dismissSystemTranslateSheetIfNeeded(app)
             XCTAssertTrue(app.staticTexts[page].waitForExistence(timeout: 10))
         }
     }
@@ -135,10 +136,30 @@ final class ImmersionTutorialTests: XCTestCase {
         XCTAssertFalse(invitation.exists)
     }
 
+    @MainActor private func dismissSystemTranslateSheetIfNeeded(_ app: XCUIApplication) {
+        // On physical devices without the selected Apple Translation pair installed,
+        // `prepareTranslation()` can present the system "Translate" download modal sheet.
+        for host in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            let nav = host.navigationBars["Translate"]
+            if nav.waitForExistence(timeout: 1.5) {
+                let close = nav.buttons.firstMatch
+                if close.exists && close.isHittable {
+                    close.tap()
+                    _ = nav.waitForNonExistence(timeout: 4)
+                    return
+                }
+            }
+        }
+    }
+
     @MainActor private func tapContinue(_ app: XCUIApplication) {
+        dismissSystemTranslateSheetIfNeeded(app)
         let next = app.buttons["mambo-continue"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))
-        for _ in 0..<8 where !next.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !next.isHittable {
+            dismissSystemTranslateSheetIfNeeded(app)
+            app.swipeUp()
+        }
         XCTAssertTrue(next.isHittable)
         next.tap()
     }
