@@ -297,6 +297,42 @@ class Audit3HardwareDeviceTest {
             assertEquals(320, decodedClean.height)
             decodedClean.recycle()
 
+            // 1b. Oversized 4400x2200 JPEG with GPS EXIF -> capped to <=4096px (4096x2048) with
+            //     ZERO GPS/EXIF metadata!
+            val hugePhoto = File(tmpDir, "IMG_OVERSIZED_4400.jpg")
+            val hugeBmp = Bitmap.createBitmap(4400, 2200, Bitmap.Config.ARGB_8888)
+            hugeBmp.eraseColor(Color.rgb(90, 140, 210))
+            FileOutputStream(hugePhoto).use { out ->
+                assertTrue(hugeBmp.compress(Bitmap.CompressFormat.JPEG, 85, out))
+            }
+            hugeBmp.recycle()
+            ExifInterface(hugePhoto.absolutePath).apply {
+                setAttribute(ExifInterface.TAG_GPS_LATITUDE, "37/1,25/1,1920/100")
+                setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N")
+                saveAttributes()
+            }
+            val preparedHuge = repo.prepare(Uri.fromFile(hugePhoto), AttachmentKind.PHOTO)
+            assertEquals(4096, preparedHuge.width)
+            assertEquals(2048, preparedHuge.height)
+            val decryptedHuge = File(tmpDir, "decrypted-huge.jpg")
+            MediaCryptography.open(
+                source = repo.ciphertext(preparedHuge.original),
+                destination = decryptedHuge,
+                key = preparedHuge.key,
+                attachment = preparedHuge.id,
+                part = preparedHuge.original,
+            )
+            assertNull(
+                "Oversized photo GPS latitude MUST be stripped",
+                ExifInterface(decryptedHuge.absolutePath)
+                    .getAttribute(ExifInterface.TAG_GPS_LATITUDE),
+            )
+            val decodedHuge = BitmapFactory.decodeFile(decryptedHuge.absolutePath)
+            assertNotNull(decodedHuge)
+            assertEquals(4096, decodedHuge.width)
+            assertEquals(2048, decodedHuge.height)
+            decodedHuge.recycle()
+
             // 2. Real H.264 MP4 video with embedded MediaMuxer GPS location -> remuxed clean MP4!
             val rawVideo = File(tmpDir, "VID_SECRET_HOME.mp4")
             generateTinyAvcMp4WithGps(rawVideo, 37.422f, -122.084f)

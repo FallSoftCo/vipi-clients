@@ -66,6 +66,7 @@ class MessageActionsJourneyTest {
         MainActivityJourneyFixture(
                 "message-actions",
                 { app ->
+                    val peerDeviceId = service.ensurePeerCore(app)
                     MessageVault(app, service.account).use { vault ->
                         ConversationHistory(vault)
                         HoldEducation(vault).dismiss()
@@ -77,6 +78,11 @@ class MessageActionsJourneyTest {
                                     .json()
                                     .toString()
                                     .toByteArray(),
+                            )
+                            vault.put(
+                                "peer-device",
+                                service.peer.toString(),
+                                peerDeviceId.toString().toByteArray(Charsets.UTF_8),
                             )
                             val now = System.currentTimeMillis() - 10_000
                             fun row(
@@ -188,7 +194,20 @@ class MessageActionsJourneyTest {
                         cornerTouch(android.view.MotionEvent.ACTION_UP)
                     }
                     node(By.text("👍")).click()
-                    node(By.descStartsWith("${f.base.getString(R.string.message_reactions)}: 1"))
+                    val reactionDesc =
+                        By.descStartsWith("${f.base.getString(R.string.message_reactions)}: 1")
+                    val badgeDeadline = android.os.SystemClock.uptimeMillis() + 8_000L
+                    var reactionBadges = f.device.findObjects(reactionDesc)
+                    while (
+                        reactionBadges.size < 2 &&
+                            android.os.SystemClock.uptimeMillis() < badgeDeadline
+                    ) {
+                        android.os.SystemClock.sleep(50)
+                        reactionBadges = f.device.findObjects(reactionDesc)
+                    }
+                    check(reactionBadges.size == 2) {
+                        "Expected 👍 reaction pill on incoming bubble in addition to ❤️ on outgoing, found ${reactionBadges.size}"
+                    }
                     f.instrumentation.waitForIdleSync()
                     capture("01a-after-reaction-add")
                     val afterFirstReaction = node(incomingView).visibleBounds
@@ -395,6 +414,7 @@ class MessageActionsJourneyTest {
         MainActivityJourneyFixture(
                 "composer-stability",
                 { app ->
+                    val peerDeviceId = service.ensurePeerCore(app)
                     MessageVault(app, service.account).use { vault ->
                         ConversationHistory(vault)
                         HoldEducation(vault).dismiss()
@@ -406,6 +426,11 @@ class MessageActionsJourneyTest {
                                     .json()
                                     .toString()
                                     .toByteArray(),
+                            )
+                            vault.put(
+                                "peer-device",
+                                service.peer.toString(),
+                                peerDeviceId.toString().toByteArray(Charsets.UTF_8),
                             )
                             val baseTime = System.currentTimeMillis() - 60_000
                             for (index in 1..18) {

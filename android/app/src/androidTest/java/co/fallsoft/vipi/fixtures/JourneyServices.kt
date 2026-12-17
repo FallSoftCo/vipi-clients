@@ -125,6 +125,26 @@ internal class JourneyServices(
         return cert.serialized to expiresMs
     }
 
+    fun ensurePeerCore(application: Application): UUID {
+        VipiTrustRoot.testExtraPublicKeyBase64 =
+            Base64.getEncoder().encodeToString(trustRoot.publicKey.serialize())
+        peerCore?.let {
+            return it.device.id
+        }
+        val vault = MessageVault(application, peer)
+        peerVault = vault
+        val core = MessagingCore(vault, VipiTrustRoot.defaultTrustRoots())
+        peerCore = core
+        peerPublication = core.keys.publication(System.currentTimeMillis(), 2)
+        peerIdentityKey =
+            ECPublicKey(
+                Base64.getDecoder()
+                    .decode(requireNotNull(peerPublication).getString("identity_key"))
+            )
+        core.keys.published(1)
+        return core.device.id
+    }
+
     fun model(application: Application): VipiModel {
         VipiTrustRoot.testExtraPublicKeyBase64 =
             Base64.getEncoder().encodeToString(trustRoot.publicKey.serialize())
@@ -159,16 +179,7 @@ internal class JourneyServices(
                     }
                 }
             }
-        val vault = MessageVault(application, peer)
-        peerVault = vault
-        peerCore = MessagingCore(vault, VipiTrustRoot.defaultTrustRoots())
-        peerPublication = requireNotNull(peerCore).keys.publication(System.currentTimeMillis(), 2)
-        peerIdentityKey =
-            ECPublicKey(
-                Base64.getDecoder()
-                    .decode(requireNotNull(peerPublication).getString("identity_key"))
-            )
-        requireNotNull(peerCore).keys.published(1)
+        ensurePeerCore(application)
         return VipiModel(application, translationFactory(), this)
     }
 
@@ -311,6 +322,16 @@ internal class JourneyServices(
                         pendingPeerReply = null
                         JSONObject().put("state", "delivered")
                     }
+                    method == "PUT" && path == "/v1/devices/chat-features" -> {
+                        check(device == registered)
+                        JSONObject().put("version", 1)
+                    }
+                    method == "GET" && path == "/v1/people/$peer/chat-features" -> {
+                        check(device == registered)
+                        JSONObject()
+                            .put("version", 1)
+                            .put("device_id", requireNotNull(peerCore).device.id.toString())
+                    }
                     method == "GET" && path.startsWith("/v1/blocks/") ->
                         JSONObject().put("blocked", false)
                     method == "GET" && path.startsWith("/v1/people/") -> {
@@ -352,6 +373,9 @@ internal class JourneyServices(
                                     seenMessages += replyId
                                 }
                             }
+                            return JSONObject().put("state", "delivered")
+                        }
+                        if (outcome.chat?.features?.isNonTimelineEvent == true) {
                             return JSONObject().put("state", "delivered")
                         }
                         if (cardlessAccess && baseExpired.get() && !baseRestored.get()) {

@@ -8,6 +8,7 @@
 
 namespace {
 bool initialized = false; // Calls are serialized by SwahiliSpeech's coroutine mutex.
+std::string initialized_root;
 struct Output {
     JNIEnv* env;
     jobject job;
@@ -70,16 +71,22 @@ void le32(unsigned char* at, uint32_t value) {
 
 extern "C" JNIEXPORT jint JNICALL
 Java_co_fallsoft_vipi_speech_SwahiliSpeech_prepareNative(JNIEnv* env, jclass, jstring root) {
-    if (!initialized) {
-        if (!root) {
-            fail(env);
-            return 0;
+    if (!root) {
+        fail(env);
+        return 0;
+    }
+    const char* path = env->GetStringUTFChars(root, nullptr);
+    if (!path)
+        return 0;
+    const std::string requested_root(path);
+    env->ReleaseStringUTFChars(root, path);
+    if (!initialized || initialized_root != requested_root) {
+        if (initialized) {
+            espeak_ng_Terminate();
+            initialized = false;
+            initialized_root.clear();
         }
-        const char* path = env->GetStringUTFChars(root, nullptr);
-        if (!path)
-            return 0;
-        espeak_ng_InitializePath(path);
-        env->ReleaseStringUTFChars(root, path);
+        espeak_ng_InitializePath(requested_root.c_str());
         if (espeak_ng_Initialize(nullptr) != ENS_OK ||
             espeak_ng_InitializeOutput(ENOUTPUT_MODE_SYNCHRONOUS, 0, nullptr) != ENS_OK) {
             fail(env);
@@ -87,6 +94,7 @@ Java_co_fallsoft_vipi_speech_SwahiliSpeech_prepareNative(JNIEnv* env, jclass, js
         }
         espeak_SetSynthCallback(accept);
         initialized = true;
+        initialized_root = requested_root;
     }
     if (espeak_ng_SetVoiceByName("sw") != ENS_OK) {
         fail(env);

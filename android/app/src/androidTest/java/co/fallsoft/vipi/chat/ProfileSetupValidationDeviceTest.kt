@@ -111,6 +111,7 @@ class ProfileSetupValidationDeviceTest {
             }
 
             compose.onNodeWithTag("profile-name").performTextInput("Alex")
+            compose.onNodeWithTag("profile-username").performTextClearance()
             compose.onNodeWithTag("profile-username").performTextInput("abcdefghijklmnopqrstuvwxyz")
             compose.onNodeWithText("26/24").assertIsDisplayed()
             compose

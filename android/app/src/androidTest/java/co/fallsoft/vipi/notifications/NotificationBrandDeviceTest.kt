@@ -116,6 +116,7 @@ class NotificationBrandDeviceTest {
                 device.waitForIdle()
             }
         } finally {
+            runCatching { device.executeShellCommand("cmd statusbar collapse") }
             nm.cancel(id)
             nm.deleteNotificationChannel(channel)
             device.executeShellCommand("cmd uimode night $priorMode")

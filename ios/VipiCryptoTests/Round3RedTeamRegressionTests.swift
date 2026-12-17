@@ -522,10 +522,45 @@ final class Round3RedTeamRegressionTests: XCTestCase {
         let userID = "user_r3_erase_\(UUID().uuidString.prefix(8))"
         let dir = try makeTempDir("r3-erase")
 
-        // Create Application Support/Invitation/outgoing.json, UserDefaults flag, temp files, Keychain session
+        // Preserve any existing live session, NSE grant, invitation ledger, and UserDefaults on device.
+        let savedKeychain = ["session", "pending-sign-in", "pending-identity-link"].map {
+            ($0, try? KeychainStore.read(account: $0))
+        }
+        let savedGrant = try? NotificationAccess.grant()
+        let savedDefaultsKeys = [
+            "onboardingStep", "knownLanguage", "targetLanguage", "immersionMode", "guestMode",
+            "full-message-gestures-v1-seen", "voiceNoteCaptionsEnabled", "invitationUsername",
+            "pendingNotificationPreviews", NativePronunciationStore.offlineOnlyDefaultsKey,
+            AuthenticationManager.ephemeralNextSignInKey
+        ]
+        let savedDefaults: [(String, Any?)] = savedDefaultsKeys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
         let invFolder = URL.applicationSupportDirectory.appendingPathComponent("Invitation", isDirectory: true)
-        try FileManager.default.createDirectory(at: invFolder, withIntermediateDirectories: true)
         let outgoingFile = invFolder.appendingPathComponent("outgoing.json")
+        let savedOutgoing = try? Data(contentsOf: outgoingFile)
+        defer {
+            for (key, data) in savedKeychain {
+                if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
+            }
+            if let savedGrant {
+                try? NotificationAccess.authorize(savedGrant)
+            } else {
+                try? NotificationAccess.revoke()
+            }
+            for (key, value) in savedDefaults {
+                if let value {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
+            }
+            if let savedOutgoing {
+                try? FileManager.default.createDirectory(at: invFolder, withIntermediateDirectories: true)
+                try? savedOutgoing.write(to: outgoingFile)
+            }
+        }
+
+        // Create Application Support/Invitation/outgoing.json, UserDefaults flag, temp files, Keychain session
+        try FileManager.default.createDirectory(at: invFolder, withIntermediateDirectories: true)
         try Data("[]".utf8).write(to: outgoingFile)
         let notifKey = "notifications-enabled-" + account.uuidString.lowercased()
         UserDefaults.standard.set(true, forKey: notifKey)
@@ -573,10 +608,6 @@ final class Round3RedTeamRegressionTests: XCTestCase {
             userID: userID, accessToken: "a", refreshToken: "r", authority: .vipiProduction)
         try KeychainStore.save(JSONEncoder().encode(stored), account: "session")
         try KeychainStore.save(Data("p".utf8), account: "pending-identity-link")
-        addTeardownBlock {
-            KeychainStore.delete(account: "session")
-            KeychainStore.delete(account: "pending-identity-link")
-        }
         let auth = AuthenticationManager(qualificationKeychainRead: { account in
             account == "session" ? try JSONEncoder().encode(stored) : nil
         })

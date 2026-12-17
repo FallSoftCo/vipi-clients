@@ -220,7 +220,7 @@ class NativeWaterMotionDeviceTest {
                 val paused = sample("06-settings-off")
                 SystemClock.sleep(900)
                 assertArrayEquals(paused, sample("07-settings-still"))
-                requireNotNull(device.findObject(By.text("Maya"))).click()
+                requireNotNull(device.wait(Until.findObject(By.text("Maya")), 5_000)).click()
                 screen(Screen.CONVERSATION)
                 SystemClock.sleep(550)
                 device.pressBack()

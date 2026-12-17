@@ -80,7 +80,7 @@ class GroupsEntryJourneyTest {
                     fixture.hideKeyboard()
                     compose.onNodeWithText("Save draft").performClick()
                     compose.onNodeWithText("Draft saved on this phone.").assertIsDisplayed()
-                    compose.onNodeWithText("Back").performClick()
+                    compose.onNodeWithContentDescription("Back").performClick()
                     compose.onNodeWithTag("new-group-action").performClick()
                     compose.onNodeWithText("Friday book club").assertExists()
                     compose.onNodeWithTag("new-group-roster").performScrollToNode(hasText("Maya"))
@@ -122,7 +122,7 @@ class GroupsEntryJourneyTest {
                     compose.onNodeWithText("Group name").performTextInput("Friday book club")
                     fixture.hideKeyboard()
                     compose.onNodeWithText("Save draft").performClick()
-                    compose.onNodeWithText("Back").performClick()
+                    compose.onNodeWithContentDescription("Back").performClick()
                     fixture.device.pressBack()
                     service.groupProtocolVersion = 1
                     fixture.recreate()
@@ -301,7 +301,7 @@ class GroupsEntryJourneyTest {
                     fixture.hideKeyboard()
                     compose.onNodeWithTag("new-group-action").assertIsDisplayed().performClick()
                     compose.onNodeWithText("Group name").assertIsDisplayed()
-                    compose.onNodeWithText("Back").assertIsDisplayed().performClick()
+                    compose.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
                     compose.waitUntil(10_000) { fixture.model.screen == Screen.NEW_CHAT }
                     compose.onNodeWithTag("new-chat-search").assertTextContains("Ma")
                     compose.onNodeWithTag("open-groups").performClick()
@@ -317,7 +317,7 @@ class GroupsEntryJourneyTest {
                     compose.waitUntil(10_000) {
                         declined && fixture.model.chat?.groups?.invitations?.isEmpty() == true
                     }
-                    compose.onNodeWithText("Back").performClick()
+                    compose.onNodeWithContentDescription("Back").performClick()
                     compose.waitUntil(10_000) { fixture.model.screen == Screen.NEW_CHAT }
                     compose.onNodeWithTag("new-chat-search").assertTextContains("Ma")
                     fixture.device.pressBack()

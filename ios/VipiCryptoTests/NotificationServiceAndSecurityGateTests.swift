@@ -817,6 +817,14 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         let otherVaultDir = otherVault.url.deletingLastPathComponent()
 
         let previousGrant = try? NotificationAccess.grant()
+        let savedDefaultsKeys = [
+            "onboardingStep", "knownLanguage", "targetLanguage", "immersionMode", "guestMode",
+            "full-message-gestures-v1-seen", "voiceNoteCaptionsEnabled", "invitationUsername",
+            "pendingNotificationPreviews", NativePronunciationStore.offlineOnlyDefaultsKey,
+            AuthenticationManager.ephemeralNextSignInKey
+        ]
+        let savedDefaults: [(String, Any?)] = savedDefaultsKeys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        let savedPendingLink = try? KeychainStore.read(account: "pending-identity-link")
         defer {
             try? targetVault.close()
             try? otherVault.close()
@@ -830,11 +838,17 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
             KeychainStore.delete(account: "messages-" + otherAccount.uuidString.lowercased())
             KeychainStore.delete(account: "profile-" + targetUser)
             KeychainStore.delete(account: "profile-" + otherUser)
+            if let savedPendingLink {
+                try? KeychainStore.save(savedPendingLink, account: "pending-identity-link")
+            }
             NativePronunciationStore.shared.clearTransientCache()
-            UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")
-            UserDefaults.standard.removeObject(forKey: "invitationUsername")
-            UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")
-            UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+            for (key, value) in savedDefaults {
+                if let value {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
+            }
             if let previousGrant {
                 try? NotificationAccess.authorize(previousGrant)
             } else {

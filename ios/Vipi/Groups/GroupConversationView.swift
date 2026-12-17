@@ -64,8 +64,7 @@ struct GroupConversationView: View {
     @State var qolToast: QoLToastState?
     @State var qolToastTask: Task<Void, Never>?
     @State var loadedMessages: [GroupMessage] = []
-    @State var earlierCursor: String?
-    @State var earlierAvailable = false
+    @State var historyPagination = GroupHistoryPagination()
     @State var groupReactionsSnapshot: [UUID: [MessageReactions.Entry]] = [:]
     @State var groupActiveDecisionsSnapshot: [DecisionViewModel] = []
     @State var groupActiveTripsSnapshot: [TripViewModel] = []
@@ -353,7 +352,7 @@ struct GroupConversationView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
-                    if earlierAvailable {
+                    if historyPagination.hasMore {
                         Button("Earlier messages", action: loadEarlierGroupMessages)
                             .font(.footnote)
                             .padding(.horizontal, 12).padding(.vertical, 8)

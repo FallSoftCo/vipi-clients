@@ -59,8 +59,15 @@ class FullMessageDraftBoundaryDeviceTest : FullMessageJourneyBase() {
                     }
                 },
             )
+        val fixtureName =
+            when {
+                bot -> "draft-boundary-bot"
+                menuOnly -> "draft-boundary-friend-menu"
+                restoredMenuOnly -> "draft-boundary-friend-restored"
+                else -> "draft-boundary-friend"
+            }
         MainActivityJourneyFixture(
-                if (bot) "draft-boundary-bot" else "draft-boundary-friend",
+                fixtureName,
                 { services.model(it).apply { selectTarget("zh") } },
             )
             .use { f ->
@@ -581,7 +588,11 @@ class FullMessageDraftBoundaryDeviceTest : FullMessageJourneyBase() {
                             SemanticsMatcher("Actual transcript") {
                                 it.config.contains(
                                     androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex
-                                )
+                                ) &&
+                                    it.config.contains(
+                                        androidx.compose.ui.semantics.SemanticsProperties
+                                            .VerticalScrollAxisRange
+                                    )
                             }
                         )
                     timeline.performScrollToIndex(2)
@@ -593,7 +604,11 @@ class FullMessageDraftBoundaryDeviceTest : FullMessageJourneyBase() {
                                         it.config.contains(
                                             androidx.compose.ui.semantics.SemanticsActions
                                                 .ScrollToIndex
-                                        )
+                                        ) &&
+                                            it.config.contains(
+                                                androidx.compose.ui.semantics.SemanticsProperties
+                                                    .VerticalScrollAxisRange
+                                            )
                                     }
                                 )
                                 .fetchSemanticsNode()

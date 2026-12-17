@@ -54,7 +54,7 @@ internal object SwahiliSpeech {
     // Keep existing verified installations in their original private directory.
     const val IDENTIFIER = "espeak-ng-699e7969-sw"
     private val mutex = Mutex()
-    private var ready = false
+    private var preparedRoot: String? = null
 
     @Keep
     class Job {
@@ -111,12 +111,15 @@ internal object SwahiliSpeech {
         }
     }
 
+    private fun needsPreparation(root: File): Boolean =
+        preparedRoot != root.path || !File(root, "espeak-ng-data/phontab").isFile
+
     suspend fun prepare(context: Context, language: String = "sw"): String = mutex.withLock {
         require(language in BundledVoiceData.voices(context))
         withContext(Dispatchers.IO) {
-            if (!ready) {
+            val root = File(context.noBackupFilesDir, "speech/$IDENTIFIER").apply { mkdirs() }
+            if (needsPreparation(root)) {
                 val manifest = BundledVoiceData.manifest(context)
-                val root = File(context.noBackupFilesDir, "speech/$IDENTIFIER").apply { mkdirs() }
                 val files = manifest.getJSONArray("files")
                 for (index in 0 until files.length()) {
                     ensureActive()
@@ -169,7 +172,7 @@ internal object SwahiliSpeech {
                     check(file.setWritable(false, true))
                 }
                 check(prepareNative(root.path) > 0)
-                ready = true
+                preparedRoot = root.path
             }
             identifier(language)
         }

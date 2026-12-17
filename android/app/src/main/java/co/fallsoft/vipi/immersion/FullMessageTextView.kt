@@ -80,6 +80,10 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             )
     }
 
+    private fun requestLayoutSafely() {
+        if (isInLayout) post { requestLayout() } else requestLayout()
+    }
+
     fun bind(
         displayed: String,
         original: String,
@@ -100,7 +104,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         val resolvedDirection = ImmersionBidiText.resolveBaseTextDirection(dominantLanguage)
         if (textDirection != resolvedDirection) {
             textDirection = resolvedDirection
-            requestLayout()
+            requestLayoutSafely()
         }
         val isolated =
             ImmersionBidiText.isolateInsertedRanges(
@@ -116,7 +120,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         val next = (variants + renderText).distinct()
         if (faces != next) {
             faces = next
-            requestLayout()
+            requestLayoutSafely()
         }
         setTextColor(color)
         val resolvedHighlightColors =
@@ -157,7 +161,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                 },
                 BufferType.SPANNABLE,
             )
-            requestLayout()
+            requestLayoutSafely()
         }
         val visible = renderSpoken?.takeIf {
             !it.isEmpty() && it.first >= 0 && it.last < renderText.length

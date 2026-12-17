@@ -78,28 +78,33 @@ class LanguageDownloadsDeviceTest {
                     override fun close() {}
                 }
             val owner = OnboardingDownloads(store, this, network)
-            yield()
-            owner.request(old)
-            owner.request(current)
-            owner.request(current)
-            assertEquals(listOf(old to false, current to false), calls)
-            assertEquals(DownloadFailure.DOWNLOAD, owner.downloads.message)
-            assertTrue(owner.awaitingNetwork)
-            oldResult.complete(Unit)
-            yield()
-            assertEquals(current, owner.downloads.pair)
-            assertFalse(owner.downloads.ready)
-            fail = false
-            network.value = PackNetwork(true, true)
-            yield()
-            assertTrue(owner.downloads.ready)
-            assertEquals(listOf(old to false, current to false, current to false), calls)
-            owner.allowCellular(true)
-            val next = DownloadPair("en", "de")
-            owner.request(next)
-            assertEquals(next to true, calls.last())
-            assertTrue(owner.downloads.ready)
-            owner.close()
+            try {
+                yield()
+                owner.allowCellular(false)
+                owner.request(old)
+                owner.request(current)
+                owner.request(current)
+                assertEquals(listOf(old to false, current to false), calls)
+                assertEquals(DownloadFailure.DOWNLOAD, owner.downloads.message)
+                assertTrue(owner.awaitingNetwork)
+                oldResult.complete(Unit)
+                yield()
+                assertEquals(current, owner.downloads.pair)
+                assertFalse(owner.downloads.ready)
+                fail = false
+                network.value = PackNetwork(true, true)
+                yield()
+                assertTrue(owner.downloads.ready)
+                assertEquals(listOf(old to false, current to false, current to false), calls)
+                owner.allowCellular(true)
+                val next = DownloadPair("en", "de")
+                owner.request(next)
+                assertEquals(next to true, calls.last())
+                assertTrue(owner.downloads.ready)
+            } finally {
+                oldResult.complete(Unit)
+                owner.close()
+            }
         }
     }
 

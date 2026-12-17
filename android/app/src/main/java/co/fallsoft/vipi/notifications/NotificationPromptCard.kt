@@ -138,9 +138,11 @@ internal fun ReceivedMessageNotificationEffect(
     foreground: () -> Boolean,
     onClear: () -> Unit,
     onOffer: () -> Unit,
+    canOffer: () -> Boolean = { true },
 ) {
     val currentClear by rememberUpdatedState(onClear)
     val currentOffer by rememberUpdatedState(onOffer)
+    val currentCanOffer by rememberUpdatedState(canOffer)
     LaunchedEffect(key, eligible, hasReceivedMessages) {
         if (!eligible) {
             currentClear()
@@ -148,7 +150,7 @@ internal fun ReceivedMessageNotificationEffect(
         }
         if (!hasReceivedMessages) return@LaunchedEffect
         delay(550)
-        if (!isScrolling() && foreground() && eligible) currentOffer()
+        if (!isScrolling() && foreground() && eligible && currentCanOffer()) currentOffer()
     }
 }
 

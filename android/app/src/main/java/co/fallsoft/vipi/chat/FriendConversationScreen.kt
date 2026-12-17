@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
@@ -145,7 +146,7 @@ internal fun FriendConversationScreen(
     var showLanguageBridge by remember(peer) { mutableStateOf(false) }
     var gesturesGuideDismissed by
         remember(chat) { mutableStateOf(ChatGesturesGuideStore.isDismissed(chat.streakVault)) }
-    var revealCueVisible by remember { mutableStateOf(false) }
+    var revealCueVisit by remember(peer) { mutableStateOf(RevealCueVisitState()) }
     var topBarHeightPx by remember { mutableIntStateOf(0) }
     val composerStatusScroll = rememberScrollState()
     LaunchedEffect(peer, error, chat.notice, speech.error, messageTooLong, rejectedDraftEdit) {
@@ -269,6 +270,7 @@ internal fun FriendConversationScreen(
         foreground = { foreground },
         onClear = { if (blocked || isMessageRequest) notificationEducation?.clearPresentation() },
         onOffer = { notificationEducation?.receivedMessageOpened(chat.name(peer)) },
+        canOffer = { revealCueVisit.canOfferNotification(gestures) },
     )
     LaunchedEffect(messages.lastOrNull()?.id, jumpRevision, peerTyping) {
         // Let appended rows and IME constraints measure before choosing the tail.
@@ -281,11 +283,7 @@ internal fun FriendConversationScreen(
             chat.markRead(peer)
         }
     }
-    val overlayOpen =
-        dialogs.overlayOpen ||
-            requestDialogs.anyOpen ||
-            qol.showSearchSheet ||
-            qol.remindTarget != null
+    val overlayOpen = isDirectOverlayOpen(dialogs, requestDialogs, qol)
     val savedIds =
         remember(chat.revision, peer) {
             chat.streakVault?.let { SavedMessageStore.savedMessageIds(it, conversation) }.orEmpty()
@@ -310,10 +308,7 @@ internal fun FriendConversationScreen(
             val viewDensity = LocalDensity.current
             val keyboardInsets = WindowInsets.ime
             val hasReplyInvitation =
-                !blocked &&
-                    !isMessageRequest &&
-                    notificationEducation?.let { it.friend != null || it.settingsUnavailable } ==
-                        true
+                hasDirectReplyInvitation(blocked, isMessageRequest, notificationEducation)
             val hasStatus =
                 hasFriendConversationStatus(
                     context,
@@ -605,7 +600,7 @@ internal fun FriendConversationScreen(
                         composing = composing,
                         deferGestureCue = list.isScrollInProgress || metrics.compact,
                         foreground = foreground && !overlayOpen,
-                        onRevealCueVisibilityChanged = { revealCueVisible = it },
+                        onRevealCueVisibilityChanged = { revealCueVisit = revealCueVisit.seen(it) },
                     ) {
                         FriendConversationTimeline(
                             chat = chat,
@@ -634,7 +629,11 @@ internal fun FriendConversationScreen(
                             gesturesGuideDismissed = gesturesGuideDismissed,
                             composing = composing,
                             deferGesturesBanner =
-                                revealCueVisible || metrics.compact || !foreground || overlayOpen,
+                                revealCueVisit.deferBanner(
+                                    metrics.compact,
+                                    foreground,
+                                    overlayOpen,
+                                ),
                             author = ::author,
                             onFollowingLatestChange = { followingLatest = it },
                             onJumpToLatest = {
@@ -688,4 +687,34 @@ internal fun FriendConversationScreen(
             )
         }
     }
+}
+
+private fun isDirectOverlayOpen(
+    dialogs: FriendConversationDialogState,
+    requestDialogs: MessageRequestDialogState,
+    qol: DirectConversationQolState,
+): Boolean =
+    dialogs.overlayOpen || requestDialogs.anyOpen || qol.showSearchSheet || qol.remindTarget != null
+
+private fun hasDirectReplyInvitation(
+    blocked: Boolean,
+    isMessageRequest: Boolean,
+    notificationEducation: ReplyNotificationEducation?,
+): Boolean =
+    !blocked &&
+        !isMessageRequest &&
+        notificationEducation?.let { it.friend != null || it.settingsUnavailable } == true
+
+private data class RevealCueVisitState(
+    val visible: Boolean = false,
+    val shownThisVisit: Boolean = false,
+) {
+    fun seen(nowVisible: Boolean) =
+        copy(visible = nowVisible, shownThisVisit = shownThisVisit || nowVisible)
+
+    fun canOfferNotification(gestures: FullMessageGestures): Boolean =
+        !visible && !shownThisVisit && !gestures.held && gestures.pressedMessageId == null
+
+    fun deferBanner(compact: Boolean, foreground: Boolean, overlayOpen: Boolean): Boolean =
+        visible || shownThisVisit || compact || !foreground || overlayOpen
 }

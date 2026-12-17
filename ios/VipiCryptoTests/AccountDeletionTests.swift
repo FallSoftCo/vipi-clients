@@ -172,11 +172,29 @@ import XCTest
         let account = UUID(), other = UUID(), user = "delete-fixture-" + UUID().uuidString
         let target = try MessageVault(account: account), preserved = try MessageVault(account: other)
         let folder = target.url.deletingLastPathComponent(), otherFolder = preserved.url.deletingLastPathComponent()
+        let savedDefaultsKeys = [
+            "onboardingStep", "knownLanguage", "targetLanguage", "immersionMode", "guestMode",
+            "full-message-gestures-v1-seen", "voiceNoteCaptionsEnabled", "invitationUsername",
+            "pendingNotificationPreviews", NativePronunciationStore.offlineOnlyDefaultsKey,
+            AuthenticationManager.ephemeralNextSignInKey
+        ]
+        let savedDefaults: [(String, Any?)] = savedDefaultsKeys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        let savedPendingLink = try? KeychainStore.read(account: "pending-identity-link")
         defer {
             try? target.close()
             try? preserved.close()
             for id in [account, other] { KeychainStore.delete(account: "messages-" + id.uuidString.lowercased()) }
             KeychainStore.delete(account: "profile-" + user)
+            if let savedPendingLink {
+                try? KeychainStore.save(savedPendingLink, account: "pending-identity-link")
+            }
+            for (key, value) in savedDefaults {
+                if let value {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
+            }
             try? FileManager.default.removeItem(at: folder)
             try? FileManager.default.removeItem(at: otherFolder)
         }

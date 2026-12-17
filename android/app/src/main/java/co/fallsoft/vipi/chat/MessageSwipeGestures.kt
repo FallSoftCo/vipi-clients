@@ -86,14 +86,16 @@ internal class TranscriptActions {
 
     fun hitReactionCornerAt(windowPoint: Offset, rtl: Boolean, density: Density): Hit? {
         val maxW = with(density) { 76.dp.toPx() }
-        val minW = with(density) { 40.dp.toPx() }
+        val minW = with(density) { 28.dp.toPx() }
         val maxH = with(density) { 56.dp.toPx() }
-        val minH = with(density) { 44.dp.toPx() }
+        val minH = with(density) { 28.dp.toPx() }
         return hits.values.lastOrNull { hit ->
             val b = hit.bounds
             if (!b.contains(windowPoint)) return@lastOrNull false
-            val cornerWidth = minOf(maxW, maxOf(minW, b.width * 0.42f))
-            val cornerHeight = minOf(maxH, maxOf(minH, b.height * 0.55f)).coerceAtMost(b.height)
+            val cornerWidth =
+                minOf(maxW, maxOf(minW, b.width * 0.32f)).coerceAtMost(b.width * 0.35f)
+            val cornerHeight =
+                minOf(maxH, maxOf(minH, b.height * 0.38f)).coerceAtMost(b.height * 0.42f)
             val outerOnRight = if (rtl) hit.outgoing else !hit.outgoing
             val minX = if (outerOnRight) b.right - cornerWidth else b.left
             val maxX = if (outerOnRight) b.right else b.left + cornerWidth

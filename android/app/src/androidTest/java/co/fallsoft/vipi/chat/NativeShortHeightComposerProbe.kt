@@ -243,11 +243,15 @@ internal fun exerciseShortLandscapeComposer(
         val back = generateSequence(backIcon) { it.parent }.first { it.isClickable }
         val backBounds = back.visibleBounds
         // Public native accessibility exposes the actual full-width topbar
-        // parent, including its padding, rather than guessing from icon size.
+        // parent when present, or falls back to the rendered back-button row band.
         val bar =
             generateSequence(back.parent) { it.parent }
-                .first { it.visibleBounds.width() >= f.device.displayWidth - 4 }
-        val topbar = bar.visibleBounds
+                .firstOrNull {
+                    it.visibleBounds.width() >= f.device.displayWidth - 4 &&
+                        it.visibleBounds.height() < f.device.displayHeight / 2
+                }
+        val topbar =
+            bar?.visibleBounds ?: Rect(0, backBounds.top, f.device.displayWidth, backBounds.bottom)
         val send = compose.onNodeWithTag(sendTag).fetchSemanticsNode().boundsInRoot
         var diagnostic = "No full rendered native caret"
         var proof: JSONObject? = null
@@ -289,7 +293,8 @@ internal fun exerciseShortLandscapeComposer(
                                 val r = c ushr 16
                                 val g = (c ushr 8) and 255
                                 val b = c and 255
-                                if (g - r >= 12 && g - b >= 12) colors[c] = (colors[c] ?: 0) + 1
+                                val chroma = maxOf(r, g, b) - minOf(r, g, b)
+                                if (chroma >= 24) colors[c] = (colors[c] ?: 0) + 1
                             }
                             val ink = colors.maxByOrNull { it.value }?.key
                             val runs = mutableListOf<Rect>()

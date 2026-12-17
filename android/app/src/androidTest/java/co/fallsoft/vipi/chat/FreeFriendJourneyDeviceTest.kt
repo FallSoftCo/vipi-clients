@@ -48,6 +48,7 @@ class FreeFriendJourneyDeviceTest {
                     .onNodeWithTag("profile-name")
                     .performScrollTo()
                     .performTextInput("Journey Tester")
+                compose.onNodeWithTag("profile-username").performScrollTo().performTextClearance()
                 compose
                     .onNodeWithTag("profile-username")
                     .performScrollTo()

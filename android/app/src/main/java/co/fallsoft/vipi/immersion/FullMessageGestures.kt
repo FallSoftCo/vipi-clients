@@ -262,8 +262,6 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                     }
                 },
                 onLongPress = { point ->
-                    val wasMeaning = state.meaning
-                    state.showOriginal(byTouch = true)
                     val windowPoint = coordinates?.takeIf { it.isAttached }?.localToWindow(point)
                     val hit = windowPoint?.let {
                         state.actions.hitReactionCornerAt(it, rtl, density)
@@ -273,6 +271,8 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                         VipiHaptics.reactionMenuOpen(view)
                         hit.actions()
                     } else {
+                        val wasMeaning = state.meaning
+                        state.showOriginal(byTouch = true)
                         if (!wasMeaning && state.meaning) {
                             VipiHaptics.immersionRevealHold(view)
                         }

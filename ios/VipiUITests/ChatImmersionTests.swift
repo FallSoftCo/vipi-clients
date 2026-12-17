@@ -104,8 +104,11 @@ final class ChatImmersionTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(metadata.firstMatch.frame.minX, timeline.frame.minX)
         XCTAssertLessThanOrEqual(metadata.firstMatch.frame.maxX, timeline.frame.maxX)
         capture("ios-largest-text-oldest-message")
-        if app.buttons["conversation-latest"].exists { app.buttons["conversation-latest"].tap() }
-        let newest = try XCTUnwrap(metadata.allElementsBoundByIndex.last)
+        if app.buttons["conversation-latest"].exists {
+            app.buttons["conversation-latest"].tap()
+            _ = app.buttons["conversation-latest"].waitForNonExistence(timeout: 5)
+        }
+        let newest = try XCTUnwrap(metadata.allElementsBoundByIndex.last { $0.exists && $0.isHittable })
         XCTAssertTrue(newest.isHittable)
         XCTAssertGreaterThan(newest.frame.height, normal * 1.5)
         let input = app.textViews["message-input"].firstMatch

@@ -44,6 +44,8 @@ import XCTest
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: output) }
         let api = Transport(), store = Store(), user = "delete-ui-" + UUID().uuidString
+        let savedNotificationGrant = try? NotificationAccess.grant()
+        let appState = AppState()
         let authentication = AuthenticationManager()
         let chat = try ChatSession(api: api, userID: user)
         await chat.start()
@@ -66,7 +68,11 @@ import XCTest
             for root in [NotificationAccess.legacyRoot, NotificationAccess.root].compactMap({ $0 }) {
                 try? FileManager.default.removeItem(at: root.appendingPathComponent(suffix))
             }
-            if (try? NotificationAccess.grant())?.account == api.account { try? NotificationAccess.revoke() }
+            if let savedNotificationGrant {
+                try? NotificationAccess.authorize(savedNotificationGrant)
+            } else if (try? NotificationAccess.grant())?.account == api.account {
+                try? NotificationAccess.revoke()
+            }
             for prefix in ["messages-", "messages-initializing-", "notification-store-location-"] {
                 KeychainStore.delete(account: prefix + suffix)
             }
@@ -85,7 +91,7 @@ import XCTest
                 index == 0
                 ? AnyView(NavigationStack { DeleteAccountView(chat: chat) }) : AnyView(AccountDeletionProgressView())
             host.rootView = AnyView(
-                view.id(name).environment(manager).environment(authentication)
+                view.id(name).environment(appState).environment(manager).environment(authentication)
                     .tint(VipiDesign.highlight).preferredColorScheme(dark ? .dark : .light).environment(
                         \.dynamicTypeSize, large ? .accessibility3 : .large))
             try await Task.sleep(for: .milliseconds(650))

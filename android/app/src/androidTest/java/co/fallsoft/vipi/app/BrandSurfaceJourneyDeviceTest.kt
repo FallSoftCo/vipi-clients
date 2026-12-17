@@ -173,13 +173,18 @@ class BrandSurfaceJourneyDeviceTest {
                     paint(f, label)
                 }
                 compose
-                    .onNodeWithText(f.base.getString(R.string.choose_languages))
+                    .onNodeWithText(f.base.getString(R.string.continue_action))
                     .apply {
                         if (f.base.resources.configuration.fontScale >= 1.5f) performScrollTo()
                     }
                     .assertIsDisplayed()
                     .performClick()
-                compose.waitUntil(5_000) { f.model.screen == Screen.LANGUAGE }
+                compose.waitUntil(5_000) {
+                    compose
+                        .onAllNodesWithTag("mambo-languages-title")
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
                 paint(f, "03-language-night")
                 compose.runOnIdle { f.model.changeAppearance(Appearance.LIGHT) }
                 paint(f, "04-language-day")
@@ -190,17 +195,55 @@ class BrandSurfaceJourneyDeviceTest {
                     }
                     .assertIsDisplayed()
                     .performClick()
-                compose.waitUntil(5_000) { f.model.screen == Screen.ACCOUNT }
+                compose.waitUntil(5_000) {
+                    compose
+                        .onAllNodesWithTag("mambo-preview-title")
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
+                compose
+                    .onNodeWithText(f.base.getString(R.string.continue_action))
+                    .apply {
+                        if (f.base.resources.configuration.fontScale >= 1.5f) performScrollTo()
+                    }
+                    .assertIsDisplayed()
+                    .performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("mambo-start").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("mambo-start").assertIsDisplayed().performClick()
+                compose.waitUntil(5_000) {
+                    compose
+                        .onAllNodesWithTag("mambo-create-account")
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
                 paint(f, "05-account-day")
                 compose
-                    .onNodeWithText(f.base.getString(R.string.continue_signin))
+                    .onNodeWithTag("mambo-create-account")
                     .apply {
                         if (f.base.resources.configuration.fontScale >= 1.5f) performScrollTo()
                     }
                     .assertIsNotEnabled()
                 assertNull(f.model.authentication.userID)
                 f.device.pressBack()
-                compose.waitUntil(5_000) { f.model.screen == Screen.LANGUAGE }
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("mambo-start").fetchSemanticsNodes().isNotEmpty()
+                }
+                f.device.pressBack()
+                compose.waitUntil(5_000) {
+                    compose
+                        .onAllNodesWithTag("mambo-preview-title")
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
+                f.device.pressBack()
+                compose.waitUntil(5_000) {
+                    compose
+                        .onAllNodesWithTag("mambo-languages-title")
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
                 paint(f, "06-return-language")
             } catch (e: Throwable) {
                 runCatching { paint(f, "failure") }

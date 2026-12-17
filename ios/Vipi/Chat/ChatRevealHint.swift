@@ -179,7 +179,9 @@ struct ChatGesturesFloatingBanner: View {
     private var revealVisible: Bool {
         reading.revealVisit?.visible == true && reading.hasVisibleTranslation && !reading.showingMeaning
     }
-    private var visible: Bool { !dismissed && !composing && !revealVisible }
+    private var visible: Bool {
+        !dismissed && !composing && !revealVisible && reading.revealVisit?.offered != true
+    }
 
     var body: some View {
         ZStack {

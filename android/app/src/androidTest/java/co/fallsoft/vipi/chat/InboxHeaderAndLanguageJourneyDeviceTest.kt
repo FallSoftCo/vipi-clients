@@ -71,7 +71,8 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                     screen(f, Screen.CONVERSATION)
                     val autoplay = compose.onNodeWithTag("conversation-autoplay")
                     val mode = compose.onNodeWithTag("conversation-immersion")
-                    val contact = compose.onNodeWithTag("conversation-contact")
+                    val contact =
+                        compose.onNodeWithTag("conversation-contact", useUnmergedTree = true)
                     val options = compose.onNodeWithTag("conversation-options")
                     val originalMode = f.model.immersionMode
                     fun bounds(node: SemanticsNodeInteraction) =

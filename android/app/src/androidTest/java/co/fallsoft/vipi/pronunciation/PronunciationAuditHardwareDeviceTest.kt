@@ -355,9 +355,17 @@ class PronunciationAuditHardwareDeviceTest {
                     androidx.compose.ui.test.hasTestTag("audio-notices-global-ledger-link")
                 )
             composeRule.onNodeWithTag("audio-notices-global-ledger-link").assertIsDisplayed()
-            composeRule
-                .onNodeWithTag("audio-notices-list")
-                .performScrollToNode(androidx.compose.ui.test.hasTestTag("audio-notices-group-es"))
+            composeRule.waitUntil(10_000L) {
+                runCatching {
+                        composeRule
+                            .onNodeWithTag("audio-notices-list")
+                            .performScrollToNode(
+                                androidx.compose.ui.test.hasTestTag("audio-notices-group-es")
+                            )
+                        true
+                    }
+                    .getOrDefault(false)
+            }
             composeRule
                 .onNodeWithText("Spanish · 1750 contributors", substring = true)
                 .assertIsDisplayed()

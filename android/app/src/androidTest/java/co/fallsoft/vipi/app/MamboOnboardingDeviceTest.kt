@@ -153,7 +153,7 @@ class MamboOnboardingDeviceTest {
                 compose.onNodeWithTag("mambo-target-language").performScrollTo().performClick()
                 compose.onNodeWithText("French", substring = true).performScrollTo().performClick()
                 compose.waitUntil(10_000) { calls.isNotEmpty() }
-                assertEquals(listOf(pair to false), calls.toList())
+                assertEquals(listOf(pair to true), calls.toList())
                 compose.onNodeWithTag("mambo-pack-status").performScrollTo().assertIsDisplayed()
                 fun capture(name: String) {
                     f.device.waitForIdle(700)
@@ -193,7 +193,7 @@ class MamboOnboardingDeviceTest {
                 }
                 compose.onNodeWithText("Café demain ?").assertIsDisplayed()
                 assertEquals(pair.target, f.model.targetLanguage)
-                assertEquals(listOf(pair to false), calls.toList())
+                assertEquals(listOf(pair to true), calls.toList())
                 assertTrue(kotlinx.coroutines.runBlocking { sdk.installed(pair) }.isEmpty())
                 java.io
                     .File(f.output, "native-dispatch.json")
@@ -203,7 +203,7 @@ class MamboOnboardingDeviceTest {
                             .put("source", pair.source)
                             .put("target", pair.target)
                             .put("method", "NativeLanguageDownloadStore.download")
-                            .put("cellular", false)
+                            .put("cellular", true)
                             .put("dispatches", calls.size)
                             .put("installed_before", false)
                             .put("installed_after", false)

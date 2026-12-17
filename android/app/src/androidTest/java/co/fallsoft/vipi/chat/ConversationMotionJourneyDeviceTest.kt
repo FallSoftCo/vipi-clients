@@ -30,6 +30,7 @@ class ConversationMotionJourneyDeviceTest {
     @Test
     fun actualFriendSceneKeepsForegroundStableAndCanStayStill() {
         val allowDeep = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val gateDeep = java.util.concurrent.atomic.AtomicBoolean(false)
         val service =
             JourneyServices(
                 profileRequired = false,
@@ -55,7 +56,7 @@ class ConversationMotionJourneyDeviceTest {
                                 "coffee" -> "Café"
                                 "yes" -> "Sí"
                                 "coffee tonight?" -> {
-                                    allowDeep.await()
+                                    if (gateDeep.get()) allowDeep.await()
                                     "¿Tomamos un café esta noche?"
                                 }
                                 "yes, 6:30 works!" -> "¡Sí, a las 6:30!"
@@ -156,6 +157,7 @@ class ConversationMotionJourneyDeviceTest {
                     compose.mainClock.advanceTimeBy(500)
                     val name = if (appearance == Appearance.LIGHT) "day" else "night"
                     paint("$name-shallow")
+                    if (appearance == Appearance.LIGHT) gateDeep.set(true)
                     compose.onNodeWithTag("conversation-immersion").performClick()
                     if (appearance == Appearance.LIGHT) {
                         fun coffeeFaces(): List<Pair<String, Boolean>> {

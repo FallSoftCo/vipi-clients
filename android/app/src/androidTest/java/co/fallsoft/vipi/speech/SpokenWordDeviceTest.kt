@@ -226,7 +226,7 @@ class SpokenWordDeviceTest {
                             delay(12)
                         }
                     }
-                    withContext(Dispatchers.Main) { audio.manual("sample", original) }
+                    withContext(Dispatchers.Main) { audio.stopPlayback() }
                     compose.waitForIdle()
                     withContext(Dispatchers.Main) {
                         assertNull(paragraph().highlightedWord)

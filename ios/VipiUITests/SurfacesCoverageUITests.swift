@@ -341,6 +341,7 @@ final class SurfacesCoverageUITests: XCTestCase {
         infoButton.tap()
 
         let shareLangToggle = app.switches["group-info-share-learning-language"]
+        for _ in 0..<6 where !shareLangToggle.exists || !shareLangToggle.isHittable { app.swipeUp() }
         XCTAssertTrue(shareLangToggle.waitForExistence(timeout: 8), "GroupInfoView must render")
         shareLangToggle.tap()
 
@@ -354,9 +355,8 @@ final class SurfacesCoverageUITests: XCTestCase {
                 revokeLinkBtn.tap()
             }
         }
-        app.swipeDown()
-
         let groupSearchBtn = app.buttons["group-info-search"]
+        for _ in 0..<6 where !groupSearchBtn.exists || !groupSearchBtn.isHittable { app.swipeDown() }
         XCTAssertTrue(groupSearchBtn.waitForExistence(timeout: 6))
         groupSearchBtn.tap()
 

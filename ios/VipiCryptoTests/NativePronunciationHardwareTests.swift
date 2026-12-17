@@ -724,6 +724,18 @@ import XCTest
         let (esData, _) = try loadValidFixture(named: "es_core_two_accents")
         let (arData, _) = try loadValidFixture(named: "ar_bucket_single_term")
 
+        let savedKeychain = ["session", "pending-sign-in", "pending-identity-link"].map {
+            ($0, try? KeychainStore.read(account: $0))
+        }
+        let savedGrant = try? NotificationAccess.grant()
+        let savedDefaultsKeys = [
+            "onboardingStep", "knownLanguage", "targetLanguage", "immersionMode", "guestMode",
+            "full-message-gestures-v1-seen", "voiceNoteCaptionsEnabled", "invitationUsername",
+            "pendingNotificationPreviews", NativePronunciationStore.offlineOnlyDefaultsKey,
+            AuthenticationManager.ephemeralNextSignInKey
+        ]
+        let savedDefaults: [(String, Any?)] = savedDefaultsKeys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        let savedOfflineOnly = shared.offlineOnly
         let hadExistingEsCore = shared.storage.loadCorePack(language: "es") != nil
         try shared.installCorePackData(esData, language: "es")
         let bloom = VpackBloomFilter.build(language: "ar", canonicalKeys: ["نعم"], bitCount: 2_048, hashCount: 7)
@@ -732,8 +744,24 @@ import XCTest
 
         defer {
             shared.clearTransientCache()
+            shared.offlineOnly = savedOfflineOnly
             if !hadExistingEsCore {
                 try? shared.storage.removeCorePack(language: "es")
+            }
+            for (key, data) in savedKeychain {
+                if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
+            }
+            if let savedGrant {
+                try? NotificationAccess.authorize(savedGrant)
+            } else {
+                try? NotificationAccess.revoke()
+            }
+            for (key, value) in savedDefaults {
+                if let value {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
             }
         }
 

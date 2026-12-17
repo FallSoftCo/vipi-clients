@@ -408,19 +408,27 @@ private fun MamboPreviewPage(
     onContinue: () -> Unit,
 ) {
     val context = LocalContext.current
-    LaunchedEffect(model, model.knownLanguage, model.targetLanguage) {
-        model.confirmTourLanguages()
-        if (model.translationFactory == null) {
-            NativePronunciationStore.autoDownloadIfNeeded(
-                context,
-                model.targetLanguage,
-                allowCellular = model.tourDownloads.cellular,
-            )
-            NeuralVoiceStore.autoDownloadIfNeeded(
-                context,
-                model.targetLanguage,
-                allowCellular = model.tourDownloads.cellular,
-            )
+    LaunchedEffect(
+        model,
+        model.screen,
+        model.knownLanguage,
+        model.targetLanguage,
+        model.replayingGuide,
+    ) {
+        if (model.screen == Screen.WELCOME && !model.replayingGuide) {
+            model.confirmTourLanguages()
+            if (model.translationFactory == null) {
+                NativePronunciationStore.autoDownloadIfNeeded(
+                    context,
+                    model.targetLanguage,
+                    allowCellular = model.tourDownloads.cellular,
+                )
+                NeuralVoiceStore.autoDownloadIfNeeded(
+                    context,
+                    model.targetLanguage,
+                    allowCellular = model.tourDownloads.cellular,
+                )
+            }
         }
     }
     val target = languageName(model.targetLanguage)

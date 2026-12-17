@@ -1,6 +1,8 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.immersion.BergamotCatalog
+import co.fallsoft.vipi.immersion.BergamotNative
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageTranslation
 import co.fallsoft.vipi.immersion.OnboardingPreviewSource
@@ -15,10 +17,10 @@ class OnboardingPreviewSourceDeviceTest {
     @Test
     fun authoredExamplePinsKnownLanguageBeforeAnyModelRequest() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals(
-            com.google.mlkit.nl.translate.TranslateLanguage.getAllLanguages().toSet(),
-            OnboardingPreviewSource.languages,
-        )
+        val expectedLanguages =
+            com.google.mlkit.nl.translate.TranslateLanguage.getAllLanguages().toSet() +
+                if (BergamotNative.isAvailable) BergamotCatalog.BERGAMOT_ONLY_CODES else emptySet()
+        assertEquals(expectedLanguages, OnboardingPreviewSource.languages)
         assertTrue(OnboardingPreviewSource.languages.containsAll(initialLanguages.map { it.code }))
         for (source in OnboardingPreviewSource.languages) {
             val target = if (source == "en") "zh" else "en"

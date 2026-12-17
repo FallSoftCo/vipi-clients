@@ -70,13 +70,22 @@ struct GroupQoLHostModifier: ViewModifier {
     }
 }
 
+struct GroupHistoryPagination: Equatable {
+    var cursor: String?
+    var hasMore = false
+    var exhausted = false
+}
+
 extension GroupConversationView {
     func refreshGroupMessages() {
         let page = groups.historyPage(groupID, before: nil, limit: 50)
         if loadedMessages.isEmpty {
             loadedMessages = page.messages.reversed()
-            earlierCursor = page.nextCursor
-            earlierAvailable = page.hasMore
+            historyPagination = GroupHistoryPagination(
+                cursor: page.nextCursor,
+                hasMore: page.hasMore,
+                exhausted: !page.hasMore
+            )
         } else {
             var byID: [UUID: GroupMessage] = [:]
             byID.reserveCapacity(loadedMessages.count + page.messages.count)
@@ -85,24 +94,30 @@ extension GroupConversationView {
             loadedMessages = byID.values.sorted {
                 ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
             }
-            if earlierCursor == nil {
-                earlierCursor = page.nextCursor
-                earlierAvailable = page.hasMore
+            if historyPagination.cursor == nil && !historyPagination.exhausted {
+                historyPagination = GroupHistoryPagination(
+                    cursor: page.nextCursor,
+                    hasMore: page.hasMore,
+                    exhausted: !page.hasMore
+                )
             }
         }
         refreshGroupBodySnapshots()
     }
 
     func loadEarlierGroupMessages() {
-        guard earlierAvailable else { return }
-        let page = groups.historyPage(groupID, before: earlierCursor, limit: 50)
+        guard historyPagination.hasMore else { return }
+        let page = groups.historyPage(groupID, before: historyPagination.cursor, limit: 50)
         let existingIDs = Set(loadedMessages.map(\.id))
         let older = page.messages.reversed().filter { !existingIDs.contains($0.id) }
         if !older.isEmpty {
             loadedMessages = older + loadedMessages
         }
-        earlierCursor = page.nextCursor
-        earlierAvailable = page.hasMore
+        historyPagination.cursor = page.nextCursor
+        historyPagination.hasMore = page.hasMore
+        if !page.hasMore {
+            historyPagination.exhausted = true
+        }
         refreshGroupBodySnapshots()
     }
 
@@ -126,7 +141,7 @@ extension GroupConversationView {
     func jumpToGroupMessage(_ targetID: UUID, source: JumpBackSource, recordAnchor: Bool = true) {
         if !messages.contains(where: { $0.id == targetID }) {
             for _ in 0..<40 {
-                guard earlierAvailable else { break }
+                guard historyPagination.hasMore else { break }
                 loadEarlierGroupMessages()
                 if messages.contains(where: { $0.id == targetID }) { break }
             }

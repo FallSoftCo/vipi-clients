@@ -163,9 +163,13 @@ final class LanguageSettingsTests: XCTestCase {
                 XCTAssertTrue(app.buttons["language-source-picker"].label.contains("Spanish"))
             }
             if appearance == "light" {
-                app.buttons["Remove these translation downloads"].tap()
+                let removeButton = app.buttons["Remove these translation downloads"]
+                for _ in 0..<8 where !removeButton.isHittable { app.swipeUp() }
+                XCTAssertTrue(removeButton.waitForExistence(timeout: 5))
+                removeButton.tap()
                 XCTAssertTrue(app.alerts["Remove downloads?"].waitForExistence(timeout: 5))
                 app.buttons["Keep downloads"].tap()
+                for _ in 0..<8 where !status.isHittable { app.swipeDown() }
                 XCTAssertTrue(status.label.hasSuffix("Languages downloaded"))
             }
             if appearance != "large" {

@@ -138,7 +138,42 @@ class ChatBlockingUIDeviceTest {
             compose.runOnIdle { transport.fail = false }
             compose.onNodeWithText("Unblock").performClick()
             compose.onAllNodesWithText("Unblock").onLast().performClick()
-            compose.onNodeWithText("Coffee tomorrow?").assertIsDisplayed()
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithTag("message-input").fetchSemanticsNodes().isNotEmpty()
+            }
+            // FriendConversationRow renders message text through native FullMessageTextView inside
+            // AndroidView, so verify the real mounted native view retained the message on screen.
+            compose.waitUntil(5_000) {
+                var visibleBubble = false
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    fun find(
+                        v: android.view.View
+                    ): co.fallsoft.vipi.immersion.FullMessageTextView? {
+                        if (
+                            v is co.fallsoft.vipi.immersion.FullMessageTextView &&
+                                v.originalMessage == "Coffee tomorrow?" &&
+                                v.isShown &&
+                                v.width > 0 &&
+                                v.height > 0
+                        )
+                            return v
+                        if (v is android.view.ViewGroup) {
+                            for (idx in 0 until v.childCount) {
+                                find(v.getChildAt(idx))?.let {
+                                    return it
+                                }
+                            }
+                        }
+                        return null
+                    }
+                    visibleBubble =
+                        androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+                            .getInstance()
+                            .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                            .any { find(it.window.decorView) != null }
+                }
+                visibleBubble
+            }
             compose.onNodeWithTag("message-input").assertIsDisplayed().performTextInput("Thanks")
             compose
                 .onNodeWithContentDescription("Send message")

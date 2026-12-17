@@ -71,6 +71,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleCallback(intent: Intent) {
+        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
+        if (intent.getBooleanExtra(EXTRA_CALLBACK_CONSUMED, false)) return
         var consumed = false
         if (intent.action == Intent.ACTION_VIEW) {
             intent.data?.let { uri ->
@@ -101,7 +103,13 @@ class MainActivity : ComponentActivity() {
             )
         }
         if (consumed) {
-            setIntent(Intent(Intent.ACTION_MAIN))
+            // Mark in place rather than replacing with ACTION_MAIN so callers/ActivityScenario
+            // retain the launch intent while preventing duplicate replay.
+            intent.putExtra(EXTRA_CALLBACK_CONSUMED, true)
         }
+    }
+
+    private companion object {
+        const val EXTRA_CALLBACK_CONSUMED = "co.fallsoft.vipi.EXTRA_CALLBACK_CONSUMED"
     }
 }
