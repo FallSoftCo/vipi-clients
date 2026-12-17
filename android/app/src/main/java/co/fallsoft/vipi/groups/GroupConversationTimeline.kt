@@ -18,8 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
@@ -144,23 +146,7 @@ internal fun BoxScope.GroupConversationTimeline(
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 if (messages.isEmpty())
-                    item(key = "group-empty") {
-                        Column(rowBlurModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(
-                                "Your group starts here",
-                                style = MaterialTheme.typography.headlineSmall,
-                            )
-                            Text(
-                                "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    item(key = "group-empty") { GroupEmptyTimelineHeader(rowBlurModifier) }
                 items(heldMessages, key = { "held:${it.routed.envelope.id}" }) {
                     Column(
                         Modifier.animateItem(
@@ -174,16 +160,18 @@ internal fun BoxScope.GroupConversationTimeline(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            "Message waiting for encryption review",
+                            stringResource(R.string.group_held_review_title),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
+                            stringResource(R.string.group_held_review_detail),
                             style = MaterialTheme.typography.bodyLarge,
                         )
-                        TextButton(onClick = onInfo) { Text("Review sender in Group info") }
+                        TextButton(onClick = onInfo) {
+                            Text(stringResource(R.string.group_review_sender_info))
+                        }
                         TextButton(onClick = { session.retryHeld(groupID) }) {
-                            Text("Try opening saved message")
+                            Text(stringResource(R.string.group_try_open_saved_message))
                         }
                     }
                 }
@@ -288,4 +276,23 @@ internal fun BoxScope.GroupConversationTimeline(
         modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
     )
+}
+
+@Composable
+private fun GroupEmptyTimelineHeader(modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.group_empty_title),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            stringResource(R.string.group_empty_detail),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            stringResource(R.string.chat_gestures_inline_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

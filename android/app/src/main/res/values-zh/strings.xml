@@ -1,145 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App & Navigation -->
     <string name="action_done" formatted="false">完成</string>
     <string name="action_remove" formatted="false">拿走</string>
     <string name="action_stop" formatted="false">停止</string>
     <string name="app_brand_name" formatted="false">Vipi</string>
     <string name="app_vault_open_failed" formatted="false">无法打开您保存的对话。请关闭并重新打开 Vipi 后重试。</string>
     <string name="app_wordmark" formatted="false">vipi</string>
-    <string name="cancel_action">取消</string>
-    <string name="continue_action">继续</string>
-    <string name="message_hint">消息</string>
-    <string name="nav_back">返回</string>
-    <string name="nav_chats">聊天</string>
-    <string name="nav_help">帮助</string>
-    <string name="nav_invite">邀请朋友</string>
-    <string name="nav_new_chat">新聊天</string>
-    <string name="nav_plan">你的套餐</string>
-    <string name="nav_privacy">隐私</string>
-    <string name="nav_settings">个人资料和设置</string>
-    <string name="nav_terms">条款</string>
-    <string name="send_message">发送消息</string>
-    <string name="try_again">重试</string>
-
-    <!-- Onboarding & Mambo Tour -->
-    <string name="account_detail_concise">登录后，选择用户名，找到你的朋友。</string>
-    <string name="account_private_detail">与朋友的聊天采用端到端加密。朋友只能看到你的用户名，看不到邮箱。</string>
-    <string name="account_private_title">与朋友私密聊天</string>
-    <string name="account_title_concise">登录 Vipi</string>
-    <string name="account_trial_concise">免费使用，无需订阅。</string>
-    <string name="already_speak">我会说</string>
-    <string name="choose_languages">选择语言</string>
-    <string name="continue_signin">继续登录</string>
-    <string name="fallsoft_link_detail">请先重新登录 Vipi，再关联 Fallsoft 账号。你的聊天、个人资料和原有试用期都会保留。</string>
-    <string name="fallsoft_link_title">使用 Fallsoft 账号登录</string>
-    <string name="languages_title_concise">你的语言</string>
-    <string name="learn_concise">我在学</string>
-    <string name="mambo_account_detail">在 Vipi 发消息是免费的。登录或创建账号，就能邀请好友安全地聊天。</string>
-    <string name="mambo_account_title">创建账号，与好友聊天。</string>
+    <string name="cancel_action" formatted="false">取消</string>
+    <string name="continue_action" formatted="false">继续</string>
+    <string name="message_hint" formatted="false">消息</string>
+    <string name="nav_back" formatted="false">返回</string>
+    <string name="nav_chats" formatted="false">聊天</string>
+    <string name="nav_help" formatted="false">帮助</string>
+    <string name="nav_invite" formatted="false">邀请朋友</string>
+    <string name="nav_new_chat" formatted="false">新聊天</string>
+    <string name="nav_plan" formatted="false">你的套餐</string>
+    <string name="nav_privacy" formatted="false">隐私</string>
+    <string name="nav_settings" formatted="false">个人资料和设置</string>
+    <string name="nav_terms" formatted="false">条款</string>
+    <string name="send_message" formatted="false">发送消息</string>
+    <string name="try_again" formatted="false">重试</string>
+    <string name="account_detail_concise" formatted="false">登录后，选择用户名，找到你的朋友。</string>
+    <string name="account_private_detail" formatted="false">与朋友的聊天采用端到端加密。朋友只能看到你的用户名，看不到邮箱。</string>
+    <string name="account_private_title" formatted="false">与朋友私密聊天</string>
+    <string name="account_title_concise" formatted="false">登录 Vipi</string>
+    <string name="account_trial_concise" formatted="false">免费使用，无需订阅。</string>
+    <string name="already_speak" formatted="false">我会说</string>
+    <string name="choose_languages" formatted="false">选择语言</string>
+    <string name="continue_signin" formatted="false">继续登录</string>
+    <string name="fallsoft_link_detail" formatted="false">请先重新登录 Vipi，再关联 Fallsoft 账号。你的聊天、个人资料和原有试用期都会保留。</string>
+    <string name="fallsoft_link_title" formatted="false">使用 Fallsoft 账号登录</string>
+    <string name="languages_title_concise" formatted="false">你的语言</string>
+    <string name="learn_concise" formatted="false">我在学</string>
+    <string name="mambo_account_detail" formatted="false">在 Vipi 发消息是免费的。登录或创建账号，就能邀请好友安全地聊天。</string>
+    <string name="mambo_account_title" formatted="false">创建账号，与好友聊天。</string>
     <string name="mambo_bundled_example">内置示例 · %1$s → %2$s</string>
-    <string name="mambo_closing">从今天开始使用一门新语言吧。有问题？随时联系我们。</string>
-    <string name="mambo_create_account">创建账号</string>
+    <string name="mambo_closing" formatted="false">从今天开始使用一门新语言吧。有问题？随时联系我们。</string>
+    <string name="mambo_create_account" formatted="false">创建账号</string>
     <string name="mambo_deep_detail">用%1$s显示整条消息。</string>
-    <string name="mambo_deep_heading">深水模式</string>
-    <string name="mambo_download_selection">选择想学的语言后，就会开始下载聊天语言包。点击“继续”会使用当前显示的语言。</string>
-    <string name="mambo_downloading_wifi">正在等待 Wi-Fi…</string>
-    <string name="mambo_encryption">所有聊天都通过 Signal 协议进行端到端加密。我们无法读取聊天内容，也不会出售你的数据。</string>
-    <string name="mambo_i_speak">我会说</string>
-    <string name="mambo_im_learning">我在学</string>
-    <string name="mambo_invite_detail">邀请一位好友，每天互发消息，积累连续聊天的天数。</string>
-    <string name="mambo_invite_heading">邀请好友</string>
-    <string name="mambo_languages_detail">选择你会说的语言和想学的语言。</string>
-    <string name="mambo_languages_heading">你的语言</string>
+    <string name="mambo_deep_heading" formatted="false">深水模式</string>
+    <string name="mambo_download_selection" formatted="false">选择想学的语言后，就会开始下载聊天语言包。点击“继续”会使用当前显示的语言。</string>
+    <string name="mambo_downloading_wifi" formatted="false">正在等待 Wi-Fi…</string>
+    <string name="mambo_encryption" formatted="false">所有聊天都通过 Signal 协议进行端到端加密。我们无法读取聊天内容，也不会出售你的数据。</string>
+    <string name="mambo_notifications_heading" formatted="false">好友回复时及时知晓</string>
+    <string name="mambo_notifications_detail" formatted="false">开启通知，这样即使 Vipi 已关闭，新消息也能及时送达。</string>
+    <string name="mambo_notifications_turn_on" formatted="false">开启通知</string>
+    <string name="mambo_notifications_enabled" formatted="false">通知已开启</string>
+    <string name="mambo_notifications_denied" formatted="false">通知已关闭。你随时可以在“设置”中重新开启。</string>
+    <string name="mambo_notifications_preview_now" formatted="false">现在</string>
+    <string name="mambo_notifications_previews_on_detail" formatted="false">在通知中显示发信人和消息预览。</string>
+    <string name="mambo_notifications_previews_off_detail" formatted="false">隐藏发送者和消息内容，保护通知隐私。</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">随时可在“设置”中更改。</string>
+    <string name="inbox_invite_subtitle" formatted="false">分享你的个人链接——好友可以用自己的语言发消息，Vipi 会在你的手机上即时翻译。</string>
+    <string name="mambo_i_speak" formatted="false">我会说</string>
+    <string name="mambo_im_learning" formatted="false">我在学</string>
+    <string name="mambo_invite_detail" formatted="false">邀请一位好友，每天互发消息，积累连续聊天的天数。</string>
+    <string name="mambo_invite_heading" formatted="false">邀请好友</string>
+    <string name="mambo_languages_detail" formatted="false">选择你会说的语言和想学的语言。</string>
+    <string name="mambo_languages_heading" formatted="false">你的语言</string>
     <string name="mambo_listen_detail">点按消息，听听用%1$s怎么说。</string>
-    <string name="mambo_listen_heading">听一听</string>
-    <string name="mambo_meaning">这是一句斯瓦希里语问候，意思是“最近怎么样？”。Vipi 的名字就来自这里。</string>
-    <string name="mambo_not_now">暂时跳过</string>
+    <string name="mambo_listen_heading" formatted="false">听一听</string>
+    <string name="mambo_meaning" formatted="false">这是一句斯瓦希里语问候，意思是“最近怎么样？”。Vipi 的名字就来自这里。</string>
+    <string name="mambo_not_now" formatted="false">暂时跳过</string>
     <string name="mambo_pack_title">聊天语言 · %1$s → %2$s</string>
-    <string name="mambo_privacy_heading">默认保护隐私</string>
-    <string name="mambo_reentry">了解 Vipi</string>
-    <string name="mambo_shallow_detail">每条消息显示一个新词。</string>
-    <string name="mambo_shallow_heading">浅水模式</string>
-    <string name="mambo_share">分享 Vipi</string>
-    <string name="mambo_share_failed">无法打开分享菜单，请重试。</string>
+    <string name="mambo_privacy_heading" formatted="false">默认保护隐私</string>
+    <string name="mambo_reentry" formatted="false">了解 Vipi</string>
+    <string name="mambo_shallow_detail" formatted="false">每条消息显示一个新词。</string>
+    <string name="mambo_shallow_heading" formatted="false">浅水模式</string>
+    <string name="mambo_share" formatted="false">分享 Vipi</string>
+    <string name="mambo_share_failed" formatted="false">无法打开分享菜单，请重试。</string>
     <string name="mambo_share_text">试试 Vipi，在日常聊天中学习一门语言。\n%1$s</string>
-    <string name="mambo_start">开始使用 Vipi</string>
+    <string name="mambo_start" formatted="false">开始使用 Vipi</string>
     <string name="mambo_step">第 %1$d 步，共 %2$d 步</string>
-    <string name="mambo_terms_agree">我同意服务条款，并已阅读隐私政策。</string>
-    <string name="mambo_waiting_network">正在等待互联网连接…</string>
+    <string name="mambo_terms_agree" formatted="false">我同意服务条款，并已阅读隐私政策。</string>
+    <string name="mambo_waiting_network" formatted="false">正在等待互联网连接…</string>
     <string name="onboarding_choose_known_language" formatted="false">选择您熟悉的语言</string>
     <string name="onboarding_choose_target_language" formatted="false">选择想学习的语言</string>
+    <string name="onboarding_personal_invite">来 Vipi 和我聊天吧——你只需用自己的语言发消息，我就能用我的练习语言阅读。\n%1$s</string>
     <string name="onboarding_step_account" formatted="false">账户 · 第2步，共2步</string>
     <string name="onboarding_step_language" formatted="false">语言 · 第1步，共2步</string>
     <string name="onboarding_terms_consent" formatted="false">我同意服务条款，并已阅读隐私政策。</string>
-    <string name="privacy_claim_chat_sale">我们不会出售你的聊天内容。</string>
-    <string name="privacy_policy">隐私政策</string>
-    <string name="privacy_promise_fallsoft">FallSoft 的隐私承诺</string>
-    <string name="speak_concise">我会说</string>
-    <string name="terms_service">服务条款</string>
-    <string name="tutorial_deep_description">整条消息</string>
-    <string name="tutorial_hold">按住查看原文</string>
-    <string name="tutorial_preparing_voice">正在准备语音…</string>
-    <string name="tutorial_reentry">沉浸模式指南</string>
-    <string name="tutorial_script">轻点两下切换书写方式</string>
-    <string name="tutorial_shallow_description">每次一个新词</string>
-    <string name="tutorial_tap">轻点听发音</string>
-    <string name="want_learn">我想学</string>
-
-    <!-- Authentication, Account Deletion & Device Recovery -->
+    <string name="privacy_claim_chat_sale" formatted="false">我们不会出售你的聊天内容。</string>
+    <string name="privacy_policy" formatted="false">隐私政策</string>
+    <string name="privacy_promise_fallsoft" formatted="false">FallSoft 的隐私承诺</string>
+    <string name="privacy_mark_title" formatted="false">端到端加密</string>
+    <string name="privacy_mark_subtitle" formatted="false">无广告 · 无追踪 · 设备端翻译</string>
+    <string name="privacy_mark_description" formatted="false">FallSoft 的隐私标志</string>
+    <string name="speak_concise" formatted="false">我会说</string>
+    <string name="terms_service" formatted="false">服务条款</string>
+    <string name="tutorial_deep_description" formatted="false">整条消息</string>
+    <string name="tutorial_hold" formatted="false">按住查看原文</string>
+    <string name="tutorial_preparing_voice" formatted="false">正在准备语音…</string>
+    <string name="tutorial_reentry" formatted="false">沉浸模式指南</string>
+    <string name="tutorial_script" formatted="false">轻点两下切换书写方式</string>
+    <string name="tutorial_shallow_description" formatted="false">每次一个新词</string>
+    <string name="tutorial_tap" formatted="false">轻点听发音</string>
+    <string name="want_learn" formatted="false">我想学</string>
     <string name="auth_open_browser_failed" formatted="false">无法打开安全登录。请重试。</string>
     <string name="auth_preview_not_enabled" formatted="false">Vipi正在准备发布。 该帐户尚未在预览中。</string>
     <string name="auth_reconnect_required" formatted="false">请再次登录以重新连接您的帐户。 您保存的对话仍在此设备上。</string>
     <string name="auth_same_account_required" formatted="false">登录同一帐户以继续。</string>
     <string name="auth_sign_in_again" formatted="false">重新登录</string>
     <string name="auth_verify_failed" formatted="false">我们无法验证此登录。 请重新开始。</string>
-    <string name="deletion_accepted">Vipi已接受您的请求。 我们正在完成删除。 您可以关闭应用程序，稍后再查看。</string>
+    <string name="deletion_accepted" formatted="false">Vipi已接受您的请求。 我们正在完成删除。 您可以关闭应用程序，稍后再查看。</string>
     <string name="deletion_action" formatted="false">删除 Vipi 账户</string>
-    <string name="deletion_check_failed">您的请求已保存。 我们无法检查完成情况。 请再试一次。</string>
+    <string name="deletion_check_failed" formatted="false">您的请求已保存。 我们无法检查完成情况。 请再试一次。</string>
     <string name="deletion_check_status_action" formatted="false">检查状态</string>
     <string name="deletion_checking_status" formatted="false">正在检查删除状态…</string>
-    <string name="deletion_completed">您的Vipi帐户和此设备上的聊天已被删除。</string>
+    <string name="deletion_completed" formatted="false">您的Vipi帐户和此设备上的聊天已被删除。</string>
     <string name="deletion_completed_copies_note" formatted="false">朋友保存的副本和其他位置的备份仍会保留。</string>
     <string name="deletion_completed_title" formatted="false">Vipi 账户已删除</string>
     <string name="deletion_confirm_detail" formatted="false">您的 Vipi 账户和此设备上的聊天将被永久删除。此操作无法撤销。</string>
     <string name="deletion_confirm_title" formatted="false">删除您的 Vipi 账户？</string>
     <string name="deletion_continue_action" formatted="false">继续删除</string>
-    <string name="deletion_fallsoft_retained">您的 Fallsoft 登录账号及其他 Fallsoft 应用中的账户将保留。</string>
-    <string name="deletion_interrupted">请求被打断了。 检查其状态以继续。</string>
+    <string name="deletion_fallsoft_retained" formatted="false">您的 Fallsoft 登录账号及其他 Fallsoft 应用中的账户将保留。</string>
+    <string name="deletion_interrupted" formatted="false">请求被打断了。 检查其状态以继续。</string>
     <string name="deletion_other_copies_remain_note" formatted="false">这不会删除朋友的副本或您在其他地方保存的备份。</string>
-    <string name="deletion_pending">我们将确认请求，并从该设备中删除您保存的聊天记录。 如果连接中断，Vipi会保存您的进度。</string>
-    <string name="deletion_prepare_failed">无法准备删除。请关闭并重新打开 Vipi 后重试。</string>
-    <string name="deletion_receipt_clear_failed">完成收据无法清除。 请再试一次。</string>
-    <string name="deletion_receipt_open_failed">您的删除收据无法打开。 关闭并重新打开Vipi重试。</string>
-    <string name="deletion_request_unconfirmed">我们无法确认您的请求。 检查您的连接，然后重试。 你不需要重新开始。</string>
+    <string name="deletion_pending" formatted="false">我们将确认请求，并从该设备中删除您保存的聊天记录。 如果连接中断，Vipi会保存您的进度。</string>
+    <string name="deletion_prepare_failed" formatted="false">无法准备删除。请关闭并重新打开 Vipi 后重试。</string>
+    <string name="deletion_receipt_clear_failed" formatted="false">完成收据无法清除。 请再试一次。</string>
+    <string name="deletion_receipt_open_failed" formatted="false">您的删除收据无法打开。 关闭并重新打开Vipi重试。</string>
+    <string name="deletion_request_unconfirmed" formatted="false">我们无法确认您的请求。 检查您的连接，然后重试。 你不需要重新开始。</string>
     <string name="deletion_requested_title" formatted="false">已请求删除</string>
     <string name="deletion_screen_summary" formatted="false">您的个人资料和等待交付的消息将从Vipi中删除。 此设备上保存的聊天也将被删除。</string>
     <string name="deletion_screen_title" formatted="false">删除您的 Vipi 账户</string>
-    <string name="deletion_sign_in_again">再次登录同一帐户以确认是您，然后继续。</string>
+    <string name="deletion_sign_in_again" formatted="false">再次登录同一帐户以确认是您，然后继续。</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">登录确认</string>
+    <string name="deletion_subscription_reminder" formatted="false">删除账号不会自动取消有效中的订阅。请在 Google Play 或 Apple 订阅中取消相关订阅，以免产生后续费用。</string>
     <string name="device_moved_elsewhere_notice" formatted="false">您的账户已转移到另一台设备。您保存的对话仍可在此查看。</string>
     <string name="device_recovery_active_elsewhere" formatted="false">该帐户已在另一台设备上处于活动状态。 移动您的帐户需要单独确认。</string>
     <string name="device_recovery_confirm_detail" formatted="false">这会让其他正在使用的设备退出登录。本设备上的聊天会保留。等待中的消息无法在设备间转移，将停止发送。您的加密密钥会改变；好友需要重新批准并比对安全号码。</string>
     <string name="device_recovery_confirm_title" formatted="false">在此设备上使用 Vipi？</string>
     <string name="device_recovery_connect_action" formatted="false">连接此设备</string>
     <string name="device_recovery_connected_notice" formatted="false">此设备已连接。您保存的历史记录会留在这里。之前等待中的消息已停止；好友会看到新的加密密钥。</string>
-    <string name="device_recovery_explanation">您的账户已在另一台设备上启用。已保存的聊天仍可在此查看。</string>
+    <string name="device_recovery_explanation" formatted="false">您的账户已在另一台设备上启用。已保存的聊天仍可在此查看。</string>
     <string name="device_recovery_use_this_action" formatted="false">使用此设备</string>
     <string name="reauth_reconnect_detail" formatted="false">请重新登录以重新连接。您保存的对话会留在此设备上。</string>
-    <string name="sign_in_attempt_expired">此次登录尝试已过期。请重新开始。</string>
-
-    <!-- Security & Encryption Verification -->
+    <string name="sign_in_attempt_expired" formatted="false">此次登录尝试已过期。请重新开始。</string>
     <string name="security_checking_encryption" formatted="false">正在检查加密…</string>
     <string name="security_clear_verification" formatted="false">清除验证状态</string>
     <string name="security_compare_caution" formatted="false">如果有任何小组不同，不要将其标记为已验证。 新手机或重新安装的应用程序可以更改这些号码。</string>
     <string name="security_compare_with_friend">请与 %1$s 当面或通过可信通话比对全部12组，以确认加密密钥一致。</string>
-    <string name="security_confirmation_expired">密钥再次更改或确认已过期。请关闭此对话框并重新检查。您之前的密钥未更改。</string>
+    <string name="security_confirmation_expired" formatted="false">密钥再次更改或确认已过期。请关闭此对话框并重新检查。您之前的密钥未更改。</string>
     <string name="security_details_open_failed" formatted="false">无法打开加密详细信息。 您的验证没有改变。</string>
     <string name="security_encryption_updated_notice" formatted="false">加密已更新。之前等待中的消息已停止。请与好友比对新的安全号码。</string>
     <string name="security_exchange_first_prompt" formatted="false">先交换一条信息，以创建此对话的安全号码。</string>
     <string name="security_friend_changed_phone" formatted="false">好友换手机了？</string>
     <string name="security_identity_changed">%1$s 的设备或加密身份已更改。您保存的历史记录会保留。之前等待中的消息将停止且不会重发。</string>
-    <string name="security_identity_check_failed">无法确认更改后的加密身份。您当前的密钥未更改。请让好友打开 Vipi 后重试。</string>
+    <string name="security_identity_check_failed" formatted="false">无法确认更改后的加密身份。您当前的密钥未更改。请让好友打开 Vipi 后重试。</string>
     <string name="security_mark_verified_action" formatted="false">我比较了所有12个小组</string>
     <string name="security_not_compared_status" formatted="false">还没有比较</string>
     <string name="security_number_description">安全号码，%1$s</string>
@@ -152,93 +160,138 @@
     <string name="security_verification_save_failed" formatted="false">密钥可能已更改，或您的选择未能保存。请再次比对当前号码。</string>
     <string name="security_verified_status" formatted="false">您已验证这些密钥</string>
     <string name="security_verify_title" formatted="false">验证加密</string>
-
-    <!-- Profile Setup & Avatars -->
-    <string name="avatar_change">更换头像</string>
-    <string name="avatar_choose">设置头像</string>
-    <string name="avatar_error">无法使用此照片，请选择其他照片。</string>
-    <string name="avatar_preview">头像预览</string>
-    <string name="avatar_private">给好友发送消息时，对方会收到更新后的头像。</string>
-    <string name="avatar_remove">移除头像</string>
-    <string name="avatar_save">使用此照片</string>
+    <string name="avatar_change" formatted="false">更换头像</string>
+    <string name="avatar_choose" formatted="false">设置头像</string>
+    <string name="avatar_error" formatted="false">无法使用此照片，请选择其他照片。</string>
+    <string name="avatar_preview" formatted="false">头像预览</string>
+    <string name="avatar_private" formatted="false">给好友发送消息时，对方会收到更新后的头像。</string>
+    <string name="avatar_remove" formatted="false">移除头像</string>
+    <string name="avatar_save" formatted="false">使用此照片</string>
+    <string name="profile_char_count">%1$d/%2$d</string>
+    <string name="profile_invalid_display_name" formatted="false">请输入有效的名称（最多 80 个字符）。</string>
+    <string name="profile_name_empty_error" formatted="false">请输入你的名字。</string>
     <string name="profile_name_label" formatted="false">你叫什么名字</string>
+    <string name="profile_name_too_long_error">名称过长（最多 %1$d/%2$d 个字符）。</string>
     <string name="profile_setup_heading" formatted="false">好友如何\n找到您？</string>
     <string name="profile_setup_subtitle" formatted="false">选择一个他们会认出的名字和一个要共享的用户名。</string>
+    <string name="profile_username_chars_error" formatted="false">仅限使用英文字母 (A–Z)、数字和下划线 (_)。</string>
+    <string name="profile_username_empty_error" formatted="false">请输入用户名（3–24 个字符）。</string>
     <string name="profile_username_guidance" formatted="false">使用3至24个英文字母、数字或下划线，并以英文字母开头。您的电话号码和联系人保持私密。</string>
+    <string name="profile_username_has_at_error" formatted="false">请输入不带 @ 的用户名。</string>
     <string name="profile_username_invalid_short" formatted="false">使用3-24个字母、数字或下划线，以字母开头。</string>
     <string name="profile_username_label" formatted="false">用户名</string>
+    <string name="profile_username_short_hint">请继续输入——至少 %1$d 个字符 (%2$d/%3$d)</string>
+    <string name="profile_username_start_letter_error" formatted="false">请以英文字母 (A–Z) 开头。</string>
     <string name="profile_username_taken" formatted="false">那个用户名不可用。 试试另一个。</string>
-
-    <!-- Inbox, Invitations & New Chat -->
-    <string name="chats_practice_language">更改练习语言</string>
-    <string name="compose_new_action">新建</string>
-    <string name="conversations_local">您的对话保留在设备上。</string>
-    <string name="friends_sign_in_required">请登录以查找好友。</string>
-    <string name="inbox_account_detail">你的聊天通过 Signal 协议进行端到端加密。</string>
-    <string name="inbox_account_required">登录后即可与好友聊天。</string>
+    <string name="profile_username_too_long_error">用户名过长（最多 %1$d/%2$d 个字符）。</string>
+    <string name="profile_username_too_short_error">用户名过短——请至少使用 %1$d 个字符 (%2$d/%3$d)。</string>
+    <string name="profile_username_valid">用户名可用 (%1$d/%2$d)</string>
+    <string name="profile_username_whitespace_error" formatted="false">用户名不能包含空格。</string>
+    <string name="chats_practice_language" formatted="false">更改练习语言</string>
+    <string name="compose_new_action" formatted="false">新建</string>
+    <string name="conversations_local" formatted="false">您的对话保留在设备上。</string>
+    <string name="dismiss_friend_invitation" formatted="false">忽略邀请</string>
+    <string name="friends_sign_in_required" formatted="false">请登录以查找好友。</string>
+    <string name="inbox_account_detail" formatted="false">你的聊天通过 Signal 协议进行端到端加密。</string>
+    <string name="inbox_account_required" formatted="false">登录后即可与好友聊天。</string>
     <string name="inbox_connecting" formatted="false">连接到您的聊天</string>
-    <string name="inbox_find_or_invite">通过用户名查找好友，或向对方发送邀请。</string>
+    <string name="inbox_empty_any_friend" formatted="false">你的好友可以用自己的语言发消息——Vipi 会在你的手机上即时翻译。</string>
+    <string name="inbox_find_or_invite" formatted="false">通过用户名查找好友，或向对方发送邀请。</string>
     <string name="inbox_invited_account">登录后即可与 @%1$s 聊天。</string>
-    <string name="inbox_sign_in">登录</string>
+    <string name="inbox_sign_in" formatted="false">登录</string>
     <string name="inbox_try_again" formatted="false">再试一次</string>
     <plurals name="inbox_unread">
         <item quantity="other">%1$s条未读消息</item>
     </plurals>
-    <string name="invitation_empty_thread">开始聊天</string>
-    <string name="invitation_retry">重试</string>
-    <string name="invitation_share_failed">无法分享邀请。请重试。</string>
-    <string name="invitation_sign_in">登录后即可与好友聊天</string>
-    <string name="invitation_try_again">无法打开邀请。请检查网络连接并重试。</string>
-    <string name="invitation_unavailable">此邀请不可用。请好友发送新的链接。</string>
+    <string name="invitation_empty_thread" formatted="false">开始聊天</string>
+    <string name="invitation_retry" formatted="false">重试</string>
+    <string name="invitation_share_failed" formatted="false">无法分享邀请。请重试。</string>
+    <string name="invitation_sign_in" formatted="false">登录后即可与好友聊天</string>
+    <string name="invitation_try_again" formatted="false">无法打开邀请。请检查网络连接并重试。</string>
+    <string name="invitation_unavailable" formatted="false">此邀请不可用。请好友发送新的链接。</string>
+    <string name="invitation_waiting_for_friend" formatted="false">你的邀请已保存，待好友注册后即可打开聊天。</string>
+    <string name="group_invite_link_title" formatted="false">群组邀请链接</string>
+    <string name="group_invite_link_body">拥有此链接的任何人均可加入（最多 %1$d 人）。在向新成员加密发送消息前，管理员会安全地批准新成员。</string>
+    <string name="group_invite_link_create" formatted="false">创建并分享邀请链接</string>
+    <string name="group_invite_link_share" formatted="false">分享链接</string>
+    <string name="group_invite_link_copy" formatted="false">复制链接</string>
+    <string name="group_invite_link_copied" formatted="false">已复制邀请链接。</string>
+    <string name="group_invite_link_reset" formatted="false">重置链接</string>
+    <string name="group_invite_link_reset_and_share" formatted="false">重置并分享新链接</string>
+    <string name="group_invite_link_revoke" formatted="false">撤销链接</string>
+    <string name="group_invite_link_active_other">当前邀请链接有效（已有 %1$d 人加入）。重置后可生成新的链接供分享。</string>
+    <string name="group_invite_link_reset_title" formatted="false">是否重置此群组邀请链接？</string>
+    <string name="group_invite_link_reset_detail" formatted="false">之前的链接将立即失效，并创建一个新的 30 天有效链接。</string>
+    <string name="group_invite_link_revoke_title" formatted="false">是否撤销此群组邀请链接？</string>
+    <string name="group_invite_link_revoke_detail" formatted="false">任何使用此链接的人都将无法再加入群组。</string>
+    <string name="group_invite_link_share_message">来 Vipi 加入“%1$s”——用你自己的语言聊天，Vipi 会在你的手机上即时翻译：%2$s</string>
+    <string name="group_invite_link_preview_meta">由 %1$s (@%2$s) 邀请 · %3$d/%4$d 人</string>
+    <string name="group_invite_link_join_detail" formatted="false">你加入且管理员批准你的成员资格后，你将收到之后发送的消息。此前的消息保持私密。</string>
+    <string name="group_invite_link_unavailable" formatted="false">此群组邀请链接已失效，请向群组管理员索取新链接。</string>
+    <string name="group_invite_link_full" formatted="false">此群组人数已满。</string>
+    <string name="group_invite_link_instant_join_label" formatted="false">允许直接加入</string>
+    <string name="group_invite_link_instant_join_detail" formatted="false">拥有此链接的人可直接加入，无需等待管理员批准。</string>
+    <string name="group_invite_link_mode_instant" formatted="false">模式：直接加入</string>
+    <string name="group_invite_link_mode_approval" formatted="false">模式：需管理员批准</string>
+    <string name="group_push_level_title" formatted="false">通知</string>
+    <string name="group_push_level_hint" formatted="false">选择此群组何时向你的设备发送提醒。</string>
+    <string name="group_push_level_large_hint" formatted="false">超过 25 人的群组默认仅提醒提及和回复，以减少通知打扰。</string>
+    <string name="group_push_level_all" formatted="false">全部</string>
+    <string name="group_push_level_mentions" formatted="false">提及和回复</string>
+    <string name="group_push_level_muted" formatted="false">已静音</string>
+    <string name="group_join_requests_title">待审核的入群申请 (%1$d)</string>
+    <string name="group_join_requests_body" formatted="false">可一并批准待审核成员，或拒绝个别申请。</string>
+    <string name="group_join_requests_approve_all">全部批准 (%1$d)</string>
+    <string name="group_field_limit_dynamic">最多 %1$d 人</string>
+    <string name="group_field_selected_dynamic">已选 %1$d/%2$d 人（含你自己）</string>
+    <string name="group_member_search_label" formatted="false">搜索成员</string>
     <string name="invite_share_text">在 Vipi 和我聊天吧。我的用户名是 @%1$s。%2$s</string>
-    <string name="new_chat_empty">按用户名查找，或邀请朋友加入。</string>
+    <string name="new_chat_empty" formatted="false">按用户名查找，或邀请朋友加入。</string>
     <string name="new_chat_lookup">在 Vipi 上查找 @%1$s</string>
-    <string name="new_chat_no_matches">没有匹配的已保存好友。请输入完整的 @用户名或发送邀请。</string>
-    <string name="new_chat_phone_contacts">使用手机通讯录</string>
-    <string name="new_chat_privacy">通过短信或电子邮件邀请。通讯录保留在此手机上。</string>
-    <string name="new_chat_saved">Vipi 好友</string>
-    <string name="new_chat_search">姓名或@用户名</string>
-    <string name="new_chat_unavailable">此用户不可用。</string>
-    <string name="phone_contacts_denied">通讯录权限已关闭</string>
-    <string name="phone_contacts_denied_detail">无需通讯录权限也可以打开聊天或分享邀请。</string>
-    <string name="phone_contacts_empty">没有匹配且包含号码或电子邮件的联系人。</string>
-    <string name="phone_contacts_explain">Vipi 不会保存或分享你的通讯录。在此手机上选择要通过短信或电子邮件邀请的人。是否发送由你决定。</string>
-    <string name="phone_contacts_read_error">无法加载联系人。</string>
-    <string name="phone_contacts_search">搜索手机联系人</string>
-    <string name="phone_contacts_title">使用手机通讯录？</string>
+    <string name="new_chat_no_matches" formatted="false">没有匹配的已保存好友。请输入完整的 @用户名或发送邀请。</string>
+    <string name="new_chat_phone_contacts" formatted="false">使用手机通讯录</string>
+    <string name="new_chat_privacy" formatted="false">通过短信或电子邮件邀请。通讯录保留在此手机上。</string>
+    <string name="new_chat_saved" formatted="false">Vipi 好友</string>
+    <string name="new_chat_search" formatted="false">姓名或@用户名</string>
+    <string name="new_chat_unavailable" formatted="false">此用户不可用。</string>
+    <string name="phone_contacts_denied" formatted="false">通讯录权限已关闭</string>
+    <string name="phone_contacts_denied_detail" formatted="false">无需通讯录权限也可以打开聊天或分享邀请。</string>
+    <string name="phone_contacts_empty" formatted="false">没有匹配且包含号码或电子邮件的联系人。</string>
+    <string name="phone_contacts_explain" formatted="false">Vipi 不会保存或分享你的通讯录。在此手机上选择要通过短信或电子邮件邀请的人。是否发送由你决定。</string>
+    <string name="phone_contacts_read_error" formatted="false">无法加载联系人。</string>
+    <string name="phone_contacts_search" formatted="false">搜索手机联系人</string>
+    <string name="phone_contacts_title" formatted="false">使用手机通讯录？</string>
     <string name="phone_email_to">发送邮件至 %1$s</string>
-    <string name="phone_no_draft">没有应用可以打开此草稿。</string>
+    <string name="phone_no_draft" formatted="false">没有应用可以打开此草稿。</string>
     <string name="phone_text_to">发送短信至 %1$s</string>
-
-    <!-- Conversations, Delivery & Actions -->
-    <string name="animate_conversation_background">聊天背景动画</string>
+    <string name="animate_conversation_background" formatted="false">聊天背景动画</string>
     <string name="block_person_question">屏蔽 %1$s？</string>
     <string name="bot_display_name" formatted="false">vBot</string>
     <string name="bot_intro_disclaimer" formatted="false">向 vBot 提问或聊聊您的一天。vBot 是聊天机器人，可能出错；请核实重要信息。</string>
-    <string name="bot_message_too_long">消息太长，请发送较短的消息。</string>
+    <string name="bot_message_too_long" formatted="false">消息太长，请发送较短的消息。</string>
     <string name="chat_block_action" formatted="false">屏蔽</string>
-    <string name="chat_block_check_failed">无法检查阻止状态。 您上次确认的选择已保存。</string>
+    <string name="chat_block_check_failed" formatted="false">无法检查阻止状态。 您上次确认的选择已保存。</string>
     <string name="chat_block_detail" formatted="false">你们之间的信息将停止。 您的聊天记录会保留在此设备上。 你可以随时解除封锁。</string>
     <string name="chat_blocked_banner" formatted="false">你屏蔽了这个人。</string>
-    <string name="chat_change_unconfirmed">无法确认更改。 检查您的连接，然后重试。</string>
+    <string name="chat_change_unconfirmed" formatted="false">无法确认更改。 检查您的连接，然后重试。</string>
     <string name="chat_connect_finish_setup" formatted="false">连接一次以完成此设备的设置。</string>
     <string name="chat_conversations_open_failed" formatted="false">您保存的对话无法打开。 请再试一次。</string>
-    <string name="chat_draft_save_failed">这个草稿无法保存。 保持此对话打开，然后重试。</string>
+    <string name="chat_draft_save_failed" formatted="false">这个草稿无法保存。 保持此对话打开，然后重试。</string>
     <string name="chat_earlier_messages" formatted="false">之前的消息</string>
-    <string name="chat_earlier_open_failed">之前的消息无法打开。 请再试一次。</string>
+    <string name="chat_earlier_open_failed" formatted="false">之前的消息无法打开。 请再试一次。</string>
     <string name="chat_empty_encrypted_prompt" formatted="false">打个招呼。 您的消息是端到端加密的。</string>
     <string name="chat_empty_title" formatted="false">只是你们两个之间</string>
     <string name="chat_friend_needs_open_vipi" formatted="false">在发送第一条信息之前，您的朋友需要打开Vipi。 您的消息已保存。</string>
     <string name="chat_jump_to_latest" formatted="false">跳转到最新消息</string>
     <string name="chat_message_delivery_failed" formatted="false">消息无法送达。您的其他对话可以继续。</string>
     <string name="chat_message_expired_notice" formatted="false">此訊息在交付前已過期。 你可以再发一次。</string>
-    <string name="chat_new_messages">新消息</string>
+    <string name="chat_new_messages" formatted="false">新消息</string>
     <string name="chat_offline_saved_notice" formatted="false">无法连接。 消息保存在这里。</string>
     <string name="chat_options_content_desc" formatted="false">对话选项</string>
     <string name="chat_rate_limited_notice" formatted="false">请稍等片刻再试。 您的消息已保存。</string>
-    <string name="chat_report_received">已收到举报。您也可以在对话选项中屏蔽此人。</string>
-    <string name="chat_report_unconfirmed">无法确认举报。您可以重试同一举报。</string>
-    <string name="chat_saved_open_failed">您保存的消息无法打开。 请再试一次。</string>
+    <string name="chat_report_received" formatted="false">已收到举报。您也可以在对话选项中屏蔽此人。</string>
+    <string name="chat_report_unconfirmed" formatted="false">无法确认举报。您可以重试同一举报。</string>
+    <string name="chat_saved_open_failed" formatted="false">您保存的消息无法打开。 请再试一次。</string>
     <string name="chat_self_username_error" formatted="false">那是你的用户名。 输入您朋友的用户名以开始对话。</string>
     <string name="chat_sending_status" formatted="false">正在发送…</string>
     <string name="chat_switch_mode">切换为%1$s</string>
@@ -247,141 +300,154 @@
     <string name="chat_unblock_detail" formatted="false">您可以再次交换新消息。 停止的消息不会被重新发送。</string>
     <string name="chat_unblock_to_send" formatted="false">解除此人的封锁以发送新消息。</string>
     <string name="chat_username_not_found" formatted="false">没有找到使用该用户名的人。 和你的朋友一起检查拼写。</string>
-    <string name="delivery_delivered">已送达</string>
-    <string name="delivery_expired">未送达 · 已过72小时</string>
-    <string name="delivery_failed">未送达</string>
-    <string name="delivery_imported">已导入</string>
-    <string name="delivery_read">已读</string>
-    <string name="delivery_received">已接收</string>
-    <string name="delivery_sent">已发送</string>
-    <string name="delivery_stopped">停止</string>
-    <string name="delivery_unknown">状态未知</string>
-    <string name="delivery_waiting">等待发送</string>
-    <string name="draft_edit_too_large">这段文字太长了。之前的草稿仍然保留。</string>
-    <string name="message_actions">消息操作</string>
-    <string name="message_add_preview">添加预览</string>
-    <string name="message_any_emoji">输入表情符号</string>
-    <string name="message_auto_links">自动预览我输入的链接</string>
-    <string name="message_link_consent">添加预览时，你的设备会连接到该网站。</string>
-    <string name="message_more_emoji">更多表情符号</string>
-    <string name="message_preview_loading">正在加载预览…</string>
-    <string name="message_preview_unavailable">预览不可用。你仍然可以发送链接。</string>
-    <string name="message_react_action">添加回应</string>
-    <string name="message_react_unavailable">所有成员均需连接兼容的设备才能使用回应。</string>
-    <string name="message_reactions">回应</string>
-    <string name="message_remove_preview">移除链接预览</string>
-    <string name="message_remove_quote">移除引用</string>
-    <string name="message_reply_action">回复</string>
-    <string name="message_secure_open_failed">无法安全打开一条消息。现有聊天已保存。</string>
-    <string name="message_self">你</string>
-    <string name="message_unknown_author">聊天成员</string>
+    <string name="delivery_delivered" formatted="false">已送达</string>
+    <string name="delivery_expired" formatted="false">未送达 · 已过72小时</string>
+    <string name="delivery_failed" formatted="false">未送达</string>
+    <string name="delivery_imported" formatted="false">已导入</string>
+    <string name="delivery_read" formatted="false">已读</string>
+    <string name="delivery_received" formatted="false">已接收</string>
+    <string name="delivery_sent" formatted="false">已发送</string>
+    <string name="delivery_stopped" formatted="false">停止</string>
+    <string name="delivery_unknown" formatted="false">状态未知</string>
+    <string name="delivery_waiting" formatted="false">等待发送</string>
+    <string name="draft_edit_too_large" formatted="false">这段文字太长了。之前的草稿仍然保留。</string>
+    <string name="message_actions" formatted="false">消息操作</string>
+    <string name="message_add_preview" formatted="false">添加预览</string>
+    <string name="message_any_emoji" formatted="false">输入表情符号</string>
+    <string name="message_auto_links" formatted="false">自动预览我输入的链接</string>
+    <string name="message_link_consent" formatted="false">添加预览时，你的设备会连接到该网站。</string>
+    <string name="message_more_emoji" formatted="false">更多表情符号</string>
+    <string name="message_preview_loading" formatted="false">正在加载预览…</string>
+    <string name="message_preview_unavailable" formatted="false">预览不可用。你仍然可以发送链接。</string>
+    <string name="message_react_action" formatted="false">添加回应</string>
+    <string name="message_react_unavailable" formatted="false">所有成员均需连接兼容的设备才能使用回应。</string>
+    <string name="message_reactions" formatted="false">回应</string>
+    <string name="message_remove_preview" formatted="false">移除链接预览</string>
+    <string name="message_remove_quote" formatted="false">移除引用</string>
+    <string name="message_reply_action" formatted="false">回复</string>
+    <string name="message_secure_open_failed" formatted="false">无法安全打开一条消息。现有聊天已保存。</string>
+    <string name="message_self" formatted="false">你</string>
+    <string name="message_unknown_author" formatted="false">聊天成员</string>
     <string name="report_dialog_explanation" formatted="false">下方原始消息、发送者及您的理由会发送给 Fallible Software 进行审核。对话的其余部分保持私密。举报最多保留30天。</string>
     <string name="report_dialog_title" formatted="false">举报此消息</string>
-    <string name="report_harassment">骚扰</string>
-    <string name="report_harmful_content">有害内容</string>
-    <string name="report_message">举报消息</string>
-    <string name="report_other">其他</string>
+    <string name="report_harassment" formatted="false">骚扰</string>
+    <string name="report_harmful_content" formatted="false">有害内容</string>
+    <string name="report_message" formatted="false">举报消息</string>
+    <string name="report_other" formatted="false">其他</string>
     <string name="report_retry_dedupe_note" formatted="false">重试时会保留同一举报，不会重复提交。</string>
     <string name="report_send_action" formatted="false">发送报告</string>
-    <string name="report_spam">垃圾信息</string>
+    <string name="report_spam" formatted="false">垃圾信息</string>
     <string name="streak_days">连续天数：%1$s 天</string>
-    <string name="streak_direct_rule">当你们互相发送消息且双方的消息均已送达时，即可计入一天。每天从协调世界时（UTC）零点开始。</string>
-    <string name="streak_group_rule">当至少两位不同的群成员发送消息时，即可计入一天。每天从协调世界时（UTC）零点开始。</string>
+    <string name="streak_direct_rule" formatted="false">当你们互相发送消息且双方的消息均已送达时，即可计入一天。每天从协调世界时（UTC）零点开始。</string>
+    <string name="streak_group_rule" formatted="false">当至少两位不同的群成员发送消息时，即可计入一天。每天从协调世界时（UTC）零点开始。</string>
     <string name="unblock_person_question">解除对 %1$s 的屏蔽？</string>
-
-    <!-- Groups -->
-    <string name="group_draft_offline">群聊即将推出。你可以先在这部手机上保存草稿。</string>
-    <string name="group_draft_save">保存草稿</string>
-    <string name="group_draft_saved">草稿已保存在这部手机上。</string>
-    <string name="group_field_add_first">请先添加好友，再创建群聊。</string>
-    <string name="group_field_create">创建群聊</string>
-    <string name="group_field_decline">拒绝</string>
-    <string name="group_field_example">例如：周末好友</string>
-    <string name="group_field_info">群信息</string>
-    <string name="group_field_invite">邀请成员</string>
+    <string name="group_draft_offline" formatted="false">群聊即将推出。你可以先在这部手机上保存草稿。</string>
+    <string name="group_draft_save" formatted="false">保存草稿</string>
+    <string name="group_draft_saved" formatted="false">草稿已保存在这部手机上。</string>
+    <string name="group_field_add_first" formatted="false">请先添加好友，再创建群聊。</string>
+    <string name="group_field_create" formatted="false">创建群聊</string>
+    <string name="group_field_decline" formatted="false">拒绝</string>
+    <string name="group_field_example" formatted="false">例如：周末好友</string>
+    <string name="group_field_info" formatted="false">群信息</string>
+    <string name="group_field_invite" formatted="false">邀请成员</string>
     <string name="group_field_invite_count">创建群聊并邀请 %1$d 人</string>
-    <string name="group_field_join">加入群聊</string>
-    <string name="group_field_limit">最多 16 人</string>
-    <string name="group_field_message">给群里发消息</string>
-    <string name="group_field_name">群名称</string>
-    <string name="group_field_no_match">找不到匹配的人。请尝试其他姓名或用户名。</string>
-    <string name="group_field_privacy">消息正文采用端到端加密。Vipi 可以看到群名称、成员和邀请。</string>
-    <string name="group_field_retry">重新发送剩余邀请</string>
-    <string name="group_field_search">搜索姓名或用户名</string>
+    <string name="group_field_join" formatted="false">加入群聊</string>
+    <string name="group_field_limit" formatted="false">最多 16 人</string>
+    <string name="group_field_message" formatted="false">给群里发消息</string>
+    <string name="group_field_name" formatted="false">群名称</string>
+    <string name="group_field_no_match" formatted="false">找不到匹配的人。请尝试其他姓名或用户名。</string>
+    <string name="group_field_privacy" formatted="false">消息正文采用端到端加密。Vipi 可以看到群名称、成员和邀请。</string>
+    <string name="group_field_retry" formatted="false">重新发送剩余邀请</string>
+    <string name="group_field_search" formatted="false">搜索姓名或用户名</string>
     <string name="group_field_selected">已选 %1$d 人（含你自己），最多 16 人</string>
-    <string name="groups_and_invitations">群组和邀请</string>
-    <string name="groups_none_yet">暂无群组</string>
-    <string name="groups_title">群组</string>
-    <string name="new_group_action">新建群组</string>
-
-    <!-- Media, Photos & Voice Notes -->
-    <string name="media_attach">添加媒体</string>
-    <string name="media_camera">拍照</string>
-    <string name="media_camera_error">相机不可用，请从图库选择照片。</string>
-    <string name="media_gallery">照片和视频</string>
-    <string name="media_invalid">请选择支持的文件，最大为32 MiB。视频和语音消息最长为三分钟。</string>
-    <string name="media_open_error">无法打开附件。</string>
-    <string name="media_open_video">打开视频</string>
-    <string name="media_open_voice">播放语音消息</string>
-    <string name="media_pause">暂停</string>
-    <string name="media_peer_unavailable">对方的应用暂不支持附件。你仍然可以发送文字。</string>
-    <string name="media_permission">请允许访问麦克风以录制语音消息。</string>
-    <string name="media_play">播放</string>
+    <string name="groups_and_invitations" formatted="false">群组和邀请</string>
+    <string name="groups_none_yet" formatted="false">暂无群组</string>
+    <string name="groups_title" formatted="false">群组</string>
+    <string name="new_group_action" formatted="false">新建群组</string>
+    <string name="media_attach" formatted="false">添加媒体</string>
+    <string name="media_camera" formatted="false">拍照</string>
+    <string name="media_camera_error" formatted="false">相机不可用，请从图库选择照片。</string>
+    <string name="media_camera_flash_auto" formatted="false">闪光灯自动</string>
+    <string name="media_camera_flash_off" formatted="false">闪光灯关闭</string>
+    <string name="media_camera_flash_on" formatted="false">闪光灯开启</string>
+    <string name="media_camera_flip" formatted="false">切换摄像头</string>
+    <string name="media_camera_mode_photo" formatted="false">照片</string>
+    <string name="media_camera_mode_video" formatted="false">视频</string>
+    <string name="media_camera_permission_allow" formatted="false">允许访问相机</string>
+    <string name="media_camera_permission_detail" formatted="false">允许访问相机即可直接拍摄照片和视频，或从相册中选择。</string>
+    <string name="media_camera_permission_settings" formatted="false">打开设置</string>
+    <string name="media_camera_record_start" formatted="false">开始录制视频</string>
+    <string name="media_camera_record_stop" formatted="false">停止录制视频</string>
+    <string name="media_camera_shutter" formatted="false">拍照</string>
+    <string name="media_caption_hint" formatted="false">添加说明…</string>
+    <string name="media_gallery" formatted="false">照片和视频</string>
+    <string name="media_invalid" formatted="false">请选择支持的文件，最大为32 MiB。视频和语音消息最长为三分钟。</string>
+    <string name="media_open_error" formatted="false">无法打开附件。</string>
+    <string name="media_open_video" formatted="false">打开视频</string>
+    <string name="media_open_voice" formatted="false">播放语音消息</string>
+    <string name="media_pause" formatted="false">暂停</string>
+    <string name="media_peer_unavailable" formatted="false">对方的应用暂不支持附件。你仍然可以发送文字。</string>
+    <string name="media_permission" formatted="false">请允许访问麦克风以录制语音消息。</string>
+    <string name="media_play" formatted="false">播放</string>
     <string name="media_recipient">发送给%1$s？</string>
-    <string name="media_record">按住录制语音消息</string>
-    <string name="media_recorder_error">麦克风不可用，请重试。</string>
-    <string name="media_recording">正在录音…</string>
-    <string name="media_send">发送</string>
-    <string name="media_stop">结束录音</string>
-    <string name="media_video">视频</string>
-    <string name="media_voice">语音消息</string>
-    <string name="photo_close">关闭</string>
-    <string name="photo_message">照片</string>
-    <string name="photo_open">打开照片</string>
-    <string name="photo_open_error">无法打开此照片。</string>
-    <string name="photo_opening">正在打开照片…</string>
-    <string name="photo_preview">所选照片</string>
+    <string name="media_record" formatted="false">按住录制语音消息</string>
+    <string name="media_recorder_error" formatted="false">麦克风不可用，请重试。</string>
+    <string name="media_recording" formatted="false">正在录音…</string>
+    <string name="media_send" formatted="false">发送</string>
+    <string name="media_stop" formatted="false">结束录音</string>
+    <string name="media_video" formatted="false">视频</string>
+    <string name="media_voice" formatted="false">语音消息</string>
+    <string name="photo_close" formatted="false">关闭</string>
+    <string name="photo_message" formatted="false">照片</string>
+    <string name="photo_open" formatted="false">打开照片</string>
+    <string name="photo_open_error" formatted="false">无法打开此照片。</string>
+    <string name="photo_opening" formatted="false">正在打开照片…</string>
+    <string name="photo_preview" formatted="false">所选照片</string>
     <string name="photo_recipient">发送给%1$s的照片</string>
-    <string name="photo_retry">重试</string>
-    <string name="photo_send">发送照片</string>
-    <string name="photo_sending">正在发送…</string>
-    <string name="photo_too_large">照片太大，无法打开。</string>
-    <string name="photo_unavailable">此照片已不可用。</string>
-    <string name="photo_viewed">已打开的照片</string>
-    <string name="voice_discard">丢弃录音</string>
+    <string name="photo_retry" formatted="false">重试</string>
+    <string name="photo_send" formatted="false">发送照片</string>
+    <string name="photo_sending" formatted="false">正在发送…</string>
+    <string name="photo_too_large" formatted="false">照片太大，无法打开。</string>
+    <string name="photo_unavailable" formatted="false">此照片已不可用。</string>
+    <string name="photo_viewed" formatted="false">已打开的照片</string>
+    <string name="voice_discard" formatted="false">丢弃录音</string>
     <string name="voice_download_needed">请在手机语音设置中下载 %1$s 语音，然后重试。</string>
-    <string name="voice_gestures">滑动取消 · 上滑锁定</string>
-    <string name="voice_handsfree">免按住录音</string>
-    <string name="voice_locked">免按住录音中</string>
-    <string name="voice_send_recording">发送语音消息</string>
-    <string name="voice_tap_hint">按住录音，松开发送；也可轻点锁图标免按住录音。</string>
-
-    <!-- Immersion, Translation & Languages -->
-    <string name="conversation_language">练习语言</string>
-    <string name="conversation_language_change">更改此对话的练习语言</string>
+    <string name="voice_gestures" formatted="false">滑动取消 · 上滑锁定</string>
+    <string name="voice_handsfree" formatted="false">免按住录音</string>
+    <string name="voice_locked" formatted="false">免按住录音中</string>
+    <string name="voice_send_recording" formatted="false">发送语音消息</string>
+    <string name="voice_tap_hint" formatted="false">按住录音，松开发送；也可轻点锁图标免按住录音。</string>
+    <string name="composer_lens_speak" formatted="false">试听预览</string>
+    <string name="conversation_language" formatted="false">练习语言</string>
+    <string name="conversation_language_change" formatted="false">更改此对话的练习语言</string>
     <string name="conversation_language_use_default">使用账户默认语言（%1$s）</string>
-    <string name="full_message_failed">翻译失败。轻点重试。</string>
-    <string name="full_message_show_translation">显示学习语言</string>
-    <string name="full_translation_copy_original">复制原始消息</string>
-    <string name="full_translation_failed">无法添加练习词。轻点重试。</string>
-    <string name="full_translation_meaning">显示原始消息</string>
-    <string name="full_translation_play">播放练习词</string>
-    <string name="full_translation_practice">显示练习词</string>
-    <string name="full_translation_reading">显示罗马字母转写</string>
-    <string name="full_translation_script">显示原文文字</string>
-    <string name="hold_hint_dismiss">隐藏提示</string>
-    <string name="hold_original_hint">长按查看原文</string>
-    <string name="immersion_mode_full">深水</string>
-    <string name="immersion_mode_title">沉浸模式</string>
-    <string name="immersion_mode_words_short">浅水</string>
+    <string name="download_languages_prompt_cellular">%1$s离线翻译需要通过移动数据进行一次下载，之后即可在此手机上翻译消息。</string>
+    <string name="download_languages_prompt_offline">请连接 Wi‑Fi 或移动数据以下载%1$s离线翻译包。</string>
+    <string name="download_languages_prompt_title">是否下载%1$s？</string>
+    <string name="downloading_named_languages">正在下载 %1$s…</string>
+    <string name="full_message_failed" formatted="false">翻译失败。轻点重试。</string>
+    <string name="full_message_show_translation" formatted="false">显示学习语言</string>
+    <string name="full_translation_copy_original" formatted="false">复制原始消息</string>
+    <string name="full_translation_failed" formatted="false">无法添加练习词。轻点重试。</string>
+    <string name="full_translation_meaning" formatted="false">显示原始消息</string>
+    <string name="full_translation_play" formatted="false">播放练习词</string>
+    <string name="full_translation_practice" formatted="false">显示练习词</string>
+    <string name="full_translation_reading" formatted="false">显示罗马字母转写</string>
+    <string name="full_translation_script" formatted="false">显示原文文字</string>
+    <string name="full_translation_switch_language" formatted="false">切换检测到的语言</string>
+    <string name="hold_hint_dismiss" formatted="false">隐藏提示</string>
+    <string name="hold_original_hint" formatted="false">长按查看原文</string>
+    <string name="immersion_mode_full" formatted="false">深水</string>
+    <string name="immersion_mode_title" formatted="false">沉浸模式</string>
+    <string name="immersion_mode_words_short" formatted="false">浅水</string>
     <string name="languages_allow_mobile_data" formatted="false">允许使用移动数据</string>
     <string name="languages_check_downloads_action" formatted="false">检查下载</string>
-    <string name="languages_check_failed">无法检查您的下载内容。请重试。</string>
-    <string name="languages_checking">正在检查此手机…</string>
+    <string name="languages_check_failed" formatted="false">无法检查您的下载内容。请重试。</string>
+    <string name="languages_checking" formatted="false">正在检查此手机…</string>
     <string name="languages_checking_downloads" formatted="false">正在检查下载内容</string>
-    <string name="languages_download_explanation">下载所选语言，即可在这台设备上翻译单词和整条消息。</string>
-    <string name="languages_download_failed">下载未能完成。请检查网络连接后重试。</string>
-    <string name="languages_downloading">正在下载语言…</string>
+    <string name="languages_download_explanation" formatted="false">下载所选语言，即可在这台设备上翻译单词和整条消息。</string>
+    <string name="languages_download_failed" formatted="false">下载未能完成。请检查网络连接后重试。</string>
+    <string name="languages_downloading" formatted="false">正在下载语言…</string>
     <string name="languages_downloads_title" formatted="false">语言和下载</string>
     <string name="languages_google_attribution" formatted="false">由 Google 翻译。翻译可能不准确。</string>
     <string name="languages_keep_downloads_action" formatted="false">保持下载</string>
@@ -391,138 +457,828 @@
     <string name="languages_remove_confirm_detail" formatted="false">离线翻译前需要重新下载这些语言。您的对话会保留在此手机上。</string>
     <string name="languages_remove_confirm_title" formatted="false">删除下载内容？</string>
     <string name="languages_remove_downloads_action" formatted="false">删除翻译下载内容</string>
-    <string name="languages_remove_failed">无法删除部分下载内容。请重试。</string>
-    <string name="languages_removing">删除下载...</string>
+    <string name="languages_remove_failed" formatted="false">无法删除部分下载内容。请重试。</string>
+    <string name="languages_removing" formatted="false">删除下载...</string>
     <string name="languages_section_yours" formatted="false">你的语言</string>
-    <string name="languages_status_unavailable">无法获取下载状态。</string>
-    <string name="lookup_close">关闭</string>
-    <string name="lookup_download">下载语言</string>
-    <string name="lookup_play_message">播放消息</string>
-    <string name="lookup_reading_unavailable">无法提供读音提示。</string>
-
-    <!-- Speech & Autoplay -->
-    <string name="audio_busy">音频正在使用中。请等其他音频结束后重试。</string>
-    <string name="audio_play_failed">此消息无法播放。 再试一次。</string>
-    <string name="autoplay_label">自动朗读</string>
-    <string name="autoplay_on_notice">自动朗读已开启。新消息将自动朗读。</string>
-    <string name="autoplay_turn_off">关闭自动朗读</string>
-    <string name="autoplay_turn_on">开启自动朗读</string>
+    <string name="languages_status_unavailable" formatted="false">无法获取下载状态。</string>
+    <string name="lookup_close" formatted="false">关闭</string>
+    <string name="lookup_download" formatted="false">下载语言</string>
+    <string name="lookup_play_message" formatted="false">播放消息</string>
+    <string name="lookup_reading_unavailable" formatted="false">无法提供读音提示。</string>
+    <string name="audio_busy" formatted="false">音频正在使用中。请等其他音频结束后重试。</string>
+    <string name="audio_play_failed" formatted="false">此消息无法播放。 再试一次。</string>
+    <string name="autoplay_label" formatted="false">自动朗读</string>
+    <string name="autoplay_on_notice" formatted="false">自动朗读已开启。新消息将自动朗读。</string>
+    <string name="autoplay_turn_off" formatted="false">关闭自动朗读</string>
+    <string name="autoplay_turn_on" formatted="false">开启自动朗读</string>
     <string name="speech_open_tts_settings_hint" formatted="false">打开手机设置并搜索文字转语音。</string>
     <string name="speech_retry_voices_action" formatted="false">重试语音</string>
     <string name="speech_settings_action" formatted="false">语音设置</string>
     <string name="speech_voices_not_ready_short" formatted="false">语音尚未准备好。</string>
-    <string name="voices_not_ready">声音无法做好准备。 再试一次。</string>
-
-    <!-- Chat Backup & Restore -->
+    <string name="voices_not_ready" formatted="false">声音无法做好准备。 再试一次。</string>
+    <string name="speech_neural_title" formatted="false">备用朗读语音</string>
+    <string name="speech_neural_downloading">正在下载%1$s自然语音… %2$d%%</string>
+    <string name="speech_neural_ready">%1$s离线自然语音已就绪——覆盖生僻词和备用句子。</string>
+    <string name="speech_neural_google_ready">Google 离线%1$s语音已就绪——覆盖生僻词和备用句子。</string>
+    <string name="speech_neural_prompt">下载离线%1$s自然语音（约 %2$d&#160;MB），用于生僻词和备用句子朗读。</string>
+    <string name="speech_neural_download_action">下载%1$s自然语音（约 %2$d&#160;MB）</string>
+    <string name="speech_neural_retry_action">重试下载%1$s自然语音</string>
+    <string name="speech_neural_remove_action" formatted="false">移除已下载的语音</string>
+    <string name="speech_google_voice_prompt">安装 Google 离线%1$s语音，获得清晰自然的发音，替代基础备用语音。</string>
+    <string name="speech_google_voice_install_action">安装%1$s自然语音</string>
     <string name="backup_choose_file_action" formatted="false">选择要恢复的备份</string>
-    <string name="backup_confirm_password_label">确认备份密码</string>
+    <string name="backup_confirm_password_label" formatted="false">确认备份密码</string>
     <string name="backup_contents">此备份包含 %1$s 和 %2$s。相同消息只保留一份。现有对话和消息安全保持不变。</string>
     <plurals name="backup_conversations">
         <item quantity="other">%1$s 个对话</item>
     </plurals>
-    <string name="backup_intent">将与好友的聊天记录备份到加密文件。</string>
+    <string name="backup_intent" formatted="false">将与好友的聊天记录备份到加密文件。</string>
     <string name="backup_local_exclusions_note" formatted="false">学过的词、聊天身份信息和未发送的消息保留在这台设备上。</string>
     <plurals name="backup_messages">
         <item quantity="other">%1$s 条消息</item>
     </plurals>
-    <string name="backup_new_password">新的备份密码</string>
-    <string name="backup_open_failed">无法打开备份。请检查密码和文件后重试。</string>
-    <string name="backup_password_guidance">请使用至少12个字符。请妥善保管此密码，Vipi无法恢复。</string>
+    <string name="backup_new_password" formatted="false">新的备份密码</string>
+    <string name="backup_open_failed" formatted="false">无法打开备份。请检查密码和文件后重试。</string>
+    <string name="backup_password_guidance" formatted="false">请使用至少12个字符。请妥善保管此密码，Vipi无法恢复。</string>
     <string name="backup_password_label" formatted="false">备份密码</string>
-    <string name="backup_password_mismatch">两次输入的密码不一致。</string>
-    <string name="backup_password_too_long">此密码过长。</string>
-    <string name="backup_password_too_short">请使用至少12个字符。</string>
+    <string name="backup_password_mismatch" formatted="false">两次输入的密码不一致。</string>
+    <string name="backup_password_too_long" formatted="false">此密码过长。</string>
+    <string name="backup_password_too_short" formatted="false">请使用至少12个字符。</string>
     <string name="backup_restore_action" formatted="false">恢复历史记录</string>
     <string name="backup_restore_confirm_title" formatted="false">恢复聊天记录？</string>
     <string name="backup_restore_result">已恢复：%1$s。已保存：%2$s。</string>
     <string name="backup_save_action" formatted="false">保存加密备份</string>
-    <string name="backup_save_failed">无法保存备份。您的对话仍在这里。请重试。</string>
-    <string name="backup_saved">已保存加密聊天备份。请将密码保存在安全的地方。</string>
+    <string name="backup_save_failed" formatted="false">无法保存备份。您的对话仍在这里。请重试。</string>
+    <string name="backup_saved" formatted="false">已保存加密聊天备份。请将密码保存在安全的地方。</string>
     <string name="backup_title" formatted="false">聊天备份</string>
-    <string name="backup_wrong_account">此备份属于其他Vipi帐户。 登录该帐户以恢复它。</string>
-
-    <!-- Notifications -->
+    <string name="backup_wrong_account" formatted="false">此备份属于其他Vipi帐户。 登录该帐户以恢复它。</string>
     <string name="notification_channel_description" formatted="false">好友回复时收到私密通知</string>
     <string name="notification_channel_messages" formatted="false">消息</string>
     <string name="notification_enable_button" formatted="false">启用通知</string>
     <string name="notification_enable_detail" formatted="false">好友回复时收到提醒。通知会隐藏消息内容。</string>
     <string name="notification_new_message_body" formatted="false">您有一条新消息。</string>
     <string name="notification_open_android_settings_hint" formatted="false">在 Android 设置中打开 Vipi 的通知设置。</string>
-    <string name="notification_reply_allow">通知我</string>
-    <string name="notification_reply_later">暂时不要</string>
+    <string name="notification_open_settings_button" formatted="false">打开设置</string>
+    <string name="notification_prompt_empty_body" formatted="false">好友回复，第一时间知晓——即使 Vipi 已关闭。</string>
+    <string name="notification_prompt_empty_title" formatted="false">开启通知</string>
+    <string name="notification_prompt_group_body">开启通知，不错过 %1$s 中的新消息。</string>
+    <string name="notification_prompt_group_body_fallback" formatted="false">开启通知，不错过新的群组消息。</string>
+    <string name="notification_prompt_group_title">接收 %1$s 的通知</string>
+    <string name="notification_prompt_group_title_fallback" formatted="false">接收此群组通知</string>
+    <string name="notification_prompt_inbox_body" formatted="false">好友回复，第一时间知晓。</string>
+    <string name="notification_prompt_inbox_title" formatted="false">开启通知</string>
+    <string name="notification_prompt_received_body">开启通知，不错过 %1$s 发来的消息。</string>
+    <string name="notification_prompt_received_body_fallback" formatted="false">开启通知，不错过新消息。</string>
+    <string name="notification_prompt_received_body_private" formatted="false">开启通知，不错过新消息。消息正文仍会隐藏。</string>
+    <string name="notification_prompt_received_title">%1$s 回复时接收通知</string>
+    <string name="notification_prompt_received_title_fallback" formatted="false">好友回复时接收通知</string>
+    <string name="notification_reply_allow" formatted="false">通知我</string>
+    <string name="notification_reply_later" formatted="false">暂时不要</string>
     <string name="notification_reply_prompt">在通知中显示%1$s的回复吗？</string>
     <string name="notification_reply_prompt_private">在%1$s回复时通知我，但隐藏消息内容吗？</string>
     <string name="notification_settings_button" formatted="false">通知设置</string>
-
-    <!-- Settings, Feedback & Legal -->
-    <string name="appearance_dark">深色</string>
-    <string name="appearance_light">浅色</string>
-    <string name="appearance_system">系统</string>
-    <string name="funding_context">我们正在探索如何为私密聊天提供资金。目前 Vipi 免费。</string>
-    <string name="funding_maybe">不确定</string>
-    <string name="funding_no">不愿意</string>
-    <string name="funding_question">你愿意每月为 Vipi 支付 1 美元吗？</string>
-    <string name="funding_skip">跳过</string>
-    <string name="funding_yes">愿意</string>
+    <string name="notification_turn_on_short" formatted="false">开启</string>
+    <string name="appearance_dark" formatted="false">深色</string>
+    <string name="appearance_light" formatted="false">浅色</string>
+    <string name="appearance_system" formatted="false">系统</string>
+    <string name="funding_context" formatted="false">我们正在探索如何为私密聊天提供资金。目前 Vipi 免费。</string>
+    <string name="funding_maybe" formatted="false">不确定</string>
+    <string name="funding_no" formatted="false">不愿意</string>
+    <string name="funding_question" formatted="false">你愿意每月为 Vipi 支付 1 美元吗？</string>
+    <string name="funding_skip" formatted="false">跳过</string>
+    <string name="funding_yes" formatted="false">愿意</string>
     <string name="licenses_agpl_summary" formatted="false">Vipi 客户端源代码采用 AGPL-3.0-only 许可，不提供任何担保。您可以按照许可条款复制和修改。第三方软件保留各自的许可证。</string>
-    <string name="licenses_client_source">Vipi 源代码</string>
-    <string name="licenses_open_failed">无法打开许可证。请重试。</string>
+    <string name="licenses_client_source" formatted="false">Vipi 源代码</string>
+    <string name="licenses_open_failed" formatted="false">无法打开许可证。请重试。</string>
     <string name="licenses_section_license" formatted="false">许可证</string>
     <string name="licenses_title" formatted="false">许可证和通知</string>
-    <string name="settings_about">关于 Vipi</string>
-    <string name="settings_account">账户</string>
+    <string name="settings_about" formatted="false">关于 Vipi</string>
+    <string name="settings_account" formatted="false">账户</string>
     <string name="settings_appearance" formatted="false">外观</string>
-    <string name="settings_delivery">消息提醒</string>
-    <string name="settings_example">通知示例</string>
+    <string name="settings_delivery" formatted="false">消息提醒</string>
+    <string name="settings_example" formatted="false">通知示例</string>
     <string name="settings_maker_credit" formatted="false">由 FallSoft.Co 制作</string>
-    <string name="settings_message_previews">显示发件人和消息</string>
-    <string name="settings_notifications">通知</string>
-    <string name="settings_off">关</string>
-    <string name="settings_on">开</string>
-    <string name="settings_page_open_failed">无法打开此页面。请重试。</string>
-    <string name="settings_preview_lockscreen">锁屏上显示的内容由 Android 设置决定。</string>
-    <string name="settings_sample_message">六点喝杯咖啡？</string>
-    <string name="settings_sample_sender">玛雅</string>
-    <string name="settings_save_failed">无法保存更改，请重试。</string>
+    <string name="settings_message_previews" formatted="false">显示发件人和消息</string>
+    <string name="settings_notifications" formatted="false">通知</string>
+    <string name="settings_off" formatted="false">关</string>
+    <string name="settings_on" formatted="false">开</string>
+    <string name="settings_page_open_failed" formatted="false">无法打开此页面。请重试。</string>
+    <string name="settings_preview_lockscreen" formatted="false">锁屏上显示的内容由 Android 设置决定。</string>
+    <string name="settings_sample_message" formatted="false">六点喝杯咖啡？</string>
+    <string name="settings_sample_sender" formatted="false">玛雅</string>
+    <string name="settings_save_failed" formatted="false">无法保存更改，请重试。</string>
     <string name="settings_section_chats" formatted="false">你的聊天</string>
-    <string name="settings_theme">主题</string>
-    <string name="settings_title">设置</string>
-
-    <!-- Help Guides -->
-    <string name="help_account_step1">如果 Vipi 要求重新登录，请使用同一账户。已保存的聊天仍在本设备上。</string>
-    <string name="help_account_step2">选择“使用此设备”会激活新手机，并断开旧设备。等待送达的消息无法转移。请和朋友核对新的安全号码。</string>
-    <string name="help_account_title">重新连接或更换手机</string>
-    <string name="help_backup_step1">在设置中打开聊天备份，创建加密备份，确认新密码，然后选择文件的保存位置。请将密码单独保管。</string>
-    <string name="help_backup_step2">恢复时请登录同一账户，选择文件，输入密码，核对摘要后再确认。备份包含与朋友的聊天记录，不含未发送的消息和消息加密密钥。</string>
-    <string name="help_backup_title">保存和恢复聊天</string>
-    <string name="help_email">给支持团队发邮件</string>
-    <string name="help_friends_step1">在聊天中发起新对话。选择已保存的朋友，或输入对方完整、准确的 Vipi 用户名。</string>
-    <string name="help_friends_step2">如果对方还没有使用 Vipi，请选择“邀请朋友”，检查邀请内容后再发送。</string>
-    <string name="help_friends_title">查找并邀请朋友</string>
-    <string name="help_groups_step1">在新建聊天中选择新建群组。输入群名，选择要邀请的朋友。</string>
-    <string name="help_groups_step2">发送邀请前请核对名单。在“群组和邀请”中查看请求，选择要加入的群组。</string>
-    <string name="help_groups_title">创建群组</string>
-    <string name="help_guide_intro">用一条示例消息试试两种沉浸模式。按住即可查看朋友写的原文。</string>
-    <string name="help_guides">更多指南</string>
-    <string name="help_languages_step1">轻点聊天顶部的语言，选择想练习的语言。</string>
-    <string name="help_languages_step2">在设置中打开语言选项，管理所需的语言下载。语音可用时，轻点练习消息即可收听。</string>
-    <string name="help_languages_title">选择练习语言</string>
-    <string name="help_notifications_step1">在设置中打开通知，关闭显示发件人和消息的选项。</string>
-    <string name="help_notifications_step2">检查显示示例和手机的锁屏设置。</string>
-    <string name="help_notifications_title">隐藏通知预览</string>
-    <string name="help_reading_step1">轻点练习消息即可收听。如果同时提供原文字形和读音，轻点两次可以切换显示方式。</string>
-    <string name="help_reading_step2">在对话选项中开启自动播放，即可收听新消息。离开对话后会停止播放。如果缺少语音或语言，请按提示下载。</string>
-    <string name="help_reading_title">收听和切换文字</string>
-    <string name="help_safety_step1">在与朋友的对话中打开安全号码。当面或通过可信的通话核对全部 12 组数字。</string>
-    <string name="help_safety_step2">只有全部一致时才标记为已验证。通过对话选项可以屏蔽或举报对方。提交举报前请核对将要分享的内容。</string>
-    <string name="help_safety_title">确认聊天对象</string>
-    <string name="help_status_step1">一个勾表示 Vipi 已接受消息，两个勾表示已送达朋友的设备。对方的应用确认已显示消息后，勾的颜色会改变。</string>
-    <string name="help_status_step2">如果找不到消息，请重新连接并打开对话。未送达的消息会在 72 小时后过期。如果仍有需要，请发送一条新消息。</string>
-    <string name="help_status_title">了解送达标记</string>
-    <string name="help_voice_cancel">滑动取消</string>
-    <string name="help_voice_hold">按住录音</string>
-    <string name="help_voice_lock">向上滑动锁定</string>
-    <string name="help_voice_step1">在与朋友的聊天中，按住麦克风录音，松开发送。按住时向取消提示滑动可丢弃录音，向上滑动可锁定录音。</string>
-    <string name="help_voice_step2">锁定录音后，轻点发送即可立即发出，或轻点停止先试听。轻点垃圾桶可丢弃录音。在聊天中轻点语音消息即可播放或暂停。</string>
-    <string name="help_voice_title">录制和播放语音消息</string>
+    <string name="settings_theme" formatted="false">主题</string>
+    <string name="settings_title" formatted="false">设置</string>
+    <string name="help_account_step1" formatted="false">如果 Vipi 要求重新登录，请使用同一账户。已保存的聊天仍在本设备上。</string>
+    <string name="help_account_step2" formatted="false">选择“使用此设备”会激活新手机，并断开旧设备。等待送达的消息无法转移。请和朋友核对新的安全号码。</string>
+    <string name="help_account_title" formatted="false">重新连接或更换手机</string>
+    <string name="help_backup_step1" formatted="false">在设置中打开聊天备份，创建加密备份，确认新密码，然后选择文件的保存位置。请将密码单独保管。</string>
+    <string name="help_backup_step2" formatted="false">恢复时请登录同一账户，选择文件，输入密码，核对摘要后再确认。备份包含与朋友的聊天记录，不含未发送的消息和消息加密密钥。</string>
+    <string name="help_backup_title" formatted="false">保存和恢复聊天</string>
+    <string name="help_email" formatted="false">给支持团队发邮件</string>
+    <string name="help_friends_step1" formatted="false">在聊天中发起新对话。选择已保存的朋友，或输入对方完整、准确的 Vipi 用户名。</string>
+    <string name="help_friends_step2" formatted="false">如果对方还没有使用 Vipi，请选择“邀请朋友”，检查邀请内容后再发送。</string>
+    <string name="help_friends_title" formatted="false">查找并邀请朋友</string>
+    <string name="help_groups_step1" formatted="false">在新建聊天中选择新建群组。输入群名，选择要邀请的朋友。</string>
+    <string name="help_groups_step2" formatted="false">发送邀请前请核对名单。在“群组和邀请”中查看请求，选择要加入的群组。</string>
+    <string name="help_groups_title" formatted="false">创建群组</string>
+    <string name="help_guide_intro" formatted="false">用一条示例消息试试两种沉浸模式。按住即可查看朋友写的原文。</string>
+    <string name="help_guides" formatted="false">更多指南</string>
+    <string name="help_languages_step1" formatted="false">轻点聊天顶部的语言，选择想练习的语言。</string>
+    <string name="help_languages_step2" formatted="false">在设置中打开语言选项，管理所需的语言下载。语音可用时，轻点练习消息即可收听。</string>
+    <string name="help_languages_title" formatted="false">选择练习语言</string>
+    <string name="help_notifications_step1" formatted="false">在设置中打开通知，关闭显示发件人和消息的选项。</string>
+    <string name="help_notifications_step2" formatted="false">检查显示示例和手机的锁屏设置。</string>
+    <string name="help_notifications_title" formatted="false">隐藏通知预览</string>
+    <string name="help_reading_step1" formatted="false">轻点练习消息即可收听。如果同时提供原文字形和读音，轻点两次可以切换显示方式。</string>
+    <string name="help_reading_step2" formatted="false">在对话选项中开启自动播放，即可收听新消息。离开对话后会停止播放。如果缺少语音或语言，请按提示下载。</string>
+    <string name="help_reading_title" formatted="false">收听和切换文字</string>
+    <string name="help_safety_step1" formatted="false">在与朋友的对话中打开安全号码。当面或通过可信的通话核对全部 12 组数字。</string>
+    <string name="help_safety_step2" formatted="false">只有全部一致时才标记为已验证。通过对话选项可以屏蔽或举报对方。提交举报前请核对将要分享的内容。</string>
+    <string name="help_safety_title" formatted="false">确认聊天对象</string>
+    <string name="help_status_step1" formatted="false">一个勾表示 Vipi 已接受消息，两个勾表示已送达朋友的设备。对方的应用确认已显示消息后，勾的颜色会改变。</string>
+    <string name="help_status_step2" formatted="false">如果找不到消息，请重新连接并打开对话。未送达的消息会在 72 小时后过期。如果仍有需要，请发送一条新消息。</string>
+    <string name="help_status_title" formatted="false">了解送达标记</string>
+    <string name="help_voice_cancel" formatted="false">滑动取消</string>
+    <string name="help_voice_hold" formatted="false">按住录音</string>
+    <string name="help_voice_lock" formatted="false">向上滑动锁定</string>
+    <string name="help_voice_step1" formatted="false">在与朋友的聊天中，按住麦克风录音，松开发送。按住时向取消提示滑动可丢弃录音，向上滑动可锁定录音。</string>
+    <string name="help_voice_step2" formatted="false">锁定录音后，轻点发送即可立即发出，或轻点停止先试听。轻点垃圾桶可丢弃录音。在聊天中轻点语音消息即可播放或暂停。</string>
+    <string name="help_voice_title" formatted="false">录制和播放语音消息</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">输入你的名字。我们为你挑选了一个用户名——可以保留、随机换一个，或自行填写。</string>
+    <string name="profile_username_shuffle" formatted="false">随机换一个用户名</string>
+    <string name="profile_username_cooldown" formatted="false">你每 30 天可更改一次用户名。</string>
+    <string name="profile_username_cooldown_until">你可以在 %1$s 再次更改用户名。</string>
+    <string name="settings_change_username" formatted="false">更改用户名</string>
+    <string name="change_username_title" formatted="false">更改用户名</string>
+    <string name="change_username_detail" formatted="false">你每 30 天可更改一次用户名，聊天记录不受影响。</string>
+    <string name="change_username_save" formatted="false">保存</string>
+    <string name="mambo_preview_heading" formatted="false">体验沉浸模式</string>
+    <string name="mambo_preview_detail">在单个新词和完整%1$s消息之间切换。轻点任意消息即可听朗读。</string>
+    <string name="mambo_invite_ready" formatted="false">你的邀请已就绪，请登录以打开对话。</string>
+    <string name="mambo_invite_ready_user">登录后即可与 @%1$s 聊天。</string>
+    <string name="mambo_see_how_it_works" formatted="false">了解 Vipi 的使用方式</string>
+    <string name="mambo_dismiss_invitation" formatted="false">忽略邀请</string>
+    <string name="auth_continue_google" formatted="false">通过 Google 继续</string>
+    <string name="auth_continue_apple" formatted="false">通过 Apple 继续</string>
+    <string name="auth_continue_email" formatted="false">通过邮箱继续</string>
+    <string name="auth_email_label" formatted="false">电子邮箱地址</string>
+    <string name="auth_send_code" formatted="false">发送 6 位验证码</string>
+    <string name="auth_code_label" formatted="false">6 位验证码</string>
+    <string name="auth_code_sent">我们已向 %1$s 发送了一封包含 6 位验证码的邮件。</string>
+    <string name="auth_verify_code" formatted="false">验证并登录</string>
+    <string name="auth_change_email" formatted="false">使用其他邮箱</string>
+    <string name="auth_resend_code" formatted="false">发送新验证码</string>
+    <string name="auth_invalid_email" formatted="false">请输入有效的电子邮箱地址。</string>
+    <string name="auth_invalid_code" formatted="false">验证码无效或已过期，请再试一次。</string>
+    <string name="auth_too_many_attempts" formatted="false">尝试次数过多，请几分钟后再试一次。</string>
+    <string name="auth_privacy_short" formatted="false">采用 Signal 协议端到端加密，我们无法读取你的聊天内容。</string>
+    <string name="notification_new_message_request_body" formatted="false">新消息请求</string>
+    <string name="message_requests_title" formatted="false">消息请求</string>
+    <string name="message_requests_sheet_subtitle" formatted="false">打开请求即可查看是谁发来的消息。在你接受之前，对方不会知道你已查看。</string>
+    <string name="message_request_banner_with_handle">%1$s (@%2$s) 想给你发消息。在你接受之前，对方不会知道你已查看。</string>
+    <string name="message_request_banner_no_handle">%1$s 想给你发消息。在你接受之前，对方不会知道你已查看。</string>
+    <string name="message_request_no_shared_groups" formatted="false">无共同群组 · 请仔细核查请求。</string>
+    <string name="message_request_one_shared_group">1 个共同群组 · %1$s</string>
+    <string name="message_request_many_shared_groups">%1$d 个共同群组</string>
+    <string name="message_request_new_messages_header" formatted="false">新消息</string>
+    <string name="message_request_photo_hidden" formatted="false">接受前已隐藏照片</string>
+    <string name="message_request_video_hidden" formatted="false">接受前已隐藏视频</string>
+    <string name="message_request_voice_hidden" formatted="false">接受前已隐藏语音消息</string>
+    <string name="message_request_attachment_hidden" formatted="false">接受前已隐藏附件</string>
+    <string name="message_request_accept_to_view" formatted="false">接受后查看</string>
+    <string name="message_request_decision_prompt" formatted="false">接受后即可回复并查看媒体内容。删除不会通知对方。</string>
+    <string name="message_request_decision_prompt_named">允许 %1$s 给你发消息吗？在你接受之前，对方不会知道你已查看。</string>
+    <string name="message_request_accept_action" formatted="false">接受</string>
+    <string name="message_request_delete_action" formatted="false">删除</string>
+    <string name="message_request_delete_title" formatted="false">是否删除此消息请求？</string>
+    <string name="message_request_delete_detail" formatted="false">这会从此设备上移除这些消息，但不会屏蔽或通知发送者。</string>
+    <string name="message_request_block_detail" formatted="false">对方将无法再给你发消息，且此请求也会从你的设备上删除。</string>
+    <string name="message_request_block_privacy_note" formatted="false">对方不会知道你屏蔽或举报了他们。</string>
+    <string name="message_request_also_report" formatted="false">同时举报此消息</string>
+    <string name="message_request_block_and_report_action" formatted="false">屏蔽并举报</string>
+    <string name="delete_chat_action" formatted="false">删除聊天</string>
+    <string name="delete_chat_dialog_title" formatted="false">是否删除此聊天？</string>
+    <string name="delete_chat_dialog_detail" formatted="false">此对话中的消息将从此设备上删除，但这不会删除对方设备上的消息。</string>
+    <string name="delete_chat_failed_notice" formatted="false">无法删除此对话，请再试一次。</string>
+    <string name="photo_vision_labels_toggle" formatted="false">标签</string>
+    <string name="photo_vision_labels_toggle_on" formatted="false">隐藏照片标签</string>
+    <string name="photo_vision_labels_toggle_off" formatted="false">显示照片标签</string>
+    <string name="photo_vision_download_prompt">下载照片标签（约 %1$d MB）</string>
+    <string name="photo_vision_download_retry_prompt" formatted="false">照片标签下载失败</string>
+    <string name="photo_vision_download_action" formatted="false">下载</string>
+    <string name="photo_vision_retry_action" formatted="false">重试</string>
+    <string name="photo_vision_downloading">正在下载照片标签… %1$d%%</string>
+    <string name="photo_vision_dismiss_prompt" formatted="false">关闭照片标签提示</string>
+    <string name="photo_vision_settings_title" formatted="false">照片标签</string>
+    <string name="photo_vision_settings_ready" formatted="false">设备端照片标签已就绪。照片中的物体和文字均保留在你的设备上，确保隐私。</string>
+    <string name="photo_vision_settings_prompt">下载设备端照片标签（约 %1$d&#160;MB），轻点照片中的物体即可听见其练习语言读音。</string>
+    <string name="photo_vision_settings_download_action">下载照片标签（约 %1$d&#160;MB）</string>
+    <string name="photo_vision_settings_retry_action" formatted="false">重试下载照片标签</string>
+    <string name="photo_vision_settings_remove_action" formatted="false">移除照片标签</string>
+    <string name="photo_vision_action_speak" formatted="false">朗读标签</string>
+    <string name="photo_vision_action_peek" formatted="false">显示释义</string>
+    <string name="photo_vision_action_toggle_reading" formatted="false">切换原文与注音</string>
+    <string name="photo_text_toggle" formatted="false">文字</string>
+    <string name="photo_text_toggle_on" formatted="false">隐藏照片文字</string>
+    <string name="photo_text_toggle_off" formatted="false">识别照片中的文字</string>
+    <string name="photo_text_downloading_model" formatted="false">正在下载文字识别模型…</string>
+    <string name="photo_text_downloading_model_pct">正在下载文字识别模型… %1$d%%</string>
+    <string name="photo_text_downloading_background" formatted="false">文字识别模型正在后台下载，请稍后再试。</string>
+    <string name="photo_text_unsupported_script">此设备暂不支持识别%1$s照片文字。支持的文字体系：拉丁文、中文、日文、韩文和天城文。</string>
+    <string name="photo_text_unavailable" formatted="false">此设备目前无法使用文字识别功能。</string>
+    <string name="photo_text_no_text" formatted="false">未在此照片中检测到可识别的文字。</string>
+    <string name="photo_text_original_badge" formatted="false">原文</string>
+    <string name="photo_text_hold_original" formatted="false">长按查看原文</string>
+    <string name="photo_text_sheet_title" formatted="false">已翻译文字</string>
+    <string name="photo_text_sheet_open_pill">已翻译文字 · %1$d</string>
+    <string name="photo_text_sheet_count">%1$d 个分区 · 设备端</string>
+    <string name="photo_text_sheet_count_one" formatted="false">1 个分区 · 设备端</string>
+    <string name="photo_text_speak_all" formatted="false">全部朗读</string>
+    <string name="photo_text_stop_speaking" formatted="false">停止朗读</string>
+    <string name="photo_text_speak_block" formatted="false">朗读文字</string>
+    <string name="photo_text_toggle_reading" formatted="false">注音</string>
+    <string name="photo_text_dismiss_status" formatted="false">关闭状态提示</string>
+    <string name="photo_text_caption_peek_original" formatted="false">轻点对照原文 · 长按查看原图</string>
+    <string name="settings_blocked_people" formatted="false">已屏蔽的人</string>
+    <string name="blocked_person_fallback" formatted="false">已屏蔽的用户</string>
+    <string name="group_message_options" formatted="false">消息选项</string>
+    <string name="group_report_message_action" formatted="false">报告消息</string>
+    <string name="group_report_person_action" formatted="false">举报人</string>
+    <string name="group_member_report_action" formatted="false">举报</string>
+    <string name="group_block_sender_action">屏蔽 %1$s</string>
+    <string name="group_block_detail" formatted="false">你们之间将无法再互发消息，你也会退出与对方共同所在的群组。你可以在“设置”中管理已屏蔽的人。</string>
+    <string name="group_block_failed_title" formatted="false">无法屏蔽此人</string>
+    <string name="group_report_person_title" formatted="false">举报人</string>
+    <string name="group_report_person_explanation" formatted="false">将此人的账号标识符和举报原因发送给 Fallible Software, Co. (FallSoft) 审核，不会分享任何消息。举报记录最多保留 30 天。</string>
+    <string name="group_report_received" formatted="false">已收到举报。你也可以在“群信息”中屏蔽此人。</string>
+    <string name="group_member_fallback" formatted="false">群组成员</string>
+    <string name="group_message_gestures" formatted="false">消息手势</string>
+    <string name="group_encryption_details" formatted="false">加密详情</string>
+    <string name="settings_privacy" formatted="false">隐私</string>
+    <string name="settings_share_learning_language" formatted="false">与好友分享我的练习语言</string>
+    <string name="settings_share_learning_language_detail" formatted="false">端到端加密。Vipi 服务器无法看到你正在学习的语言。</string>
+    <string name="learning_mode_shallow" formatted="false">浅水</string>
+    <string name="learning_mode_deep" formatted="false">深水</string>
+    <string name="learning_subtitle">正在学习%1$s</string>
+    <string name="learning_subtitle_mode">正在学习%1$s · %2$s</string>
+    <string name="learning_subtitle_tandem">%1$s ⇄ %2$s · 正在学习%3$s</string>
+    <string name="language_bridge_title" formatted="false">语言桥梁</string>
+    <string name="language_bridge_open_desc" formatted="false">打开语言桥梁</string>
+    <string name="language_bridge_you_label" formatted="false">你</string>
+    <string name="language_bridge_you_summary">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair_mode">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair">%1$s → %2$s</string>
+    <string name="language_bridge_peer_practicing_mode">正在练习%1$s (%2$s)</string>
+    <string name="language_bridge_peer_practicing">正在练习%1$s</string>
+    <string name="language_bridge_peer_unshared" formatted="false">尚未分享语言</string>
+    <string name="language_bridge_explain_tandem">你们正在互练对方的语言。发给你的消息会以%1$s显示，你发出的消息在 %3$s 那边会以%2$s显示。</string>
+    <string name="language_bridge_explain_shared">你们都在练习%1$s。自然地写消息吧——你们的消息保持端到端加密，并由各自手机在本地翻译。</string>
+    <string name="language_bridge_explain_one_way">你以%1$s查看此聊天，而 %2$s 正在练习%3$s。你的沉浸模式设置只会改变消息在你设备上的显示方式。</string>
+    <string name="language_bridge_explain_unshared">你以%1$s查看此聊天。当 %2$s 分享其练习语言时，内容会以端到端加密方式显示在这里。</string>
+    <string name="language_bridge_match_action">匹配 %1$s 的语言 (%2$s)</string>
+    <string name="language_bridge_share_toggle" formatted="false">在此聊天中分享我的语言</string>
+    <string name="language_bridge_share_on_detail">与 %1$s 端到端加密。关闭后将暂停在此聊天中分享。</string>
+    <string name="language_bridge_share_paused_detail">已在此聊天中暂停。你下次发消息时，%1$s 的应用会清除你的语言信息。</string>
+    <string name="language_bridge_share_global_off_detail" formatted="false">“设置”中已关闭分享。请前往开启，以便在聊天中分享。</string>
+    <string name="language_bridge_group_share_toggle" formatted="false">在此群组中分享我的语言</string>
+    <string name="language_bridge_group_share_on_detail" formatted="false">与群组成员端到端加密。关闭后将暂停在此群组中分享。</string>
+    <string name="language_bridge_group_share_paused_detail" formatted="false">已在此群组中暂停。你下次发消息时，群成员的应用会清除你的语言信息。</string>
+    <string name="group_languages_title" formatted="false">此群组中的语言</string>
+    <string name="group_languages_pill">%1$d 人在练习%2$s</string>
+    <string name="group_member_practicing_mode">正在练习%1$s · %2$s</string>
+    <string name="group_member_practicing">正在练习%1$s</string>
+    <plurals name="group_header_people">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <plurals name="group_header_languages">
+        <item quantity="other">%1$d 种语言</item>
+    </plurals>
+    <string name="browser_close" formatted="false">关闭浏览器</string>
+    <string name="browser_open_external" formatted="false">在浏览器中打开</string>
+    <string name="browser_mode_off" formatted="false">已关闭</string>
+    <string name="browser_mode_shallow" formatted="false">浅水</string>
+    <string name="browser_mode_reader" formatted="false">阅读模式</string>
+    <string name="browser_speak" formatted="false">听</string>
+    <string name="browser_stop_speaking" formatted="false">停止收听</string>
+    <string name="browser_model_not_ready">尚未下载%1$s离线翻译包，正在显示原始页面。</string>
+    <string name="browser_load_failed" formatted="false">无法在 Vipi 中安全加载此页面，你可以改用浏览器打开。</string>
+    <string name="browser_invalid_url" formatted="false">Vipi 浏览器仅支持打开安全的 HTTPS 页面。</string>
+    <string name="browser_reader_unavailable" formatted="false">此页面不支持阅读视图，继续保持浅水模式。</string>
+    <string name="browser_reader_hold_hint" formatted="false">长按任意位置查看原文</string>
+    <string name="browser_reader_showing_original" formatted="false">原文</string>
+    <string name="browser_reader_action_show_original" formatted="false">显示原文文章</string>
+    <string name="browser_reader_action_show_translation" formatted="false">显示译文文章</string>
+    <string name="voice_captions_show" formatted="false">字幕</string>
+    <string name="voice_captions_hide" formatted="false">隐藏字幕</string>
+    <string name="voice_captions_loading" formatted="false">正在设备端生成字幕…</string>
+    <string name="voice_captions_failed" formatted="false">无法在设备端为此语音消息生成字幕。</string>
+    <string name="voice_captions_truncated_notice" formatted="false">在此系统上，设备端字幕最长支持 1:00。</string>
+    <string name="voice_captions_pack_missing">尚未安装%1$s的设备端语音包。请在 Android“设置”中安装离线语音识别，以便为语音消息生成字幕。</string>
+    <string name="voice_captions_pack_missing_generic" formatted="false">尚未安装设备端语音包。请在 Android“设置”中安装离线语音识别，以便为语音消息生成字幕。</string>
+    <string name="voice_captions_opt_in_title" formatted="false">设备端语音字幕</string>
+    <string name="voice_captions_opt_in_message" formatted="false">语音字幕严格在设备端运行，绝不上传你的语音消息。在部分 Android 手机上，由于 Android 系统的已知问题，设备端文件转写可能会短暂触发麦克风指示灯，或在部分设备上转写失败。仍要启用吗？</string>
+    <string name="voice_captions_opt_in_enable" formatted="false">启用</string>
+    <string name="voice_captions_opt_in_cancel" formatted="false">暂时跳过</string>
+    <string name="settings_voice_captions" formatted="false">设备端语音消息字幕</string>
+    <string name="settings_voice_captions_detail" formatted="false">在 Android 13+ 上严格离线运行，音频绝不会离开你的手机。部分设备在转写时可能会短暂显示麦克风指示灯。</string>
+    <string name="voice_captions_translate" formatted="false">翻译</string>
+    <string name="voice_captions_show_original" formatted="false">原文</string>
+    <string name="voice_captions_translated_badge">已翻译 · %1$s</string>
+    <string name="voice_captions_hold_translate" formatted="false">长按文字查看翻译</string>
+    <string name="voice_captions_hold_original" formatted="false">长按文字查看原文</string>
+    <string name="voice_captions_translation_missing" formatted="false">尚未下载离线翻译包。</string>
+    <string name="voice_captions_switch_language" formatted="false">切换字幕语言</string>
+    <string name="drawer_title_direct" formatted="false">共享媒体与链接</string>
+    <string name="drawer_title_group" formatted="false">共享链接与媒体</string>
+    <string name="drawer_summary_subtitle_empty" formatted="false">浏览链接、照片和语音消息</string>
+    <string name="drawer_summary_group_empty" formatted="false">浏览此群组的共享链接</string>
+    <string name="drawer_search_placeholder" formatted="false">搜索链接、地点、媒体…</string>
+    <string name="drawer_search_clear" formatted="false">清除搜索</string>
+    <string name="drawer_close" formatted="false">关闭抽屉</string>
+    <string name="drawer_chip_all" formatted="false">全部</string>
+    <string name="drawer_bucket_music" formatted="false">音乐</string>
+    <string name="drawer_bucket_video" formatted="false">视频</string>
+    <string name="drawer_bucket_social" formatted="false">社交</string>
+    <string name="drawer_bucket_places" formatted="false">地点</string>
+    <string name="drawer_bucket_articles" formatted="false">链接</string>
+    <string name="drawer_bucket_photos" formatted="false">照片</string>
+    <string name="drawer_bucket_voice" formatted="false">语音</string>
+    <string name="drawer_open_action" formatted="false">打开</string>
+    <string name="drawer_jump_short" formatted="false">聊天中</string>
+    <string name="drawer_indexing_notice" formatted="false">正在设备端私密索引较早的消息…</string>
+    <string name="drawer_empty_title" formatted="false">尚未分享任何内容</string>
+    <string name="drawer_empty_detail_direct" formatted="false">你在这里分享的链接、照片和语音消息会自动整理——全程在你的设备上私密完成。</string>
+    <string name="drawer_empty_detail_group" formatted="false">此群组中分享的链接会自动整理——全程在你的设备上私密完成。</string>
+    <string name="drawer_search_empty">未找到与“%1$s”匹配的结果</string>
+    <string name="drawer_load_more" formatted="false">加载更多</string>
+    <string name="drawer_voice_note_fallback" formatted="false">语音消息</string>
+    <string name="drawer_photo_fallback" formatted="false">照片</string>
+    <string name="drawer_video_fallback" formatted="false">视频</string>
+    <plurals name="drawer_item_count">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <string name="jump_back_to_reading" formatted="false">回到刚才阅读的位置 ↓</string>
+    <string name="jump_back_dismiss" formatted="false">关闭返回跳转</string>
+    <string name="settings_share_local_time" formatted="false">分享当地时间</string>
+    <string name="settings_share_local_time_detail" formatted="false">端到端加密。其他时区的好友可以看到你的当地时间，以便判断是否静音发送。</string>
+    <string name="peer_local_time_for_name">%1$s（%2$s）</string>
+    <string name="peer_local_time_quiet_note" formatted="false">免打扰时段 · 长按“发送”可静音送达</string>
+    <string name="send_quietly_action" formatted="false">静音发送</string>
+    <string name="send_quietly_subtitle" formatted="false">静默送达，不发通知</string>
+    <string name="send_quietly_armed" formatted="false">正在静音发送</string>
+    <string name="message_save_action" formatted="false">保存</string>
+    <string name="message_unsave_action" formatted="false">取消保存</string>
+    <string name="message_remind_me_action" formatted="false">提醒我</string>
+    <string name="message_saved_toast" formatted="false">已保存待查看</string>
+    <string name="message_unsaved_toast" formatted="false">已从“已保存”中移除</string>
+    <string name="remind_me_title" formatted="false">提醒我</string>
+    <string name="remind_me_privacy_note" formatted="false">已在此设备上私密预约，锁屏界面不会显示任何消息正文。</string>
+    <string name="remind_me_in_1h" formatted="false">1 小时后</string>
+    <string name="remind_me_tonight" formatted="false">今晚 · 20:00</string>
+    <string name="remind_me_tomorrow" formatted="false">明天 · 09:00</string>
+    <string name="remind_me_scheduled_toast">已设置 %1$s 的提醒</string>
+    <string name="reminder_notification_title" formatted="false">来自 Vipi 的提醒</string>
+    <string name="reminder_notification_body" formatted="false">轻点返回聊天</string>
+    <string name="drawer_chip_saved" formatted="false">已保存</string>
+    <string name="drawer_saved_empty_title" formatted="false">暂无已保存的消息</string>
+    <string name="drawer_saved_empty_detail" formatted="false">长按任意消息的顶角并轻点“保存”，即可将其私密收藏在此设备上。</string>
+    <string name="drawer_saved_reminder_badge">提醒 · %1$s</string>
+    <string name="unread_digest_title" formatted="false">未读速览</string>
+    <string name="unread_digest_divider_label">%1$d 条未读</string>
+    <string name="unread_digest_jump_first" formatted="false">跳转到首条未读</string>
+    <string name="unread_digest_expand" formatted="false">展开未读摘要</string>
+    <string name="unread_digest_collapse" formatted="false">收起未读摘要</string>
+    <string name="unread_digest_dismiss" formatted="false">关闭未读摘要</string>
+    <plurals name="unread_digest_replies">
+        <item quantity="other">%1$d 条给你的回复</item>
+    </plurals>
+    <plurals name="unread_digest_links">
+        <item quantity="other">%1$d 个共享链接与地点</item>
+    </plurals>
+    <plurals name="unread_digest_photos">
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
+    <plurals name="unread_digest_voice">
+        <item quantity="other">%1$d 条语音消息</item>
+    </plurals>
+    <string name="conversation_search_action" formatted="false">在聊天中搜索</string>
+    <string name="conversation_search_placeholder" formatted="false">搜索消息、照片、链接…</string>
+    <string name="conversation_search_no_matches" formatted="false">此聊天中无匹配结果</string>
+    <string name="conversation_search_close" formatted="false">关闭搜索</string>
+    <string name="search_badge_translation" formatted="false">翻译</string>
+    <string name="search_badge_photo_label" formatted="false">照片</string>
+    <string name="search_badge_photo_ocr" formatted="false">照片文字</string>
+    <string name="search_badge_link" formatted="false">链接</string>
+    <string name="search_badge_voice" formatted="false">语音字幕</string>
+    <string name="callme_menu_action" formatted="false">请求回电</string>
+    <string name="callme_sheet_title" formatted="false">请求回电</string>
+    <string name="callme_sheet_subtitle" formatted="false">发送一张礼貌的回电卡片，不会让对方手机响铃。</string>
+    <string name="callme_urgency_label" formatted="false">紧急程度</string>
+    <string name="callme_urgency_casual_note" formatted="false">静音——送达时不震动</string>
+    <string name="callme_urgency_urgent_cooldown" formatted="false">对每位好友，紧急提醒每 30 分钟限发一次。</string>
+    <string name="callme_timing_label" formatted="false">时间</string>
+    <string name="callme_topic_hint" formatted="false">主题（选填，例如：关于晚餐的小问题）</string>
+    <string name="callme_send_action" formatted="false">发送回电提醒</string>
+    <string name="callme_send_to_peer">向 %1$s 发送回电提醒</string>
+    <string name="callme_banner_outgoing">已请求 %1$s 通话 · %2$s</string>
+    <string name="callme_banner_incoming">%1$s 请求通话 · %2$s</string>
+    <string name="callme_call_back_action" formatted="false">回电</string>
+    <string name="callme_snooze_action" formatted="false">延后 30 分钟</string>
+    <string name="callme_cant_today_action" formatted="false">今天不便</string>
+    <string name="callme_cancel_action" formatted="false">不用了，已解决</string>
+    <string name="callme_snoozed_toast" formatted="false">已将回电提醒延后 30 分钟</string>
+    <string name="callme_snooze_notification_title" formatted="false">回电提醒</string>
+    <string name="callme_snooze_notification_body" formatted="false">轻点返回聊天</string>
+    <string name="payment_handles_title" formatted="false">收款账号</string>
+    <string name="payment_handles_subtitle" formatted="false">端到端加密——绝不会存储在 Vipi 服务器或公开资料中。</string>
+    <string name="payment_scope_off" formatted="false">已关闭</string>
+    <string name="payment_scope_on_split" formatted="false">仅在我创建的分摊中</string>
+    <string name="payment_scope_trusted" formatted="false">受信任的联系人</string>
+    <string name="payment_handle_invalid" formatted="false">仅输入收款账号——为安全起见，禁止包含链接、空格和特殊字符。</string>
+    <string name="payment_pii_disclosure" formatted="false">仅限复制的收款账号。仅在你创建的账单分摊中以端到端加密方式分享——Vipi 服务器永远不会看到。</string>
+    <string name="payment_add_handle" formatted="false">添加收款账号</string>
+    <string name="payment_clear_all" formatted="false">清除所有收款账号</string>
+    <string name="payment_identity_lock_title" formatted="false">安全号码已更改</string>
+    <string name="payment_identity_lock_detail" formatted="false">转账前，请先验证对方的安全号码。</string>
+    <string name="payment_identity_verify_action" formatted="false">验证安全号码</string>
+    <string name="tab_split_menu_action" formatted="false">分摊账单</string>
+    <string name="tab_split_attach_menu_desc" formatted="false">更多操作</string>
+    <string name="tab_split_receipt_pill" formatted="false">要分摊这张小票吗？</string>
+    <string name="tab_split_sheet_title" formatted="false">分摊账单</string>
+    <string name="tab_split_mode_equal" formatted="false">均摊</string>
+    <string name="tab_split_mode_custom" formatted="false">自定义</string>
+    <string name="tab_split_mode_receipt" formatted="false">小票</string>
+    <string name="tab_split_title_hint" formatted="false">这笔消费用于什么？（例如：晚餐）</string>
+    <string name="tab_split_send_action" formatted="false">发送分摊</string>
+    <string name="tab_split_mark_sent" formatted="false">标记已转账</string>
+    <string name="tab_split_confirm_paid" formatted="false">确认已收款</string>
+    <string name="tab_split_copy_instructions" formatted="false">复制收款账号</string>
+    <string name="tab_split_copied_toast" formatted="false">已复制收款账号</string>
+    <string name="plans_menu_trip" formatted="false">规划行程</string>
+    <string name="plans_menu_checklist" formatted="false">共享清单</string>
+    <string name="plans_menu_availability" formatted="false">约个时间</string>
+    <string name="plans_pin_decision_action" formatted="false">置顶为决定</string>
+    <string name="plans_add_to_trip_pill" formatted="false">+ 添加到行程</string>
+    <string name="plans_drawer_chip" formatted="false">计划</string>
+    <string name="plans_drawer_empty_title" formatted="false">暂无计划</string>
+    <string name="plans_drawer_empty_detail" formatted="false">行程、共享清单、时间投票、账单分摊和置顶决定都会显示在这里。</string>
+    <string name="trip_sheet_create_title" formatted="false">规划行程</string>
+    <string name="trip_title_hint" formatted="false">行程名称（例如：里斯本周末游）</string>
+    <string name="trip_destination_hint" formatted="false">目的地（例如：葡萄牙里斯本）</string>
+    <string name="trip_start_date_hint" formatted="false">开始日期 (YYYY-MM-DD)</string>
+    <string name="trip_end_date_hint" formatted="false">结束日期 (YYYY-MM-DD)</string>
+    <string name="trip_tz_hint" formatted="false">时区（选填，例如：Europe/Lisbon）</string>
+    <string name="trip_create_action" formatted="false">创建行程</string>
+    <string name="trip_add_stop_action" formatted="false">添加行程点</string>
+    <string name="trip_save_stop_action" formatted="false">保存行程点</string>
+    <string name="trip_stop_title_hint" formatted="false">行程点名称（例如：Osteria Mozza）</string>
+    <string name="trip_stop_time_hint" formatted="false">时间（选填，24 小时制 HH:MM）</string>
+    <string name="trip_stop_url_hint" formatted="false">链接（选填 https://…）</string>
+    <string name="trip_stop_url_invalid" formatted="false">请输入有效的公开 https:// 链接</string>
+    <string name="trip_stop_notes_hint" formatted="false">备注（选填）</string>
+    <string name="trip_translate_stops_action" formatted="false">翻译行程点</string>
+    <string name="trip_original_stops_action" formatted="false">显示原文</string>
+    <string name="trip_open_link_action" formatted="false">打开链接</string>
+    <string name="trip_day_all" formatted="false">全部</string>
+    <string name="trip_day_label">第 %1$d 天</string>
+    <string name="trip_quick_add_title" formatted="false">将地点添加到行程</string>
+    <string name="trip_empty_day" formatted="false">当天暂未安排行程点。</string>
+    <string name="checklist_sheet_create_title" formatted="false">共享清单</string>
+    <string name="checklist_mode_regular" formatted="false">勾选清单</string>
+    <string name="checklist_mode_claimable" formatted="false">谁带什么？</string>
+    <string name="checklist_title_hint" formatted="false">清单标题（例如：海滩行李）</string>
+    <string name="checklist_item_hint" formatted="false">添加项目…</string>
+    <string name="checklist_create_action" formatted="false">创建清单</string>
+    <string name="checklist_claim_action" formatted="false">我来带</string>
+    <string name="checklist_claimed_action" formatted="false">已认领</string>
+    <string name="checklist_empty" formatted="false">在下方添加第一项。</string>
+    <string name="availability_sheet_create_title" formatted="false">约个时间</string>
+    <string name="availability_title_hint" formatted="false">要安排什么活动？（例如：晚餐）</string>
+    <string name="availability_note_hint" formatted="false">备注（选填）</string>
+    <string name="availability_slot_label_hint" formatted="false">标签（例如：周五晚餐）</string>
+    <string name="availability_add_slot" formatted="false">添加选项</string>
+    <string name="availability_send_action" formatted="false">分享选项</string>
+    <string name="availability_yes" formatted="false">愿意</string>
+    <string name="availability_maybe" formatted="false">待定</string>
+    <string name="availability_no" formatted="false">不愿意</string>
+    <string name="availability_best_badge" formatted="false">最佳时段</string>
+    <string name="availability_locked_badge" formatted="false">已锁定</string>
+    <string name="availability_lock_action" formatted="false">锁定为决定</string>
+    <string name="availability_tz_caption">时间按 %1$s 显示</string>
+    <string name="decision_pin_title" formatted="false">置顶为决定</string>
+    <string name="decision_summary_hint" formatted="false">决定摘要</string>
+    <string name="decision_date_optional" formatted="false">活动时间（选填）</string>
+    <string name="decision_no_date" formatted="false">无日期</string>
+    <string name="decision_pin_action" formatted="false">置顶决定</string>
+    <string name="decision_archive_action" formatted="false">归档决定</string>
+    <string name="decision_archived_badge" formatted="false">已归档</string>
+    <string name="decision_jump_source" formatted="false">跳转到消息</string>
+    <string name="decision_dismiss_desc" formatted="false">关闭置顶决定</string>
+    <string name="call_header_action" formatted="false">语音通话</string>
+    <string name="call_header_long_press_action" formatted="false">请求回电</string>
+    <string name="call_encrypted_subtitle" formatted="false">端到端加密</string>
+    <string name="call_status_dialing" formatted="false">正在呼叫…</string>
+    <string name="call_status_ringing" formatted="false">语音来电</string>
+    <string name="call_status_connecting" formatted="false">正在连接…</string>
+    <string name="call_status_reconnecting" formatted="false">正在重新连接…</string>
+    <string name="call_status_ended" formatted="false">通话已结束</string>
+    <string name="call_pre_ring_warm" formatted="false">连接已预热</string>
+    <string name="call_action_answer" formatted="false">接听</string>
+    <string name="call_action_decline" formatted="false">拒绝</string>
+    <string name="call_action_mute" formatted="false">静音</string>
+    <string name="call_action_unmute" formatted="false">取消静音</string>
+    <string name="call_action_speaker" formatted="false">扬声器</string>
+    <string name="call_action_earpiece" formatted="false">听筒</string>
+    <string name="call_action_bluetooth" formatted="false">蓝牙</string>
+    <string name="call_action_end" formatted="false">结束</string>
+    <string name="call_action_close" formatted="false">完成</string>
+    <string name="call_health_mic_fault">%1$s 麦克风无声音</string>
+    <string name="call_health_mic_fault_generic" formatted="false">蓝牙麦克风无声音</string>
+    <string name="call_health_use_phone_mic" formatted="false">使用手机麦克风</string>
+    <string name="call_health_handoff" formatted="false">正在切换网络 · 保留通话位置…</string>
+    <string name="call_health_uplink">%1$s 目前听不到你的声音 · 请稍停片刻</string>
+    <string name="call_health_downlink">正在等待 %1$s 的音频（信号波动）</string>
+    <string name="call_health_offer_clips" formatted="false">信号不稳定——要切换为即时语音吗？</string>
+    <string name="call_health_switch_clips" formatted="false">切换为即时语音</string>
+    <string name="call_health_back_online" formatted="false">已重新连线</string>
+    <string name="call_health_missed_speech">已重新连线 · 约有 %1$d 秒可能中断</string>
+    <string name="call_clips_title" formatted="false">即时语音</string>
+    <string name="call_clips_subtitle" formatted="false">零漏字——语音片段送达即自动播放。</string>
+    <string name="call_clips_hold_to_speak" formatted="false">按住说话</string>
+    <string name="call_clips_recording" formatted="false">正在录音… 松开发送</string>
+    <string name="call_clips_resume_ready" formatted="false">信号已恢复 · 恢复实时通话</string>
+    <string name="call_clips_resume_now" formatted="false">返回实时通话</string>
+    <string name="call_clips_speed_normal" formatted="false">1×</string>
+    <string name="call_clips_speed_slow" formatted="false">0.75×</string>
+    <string name="call_clips_empty" formatted="false">长按下方即可快速发送语音片段。</string>
+    <string name="call_leave_callme_prompt" formatted="false">无人接听——要留一张“请回电”卡片吗？</string>
+    <string name="call_leave_callme_action" formatted="false">留下“请回电”卡片</string>
+    <string name="call_gate_blocked" formatted="false">请先解除屏蔽此人，然后再拨打电话。</string>
+    <string name="call_gate_untrusted" formatted="false">请先接受此聊天，然后再发起语音通话。</string>
+    <string name="call_gate_identity_changed" formatted="false">发起语音通话前，请先验证对方的安全号码。</string>
+    <string name="call_mic_permission_required" formatted="false">允许访问麦克风即可拨打或接听语音通话。</string>
+    <string name="notification_incoming_call_title" formatted="false">Vipi 语音来电</string>
+    <string name="notification_incoming_call_body" formatted="false">轻点接听</string>
+    <string name="notification_channel_active_call" formatted="false">进行中的语音通话</string>
+    <string name="notification_ongoing_call_title" formatted="false">Vipi 语音通话</string>
+    <string name="notification_ongoing_call_body" formatted="false">轻点返回通话</string>
+    <string name="chat_mode_chat" formatted="false">聊天</string>
+    <string name="chat_mode_plans" formatted="false">计划</string>
+    <string name="chat_mode_media" formatted="false">媒体</string>
+    <string name="plans_quick_trip" formatted="false">行程</string>
+    <string name="plans_quick_list" formatted="false">清单</string>
+    <string name="plans_quick_time" formatted="false">时间</string>
+    <string name="plans_quick_split" formatted="false">分摊</string>
+    <string name="pronunciation_mode_human" formatted="false">真人</string>
+    <string name="pronunciation_mode_human_accent">真人 · %1$s</string>
+    <string name="pronunciation_mode_human_slow" formatted="false">真人 · 慢速</string>
+    <string name="pronunciation_mode_human_slow_accent">真人 · 慢速 · %1$s</string>
+    <string name="pronunciation_mode_neural" formatted="false">神经语音</string>
+    <string name="pronunciation_mode_neural_slow" formatted="false">神经语音 · 慢速</string>
+    <string name="pronunciation_pack_title" formatted="false">真人发音包</string>
+    <string name="pronunciation_pack_downloading">正在下载%1$s真人发音包… %2$d%%</string>
+    <string name="pronunciation_pack_ready">%1$s离线真人录音已就绪 (%2$s)，将优先于备用语音播放。</string>
+    <string name="pronunciation_pack_prompt">下载离线%1$s真人录音 (%2$s)——优先播放，呈现地道的单词与短语发音。</string>
+    <string name="pronunciation_pack_size_fallback" formatted="false">约 6–24&#160;MB</string>
+    <string name="pronunciation_pack_failed">无法下载%1$s真人发音包。请检查网络连接或稍后再试。</string>
+    <string name="pronunciation_pack_cancel_action" formatted="false">取消下载</string>
+    <string name="pronunciation_pack_download_action">下载%1$s真人发音包 (%2$s)</string>
+    <string name="pronunciation_pack_retry_action">重试下载%1$s真人发音包</string>
+    <string name="pronunciation_pack_remove_action" formatted="false">移除真人发音包</string>
+    <string name="pronunciation_pack_remove_confirm_title" formatted="false">是否移除真人发音包？</string>
+    <string name="pronunciation_pack_remove_confirm_detail">这将从此设备中删除已下载的%1$s真人录音和缓存的发音片段。你随时可以重新下载。</string>
+    <string name="pronunciation_pack_keep_action" formatted="false">保留发音包</string>
+    <string name="pronunciation_pack_offline_only_hint" formatted="false">请关闭“仅离线模式”后再下载。</string>
+    <string name="pronunciation_pack_no_network_hint" formatted="false">请连接互联网后再下载。</string>
+    <string name="pronunciation_pack_unavailable">%1$s真人发音包即将推出。</string>
+    <string name="pronunciation_pack_coming_soon" formatted="false">即将推出</string>
+    <string name="pronunciation_pack_ready_short">%1$s真人发音已就绪</string>
+    <string name="pronunciation_pack_downloading_short">正在下载%1$s真人发音… %2$d%%</string>
+    <string name="pronunciation_offline_only_title" formatted="false">仅限离线发音</string>
+    <string name="pronunciation_offline_only_summary" formatted="false">仅使用此手机上已保存的录音，绝不在线下载生僻词音频包。</string>
+    <string name="pronunciation_audio_notices_title" formatted="false">真人发音音频</string>
+    <string name="pronunciation_audio_credits_link" formatted="false">音频署名与许可</string>
+    <string name="pronunciation_audio_notices_overview" formatted="false">Vipi 仅使用可安全商用的开放许可真人发音录音，均已通过严格的 SPDX 白名单校验（CC0-1.0、公有领域、CC-BY-2.0-FR、CC-BY-3.0、CC-BY-4.0、CC-BY-SA-3.0、CC-BY-SA-4.0），来源包括 Lingua Libre、Wikimedia Commons、Wiktionary、Shtooka、Tatoeba、Google FLEURS 和 Mozilla Common Voice。</string>
+    <string name="pronunciation_audio_notices_disclosure" formatted="false">音频录音经过裁剪、带通滤波、响度标准化至 -16 LUFS，并编码为 48 kHz Ogg Opus 以确保一致的播放效果；来自 Common Voice / FLEURS 的单词片段通过强制对齐从开放许可的句子中切分而来。朗读内容未经修改；许可音频按“现状”提供，不附带任何担保。</string>
+    <string name="pronunciation_audio_notices_licenses_heading" formatted="false">知识共享 (Creative Commons) 许可协议</string>
+    <string name="pronunciation_audio_notices_ledgers_heading" formatted="false">单条片段署名台账</string>
+    <string name="pronunciation_audio_notices_global_ledger" formatted="false">完整单条片段署名台账 (JSON)</string>
+    <string name="pronunciation_audio_notices_lang_ledger">%1$s 单条片段台账 (JSON)</string>
+    <string name="pronunciation_audio_notices_search_placeholder" formatted="false">搜索朗读者、语料库、语言或协议</string>
+    <string name="pronunciation_audio_notices_clear_search" formatted="false">清除搜索</string>
+    <string name="pronunciation_audio_notices_empty" formatted="false">此设备目前未加载任何真人发音包或已缓存的生僻词音频。</string>
+    <string name="pronunciation_audio_notices_no_matches" formatted="false">未找到匹配的朗读者。</string>
+    <string name="pronunciation_audio_notices_group_summary">%1$s · %2$d 位贡献者</string>
+    <string name="pronunciation_audio_notices_group_summary_one">%1$s · 1 位贡献者</string>
+    <string name="pronunciation_audio_notices_source_link" formatted="false">来源</string>
+    <string name="chat_person_fallback" formatted="false">某人</string>
+    <string name="languages_screen_title" formatted="false">语言</string>
+    <string name="settings_link_previews_section" formatted="false">链接预览</string>
+    <string name="group_member_actions_desc" formatted="false">成员操作</string>
+    <string name="group_members_show_all">显示全部 %1$d 位成员</string>
+    <string name="group_members_show_fewer" formatted="false">收起成员列表</string>
+    <string name="group_member_needs_approval_badge" formatted="false">需要批准</string>
+    <string name="chat_gestures_banner_short" formatted="false">消息手势</string>
+    <string name="chat_gestures_banner_guide" formatted="false">指南</string>
+    <string name="chat_gestures_tap_title" formatted="false">轻点消息</string>
+    <string name="chat_gestures_tap_detail" formatted="false">听取朗读。轻点引用卡片以外的任意位置即可播放。</string>
+    <string name="chat_gestures_hold_title" formatted="false">长按</string>
+    <string name="chat_gestures_hold_detail" formatted="false">长按消息任意位置，即可在按住期间查看原意。</string>
+    <string name="chat_gestures_double_tap_title" formatted="false">轻点两下</string>
+    <string name="chat_gestures_double_tap_detail" formatted="false">在原文文字和注音指南之间切换。</string>
+    <string name="chat_gestures_swipe_title_ltr" formatted="false">向右滑动</string>
+    <string name="chat_gestures_swipe_detail_ltr" formatted="false">在任意消息上向右滑动即可回复，在任意位置向左滑动可查看计划和媒体。</string>
+    <string name="chat_gestures_swipe_title_rtl" formatted="false">向左滑动</string>
+    <string name="chat_gestures_swipe_detail_rtl" formatted="false">在任意消息上向左滑动即可回复，在任意位置向右滑动可查看计划和媒体。</string>
+    <string name="chat_gestures_react_title" formatted="false">长按外侧顶角</string>
+    <string name="chat_gestures_react_detail_ltr" formatted="false">按住对方消息的右上角或自己消息的左上角即可添加回应。</string>
+    <string name="chat_gestures_react_detail_rtl" formatted="false">按住对方消息的左上角或自己消息的右上角即可添加回应。</string>
+    <string name="call_conversation_required_notice" formatted="false">请先发一条消息，然后再与对方发起语音通话。</string>
+    <string name="deletion_force_clear_action" formatted="false">清除此设备并退出登录</string>
+    <string name="deletion_force_clear_detail" formatted="false">服务器未能确认此删除回执。你现在可以清除此设备上的本地 Vipi 数据并退出登录。</string>
+    <string name="auth_sign_out_action" formatted="false">退出登录</string>
+    <string name="got_it" formatted="false">知道了</string>
+    <string name="chat_gestures_inline_summary" formatted="false">轻点消息听朗读 · 长按查看原文 · 双击切换注音 · 滑动回复 · 长按顶角回应</string>
+    <string name="voice_playback_speed_desc">播放速度 %1$s</string>
+    <string name="voice_playback_speed_action" formatted="false">切换播放速度</string>
+    <string name="callme_urgency_casual" formatted="false">普通</string>
+    <string name="callme_urgency_soon" formatted="false">很快</string>
+    <string name="callme_urgency_urgent" formatted="false">紧急</string>
+    <string name="callme_inline_request">请回电 · %1$s</string>
+    <string name="callme_inline_cant_today" formatted="false">今天不便通话</string>
+    <string name="callme_inline_cancelled" formatted="false">已取消回电</string>
+    <string name="callme_inline_resolved" formatted="false">回电已处理</string>
+    <string name="callme_window_when_free" formatted="false">有空时</string>
+    <string name="callme_window_after_hours">%1$d 小时后</string>
+    <string name="callme_window_in_minutes">%1$d 分钟后</string>
+    <string name="callme_window_available_for">剩余有空 %1$d 分钟</string>
+    <string name="callme_window_free_now" formatted="false">现在有空</string>
+    <string name="availability_option_numbered">选项 %1$d</string>
+    <string name="availability_remove_option_desc" formatted="false">移除选项</string>
+    <string name="availability_locked_summary">已锁定 · %1$s</string>
+    <string name="availability_best_summary">最佳：%1$s（%2$d 人可以）</string>
+    <plurals name="availability_time_options">
+        <item quantity="other">%1$d 个候选时间</item>
+    </plurals>
+    <string name="plans_badge_decision" formatted="false">决定</string>
+    <string name="plans_badge_tab_split" formatted="false">账单分摊</string>
+    <plurals name="trip_stops_count">
+        <item quantity="other">%1$d 个行程点</item>
+    </plurals>
+    <string name="trip_stop_day_title">第 %1$d 天：%2$s</string>
+    <string name="trip_stop_edit_desc" formatted="false">编辑行程点</string>
+    <string name="trip_stop_delete_desc" formatted="false">删除行程点</string>
+    <string name="trip_stop_upvote" formatted="false">点赞</string>
+    <string name="checklist_add_item_desc" formatted="false">添加项目</string>
+    <string name="checklist_remove_item_desc" formatted="false">移除项目</string>
+    <string name="checklist_progress_done">已完成 %1$d/%2$d</string>
+    <string name="decision_pinned_fallback" formatted="false">置顶决定</string>
+    <string name="decision_tonight_preset" formatted="false">今晚 19:30</string>
+    <string name="decision_tomorrow_preset" formatted="false">明天 19:00</string>
+    <string name="payment_summary_off_saved">已关闭 · 已保存 %1$d 个</string>
+    <string name="payment_scope_on_split_short" formatted="false">仅限分摊</string>
+    <string name="payment_sharing_visibility" formatted="false">分享可见性</string>
+    <string name="payment_default_currency" formatted="false">默认币种</string>
+    <string name="payment_saved_handles_count">已保存的收款账号 (%1$d)</string>
+    <string name="payment_copy_only_tag" formatted="false">仅限复制 · 仅在分摊中分享</string>
+    <string name="payment_remove_handle_desc" formatted="false">移除收款账号</string>
+    <string name="payment_handle_field_label">%1$s 收款账号</string>
+    <string name="tab_split_receipt_default_title" formatted="false">小票分摊</string>
+    <string name="tab_split_total_label">总计 (%1$s)</string>
+    <string name="tab_split_split_between" formatted="false">参与分摊</string>
+    <string name="tab_split_exact_amounts" formatted="false">按具体金额</string>
+    <string name="tab_split_shares_label" formatted="false">按份数（1×、2×）</string>
+    <string name="tab_split_person_shares_hint">%1$s 的份数（例如 1 或 2）</string>
+    <string name="tab_split_item_numbered">项目 %1$d</string>
+    <string name="tab_split_add_item_label" formatted="false">添加项目</string>
+    <string name="tab_split_price_label" formatted="false">价格</string>
+    <string name="tab_split_tax_label">税费 (%1$s)</string>
+    <string name="tab_split_tip_label">小费 (%1$s)</string>
+    <string name="tab_split_summary_total">摘要 · %1$s</string>
+    <string name="tab_split_no_handle_saved" formatted="false">未保存收款账号（现金/记账）</string>
+    <string name="tab_split_pay_via">付款方式：%1$s</string>
+    <string name="tab_split_manage_handles_hint" formatted="false">轻点管理你的加密收款账号</string>
+    <string name="tab_split_progress_settled">%1$s · 已结清 %2$d/%3$d</string>
+    <string name="tab_split_all_settled_desc" formatted="false">全部已结清</string>
+    <string name="tab_split_status_paid" formatted="false">已支付 ✓</string>
+    <string name="tab_split_status_marked_sent" formatted="false">已标记转账</string>
+    <string name="tab_split_status_open" formatted="false">打开</string>
+    <string name="tab_split_payment_request_title" formatted="false">收款请求</string>
+    <string name="tab_split_settled_confirmed" formatted="false">已结清 · 已确认收款</string>
+    <string name="tab_split_pay_on_rail">通过 %2$s 向 %1$s 付款</string>
+    <string name="tab_split_marked_sent_waiting" formatted="false">已标记转账 · 等待确认</string>
+    <string name="tab_split_peer_marked_sent_via">%1$s 已标记通过 %2$s 转账</string>
+    <string name="tab_split_peer_marked_sent">%1$s 已标记转账</string>
+    <string name="tab_split_waiting_on_peer">正在等待 %1$s</string>
+    <string name="group_role_owner" formatted="false">群主</string>
+    <string name="group_role_admin" formatted="false">管理员</string>
+    <string name="group_role_member" formatted="false">成员</string>
+    <string name="group_member_self_suffix">%1$s（你）</string>
+    <string name="group_withheld_changed_detail">此消息到达前群组成员已变更，请让 %1$s 重新发送。</string>
+    <string name="group_withheld_ask_resend_draft">%1$s，能把你的上一条消息再发一次吗？</string>
+    <string name="group_ask_sender_resend" formatted="false">请发送者重发</string>
+    <string name="group_withheld_admin_confirm_detail" formatted="false">管理员需要先确认此群组的成员名单，然后才能打开此消息。该消息已安全保存在此设备上。</string>
+    <string name="group_review_approval_action" formatted="false">检查群组批准</string>
+    <string name="group_retry_sending_everyone" formatted="false">重试发送给所有人</string>
+    <string name="group_unsent_copy_detail" formatted="false">此消息未能发送。请检查“群信息”，准备好后再将其复制到新消息中发送。</string>
+    <string name="group_copy_to_draft" formatted="false">复制到草稿</string>
+    <string name="group_no_longer_in_group_composer" formatted="false">你已不在此群组中，已保存的消息仍保留在此设备上。</string>
+    <string name="group_delivery_queued" formatted="false">已保存在此设备上 · 等待发送</string>
+    <string name="group_delivery_accepted" formatted="false">已发送到群组</string>
+    <string name="group_delivery_failed" formatted="false">无法发送给所有人</string>
+    <string name="group_delivery_expired" formatted="false">未发送 · 消息已过期</string>
+    <string name="group_delivery_membership_changed" formatted="false">未发送 · 群组已变更</string>
+    <string name="group_delivery_identity_changed" formatted="false">未发送 · 需要加密检查</string>
+    <string name="group_delivery_withheld" formatted="false">已暂存 · 需要确认成员资格</string>
+    <string name="group_empty_title" formatted="false">你的群组由此开始</string>
+    <string name="group_empty_detail" formatted="false">打个招呼吧。受邀成员加入后即可阅读新消息。你的语言练习设置仅对你自己生效。</string>
+    <string name="group_held_review_title" formatted="false">消息正等待加密检查</string>
+    <string name="group_held_review_detail" formatted="false">请确认此发送者的加密详情，以打开其已保存的消息。该消息已安全保存在此设备上。</string>
+    <string name="group_review_sender_info" formatted="false">在“群信息”中检查发送者</string>
+    <string name="group_try_open_saved_message" formatted="false">尝试打开已保存的消息</string>
+    <string name="group_approve_person_action" formatted="false">批准此人</string>
+    <string name="group_remove_admin_action" formatted="false">移除管理员角色</string>
+    <string name="group_make_admin_action" formatted="false">设为管理员</string>
+    <string name="group_transfer_ownership_action" formatted="false">转让群主身份</string>
+    <string name="group_remove_from_group_action" formatted="false">移出群组</string>
+    <string name="group_no_longer_member_notice" formatted="false">你已不再是此群组的成员。</string>
+    <string name="group_invalid_approval_title" formatted="false">已拦截无效的群组批准</string>
+    <string name="group_invalid_approval_detail" formatted="false">该批准无法更改此群组的成员名单，你现有的消息仍已保存。请先检查成员及其加密详情，然后再继续。</string>
+    <string name="group_dismiss_notice_action" formatted="false">关闭此提示</string>
+    <string name="group_saved_change_title" formatted="false">已保存的群组更改</string>
+    <string name="group_saved_change_detail" formatted="false">此更改正在等待确认。请先继续处理此更改，再进行其他更改或发送消息。</string>
+    <string name="group_resume_saved_change_action" formatted="false">继续已保存的群组更改</string>
+    <string name="group_departed_roster_detail" formatted="false">你已不在此群组中。此处显示的成员和角色为最后保存的名单，你的消息仍可在此查看。</string>
+    <string name="group_conflicting_approvals_detail" formatted="false">收到冲突的加密群组批准，新消息已暂存。请让管理员处理群组记录，或在确认各方身份后创建新群组。</string>
+    <string name="group_save_name_action" formatted="false">保存名称</string>
+    <string name="group_mute_title" formatted="false">静音此群组</string>
+    <string name="group_mute_detail" formatted="false">静音群组仍会保留未读计数，但你的设备不会对来自该群组的新消息发出提醒。</string>
+    <string name="group_language_personal_detail" formatted="false">你的语言练习设置仅对你自己生效，同一对话中的其他人可以练习不同的语言。</string>
+    <string name="group_pending_invitations_title" formatted="false">待处理的邀请</string>
+    <string name="group_invited_person_fallback" formatted="false">受邀成员</string>
+    <string name="group_waiting_for_accept" formatted="false">等待对方接受</string>
+    <string name="group_cancel_invitation_confirm_title" formatted="false">是否取消此邀请？</string>
+    <string name="group_cancel_invitation_confirm_detail" formatted="false">此人将无法使用此邀请加入群组。</string>
+    <string name="group_cancel_invitation_action" formatted="false">取消邀请</string>
+    <string name="group_people_count_of_max">成员 · %1$d/%2$d</string>
+    <string name="group_approval_waiting_review_title" formatted="false">群组批准正等待加密检查</string>
+    <string name="group_approval_waiting_review_detail" formatted="false">请先确认邀请人的现有加密详情，再尝试打开已保存的群组批准。</string>
+    <string name="group_review_inviter_encryption" formatted="false">检查邀请人的加密详情</string>
+    <string name="group_try_open_approval" formatted="false">尝试打开群组批准</string>
+    <string name="group_confirm_membership_title" formatted="false">确认群组成员</string>
+    <string name="group_confirm_membership_detail" formatted="false">此批准来自现有的加密对话。确认前，请检查邀请人的加密详情及下方列出的所有成员。</string>
+    <string name="group_confirm_these_people_action" formatted="false">确认这些成员</string>
+    <string name="group_earlier_approval_missing_detail" formatted="false">缺少之前的群组批准记录。如果原发送者仍在此群组中，请让对方重新发送。如果对方已退群或更换了设备，请在确认所有人的加密详情后创建新群组。这些消息仍会保存在此设备上。</string>
+    <string name="group_approve_member_confirm_title">是否批准 %1$s 加入此群组？</string>
+    <string name="group_approve_member_confirm_detail" formatted="false">请先确认对方的加密详情。批准后，群内所有人都可以向其发送后续群消息。</string>
+    <string name="group_approve_membership_action" formatted="false">批准成员资格</string>
+    <string name="group_remove_admin_confirm_title" formatted="false">是否移除管理员角色？</string>
+    <string name="group_make_admin_confirm_title">是否将 %1$s 设为管理员？</string>
+    <string name="group_admin_role_confirm_detail" formatted="false">管理员可以邀请成员、更改群名称和移除成员。</string>
+    <string name="group_confirm_role_change_action" formatted="false">确认角色更改</string>
+    <string name="group_make_owner_confirm_title">是否将 %1$s 设为群主？</string>
+    <string name="group_make_owner_confirm_detail" formatted="false">对方将负责管理管理员角色和群主权限，你将转为管理员。</string>
+    <string name="group_remove_member_confirm_title">是否移除 %1$s？</string>
+    <string name="group_remove_member_confirm_detail" formatted="false">对方将不会收到后续消息，但已送达的消息仍会保留在对方的设备上。</string>
+    <string name="group_remove_person_action" formatted="false">移除成员</string>
+    <string name="group_privacy_summary" formatted="false">消息正文在当前设备间端到端加密。Vipi 可以看到群名称、成员、角色和邀请信息。新成员不会收到加入前的消息。</string>
+    <string name="group_leave_privacy_note" formatted="false">移除某人或退群无法清除对方已收到的消息副本。屏蔽某人后，你也会退出与对方共同所在的群组。</string>
+    <string name="group_leave_confirm_title">是否退出 %1$s？</string>
+    <string name="group_leave_transfer_first_detail" formatted="false">退出前请先将群主身份转让给其他成员。退出后你将不再收到新消息，已保存的消息仍会保留在此设备上。</string>
+    <string name="group_leave_confirm_detail" formatted="false">你将不再收到新消息，但已保存的消息会继续保留在此设备上。</string>
+    <string name="group_leave_action" formatted="false">退出群组</string>
+    <string name="group_bootstrap_confirm_title" formatted="false">是否信任此邀请人并确认这个确切群组？</string>
+    <string name="group_bootstrap_confirm_detail" formatted="false">请仅在检查完邀请人的现有加密详情以及上方完整成员名单后再确认。</string>
+    <string name="group_invite_screen_intro" formatted="false">受邀者可自行决定是否加入，且只会收到接受邀请后发送的消息。</string>
+    <plurals name="group_invite_people_action">
+        <item quantity="other">邀请 %1$d 人</item>
+    </plurals>
+    <string name="groups_loading" formatted="false">正在加载群组</string>
+    <string name="groups_invitations_heading" formatted="false">邀请</string>
+    <string name="groups_invitation_detail" formatted="false">你已获邀加入。加入后你将收到之后发送的消息；此前的消息保持私密。</string>
+    <string name="groups_badge_muted" formatted="false">已静音</string>
+    <string name="groups_badge_mentions" formatted="false">提及</string>
+    <string name="groups_unread_count">%1$d 条未读</string>
+    <string name="groups_past_heading" formatted="false">历史群组</string>
+    <string name="groups_left_saved_detail" formatted="false">已退群 · 消息保存在本地</string>
+    <string name="groups_refresh_action" formatted="false">刷新群组列表</string>
+    <string name="groups_refresh_single_action" formatted="false">刷新群组</string>
+    <string name="groups_max_people_error">你最多可以选择 %1$d 位其他成员。</string>
+    <string name="groups_state_selected" formatted="false">已选择</string>
+    <string name="groups_state_not_selected" formatted="false">未选择</string>
+    <string name="group_recovery_cancelled_detail" formatted="false">Vipi 已确认此更改被取消。关闭前请先检查当前成员。</string>
+    <string name="group_recovery_check_detail" formatted="false">如果已保存的更改已经生效，检查后将恢复其原始结果；否则，Vipi 将取消该确切更改。</string>
+    <string name="group_recovery_review_people_action" formatted="false">检查当前成员</string>
+    <string name="group_recovery_check_cancel_action" formatted="false">检查或取消已保存的更改</string>
+    <string name="group_recovery_no_device_details" formatted="false">此前的更改在保存时未包含原始设备详情。你可以按原样重试，但无法自动取消。</string>
+    <string name="group_recovery_close_confirm_title" formatted="false">是否关闭已取消的更改？</string>
+    <string name="group_recovery_close_confirm_detail" formatted="false">原始更改未生效，你已保存的消息仍保留。请检查当前成员，然后再选择新的更改。</string>
+    <string name="group_recovery_current_people_count">当前成员 (%1$d)</string>
+    <plurals name="group_recovery_waiting_invitations">
+        <item quantity="other">仍有 %1$d 份邀请等待回复。</item>
+    </plurals>
+    <string name="group_recovery_no_approval_note" formatted="false">查看此名单不会批准新的加密身份或成员资格。</string>
+    <string name="group_recovery_close_action" formatted="false">关闭已保存的更改</string>
 </resources>

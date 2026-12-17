@@ -166,7 +166,7 @@ struct TabSplitSheet: View {
                 Section {
                     Picker("Mode", selection: $mode) {
                         ForEach(TabSplitMode.allCases) { option in
-                            Text(option.title).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -278,7 +278,7 @@ struct TabSplitSheet: View {
                     HStack {
                         Image(systemName: included ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(included ? VipiDesign.highlight : VipiDesign.secondary)
-                        Text(person.isSelf ? "You" : person.displayName)
+                        Text(person.isSelf ? String(localized: "You") : person.displayName)
                             .foregroundStyle(VipiDesign.ink)
                         Spacer()
                         if let share = computedShares[person.id.uuidString.lowercased()], share > 0 {
@@ -305,7 +305,7 @@ struct TabSplitSheet: View {
         Section {
             ForEach(participants) { person in
                 HStack {
-                    Text(person.isSelf ? "You" : person.displayName)
+                    Text(person.isSelf ? String(localized: "You") : person.displayName)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     TextField(
                         "0.00",
@@ -365,7 +365,7 @@ struct TabSplitSheet: View {
                                     if claimed { set.remove(key) } else { set.insert(key) }
                                     claimsByItemID[item.id] = set
                                 } label: {
-                                    Text(person.isSelf ? "You" : person.displayName)
+                                    Text(person.isSelf ? String(localized: "You") : person.displayName)
                                         .font(.caption.weight(.medium))
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 4)

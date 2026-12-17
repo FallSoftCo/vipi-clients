@@ -1,145 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App & Navigation -->
     <string name="action_done" formatted="false">완료</string>
     <string name="action_remove" formatted="false">제거하다</string>
     <string name="action_stop" formatted="false">중지</string>
     <string name="app_brand_name" formatted="false">Vipi</string>
     <string name="app_vault_open_failed" formatted="false">저장된 대화를 열 수 없습니다. Vipi를 닫았다가 다시 열어 주세요.</string>
     <string name="app_wordmark" formatted="false">vipi</string>
-    <string name="cancel_action">취소</string>
-    <string name="continue_action">계속</string>
-    <string name="message_hint">메시지</string>
-    <string name="nav_back">뒤로</string>
-    <string name="nav_chats">채팅</string>
-    <string name="nav_help">도움말</string>
-    <string name="nav_invite">친구 초대</string>
-    <string name="nav_new_chat">새 채팅</string>
-    <string name="nav_plan">내 요금제</string>
-    <string name="nav_privacy">개인정보</string>
-    <string name="nav_settings">내 프로필 및 설정</string>
-    <string name="nav_terms">이용약관</string>
-    <string name="send_message">메시지 보내기</string>
-    <string name="try_again">다시 시도</string>
-
-    <!-- Onboarding & Mambo Tour -->
-    <string name="account_detail_concise">로그인하고 사용자 이름을 정해 친구를 찾아보세요.</string>
-    <string name="account_private_detail">친구와의 채팅은 종단 간 암호화됩니다. 친구에게는 사용자 이름만 보이고 이메일은 공개되지 않아요.</string>
-    <string name="account_private_title">친구와 나누는 비공개 채팅</string>
-    <string name="account_title_concise">Vipi에 로그인</string>
-    <string name="account_trial_concise">무료로 이용하세요. 구독은 필요하지 않습니다.</string>
-    <string name="already_speak">이미 할 수 있는 언어</string>
-    <string name="choose_languages">언어 선택</string>
-    <string name="continue_signin">로그인 계속하기</string>
-    <string name="fallsoft_link_detail">Vipi에 다시 로그인한 다음 Fallsoft 계정을 연결하세요. 채팅, 프로필 및 기존 체험 기간은 그대로 유지됩니다.</string>
-    <string name="fallsoft_link_title">Fallsoft 계정 사용</string>
-    <string name="languages_title_concise">사용할 언어</string>
-    <string name="learn_concise">배우는 언어</string>
-    <string name="mambo_account_detail">Vipi 메시지는 무료예요. 로그인하거나 계정을 만들어 친구를 초대하고 안전하게 대화하세요.</string>
-    <string name="mambo_account_title">계정을 만들어 친구와 채팅하세요.</string>
+    <string name="cancel_action" formatted="false">취소</string>
+    <string name="continue_action" formatted="false">계속</string>
+    <string name="message_hint" formatted="false">메시지</string>
+    <string name="nav_back" formatted="false">뒤로</string>
+    <string name="nav_chats" formatted="false">채팅</string>
+    <string name="nav_help" formatted="false">도움말</string>
+    <string name="nav_invite" formatted="false">친구 초대</string>
+    <string name="nav_new_chat" formatted="false">새 채팅</string>
+    <string name="nav_plan" formatted="false">내 요금제</string>
+    <string name="nav_privacy" formatted="false">개인정보</string>
+    <string name="nav_settings" formatted="false">내 프로필 및 설정</string>
+    <string name="nav_terms" formatted="false">이용약관</string>
+    <string name="send_message" formatted="false">메시지 보내기</string>
+    <string name="try_again" formatted="false">다시 시도</string>
+    <string name="account_detail_concise" formatted="false">로그인하고 사용자 이름을 정해 친구를 찾아보세요.</string>
+    <string name="account_private_detail" formatted="false">친구와의 채팅은 종단 간 암호화됩니다. 친구에게는 사용자 이름만 보이고 이메일은 공개되지 않아요.</string>
+    <string name="account_private_title" formatted="false">친구와 나누는 비공개 채팅</string>
+    <string name="account_title_concise" formatted="false">Vipi에 로그인</string>
+    <string name="account_trial_concise" formatted="false">무료로 이용하세요. 구독은 필요하지 않습니다.</string>
+    <string name="already_speak" formatted="false">이미 할 수 있는 언어</string>
+    <string name="choose_languages" formatted="false">언어 선택</string>
+    <string name="continue_signin" formatted="false">로그인 계속하기</string>
+    <string name="fallsoft_link_detail" formatted="false">Vipi에 다시 로그인한 다음 Fallsoft 계정을 연결하세요. 채팅, 프로필 및 기존 체험 기간은 그대로 유지됩니다.</string>
+    <string name="fallsoft_link_title" formatted="false">Fallsoft 계정 사용</string>
+    <string name="languages_title_concise" formatted="false">사용할 언어</string>
+    <string name="learn_concise" formatted="false">배우는 언어</string>
+    <string name="mambo_account_detail" formatted="false">Vipi 메시지는 무료예요. 로그인하거나 계정을 만들어 친구를 초대하고 안전하게 대화하세요.</string>
+    <string name="mambo_account_title" formatted="false">계정을 만들어 친구와 채팅하세요.</string>
     <string name="mambo_bundled_example">내장 예시 · %1$s → %2$s</string>
-    <string name="mambo_closing">오늘부터 새로운 언어를 사용해 보세요. 궁금한 점이 있으면 언제든 문의하세요.</string>
-    <string name="mambo_create_account">계정 만들기</string>
+    <string name="mambo_closing" formatted="false">오늘부터 새로운 언어를 사용해 보세요. 궁금한 점이 있으면 언제든 문의하세요.</string>
+    <string name="mambo_create_account" formatted="false">계정 만들기</string>
     <string name="mambo_deep_detail">메시지 전체를 %1$s로 보여 줘요.</string>
-    <string name="mambo_deep_heading">깊은 물 모드</string>
-    <string name="mambo_download_selection">학습할 언어를 선택하면 채팅용 언어 다운로드가 시작됩니다. 계속을 누르면 표시된 언어를 사용합니다.</string>
-    <string name="mambo_downloading_wifi">Wi-Fi 연결 대기 중…</string>
-    <string name="mambo_encryption">모든 채팅은 Signal 프로토콜로 종단 간 암호화됩니다. 저희는 대화 내용을 읽을 수 없으며 데이터를 판매하지 않습니다.</string>
-    <string name="mambo_i_speak">사용하는 언어</string>
-    <string name="mambo_im_learning">배우는 언어</string>
-    <string name="mambo_invite_detail">친구를 초대하고 매일 메시지를 주고받아 연속 기록을 쌓아 보세요.</string>
-    <string name="mambo_invite_heading">친구 초대하기</string>
-    <string name="mambo_languages_detail">사용하는 언어와 배우고 싶은 언어를 선택하세요.</string>
-    <string name="mambo_languages_heading">내 언어</string>
+    <string name="mambo_deep_heading" formatted="false">깊은 물 모드</string>
+    <string name="mambo_download_selection" formatted="false">학습할 언어를 선택하면 채팅용 언어 다운로드가 시작됩니다. 계속을 누르면 표시된 언어를 사용합니다.</string>
+    <string name="mambo_downloading_wifi" formatted="false">Wi-Fi 연결 대기 중…</string>
+    <string name="mambo_encryption" formatted="false">모든 채팅은 Signal 프로토콜로 종단 간 암호화됩니다. 저희는 대화 내용을 읽을 수 없으며 데이터를 판매하지 않습니다.</string>
+    <string name="mambo_notifications_heading" formatted="false">친구가 답장할 때 알림 받기</string>
+    <string name="mambo_notifications_detail" formatted="false">Vipi가 닫혀 있을 때도 새 메시지를 받을 수 있도록 알림을 켜세요.</string>
+    <string name="mambo_notifications_turn_on" formatted="false">알림 켜기</string>
+    <string name="mambo_notifications_enabled" formatted="false">알림이 켜져 있습니다</string>
+    <string name="mambo_notifications_denied" formatted="false">알림이 꺼져 있습니다. 설정에서 언제든지 켤 수 있습니다.</string>
+    <string name="mambo_notifications_preview_now" formatted="false">지금</string>
+    <string name="mambo_notifications_previews_on_detail" formatted="false">알림에 보낸 사람과 메시지 미리보기를 표시합니다.</string>
+    <string name="mambo_notifications_previews_off_detail" formatted="false">개인정보 보호를 위해 알림에서 보낸 사람과 메시지 내용을 숨깁니다.</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">설정에서 언제든지 변경할 수 있습니다.</string>
+    <string name="inbox_invite_subtitle" formatted="false">개인 링크를 공유하세요. 친구가 편한 언어로 메시지를 보내면 Vipi가 내 휴대폰에서 번역해 드립니다.</string>
+    <string name="mambo_i_speak" formatted="false">사용하는 언어</string>
+    <string name="mambo_im_learning" formatted="false">배우는 언어</string>
+    <string name="mambo_invite_detail" formatted="false">친구를 초대하고 매일 메시지를 주고받아 연속 기록을 쌓아 보세요.</string>
+    <string name="mambo_invite_heading" formatted="false">친구 초대하기</string>
+    <string name="mambo_languages_detail" formatted="false">사용하는 언어와 배우고 싶은 언어를 선택하세요.</string>
+    <string name="mambo_languages_heading" formatted="false">내 언어</string>
     <string name="mambo_listen_detail">메시지를 눌러 %1$s로 들어 보세요.</string>
-    <string name="mambo_listen_heading">소리로 듣기</string>
-    <string name="mambo_meaning">스와힐리어로 “어떻게 지내?”라는 뜻의 인사예요. Vipi라는 이름은 여기서 왔어요.</string>
-    <string name="mambo_not_now">나중에</string>
+    <string name="mambo_listen_heading" formatted="false">소리로 듣기</string>
+    <string name="mambo_meaning" formatted="false">스와힐리어로 “어떻게 지내?”라는 뜻의 인사예요. Vipi라는 이름은 여기서 왔어요.</string>
+    <string name="mambo_not_now" formatted="false">나중에</string>
     <string name="mambo_pack_title">채팅 언어 · %1$s → %2$s</string>
-    <string name="mambo_privacy_heading">기본으로 보호되는 개인정보</string>
-    <string name="mambo_reentry">Vipi 둘러보기</string>
-    <string name="mambo_shallow_detail">메시지마다 새로운 단어를 하나씩 보여 줘요.</string>
-    <string name="mambo_shallow_heading">얕은 물 모드</string>
-    <string name="mambo_share">Vipi 공유</string>
-    <string name="mambo_share_failed">공유 메뉴를 열 수 없어요. 다시 시도해 주세요.</string>
+    <string name="mambo_privacy_heading" formatted="false">기본으로 보호되는 개인정보</string>
+    <string name="mambo_reentry" formatted="false">Vipi 둘러보기</string>
+    <string name="mambo_shallow_detail" formatted="false">메시지마다 새로운 단어를 하나씩 보여 줘요.</string>
+    <string name="mambo_shallow_heading" formatted="false">얕은 물 모드</string>
+    <string name="mambo_share" formatted="false">Vipi 공유</string>
+    <string name="mambo_share_failed" formatted="false">공유 메뉴를 열 수 없어요. 다시 시도해 주세요.</string>
     <string name="mambo_share_text">Vipi에서 평소 나누는 대화로 새로운 언어를 배워 보세요.\n%1$s</string>
-    <string name="mambo_start">Vipi 시작하기</string>
+    <string name="mambo_start" formatted="false">Vipi 시작하기</string>
     <string name="mambo_step">%2$d단계 중 %1$d단계</string>
-    <string name="mambo_terms_agree">서비스 이용약관에 동의하며 개인정보 처리방침을 읽었습니다.</string>
-    <string name="mambo_waiting_network">인터넷 연결 대기 중…</string>
+    <string name="mambo_terms_agree" formatted="false">서비스 이용약관에 동의하며 개인정보 처리방침을 읽었습니다.</string>
+    <string name="mambo_waiting_network" formatted="false">인터넷 연결 대기 중…</string>
     <string name="onboarding_choose_known_language" formatted="false">알고 있는 언어 선택</string>
     <string name="onboarding_choose_target_language" formatted="false">배우고 싶은 언어 선택</string>
+    <string name="onboarding_personal_invite">Vipi에서 저와 채팅해요. 편한 언어로 보내시면 제가 연습 언어로 읽을게요.\n%1$s</string>
     <string name="onboarding_step_account" formatted="false">계정 · 2/2</string>
     <string name="onboarding_step_language" formatted="false">언어 · 1/2</string>
     <string name="onboarding_terms_consent" formatted="false">서비스 약관에 동의하며 개인정보 처리방침을 읽었습니다.</string>
-    <string name="privacy_claim_chat_sale">채팅 내용을 판매하지 않습니다.</string>
-    <string name="privacy_policy">개인정보 처리방침</string>
-    <string name="privacy_promise_fallsoft">개인정보 보호를 위한 FallSoft의 약속</string>
-    <string name="speak_concise">사용하는 언어</string>
-    <string name="terms_service">서비스 약관</string>
-    <string name="tutorial_deep_description">메시지 전체</string>
-    <string name="tutorial_hold">길게 눌러 원문 보기</string>
-    <string name="tutorial_preparing_voice">음성 준비 중…</string>
-    <string name="tutorial_reentry">몰입 모드 안내</string>
-    <string name="tutorial_script">두 번 탭해 표기 방식 바꾸기</string>
-    <string name="tutorial_shallow_description">새 단어를 하나씩</string>
-    <string name="tutorial_tap">탭해서 듣기</string>
-    <string name="want_learn">배우고 싶은 언어</string>
-
-    <!-- Authentication, Account Deletion & Device Recovery -->
+    <string name="privacy_claim_chat_sale" formatted="false">채팅 내용을 판매하지 않습니다.</string>
+    <string name="privacy_policy" formatted="false">개인정보 처리방침</string>
+    <string name="privacy_promise_fallsoft" formatted="false">개인정보 보호를 위한 FallSoft의 약속</string>
+    <string name="privacy_mark_title" formatted="false">종단간 암호화됨</string>
+    <string name="privacy_mark_subtitle" formatted="false">광고 없음 · 추적 없음 · 기기 내 번역</string>
+    <string name="privacy_mark_description" formatted="false">FallSoft의 개인정보 보호 마크</string>
+    <string name="speak_concise" formatted="false">사용하는 언어</string>
+    <string name="terms_service" formatted="false">서비스 약관</string>
+    <string name="tutorial_deep_description" formatted="false">메시지 전체</string>
+    <string name="tutorial_hold" formatted="false">길게 눌러 원문 보기</string>
+    <string name="tutorial_preparing_voice" formatted="false">음성 준비 중…</string>
+    <string name="tutorial_reentry" formatted="false">몰입 모드 안내</string>
+    <string name="tutorial_script" formatted="false">두 번 탭해 표기 방식 바꾸기</string>
+    <string name="tutorial_shallow_description" formatted="false">새 단어를 하나씩</string>
+    <string name="tutorial_tap" formatted="false">탭해서 듣기</string>
+    <string name="want_learn" formatted="false">배우고 싶은 언어</string>
     <string name="auth_open_browser_failed" formatted="false">보안 로그인 화면을 열 수 없습니다. 다시 시도해 주세요.</string>
     <string name="auth_preview_not_enabled" formatted="false">Vipi는 출시를 위해 준비되고 있습니다. 이 계정은 아직 미리보기에 없습니다.</string>
     <string name="auth_reconnect_required" formatted="false">계정을 다시 연결하려면 다시 로그인해 주세요. 귀하가 저장한 대화는 여전히 이 기기에 있습니다.</string>
     <string name="auth_same_account_required" formatted="false">계속하려면 같은 계정에 로그인하십시오.</string>
     <string name="auth_sign_in_again" formatted="false">다시 로그인</string>
     <string name="auth_verify_failed" formatted="false">이 로그인을 확인할 수 없습니다. 다시 시작해 주세요.</string>
-    <string name="deletion_accepted">Vipi가 귀하의 요청을 수락했습니다. 우리는 삭제를 마무리하고 있습니다. 앱을 닫고 나중에 다시 확인하실 수 있습니다.</string>
+    <string name="deletion_accepted" formatted="false">Vipi가 귀하의 요청을 수락했습니다. 우리는 삭제를 마무리하고 있습니다. 앱을 닫고 나중에 다시 확인하실 수 있습니다.</string>
     <string name="deletion_action" formatted="false">Vipi 계정 삭제</string>
-    <string name="deletion_check_failed">귀하의 요청이 저장되었습니다. 완료를 확인할 수 없었습니다. 다시 시도해 주세요.</string>
+    <string name="deletion_check_failed" formatted="false">귀하의 요청이 저장되었습니다. 완료를 확인할 수 없었습니다. 다시 시도해 주세요.</string>
     <string name="deletion_check_status_action" formatted="false">상태 확인</string>
     <string name="deletion_checking_status" formatted="false">삭제 확인 중…</string>
-    <string name="deletion_completed">귀하의 Vipi 계정 및 이 기기에서의 채팅이 삭제되었습니다.</string>
+    <string name="deletion_completed" formatted="false">귀하의 Vipi 계정 및 이 기기에서의 채팅이 삭제되었습니다.</string>
     <string name="deletion_completed_copies_note" formatted="false">친구의 사본과 다른 곳에 저장한 백업은 남아 있습니다.</string>
     <string name="deletion_completed_title" formatted="false">Vipi 계정이 삭제되었습니다</string>
     <string name="deletion_confirm_detail" formatted="false">Vipi 계정과 이 기기에 저장된 채팅이 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</string>
     <string name="deletion_confirm_title" formatted="false">Vipi 계정을 삭제할까요?</string>
     <string name="deletion_continue_action" formatted="false">삭제 계속</string>
-    <string name="deletion_fallsoft_retained">Fallsoft 로그인 계정과 다른 Fallsoft 앱의 계정은 그대로 유지됩니다.</string>
-    <string name="deletion_interrupted">요청이 중단되었습니다. 계속하려면 상태를 확인하십시오.</string>
+    <string name="deletion_fallsoft_retained" formatted="false">Fallsoft 로그인 계정과 다른 Fallsoft 앱의 계정은 그대로 유지됩니다.</string>
+    <string name="deletion_interrupted" formatted="false">요청이 중단되었습니다. 계속하려면 상태를 확인하십시오.</string>
     <string name="deletion_other_copies_remain_note" formatted="false">이것은 친구의 복사본이나 다른 곳에 저장한 백업을 삭제하지 않습니다.</string>
-    <string name="deletion_pending">요청을 확인하고 이 기기에서 저장된 채팅을 삭제하겠습니다. 연결이 끊기면 Vipi가 진행 상황을 저장합니다.</string>
-    <string name="deletion_prepare_failed">삭제를 준비할 수 없습니다. Vipi를 닫았다가 다시 열어 주세요.</string>
-    <string name="deletion_receipt_clear_failed">완료 확인 기록을 지울 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="deletion_receipt_open_failed">삭제 영수증을 열 수 없습니다. Vipi를 닫았다가 다시 열어 다시 시도하십시오.</string>
-    <string name="deletion_request_unconfirmed">귀하의 요청을 확인할 수 없습니다. 연결을 확인하고 다시 시도하십시오. 다시 시작하실 필요가 없습니다.</string>
+    <string name="deletion_pending" formatted="false">요청을 확인하고 이 기기에서 저장된 채팅을 삭제하겠습니다. 연결이 끊기면 Vipi가 진행 상황을 저장합니다.</string>
+    <string name="deletion_prepare_failed" formatted="false">삭제를 준비할 수 없습니다. Vipi를 닫았다가 다시 열어 주세요.</string>
+    <string name="deletion_receipt_clear_failed" formatted="false">완료 확인 기록을 지울 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="deletion_receipt_open_failed" formatted="false">삭제 영수증을 열 수 없습니다. Vipi를 닫았다가 다시 열어 다시 시도하십시오.</string>
+    <string name="deletion_request_unconfirmed" formatted="false">귀하의 요청을 확인할 수 없습니다. 연결을 확인하고 다시 시도하십시오. 다시 시작하실 필요가 없습니다.</string>
     <string name="deletion_requested_title" formatted="false">삭제 요청</string>
     <string name="deletion_screen_summary" formatted="false">귀하의 프로필 및 배달을 기다리는 메시지는 Vipi에서 삭제됩니다. 이 기기에서 저장된 채팅도 삭제됩니다.</string>
     <string name="deletion_screen_title" formatted="false">Vipi 계정 삭제</string>
-    <string name="deletion_sign_in_again">같은 계정에 다시 로그인하여 본인임을 확인한 후 계속 진행하십시오.</string>
+    <string name="deletion_sign_in_again" formatted="false">같은 계정에 다시 로그인하여 본인임을 확인한 후 계속 진행하십시오.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">확인하려면 로그인하십시오</string>
+    <string name="deletion_subscription_reminder" formatted="false">계정을 삭제해도 활성 구독이 자동으로 취소되지 않습니다. 추가 결제를 방지하려면 Google Play 또는 Apple 구독에서 활성 구독을 취소하세요.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">계정이 다른 기기로 이동했습니다. 저장된 대화는 여기에서 계속 볼 수 있습니다.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">이 계정은 이미 다른 기기에서 활성화되어 있습니다. 계정을 이동하려면 별도의 확인이 필요합니다.</string>
     <string name="device_recovery_confirm_detail" formatted="false">활성 상태인 다른 기기는 로그아웃됩니다. 이 기기의 대화는 그대로 유지됩니다. 대기 중인 메시지는 기기 간에 이동할 수 없으며 전송이 중지됩니다. 암호화 키가 변경되므로 친구가 다시 승인하고 보안 번호를 비교해야 합니다.</string>
     <string name="device_recovery_confirm_title" formatted="false">이 기기에서 Vipi를 사용할까요?</string>
     <string name="device_recovery_connect_action" formatted="false">이 기기 연결</string>
     <string name="device_recovery_connected_notice" formatted="false">이 기기가 연결되었습니다. 저장된 기록은 여기에 유지됩니다. 이전 대기 메시지는 중지되었으며 친구에게 새 암호화 키가 표시됩니다.</string>
-    <string name="device_recovery_explanation">계정이 다른 기기에서 활성화되어 있습니다. 저장된 대화는 이 기기에서 계속 볼 수 있습니다.</string>
+    <string name="device_recovery_explanation" formatted="false">계정이 다른 기기에서 활성화되어 있습니다. 저장된 대화는 이 기기에서 계속 볼 수 있습니다.</string>
     <string name="device_recovery_use_this_action" formatted="false">이 장치를 사용하십시오.</string>
     <string name="reauth_reconnect_detail" formatted="false">다시 연결하려면 다시 로그인하세요. 저장된 대화는 이 기기에 유지됩니다.</string>
-    <string name="sign_in_attempt_expired">로그인 시도가 만료되었습니다. 다시 시작해 주세요.</string>
-
-    <!-- Security & Encryption Verification -->
+    <string name="sign_in_attempt_expired" formatted="false">로그인 시도가 만료되었습니다. 다시 시작해 주세요.</string>
     <string name="security_checking_encryption" formatted="false">암호화 확인 중…</string>
     <string name="security_clear_verification" formatted="false">확인 상태 지우기</string>
     <string name="security_compare_caution" formatted="false">어떤 그룹이 다르면, 검증된 것으로 표시하지 마십시오. 새 휴대폰이나 재설치한 앱은 이러한 숫자를 변경할 수 있습니다.</string>
     <string name="security_compare_with_friend">암호화 키가 일치하는지 확인하려면 %1$s님과 직접 만나거나 신뢰할 수 있는 통화로 12개 그룹을 모두 비교하세요.</string>
-    <string name="security_confirmation_expired">키가 다시 변경되었거나 확인 시간이 만료되었습니다. 이 창을 닫고 다시 확인하세요. 이전 키는 변경되지 않았습니다.</string>
+    <string name="security_confirmation_expired" formatted="false">키가 다시 변경되었거나 확인 시간이 만료되었습니다. 이 창을 닫고 다시 확인하세요. 이전 키는 변경되지 않았습니다.</string>
     <string name="security_details_open_failed" formatted="false">암호화 세부 정보를 열 수 없습니다. 귀하의 인증은 변경되지 않았습니다.</string>
     <string name="security_encryption_updated_notice" formatted="false">암호화가 업데이트되었습니다. 이전에 대기 중이던 메시지는 중지되었습니다. 친구와 새 보안 번호를 비교하세요.</string>
     <string name="security_exchange_first_prompt" formatted="false">먼저 메시지를 교환하여 이 대화의 보안 번호를 생성하십시오.</string>
     <string name="security_friend_changed_phone" formatted="false">친구가 휴대전화를 바꿨나요?</string>
     <string name="security_identity_changed">%1$s님의 기기 또는 암호화 식별 정보가 변경되었습니다. 저장된 기록은 유지됩니다. 이전 대기 메시지는 중지되며 다시 전송되지 않습니다.</string>
-    <string name="security_identity_check_failed">변경된 암호화 식별 정보를 확인할 수 없습니다. 현재 키는 변경되지 않았습니다. 친구에게 Vipi를 열어 달라고 요청한 후 다시 시도하세요.</string>
+    <string name="security_identity_check_failed" formatted="false">변경된 암호화 식별 정보를 확인할 수 없습니다. 현재 키는 변경되지 않았습니다. 친구에게 Vipi를 열어 달라고 요청한 후 다시 시도하세요.</string>
     <string name="security_mark_verified_action" formatted="false">저는 모든 12개 그룹을 비교했습니다.</string>
     <string name="security_not_compared_status" formatted="false">아직 비교되지 않았습니다</string>
     <string name="security_number_description">보안 번호, %1$s</string>
@@ -152,93 +160,138 @@
     <string name="security_verification_save_failed" formatted="false">키가 변경되었거나 선택을 저장할 수 없었을 수도 있습니다. 현재 수치를 다시 비교하십시오.</string>
     <string name="security_verified_status" formatted="false">이 키들을 인증했습니다.</string>
     <string name="security_verify_title" formatted="false">암호화를 확인하십시오</string>
-
-    <!-- Profile Setup & Avatars -->
-    <string name="avatar_change">프로필 사진 변경</string>
-    <string name="avatar_choose">프로필 사진 설정</string>
-    <string name="avatar_error">이 사진을 사용할 수 없습니다. 다른 사진을 선택하세요.</string>
-    <string name="avatar_preview">프로필 사진 미리보기</string>
-    <string name="avatar_private">친구에게 메시지를 보내면 새 사진이 전달됩니다.</string>
-    <string name="avatar_remove">프로필 사진 삭제</string>
-    <string name="avatar_save">이 사진 사용</string>
+    <string name="avatar_change" formatted="false">프로필 사진 변경</string>
+    <string name="avatar_choose" formatted="false">프로필 사진 설정</string>
+    <string name="avatar_error" formatted="false">이 사진을 사용할 수 없습니다. 다른 사진을 선택하세요.</string>
+    <string name="avatar_preview" formatted="false">프로필 사진 미리보기</string>
+    <string name="avatar_private" formatted="false">친구에게 메시지를 보내면 새 사진이 전달됩니다.</string>
+    <string name="avatar_remove" formatted="false">프로필 사진 삭제</string>
+    <string name="avatar_save" formatted="false">이 사진 사용</string>
+    <string name="profile_char_count">%1$d/%2$d</string>
+    <string name="profile_invalid_display_name" formatted="false">유효한 이름(최대 80자)을 입력하세요.</string>
+    <string name="profile_name_empty_error" formatted="false">이름을 입력하세요.</string>
     <string name="profile_name_label" formatted="false">너의 이름</string>
+    <string name="profile_name_too_long_error">이름이 너무 깁니다(최대 %1$d/%2$d자).</string>
     <string name="profile_setup_heading" formatted="false">친구가 나를\n어떻게 찾을까요?</string>
     <string name="profile_setup_subtitle" formatted="false">그들이 인식할 이름과 공유할 사용자 이름을 선택하십시오.</string>
+    <string name="profile_username_chars_error" formatted="false">영문자(A–Z), 숫자, 밑줄(_)만 사용하세요.</string>
+    <string name="profile_username_empty_error" formatted="false">사용자 이름(3–24자)을 입력하세요.</string>
     <string name="profile_username_guidance" formatted="false">영문자, 숫자 또는 밑줄을 3~24자 사용하고 영문자로 시작하세요. 전화번호와 연락처는 비공개로 유지됩니다.</string>
+    <string name="profile_username_has_at_error" formatted="false">\@ 없이 사용자 이름을 입력하세요.</string>
     <string name="profile_username_invalid_short" formatted="false">문자 하나부터 시작하여 3~24개의 문자, 숫자 또는 밑줄을 사용하십시오.</string>
     <string name="profile_username_label" formatted="false">사용자명</string>
+    <string name="profile_username_short_hint">계속 입력하세요 — 최소 %1$d자 (%2$d/%3$d)</string>
+    <string name="profile_username_start_letter_error" formatted="false">영문자(A–Z)로 시작하세요.</string>
     <string name="profile_username_taken" formatted="false">해당 사용자 이름은 사용할 수 없습니다. 다른 것을 시도해 보세요.</string>
-
-    <!-- Inbox, Invitations & New Chat -->
-    <string name="chats_practice_language">연습할 언어 변경</string>
-    <string name="compose_new_action">새로 만들기</string>
-    <string name="conversations_local">대화는 기기에 보관됩니다.</string>
-    <string name="friends_sign_in_required">친구를 찾으려면 로그인하세요.</string>
-    <string name="inbox_account_detail">채팅은 Signal 프로토콜로 종단 간 암호화됩니다.</string>
-    <string name="inbox_account_required">로그인하고 친구와 채팅을 시작하세요.</string>
+    <string name="profile_username_too_long_error">사용자 이름이 너무 깁니다(최대 %1$d/%2$d자).</string>
+    <string name="profile_username_too_short_error">사용자 이름이 너무 짧습니다 — 최소 %1$d자를 입력하세요(%2$d/%3$d).</string>
+    <string name="profile_username_valid">사용 가능한 사용자 이름입니다(%1$d/%2$d)</string>
+    <string name="profile_username_whitespace_error" formatted="false">사용자 이름에는 공백을 포함할 수 없습니다.</string>
+    <string name="chats_practice_language" formatted="false">연습할 언어 변경</string>
+    <string name="compose_new_action" formatted="false">새로 만들기</string>
+    <string name="conversations_local" formatted="false">대화는 기기에 보관됩니다.</string>
+    <string name="dismiss_friend_invitation" formatted="false">초대 닫기</string>
+    <string name="friends_sign_in_required" formatted="false">친구를 찾으려면 로그인하세요.</string>
+    <string name="inbox_account_detail" formatted="false">채팅은 Signal 프로토콜로 종단 간 암호화됩니다.</string>
+    <string name="inbox_account_required" formatted="false">로그인하고 친구와 채팅을 시작하세요.</string>
     <string name="inbox_connecting" formatted="false">채팅에 연결 중</string>
-    <string name="inbox_find_or_invite">사용자 이름으로 친구를 찾거나 초대장을 보내세요.</string>
+    <string name="inbox_empty_any_friend" formatted="false">친구는 편한 언어로 입력하면 됩니다. Vipi가 내 휴대폰에서 번역해 드립니다.</string>
+    <string name="inbox_find_or_invite" formatted="false">사용자 이름으로 친구를 찾거나 초대장을 보내세요.</string>
     <string name="inbox_invited_account">로그인하고 @%1$s 님과 대화하세요.</string>
-    <string name="inbox_sign_in">로그인</string>
+    <string name="inbox_sign_in" formatted="false">로그인</string>
     <string name="inbox_try_again" formatted="false">다시 시도하십시오</string>
     <plurals name="inbox_unread">
         <item quantity="other">읽지 않은 메시지 %1$s개</item>
     </plurals>
-    <string name="invitation_empty_thread">대화를 시작하세요</string>
-    <string name="invitation_retry">다시 시도</string>
-    <string name="invitation_share_failed">초대를 공유할 수 없습니다. 다시 시도하세요.</string>
-    <string name="invitation_sign_in">로그인하여 친구와의 채팅을 여세요</string>
-    <string name="invitation_try_again">초대를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
-    <string name="invitation_unavailable">이 초대를 사용할 수 없습니다. 친구에게 새 링크를 요청하세요.</string>
+    <string name="invitation_empty_thread" formatted="false">대화를 시작하세요</string>
+    <string name="invitation_retry" formatted="false">다시 시도</string>
+    <string name="invitation_share_failed" formatted="false">초대를 공유할 수 없습니다. 다시 시도하세요.</string>
+    <string name="invitation_sign_in" formatted="false">로그인하여 친구와의 채팅을 여세요</string>
+    <string name="invitation_try_again" formatted="false">초대를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="invitation_unavailable" formatted="false">이 초대를 사용할 수 없습니다. 친구에게 새 링크를 요청하세요.</string>
+    <string name="invitation_waiting_for_friend" formatted="false">초대가 저장되었습니다. 친구가 가입하면 채팅을 열 수 있습니다.</string>
+    <string name="group_invite_link_title" formatted="false">그룹 초대 링크</string>
+    <string name="group_invite_link_body">이 링크가 있는 누구나 참여할 수 있습니다(최대 %1$d명). 새 멤버에게 메시지를 암호화해 보내기 전에 관리자가 안전하게 승인합니다.</string>
+    <string name="group_invite_link_create" formatted="false">초대 링크 만들기 및 공유</string>
+    <string name="group_invite_link_share" formatted="false">링크 공유</string>
+    <string name="group_invite_link_copy" formatted="false">링크 복사</string>
+    <string name="group_invite_link_copied" formatted="false">초대 링크가 복사되었습니다.</string>
+    <string name="group_invite_link_reset" formatted="false">링크 재설정</string>
+    <string name="group_invite_link_reset_and_share" formatted="false">재설정 및 새 링크 공유</string>
+    <string name="group_invite_link_revoke" formatted="false">링크 취소</string>
+    <string name="group_invite_link_active_other">초대 링크가 활성화되어 있습니다(%1$d명 참여). 공유할 새 링크를 만들려면 링크를 재설정하세요.</string>
+    <string name="group_invite_link_reset_title" formatted="false">이 그룹 초대 링크를 재설정할까요?</string>
+    <string name="group_invite_link_reset_detail" formatted="false">이전 링크는 즉시 작동이 중지되며, 30일간 유효한 새 링크가 생성됩니다.</string>
+    <string name="group_invite_link_revoke_title" formatted="false">이 그룹 초대 링크를 취소할까요?</string>
+    <string name="group_invite_link_revoke_detail" formatted="false">이 링크를 사용하는 사람은 더 이상 그룹에 참여할 수 없게 됩니다.</string>
+    <string name="group_invite_link_share_message">Vipi의 “%1$s” 그룹에 참여하세요. 각자 편한 언어로 채팅하면 Vipi가 휴대폰에서 바로 번역해 드립니다: %2$s</string>
+    <string name="group_invite_link_preview_meta">%1$s(@%2$s)님이 초대함 · %3$d/%4$d명</string>
+    <string name="group_invite_link_join_detail" formatted="false">참여 후 관리자가 승인하면 그 이후 전송된 메시지를 받게 됩니다. 이전 메시지는 비공개로 유지됩니다.</string>
+    <string name="group_invite_link_unavailable" formatted="false">이 그룹 초대 링크는 더 이상 유효하지 않습니다. 그룹 관리자에게 새 링크를 요청하세요.</string>
+    <string name="group_invite_link_full" formatted="false">이 그룹은 정원이 가득 찼습니다.</string>
+    <string name="group_invite_link_instant_join_label" formatted="false">바로 참여 허용</string>
+    <string name="group_invite_link_instant_join_detail" formatted="false">이 링크가 있는 사람은 관리자 승인을 기다리지 않고 바로 참여할 수 있습니다.</string>
+    <string name="group_invite_link_mode_instant" formatted="false">모드: 바로 참여</string>
+    <string name="group_invite_link_mode_approval" formatted="false">모드: 관리자 승인 필요</string>
+    <string name="group_push_level_title" formatted="false">알림</string>
+    <string name="group_push_level_hint" formatted="false">이 그룹에서 기기로 알림을 받을 조건을 선택하세요.</string>
+    <string name="group_push_level_large_hint" formatted="false">25명이 넘는 그룹은 알림이 과도하게 울리지 않도록 기본적으로 멘션 및 답장만 알림으로 설정됩니다.</string>
+    <string name="group_push_level_all" formatted="false">전체</string>
+    <string name="group_push_level_mentions" formatted="false">멘션 및 답장</string>
+    <string name="group_push_level_muted" formatted="false">음소거됨</string>
+    <string name="group_join_requests_title">대기 중인 참여 요청 (%1$d)</string>
+    <string name="group_join_requests_body" formatted="false">대기 중인 멤버를 한꺼번에 승인하거나 개별 요청을 거절하세요.</string>
+    <string name="group_join_requests_approve_all">모두 승인 (%1$d)</string>
+    <string name="group_field_limit_dynamic">최대 %1$d명</string>
+    <string name="group_field_selected_dynamic">나를 포함해 %2$d명 중 %1$d명 선택됨</string>
+    <string name="group_member_search_label" formatted="false">멤버 검색</string>
     <string name="invite_share_text">Vipi에서 저와 대화해요. 제 사용자 이름은 @%1$s입니다. %2$s</string>
-    <string name="new_chat_empty">사용자 이름으로 검색하거나 친구를 초대하세요.</string>
+    <string name="new_chat_empty" formatted="false">사용자 이름으로 검색하거나 친구를 초대하세요.</string>
     <string name="new_chat_lookup">Vipi에서 @%1$s 찾기</string>
-    <string name="new_chat_no_matches">일치하는 저장된 친구가 없습니다. 정확한 @사용자이름으로 찾거나 초대하세요.</string>
-    <string name="new_chat_phone_contacts">휴대폰 연락처 사용</string>
-    <string name="new_chat_privacy">문자나 이메일로 초대하세요. 주소록은 이 휴대폰에만 남습니다.</string>
-    <string name="new_chat_saved">Vipi 친구</string>
-    <string name="new_chat_search">이름 또는 @사용자이름</string>
-    <string name="new_chat_unavailable">이 사용자를 찾을 수 없습니다.</string>
-    <string name="phone_contacts_denied">연락처 접근이 꺼져 있습니다</string>
-    <string name="phone_contacts_denied_detail">연락처 접근 없이도 대화를 열거나 초대를 공유할 수 있습니다.</string>
-    <string name="phone_contacts_empty">전화번호나 이메일이 있는 일치하는 연락처가 없습니다.</string>
-    <string name="phone_contacts_explain">Vipi는 주소록을 저장하거나 공유하지 않습니다. 문자나 이메일로 초대할 사람을 선택하세요. 보낼지는 직접 결정합니다.</string>
-    <string name="phone_contacts_read_error">연락처를 불러올 수 없습니다.</string>
-    <string name="phone_contacts_search">휴대폰 연락처 검색</string>
-    <string name="phone_contacts_title">휴대폰 연락처를 사용할까요?</string>
+    <string name="new_chat_no_matches" formatted="false">일치하는 저장된 친구가 없습니다. 정확한 @사용자이름으로 찾거나 초대하세요.</string>
+    <string name="new_chat_phone_contacts" formatted="false">휴대폰 연락처 사용</string>
+    <string name="new_chat_privacy" formatted="false">문자나 이메일로 초대하세요. 주소록은 이 휴대폰에만 남습니다.</string>
+    <string name="new_chat_saved" formatted="false">Vipi 친구</string>
+    <string name="new_chat_search" formatted="false">이름 또는 @사용자이름</string>
+    <string name="new_chat_unavailable" formatted="false">이 사용자를 찾을 수 없습니다.</string>
+    <string name="phone_contacts_denied" formatted="false">연락처 접근이 꺼져 있습니다</string>
+    <string name="phone_contacts_denied_detail" formatted="false">연락처 접근 없이도 대화를 열거나 초대를 공유할 수 있습니다.</string>
+    <string name="phone_contacts_empty" formatted="false">전화번호나 이메일이 있는 일치하는 연락처가 없습니다.</string>
+    <string name="phone_contacts_explain" formatted="false">Vipi는 주소록을 저장하거나 공유하지 않습니다. 문자나 이메일로 초대할 사람을 선택하세요. 보낼지는 직접 결정합니다.</string>
+    <string name="phone_contacts_read_error" formatted="false">연락처를 불러올 수 없습니다.</string>
+    <string name="phone_contacts_search" formatted="false">휴대폰 연락처 검색</string>
+    <string name="phone_contacts_title" formatted="false">휴대폰 연락처를 사용할까요?</string>
     <string name="phone_email_to">%1$s에 이메일</string>
-    <string name="phone_no_draft">초안에 사용할 앱이 없습니다.</string>
+    <string name="phone_no_draft" formatted="false">초안에 사용할 앱이 없습니다.</string>
     <string name="phone_text_to">%1$s에 문자</string>
-
-    <!-- Conversations, Delivery & Actions -->
-    <string name="animate_conversation_background">채팅 배경 애니메이션</string>
+    <string name="animate_conversation_background" formatted="false">채팅 배경 애니메이션</string>
     <string name="block_person_question">%1$s님을 차단할까요?</string>
     <string name="bot_display_name" formatted="false">vBot</string>
     <string name="bot_intro_disclaimer" formatted="false">vBot에 질문하거나 하루에 관해 이야기하세요. vBot은 챗봇이며 실수할 수 있으므로 중요한 내용은 확인하세요.</string>
-    <string name="bot_message_too_long">메시지가 너무 깁니다. 더 짧게 보내세요.</string>
+    <string name="bot_message_too_long" formatted="false">메시지가 너무 깁니다. 더 짧게 보내세요.</string>
     <string name="chat_block_action" formatted="false">차단</string>
-    <string name="chat_block_check_failed">차단 상태를 확인할 수 없습니다. 마지막으로 확인된 선택이 저장되었습니다.</string>
+    <string name="chat_block_check_failed" formatted="false">차단 상태를 확인할 수 없습니다. 마지막으로 확인된 선택이 저장되었습니다.</string>
     <string name="chat_block_detail" formatted="false">상대방과 주고받는 메시지가 중단됩니다. 채팅은 이 기기에 남습니다. 언제든 차단을 해제할 수 있습니다.</string>
     <string name="chat_blocked_banner" formatted="false">당신이 이 사람을 차단했습니다.</string>
-    <string name="chat_change_unconfirmed">변경 사항을 확인할 수 없습니다. 연결을 확인하고 다시 시도하십시오.</string>
+    <string name="chat_change_unconfirmed" formatted="false">변경 사항을 확인할 수 없습니다. 연결을 확인하고 다시 시도하십시오.</string>
     <string name="chat_connect_finish_setup" formatted="false">한 번 연결하여 이 장치를 설정 완료하십시오.</string>
     <string name="chat_conversations_open_failed" formatted="false">저장된 대화를 열 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="chat_draft_save_failed">이 초안은 저장할 수 없습니다. 이 대화를 열어 두시고 다시 시도해 주세요.</string>
+    <string name="chat_draft_save_failed" formatted="false">이 초안은 저장할 수 없습니다. 이 대화를 열어 두시고 다시 시도해 주세요.</string>
     <string name="chat_earlier_messages" formatted="false">이전 메시지</string>
-    <string name="chat_earlier_open_failed">이전 메시지를 열 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="chat_earlier_open_failed" formatted="false">이전 메시지를 열 수 없습니다. 다시 시도해 주세요.</string>
     <string name="chat_empty_encrypted_prompt" formatted="false">인사하세요. 귀하의 메시지는 종단 간 암호화됩니다.</string>
     <string name="chat_empty_title" formatted="false">두 사람 사이에만</string>
     <string name="chat_friend_needs_open_vipi" formatted="false">귀하의 친구는 이 첫 번째 메시지를 보내기 전에 Vipi를 열어야 합니다. 귀하의 메시지가 저장되었습니다.</string>
     <string name="chat_jump_to_latest" formatted="false">최신 메시지로 이동</string>
     <string name="chat_message_delivery_failed" formatted="false">메시지를 전달할 수 없습니다. 다른 대화는 계속하실 수 있습니다.</string>
     <string name="chat_message_expired_notice" formatted="false">이 메시지는 전달되기 전에 만료되었습니다. 다시 보내실 수 있습니다.</string>
-    <string name="chat_new_messages">새 메시지</string>
+    <string name="chat_new_messages" formatted="false">새 메시지</string>
     <string name="chat_offline_saved_notice" formatted="false">연결할 수 없습니다. 메시지는 여기 저장됩니다.</string>
     <string name="chat_options_content_desc" formatted="false">대화 옵션</string>
     <string name="chat_rate_limited_notice" formatted="false">다시 시도하기 전에 잠시 기다려 주세요. 귀하의 메시지가 저장되었습니다.</string>
-    <string name="chat_report_received">신고가 접수되었습니다. 대화 옵션에서 이 사람을 차단할 수도 있습니다.</string>
-    <string name="chat_report_unconfirmed">신고를 확인할 수 없습니다. 동일한 신고를 다시 시도할 수 있습니다.</string>
-    <string name="chat_saved_open_failed">저장된 메시지를 열 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="chat_report_received" formatted="false">신고가 접수되었습니다. 대화 옵션에서 이 사람을 차단할 수도 있습니다.</string>
+    <string name="chat_report_unconfirmed" formatted="false">신고를 확인할 수 없습니다. 동일한 신고를 다시 시도할 수 있습니다.</string>
+    <string name="chat_saved_open_failed" formatted="false">저장된 메시지를 열 수 없습니다. 다시 시도해 주세요.</string>
     <string name="chat_self_username_error" formatted="false">그것이 귀하의 사용자 이름입니다. 친구의 사용자 이름을 입력하여 대화를 시작하십시오.</string>
     <string name="chat_sending_status" formatted="false">전송 중…</string>
     <string name="chat_switch_mode">%1$s(으)로 전환</string>
@@ -247,141 +300,154 @@
     <string name="chat_unblock_detail" formatted="false">새로운 메시지를 다시 교환하실 수 있습니다. 중단된 메시지는 다시 전송되지 않습니다.</string>
     <string name="chat_unblock_to_send" formatted="false">새 메시지를 보내려면 이 사람의 차단을 해제하십시오.</string>
     <string name="chat_username_not_found" formatted="false">해당 사용자 이름을 가진 사람을 찾지 못했습니다. 친구와 함께 철자를 확인하십시오.</string>
-    <string name="delivery_delivered">전달됨</string>
-    <string name="delivery_expired">전달되지 않음 · 72시간 경과</string>
-    <string name="delivery_failed">전달되지 않음</string>
-    <string name="delivery_imported">가져옴</string>
-    <string name="delivery_read">읽음</string>
-    <string name="delivery_received">수신됨</string>
-    <string name="delivery_sent">보냈습니다</string>
-    <string name="delivery_stopped">멈췄습니다</string>
-    <string name="delivery_unknown">상태 알 수 없음</string>
-    <string name="delivery_waiting">보내기를 기다리고 있습니다</string>
-    <string name="draft_edit_too_large">텍스트가 너무 깁니다. 이전 초안은 그대로 남아 있습니다.</string>
-    <string name="message_actions">메시지 작업</string>
-    <string name="message_add_preview">미리보기 추가</string>
-    <string name="message_any_emoji">이모지 입력</string>
-    <string name="message_auto_links">작성한 링크의 미리보기 자동 생성</string>
-    <string name="message_link_consent">미리보기를 추가하면 내 기기가 해당 사이트에 연결됩니다.</string>
-    <string name="message_more_emoji">이모지 더 보기</string>
-    <string name="message_preview_loading">미리보기 불러오는 중…</string>
-    <string name="message_preview_unavailable">미리보기를 불러올 수 없습니다. 링크는 보낼 수 있습니다.</string>
-    <string name="message_react_action">반응하기</string>
-    <string name="message_react_unavailable">반응을 사용하려면 모두 호환되는 기기로 연결해야 합니다.</string>
-    <string name="message_reactions">반응</string>
-    <string name="message_remove_preview">링크 미리보기 삭제</string>
-    <string name="message_remove_quote">인용 삭제</string>
-    <string name="message_reply_action">답장</string>
-    <string name="message_secure_open_failed">메시지를 안전하게 열 수 없습니다. 기존 대화는 저장되어 있습니다.</string>
-    <string name="message_self">나</string>
-    <string name="message_unknown_author">채팅 참여자</string>
+    <string name="delivery_delivered" formatted="false">전달됨</string>
+    <string name="delivery_expired" formatted="false">전달되지 않음 · 72시간 경과</string>
+    <string name="delivery_failed" formatted="false">전달되지 않음</string>
+    <string name="delivery_imported" formatted="false">가져옴</string>
+    <string name="delivery_read" formatted="false">읽음</string>
+    <string name="delivery_received" formatted="false">수신됨</string>
+    <string name="delivery_sent" formatted="false">보냈습니다</string>
+    <string name="delivery_stopped" formatted="false">멈췄습니다</string>
+    <string name="delivery_unknown" formatted="false">상태 알 수 없음</string>
+    <string name="delivery_waiting" formatted="false">보내기를 기다리고 있습니다</string>
+    <string name="draft_edit_too_large" formatted="false">텍스트가 너무 깁니다. 이전 초안은 그대로 남아 있습니다.</string>
+    <string name="message_actions" formatted="false">메시지 작업</string>
+    <string name="message_add_preview" formatted="false">미리보기 추가</string>
+    <string name="message_any_emoji" formatted="false">이모지 입력</string>
+    <string name="message_auto_links" formatted="false">작성한 링크의 미리보기 자동 생성</string>
+    <string name="message_link_consent" formatted="false">미리보기를 추가하면 내 기기가 해당 사이트에 연결됩니다.</string>
+    <string name="message_more_emoji" formatted="false">이모지 더 보기</string>
+    <string name="message_preview_loading" formatted="false">미리보기 불러오는 중…</string>
+    <string name="message_preview_unavailable" formatted="false">미리보기를 불러올 수 없습니다. 링크는 보낼 수 있습니다.</string>
+    <string name="message_react_action" formatted="false">반응하기</string>
+    <string name="message_react_unavailable" formatted="false">반응을 사용하려면 모두 호환되는 기기로 연결해야 합니다.</string>
+    <string name="message_reactions" formatted="false">반응</string>
+    <string name="message_remove_preview" formatted="false">링크 미리보기 삭제</string>
+    <string name="message_remove_quote" formatted="false">인용 삭제</string>
+    <string name="message_reply_action" formatted="false">답장</string>
+    <string name="message_secure_open_failed" formatted="false">메시지를 안전하게 열 수 없습니다. 기존 대화는 저장되어 있습니다.</string>
+    <string name="message_self" formatted="false">나</string>
+    <string name="message_unknown_author" formatted="false">채팅 참여자</string>
     <string name="report_dialog_explanation" formatted="false">아래 원본 메시지와 발신자, 신고 사유가 검토를 위해 Fallible Software에 전달됩니다. 나머지 대화는 비공개로 유지됩니다. 신고는 최대 30일간 보관됩니다.</string>
     <string name="report_dialog_title" formatted="false">이 메시지 신고</string>
-    <string name="report_harassment">괴롭힘</string>
-    <string name="report_harmful_content">유해한 콘텐츠</string>
-    <string name="report_message">메시지 신고</string>
-    <string name="report_other">기타</string>
+    <string name="report_harassment" formatted="false">괴롭힘</string>
+    <string name="report_harmful_content" formatted="false">유해한 콘텐츠</string>
+    <string name="report_message" formatted="false">메시지 신고</string>
+    <string name="report_other" formatted="false">기타</string>
     <string name="report_retry_dedupe_note" formatted="false">다시 시도해도 동일한 신고가 유지되어 중복 제출되지 않습니다.</string>
     <string name="report_send_action" formatted="false">보고서 전송</string>
-    <string name="report_spam">스팸</string>
+    <string name="report_spam" formatted="false">스팸</string>
     <string name="streak_days">연속 일수: %1$s일</string>
-    <string name="streak_direct_rule">서로 메시지를 보내고 두 메시지가 모두 전달되면 하루로 계산해요. 날짜는 협정 세계시(UTC) 자정에 바뀌어요.</string>
-    <string name="streak_group_rule">서로 다른 그룹 구성원 두 명 이상이 메시지를 보내면 하루로 계산해요. 날짜는 협정 세계시(UTC) 자정에 바뀌어요.</string>
+    <string name="streak_direct_rule" formatted="false">서로 메시지를 보내고 두 메시지가 모두 전달되면 하루로 계산해요. 날짜는 협정 세계시(UTC) 자정에 바뀌어요.</string>
+    <string name="streak_group_rule" formatted="false">서로 다른 그룹 구성원 두 명 이상이 메시지를 보내면 하루로 계산해요. 날짜는 협정 세계시(UTC) 자정에 바뀌어요.</string>
     <string name="unblock_person_question">%1$s님의 차단을 해제할까요?</string>
-
-    <!-- Groups -->
-    <string name="group_draft_offline">그룹 채팅은 곧 이용할 수 있어요. 이 휴대전화에 임시 저장할 수 있어요.</string>
-    <string name="group_draft_save">임시 저장</string>
-    <string name="group_draft_saved">이 휴대전화에 임시 저장했어요.</string>
-    <string name="group_field_add_first">그룹을 만들기 전에 친구를 추가하세요.</string>
-    <string name="group_field_create">그룹 만들기</string>
-    <string name="group_field_decline">거절</string>
-    <string name="group_field_example">예: 주말 친구들</string>
-    <string name="group_field_info">그룹 정보</string>
-    <string name="group_field_invite">사람 초대</string>
+    <string name="group_draft_offline" formatted="false">그룹 채팅은 곧 이용할 수 있어요. 이 휴대전화에 임시 저장할 수 있어요.</string>
+    <string name="group_draft_save" formatted="false">임시 저장</string>
+    <string name="group_draft_saved" formatted="false">이 휴대전화에 임시 저장했어요.</string>
+    <string name="group_field_add_first" formatted="false">그룹을 만들기 전에 친구를 추가하세요.</string>
+    <string name="group_field_create" formatted="false">그룹 만들기</string>
+    <string name="group_field_decline" formatted="false">거절</string>
+    <string name="group_field_example" formatted="false">예: 주말 친구들</string>
+    <string name="group_field_info" formatted="false">그룹 정보</string>
+    <string name="group_field_invite" formatted="false">사람 초대</string>
     <string name="group_field_invite_count">그룹을 만들고 %1$d명 초대</string>
-    <string name="group_field_join">그룹 참여</string>
-    <string name="group_field_limit">최대 16명</string>
-    <string name="group_field_message">그룹에 메시지 보내기</string>
-    <string name="group_field_name">그룹 이름</string>
-    <string name="group_field_no_match">일치하는 사람이 없습니다. 다른 이름이나 사용자 이름으로 검색하세요.</string>
-    <string name="group_field_privacy">메시지 본문은 종단 간 암호화됩니다. Vipi는 그룹 이름, 멤버 및 초대를 볼 수 있습니다.</string>
-    <string name="group_field_retry">남은 초대 다시 보내기</string>
-    <string name="group_field_search">이름 또는 사용자 이름 검색</string>
+    <string name="group_field_join" formatted="false">그룹 참여</string>
+    <string name="group_field_limit" formatted="false">최대 16명</string>
+    <string name="group_field_message" formatted="false">그룹에 메시지 보내기</string>
+    <string name="group_field_name" formatted="false">그룹 이름</string>
+    <string name="group_field_no_match" formatted="false">일치하는 사람이 없습니다. 다른 이름이나 사용자 이름으로 검색하세요.</string>
+    <string name="group_field_privacy" formatted="false">메시지 본문은 종단 간 암호화됩니다. Vipi는 그룹 이름, 멤버 및 초대를 볼 수 있습니다.</string>
+    <string name="group_field_retry" formatted="false">남은 초대 다시 보내기</string>
+    <string name="group_field_search" formatted="false">이름 또는 사용자 이름 검색</string>
     <string name="group_field_selected">나를 포함하여 16명 중 %1$d명 선택됨</string>
-    <string name="groups_and_invitations">그룹 및 초대</string>
-    <string name="groups_none_yet">아직 그룹이 없어요</string>
-    <string name="groups_title">그룹</string>
-    <string name="new_group_action">새 그룹</string>
-
-    <!-- Media, Photos & Voice Notes -->
-    <string name="media_attach">미디어 첨부</string>
-    <string name="media_camera">사진 찍기</string>
-    <string name="media_camera_error">카메라를 사용할 수 없습니다. 갤러리에서 사진을 선택하세요.</string>
-    <string name="media_gallery">사진 및 동영상</string>
-    <string name="media_invalid">지원되는 32 MiB 이하의 파일을 선택하세요. 동영상과 음성 메시지는 최대 3분입니다.</string>
-    <string name="media_open_error">첨부 파일을 열 수 없습니다.</string>
-    <string name="media_open_video">동영상 열기</string>
-    <string name="media_open_voice">음성 메시지 재생</string>
-    <string name="media_pause">일시 정지</string>
-    <string name="media_peer_unavailable">상대방의 앱은 아직 첨부 파일을 받을 수 없습니다. 텍스트는 보낼 수 있습니다.</string>
-    <string name="media_permission">녹음하려면 마이크 접근을 허용하세요.</string>
-    <string name="media_play">재생</string>
+    <string name="groups_and_invitations" formatted="false">그룹 및 초대</string>
+    <string name="groups_none_yet" formatted="false">아직 그룹이 없어요</string>
+    <string name="groups_title" formatted="false">그룹</string>
+    <string name="new_group_action" formatted="false">새 그룹</string>
+    <string name="media_attach" formatted="false">미디어 첨부</string>
+    <string name="media_camera" formatted="false">사진 찍기</string>
+    <string name="media_camera_error" formatted="false">카메라를 사용할 수 없습니다. 갤러리에서 사진을 선택하세요.</string>
+    <string name="media_camera_flash_auto" formatted="false">플래시 자동</string>
+    <string name="media_camera_flash_off" formatted="false">플래시 끄기</string>
+    <string name="media_camera_flash_on" formatted="false">플래시 켜기</string>
+    <string name="media_camera_flip" formatted="false">카메라 전환</string>
+    <string name="media_camera_mode_photo" formatted="false">사진</string>
+    <string name="media_camera_mode_video" formatted="false">동영상</string>
+    <string name="media_camera_permission_allow" formatted="false">카메라 허용</string>
+    <string name="media_camera_permission_detail" formatted="false">바로 사진과 동영상을 촬영하려면 카메라 접근을 허용하거나 라이브러리에서 선택하세요.</string>
+    <string name="media_camera_permission_settings" formatted="false">설정 열기</string>
+    <string name="media_camera_record_start" formatted="false">동영상 녹화 시작</string>
+    <string name="media_camera_record_stop" formatted="false">동영상 녹화 중지</string>
+    <string name="media_camera_shutter" formatted="false">사진 찍기</string>
+    <string name="media_caption_hint" formatted="false">자막 추가…</string>
+    <string name="media_gallery" formatted="false">사진 및 동영상</string>
+    <string name="media_invalid" formatted="false">지원되는 32 MiB 이하의 파일을 선택하세요. 동영상과 음성 메시지는 최대 3분입니다.</string>
+    <string name="media_open_error" formatted="false">첨부 파일을 열 수 없습니다.</string>
+    <string name="media_open_video" formatted="false">동영상 열기</string>
+    <string name="media_open_voice" formatted="false">음성 메시지 재생</string>
+    <string name="media_pause" formatted="false">일시 정지</string>
+    <string name="media_peer_unavailable" formatted="false">상대방의 앱은 아직 첨부 파일을 받을 수 없습니다. 텍스트는 보낼 수 있습니다.</string>
+    <string name="media_permission" formatted="false">녹음하려면 마이크 접근을 허용하세요.</string>
+    <string name="media_play" formatted="false">재생</string>
     <string name="media_recipient">%1$s님에게 보낼까요?</string>
-    <string name="media_record">길게 눌러 음성 메시지 녹음</string>
-    <string name="media_recorder_error">마이크를 사용할 수 없습니다. 다시 시도하세요.</string>
-    <string name="media_recording">녹음 중…</string>
-    <string name="media_send">보내기</string>
-    <string name="media_stop">녹음 마치기</string>
-    <string name="media_video">동영상</string>
-    <string name="media_voice">음성 메시지</string>
-    <string name="photo_close">닫기</string>
-    <string name="photo_message">사진</string>
-    <string name="photo_open">사진 열기</string>
-    <string name="photo_open_error">사진을 열 수 없습니다.</string>
-    <string name="photo_opening">사진 여는 중…</string>
-    <string name="photo_preview">선택한 사진</string>
+    <string name="media_record" formatted="false">길게 눌러 음성 메시지 녹음</string>
+    <string name="media_recorder_error" formatted="false">마이크를 사용할 수 없습니다. 다시 시도하세요.</string>
+    <string name="media_recording" formatted="false">녹음 중…</string>
+    <string name="media_send" formatted="false">보내기</string>
+    <string name="media_stop" formatted="false">녹음 마치기</string>
+    <string name="media_video" formatted="false">동영상</string>
+    <string name="media_voice" formatted="false">음성 메시지</string>
+    <string name="photo_close" formatted="false">닫기</string>
+    <string name="photo_message" formatted="false">사진</string>
+    <string name="photo_open" formatted="false">사진 열기</string>
+    <string name="photo_open_error" formatted="false">사진을 열 수 없습니다.</string>
+    <string name="photo_opening" formatted="false">사진 여는 중…</string>
+    <string name="photo_preview" formatted="false">선택한 사진</string>
     <string name="photo_recipient">%1$s님에게 보낼 사진</string>
-    <string name="photo_retry">다시 시도</string>
-    <string name="photo_send">사진 보내기</string>
-    <string name="photo_sending">보내는 중…</string>
-    <string name="photo_too_large">사진이 너무 커서 열 수 없습니다.</string>
-    <string name="photo_unavailable">이 사진은 더 이상 사용할 수 없습니다.</string>
-    <string name="photo_viewed">열린 사진</string>
-    <string name="voice_discard">녹음 삭제</string>
+    <string name="photo_retry" formatted="false">다시 시도</string>
+    <string name="photo_send" formatted="false">사진 보내기</string>
+    <string name="photo_sending" formatted="false">보내는 중…</string>
+    <string name="photo_too_large" formatted="false">사진이 너무 커서 열 수 없습니다.</string>
+    <string name="photo_unavailable" formatted="false">이 사진은 더 이상 사용할 수 없습니다.</string>
+    <string name="photo_viewed" formatted="false">열린 사진</string>
+    <string name="voice_discard" formatted="false">녹음 삭제</string>
     <string name="voice_download_needed">휴대전화 음성 설정에서 %1$s 음성을 다운로드한 후 다시 시도하세요.</string>
-    <string name="voice_gestures">밀어서 취소 · 위로 밀어서 잠금</string>
-    <string name="voice_handsfree">손 떼고 녹음</string>
-    <string name="voice_locked">손 떼고 녹음 중</string>
-    <string name="voice_send_recording">음성 메시지 보내기</string>
-    <string name="voice_tap_hint">길게 눌러 녹음하고 손을 떼서 보내세요. 자물쇠를 누르면 손을 떼고 녹음할 수 있습니다.</string>
-
-    <!-- Immersion, Translation & Languages -->
-    <string name="conversation_language">연습 언어</string>
-    <string name="conversation_language_change">이 대화에서 연습할 언어를 변경합니다</string>
+    <string name="voice_gestures" formatted="false">밀어서 취소 · 위로 밀어서 잠금</string>
+    <string name="voice_handsfree" formatted="false">손 떼고 녹음</string>
+    <string name="voice_locked" formatted="false">손 떼고 녹음 중</string>
+    <string name="voice_send_recording" formatted="false">음성 메시지 보내기</string>
+    <string name="voice_tap_hint" formatted="false">길게 눌러 녹음하고 손을 떼서 보내세요. 자물쇠를 누르면 손을 떼고 녹음할 수 있습니다.</string>
+    <string name="composer_lens_speak" formatted="false">미리 듣기</string>
+    <string name="conversation_language" formatted="false">연습 언어</string>
+    <string name="conversation_language_change" formatted="false">이 대화에서 연습할 언어를 변경합니다</string>
     <string name="conversation_language_use_default">계정 기본 언어 사용(%1$s)</string>
-    <string name="full_message_failed">번역하지 못했어요. 탭해서 다시 시도하세요.</string>
-    <string name="full_message_show_translation">학습 언어로 보기</string>
-    <string name="full_translation_copy_original">원본 메시지 복사</string>
-    <string name="full_translation_failed">연습할 단어를 추가하지 못했습니다. 탭하여 다시 시도하세요.</string>
-    <string name="full_translation_meaning">원래 메시지 보기</string>
-    <string name="full_translation_play">연습할 단어 재생</string>
-    <string name="full_translation_practice">연습할 단어 보기</string>
-    <string name="full_translation_reading">로마자 표기 보기</string>
-    <string name="full_translation_script">원래 문자로 보기</string>
-    <string name="hold_hint_dismiss">힌트 숨기기</string>
-    <string name="hold_original_hint">길게 눌러 원문 보기</string>
-    <string name="immersion_mode_full">깊은 물</string>
-    <string name="immersion_mode_title">채팅 번역</string>
-    <string name="immersion_mode_words_short">얕은 물</string>
+    <string name="download_languages_prompt_cellular">이 휴대폰에서 메시지를 번역하려면 모바일 데이터로 %1$s 오프라인 번역 팩을 한 번 다운로드해야 합니다.</string>
+    <string name="download_languages_prompt_offline">오프라인 번역을 위해 %1$s 팩을 다운로드하려면 Wi‑Fi 또는 모바일 데이터에 연결하세요.</string>
+    <string name="download_languages_prompt_title">%1$s 다운로드할까요?</string>
+    <string name="downloading_named_languages">%1$s 다운로드 중…</string>
+    <string name="full_message_failed" formatted="false">번역하지 못했어요. 탭해서 다시 시도하세요.</string>
+    <string name="full_message_show_translation" formatted="false">학습 언어로 보기</string>
+    <string name="full_translation_copy_original" formatted="false">원본 메시지 복사</string>
+    <string name="full_translation_failed" formatted="false">연습할 단어를 추가하지 못했습니다. 탭하여 다시 시도하세요.</string>
+    <string name="full_translation_meaning" formatted="false">원래 메시지 보기</string>
+    <string name="full_translation_play" formatted="false">연습할 단어 재생</string>
+    <string name="full_translation_practice" formatted="false">연습할 단어 보기</string>
+    <string name="full_translation_reading" formatted="false">로마자 표기 보기</string>
+    <string name="full_translation_script" formatted="false">원래 문자로 보기</string>
+    <string name="full_translation_switch_language" formatted="false">감지된 언어 전환</string>
+    <string name="hold_hint_dismiss" formatted="false">힌트 숨기기</string>
+    <string name="hold_original_hint" formatted="false">길게 눌러 원문 보기</string>
+    <string name="immersion_mode_full" formatted="false">깊은 물</string>
+    <string name="immersion_mode_title" formatted="false">채팅 번역</string>
+    <string name="immersion_mode_words_short" formatted="false">얕은 물</string>
     <string name="languages_allow_mobile_data" formatted="false">모바일 데이터 허용</string>
     <string name="languages_check_downloads_action" formatted="false">다운로드 확인</string>
-    <string name="languages_check_failed">다운로드를 확인할 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="languages_checking">이 휴대전화 확인 중…</string>
+    <string name="languages_check_failed" formatted="false">다운로드를 확인할 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="languages_checking" formatted="false">이 휴대전화 확인 중…</string>
     <string name="languages_checking_downloads" formatted="false">다운로드 확인 중</string>
-    <string name="languages_download_explanation">언어를 다운로드하면 이 기기에서 단어와 메시지 전체를 번역할 수 있어요.</string>
-    <string name="languages_download_failed">다운로드를 완료하지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
-    <string name="languages_downloading">언어 다운로드 중…</string>
+    <string name="languages_download_explanation" formatted="false">언어를 다운로드하면 이 기기에서 단어와 메시지 전체를 번역할 수 있어요.</string>
+    <string name="languages_download_failed" formatted="false">다운로드를 완료하지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="languages_downloading" formatted="false">언어 다운로드 중…</string>
     <string name="languages_downloads_title" formatted="false">언어 및 다운로드</string>
     <string name="languages_google_attribution" formatted="false">Google 번역. 번역이 부정확할 수 있습니다.</string>
     <string name="languages_keep_downloads_action" formatted="false">다운로드 유지</string>
@@ -391,138 +457,828 @@
     <string name="languages_remove_confirm_detail" formatted="false">오프라인 번역을 사용하려면 이 언어들을 다시 다운로드해야 합니다. 대화는 이 휴대전화에 유지됩니다.</string>
     <string name="languages_remove_confirm_title" formatted="false">다운로드를 삭제할까요?</string>
     <string name="languages_remove_downloads_action" formatted="false">번역 다운로드 삭제</string>
-    <string name="languages_remove_failed">일부 다운로드를 삭제하지 못했습니다. 다시 시도해 주세요.</string>
-    <string name="languages_removing">다운로드를 삭제하고 있습니다...</string>
+    <string name="languages_remove_failed" formatted="false">일부 다운로드를 삭제하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="languages_removing" formatted="false">다운로드를 삭제하고 있습니다...</string>
     <string name="languages_section_yours" formatted="false">귀하의 언어</string>
-    <string name="languages_status_unavailable">다운로드 상태를 확인할 수 없습니다.</string>
-    <string name="lookup_close">닫기</string>
-    <string name="lookup_download">언어 다운로드</string>
-    <string name="lookup_play_message">메시지 재생</string>
-    <string name="lookup_reading_unavailable">읽기 가이드를 사용할 수 없습니다.</string>
-
-    <!-- Speech & Autoplay -->
-    <string name="audio_busy">오디오를 사용 중입니다. 다른 오디오가 끝나면 다시 시도하세요.</string>
-    <string name="audio_play_failed">이 메시지를 재생할 수 없습니다. 다시 시도하십시오.</string>
-    <string name="autoplay_label">자동 읽기</string>
-    <string name="autoplay_on_notice">자동 재생이 켜졌어요. 새 메시지를 소리 내어 읽어요.</string>
-    <string name="autoplay_turn_off">자동 재생 끄기</string>
-    <string name="autoplay_turn_on">자동 재생 켜기</string>
+    <string name="languages_status_unavailable" formatted="false">다운로드 상태를 확인할 수 없습니다.</string>
+    <string name="lookup_close" formatted="false">닫기</string>
+    <string name="lookup_download" formatted="false">언어 다운로드</string>
+    <string name="lookup_play_message" formatted="false">메시지 재생</string>
+    <string name="lookup_reading_unavailable" formatted="false">읽기 가이드를 사용할 수 없습니다.</string>
+    <string name="audio_busy" formatted="false">오디오를 사용 중입니다. 다른 오디오가 끝나면 다시 시도하세요.</string>
+    <string name="audio_play_failed" formatted="false">이 메시지를 재생할 수 없습니다. 다시 시도하십시오.</string>
+    <string name="autoplay_label" formatted="false">자동 읽기</string>
+    <string name="autoplay_on_notice" formatted="false">자동 재생이 켜졌어요. 새 메시지를 소리 내어 읽어요.</string>
+    <string name="autoplay_turn_off" formatted="false">자동 재생 끄기</string>
+    <string name="autoplay_turn_on" formatted="false">자동 재생 켜기</string>
     <string name="speech_open_tts_settings_hint" formatted="false">휴대전화 설정을 열고 텍스트 음성 변환을 검색하세요.</string>
     <string name="speech_retry_voices_action" formatted="false">음성 재시도</string>
     <string name="speech_settings_action" formatted="false">음성 설정</string>
     <string name="speech_voices_not_ready_short" formatted="false">음성이 준비되지 않았습니다.</string>
-    <string name="voices_not_ready">목소리들은 준비하지 못했습니다. 다시 시도하십시오.</string>
-
-    <!-- Chat Backup & Restore -->
+    <string name="voices_not_ready" formatted="false">목소리들은 준비하지 못했습니다. 다시 시도하십시오.</string>
+    <string name="speech_neural_title" formatted="false">대체 음성</string>
+    <string name="speech_neural_downloading">자연스러운 %1$s 음성 다운로드 중… %2$d%%</string>
+    <string name="speech_neural_ready">%1$s용 자연스러운 오프라인 음성이 준비되었습니다. 드문 단어와 대체 문장을 지원합니다.</string>
+    <string name="speech_neural_google_ready">%1$s용 Google 오프라인 음성이 준비되었습니다. 드문 단어와 대체 문장을 지원합니다.</string>
+    <string name="speech_neural_prompt">드문 단어와 대체 문장을 위해 자연스러운 오프라인 %1$s 음성(약 %2$d&#160;MB)을 다운로드하세요.</string>
+    <string name="speech_neural_download_action">자연스러운 %1$s 음성 다운로드 (약 %2$d&#160;MB)</string>
+    <string name="speech_neural_retry_action">자연스러운 %1$s 음성 다운로드 다시 시도</string>
+    <string name="speech_neural_remove_action" formatted="false">다운로드한 음성 삭제</string>
+    <string name="speech_google_voice_prompt">기본 대체 음성 대신 또렷하고 자연스러운 발음을 위해 Google 오프라인 %1$s 음성을 설치하세요.</string>
+    <string name="speech_google_voice_install_action">자연스러운 %1$s 음성 설치</string>
     <string name="backup_choose_file_action" formatted="false">복원할 백업 선택</string>
-    <string name="backup_confirm_password_label">백업 비밀번호 확인</string>
+    <string name="backup_confirm_password_label" formatted="false">백업 비밀번호 확인</string>
     <string name="backup_contents">이 백업에는 %1$s 및 %2$s이(가) 포함됩니다. 일치하는 메시지는 한 번만 저장됩니다. 기존 대화와 메시지 보안은 유지됩니다.</string>
     <plurals name="backup_conversations">
         <item quantity="other">대화 %1$s개</item>
     </plurals>
-    <string name="backup_intent">친구와의 채팅을 암호화된 파일로 백업하세요.</string>
+    <string name="backup_intent" formatted="false">친구와의 채팅을 암호화된 파일로 백업하세요.</string>
     <string name="backup_local_exclusions_note" formatted="false">배운 단어와 메시징 식별 정보, 보내지 않은 메시지는 이 기기에 남아요.</string>
     <plurals name="backup_messages">
         <item quantity="other">메시지 %1$s개</item>
     </plurals>
-    <string name="backup_new_password">새 백업 비밀번호</string>
-    <string name="backup_open_failed">백업을 열 수 없습니다. 비밀번호와 파일을 확인한 후 다시 시도하세요.</string>
-    <string name="backup_password_guidance">12자 이상을 사용하세요. 이 비밀번호를 안전하게 보관하세요. Vipi는 복구할 수 없습니다.</string>
+    <string name="backup_new_password" formatted="false">새 백업 비밀번호</string>
+    <string name="backup_open_failed" formatted="false">백업을 열 수 없습니다. 비밀번호와 파일을 확인한 후 다시 시도하세요.</string>
+    <string name="backup_password_guidance" formatted="false">12자 이상을 사용하세요. 이 비밀번호를 안전하게 보관하세요. Vipi는 복구할 수 없습니다.</string>
     <string name="backup_password_label" formatted="false">백업 비밀번호</string>
-    <string name="backup_password_mismatch">비밀번호가 일치하지 않습니다.</string>
-    <string name="backup_password_too_long">이 비밀번호는 너무 깁니다.</string>
-    <string name="backup_password_too_short">12자 이상을 사용하세요.</string>
+    <string name="backup_password_mismatch" formatted="false">비밀번호가 일치하지 않습니다.</string>
+    <string name="backup_password_too_long" formatted="false">이 비밀번호는 너무 깁니다.</string>
+    <string name="backup_password_too_short" formatted="false">12자 이상을 사용하세요.</string>
     <string name="backup_restore_action" formatted="false">기록 복원</string>
     <string name="backup_restore_confirm_title" formatted="false">대화 기록을 복원할까요?</string>
     <string name="backup_restore_result">복원됨: %1$s. 이미 저장됨: %2$s.</string>
     <string name="backup_save_action" formatted="false">암호화 백업 저장</string>
-    <string name="backup_save_failed">백업을 저장할 수 없습니다. 대화는 여기에 그대로 있습니다. 다시 시도해 주세요.</string>
-    <string name="backup_saved">암호화된 대화 백업이 저장되었습니다. 비밀번호를 안전한 곳에 보관하세요.</string>
+    <string name="backup_save_failed" formatted="false">백업을 저장할 수 없습니다. 대화는 여기에 그대로 있습니다. 다시 시도해 주세요.</string>
+    <string name="backup_saved" formatted="false">암호화된 대화 백업이 저장되었습니다. 비밀번호를 안전한 곳에 보관하세요.</string>
     <string name="backup_title" formatted="false">채팅 백업</string>
-    <string name="backup_wrong_account">이 백업은 다른 Vipi 계정에 속합니다. 해당 계정에 로그인하여 복원하십시오.</string>
-
-    <!-- Notifications -->
+    <string name="backup_wrong_account" formatted="false">이 백업은 다른 Vipi 계정에 속합니다. 해당 계정에 로그인하여 복원하십시오.</string>
     <string name="notification_channel_description" formatted="false">친구 답장의 비공개 알림</string>
     <string name="notification_channel_messages" formatted="false">메시지</string>
     <string name="notification_enable_button" formatted="false">알림 활성화</string>
     <string name="notification_enable_detail" formatted="false">친구의 답장을 알려드립니다. 알림에는 메시지 내용이 표시되지 않습니다.</string>
     <string name="notification_new_message_body" formatted="false">새 메시지가 있습니다.</string>
     <string name="notification_open_android_settings_hint" formatted="false">Android 설정에서 Vipi 알림 설정을 여세요.</string>
-    <string name="notification_reply_allow">알림 받기</string>
-    <string name="notification_reply_later">나중에</string>
+    <string name="notification_open_settings_button" formatted="false">설정 열기</string>
+    <string name="notification_prompt_empty_body" formatted="false">Vipi가 닫혀 있어도 친구가 답장하는 순간 바로 확인하세요.</string>
+    <string name="notification_prompt_empty_title" formatted="false">알림 켜기</string>
+    <string name="notification_prompt_group_body">%1$s의 새 메시지를 놓치지 않도록 알림을 켜세요.</string>
+    <string name="notification_prompt_group_body_fallback" formatted="false">새 그룹 메시지를 놓치지 않도록 알림을 켜세요.</string>
+    <string name="notification_prompt_group_title">%1$s 알림 받기</string>
+    <string name="notification_prompt_group_title_fallback" formatted="false">이 그룹의 알림 받기</string>
+    <string name="notification_prompt_inbox_body" formatted="false">친구가 답장하는 순간 바로 확인하세요.</string>
+    <string name="notification_prompt_inbox_title" formatted="false">알림 켜기</string>
+    <string name="notification_prompt_received_body">%1$s님의 메시지를 놓치지 않도록 알림을 켜세요.</string>
+    <string name="notification_prompt_received_body_fallback" formatted="false">새 메시지를 놓치지 않도록 알림을 켜세요.</string>
+    <string name="notification_prompt_received_body_private" formatted="false">새 메시지를 놓치지 않도록 알림을 켜세요. 메시지 내용은 계속 숨겨집니다.</string>
+    <string name="notification_prompt_received_title">%1$s님이 답장할 때 알림 받기</string>
+    <string name="notification_prompt_received_title_fallback" formatted="false">친구가 답장할 때 알림 받기</string>
+    <string name="notification_reply_allow" formatted="false">알림 받기</string>
+    <string name="notification_reply_later" formatted="false">나중에</string>
     <string name="notification_reply_prompt">%1$s 님의 답장을 알림에 표시할까요?</string>
     <string name="notification_reply_prompt_private">%1$s 님이 답장하면 메시지 내용을 숨기고 알릴까요?</string>
     <string name="notification_settings_button" formatted="false">알림 설정</string>
-
-    <!-- Settings, Feedback & Legal -->
-    <string name="appearance_dark">다크</string>
-    <string name="appearance_light">라이트</string>
-    <string name="appearance_system">시스템</string>
-    <string name="funding_context">비공개 채팅 운영비를 마련할 방법을 알아보고 있어요. 현재 Vipi는 무료예요.</string>
-    <string name="funding_maybe">잘 모르겠어요</string>
-    <string name="funding_no">아니요</string>
-    <string name="funding_question">Vipi에 매달 미화 1달러를 지불할 의향이 있으신가요?</string>
-    <string name="funding_skip">건너뛰기</string>
-    <string name="funding_yes">예</string>
+    <string name="notification_turn_on_short" formatted="false">켜기</string>
+    <string name="appearance_dark" formatted="false">다크</string>
+    <string name="appearance_light" formatted="false">라이트</string>
+    <string name="appearance_system" formatted="false">시스템</string>
+    <string name="funding_context" formatted="false">비공개 채팅 운영비를 마련할 방법을 알아보고 있어요. 현재 Vipi는 무료예요.</string>
+    <string name="funding_maybe" formatted="false">잘 모르겠어요</string>
+    <string name="funding_no" formatted="false">아니요</string>
+    <string name="funding_question" formatted="false">Vipi에 매달 미화 1달러를 지불할 의향이 있으신가요?</string>
+    <string name="funding_skip" formatted="false">건너뛰기</string>
+    <string name="funding_yes" formatted="false">예</string>
     <string name="licenses_agpl_summary" formatted="false">Vipi 클라이언트 소스는 AGPL-3.0-only로 라이선스되며 보증 없이 제공됩니다. 라이선스 조건에 따라 복사하고 수정할 수 있습니다. 타사 소프트웨어에는 각자의 라이선스가 적용됩니다.</string>
-    <string name="licenses_client_source">Vipi 소스 코드</string>
-    <string name="licenses_open_failed">라이선스를 열 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="licenses_client_source" formatted="false">Vipi 소스 코드</string>
+    <string name="licenses_open_failed" formatted="false">라이선스를 열 수 없습니다. 다시 시도해 주세요.</string>
     <string name="licenses_section_license" formatted="false">라이선스</string>
     <string name="licenses_title" formatted="false">라이선스 및 공지사항</string>
-    <string name="settings_about">Vipi 정보</string>
-    <string name="settings_account">계정</string>
+    <string name="settings_about" formatted="false">Vipi 정보</string>
+    <string name="settings_account" formatted="false">계정</string>
     <string name="settings_appearance" formatted="false">화면 스타일</string>
-    <string name="settings_delivery">메시지 알림</string>
-    <string name="settings_example">알림 예시</string>
+    <string name="settings_delivery" formatted="false">메시지 알림</string>
+    <string name="settings_example" formatted="false">알림 예시</string>
     <string name="settings_maker_credit" formatted="false">제작: FallSoft.Co</string>
-    <string name="settings_message_previews">보낸 사람과 메시지 표시</string>
-    <string name="settings_notifications">알림</string>
-    <string name="settings_off">꺼짐</string>
-    <string name="settings_on">켜짐</string>
-    <string name="settings_page_open_failed">이 페이지를 열 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="settings_preview_lockscreen">잠금 화면에 표시되는 내용은 Android 설정을 따릅니다.</string>
-    <string name="settings_sample_message">여섯 시에 커피 마실래?</string>
-    <string name="settings_sample_sender">마야</string>
-    <string name="settings_save_failed">변경 사항을 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="settings_message_previews" formatted="false">보낸 사람과 메시지 표시</string>
+    <string name="settings_notifications" formatted="false">알림</string>
+    <string name="settings_off" formatted="false">꺼짐</string>
+    <string name="settings_on" formatted="false">켜짐</string>
+    <string name="settings_page_open_failed" formatted="false">이 페이지를 열 수 없습니다. 다시 시도해 주세요.</string>
+    <string name="settings_preview_lockscreen" formatted="false">잠금 화면에 표시되는 내용은 Android 설정을 따릅니다.</string>
+    <string name="settings_sample_message" formatted="false">여섯 시에 커피 마실래?</string>
+    <string name="settings_sample_sender" formatted="false">마야</string>
+    <string name="settings_save_failed" formatted="false">변경 사항을 저장하지 못했어요. 다시 시도해 주세요.</string>
     <string name="settings_section_chats" formatted="false">내 채팅</string>
-    <string name="settings_theme">테마</string>
-    <string name="settings_title">설정</string>
-
-    <!-- Help Guides -->
-    <string name="help_account_step1">Vipi에서 다시 로그인을 요청하면 같은 계정을 사용하세요. 저장된 대화는 이 기기에 남습니다.</string>
-    <string name="help_account_step2">이 기기 사용을 선택하면 새 휴대전화가 활성화되고 이전 기기의 연결은 끊깁니다. 전달 대기 중인 메시지는 옮길 수 없습니다. 친구와 새 보안 번호를 비교하세요.</string>
-    <string name="help_account_title">다시 연결하거나 휴대전화 변경</string>
-    <string name="help_backup_step1">설정에서 채팅 백업을 여세요. 암호화된 백업을 만들고 새 비밀번호를 확인한 다음 파일을 저장할 위치를 고르세요. 비밀번호는 따로 보관하세요.</string>
-    <string name="help_backup_step2">복원하려면 같은 계정으로 로그인하고 파일을 선택한 뒤 비밀번호를 입력하세요. 요약을 확인한 후 진행하세요. 백업에는 친구와의 대화 기록이 들어가며, 보내지 않은 메시지와 메시징 키는 제외됩니다.</string>
-    <string name="help_backup_title">채팅 저장 및 복원</string>
-    <string name="help_email">지원팀에 이메일 보내기</string>
-    <string name="help_friends_step1">채팅에서 새 대화를 시작하세요. 저장된 친구를 선택하거나 친구의 정확한 Vipi 사용자 이름을 입력하세요.</string>
-    <string name="help_friends_step2">아직 Vipi를 사용하지 않는 사람은 친구 초대로 초대할 수 있습니다. 보내기 전에 초대 내용을 확인하세요.</string>
-    <string name="help_friends_title">친구 찾기 및 초대</string>
-    <string name="help_groups_step1">새 채팅에서 새 그룹을 선택하세요. 그룹 이름을 정하고 초대할 친구를 선택하세요.</string>
-    <string name="help_groups_step2">초대하기 전에 명단을 확인하세요. 그룹 및 초대에서 요청을 보고 참여할 그룹을 고를 수 있습니다.</string>
-    <string name="help_groups_title">그룹 만들기</string>
-    <string name="help_guide_intro">예시 메시지로 두 가지 몰입 모드를 체험해 보세요. 길게 누르면 친구가 쓴 원문을 볼 수 있습니다.</string>
-    <string name="help_guides">더 많은 안내</string>
-    <string name="help_languages_step1">채팅 상단의 언어를 눌러 연습할 언어를 선택하세요.</string>
-    <string name="help_languages_step2">설정의 언어에서 필요한 언어 파일을 관리하세요. 음성을 사용할 수 있으면 연습 메시지를 눌러 들을 수 있습니다.</string>
-    <string name="help_languages_title">연습할 언어 선택</string>
-    <string name="help_notifications_step1">설정에서 알림을 열고 발신자와 메시지 표시를 끄세요.</string>
-    <string name="help_notifications_step2">표시 예시와 휴대전화의 잠금 화면 설정을 확인하세요.</string>
-    <string name="help_notifications_title">알림 내용 숨기기</string>
-    <string name="help_reading_step1">연습 메시지를 누르면 읽어 줍니다. 두 번 누르면 원래 문자와 읽는 방법 사이를 전환할 수 있습니다. 두 가지가 모두 제공되는 경우에만 가능합니다.</string>
-    <string name="help_reading_step2">대화 옵션에서 자동 재생을 켜면 새 메시지를 읽어 줍니다. 대화를 나가면 멈춥니다. 음성이나 언어가 없으면 다운로드 안내를 따르세요.</string>
-    <string name="help_reading_title">듣기 및 문자 전환</string>
-    <string name="help_safety_step1">친구와의 대화에서 보안 번호를 여세요. 직접 만나거나 신뢰할 수 있는 통화로 숫자 12묶음을 모두 비교하세요.</string>
-    <string name="help_safety_step2">모두 일치할 때만 확인됨으로 표시하세요. 대화 옵션에서 상대를 차단하거나 신고할 수 있습니다. 신고하기 전에 공유할 내용을 확인하세요.</string>
-    <string name="help_safety_title">대화 상대 확인</string>
-    <string name="help_status_step1">표시 한 개는 Vipi가 메시지를 접수했다는 뜻이고, 두 개는 친구의 기기에 도착했다는 뜻입니다. 친구의 앱에서 메시지가 표시되었다고 확인하면 색이 바뀝니다.</string>
-    <string name="help_status_step2">메시지가 보이지 않으면 다시 연결하고 대화를 다시 여세요. 전달되지 않은 메시지는 72시간 후 만료됩니다. 여전히 필요하면 새 메시지를 보내세요.</string>
-    <string name="help_status_title">전송 확인 표시 이해하기</string>
-    <string name="help_voice_cancel">밀어서 취소</string>
-    <string name="help_voice_hold">길게 눌러 녹음</string>
-    <string name="help_voice_lock">위로 밀어 고정</string>
-    <string name="help_voice_step1">친구와의 채팅에서 마이크를 길게 눌러 녹음하고 손을 떼면 전송합니다. 누른 채로 취소 쪽으로 밀면 삭제되고 위로 밀면 녹음이 고정됩니다.</string>
-    <string name="help_voice_step2">녹음이 고정된 상태에서 전송을 누르면 바로 보내고, 정지를 누르면 먼저 들어볼 수 있습니다. 삭제하려면 휴지통을 누르세요. 채팅에서 음성 메시지를 누르면 재생하거나 일시 정지할 수 있습니다.</string>
-    <string name="help_voice_title">음성 메시지 녹음 및 재생</string>
+    <string name="settings_theme" formatted="false">테마</string>
+    <string name="settings_title" formatted="false">설정</string>
+    <string name="help_account_step1" formatted="false">Vipi에서 다시 로그인을 요청하면 같은 계정을 사용하세요. 저장된 대화는 이 기기에 남습니다.</string>
+    <string name="help_account_step2" formatted="false">이 기기 사용을 선택하면 새 휴대전화가 활성화되고 이전 기기의 연결은 끊깁니다. 전달 대기 중인 메시지는 옮길 수 없습니다. 친구와 새 보안 번호를 비교하세요.</string>
+    <string name="help_account_title" formatted="false">다시 연결하거나 휴대전화 변경</string>
+    <string name="help_backup_step1" formatted="false">설정에서 채팅 백업을 여세요. 암호화된 백업을 만들고 새 비밀번호를 확인한 다음 파일을 저장할 위치를 고르세요. 비밀번호는 따로 보관하세요.</string>
+    <string name="help_backup_step2" formatted="false">복원하려면 같은 계정으로 로그인하고 파일을 선택한 뒤 비밀번호를 입력하세요. 요약을 확인한 후 진행하세요. 백업에는 친구와의 대화 기록이 들어가며, 보내지 않은 메시지와 메시징 키는 제외됩니다.</string>
+    <string name="help_backup_title" formatted="false">채팅 저장 및 복원</string>
+    <string name="help_email" formatted="false">지원팀에 이메일 보내기</string>
+    <string name="help_friends_step1" formatted="false">채팅에서 새 대화를 시작하세요. 저장된 친구를 선택하거나 친구의 정확한 Vipi 사용자 이름을 입력하세요.</string>
+    <string name="help_friends_step2" formatted="false">아직 Vipi를 사용하지 않는 사람은 친구 초대로 초대할 수 있습니다. 보내기 전에 초대 내용을 확인하세요.</string>
+    <string name="help_friends_title" formatted="false">친구 찾기 및 초대</string>
+    <string name="help_groups_step1" formatted="false">새 채팅에서 새 그룹을 선택하세요. 그룹 이름을 정하고 초대할 친구를 선택하세요.</string>
+    <string name="help_groups_step2" formatted="false">초대하기 전에 명단을 확인하세요. 그룹 및 초대에서 요청을 보고 참여할 그룹을 고를 수 있습니다.</string>
+    <string name="help_groups_title" formatted="false">그룹 만들기</string>
+    <string name="help_guide_intro" formatted="false">예시 메시지로 두 가지 몰입 모드를 체험해 보세요. 길게 누르면 친구가 쓴 원문을 볼 수 있습니다.</string>
+    <string name="help_guides" formatted="false">더 많은 안내</string>
+    <string name="help_languages_step1" formatted="false">채팅 상단의 언어를 눌러 연습할 언어를 선택하세요.</string>
+    <string name="help_languages_step2" formatted="false">설정의 언어에서 필요한 언어 파일을 관리하세요. 음성을 사용할 수 있으면 연습 메시지를 눌러 들을 수 있습니다.</string>
+    <string name="help_languages_title" formatted="false">연습할 언어 선택</string>
+    <string name="help_notifications_step1" formatted="false">설정에서 알림을 열고 발신자와 메시지 표시를 끄세요.</string>
+    <string name="help_notifications_step2" formatted="false">표시 예시와 휴대전화의 잠금 화면 설정을 확인하세요.</string>
+    <string name="help_notifications_title" formatted="false">알림 내용 숨기기</string>
+    <string name="help_reading_step1" formatted="false">연습 메시지를 누르면 읽어 줍니다. 두 번 누르면 원래 문자와 읽는 방법 사이를 전환할 수 있습니다. 두 가지가 모두 제공되는 경우에만 가능합니다.</string>
+    <string name="help_reading_step2" formatted="false">대화 옵션에서 자동 재생을 켜면 새 메시지를 읽어 줍니다. 대화를 나가면 멈춥니다. 음성이나 언어가 없으면 다운로드 안내를 따르세요.</string>
+    <string name="help_reading_title" formatted="false">듣기 및 문자 전환</string>
+    <string name="help_safety_step1" formatted="false">친구와의 대화에서 보안 번호를 여세요. 직접 만나거나 신뢰할 수 있는 통화로 숫자 12묶음을 모두 비교하세요.</string>
+    <string name="help_safety_step2" formatted="false">모두 일치할 때만 확인됨으로 표시하세요. 대화 옵션에서 상대를 차단하거나 신고할 수 있습니다. 신고하기 전에 공유할 내용을 확인하세요.</string>
+    <string name="help_safety_title" formatted="false">대화 상대 확인</string>
+    <string name="help_status_step1" formatted="false">표시 한 개는 Vipi가 메시지를 접수했다는 뜻이고, 두 개는 친구의 기기에 도착했다는 뜻입니다. 친구의 앱에서 메시지가 표시되었다고 확인하면 색이 바뀝니다.</string>
+    <string name="help_status_step2" formatted="false">메시지가 보이지 않으면 다시 연결하고 대화를 다시 여세요. 전달되지 않은 메시지는 72시간 후 만료됩니다. 여전히 필요하면 새 메시지를 보내세요.</string>
+    <string name="help_status_title" formatted="false">전송 확인 표시 이해하기</string>
+    <string name="help_voice_cancel" formatted="false">밀어서 취소</string>
+    <string name="help_voice_hold" formatted="false">길게 눌러 녹음</string>
+    <string name="help_voice_lock" formatted="false">위로 밀어 고정</string>
+    <string name="help_voice_step1" formatted="false">친구와의 채팅에서 마이크를 길게 눌러 녹음하고 손을 떼면 전송합니다. 누른 채로 취소 쪽으로 밀면 삭제되고 위로 밀면 녹음이 고정됩니다.</string>
+    <string name="help_voice_step2" formatted="false">녹음이 고정된 상태에서 전송을 누르면 바로 보내고, 정지를 누르면 먼저 들어볼 수 있습니다. 삭제하려면 휴지통을 누르세요. 채팅에서 음성 메시지를 누르면 재생하거나 일시 정지할 수 있습니다.</string>
+    <string name="help_voice_title" formatted="false">음성 메시지 녹음 및 재생</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">이름을 입력하세요. 사용자 이름을 미리 추천해 드렸습니다. 그대로 사용하거나, 새로 추천받거나, 직접 입력할 수 있습니다.</string>
+    <string name="profile_username_shuffle" formatted="false">사용자 이름 새로 추천</string>
+    <string name="profile_username_cooldown" formatted="false">사용자 이름은 30일에 한 번 변경할 수 있습니다.</string>
+    <string name="profile_username_cooldown_until">%1$s에 사용자 이름을 다시 변경할 수 있습니다.</string>
+    <string name="settings_change_username" formatted="false">사용자 이름 변경</string>
+    <string name="change_username_title" formatted="false">사용자 이름 변경</string>
+    <string name="change_username_detail" formatted="false">사용자 이름은 30일에 한 번 변경할 수 있습니다. 기존 채팅은 그대로 연결됩니다.</string>
+    <string name="change_username_save" formatted="false">저장</string>
+    <string name="mambo_preview_heading" formatted="false">몰입 모드 체험하기</string>
+    <string name="mambo_preview_detail">새 단어 하나씩 보기와 %1$s 전체 메시지 보기 사이를 전환하세요. 메시지를 탭하면 소리로 들을 수 있습니다.</string>
+    <string name="mambo_invite_ready" formatted="false">초대가 준비되었습니다. 로그인하여 대화를 여세요.</string>
+    <string name="mambo_invite_ready_user">\@%1$s 님과 대화하려면 로그인하세요.</string>
+    <string name="mambo_see_how_it_works" formatted="false">Vipi 작동 방식 보기</string>
+    <string name="mambo_dismiss_invitation" formatted="false">초대 닫기</string>
+    <string name="auth_continue_google" formatted="false">Google로 계속하기</string>
+    <string name="auth_continue_apple" formatted="false">Apple로 계속하기</string>
+    <string name="auth_continue_email" formatted="false">이메일로 계속하기</string>
+    <string name="auth_email_label" formatted="false">이메일 주소</string>
+    <string name="auth_send_code" formatted="false">6자리 코드 보내기</string>
+    <string name="auth_code_label" formatted="false">6자리 코드</string>
+    <string name="auth_code_sent">%1$s 주소로 6자리 코드를 이메일로 보냈습니다.</string>
+    <string name="auth_verify_code" formatted="false">인증 및 로그인</string>
+    <string name="auth_change_email" formatted="false">다른 이메일 사용</string>
+    <string name="auth_resend_code" formatted="false">새 코드 보내기</string>
+    <string name="auth_invalid_email" formatted="false">유효한 이메일 주소를 입력하세요.</string>
+    <string name="auth_invalid_code" formatted="false">코드가 올바르지 않거나 만료되었습니다. 다시 시도하세요.</string>
+    <string name="auth_too_many_attempts" formatted="false">시도 횟수가 너무 많습니다. 몇 분 후 다시 시도하세요.</string>
+    <string name="auth_privacy_short" formatted="false">Signal 프로토콜로 종단간 암호화됩니다. Vipi에서도 채팅 내용을 읽을 수 없습니다.</string>
+    <string name="notification_new_message_request_body" formatted="false">새 메시지 요청</string>
+    <string name="message_requests_title" formatted="false">메시지 요청</string>
+    <string name="message_requests_sheet_subtitle" formatted="false">요청을 열어 누가 메시지를 보냈는지 확인하세요. 수락하기 전까지 상대방은 내가 확인했는지 알 수 없습니다.</string>
+    <string name="message_request_banner_with_handle">%1$s(@%2$s)님이 메시지를 보내려 합니다. 수락하기 전까지 상대방은 내가 확인했는지 알 수 없습니다.</string>
+    <string name="message_request_banner_no_handle">%1$s님이 메시지를 보내려 합니다. 수락하기 전까지 상대방은 내가 확인했는지 알 수 없습니다.</string>
+    <string name="message_request_no_shared_groups" formatted="false">함께 있는 그룹 없음 · 요청을 신중히 확인하세요.</string>
+    <string name="message_request_one_shared_group">함께 있는 그룹 1개 · %1$s</string>
+    <string name="message_request_many_shared_groups">함께 있는 그룹 %1$d개</string>
+    <string name="message_request_new_messages_header" formatted="false">새 메시지</string>
+    <string name="message_request_photo_hidden" formatted="false">수락하기 전까지 사진이 숨겨집니다</string>
+    <string name="message_request_video_hidden" formatted="false">수락하기 전까지 동영상이 숨겨집니다</string>
+    <string name="message_request_voice_hidden" formatted="false">수락하기 전까지 음성 메시지가 숨겨집니다</string>
+    <string name="message_request_attachment_hidden" formatted="false">수락하기 전까지 첨부 파일이 숨겨집니다</string>
+    <string name="message_request_accept_to_view" formatted="false">수락하여 보기</string>
+    <string name="message_request_decision_prompt" formatted="false">수락하면 답장하고 미디어를 볼 수 있습니다. 삭제해도 상대방에게 알리지 않습니다.</string>
+    <string name="message_request_decision_prompt_named">%1$s님이 메시지를 보내도록 허용할까요? 수락하기 전까지 상대방은 내가 메시지를 확인했는지 알 수 없습니다.</string>
+    <string name="message_request_accept_action" formatted="false">수락</string>
+    <string name="message_request_delete_action" formatted="false">삭제</string>
+    <string name="message_request_delete_title" formatted="false">메시지 요청을 삭제할까요?</string>
+    <string name="message_request_delete_detail" formatted="false">보낸 사람을 차단하거나 알리지 않고 이 기기에서 메시지만 삭제합니다.</string>
+    <string name="message_request_block_detail" formatted="false">상대방은 더 이상 나에게 메시지를 보낼 수 없으며, 이 요청은 내 기기에서 삭제됩니다.</string>
+    <string name="message_request_block_privacy_note" formatted="false">상대방은 내가 차단하거나 신고했다는 사실을 알 수 없습니다.</string>
+    <string name="message_request_also_report" formatted="false">이 메시지도 함께 신고</string>
+    <string name="message_request_block_and_report_action" formatted="false">차단 및 신고</string>
+    <string name="delete_chat_action" formatted="false">채팅 삭제</string>
+    <string name="delete_chat_dialog_title" formatted="false">채팅을 삭제할까요?</string>
+    <string name="delete_chat_dialog_detail" formatted="false">이 대화의 메시지가 이 기기에서 삭제됩니다. 상대방의 기기에서는 삭제되지 않습니다.</string>
+    <string name="delete_chat_failed_notice" formatted="false">이 대화를 삭제하지 못했습니다. 다시 시도하세요.</string>
+    <string name="photo_vision_labels_toggle" formatted="false">라벨</string>
+    <string name="photo_vision_labels_toggle_on" formatted="false">사진 라벨 숨기기</string>
+    <string name="photo_vision_labels_toggle_off" formatted="false">사진 라벨 보기</string>
+    <string name="photo_vision_download_prompt">사진 라벨 다운로드 (약 %1$d MB)</string>
+    <string name="photo_vision_download_retry_prompt" formatted="false">사진 라벨 다운로드 실패</string>
+    <string name="photo_vision_download_action" formatted="false">다운로드</string>
+    <string name="photo_vision_retry_action" formatted="false">다시 시도</string>
+    <string name="photo_vision_downloading">사진 라벨 다운로드 중… %1$d%%</string>
+    <string name="photo_vision_dismiss_prompt" formatted="false">사진 라벨 안내 닫기</string>
+    <string name="photo_vision_settings_title" formatted="false">사진 라벨</string>
+    <string name="photo_vision_settings_ready" formatted="false">기기 내 사진 라벨이 준비되었습니다. 사진의 사물과 텍스트는 기기 내에서 비공개로 유지됩니다.</string>
+    <string name="photo_vision_settings_prompt">사진 속 사물을 탭하여 연습 언어로 들으려면 기기 내 사진 라벨(약 %1$d&#160;MB)을 다운로드하세요.</string>
+    <string name="photo_vision_settings_download_action">사진 라벨 다운로드 (약 %1$d&#160;MB)</string>
+    <string name="photo_vision_settings_retry_action" formatted="false">사진 라벨 다운로드 다시 시도</string>
+    <string name="photo_vision_settings_remove_action" formatted="false">사진 라벨 삭제</string>
+    <string name="photo_vision_action_speak" formatted="false">라벨 듣기</string>
+    <string name="photo_vision_action_peek" formatted="false">뜻 보기</string>
+    <string name="photo_vision_action_toggle_reading" formatted="false">문자 및 읽기 표기 전환</string>
+    <string name="photo_text_toggle" formatted="false">텍스트</string>
+    <string name="photo_text_toggle_on" formatted="false">사진 텍스트 숨기기</string>
+    <string name="photo_text_toggle_off" formatted="false">사진 속 텍스트 읽기</string>
+    <string name="photo_text_downloading_model" formatted="false">텍스트 인식 모델 다운로드 중…</string>
+    <string name="photo_text_downloading_model_pct">텍스트 인식 모델 다운로드 중… %1$d%%</string>
+    <string name="photo_text_downloading_background" formatted="false">텍스트 인식 모델을 백그라운드에서 다운로드하고 있습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="photo_text_unsupported_script">이 기기에서는 아직 %1$s 사진 텍스트 읽기를 지원하지 않습니다. 지원 문자: 라틴 문자, 한자, 일본어, 한글, 데바나가리 문자.</string>
+    <string name="photo_text_unavailable" formatted="false">지금은 이 기기에서 텍스트 인식을 사용할 수 없습니다.</string>
+    <string name="photo_text_no_text" formatted="false">이 사진에서 읽을 수 있는 텍스트를 찾지 못했습니다.</string>
+    <string name="photo_text_original_badge" formatted="false">원문</string>
+    <string name="photo_text_hold_original" formatted="false">길게 눌러 원문 보기</string>
+    <string name="photo_text_sheet_title" formatted="false">번역된 텍스트</string>
+    <string name="photo_text_sheet_open_pill">번역된 텍스트 · %1$d</string>
+    <string name="photo_text_sheet_count">섹션 %1$d개 · 기기 내</string>
+    <string name="photo_text_sheet_count_one" formatted="false">섹션 1개 · 기기 내</string>
+    <string name="photo_text_speak_all" formatted="false">모두 듣기</string>
+    <string name="photo_text_stop_speaking" formatted="false">읽기 중지</string>
+    <string name="photo_text_speak_block" formatted="false">텍스트 듣기</string>
+    <string name="photo_text_toggle_reading" formatted="false">읽기 표기</string>
+    <string name="photo_text_dismiss_status" formatted="false">상태 닫기</string>
+    <string name="photo_text_caption_peek_original" formatted="false">탭하여 원문 비교 · 길게 눌러 원본 사진 보기</string>
+    <string name="settings_blocked_people" formatted="false">차단된 사람</string>
+    <string name="blocked_person_fallback" formatted="false">차단된 사용자</string>
+    <string name="group_message_options" formatted="false">메시지 옵션</string>
+    <string name="group_report_message_action" formatted="false">신고 메시지</string>
+    <string name="group_report_person_action" formatted="false">신고인</string>
+    <string name="group_member_report_action" formatted="false">신고</string>
+    <string name="group_block_sender_action">%1$s님 차단</string>
+    <string name="group_block_detail" formatted="false">서로 주고받는 메시지가 중단되며 함께 있는 그룹에서 나가게 됩니다. 차단된 사람은 설정에서 관리할 수 있습니다.</string>
+    <string name="group_block_failed_title" formatted="false">차단하지 못했습니다</string>
+    <string name="group_report_person_title" formatted="false">신고인</string>
+    <string name="group_report_person_explanation" formatted="false">검토를 위해 이 사람의 계정 식별자와 신고 사유를 Fallible Software, Co. (FallSoft)로 전송합니다. 메시지는 공유되지 않습니다. 신고 내역은 최대 30일간 보관됩니다.</string>
+    <string name="group_report_received" formatted="false">신고가 접수되었습니다. 그룹 정보에서 이 사람을 차단할 수도 있습니다.</string>
+    <string name="group_member_fallback" formatted="false">그룹 멤버</string>
+    <string name="group_message_gestures" formatted="false">메시지 제스처</string>
+    <string name="group_encryption_details" formatted="false">암호화 정보</string>
+    <string name="settings_privacy" formatted="false">개인정보 보호</string>
+    <string name="settings_share_learning_language" formatted="false">친구와 내 연습 언어 공유</string>
+    <string name="settings_share_learning_language_detail" formatted="false">종단간 암호화됩니다. Vipi 서버에서는 내가 무엇을 학습하는지 볼 수 없습니다.</string>
+    <string name="learning_mode_shallow" formatted="false">얕은 물</string>
+    <string name="learning_mode_deep" formatted="false">깊은 물</string>
+    <string name="learning_subtitle">%1$s 학습 중</string>
+    <string name="learning_subtitle_mode">%1$s 학습 중 · %2$s</string>
+    <string name="learning_subtitle_tandem">%1$s ⇄ %2$s · %3$s 학습 중</string>
+    <string name="language_bridge_title" formatted="false">언어 브리지</string>
+    <string name="language_bridge_open_desc" formatted="false">언어 브리지 열기</string>
+    <string name="language_bridge_you_label" formatted="false">나</string>
+    <string name="language_bridge_you_summary">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair_mode">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair">%1$s → %2$s</string>
+    <string name="language_bridge_peer_practicing_mode">%1$s 연습 중 (%2$s)</string>
+    <string name="language_bridge_peer_practicing">%1$s 연습 중</string>
+    <string name="language_bridge_peer_unshared" formatted="false">언어가 아직 공유되지 않음</string>
+    <string name="language_bridge_explain_tandem">서로의 언어를 연습하고 있습니다. 받는 메시지는 나에게 %1$s(으)로 표시되고, 내가 보낸 메시지는 %3$s님에게 %2$s(으)로 표시됩니다.</string>
+    <string name="language_bridge_explain_shared">두 사람 모두 %1$s를 연습하고 있습니다. 자연스럽게 대화하세요. 메시지는 종단간 암호화되며 각 휴대폰에서 로컬로 번역됩니다.</string>
+    <string name="language_bridge_explain_one_way">이 채팅은 나에게 %1$s(으)로 표시되며, %2$s님은 %3$s를 연습하고 있습니다. 몰입 모드 설정은 내 기기에 메시지가 표시되는 방식에만 영향을 줍니다.</string>
+    <string name="language_bridge_explain_unshared">이 채팅은 나에게 %1$s(으)로 표시됩니다. %2$s님이 연습 언어를 공유하면 종단간 암호화되어 여기에 표시됩니다.</string>
+    <string name="language_bridge_match_action">%1$s님의 언어(%2$s)에 맞추기</string>
+    <string name="language_bridge_share_toggle" formatted="false">이 채팅에서 내 언어 공유</string>
+    <string name="language_bridge_share_on_detail">%1$s님과 종단간 암호화됩니다. 이 채팅에서 공유를 일시 중지하려면 끄세요.</string>
+    <string name="language_bridge_share_paused_detail">이 채팅에서 일시 중지됨. 다음 메시지를 보내면 %1$s님의 앱에서 내 언어 표시가 지워집니다.</string>
+    <string name="language_bridge_share_global_off_detail" formatted="false">설정에서 공유가 꺼져 있습니다. 채팅에서 공유하려면 설정에서 켜세요.</string>
+    <string name="language_bridge_group_share_toggle" formatted="false">이 그룹에서 내 언어 공유</string>
+    <string name="language_bridge_group_share_on_detail" formatted="false">그룹 멤버와 종단간 암호화됩니다. 이 그룹에서 공유를 일시 중지하려면 끄세요.</string>
+    <string name="language_bridge_group_share_paused_detail" formatted="false">이 그룹에서 일시 중지됨. 다음 메시지를 보내면 멤버들의 앱에서 내 언어 표시가 지워집니다.</string>
+    <string name="group_languages_title" formatted="false">이 그룹의 언어</string>
+    <string name="group_languages_pill">%1$d명이 %2$s 연습 중</string>
+    <string name="group_member_practicing_mode">%1$s 연습 중 · %2$s</string>
+    <string name="group_member_practicing">%1$s 연습 중</string>
+    <plurals name="group_header_people">
+        <item quantity="other">%1$d명</item>
+    </plurals>
+    <plurals name="group_header_languages">
+        <item quantity="other">언어 %1$d개</item>
+    </plurals>
+    <string name="browser_close" formatted="false">브라우저 닫기</string>
+    <string name="browser_open_external" formatted="false">브라우저에서 열기</string>
+    <string name="browser_mode_off" formatted="false">꺼짐</string>
+    <string name="browser_mode_shallow" formatted="false">얕은 물</string>
+    <string name="browser_mode_reader" formatted="false">읽기 도구</string>
+    <string name="browser_speak" formatted="false">듣다</string>
+    <string name="browser_stop_speaking" formatted="false">듣기 중지</string>
+    <string name="browser_model_not_ready">%1$s 오프라인 번역 팩이 아직 다운로드되지 않아 원본 페이지를 표시합니다.</string>
+    <string name="browser_load_failed" formatted="false">Vipi에서 이 페이지를 안전하게 불러오지 못했습니다. 대신 브라우저에서 열 수 있습니다.</string>
+    <string name="browser_invalid_url" formatted="false">Vipi 브라우저에서는 안전한 HTTPS 페이지만 열립니다.</string>
+    <string name="browser_reader_unavailable" formatted="false">이 페이지에서는 읽기 도구를 사용할 수 없어 얕은 물 모드를 유지합니다.</string>
+    <string name="browser_reader_hold_hint" formatted="false">아무 곳이나 길게 눌러 원문 보기</string>
+    <string name="browser_reader_showing_original" formatted="false">원문</string>
+    <string name="browser_reader_action_show_original" formatted="false">원본 기사 보기</string>
+    <string name="browser_reader_action_show_translation" formatted="false">번역된 기사 보기</string>
+    <string name="voice_captions_show" formatted="false">자막</string>
+    <string name="voice_captions_hide" formatted="false">자막 숨기기</string>
+    <string name="voice_captions_loading" formatted="false">기기 내에서 자막 생성 중…</string>
+    <string name="voice_captions_failed" formatted="false">이 음성 메모의 기기 내 자막을 생성하지 못했습니다.</string>
+    <string name="voice_captions_truncated_notice" formatted="false">이 OS에서는 기기 내 자막이 최대 1:00까지 지원됩니다.</string>
+    <string name="voice_captions_pack_missing">%1$s용 기기 내 음성 팩이 아직 설치되지 않았습니다. 음성 메모 자막을 생성하려면 Android 설정에서 오프라인 음성 인식을 설치하세요.</string>
+    <string name="voice_captions_pack_missing_generic" formatted="false">기기 내 음성 팩이 아직 설치되지 않았습니다. 음성 메모 자막을 생성하려면 Android 설정에서 오프라인 음성 인식을 설치하세요.</string>
+    <string name="voice_captions_opt_in_title" formatted="false">기기 내 음성 자막</string>
+    <string name="voice_captions_opt_in_message" formatted="false">음성 자막은 완전히 기기 내에서 처리되며 음성 메모가 업로드되지 않습니다. 일부 Android 휴대폰에서는 알려진 Android OS의 기기 내 파일 변환 문제로 인해 마이크 표시등이 잠시 켜지거나 변환에 실패할 수 있습니다. 그래도 활성화할까요?</string>
+    <string name="voice_captions_opt_in_enable" formatted="false">활성화</string>
+    <string name="voice_captions_opt_in_cancel" formatted="false">나중에</string>
+    <string name="settings_voice_captions" formatted="false">기기 내 음성 메모 자막</string>
+    <string name="settings_voice_captions_detail" formatted="false">Android 13 이상에서 완전히 오프라인으로 작동합니다. 오디오는 휴대폰 밖으로 전송되지 않습니다. 일부 기기에서는 텍스트 변환 중 마이크 표시등이 잠시 켜질 수 있습니다.</string>
+    <string name="voice_captions_translate" formatted="false">번역</string>
+    <string name="voice_captions_show_original" formatted="false">원문</string>
+    <string name="voice_captions_translated_badge">번역됨 · %1$s</string>
+    <string name="voice_captions_hold_translate" formatted="false">텍스트를 길게 눌러 번역 보기</string>
+    <string name="voice_captions_hold_original" formatted="false">텍스트를 길게 눌러 원문 보기</string>
+    <string name="voice_captions_translation_missing" formatted="false">오프라인 번역 팩이 아직 다운로드되지 않았습니다.</string>
+    <string name="voice_captions_switch_language" formatted="false">자막 언어 전환</string>
+    <string name="drawer_title_direct" formatted="false">공유된 미디어 및 링크</string>
+    <string name="drawer_title_group" formatted="false">공유된 링크 및 미디어</string>
+    <string name="drawer_summary_subtitle_empty" formatted="false">링크, 사진 및 음성 메모 둘러보기</string>
+    <string name="drawer_summary_group_empty" formatted="false">이 그룹에서 공유된 링크 둘러보기</string>
+    <string name="drawer_search_placeholder" formatted="false">링크, 장소, 미디어 검색…</string>
+    <string name="drawer_search_clear" formatted="false">검색어 지우기</string>
+    <string name="drawer_close" formatted="false">서랍 닫기</string>
+    <string name="drawer_chip_all" formatted="false">전체</string>
+    <string name="drawer_bucket_music" formatted="false">음악</string>
+    <string name="drawer_bucket_video" formatted="false">동영상</string>
+    <string name="drawer_bucket_social" formatted="false">소셜</string>
+    <string name="drawer_bucket_places" formatted="false">장소</string>
+    <string name="drawer_bucket_articles" formatted="false">링크</string>
+    <string name="drawer_bucket_photos" formatted="false">사진</string>
+    <string name="drawer_bucket_voice" formatted="false">음성</string>
+    <string name="drawer_open_action" formatted="false">열기</string>
+    <string name="drawer_jump_short" formatted="false">채팅에서</string>
+    <string name="drawer_indexing_notice" formatted="false">기기 내에서 비공개로 이전 메시지 인덱싱 중…</string>
+    <string name="drawer_empty_title" formatted="false">아직 공유된 항목이 없어요</string>
+    <string name="drawer_empty_detail_direct" formatted="false">여기에 공유한 링크, 사진, 음성 메모는 내 기기에서 비공개로 자동 정리됩니다.</string>
+    <string name="drawer_empty_detail_group" formatted="false">이 그룹에 공유된 링크는 내 기기에서 비공개로 자동 정리됩니다.</string>
+    <string name="drawer_search_empty">“%1$s”에 대한 검색 결과 없음</string>
+    <string name="drawer_load_more" formatted="false">더 불러오기</string>
+    <string name="drawer_voice_note_fallback" formatted="false">음성 메모</string>
+    <string name="drawer_photo_fallback" formatted="false">사진</string>
+    <string name="drawer_video_fallback" formatted="false">동영상</string>
+    <plurals name="drawer_item_count">
+        <item quantity="other">항목 %1$d개</item>
+    </plurals>
+    <string name="jump_back_to_reading" formatted="false">읽던 위치로 돌아가기 ↓</string>
+    <string name="jump_back_dismiss" formatted="false">돌아가기 버튼 닫기</string>
+    <string name="settings_share_local_time" formatted="false">현지 시각 공유</string>
+    <string name="settings_share_local_time_detail" formatted="false">종단간 암호화됩니다. 다른 시간대에 있는 친구가 내 현지 시각을 보고 조용히 보낼 때를 알 수 있습니다.</string>
+    <string name="peer_local_time_for_name">%1$s (%2$s)</string>
+    <string name="peer_local_time_quiet_note" formatted="false">조용한 시간 · 전송 버튼을 길게 눌러 알림 없이 보내기</string>
+    <string name="send_quietly_action" formatted="false">조용히 보내기</string>
+    <string name="send_quietly_subtitle" formatted="false">알림 없이 전송됨</string>
+    <string name="send_quietly_armed" formatted="false">조용히 전송 중</string>
+    <string name="message_save_action" formatted="false">저장</string>
+    <string name="message_unsave_action" formatted="false">저장 취소</string>
+    <string name="message_remind_me_action" formatted="false">리마인더 설정</string>
+    <string name="message_saved_toast" formatted="false">나중을 위해 저장됨</string>
+    <string name="message_unsaved_toast" formatted="false">저장 목록에서 삭제됨</string>
+    <string name="remind_me_title" formatted="false">리마인더 설정</string>
+    <string name="remind_me_privacy_note" formatted="false">이 기기에 비공개로 예약되었습니다. 잠금 화면에는 메시지 내용이 표시되지 않습니다.</string>
+    <string name="remind_me_in_1h" formatted="false">1시간 후</string>
+    <string name="remind_me_tonight" formatted="false">오늘 밤 · 8:00</string>
+    <string name="remind_me_tomorrow" formatted="false">내일 · 오전 9:00</string>
+    <string name="remind_me_scheduled_toast">%1$s에 리마인더가 설정되었습니다</string>
+    <string name="reminder_notification_title" formatted="false">Vipi 리마인더</string>
+    <string name="reminder_notification_body" formatted="false">탭하여 채팅으로 돌아가기</string>
+    <string name="drawer_chip_saved" formatted="false">저장됨</string>
+    <string name="drawer_saved_empty_title" formatted="false">아직 저장된 메시지가 없어요</string>
+    <string name="drawer_saved_empty_detail" formatted="false">메시지 상단 모서리를 길게 누르고 저장을 탭하여 이 기기에 비공개로 북마크하세요.</string>
+    <string name="drawer_saved_reminder_badge">리마인더 · %1$s</string>
+    <string name="unread_digest_title" formatted="false">놓친 대화 요약</string>
+    <string name="unread_digest_divider_label">안 읽음 %1$d개</string>
+    <string name="unread_digest_jump_first" formatted="false">첫 번째 안 읽은 메시지로 이동</string>
+    <string name="unread_digest_expand" formatted="false">안 읽은 요약 펼치기</string>
+    <string name="unread_digest_collapse" formatted="false">안 읽은 요약 접기</string>
+    <string name="unread_digest_dismiss" formatted="false">안 읽은 요약 닫기</string>
+    <plurals name="unread_digest_replies">
+        <item quantity="other">나에게 온 답장 %1$d개</item>
+    </plurals>
+    <plurals name="unread_digest_links">
+        <item quantity="other">공유된 링크 및 장소 %1$d개</item>
+    </plurals>
+    <plurals name="unread_digest_photos">
+        <item quantity="other">사진 %1$d장</item>
+    </plurals>
+    <plurals name="unread_digest_voice">
+        <item quantity="other">음성 메모 %1$d개</item>
+    </plurals>
+    <string name="conversation_search_action" formatted="false">채팅에서 검색</string>
+    <string name="conversation_search_placeholder" formatted="false">메시지, 사진, 링크 검색…</string>
+    <string name="conversation_search_no_matches" formatted="false">이 채팅에 일치하는 결과 없음</string>
+    <string name="conversation_search_close" formatted="false">검색 닫기</string>
+    <string name="search_badge_translation" formatted="false">번역</string>
+    <string name="search_badge_photo_label" formatted="false">사진</string>
+    <string name="search_badge_photo_ocr" formatted="false">사진 텍스트</string>
+    <string name="search_badge_link" formatted="false">링크</string>
+    <string name="search_badge_voice" formatted="false">음성 자막</string>
+    <string name="callme_menu_action" formatted="false">통화 요청하기</string>
+    <string name="callme_sheet_title" formatted="false">통화 요청하기</string>
+    <string name="callme_sheet_subtitle" formatted="false">상대방 휴대폰을 울리지 않고 정중한 통화 요청 카드를 보냅니다.</string>
+    <string name="callme_urgency_label" formatted="false">긴급도</string>
+    <string name="callme_urgency_casual_note" formatted="false">조용히 — 진동 없이 전송</string>
+    <string name="callme_urgency_urgent_cooldown" formatted="false">긴급 알림은 친구당 30분에 한 번으로 제한됩니다.</string>
+    <string name="callme_timing_label" formatted="false">언제</string>
+    <string name="callme_topic_hint" formatted="false">주제 (선택 사항, 예: 저녁 약속 관련 질문)</string>
+    <string name="callme_send_action" formatted="false">통화 요청 알림 보내기</string>
+    <string name="callme_send_to_peer">%1$s님에게 통화 요청 알림 보내기</string>
+    <string name="callme_banner_outgoing">%1$s님에게 통화 요청 · %2$s</string>
+    <string name="callme_banner_incoming">%1$s님이 통화 요청 · %2$s</string>
+    <string name="callme_call_back_action" formatted="false">다시 전화</string>
+    <string name="callme_snooze_action" formatted="false">30분 미루기</string>
+    <string name="callme_cant_today_action" formatted="false">오늘은 어려워요</string>
+    <string name="callme_cancel_action" formatted="false">괜찮아요, 해결됐어요</string>
+    <string name="callme_snoozed_toast" formatted="false">통화 요청을 30분 미뤘습니다</string>
+    <string name="callme_snooze_notification_title" formatted="false">통화 요청 리마인더</string>
+    <string name="callme_snooze_notification_body" formatted="false">탭하여 채팅으로 돌아가기</string>
+    <string name="payment_handles_title" formatted="false">결제 아이디</string>
+    <string name="payment_handles_subtitle" formatted="false">종단간 암호화되며 Vipi 서버나 공개 프로필에 절대 저장되지 않습니다.</string>
+    <string name="payment_scope_off" formatted="false">꺼짐</string>
+    <string name="payment_scope_on_split" formatted="false">내가 만든 정산에서만</string>
+    <string name="payment_scope_trusted" formatted="false">신뢰하는 연락처</string>
+    <string name="payment_handle_invalid" formatted="false">결제 아이디만 입력하세요. 안전을 위해 링크, 공백, 특수문자는 차단됩니다.</string>
+    <string name="payment_pii_disclosure" formatted="false">복사 전용 결제 아이디입니다. 내가 만든 정산에서만 종단간 암호화되어 공유되며 Vipi 서버에서는 절대 볼 수 없습니다.</string>
+    <string name="payment_add_handle" formatted="false">결제 아이디 추가</string>
+    <string name="payment_clear_all" formatted="false">결제 아이디 모두 지우기</string>
+    <string name="payment_identity_lock_title" formatted="false">보안 번호 변경됨</string>
+    <string name="payment_identity_lock_detail" formatted="false">송금하기 전에 상대방의 보안 번호를 확인하세요.</string>
+    <string name="payment_identity_verify_action" formatted="false">보안 번호 확인</string>
+    <string name="tab_split_menu_action" formatted="false">비용 정산하기</string>
+    <string name="tab_split_attach_menu_desc" formatted="false">더 많은 작업</string>
+    <string name="tab_split_receipt_pill" formatted="false">영수증을 정산할까요?</string>
+    <string name="tab_split_sheet_title" formatted="false">비용 정산하기</string>
+    <string name="tab_split_mode_equal" formatted="false">균등 분할</string>
+    <string name="tab_split_mode_custom" formatted="false">사용자 지정</string>
+    <string name="tab_split_mode_receipt" formatted="false">영수증</string>
+    <string name="tab_split_title_hint" formatted="false">어떤 내역인가요? (예: 저녁 식사)</string>
+    <string name="tab_split_send_action" formatted="false">정산 보내기</string>
+    <string name="tab_split_mark_sent" formatted="false">송금 완료 표시</string>
+    <string name="tab_split_confirm_paid" formatted="false">입금 확인</string>
+    <string name="tab_split_copy_instructions" formatted="false">결제 아이디 복사</string>
+    <string name="tab_split_copied_toast" formatted="false">결제 아이디가 복사되었습니다</string>
+    <string name="plans_menu_trip" formatted="false">여행 계획하기</string>
+    <string name="plans_menu_checklist" formatted="false">공유 목록</string>
+    <string name="plans_menu_availability" formatted="false">시간 맞추기</string>
+    <string name="plans_pin_decision_action" formatted="false">결정 사항으로 고정</string>
+    <string name="plans_add_to_trip_pill" formatted="false">+ 여행에 추가</string>
+    <string name="plans_drawer_chip" formatted="false">계획</string>
+    <string name="plans_drawer_empty_title" formatted="false">아직 계획이 없어요</string>
+    <string name="plans_drawer_empty_detail" formatted="false">여행, 공유 목록, 일정 투표, 비용 정산, 고정된 결정 사항이 여기에 표시됩니다.</string>
+    <string name="trip_sheet_create_title" formatted="false">여행 계획하기</string>
+    <string name="trip_title_hint" formatted="false">여행 이름 (예: 리스본 주말 여행)</string>
+    <string name="trip_destination_hint" formatted="false">목적지 (예: 포르투갈 리스본)</string>
+    <string name="trip_start_date_hint" formatted="false">시작일 (YYYY-MM-DD)</string>
+    <string name="trip_end_date_hint" formatted="false">종료일 (YYYY-MM-DD)</string>
+    <string name="trip_tz_hint" formatted="false">시간대 (선택 사항, 예: Europe/Lisbon)</string>
+    <string name="trip_create_action" formatted="false">여행 만들기</string>
+    <string name="trip_add_stop_action" formatted="false">방문지 추가</string>
+    <string name="trip_save_stop_action" formatted="false">방문지 저장</string>
+    <string name="trip_stop_title_hint" formatted="false">방문지 이름 (예: Osteria Mozza)</string>
+    <string name="trip_stop_time_hint" formatted="false">시간 (선택 사항, 24시간제 HH:MM)</string>
+    <string name="trip_stop_url_hint" formatted="false">링크 (선택 사항, https://…)</string>
+    <string name="trip_stop_url_invalid" formatted="false">유효한 공개 https:// 링크를 입력하세요</string>
+    <string name="trip_stop_notes_hint" formatted="false">메모 (선택 사항)</string>
+    <string name="trip_translate_stops_action" formatted="false">방문지 번역</string>
+    <string name="trip_original_stops_action" formatted="false">원문 보기</string>
+    <string name="trip_open_link_action" formatted="false">링크 열기</string>
+    <string name="trip_day_all" formatted="false">전체</string>
+    <string name="trip_day_label">%1$d일 차</string>
+    <string name="trip_quick_add_title" formatted="false">여행에 장소 추가</string>
+    <string name="trip_empty_day" formatted="false">이 날에 계획된 방문지가 아직 없습니다.</string>
+    <string name="checklist_sheet_create_title" formatted="false">공유 목록</string>
+    <string name="checklist_mode_regular" formatted="false">체크리스트</string>
+    <string name="checklist_mode_claimable" formatted="false">누가 무엇을 챙길까요?</string>
+    <string name="checklist_title_hint" formatted="false">목록 제목 (예: 해변 여행 준비물)</string>
+    <string name="checklist_item_hint" formatted="false">항목 추가…</string>
+    <string name="checklist_create_action" formatted="false">목록 만들기</string>
+    <string name="checklist_claim_action" formatted="false">제가 챙길게요</string>
+    <string name="checklist_claimed_action" formatted="false">담당 완료</string>
+    <string name="checklist_empty" formatted="false">아래에서 첫 번째 항목을 추가하세요.</string>
+    <string name="availability_sheet_create_title" formatted="false">시간 맞추기</string>
+    <string name="availability_title_hint" formatted="false">어떤 일정을 잡을까요? (예: 저녁 식사)</string>
+    <string name="availability_note_hint" formatted="false">메모 (선택 사항)</string>
+    <string name="availability_slot_label_hint" formatted="false">라벨 (예: 금요일 저녁)</string>
+    <string name="availability_add_slot" formatted="false">후보 추가</string>
+    <string name="availability_send_action" formatted="false">공유 옵션</string>
+    <string name="availability_yes" formatted="false">예</string>
+    <string name="availability_maybe" formatted="false">미정</string>
+    <string name="availability_no" formatted="false">아니요</string>
+    <string name="availability_best_badge" formatted="false">최적 시간대</string>
+    <string name="availability_locked_badge" formatted="false">확정됨</string>
+    <string name="availability_lock_action" formatted="false">결정 사항으로 확정</string>
+    <string name="availability_tz_caption">%1$s 기준으로 표시됨</string>
+    <string name="decision_pin_title" formatted="false">결정 사항으로 고정</string>
+    <string name="decision_summary_hint" formatted="false">결정 사항 요약</string>
+    <string name="decision_date_optional" formatted="false">일정 시간 (선택 사항)</string>
+    <string name="decision_no_date" formatted="false">날짜 없음</string>
+    <string name="decision_pin_action" formatted="false">결정 사항 고정</string>
+    <string name="decision_archive_action" formatted="false">결정 사항 보관</string>
+    <string name="decision_archived_badge" formatted="false">보관됨</string>
+    <string name="decision_jump_source" formatted="false">메시지로 이동</string>
+    <string name="decision_dismiss_desc" formatted="false">고정된 결정 사항 닫기</string>
+    <string name="call_header_action" formatted="false">음성 통화</string>
+    <string name="call_header_long_press_action" formatted="false">통화 요청하기</string>
+    <string name="call_encrypted_subtitle" formatted="false">종단간 암호화됨</string>
+    <string name="call_status_dialing" formatted="false">연결 중…</string>
+    <string name="call_status_ringing" formatted="false">음성 통화 수신</string>
+    <string name="call_status_connecting" formatted="false">연결 중…</string>
+    <string name="call_status_reconnecting" formatted="false">다시 연결 중…</string>
+    <string name="call_status_ended" formatted="false">통화 종료됨</string>
+    <string name="call_pre_ring_warm" formatted="false">연결 준비 완료</string>
+    <string name="call_action_answer" formatted="false">받기</string>
+    <string name="call_action_decline" formatted="false">거절</string>
+    <string name="call_action_mute" formatted="false">음소거</string>
+    <string name="call_action_unmute" formatted="false">음소거 해제</string>
+    <string name="call_action_speaker" formatted="false">스피커</string>
+    <string name="call_action_earpiece" formatted="false">수화기</string>
+    <string name="call_action_bluetooth" formatted="false">블루투스</string>
+    <string name="call_action_end" formatted="false">종료</string>
+    <string name="call_action_close" formatted="false">완료</string>
+    <string name="call_health_mic_fault">%1$s 마이크에서 소리가 들리지 않음</string>
+    <string name="call_health_mic_fault_generic" formatted="false">블루투스 마이크에서 소리가 들리지 않음</string>
+    <string name="call_health_use_phone_mic" formatted="false">휴대폰 마이크 사용</string>
+    <string name="call_health_handoff" formatted="false">네트워크 전환 중 · 통화 유지 중…</string>
+    <string name="call_health_uplink">%1$s님에게 지금 내 목소리가 들리지 않습니다 · 잠시 멈추세요</string>
+    <string name="call_health_downlink">%1$s님의 오디오 대기 중(신호 약함)</string>
+    <string name="call_health_offer_clips" formatted="false">신호가 불안정합니다 — 인스턴트 클립으로 전환할까요?</string>
+    <string name="call_health_switch_clips" formatted="false">인스턴트 클립으로 전환</string>
+    <string name="call_health_back_online" formatted="false">다시 연결됨</string>
+    <string name="call_health_missed_speech">다시 연결됨 · 약 %1$d초간 끊겼을 수 있음</string>
+    <string name="call_clips_title" formatted="false">인스턴트 클립</string>
+    <string name="call_clips_subtitle" formatted="false">단어 유실 없음 — 클립이 도착하는 대로 자동 재생됩니다.</string>
+    <string name="call_clips_hold_to_speak" formatted="false">길게 눌러 말하기</string>
+    <string name="call_clips_recording" formatted="false">녹음 중… 손을 떼면 전송됩니다</string>
+    <string name="call_clips_resume_ready" formatted="false">신호가 복구되었습니다 · 실시간 통화 재개</string>
+    <string name="call_clips_resume_now" formatted="false">실시간 통화로 돌아가기</string>
+    <string name="call_clips_speed_normal" formatted="false">1×</string>
+    <string name="call_clips_speed_slow" formatted="false">0.75×</string>
+    <string name="call_clips_empty" formatted="false">아래를 길게 눌러 짧은 음성 클립을 보내세요.</string>
+    <string name="call_leave_callme_prompt" formatted="false">응답 없음 — “전화해 주세요” 카드를 남길까요?</string>
+    <string name="call_leave_callme_action" formatted="false">“전화해 주세요” 카드 남기기</string>
+    <string name="call_gate_blocked" formatted="false">전화를 걸기 전에 이 사람의 차단을 해제하세요.</string>
+    <string name="call_gate_untrusted" formatted="false">음성 통화를 걸기 전에 이 채팅을 수락하세요.</string>
+    <string name="call_gate_identity_changed" formatted="false">음성 통화를 걸기 전에 상대방의 보안 번호를 확인하세요.</string>
+    <string name="call_mic_permission_required" formatted="false">음성 통화를 걸거나 받으려면 마이크 접근을 허용하세요.</string>
+    <string name="notification_incoming_call_title" formatted="false">Vipi 음성 통화 수신</string>
+    <string name="notification_incoming_call_body" formatted="false">탭하여 받기</string>
+    <string name="notification_channel_active_call" formatted="false">진행 중인 음성 통화</string>
+    <string name="notification_ongoing_call_title" formatted="false">Vipi 음성 통화</string>
+    <string name="notification_ongoing_call_body" formatted="false">탭하여 통화로 돌아가기</string>
+    <string name="chat_mode_chat" formatted="false">채팅</string>
+    <string name="chat_mode_plans" formatted="false">계획</string>
+    <string name="chat_mode_media" formatted="false">미디어</string>
+    <string name="plans_quick_trip" formatted="false">여행</string>
+    <string name="plans_quick_list" formatted="false">목록</string>
+    <string name="plans_quick_time" formatted="false">시간</string>
+    <string name="plans_quick_split" formatted="false">정산</string>
+    <string name="pronunciation_mode_human" formatted="false">원어민</string>
+    <string name="pronunciation_mode_human_accent">원어민 · %1$s</string>
+    <string name="pronunciation_mode_human_slow" formatted="false">원어민 · 느리게</string>
+    <string name="pronunciation_mode_human_slow_accent">원어민 · 느리게 · %1$s</string>
+    <string name="pronunciation_mode_neural" formatted="false">신경망</string>
+    <string name="pronunciation_mode_neural_slow" formatted="false">신경망 · 느리게</string>
+    <string name="pronunciation_pack_title" formatted="false">원어민 발음 팩</string>
+    <string name="pronunciation_pack_downloading">%1$s 원어민 팩 다운로드 중… %2$d%%</string>
+    <string name="pronunciation_pack_ready">%1$s 오프라인 원어민 녹음이 준비되었습니다(%2$s). 대체 음성보다 우선 재생됩니다.</string>
+    <string name="pronunciation_pack_prompt">오프라인 %1$s 원어민 녹음(%2$s)을 다운로드하세요. 실제 단어와 구문 발음으로 우선 재생됩니다.</string>
+    <string name="pronunciation_pack_size_fallback" formatted="false">약 6–24&#160;MB</string>
+    <string name="pronunciation_pack_failed">%1$s 원어민 발음 팩을 다운로드하지 못했습니다. 연결 상태를 확인하거나 나중에 다시 시도하세요.</string>
+    <string name="pronunciation_pack_cancel_action" formatted="false">다운로드 취소</string>
+    <string name="pronunciation_pack_download_action">%1$s 원어민 팩 다운로드 (%2$s)</string>
+    <string name="pronunciation_pack_retry_action">%1$s 원어민 팩 다운로드 다시 시도</string>
+    <string name="pronunciation_pack_remove_action" formatted="false">원어민 발음 팩 삭제</string>
+    <string name="pronunciation_pack_remove_confirm_title" formatted="false">원어민 발음 팩을 삭제할까요?</string>
+    <string name="pronunciation_pack_remove_confirm_detail">이 기기에서 다운로드한 %1$s 원어민 녹음과 캐시된 발음 클립이 삭제됩니다. 언제든지 다시 다운로드할 수 있습니다.</string>
+    <string name="pronunciation_pack_keep_action" formatted="false">팩 유지</string>
+    <string name="pronunciation_pack_offline_only_hint" formatted="false">다운로드하려면 오프라인 전용 모드를 끄세요.</string>
+    <string name="pronunciation_pack_no_network_hint" formatted="false">다운로드하려면 인터넷에 연결하세요.</string>
+    <string name="pronunciation_pack_unavailable">%1$s 원어민 발음 팩이 곧 출시됩니다.</string>
+    <string name="pronunciation_pack_coming_soon" formatted="false">출시 예정</string>
+    <string name="pronunciation_pack_ready_short">%1$s 원어민 발음 준비됨</string>
+    <string name="pronunciation_pack_downloading_short">%1$s 원어민 발음 다운로드 중… %2$d%%</string>
+    <string name="pronunciation_offline_only_title" formatted="false">오프라인 발음만 사용</string>
+    <string name="pronunciation_offline_only_summary" formatted="false">이 휴대폰에 저장된 녹음만 사용하며, 온라인에서 드문 단어 오디오 팩을 다운로드하지 않습니다.</string>
+    <string name="pronunciation_audio_notices_title" formatted="false">원어민 발음 오디오</string>
+    <string name="pronunciation_audio_credits_link" formatted="false">오디오 출처 및 라이선스</string>
+    <string name="pronunciation_audio_notices_overview" formatted="false">Vipi는 Lingua Libre, Wikimedia Commons, Wiktionary, Shtooka, Tatoeba, Google FLEURS, Mozilla Common Voice에서 엄격한 SPDX 허용 목록(CC0-1.0, Public Domain, CC-BY-2.0-FR, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0)으로 검증된 상업적 이용 가능한 오픈 라이선스 원어민 발음 녹음만을 사용합니다.</string>
+    <string name="pronunciation_audio_notices_disclosure" formatted="false">오디오 녹음은 일관된 재생을 위해 트리밍, 대역 통과 필터링, -16 LUFS 음량 정규화를 거쳐 48 kHz Ogg Opus로 인코딩됩니다. Common Voice / FLEURS에서 추출한 단어 클립은 오픈 라이선스 문장에서 강제 정렬을 통해 분할되었습니다. 발화 내용은 수정되지 않았으며, 라이선스 오디오는 보증 없이 있는 그대로 제공됩니다.</string>
+    <string name="pronunciation_audio_notices_licenses_heading" formatted="false">Creative Commons 라이선스 조항</string>
+    <string name="pronunciation_audio_notices_ledgers_heading" formatted="false">클립별 저작자 표시 목록</string>
+    <string name="pronunciation_audio_notices_global_ledger" formatted="false">전체 클립별 저작자 표시 목록 (JSON)</string>
+    <string name="pronunciation_audio_notices_lang_ledger">%1$s 클립별 목록 (JSON)</string>
+    <string name="pronunciation_audio_notices_search_placeholder" formatted="false">화자, 말뭉치, 언어 또는 라이선스 검색</string>
+    <string name="pronunciation_audio_notices_clear_search" formatted="false">검색어 지우기</string>
+    <string name="pronunciation_audio_notices_empty" formatted="false">이 기기에 로드된 원어민 발음 팩이나 캐시된 드문 단어 오디오가 없습니다.</string>
+    <string name="pronunciation_audio_notices_no_matches" formatted="false">일치하는 화자를 찾을 수 없습니다.</string>
+    <string name="pronunciation_audio_notices_group_summary">%1$s · 기여자 %2$d명</string>
+    <string name="pronunciation_audio_notices_group_summary_one">%1$s · 기여자 1명</string>
+    <string name="pronunciation_audio_notices_source_link" formatted="false">출처</string>
+    <string name="chat_person_fallback" formatted="false">누군가</string>
+    <string name="languages_screen_title" formatted="false">언어</string>
+    <string name="settings_link_previews_section" formatted="false">링크 미리보기</string>
+    <string name="group_member_actions_desc" formatted="false">멤버 작업</string>
+    <string name="group_members_show_all">전체 %1$d명 보기</string>
+    <string name="group_members_show_fewer" formatted="false">멤버 접기</string>
+    <string name="group_member_needs_approval_badge" formatted="false">승인 필요</string>
+    <string name="chat_gestures_banner_short" formatted="false">메시지 제스처</string>
+    <string name="chat_gestures_banner_guide" formatted="false">안내</string>
+    <string name="chat_gestures_tap_title" formatted="false">메시지 탭하기</string>
+    <string name="chat_gestures_tap_detail" formatted="false">소리 내어 읽어 줍니다. 인용 카드를 제외한 아무 곳이나 한 번 탭하면 재생됩니다.</string>
+    <string name="chat_gestures_hold_title" formatted="false">길게 누르기</string>
+    <string name="chat_gestures_hold_detail" formatted="false">메시지의 아무 곳이나 길게 누르고 있으면 원래 의미를 볼 수 있습니다.</string>
+    <string name="chat_gestures_double_tap_title" formatted="false">두 번 탭</string>
+    <string name="chat_gestures_double_tap_detail" formatted="false">원어 표기와 발음 읽기 표기 사이를 전환합니다.</string>
+    <string name="chat_gestures_swipe_title_ltr" formatted="false">오른쪽으로 스와이프</string>
+    <string name="chat_gestures_swipe_detail_ltr" formatted="false">메시지를 오른쪽으로 스와이프하면 답장하고, 아무 곳이나 왼쪽으로 스와이프하면 계획 및 미디어를 볼 수 있습니다.</string>
+    <string name="chat_gestures_swipe_title_rtl" formatted="false">왼쪽으로 스와이프</string>
+    <string name="chat_gestures_swipe_detail_rtl" formatted="false">메시지를 왼쪽으로 스와이프하면 답장하고, 아무 곳이나 오른쪽으로 스와이프하면 계획 및 미디어를 볼 수 있습니다.</string>
+    <string name="chat_gestures_react_title" formatted="false">바깥쪽 상단 모서리 길게 누르기</string>
+    <string name="chat_gestures_react_detail_ltr" formatted="false">반응하려면 상대방 메시지의 오른쪽 상단 모서리나 내 메시지의 왼쪽 상단 모서리를 누르세요.</string>
+    <string name="chat_gestures_react_detail_rtl" formatted="false">반응하려면 상대방 메시지의 왼쪽 상단 모서리나 내 메시지의 오른쪽 상단 모서리를 누르세요.</string>
+    <string name="call_conversation_required_notice" formatted="false">이 사람과 음성 통화를 시작하기 전에 먼저 메시지를 보내세요.</string>
+    <string name="deletion_force_clear_action" formatted="false">이 기기 데이터 지우기 및 로그아웃</string>
+    <string name="deletion_force_clear_detail" formatted="false">서버에서 이 삭제 확인서를 확인하지 못했습니다. 지금 이 기기의 로컬 Vipi 데이터를 지우고 로그아웃할 수 있습니다.</string>
+    <string name="auth_sign_out_action" formatted="false">로그아웃</string>
+    <string name="got_it" formatted="false">확인</string>
+    <string name="chat_gestures_inline_summary" formatted="false">메시지 탭하여 듣기 · 길게 눌러 원문 보기 · 문자 두 번 탭 · 스와이프하여 답장 · 상단 모서리 길게 눌러 반응</string>
+    <string name="voice_playback_speed_desc">재생 속도 %1$s</string>
+    <string name="voice_playback_speed_action" formatted="false">재생 속도 전환</string>
+    <string name="callme_urgency_casual" formatted="false">가볍게</string>
+    <string name="callme_urgency_soon" formatted="false">곧</string>
+    <string name="callme_urgency_urgent" formatted="false">긴급</string>
+    <string name="callme_inline_request">전화해 주세요 · %1$s</string>
+    <string name="callme_inline_cant_today" formatted="false">오늘은 통화가 어려워요</string>
+    <string name="callme_inline_cancelled" formatted="false">통화 요청 취소됨</string>
+    <string name="callme_inline_resolved" formatted="false">통화 요청 해결됨</string>
+    <string name="callme_window_when_free" formatted="false">통화 가능할 때</string>
+    <string name="callme_window_after_hours">%1$d시간 후</string>
+    <string name="callme_window_in_minutes">%1$d분 후</string>
+    <string name="callme_window_available_for">통화 가능 시간 %1$d분 남음</string>
+    <string name="callme_window_free_now" formatted="false">지금 통화 가능</string>
+    <string name="availability_option_numbered">후보 %1$d</string>
+    <string name="availability_remove_option_desc" formatted="false">후보 삭제</string>
+    <string name="availability_locked_summary">확정됨 · %1$s</string>
+    <string name="availability_best_summary">최적: %1$s (가능 %2$d명)</string>
+    <plurals name="availability_time_options">
+        <item quantity="other">시간 후보 %1$d개</item>
+    </plurals>
+    <string name="plans_badge_decision" formatted="false">결정 사항</string>
+    <string name="plans_badge_tab_split" formatted="false">비용 정산</string>
+    <plurals name="trip_stops_count">
+        <item quantity="other">방문지 %1$d곳</item>
+    </plurals>
+    <string name="trip_stop_day_title">%1$d일 차: %2$s</string>
+    <string name="trip_stop_edit_desc" formatted="false">방문지 편집</string>
+    <string name="trip_stop_delete_desc" formatted="false">방문지 삭제</string>
+    <string name="trip_stop_upvote" formatted="false">추천</string>
+    <string name="checklist_add_item_desc" formatted="false">항목 추가</string>
+    <string name="checklist_remove_item_desc" formatted="false">항목 삭제</string>
+    <string name="checklist_progress_done">%2$d개 중 %1$d개 완료</string>
+    <string name="decision_pinned_fallback" formatted="false">고정된 결정 사항</string>
+    <string name="decision_tonight_preset" formatted="false">오늘 밤 7:30</string>
+    <string name="decision_tomorrow_preset" formatted="false">내일 오후 7:00</string>
+    <string name="payment_summary_off_saved">꺼짐 · %1$d개 저장됨</string>
+    <string name="payment_scope_on_split_short" formatted="false">정산에서만</string>
+    <string name="payment_sharing_visibility" formatted="false">공유 공개 범위</string>
+    <string name="payment_default_currency" formatted="false">기본 통화</string>
+    <string name="payment_saved_handles_count">저장된 결제 아이디 (%1$d)</string>
+    <string name="payment_copy_only_tag" formatted="false">복사 전용 · 정산에서만 공유</string>
+    <string name="payment_remove_handle_desc" formatted="false">결제 아이디 삭제</string>
+    <string name="payment_handle_field_label">%1$s 결제 아이디</string>
+    <string name="tab_split_receipt_default_title" formatted="false">영수증 정산</string>
+    <string name="tab_split_total_label">합계 (%1$s)</string>
+    <string name="tab_split_split_between" formatted="false">정산 대상</string>
+    <string name="tab_split_exact_amounts" formatted="false">직접 입력</string>
+    <string name="tab_split_shares_label" formatted="false">비율 (1×, 2×)</string>
+    <string name="tab_split_person_shares_hint">%1$s님의 비율 (예: 1 또는 2)</string>
+    <string name="tab_split_item_numbered">항목 %1$d</string>
+    <string name="tab_split_add_item_label" formatted="false">항목 추가</string>
+    <string name="tab_split_price_label" formatted="false">가격</string>
+    <string name="tab_split_tax_label">세금 (%1$s)</string>
+    <string name="tab_split_tip_label">팁 (%1$s)</string>
+    <string name="tab_split_summary_total">요약 · %1$s</string>
+    <string name="tab_split_no_handle_saved" formatted="false">저장된 결제 아이디 없음 (현금/직접 정산)</string>
+    <string name="tab_split_pay_via">결제 수단: %1$s</string>
+    <string name="tab_split_manage_handles_hint" formatted="false">탭하여 암호화된 결제 아이디 관리</string>
+    <string name="tab_split_progress_settled">%1$s · %3$d명 중 %2$d명 정산 완료</string>
+    <string name="tab_split_all_settled_desc" formatted="false">모두 정산 완료</string>
+    <string name="tab_split_status_paid" formatted="false">결제 완료 ✓</string>
+    <string name="tab_split_status_marked_sent" formatted="false">송금 완료 표시됨</string>
+    <string name="tab_split_status_open" formatted="false">열기</string>
+    <string name="tab_split_payment_request_title" formatted="false">결제 요청</string>
+    <string name="tab_split_settled_confirmed" formatted="false">정산 완료 · 입금 확인됨</string>
+    <string name="tab_split_pay_on_rail">%2$s에서 %1$s 송금</string>
+    <string name="tab_split_marked_sent_waiting" formatted="false">송금 완료 표시됨 · 확인 대기 중</string>
+    <string name="tab_split_peer_marked_sent_via">%1$s님이 %2$s에서 송금 완료 표시함</string>
+    <string name="tab_split_peer_marked_sent">%1$s님이 송금 완료 표시함</string>
+    <string name="tab_split_waiting_on_peer">%1$s님 대기 중</string>
+    <string name="group_role_owner" formatted="false">소유자</string>
+    <string name="group_role_admin" formatted="false">관리자</string>
+    <string name="group_role_member" formatted="false">멤버</string>
+    <string name="group_member_self_suffix">%1$s (나)</string>
+    <string name="group_withheld_changed_detail">이 메시지가 도착하기 전에 그룹 멤버가 변경되었습니다. %1$s님에게 다시 보내 달라고 요청하세요.</string>
+    <string name="group_withheld_ask_resend_draft">%1$s님, 마지막 메시지를 다시 보내 주실 수 있나요?</string>
+    <string name="group_ask_sender_resend" formatted="false">보낸 사람에게 재전송 요청</string>
+    <string name="group_withheld_admin_confirm_detail" formatted="false">이 메시지를 열려면 먼저 관리자가 그룹 멤버를 확인해야 합니다. 메시지는 이 기기에 안전하게 저장되어 있습니다.</string>
+    <string name="group_review_approval_action" formatted="false">그룹 승인 확인</string>
+    <string name="group_retry_sending_everyone" formatted="false">모두에게 다시 전송 시도</string>
+    <string name="group_unsent_copy_detail" formatted="false">이 메시지는 전송되지 않았습니다. 그룹 정보를 확인한 뒤 준비되면 새 메시지에 복사해 보내세요.</string>
+    <string name="group_copy_to_draft" formatted="false">입력창에 복사</string>
+    <string name="group_no_longer_in_group_composer" formatted="false">더 이상 이 그룹에 속해 있지 않습니다. 저장된 메시지는 이 기기에 그대로 남습니다.</string>
+    <string name="group_delivery_queued" formatted="false">이 기기에 저장됨 · 전송 대기 중</string>
+    <string name="group_delivery_accepted" formatted="false">그룹에 전송됨</string>
+    <string name="group_delivery_failed" formatted="false">모두에게 보내지 못했습니다</string>
+    <string name="group_delivery_expired" formatted="false">전송되지 않음 · 메시지 만료됨</string>
+    <string name="group_delivery_membership_changed" formatted="false">전송되지 않음 · 그룹 변경됨</string>
+    <string name="group_delivery_identity_changed" formatted="false">전송되지 않음 · 암호화 확인 필요</string>
+    <string name="group_delivery_withheld" formatted="false">보류됨 · 멤버 확인 필요</string>
+    <string name="group_empty_title" formatted="false">그룹이 여기서 시작됩니다</string>
+    <string name="group_empty_detail" formatted="false">인사를 건네 보세요. 초대받은 사람은 참여한 후 새 메시지를 읽을 수 있습니다. 언어 연습 설정은 본인에게만 적용됩니다.</string>
+    <string name="group_held_review_title" formatted="false">암호화 확인 대기 중인 메시지</string>
+    <string name="group_held_review_detail" formatted="false">저장된 메시지를 열려면 보낸 사람의 암호화 정보를 확인하세요. 메시지는 이 기기에 안전하게 보관됩니다.</string>
+    <string name="group_review_sender_info" formatted="false">그룹 정보에서 보낸 사람 확인</string>
+    <string name="group_try_open_saved_message" formatted="false">저장된 메시지 열어 보기</string>
+    <string name="group_approve_person_action" formatted="false">이 사람 승인</string>
+    <string name="group_remove_admin_action" formatted="false">관리자 권한 해제</string>
+    <string name="group_make_admin_action" formatted="false">관리자로 지정</string>
+    <string name="group_transfer_ownership_action" formatted="false">소유권 이전</string>
+    <string name="group_remove_from_group_action" formatted="false">그룹에서 내보내기</string>
+    <string name="group_no_longer_member_notice" formatted="false">더 이상 이 그룹의 멤버가 아닙니다.</string>
+    <string name="group_invalid_approval_title" formatted="false">유효하지 않은 그룹 승인이 차단되었습니다</string>
+    <string name="group_invalid_approval_detail" formatted="false">해당 승인으로는 이 그룹의 멤버를 변경할 수 없습니다. 기존 메시지는 그대로 저장되어 있습니다. 계속하기 전에 멤버와 암호화 정보를 확인하세요.</string>
+    <string name="group_dismiss_notice_action" formatted="false">이 안내 닫기</string>
+    <string name="group_saved_change_title" formatted="false">저장된 그룹 변경 사항</string>
+    <string name="group_saved_change_detail" formatted="false">이 변경 사항은 확인을 기다리고 있습니다. 다른 변경을 하거나 메시지를 보내기 전에 먼저 이어서 진행하세요.</string>
+    <string name="group_resume_saved_change_action" formatted="false">저장된 그룹 변경 이어서 진행</string>
+    <string name="group_departed_roster_detail" formatted="false">더 이상 이 그룹에 속해 있지 않습니다. 이 멤버와 권한은 마지막으로 저장된 명단입니다. 내 메시지는 여기서 계속 볼 수 있습니다.</string>
+    <string name="group_conflicting_approvals_detail" formatted="false">충돌하는 암호화된 그룹 승인이 수신되어 새 메시지가 보류되었습니다. 관리자에게 그룹 기록 정리를 요청하거나 신원이 확인된 멤버들로 새 그룹을 만드세요.</string>
+    <string name="group_save_name_action" formatted="false">이름 저장</string>
+    <string name="group_mute_title" formatted="false">이 그룹 음소거</string>
+    <string name="group_mute_detail" formatted="false">음소거된 그룹에서도 안 읽은 메시지 수는 유지됩니다. 이 그룹의 새 메시지 알림은 기기로 울리지 않습니다.</string>
+    <string name="group_language_personal_detail" formatted="false">언어 연습 설정은 본인에게만 적용됩니다. 같은 대화에서 다른 사람은 서로 다른 언어를 연습할 수 있습니다.</string>
+    <string name="group_pending_invitations_title" formatted="false">대기 중인 초대</string>
+    <string name="group_invited_person_fallback" formatted="false">초대된 사람</string>
+    <string name="group_waiting_for_accept" formatted="false">상대방의 수락 대기 중</string>
+    <string name="group_cancel_invitation_confirm_title" formatted="false">이 초대를 취소할까요?</string>
+    <string name="group_cancel_invitation_confirm_detail" formatted="false">이 사람은 이 초대를 사용해 참여할 수 없게 됩니다.</string>
+    <string name="group_cancel_invitation_action" formatted="false">초대 취소</string>
+    <string name="group_people_count_of_max">멤버 · %1$d/%2$d명</string>
+    <string name="group_approval_waiting_review_title" formatted="false">암호화 확인 대기 중인 그룹 승인</string>
+    <string name="group_approval_waiting_review_detail" formatted="false">초대한 사람의 기존 암호화 정보를 확인한 후 저장된 그룹 승인을 열어 보세요.</string>
+    <string name="group_review_inviter_encryption" formatted="false">초대한 사람의 암호화 정보 확인</string>
+    <string name="group_try_open_approval" formatted="false">그룹 승인 열어 보기</string>
+    <string name="group_confirm_membership_title" formatted="false">그룹 멤버 확인</string>
+    <string name="group_confirm_membership_detail" formatted="false">이 승인은 기존 암호화된 대화를 통해 전달되었습니다. 확인하기 전에 초대한 사람의 암호화 정보와 아래에 나열된 모든 사람을 검토하세요.</string>
+    <string name="group_confirm_these_people_action" formatted="false">이 사람들 확인</string>
+    <string name="group_earlier_approval_missing_detail" formatted="false">이전 그룹 승인이 누락되었습니다. 원래 보낸 사람이 아직 그룹에 있다면 다시 보내 달라고 요청하세요. 그룹을 나갔거나 기기를 변경했다면 모든 사람의 암호화 정보를 확인한 후 새 그룹을 만드세요. 이 메시지들은 여기에 안전하게 저장됩니다.</string>
+    <string name="group_approve_member_confirm_title">%1$s님의 그룹 참여를 승인할까요?</string>
+    <string name="group_approve_member_confirm_detail" formatted="false">먼저 상대방의 암호화 정보를 확인하세요. 승인하면 모든 멤버가 앞으로 이 사람에게 그룹 메시지를 보낼 수 있습니다.</string>
+    <string name="group_approve_membership_action" formatted="false">참여 승인</string>
+    <string name="group_remove_admin_confirm_title" formatted="false">관리자 권한을 해제할까요?</string>
+    <string name="group_make_admin_confirm_title">%1$s님을 관리자로 지정할까요?</string>
+    <string name="group_admin_role_confirm_detail" formatted="false">관리자는 사람을 초대하고, 그룹 이름을 변경하며, 멤버를 내보낼 수 있습니다.</string>
+    <string name="group_confirm_role_change_action" formatted="false">권한 변경 확인</string>
+    <string name="group_make_owner_confirm_title">%1$s님을 소유자로 지정할까요?</string>
+    <string name="group_make_owner_confirm_detail" formatted="false">상대방이 관리자 권한과 소유권을 관리하게 되며, 본인은 관리자가 됩니다.</string>
+    <string name="group_remove_member_confirm_title">%1$s님을 내보낼까요?</string>
+    <string name="group_remove_member_confirm_detail" formatted="false">앞으로의 메시지는 받지 않게 됩니다. 이미 전달된 메시지는 상대방의 기기에 남아 있습니다.</string>
+    <string name="group_remove_person_action" formatted="false">멤버 내보내기</string>
+    <string name="group_privacy_summary" formatted="false">메시지 내용은 현재 기기들 간에 종단간 암호화됩니다. Vipi는 그룹 이름, 멤버, 권한 및 초대 정보를 볼 수 있습니다. 새 멤버는 이전 메시지를 받지 않습니다.</string>
+    <string name="group_leave_privacy_note" formatted="false">멤버를 내보내거나 그룹을 나가도 이미 전달된 메시지 사본은 지워지지 않습니다. 상대를 차단하면 함께 있는 그룹에서도 나가게 됩니다.</string>
+    <string name="group_leave_confirm_title">%1$s 그룹을 나갈까요?</string>
+    <string name="group_leave_transfer_first_detail" formatted="false">나가기 전에 다른 사람에게 소유권을 이전하세요. 새 메시지를 받지 않게 되며, 저장된 메시지는 이 기기에 그대로 남습니다.</string>
+    <string name="group_leave_confirm_detail" formatted="false">더 이상 새 메시지를 받지 않습니다. 저장된 메시지는 이 기기에 그대로 남습니다.</string>
+    <string name="group_leave_action" formatted="false">그룹 나가기</string>
+    <string name="group_bootstrap_confirm_title" formatted="false">이 초대자를 신뢰하고 이 정확한 그룹 구성을 승인할까요?</string>
+    <string name="group_bootstrap_confirm_detail" formatted="false">초대한 사람의 기존 암호화 정보와 위의 전체 멤버 목록을 확인한 후에만 승인하세요.</string>
+    <string name="group_invite_screen_intro" formatted="false">초대받은 사람이 직접 참여 여부를 선택합니다. 수락한 이후에 전송된 메시지만 받게 됩니다.</string>
+    <plurals name="group_invite_people_action">
+        <item quantity="other">%1$d명 초대</item>
+    </plurals>
+    <string name="groups_loading" formatted="false">그룹 불러오는 중</string>
+    <string name="groups_invitations_heading" formatted="false">초대</string>
+    <string name="groups_invitation_detail" formatted="false">참여 초대를 받았습니다. 참여한 이후에 전송된 메시지를 받게 되며, 이전 메시지는 비공개로 유지됩니다.</string>
+    <string name="groups_badge_muted" formatted="false">음소거됨</string>
+    <string name="groups_badge_mentions" formatted="false">멘션</string>
+    <string name="groups_unread_count">안 읽음 %1$d개</string>
+    <string name="groups_past_heading" formatted="false">이전 그룹</string>
+    <string name="groups_left_saved_detail" formatted="false">그룹 나감 · 메시지는 여기에 저장됨</string>
+    <string name="groups_refresh_action" formatted="false">그룹 목록 새로고침</string>
+    <string name="groups_refresh_single_action" formatted="false">그룹 새로고침</string>
+    <string name="groups_max_people_error">최대 %1$d명까지 추가로 선택할 수 있습니다.</string>
+    <string name="groups_state_selected" formatted="false">선택됨</string>
+    <string name="groups_state_not_selected" formatted="false">선택되지 않음</string>
+    <string name="group_recovery_cancelled_detail" formatted="false">Vipi에서 이 변경 사항이 취소되었음을 확인했습니다. 닫기 전에 현재 멤버를 확인하세요.</string>
+    <string name="group_recovery_check_detail" formatted="false">저장된 변경 사항이 이미 적용되었다면 확인 시 원래 결과가 복구됩니다. 그렇지 않으면 Vipi가 해당 변경 사항을 취소합니다.</string>
+    <string name="group_recovery_review_people_action" formatted="false">현재 멤버 확인</string>
+    <string name="group_recovery_check_cancel_action" formatted="false">저장된 변경 사항 확인 또는 취소</string>
+    <string name="group_recovery_no_device_details" formatted="false">이 이전 변경 사항은 원래 기기 정보 없이 저장되었습니다. 동일하게 다시 시도할 수 있으며 자동으로 취소할 수는 없습니다.</string>
+    <string name="group_recovery_close_confirm_title" formatted="false">취소된 변경 사항을 닫을까요?</string>
+    <string name="group_recovery_close_confirm_detail" formatted="false">원래 변경 사항이 적용되지 않았습니다. 저장된 메시지는 유지됩니다. 현재 멤버를 확인한 후 새 변경을 선택하세요.</string>
+    <string name="group_recovery_current_people_count">현재 멤버 (%1$d)</string>
+    <plurals name="group_recovery_waiting_invitations">
+        <item quantity="other">초대 %1$d건이 아직 응답을 기다리고 있습니다.</item>
+    </plurals>
+    <string name="group_recovery_no_approval_note" formatted="false">이 목록을 확인하는 것만으로는 새 암호화 신원이나 참여가 승인되지 않습니다.</string>
+    <string name="group_recovery_close_action" formatted="false">저장된 변경 사항 닫기</string>
 </resources>

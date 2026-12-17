@@ -284,24 +284,30 @@ extension GroupsSession {
                     }
             }
             func name(_ id: UUID) -> String {
-                people.first { $0.id == id }?.display_name ?? savedSenderName(group, person: id) ?? "this person"
+                people.first { $0.id == id }?.display_name ?? savedSenderName(group, person: id)
+                    ?? String(localized: "this person")
             }
             return plans.map { plan in
-                if plan.suffix == "/leave" { return "Leave \(plan.group.title)" }
-                if let title = plan.fields["title"] { return "Rename \(plan.group.title) to \(title)" }
-                if plan.method == "PATCH" { return "Rename \(plan.group.title)" }
+                if plan.suffix == "/leave" { return String(localized: "Leave \(plan.group.title)") }
+                if let title = plan.fields["title"] {
+                    return String(localized: "Rename \(plan.group.title) to \(title)")
+                }
+                if plan.method == "PATCH" { return String(localized: "Rename \(plan.group.title)") }
                 if plan.suffix.hasPrefix("/members/"),
                     let person = UUID(uuidString: String(plan.suffix.dropFirst("/members/".count)))
                 {
-                    if plan.method == "DELETE" { return "Remove \(name(person)) from the group" }
+                    if plan.method == "DELETE" {
+                        return String(localized: "Remove \(name(person)) from the group")
+                    }
                     return plan.fields["role"] == "owner"
-                        ? "Make \(name(person)) the group owner" : "Change \(name(person))’s admin role"
+                        ? String(localized: "Make \(name(person)) the group owner")
+                        : String(localized: "Change \(name(person))’s admin role")
                 }
                 if let person = plan.fields["user_id"].flatMap(UUID.init(uuidString:)) {
-                    return "Invite \(name(person)) to the group"
+                    return String(localized: "Invite \(name(person)) to the group")
                 }
-                return "Cancel a group invitation"
-            } + joins.map { "Approve \(name($0.change.target_id)) joining the group" }
+                return String(localized: "Cancel a group invitation")
+            } + joins.map { String(localized: "Approve \(name($0.change.target_id)) joining the group") }
         } catch { return [] }
     }
     func pendingChanges(_ group: UUID) -> Int {

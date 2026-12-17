@@ -1,252 +1,270 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "NSContactsUsageDescription": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a phone contact to invite. Names, numbers and email addresses stay on this device."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التقط صورة أو فيديو لمشاركته مع صديق."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un contacto para invitarle. Los nombres, números y correos se quedan en este dispositivo."
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm ein Foto oder Video auf, um es mit einer befreundeten Person zu teilen."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez un contact à inviter. Les noms, numéros et adresses e-mail restent sur cet appareil."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo or video to share with a friend."
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle einen Kontakt für die Einladung. Namen, Nummern und E-Mail-Adressen bleiben auf diesem Gerät."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz una foto o graba un vídeo para compartirlo con un amigo."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli un contatto da invitare. Nomi, numeri e indirizzi email restano su questo dispositivo."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenez une photo ou une vidéo à partager avec un ami."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escolha um contato para convidar. Nomes, números e endereços de e-mail ficam neste dispositivo."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scatta una foto o registra un video da condividere con un amico."
           }
         },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escolhe um contacto para convidar. Nomes, números e endereços de e-mail ficam neste dispositivo."
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "友達に送る写真やビデオを撮影します。"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "招待する連絡先を選びます。名前、番号、メールアドレスはこの端末内にとどまります。"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "친구에게 보낼 사진이나 동영상을 촬영해요."
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "초대할 연락처를 선택하세요. 이름, 번호, 이메일 주소는 이 기기에만 남습니다."
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tire uma foto ou grave um vídeo para compartilhar com um amigo."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择要邀请的联系人。姓名、号码和电子邮件地址只保留在此设备上。"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tire uma foto ou grave um vídeo para compartilhar com um amigo."
           }
         },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選擇要邀請的聯絡人。姓名、號碼和電子郵件地址只保留在此裝置上。"
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tire uma fotografia ou grave um vídeo para partilhar com um amigo."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اختر جهة اتصال لدعوتها. تبقى الأسماء والأرقام وعناوين البريد الإلكتروني على هذا الجهاز."
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piga picha au rekodi video ya kushiriki na rafiki."
           }
         },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chagua anwani ya mtu wa kumwalika. Majina, namba na anwani za barua pepe hubaki kwenye kifaa hiki."
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拍摄照片或视频与好友分享。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拍攝照片或影片並與好友分享。"
           }
         }
       }
     },
-    "NSCameraUsageDescription": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Take a photo or video to share with a friend."
+    "NSContactsUsageDescription" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر جهة اتصال لدعوتها. تبقى الأسماء والأرقام وعناوين البريد الإلكتروني على هذا الجهاز."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz una foto o graba un vídeo para compartirlo con un amigo."
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Kontakt für die Einladung. Namen, Nummern und E-Mail-Adressen bleiben auf diesem Gerät."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prenez une photo ou une vidéo à partager avec un ami."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a phone contact to invite. Names, numbers and email addresses stay on this device."
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nimm ein Foto oder Video auf, um es mit einer befreundeten Person zu teilen."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un contacto para invitarle. Los nombres, números y correos se quedan en este dispositivo."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scatta una foto o registra un video da condividere con un amico."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un contact à inviter. Les noms, numéros et adresses e-mail restent sur cet appareil."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tire uma foto ou grave um vídeo para compartilhar com um amigo."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un contatto da invitare. Nomi, numeri e indirizzi email restano su questo dispositivo."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "友達に送る写真やビデオを撮影します。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "招待する連絡先を選びます。名前、番号、メールアドレスはこの端末内にとどまります。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "친구에게 보낼 사진이나 동영상을 촬영해요."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대할 연락처를 선택하세요. 이름, 번호, 이메일 주소는 이 기기에만 남습니다."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拍摄照片或视频与好友分享。"
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um contato para convidar. Nomes, números e endereços de e-mail ficam neste dispositivo."
           }
         },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拍攝照片或影片並與好友分享。"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um contato para convidar. Nomes, números e endereços de e-mail ficam neste dispositivo."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التقط صورة أو فيديو لمشاركته مع صديق."
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolhe um contacto para convidar. Nomes, números e endereços de e-mail ficam neste dispositivo."
           }
         },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piga picha au rekodi video ya kushiriki na rafiki."
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chagua anwani ya mtu wa kumwalika. Majina, namba na anwani za barua pepe hubaki kwenye kifaa hiki."
           }
         },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tire uma fotografia ou grave um vídeo para partilhar com um amigo."
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要邀请的联系人。姓名、号码和电子邮件地址只保留在此设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇要邀請的聯絡人。姓名、號碼和電子郵件地址只保留在此裝置上。"
           }
         }
       }
     },
-    "NSMicrophoneUsageDescription": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Record audio for a voice message or video."
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الصوت لرسالة صوتية أو فيديو."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Graba audio para un mensaje de voz o un vídeo."
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm Ton für eine Sprachnachricht oder ein Video auf."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrez du son pour un message vocal ou une vidéo."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record audio for a voice message or video."
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nimm Ton für eine Sprachnachricht oder ein Video auf."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba audio para un mensaje de voz o un vídeo."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Registra l’audio per un messaggio vocale o un video."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez du son pour un message vocal ou une vidéo."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grave áudio para uma mensagem de voz ou um vídeo."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra l’audio per un messaggio vocale o un video."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音声メッセージやビデオの音声を録音します。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声メッセージやビデオの音声を録音します。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "음성 메시지나 동영상에 쓸 소리를 녹음해요."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 메시지나 동영상에 쓸 소리를 녹음해요."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为语音消息或视频录制声音。"
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grave áudio para uma mensagem de voz ou um vídeo."
           }
         },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "為語音訊息或影片錄製聲音。"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grave áudio para uma mensagem de voz ou um vídeo."
           }
         },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سجّل الصوت لرسالة صوتية أو فيديو."
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grave áudio para uma mensagem de voz ou vídeo."
           }
         },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rekodi sauti kwa ujumbe wa sauti au video."
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rekodi sauti kwa ujumbe wa sauti au video."
           }
         },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grave áudio para uma mensagem de voz ou vídeo."
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为语音消息或视频录制声音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為語音訊息或影片錄製聲音。"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -47,7 +48,7 @@ internal fun GroupInviteScreen(
         ) {
             item {
                 Text(
-                    "People choose whether to join. They’ll only receive messages sent after they accept.",
+                    stringResource(R.string.group_invite_screen_intro),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -109,7 +110,13 @@ internal fun GroupInviteScreen(
                                 motionEnabled = motionEnabled,
                             ),
                     ) {
-                        Text("Invite ${selected.size} people")
+                        Text(
+                            pluralStringResource(
+                                R.plurals.group_invite_people_action,
+                                selected.size,
+                                selected.size,
+                            )
+                        )
                     }
                 }
             }

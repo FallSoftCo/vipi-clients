@@ -6,10 +6,10 @@ enum HumanReportReason: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .spam: "Spam"
-        case .harassment: "Harassment"
-        case .harmful: "Harmful content"
-        case .other: "Something else"
+        case .spam: String(localized: "Spam")
+        case .harassment: String(localized: "Harassment")
+        case .harmful: String(localized: "Harmful content")
+        case .other: String(localized: "Something else")
         }
     }
 }

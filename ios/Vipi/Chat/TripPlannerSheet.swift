@@ -382,7 +382,7 @@ struct TripPlannerSheet: View {
 
                 Spacer(minLength: 0)
 
-                Text(stop.category.displayName)
+                Text(stop.category.localizedDisplayName)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(VipiDesign.secondary)
             }

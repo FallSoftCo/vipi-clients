@@ -310,20 +310,14 @@ internal fun CallMeBanner(
                         modifier = Modifier.size(18.dp),
                     )
                     Column(Modifier.weight(1f)) {
+                        val urgencyLabel = callMeUrgencyLabel(payload.urgency)
                         val headline =
-                            if (active.outgoing) {
-                                stringResource(
-                                    R.string.callme_banner_outgoing,
-                                    peerName,
-                                    payload.urgency.label,
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.callme_banner_incoming,
-                                    peerName,
-                                    payload.urgency.label,
-                                )
-                            }
+                            stringResource(
+                                if (active.outgoing) R.string.callme_banner_outgoing
+                                else R.string.callme_banner_incoming,
+                                peerName,
+                                urgencyLabel,
+                            )
                         Text(
                             headline,
                             style = MaterialTheme.typography.labelLarge,
@@ -509,17 +503,29 @@ internal fun CallMeInboxBadge(record: CallMeRecord, modifier: Modifier = Modifie
  * Compact timeline ledger pill rendered inside a 1:1 message bubble carrying a `call_me` payload.
  */
 @Composable
+private fun callMeUrgencyLabel(urgency: CallMeUrgency): String =
+    when (urgency) {
+        CallMeUrgency.CASUAL -> stringResource(R.string.callme_urgency_casual)
+        CallMeUrgency.SOON -> stringResource(R.string.callme_urgency_soon)
+        CallMeUrgency.URGENT -> stringResource(R.string.callme_urgency_urgent)
+    }
+
+@Composable
 internal fun CallMeInlinePill(payload: CallMePayload, modifier: Modifier = Modifier) {
     val label =
         when (payload.action) {
             CallMeAction.REQUEST -> {
-                val base = "Call me · ${payload.urgency.label}"
+                val base =
+                    stringResource(
+                        R.string.callme_inline_request,
+                        callMeUrgencyLabel(payload.urgency),
+                    )
                 val topic = payload.topic?.takeIf { it.isNotBlank() }
                 if (topic != null) "$base · $topic" else base
             }
-            CallMeAction.ACK -> "Can't call today"
-            CallMeAction.CANCEL -> "Callback cancelled"
-            CallMeAction.RESOLVED -> "Callback resolved"
+            CallMeAction.ACK -> stringResource(R.string.callme_inline_cant_today)
+            CallMeAction.CANCEL -> stringResource(R.string.callme_inline_cancelled)
+            CallMeAction.RESOLVED -> stringResource(R.string.callme_inline_resolved)
         }
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -549,17 +555,20 @@ internal fun CallMeInlinePill(payload: CallMePayload, modifier: Modifier = Modif
     }
 }
 
+@Composable
 private fun buildCallMeDetailLine(payload: CallMePayload, nowMs: Long): String {
     val remainingMin = ((payload.expiresAtMs - nowMs).coerceAtLeast(0L) / 60_000L).toInt()
     val windowText =
         when (payload.window) {
-            CallMeWindow.WHEN_FREE -> "When free"
+            CallMeWindow.WHEN_FREE -> stringResource(R.string.callme_window_when_free)
             CallMeWindow.AFTER_DELAY ->
                 if (payload.delayMin >= 60 && payload.delayMin % 60 == 0)
-                    "After ${payload.delayMin / 60} hr"
-                else "In ${payload.delayMin} min"
+                    stringResource(R.string.callme_window_after_hours, payload.delayMin / 60)
+                else stringResource(R.string.callme_window_in_minutes, payload.delayMin)
             CallMeWindow.AVAILABLE_FOR ->
-                if (remainingMin > 0) "Free for ${remainingMin}m left" else "Free now"
+                if (remainingMin > 0)
+                    stringResource(R.string.callme_window_available_for, remainingMin)
+                else stringResource(R.string.callme_window_free_now)
         }
     val topic = payload.topic?.takeIf { it.isNotBlank() }
     return if (topic != null) "$windowText · “$topic”" else windowText

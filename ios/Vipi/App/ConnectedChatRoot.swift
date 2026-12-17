@@ -216,7 +216,10 @@ struct ConnectedChatRoot: View {
                                     Text("Chatting is paused").font(.headline)
                                     Text(
                                         chat.notice
-                                            ?? "Your saved conversations are available while this device reconnects."
+                                            ?? String(
+                                                localized:
+                                                    "Your saved conversations are available while this device reconnects."
+                                            )
                                     ).font(.footnote)
                                     if let error = authentication.errorMessage { Text(error).font(.footnote) }
                                     HStack {

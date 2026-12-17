@@ -329,8 +329,8 @@ struct PaymentRequestDMCard: View {
                         } label: {
                             Label(
                                 copiedNotice
-                                    ? "Copied \(rail.kind.displayName) handle"
-                                    : "Copy \(rail.kind.displayName) handle",
+                                    ? String(localized: "Copied \(rail.kind.displayName) handle")
+                                    : String(localized: "Copy \(rail.kind.displayName) handle"),
                                 systemImage: copiedNotice ? "checkmark" : "doc.on.doc"
                             )
                             .font(.caption.weight(.semibold))

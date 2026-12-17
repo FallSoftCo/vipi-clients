@@ -17,6 +17,7 @@ check-source:
 	$(PYTHON) scripts/check-client-reading-data.py
 	$(PYTHON) scripts/check-neural-voices.py
 	$(PYTHON) scripts/test-client-source-selection.py
+	$(PYTHON) scripts/check-i18n-parity.py
 
 check-architecture:
 	$(PYTHON) scripts/check-ios-structure.py --skip-swift-format

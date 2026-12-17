@@ -54,7 +54,7 @@ struct TripStopEditorSheet: View {
 
                     Picker("Category", selection: $category) {
                         ForEach(TripStopCategory.allCases) { item in
-                            Label(item.displayName, systemImage: item.symbolName).tag(item)
+                            Label(item.localizedDisplayName, systemImage: item.symbolName).tag(item)
                         }
                     }
 
@@ -163,7 +163,7 @@ struct AddPlaceToTripSheet: View {
                         }
                         Picker("Category", selection: $category) {
                             ForEach(TripStopCategory.allCases) { item in
-                                Label(item.displayName, systemImage: item.symbolName).tag(item)
+                                Label(item.localizedDisplayName, systemImage: item.symbolName).tag(item)
                             }
                         }
                         TextField("Time (optional, e.g. 19:30)", text: $time)

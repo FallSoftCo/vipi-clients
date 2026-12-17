@@ -293,7 +293,7 @@ enum ChatMediaDrawerStore {
                 nextIndex += 1
             case .video:
                 let durationText = formatDuration(ms: attachment.durationMillis)
-                let fallbackTitle = durationText.map { "Video · \($0)" } ?? "Video"
+                let fallbackTitle = Self.videoFallbackTitle(durationText)
                 entries.append(
                     DrawerIndexEntry(
                         messageID: messageID,
@@ -304,7 +304,7 @@ enum ChatMediaDrawerStore {
                         bucket: .video,
                         url: nil,
                         host: nil,
-                        serviceLabel: "Video",
+                        serviceLabel: String(localized: "Video"),
                         subtype: durationText,
                         title: captionSnippet ?? fallbackTitle,
                         snippet: nil,
@@ -316,7 +316,7 @@ enum ChatMediaDrawerStore {
                 nextIndex += 1
             case .voice:
                 let durationText = formatDuration(ms: attachment.durationMillis)
-                let title = durationText.map { "Voice · \($0)" } ?? "Voice note"
+                let title = Self.voiceFallbackTitle(durationText)
                 entries.append(
                     DrawerIndexEntry(
                         messageID: messageID,
@@ -517,5 +517,13 @@ enum ChatMediaDrawerStore {
         }
         if candidate.count <= maxSnippetChars { return candidate }
         return String(candidate.prefix(maxSnippetChars - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    private static func videoFallbackTitle(_ duration: String?) -> String {
+        duration.map { String(localized: "Video · \($0)") } ?? String(localized: "Video")
+    }
+
+    private static func voiceFallbackTitle(_ duration: String?) -> String {
+        duration.map { String(localized: "Voice · \($0)") } ?? String(localized: "Voice note")
     }
 }

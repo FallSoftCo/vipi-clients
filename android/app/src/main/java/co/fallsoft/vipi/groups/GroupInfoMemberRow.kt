@@ -85,7 +85,10 @@ internal fun GroupInfoMemberRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = if (isSelf) "${member.name} (you)" else member.name,
+                        text =
+                            if (isSelf)
+                                stringResource(R.string.group_member_self_suffix, member.name)
+                            else member.name,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -99,7 +102,7 @@ internal fun GroupInfoMemberRow(
                             color = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
                             Text(
-                                text = member.role.wire.replaceFirstChar(Char::uppercase),
+                                text = member.role.localizedLabel(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -154,7 +157,9 @@ internal fun GroupInfoMemberRow(
                         )
                         if (needsApproval) {
                             DropdownMenuItem(
-                                text = { Text("Approve this person") },
+                                text = {
+                                    Text(stringResource(R.string.group_approve_person_action))
+                                },
                                 onClick = {
                                     menuOpen = false
                                     onApprove()
@@ -165,8 +170,9 @@ internal fun GroupInfoMemberRow(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        if (member.role == GroupRole.ADMIN) "Remove admin role"
-                                        else "Make admin"
+                                        if (member.role == GroupRole.ADMIN)
+                                            stringResource(R.string.group_remove_admin_action)
+                                        else stringResource(R.string.group_make_admin_action)
                                     )
                                 },
                                 onClick = {
@@ -175,7 +181,9 @@ internal fun GroupInfoMemberRow(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("Transfer ownership") },
+                                text = {
+                                    Text(stringResource(R.string.group_transfer_ownership_action))
+                                },
                                 onClick = {
                                     menuOpen = false
                                     onTransferOwnership()
@@ -208,7 +216,12 @@ internal fun GroupInfoMemberRow(
                         }
                         if (canRemove) {
                             DropdownMenuItem(
-                                text = { Text("Remove from group", color = destructiveColor) },
+                                text = {
+                                    Text(
+                                        stringResource(R.string.group_remove_from_group_action),
+                                        color = destructiveColor,
+                                    )
+                                },
                                 onClick = {
                                     menuOpen = false
                                     onRemove()
@@ -221,3 +234,11 @@ internal fun GroupInfoMemberRow(
         }
     }
 }
+
+@Composable
+internal fun GroupRole.localizedLabel(): String =
+    when (this) {
+        GroupRole.OWNER -> stringResource(R.string.group_role_owner)
+        GroupRole.ADMIN -> stringResource(R.string.group_role_admin)
+        GroupRole.MEMBER -> stringResource(R.string.group_role_member)
+    }

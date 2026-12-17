@@ -1,145 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App & Navigation -->
     <string name="action_done" formatted="false">تم</string>
     <string name="action_remove" formatted="false">أَزالَ</string>
     <string name="action_stop" formatted="false">إيقاف</string>
     <string name="app_brand_name" formatted="false">Vipi</string>
     <string name="app_vault_open_failed" formatted="false">تعذّر فتح محادثاتك المحفوظة. أغلق Vipi وافتحه مجددًا للمحاولة مرة أخرى.</string>
     <string name="app_wordmark" formatted="false">vipi</string>
-    <string name="cancel_action">إلغاء</string>
-    <string name="continue_action">متابعة</string>
-    <string name="message_hint">رسالة</string>
-    <string name="nav_back">رجوع</string>
-    <string name="nav_chats">المحادثات</string>
-    <string name="nav_help">المساعدة</string>
-    <string name="nav_invite">دعوة صديق</string>
-    <string name="nav_new_chat">محادثة جديدة</string>
-    <string name="nav_plan">خطتك</string>
-    <string name="nav_privacy">الخصوصية</string>
-    <string name="nav_settings">ملفك الشخصي والإعدادات</string>
-    <string name="nav_terms">الشروط</string>
-    <string name="send_message">إرسال رسالة</string>
-    <string name="try_again">حاول مجددًا</string>
-
-    <!-- Onboarding & Mambo Tour -->
-    <string name="account_detail_concise">سجّل الدخول واختر اسم مستخدم واعثر على أصدقائك.</string>
-    <string name="account_private_detail">دردشاتك مع الأصدقاء مشفّرة من طرف إلى طرف. يرى أصدقاؤك اسم المستخدم فقط، ولا يرون بريدك الإلكتروني.</string>
-    <string name="account_private_title">دردشات خاصة مع الأصدقاء</string>
-    <string name="account_title_concise">سجّل الدخول إلى Vipi</string>
-    <string name="account_trial_concise">مجاني. دون اشتراك.</string>
-    <string name="already_speak">أتحدث بالفعل</string>
-    <string name="choose_languages">اختيار اللغات</string>
-    <string name="continue_signin">المتابعة لتسجيل الدخول</string>
-    <string name="fallsoft_link_detail">سجّل دخولك إلى Vipi مجددًا، ثم اربط حساب Fallsoft. ستبقى محادثاتك وملفك الشخصي وفترة التجربة الأصلية كما هي.</string>
-    <string name="fallsoft_link_title">استخدم حساب Fallsoft</string>
-    <string name="languages_title_concise">لغاتك</string>
-    <string name="learn_concise">أتعلّم</string>
-    <string name="mambo_account_detail">المراسلة على Vipi مجانية. سجّل الدخول أو أنشئ حسابًا لدعوة أصدقائك والدردشة بأمان.</string>
-    <string name="mambo_account_title">أنشئ حسابًا للدردشة مع أصدقائك.</string>
+    <string name="cancel_action" formatted="false">إلغاء</string>
+    <string name="continue_action" formatted="false">متابعة</string>
+    <string name="message_hint" formatted="false">رسالة</string>
+    <string name="nav_back" formatted="false">رجوع</string>
+    <string name="nav_chats" formatted="false">المحادثات</string>
+    <string name="nav_help" formatted="false">المساعدة</string>
+    <string name="nav_invite" formatted="false">دعوة صديق</string>
+    <string name="nav_new_chat" formatted="false">محادثة جديدة</string>
+    <string name="nav_plan" formatted="false">خطتك</string>
+    <string name="nav_privacy" formatted="false">الخصوصية</string>
+    <string name="nav_settings" formatted="false">ملفك الشخصي والإعدادات</string>
+    <string name="nav_terms" formatted="false">الشروط</string>
+    <string name="send_message" formatted="false">إرسال رسالة</string>
+    <string name="try_again" formatted="false">حاول مجددًا</string>
+    <string name="account_detail_concise" formatted="false">سجّل الدخول واختر اسم مستخدم واعثر على أصدقائك.</string>
+    <string name="account_private_detail" formatted="false">دردشاتك مع الأصدقاء مشفّرة من طرف إلى طرف. يرى أصدقاؤك اسم المستخدم فقط، ولا يرون بريدك الإلكتروني.</string>
+    <string name="account_private_title" formatted="false">دردشات خاصة مع الأصدقاء</string>
+    <string name="account_title_concise" formatted="false">سجّل الدخول إلى Vipi</string>
+    <string name="account_trial_concise" formatted="false">مجاني. دون اشتراك.</string>
+    <string name="already_speak" formatted="false">أتحدث بالفعل</string>
+    <string name="choose_languages" formatted="false">اختيار اللغات</string>
+    <string name="continue_signin" formatted="false">المتابعة لتسجيل الدخول</string>
+    <string name="fallsoft_link_detail" formatted="false">سجّل دخولك إلى Vipi مجددًا، ثم اربط حساب Fallsoft. ستبقى محادثاتك وملفك الشخصي وفترة التجربة الأصلية كما هي.</string>
+    <string name="fallsoft_link_title" formatted="false">استخدم حساب Fallsoft</string>
+    <string name="languages_title_concise" formatted="false">لغاتك</string>
+    <string name="learn_concise" formatted="false">أتعلّم</string>
+    <string name="mambo_account_detail" formatted="false">المراسلة على Vipi مجانية. سجّل الدخول أو أنشئ حسابًا لدعوة أصدقائك والدردشة بأمان.</string>
+    <string name="mambo_account_title" formatted="false">أنشئ حسابًا للدردشة مع أصدقائك.</string>
     <string name="mambo_bundled_example">مثال مضمّن · من %1$s إلى %2$s</string>
-    <string name="mambo_closing">ابدأ باستخدام لغة جديدة اليوم. هل لديك سؤال؟ تواصل معنا في أي وقت.</string>
-    <string name="mambo_create_account">إنشاء حساب</string>
+    <string name="mambo_closing" formatted="false">ابدأ باستخدام لغة جديدة اليوم. هل لديك سؤال؟ تواصل معنا في أي وقت.</string>
+    <string name="mambo_create_account" formatted="false">إنشاء حساب</string>
     <string name="mambo_deep_detail">يعرض الرسالة كاملة باللغة %1$s.</string>
-    <string name="mambo_deep_heading">الانغماس في الأعماق</string>
-    <string name="mambo_download_selection">يبدأ تنزيل لغة المحادثات عند اختيار لغة للتعلّم. يستخدم زر المتابعة اللغتين المعروضتين.</string>
-    <string name="mambo_downloading_wifi">بانتظار شبكة Wi-Fi…</string>
-    <string name="mambo_encryption">كل محادثة مشفّرة من طرف إلى طرف باستخدام بروتوكول Signal. لا يمكننا قراءة محادثاتك ولا نبيع بياناتك.</string>
-    <string name="mambo_i_speak">أتحدث</string>
-    <string name="mambo_im_learning">أتعلّم</string>
-    <string name="mambo_invite_detail">ادعُ صديقًا وتبادلا الرسائل يوميًا لتبدآ سلسلة محادثات متواصلة.</string>
-    <string name="mambo_invite_heading">ادعُ صديقًا</string>
-    <string name="mambo_languages_detail">اختر اللغة التي تتحدثها واللغة التي تود تعلّمها.</string>
-    <string name="mambo_languages_heading">لغاتك</string>
+    <string name="mambo_deep_heading" formatted="false">الانغماس في الأعماق</string>
+    <string name="mambo_download_selection" formatted="false">يبدأ تنزيل لغة المحادثات عند اختيار لغة للتعلّم. يستخدم زر المتابعة اللغتين المعروضتين.</string>
+    <string name="mambo_downloading_wifi" formatted="false">بانتظار شبكة Wi-Fi…</string>
+    <string name="mambo_encryption" formatted="false">كل محادثة مشفّرة من طرف إلى طرف باستخدام بروتوكول Signal. لا يمكننا قراءة محادثاتك ولا نبيع بياناتك.</string>
+    <string name="mambo_notifications_heading" formatted="false">اعرف عندما يرد الأصدقاء</string>
+    <string name="mambo_notifications_detail" formatted="false">شغّل الإشعارات لتصلك الرسائل الجديدة حتى عندما يكون Vipi مغلقاً.</string>
+    <string name="mambo_notifications_turn_on" formatted="false">تشغيل الإشعارات</string>
+    <string name="mambo_notifications_enabled" formatted="false">الإشعارات مفعّلة</string>
+    <string name="mambo_notifications_denied" formatted="false">الإشعارات متوقفة. يمكنك تشغيلها في أي وقت من الإعدادات.</string>
+    <string name="mambo_notifications_preview_now" formatted="false">الآن</string>
+    <string name="mambo_notifications_previews_on_detail" formatted="false">يعرض اسم المرسل ومعاينة للرسالة في التنبيهات.</string>
+    <string name="mambo_notifications_previews_off_detail" formatted="false">يُخفي اسم المرسل ونص الرسالة لتنبيهات أكثر خصوصية.</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">يمكنك تغيير هذا في أي وقت من الإعدادات.</string>
+    <string name="inbox_invite_subtitle" formatted="false">شارك رابطك الشخصي — يمكن لأصدقائك الكتابة بلغتهم بينما يترجم Vipi على هاتفك.</string>
+    <string name="mambo_i_speak" formatted="false">أتحدث</string>
+    <string name="mambo_im_learning" formatted="false">أتعلّم</string>
+    <string name="mambo_invite_detail" formatted="false">ادعُ صديقًا وتبادلا الرسائل يوميًا لتبدآ سلسلة محادثات متواصلة.</string>
+    <string name="mambo_invite_heading" formatted="false">ادعُ صديقًا</string>
+    <string name="mambo_languages_detail" formatted="false">اختر اللغة التي تتحدثها واللغة التي تود تعلّمها.</string>
+    <string name="mambo_languages_heading" formatted="false">لغاتك</string>
     <string name="mambo_listen_detail">اضغط على الرسالة للاستماع إليها باللغة %1$s.</string>
-    <string name="mambo_listen_heading">استمع إلى الرسالة</string>
-    <string name="mambo_meaning">تحية سواحيلية تعني «ما الأخبار؟». ومنها استوحينا اسمنا.</string>
-    <string name="mambo_not_now">ليس الآن</string>
+    <string name="mambo_listen_heading" formatted="false">استمع إلى الرسالة</string>
+    <string name="mambo_meaning" formatted="false">تحية سواحيلية تعني «ما الأخبار؟». ومنها استوحينا اسمنا.</string>
+    <string name="mambo_not_now" formatted="false">ليس الآن</string>
     <string name="mambo_pack_title">لغات المحادثة · %1$s → %2$s</string>
-    <string name="mambo_privacy_heading">الخصوصية تلقائيًا</string>
-    <string name="mambo_reentry">تعرّف على Vipi</string>
-    <string name="mambo_shallow_detail">يعرض كلمة جديدة واحدة في كل رسالة.</string>
-    <string name="mambo_shallow_heading">الانغماس عند السطح</string>
-    <string name="mambo_share">مشاركة Vipi</string>
-    <string name="mambo_share_failed">تعذّر فتح خيارات المشاركة. حاول مرة أخرى.</string>
+    <string name="mambo_privacy_heading" formatted="false">الخصوصية تلقائيًا</string>
+    <string name="mambo_reentry" formatted="false">تعرّف على Vipi</string>
+    <string name="mambo_shallow_detail" formatted="false">يعرض كلمة جديدة واحدة في كل رسالة.</string>
+    <string name="mambo_shallow_heading" formatted="false">الانغماس عند السطح</string>
+    <string name="mambo_share" formatted="false">مشاركة Vipi</string>
+    <string name="mambo_share_failed" formatted="false">تعذّر فتح خيارات المشاركة. حاول مرة أخرى.</string>
     <string name="mambo_share_text">جرّب Vipi وتعلّم لغة من خلال محادثاتك اليومية.\n%1$s</string>
-    <string name="mambo_start">ابدأ استخدام Vipi</string>
+    <string name="mambo_start" formatted="false">ابدأ استخدام Vipi</string>
     <string name="mambo_step">%1$d من %2$d</string>
-    <string name="mambo_terms_agree">أوافق على شروط الخدمة وقد قرأت سياسة الخصوصية.</string>
-    <string name="mambo_waiting_network">بانتظار اتصال بالإنترنت…</string>
+    <string name="mambo_terms_agree" formatted="false">أوافق على شروط الخدمة وقد قرأت سياسة الخصوصية.</string>
+    <string name="mambo_waiting_network" formatted="false">بانتظار اتصال بالإنترنت…</string>
     <string name="onboarding_choose_known_language" formatted="false">اختر اللغة التي تعرفها</string>
     <string name="onboarding_choose_target_language" formatted="false">اختر اللغة التي تريد تعلمها</string>
+    <string name="onboarding_personal_invite">تراسل معي على Vipi — اكتب بلغتك وسأقرؤها بلغة التمرين الخاصة بي.\n%1$s</string>
     <string name="onboarding_step_account" formatted="false">الحساب · 2 من 2</string>
     <string name="onboarding_step_language" formatted="false">اللغة · 1 من 2</string>
     <string name="onboarding_terms_consent" formatted="false">أوافق على شروط الخدمة وقد قرأت سياسة الخصوصية.</string>
-    <string name="privacy_claim_chat_sale">لا نبيع محتوى محادثاتك.</string>
-    <string name="privacy_policy">سياسة الخصوصية</string>
-    <string name="privacy_promise_fallsoft">التزام FallSoft بالخصوصية</string>
-    <string name="speak_concise">أتحدث</string>
-    <string name="terms_service">شروط الخدمة</string>
-    <string name="tutorial_deep_description">الرسالة كاملة</string>
-    <string name="tutorial_hold">اضغط مطولًا لرؤية النص الأصلي</string>
-    <string name="tutorial_preparing_voice">جارٍ تحضير الصوت…</string>
-    <string name="tutorial_reentry">دليل الانغماس اللغوي</string>
-    <string name="tutorial_script">اضغط مرتين لتبديل نظام الكتابة</string>
-    <string name="tutorial_shallow_description">كلمة جديدة في كل مرة</string>
-    <string name="tutorial_tap">اضغط للاستماع</string>
-    <string name="want_learn">أريد تعلّم</string>
-
-    <!-- Authentication, Account Deletion & Device Recovery -->
+    <string name="privacy_claim_chat_sale" formatted="false">لا نبيع محتوى محادثاتك.</string>
+    <string name="privacy_policy" formatted="false">سياسة الخصوصية</string>
+    <string name="privacy_promise_fallsoft" formatted="false">التزام FallSoft بالخصوصية</string>
+    <string name="privacy_mark_title" formatted="false">مشفر من طرف إلى طرف</string>
+    <string name="privacy_mark_subtitle" formatted="false">بلا إعلانات · بلا تتبّع · ترجمة على الجهاز</string>
+    <string name="privacy_mark_description" formatted="false">علامة الخصوصية الخاصة بـ FallSoft</string>
+    <string name="speak_concise" formatted="false">أتحدث</string>
+    <string name="terms_service" formatted="false">شروط الخدمة</string>
+    <string name="tutorial_deep_description" formatted="false">الرسالة كاملة</string>
+    <string name="tutorial_hold" formatted="false">اضغط مطولًا لرؤية النص الأصلي</string>
+    <string name="tutorial_preparing_voice" formatted="false">جارٍ تحضير الصوت…</string>
+    <string name="tutorial_reentry" formatted="false">دليل الانغماس اللغوي</string>
+    <string name="tutorial_script" formatted="false">اضغط مرتين لتبديل نظام الكتابة</string>
+    <string name="tutorial_shallow_description" formatted="false">كلمة جديدة في كل مرة</string>
+    <string name="tutorial_tap" formatted="false">اضغط للاستماع</string>
+    <string name="want_learn" formatted="false">أريد تعلّم</string>
     <string name="auth_open_browser_failed" formatted="false">تعذّر فتح تسجيل الدخول الآمن. يُرجى المحاولة مجددًا.</string>
     <string name="auth_preview_not_enabled" formatted="false">يتم إعداد Vipi للإطلاق. هذا الحساب ليس في المعاينة بعد.</string>
     <string name="auth_reconnect_required" formatted="false">يرجى تسجيل الدخول مرة أخرى لإعادة توصيل حسابك. لا تزال محادثاتك المحفوظة على هذا الجهاز.</string>
     <string name="auth_same_account_required" formatted="false">قم بتسجيل الدخول إلى نفس الحساب للمتابعة.</string>
     <string name="auth_sign_in_again" formatted="false">تسجيل الدخول مجدداً</string>
     <string name="auth_verify_failed" formatted="false">لم نتمكن من التحقق من تسجيل الدخول هذا. من فضلك ابدأ من جديد.</string>
-    <string name="deletion_accepted">قبل Vipi طلبك. نحن ننتهي من الحذف. يمكنك إغلاق التطبيق والتحقق مرة أخرى لاحقا.</string>
+    <string name="deletion_accepted" formatted="false">قبل Vipi طلبك. نحن ننتهي من الحذف. يمكنك إغلاق التطبيق والتحقق مرة أخرى لاحقا.</string>
     <string name="deletion_action" formatted="false">حذف حساب Vipi</string>
-    <string name="deletion_check_failed">تم حفظ طلبك. لم نتمكن من التحقق من الإكمال. يرجى المحاولة مرة أخرى.</string>
+    <string name="deletion_check_failed" formatted="false">تم حفظ طلبك. لم نتمكن من التحقق من الإكمال. يرجى المحاولة مرة أخرى.</string>
     <string name="deletion_check_status_action" formatted="false">التحقق من الحالة</string>
     <string name="deletion_checking_status" formatted="false">جارٍ التحقق من الحذف…</string>
-    <string name="deletion_completed">تمت إزالة حساب Vipi الخاص بك والدردشات على هذا الجهاز.</string>
+    <string name="deletion_completed" formatted="false">تمت إزالة حساب Vipi الخاص بك والدردشات على هذا الجهاز.</string>
     <string name="deletion_completed_copies_note" formatted="false">تبقى نسخ الأصدقاء والنسخ الاحتياطية المحفوظة في أماكن أخرى.</string>
     <string name="deletion_completed_title" formatted="false">تم حذف حساب Vipi</string>
     <string name="deletion_confirm_detail" formatted="false">سيتم حذف حساب Vipi الخاص بك والدردشات على هذا الجهاز نهائيًا. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="deletion_confirm_title" formatted="false">حذف حساب Vipi؟</string>
     <string name="deletion_continue_action" formatted="false">متابعة الحذف</string>
-    <string name="deletion_fallsoft_retained">سيبقى حسابك لتسجيل الدخول إلى Fallsoft وحساباتك في تطبيقات Fallsoft الأخرى.</string>
-    <string name="deletion_interrupted">توقف الطلب. تحقق من حالته للمتابعة.</string>
+    <string name="deletion_fallsoft_retained" formatted="false">سيبقى حسابك لتسجيل الدخول إلى Fallsoft وحساباتك في تطبيقات Fallsoft الأخرى.</string>
+    <string name="deletion_interrupted" formatted="false">توقف الطلب. تحقق من حالته للمتابعة.</string>
     <string name="deletion_other_copies_remain_note" formatted="false">لن يؤدي ذلك إلى محو نسخ الأصدقاء أو النسخ الاحتياطية التي قمت بحفظها في مكان آخر.</string>
-    <string name="deletion_pending">سنؤكد الطلب ونزيل دردشاتك المحفوظة من هذا الجهاز. يحفظ Vipi تقدمك إذا انقطع الاتصال.</string>
-    <string name="deletion_prepare_failed">تعذّر إعداد الحذف. أغلق Vipi وافتحه مجددًا للمحاولة مرة أخرى.</string>
-    <string name="deletion_receipt_clear_failed">تعذر مسح إيصال الإكمال. يرجى المحاولة مرة أخرى.</string>
-    <string name="deletion_receipt_open_failed">تعذر فتح إيصال الحذف الخاص بك. أغلق وأعد فتح Vipi للمحاولة مرة أخرى.</string>
-    <string name="deletion_request_unconfirmed">لم نتمكن من تأكيد طلبك. تحقق من اتصالك وحاول مرة أخرى. لن تحتاج إلى البدء من جديد.</string>
+    <string name="deletion_pending" formatted="false">سنؤكد الطلب ونزيل دردشاتك المحفوظة من هذا الجهاز. يحفظ Vipi تقدمك إذا انقطع الاتصال.</string>
+    <string name="deletion_prepare_failed" formatted="false">تعذّر إعداد الحذف. أغلق Vipi وافتحه مجددًا للمحاولة مرة أخرى.</string>
+    <string name="deletion_receipt_clear_failed" formatted="false">تعذر مسح إيصال الإكمال. يرجى المحاولة مرة أخرى.</string>
+    <string name="deletion_receipt_open_failed" formatted="false">تعذر فتح إيصال الحذف الخاص بك. أغلق وأعد فتح Vipi للمحاولة مرة أخرى.</string>
+    <string name="deletion_request_unconfirmed" formatted="false">لم نتمكن من تأكيد طلبك. تحقق من اتصالك وحاول مرة أخرى. لن تحتاج إلى البدء من جديد.</string>
     <string name="deletion_requested_title" formatted="false">تم طلب الحذف</string>
     <string name="deletion_screen_summary" formatted="false">ستتم إزالة ملفك الشخصي والرسائل التي تنتظر التسليم من Vipi. سيتم أيضا مسح الدردشات المحفوظة على هذا الجهاز.</string>
     <string name="deletion_screen_title" formatted="false">حذف حساب Vipi الخاص بك</string>
-    <string name="deletion_sign_in_again">قم بتسجيل الدخول إلى نفس الحساب مرة أخرى للتأكد من أنك أنت، ثم تابع.</string>
+    <string name="deletion_sign_in_again" formatted="false">قم بتسجيل الدخول إلى نفس الحساب مرة أخرى للتأكد من أنك أنت، ثم تابع.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">سجل الدخول للتأكيد</string>
+    <string name="deletion_subscription_reminder" formatted="false">لا يؤدي حذف حسابك إلى إلغاء أي اشتراك نشط تلقائياً. ألغِ أي اشتراك نشط عبر Google Play أو اشتراكات Apple لتجنّب الرسوم المستقبلية.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">انتقل حسابك إلى جهاز آخر. تظل محادثاتك المحفوظة متاحة هنا.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">هذا الحساب نشط بالفعل على جهاز آخر. يحتاج نقل حسابك إلى تأكيد منفصل.</string>
     <string name="device_recovery_confirm_detail" formatted="false">سيؤدي هذا إلى تسجيل خروج أي جهاز آخر نشط. تبقى المحادثات الموجودة على هذا الجهاز هنا. لا يمكن نقل الرسائل المنتظرة بين الأجهزة وستتوقف. ستتغير مفاتيح التشفير، وسيحتاج الأصدقاء إلى الموافقة عليها ومقارنة أرقام الأمان مجددًا.</string>
     <string name="device_recovery_confirm_title" formatted="false">استخدام Vipi على هذا الجهاز؟</string>
     <string name="device_recovery_connect_action" formatted="false">توصيل هذا الجهاز</string>
     <string name="device_recovery_connected_notice" formatted="false">اتصل هذا الجهاز. يبقى سجلك المحفوظ هنا. توقفت الرسائل المنتظرة السابقة، وسيرى أصدقاؤك مفاتيح تشفير جديدة.</string>
-    <string name="device_recovery_explanation">حسابك نشط على جهاز آخر. تظل المحادثات المحفوظة متاحة هنا.</string>
+    <string name="device_recovery_explanation" formatted="false">حسابك نشط على جهاز آخر. تظل المحادثات المحفوظة متاحة هنا.</string>
     <string name="device_recovery_use_this_action" formatted="false">استخدم هذا الجهاز</string>
     <string name="reauth_reconnect_detail" formatted="false">سجّل الدخول مجددًا لإعادة الاتصال. تبقى محادثاتك المحفوظة على هذا الجهاز.</string>
-    <string name="sign_in_attempt_expired">انتهت صلاحية محاولة تسجيل الدخول. يُرجى البدء من جديد.</string>
-
-    <!-- Security & Encryption Verification -->
+    <string name="sign_in_attempt_expired" formatted="false">انتهت صلاحية محاولة تسجيل الدخول. يُرجى البدء من جديد.</string>
     <string name="security_checking_encryption" formatted="false">جارٍ التحقق من التشفير…</string>
     <string name="security_clear_verification" formatted="false">مسح حالة التحقق</string>
     <string name="security_compare_caution" formatted="false">إذا اختلفت أي مجموعة، فلا تضع علامة عليها على أنها تم التحقق منها. يمكن للهاتف الجديد أو التطبيق المعاد تثبيته تغيير هذه الأرقام.</string>
     <string name="security_compare_with_friend">قارن المجموعات الاثنتي عشرة كلها مع %1$s شخصيًا أو عبر مكالمة موثوقة لتأكيد تطابق مفاتيح التشفير.</string>
-    <string name="security_confirmation_expired">تغيّرت المفاتيح مجددًا أو انتهت صلاحية التأكيد. أغلق هذا الحوار وتحقّق مجددًا. تبقى مفاتيحك السابقة دون تغيير.</string>
+    <string name="security_confirmation_expired" formatted="false">تغيّرت المفاتيح مجددًا أو انتهت صلاحية التأكيد. أغلق هذا الحوار وتحقّق مجددًا. تبقى مفاتيحك السابقة دون تغيير.</string>
     <string name="security_details_open_failed" formatted="false">تعذر فتح تفاصيل التشفير. لم يتغير التحقق الخاص بك.</string>
     <string name="security_encryption_updated_notice" formatted="false">تم تحديث التشفير. توقفت الرسائل المنتظرة السابقة. قارن رقم الأمان الجديد مع صديقك.</string>
     <string name="security_exchange_first_prompt" formatted="false">تبادل رسالة أولا لإنشاء رقم أمان هذه المحادثة.</string>
     <string name="security_friend_changed_phone" formatted="false">هل غيّر صديقك هاتفه؟</string>
     <string name="security_identity_changed">تغيّر جهاز %1$s أو هوية التشفير الخاصة به. يبقى سجلك المحفوظ هنا. ستتوقف الرسائل المنتظرة السابقة ولن تُرسل مجددًا.</string>
-    <string name="security_identity_check_failed">تعذّر تأكيد هوية التشفير المتغيرة. لم تتغير مفاتيحك الحالية. اطلب من صديقك فتح Vipi ثم حاول مجددًا.</string>
+    <string name="security_identity_check_failed" formatted="false">تعذّر تأكيد هوية التشفير المتغيرة. لم تتغير مفاتيحك الحالية. اطلب من صديقك فتح Vipi ثم حاول مجددًا.</string>
     <string name="security_mark_verified_action" formatted="false">لقد قارنت جميع المجموعات ال 12</string>
     <string name="security_not_compared_status" formatted="false">لم تتم مقارنته بعد</string>
     <string name="security_number_description">رقم الأمان، %1$s</string>
@@ -152,34 +160,45 @@
     <string name="security_verification_save_failed" formatted="false">ربما تكون المفاتيح قد تغيرت، أو تعذر حفظ اختيارك. قارن الأرقام الحالية مرة أخرى.</string>
     <string name="security_verified_status" formatted="false">لقد تحققت من هذه المفاتيح</string>
     <string name="security_verify_title" formatted="false">تحقق من التشفير</string>
-
-    <!-- Profile Setup & Avatars -->
-    <string name="avatar_change">تغيير صورة الملف الشخصي</string>
-    <string name="avatar_choose">تعيين صورة الملف الشخصي</string>
-    <string name="avatar_error">تعذر استخدام هذه الصورة. اختر صورة أخرى.</string>
-    <string name="avatar_preview">معاينة صورة الملف الشخصي</string>
-    <string name="avatar_private">يتلقى أصدقاؤك صورتك الجديدة عندما تراسلهم.</string>
-    <string name="avatar_remove">إزالة صورة الملف الشخصي</string>
-    <string name="avatar_save">استخدام هذه الصورة</string>
+    <string name="avatar_change" formatted="false">تغيير صورة الملف الشخصي</string>
+    <string name="avatar_choose" formatted="false">تعيين صورة الملف الشخصي</string>
+    <string name="avatar_error" formatted="false">تعذر استخدام هذه الصورة. اختر صورة أخرى.</string>
+    <string name="avatar_preview" formatted="false">معاينة صورة الملف الشخصي</string>
+    <string name="avatar_private" formatted="false">يتلقى أصدقاؤك صورتك الجديدة عندما تراسلهم.</string>
+    <string name="avatar_remove" formatted="false">إزالة صورة الملف الشخصي</string>
+    <string name="avatar_save" formatted="false">استخدام هذه الصورة</string>
+    <string name="profile_char_count">%1$d/%2$d</string>
+    <string name="profile_invalid_display_name" formatted="false">أدخل اسماً صالحاً (حتى 80 حرفاً).</string>
+    <string name="profile_name_empty_error" formatted="false">أدخل اسمك.</string>
     <string name="profile_name_label" formatted="false">اسمك</string>
+    <string name="profile_name_too_long_error">الاسم طويل جداً (الحد الأقصى %1$d/%2$d حرفاً).</string>
     <string name="profile_setup_heading" formatted="false">كيف سيعثر\nعليك أصدقاؤك؟</string>
     <string name="profile_setup_subtitle" formatted="false">اختر اسما سيتعرفون عليه واسم مستخدم لمشاركته.</string>
+    <string name="profile_username_chars_error" formatted="false">استخدم الأحرف الإنجليزية (A–Z) والأرقام والشرطات السفلية (_) فقط.</string>
+    <string name="profile_username_empty_error" formatted="false">أدخل اسم مستخدم (3–24 حرفاً).</string>
     <string name="profile_username_guidance" formatted="false">استخدم من 3 إلى 24 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية. ابدأ بحرف إنجليزي. يظل رقم هاتفك وجهات اتصالك خاصّين.</string>
+    <string name="profile_username_has_at_error" formatted="false">أدخل اسم المستخدم دون @.</string>
     <string name="profile_username_invalid_short" formatted="false">استخدم 3-24 حرفا أو رقما أو خطا سفليا، بدءا من حرف.</string>
     <string name="profile_username_label" formatted="false">اسم المستخدم</string>
+    <string name="profile_username_short_hint">واصل الكتابة — %1$d أحرف على الأقل (%2$d/%3$d)</string>
+    <string name="profile_username_start_letter_error" formatted="false">ابدأ بحرف إنجليزي (A–Z).</string>
     <string name="profile_username_taken" formatted="false">اسم المستخدم هذا غير متاح. جرب آخر.</string>
-
-    <!-- Inbox, Invitations & New Chat -->
-    <string name="chats_practice_language">تغيير لغة التدرّب</string>
-    <string name="compose_new_action">جديد</string>
-    <string name="conversations_local">تبقى محادثاتك على جهازك.</string>
-    <string name="friends_sign_in_required">سجّل الدخول للعثور على أصدقائك.</string>
-    <string name="inbox_account_detail">محادثاتك مشفّرة من طرف إلى طرف باستخدام بروتوكول Signal.</string>
-    <string name="inbox_account_required">سجّل الدخول لبدء الدردشة مع أصدقائك.</string>
+    <string name="profile_username_too_long_error">اسم المستخدم طويل جداً (الحد الأقصى %1$d/%2$d حرفاً).</string>
+    <string name="profile_username_too_short_error">اسم المستخدم قصير جداً — استخدم %1$d أحرف على الأقل (%2$d/%3$d).</string>
+    <string name="profile_username_valid">اسم المستخدم مناسب (%1$d/%2$d)</string>
+    <string name="profile_username_whitespace_error" formatted="false">لا يمكن أن يحتوي اسم المستخدم على مسافات.</string>
+    <string name="chats_practice_language" formatted="false">تغيير لغة التدرّب</string>
+    <string name="compose_new_action" formatted="false">جديد</string>
+    <string name="conversations_local" formatted="false">تبقى محادثاتك على جهازك.</string>
+    <string name="dismiss_friend_invitation" formatted="false">إغلاق الدعوة</string>
+    <string name="friends_sign_in_required" formatted="false">سجّل الدخول للعثور على أصدقائك.</string>
+    <string name="inbox_account_detail" formatted="false">محادثاتك مشفّرة من طرف إلى طرف باستخدام بروتوكول Signal.</string>
+    <string name="inbox_account_required" formatted="false">سجّل الدخول لبدء الدردشة مع أصدقائك.</string>
     <string name="inbox_connecting" formatted="false">الاتصال بدردشاتك</string>
-    <string name="inbox_find_or_invite">ابحث عن صديق باسم المستخدم أو أرسل إليه دعوة.</string>
+    <string name="inbox_empty_any_friend" formatted="false">يمكن لصديقك الكتابة بلغته الخاصة — ويترجم Vipi على هاتفك.</string>
+    <string name="inbox_find_or_invite" formatted="false">ابحث عن صديق باسم المستخدم أو أرسل إليه دعوة.</string>
     <string name="inbox_invited_account">سجّل الدخول للدردشة مع ⁦@%1$s⁩.</string>
-    <string name="inbox_sign_in">تسجيل الدخول</string>
+    <string name="inbox_sign_in" formatted="false">تسجيل الدخول</string>
     <string name="inbox_try_again" formatted="false">حاول مرة أخرى</string>
     <plurals name="inbox_unread">
         <item quantity="zero">لا رسائل غير مقروءة</item>
@@ -189,61 +208,95 @@
         <item quantity="many">%1$s رسالة غير مقروءة</item>
         <item quantity="other">%1$s رسالة غير مقروءة</item>
     </plurals>
-    <string name="invitation_empty_thread">ابدأ المحادثة</string>
-    <string name="invitation_retry">حاول مرة أخرى</string>
-    <string name="invitation_share_failed">تعذّرت مشاركة الدعوة. حاول مرة أخرى.</string>
-    <string name="invitation_sign_in">سجّل الدخول لفتح المحادثة مع صديقك</string>
-    <string name="invitation_try_again">تعذّر فتح الدعوة. تحقّق من اتصالك وحاول مرة أخرى.</string>
-    <string name="invitation_unavailable">هذه الدعوة غير متاحة. اطلب من صديقك إرسال رابط جديد.</string>
+    <string name="invitation_empty_thread" formatted="false">ابدأ المحادثة</string>
+    <string name="invitation_retry" formatted="false">حاول مرة أخرى</string>
+    <string name="invitation_share_failed" formatted="false">تعذّرت مشاركة الدعوة. حاول مرة أخرى.</string>
+    <string name="invitation_sign_in" formatted="false">سجّل الدخول لفتح المحادثة مع صديقك</string>
+    <string name="invitation_try_again" formatted="false">تعذّر فتح الدعوة. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="invitation_unavailable" formatted="false">هذه الدعوة غير متاحة. اطلب من صديقك إرسال رابط جديد.</string>
+    <string name="invitation_waiting_for_friend" formatted="false">تم حفظ دعوتك. يمكنك فتح المحادثة بعد تسجيل صديقك.</string>
+    <string name="group_invite_link_title" formatted="false">رابط دعوة المجموعة</string>
+    <string name="group_invite_link_body">يمكن لأي شخص لديه هذا الرابط الانضمام (حتى %1$d شخصاً). يوافق المشرف على الأعضاء الجدد بأمان قبل تشفير الرسائل إليهم.</string>
+    <string name="group_invite_link_create" formatted="false">إنشاء رابط دعوة ومشاركته</string>
+    <string name="group_invite_link_share" formatted="false">مشاركة الرابط</string>
+    <string name="group_invite_link_copy" formatted="false">نسخ الرابط</string>
+    <string name="group_invite_link_copied" formatted="false">تم نسخ رابط الدعوة.</string>
+    <string name="group_invite_link_reset" formatted="false">إعادة تعيين الرابط</string>
+    <string name="group_invite_link_reset_and_share" formatted="false">إعادة التعيين ومشاركة رابط جديد</string>
+    <string name="group_invite_link_revoke" formatted="false">إبطال الرابط</string>
+    <string name="group_invite_link_active_other">رابط الدعوة نشط (انضم %1$d). أعد تعيينه لإنشاء رابط جديد يمكنك مشاركته.</string>
+    <string name="group_invite_link_reset_title" formatted="false">هل تريد إعادة تعيين رابط دعوة هذه المجموعة؟</string>
+    <string name="group_invite_link_reset_detail" formatted="false">سيتوقف الرابط السابق عن العمل فوراً، وسيُنشأ رابط جديد صالح لمدة 30 يوماً.</string>
+    <string name="group_invite_link_revoke_title" formatted="false">هل تريد إبطال رابط دعوة هذه المجموعة؟</string>
+    <string name="group_invite_link_revoke_detail" formatted="false">لن يتمكّن أي شخص يستخدم هذا الرابط من الانضمام إلى المجموعة بعد الآن.</string>
+    <string name="group_invite_link_share_message">انضم إلى «%1$s» على Vipi — تراسل بلغتك بينما يترجم Vipi على هاتفك: %2$s</string>
+    <string name="group_invite_link_preview_meta">بدعوة من %1$s (@%2$s) · %3$d من %4$d شخصاً</string>
+    <string name="group_invite_link_join_detail" formatted="false">ستتلقى الرسائل المرسلة بعد انضمامك وموافقة أحد المشرفين على عضويتك. وتبقى الرسائل السابقة خاصة.</string>
+    <string name="group_invite_link_unavailable" formatted="false">لم يعد رابط دعوة المجموعة هذا صالحاً. اطلب رابطاً جديداً من أحد مشرفي المجموعة.</string>
+    <string name="group_invite_link_full" formatted="false">هذه المجموعة ممتلئة.</string>
+    <string name="group_invite_link_instant_join_label" formatted="false">السماح بالانضمام الفوري</string>
+    <string name="group_invite_link_instant_join_detail" formatted="false">يمكن للأشخاص الذين لديهم هذا الرابط الانضمام فوراً دون انتظار موافقة المشرف.</string>
+    <string name="group_invite_link_mode_instant" formatted="false">الوضع: انضمام فوري</string>
+    <string name="group_invite_link_mode_approval" formatted="false">الوضع: يتطلب موافقة المشرف</string>
+    <string name="group_push_level_title" formatted="false">الإشعارات</string>
+    <string name="group_push_level_hint" formatted="false">اختر متى تنبّهك هذه المجموعة على جهازك.</string>
+    <string name="group_push_level_large_hint" formatted="false">تُضبط المجموعات التي تضم أكثر من 25 شخصاً افتراضياً على «الإشارات والردود» لإبقاء الإشعارات هادئة.</string>
+    <string name="group_push_level_all" formatted="false">الكل</string>
+    <string name="group_push_level_mentions" formatted="false">الإشارات والردود</string>
+    <string name="group_push_level_muted" formatted="false">مكتومة</string>
+    <string name="group_join_requests_title">طلبات الانضمام المعلّقة (%1$d)</string>
+    <string name="group_join_requests_body" formatted="false">وافق على الأعضاء المعلّقين معاً أو ارفض الطلبات الفردية.</string>
+    <string name="group_join_requests_approve_all">الموافقة على الكل (%1$d)</string>
+    <string name="group_field_limit_dynamic">الحد الأقصى %1$d شخصاً</string>
+    <string name="group_field_selected_dynamic">تم اختيار %1$d من %2$d شخصاً، بمن فيهم أنت</string>
+    <string name="group_member_search_label" formatted="false">البحث عن أعضاء</string>
     <string name="invite_share_text">تحدث معي على Vipi. اسم المستخدم الخاص بي هو @%1$s. %2$s</string>
-    <string name="new_chat_empty">ابحث باسم المستخدم أو ادعُ صديقًا.</string>
+    <string name="new_chat_empty" formatted="false">ابحث باسم المستخدم أو ادعُ صديقًا.</string>
     <string name="new_chat_lookup">البحث عن ‎@%1$s في Vipi</string>
-    <string name="new_chat_no_matches">لا يوجد صديق محفوظ مطابق. جرّب اسم المستخدم الكامل أو أرسل دعوة.</string>
-    <string name="new_chat_phone_contacts">استخدام جهات اتصال الهاتف</string>
-    <string name="new_chat_privacy">ادعُ عبر رسالة نصية أو بريد إلكتروني. يبقى دفتر العناوين على هذا الهاتف.</string>
-    <string name="new_chat_saved">أصدقاء Vipi</string>
-    <string name="new_chat_search">الاسم أو ‎@اسم_المستخدم</string>
-    <string name="new_chat_unavailable">هذا الشخص غير متاح.</string>
-    <string name="phone_contacts_denied">الوصول إلى جهات الاتصال متوقف</string>
-    <string name="phone_contacts_denied_detail">يمكنك فتح محادثاتك أو مشاركة دعوة من دون الوصول إلى جهات الاتصال.</string>
-    <string name="phone_contacts_empty">لا توجد جهة اتصال مطابقة برقم أو بريد إلكتروني.</string>
-    <string name="phone_contacts_explain">لا يحتفظ Vipi بدفتر عناوينك ولا يشاركه. اختر شخصًا على هذا الهاتف لدعوته برسالة نصية أو بريد إلكتروني. أنت تقرر ما إذا كنت سترسلها.</string>
-    <string name="phone_contacts_read_error">تعذر تحميل جهات الاتصال.</string>
-    <string name="phone_contacts_search">البحث في جهات الاتصال</string>
-    <string name="phone_contacts_title">هل تريد استخدام جهات اتصال الهاتف؟</string>
+    <string name="new_chat_no_matches" formatted="false">لا يوجد صديق محفوظ مطابق. جرّب اسم المستخدم الكامل أو أرسل دعوة.</string>
+    <string name="new_chat_phone_contacts" formatted="false">استخدام جهات اتصال الهاتف</string>
+    <string name="new_chat_privacy" formatted="false">ادعُ عبر رسالة نصية أو بريد إلكتروني. يبقى دفتر العناوين على هذا الهاتف.</string>
+    <string name="new_chat_saved" formatted="false">أصدقاء Vipi</string>
+    <string name="new_chat_search" formatted="false">الاسم أو ‎@اسم_المستخدم</string>
+    <string name="new_chat_unavailable" formatted="false">هذا الشخص غير متاح.</string>
+    <string name="phone_contacts_denied" formatted="false">الوصول إلى جهات الاتصال متوقف</string>
+    <string name="phone_contacts_denied_detail" formatted="false">يمكنك فتح محادثاتك أو مشاركة دعوة من دون الوصول إلى جهات الاتصال.</string>
+    <string name="phone_contacts_empty" formatted="false">لا توجد جهة اتصال مطابقة برقم أو بريد إلكتروني.</string>
+    <string name="phone_contacts_explain" formatted="false">لا يحتفظ Vipi بدفتر عناوينك ولا يشاركه. اختر شخصًا على هذا الهاتف لدعوته برسالة نصية أو بريد إلكتروني. أنت تقرر ما إذا كنت سترسلها.</string>
+    <string name="phone_contacts_read_error" formatted="false">تعذر تحميل جهات الاتصال.</string>
+    <string name="phone_contacts_search" formatted="false">البحث في جهات الاتصال</string>
+    <string name="phone_contacts_title" formatted="false">هل تريد استخدام جهات اتصال الهاتف؟</string>
     <string name="phone_email_to">بريد إلى %1$s</string>
-    <string name="phone_no_draft">لا يوجد تطبيق لفتح هذه المسودة.</string>
+    <string name="phone_no_draft" formatted="false">لا يوجد تطبيق لفتح هذه المسودة.</string>
     <string name="phone_text_to">رسالة إلى %1$s</string>
-
-    <!-- Conversations, Delivery & Actions -->
-    <string name="animate_conversation_background">تحريك خلفية المحادثة</string>
+    <string name="animate_conversation_background" formatted="false">تحريك خلفية المحادثة</string>
     <string name="block_person_question">حظر %1$s؟</string>
     <string name="bot_display_name" formatted="false">vBot</string>
     <string name="bot_intro_disclaimer" formatted="false">اطرح سؤالًا على vBot أو تحدث عن يومك. vBot روبوت محادثة وقد يخطئ؛ تحقّق من التفاصيل المهمة.</string>
-    <string name="bot_message_too_long">هذه الرسالة طويلة جدًا. أرسل رسالة أقصر.</string>
+    <string name="bot_message_too_long" formatted="false">هذه الرسالة طويلة جدًا. أرسل رسالة أقصر.</string>
     <string name="chat_block_action" formatted="false">حظر</string>
-    <string name="chat_block_check_failed">تعذر التحقق من حالة الحظر. تم حفظ آخر اختيار مؤكد لك.</string>
+    <string name="chat_block_check_failed" formatted="false">تعذر التحقق من حالة الحظر. تم حفظ آخر اختيار مؤكد لك.</string>
     <string name="chat_block_detail" formatted="false">ستتوقف الرسائل بينكما. تبقى الدردشة الخاصة بك على هذا الجهاز. يمكنك إلغاء الحظر في أي وقت.</string>
     <string name="chat_blocked_banner" formatted="false">لقد حظرت هذا الشخص.</string>
-    <string name="chat_change_unconfirmed">تعذر تأكيد التغيير. تحقق من اتصالك وحاول مرة أخرى.</string>
+    <string name="chat_change_unconfirmed" formatted="false">تعذر تأكيد التغيير. تحقق من اتصالك وحاول مرة أخرى.</string>
     <string name="chat_connect_finish_setup" formatted="false">اتصل مرة واحدة لإنهاء إعداد هذا الجهاز.</string>
     <string name="chat_conversations_open_failed" formatted="false">تعذر فتح محادثاتك المحفوظة. يرجى المحاولة مرة أخرى.</string>
-    <string name="chat_draft_save_failed">لا يمكن حفظ هذه المسودة. أبق هذه المحادثة مفتوحة وحاول مرة أخرى.</string>
+    <string name="chat_draft_save_failed" formatted="false">لا يمكن حفظ هذه المسودة. أبق هذه المحادثة مفتوحة وحاول مرة أخرى.</string>
     <string name="chat_earlier_messages" formatted="false">رسائل سابقة</string>
-    <string name="chat_earlier_open_failed">تعذر فتح الرسائل السابقة. يرجى المحاولة مرة أخرى.</string>
+    <string name="chat_earlier_open_failed" formatted="false">تعذر فتح الرسائل السابقة. يرجى المحاولة مرة أخرى.</string>
     <string name="chat_empty_encrypted_prompt" formatted="false">قل مرحبا. رسائلك مشفرة من طرف إلى طرف.</string>
     <string name="chat_empty_title" formatted="false">فقط بينكما</string>
     <string name="chat_friend_needs_open_vipi" formatted="false">يحتاج صديقك إلى فتح Vipi قبل إرسال هذه الرسالة الأولى. تم حفظ رسالتك.</string>
     <string name="chat_jump_to_latest" formatted="false">انتقل إلى أحدث الرسائل</string>
     <string name="chat_message_delivery_failed" formatted="false">تعذر تسليم الرسالة. يمكن أن تستمر محادثاتك الأخرى.</string>
     <string name="chat_message_expired_notice" formatted="false">انتهت صلاحية هذه الرسالة قبل التسليم. يمكنك إرساله مرة أخرى.</string>
-    <string name="chat_new_messages">رسائل جديدة</string>
+    <string name="chat_new_messages" formatted="false">رسائل جديدة</string>
     <string name="chat_offline_saved_notice" formatted="false">لا يمكنني الاتصال. يتم حفظ الرسائل هنا.</string>
     <string name="chat_options_content_desc" formatted="false">خيارات المحادثة</string>
     <string name="chat_rate_limited_notice" formatted="false">يرجى الانتظار لحظة قبل المحاولة مرة أخرى. تم حفظ رسائلك.</string>
-    <string name="chat_report_received">استُلم البلاغ. يمكنك أيضًا حظر هذا الشخص من خيارات المحادثة.</string>
-    <string name="chat_report_unconfirmed">تعذّر تأكيد البلاغ. يمكنك إعادة محاولة البلاغ نفسه.</string>
-    <string name="chat_saved_open_failed">تعذر فتح رسائلك المحفوظة. يرجى المحاولة مرة أخرى.</string>
+    <string name="chat_report_received" formatted="false">استُلم البلاغ. يمكنك أيضًا حظر هذا الشخص من خيارات المحادثة.</string>
+    <string name="chat_report_unconfirmed" formatted="false">تعذّر تأكيد البلاغ. يمكنك إعادة محاولة البلاغ نفسه.</string>
+    <string name="chat_saved_open_failed" formatted="false">تعذر فتح رسائلك المحفوظة. يرجى المحاولة مرة أخرى.</string>
     <string name="chat_self_username_error" formatted="false">هذا هو اسم المستخدم الخاص بك. أدخل اسم مستخدم صديقك لبدء محادثة.</string>
     <string name="chat_sending_status" formatted="false">جارٍ الإرسال…</string>
     <string name="chat_switch_mode">التبديل إلى %1$s</string>
@@ -252,141 +305,154 @@
     <string name="chat_unblock_detail" formatted="false">يمكنك تبادل الرسائل الجديدة مرة أخرى. لن يتم إعادة إرسال الرسائل المتوقفة.</string>
     <string name="chat_unblock_to_send" formatted="false">قم بإلغاء حظر هذا الشخص لإرسال رسالة جديدة.</string>
     <string name="chat_username_not_found" formatted="false">لم يتم العثور على أحد باسم المستخدم هذا. تحقق من التهجئة مع صديقك.</string>
-    <string name="delivery_delivered">تم التسليم</string>
-    <string name="delivery_expired">لم يتم التسليم · مرّت 72 ساعة</string>
-    <string name="delivery_failed">لم يتم التسليم</string>
-    <string name="delivery_imported">مستوردة</string>
-    <string name="delivery_read">مقروءة</string>
-    <string name="delivery_received">تم الاستلام</string>
-    <string name="delivery_sent">أرسل</string>
-    <string name="delivery_stopped">توقف</string>
-    <string name="delivery_unknown">الحالة غير معروفة</string>
-    <string name="delivery_waiting">في انتظار الإرسال</string>
-    <string name="draft_edit_too_large">هذا النص طويل جدًا. مسودتك السابقة ما زالت محفوظة.</string>
-    <string name="message_actions">إجراءات الرسالة</string>
-    <string name="message_add_preview">إضافة معاينة</string>
-    <string name="message_any_emoji">أدخل رمزًا تعبيريًا</string>
-    <string name="message_auto_links">معاينة الروابط التي أكتبها تلقائيًا</string>
-    <string name="message_link_consent">عند إضافة معاينة، يتصل جهازك بالموقع.</string>
-    <string name="message_more_emoji">المزيد من الرموز التعبيرية</string>
-    <string name="message_preview_loading">جارٍ تحميل المعاينة…</string>
-    <string name="message_preview_unavailable">المعاينة غير متاحة. لا يزال بإمكانك إرسال الرابط.</string>
-    <string name="message_react_action">تفاعل</string>
-    <string name="message_react_unavailable">يتطلب التفاعل أن يكون لدى كل مشارك جهاز متصل ومتوافق.</string>
-    <string name="message_reactions">التفاعلات</string>
-    <string name="message_remove_preview">إزالة معاينة الرابط</string>
-    <string name="message_remove_quote">إزالة الاقتباس</string>
-    <string name="message_reply_action">رد</string>
-    <string name="message_secure_open_failed">تعذّر فتح رسالة بأمان. محادثاتك الحالية محفوظة.</string>
-    <string name="message_self">أنت</string>
-    <string name="message_unknown_author">مشارك في المحادثة</string>
+    <string name="delivery_delivered" formatted="false">تم التسليم</string>
+    <string name="delivery_expired" formatted="false">لم يتم التسليم · مرّت 72 ساعة</string>
+    <string name="delivery_failed" formatted="false">لم يتم التسليم</string>
+    <string name="delivery_imported" formatted="false">مستوردة</string>
+    <string name="delivery_read" formatted="false">مقروءة</string>
+    <string name="delivery_received" formatted="false">تم الاستلام</string>
+    <string name="delivery_sent" formatted="false">أرسل</string>
+    <string name="delivery_stopped" formatted="false">توقف</string>
+    <string name="delivery_unknown" formatted="false">الحالة غير معروفة</string>
+    <string name="delivery_waiting" formatted="false">في انتظار الإرسال</string>
+    <string name="draft_edit_too_large" formatted="false">هذا النص طويل جدًا. مسودتك السابقة ما زالت محفوظة.</string>
+    <string name="message_actions" formatted="false">إجراءات الرسالة</string>
+    <string name="message_add_preview" formatted="false">إضافة معاينة</string>
+    <string name="message_any_emoji" formatted="false">أدخل رمزًا تعبيريًا</string>
+    <string name="message_auto_links" formatted="false">معاينة الروابط التي أكتبها تلقائيًا</string>
+    <string name="message_link_consent" formatted="false">عند إضافة معاينة، يتصل جهازك بالموقع.</string>
+    <string name="message_more_emoji" formatted="false">المزيد من الرموز التعبيرية</string>
+    <string name="message_preview_loading" formatted="false">جارٍ تحميل المعاينة…</string>
+    <string name="message_preview_unavailable" formatted="false">المعاينة غير متاحة. لا يزال بإمكانك إرسال الرابط.</string>
+    <string name="message_react_action" formatted="false">تفاعل</string>
+    <string name="message_react_unavailable" formatted="false">يتطلب التفاعل أن يكون لدى كل مشارك جهاز متصل ومتوافق.</string>
+    <string name="message_reactions" formatted="false">التفاعلات</string>
+    <string name="message_remove_preview" formatted="false">إزالة معاينة الرابط</string>
+    <string name="message_remove_quote" formatted="false">إزالة الاقتباس</string>
+    <string name="message_reply_action" formatted="false">رد</string>
+    <string name="message_secure_open_failed" formatted="false">تعذّر فتح رسالة بأمان. محادثاتك الحالية محفوظة.</string>
+    <string name="message_self" formatted="false">أنت</string>
+    <string name="message_unknown_author" formatted="false">مشارك في المحادثة</string>
     <string name="report_dialog_explanation" formatted="false">ستُرسل الرسالة الأصلية أدناه ومرسلها وسببك إلى Fallible Software للمراجعة. يبقى باقي محادثتك خاصًا. تُحفظ البلاغات لمدة تصل إلى 30 يومًا.</string>
     <string name="report_dialog_title" formatted="false">الإبلاغ عن هذه الرسالة</string>
-    <string name="report_harassment">مضايقة</string>
-    <string name="report_harmful_content">محتوى ضار</string>
-    <string name="report_message">الإبلاغ عن رسالة</string>
-    <string name="report_other">سبب آخر</string>
+    <string name="report_harassment" formatted="false">مضايقة</string>
+    <string name="report_harmful_content" formatted="false">محتوى ضار</string>
+    <string name="report_message" formatted="false">الإبلاغ عن رسالة</string>
+    <string name="report_other" formatted="false">سبب آخر</string>
     <string name="report_retry_dedupe_note" formatted="false">تحافظ إعادة المحاولة على البلاغ نفسه، لذلك لا يُرسل مرتين.</string>
     <string name="report_send_action" formatted="false">أرسل التقرير</string>
-    <string name="report_spam">رسائل مزعجة</string>
+    <string name="report_spam" formatted="false">رسائل مزعجة</string>
     <string name="streak_days">الأيام المتتالية: %1$s</string>
-    <string name="streak_direct_rule">يُحتسب اليوم عندما يرسل كل منكما رسالة إلى الآخر وتصل الرسالتان. يبدأ اليوم عند منتصف الليل بالتوقيت العالمي المنسق (UTC).</string>
-    <string name="streak_group_rule">يُحتسب اليوم عندما يرسل عضوان مختلفان على الأقل رسالة في المجموعة. يبدأ اليوم عند منتصف الليل بالتوقيت العالمي المنسق (UTC).</string>
+    <string name="streak_direct_rule" formatted="false">يُحتسب اليوم عندما يرسل كل منكما رسالة إلى الآخر وتصل الرسالتان. يبدأ اليوم عند منتصف الليل بالتوقيت العالمي المنسق (UTC).</string>
+    <string name="streak_group_rule" formatted="false">يُحتسب اليوم عندما يرسل عضوان مختلفان على الأقل رسالة في المجموعة. يبدأ اليوم عند منتصف الليل بالتوقيت العالمي المنسق (UTC).</string>
     <string name="unblock_person_question">إلغاء حظر %1$s؟</string>
-
-    <!-- Groups -->
-    <string name="group_draft_offline">ستتوفر المحادثات الجماعية قريبًا. يمكنك حفظ مسودة على هذا الهاتف.</string>
-    <string name="group_draft_save">حفظ المسودة</string>
-    <string name="group_draft_saved">حُفظت المسودة على هذا الهاتف.</string>
-    <string name="group_field_add_first">أضف صديقًا قبل إنشاء مجموعة.</string>
-    <string name="group_field_create">إنشاء مجموعة</string>
-    <string name="group_field_decline">رفض</string>
-    <string name="group_field_example">مثال: أصدقاء عطلة نهاية الأسبوع</string>
-    <string name="group_field_info">معلومات المجموعة</string>
-    <string name="group_field_invite">دعوة أشخاص</string>
+    <string name="group_draft_offline" formatted="false">ستتوفر المحادثات الجماعية قريبًا. يمكنك حفظ مسودة على هذا الهاتف.</string>
+    <string name="group_draft_save" formatted="false">حفظ المسودة</string>
+    <string name="group_draft_saved" formatted="false">حُفظت المسودة على هذا الهاتف.</string>
+    <string name="group_field_add_first" formatted="false">أضف صديقًا قبل إنشاء مجموعة.</string>
+    <string name="group_field_create" formatted="false">إنشاء مجموعة</string>
+    <string name="group_field_decline" formatted="false">رفض</string>
+    <string name="group_field_example" formatted="false">مثال: أصدقاء عطلة نهاية الأسبوع</string>
+    <string name="group_field_info" formatted="false">معلومات المجموعة</string>
+    <string name="group_field_invite" formatted="false">دعوة أشخاص</string>
     <string name="group_field_invite_count">إنشاء المجموعة ودعوة %1$d</string>
-    <string name="group_field_join">الانضمام إلى المجموعة</string>
-    <string name="group_field_limit">بحد أقصى 16 شخصًا</string>
-    <string name="group_field_message">مراسلة المجموعة</string>
-    <string name="group_field_name">اسم المجموعة</string>
-    <string name="group_field_no_match">لا توجد نتائج. جرّب اسمًا أو اسم مستخدم آخر.</string>
-    <string name="group_field_privacy">نص الرسائل مشفّر من طرف إلى طرف. يستطيع Vipi رؤية اسم المجموعة وأعضائها والدعوات.</string>
-    <string name="group_field_retry">إعادة محاولة إرسال الدعوات المتبقية</string>
-    <string name="group_field_search">البحث بالاسم أو باسم المستخدم</string>
+    <string name="group_field_join" formatted="false">الانضمام إلى المجموعة</string>
+    <string name="group_field_limit" formatted="false">بحد أقصى 16 شخصًا</string>
+    <string name="group_field_message" formatted="false">مراسلة المجموعة</string>
+    <string name="group_field_name" formatted="false">اسم المجموعة</string>
+    <string name="group_field_no_match" formatted="false">لا توجد نتائج. جرّب اسمًا أو اسم مستخدم آخر.</string>
+    <string name="group_field_privacy" formatted="false">نص الرسائل مشفّر من طرف إلى طرف. يستطيع Vipi رؤية اسم المجموعة وأعضائها والدعوات.</string>
+    <string name="group_field_retry" formatted="false">إعادة محاولة إرسال الدعوات المتبقية</string>
+    <string name="group_field_search" formatted="false">البحث بالاسم أو باسم المستخدم</string>
     <string name="group_field_selected">تم تحديد %1$d من أصل 16 شخصًا، بمن فيهم أنت</string>
-    <string name="groups_and_invitations">المجموعات والدعوات</string>
-    <string name="groups_none_yet">لا توجد مجموعات بعد</string>
-    <string name="groups_title">المجموعات</string>
-    <string name="new_group_action">مجموعة جديدة</string>
-
-    <!-- Media, Photos & Voice Notes -->
-    <string name="media_attach">إرفاق وسائط</string>
-    <string name="media_camera">التقاط صورة</string>
-    <string name="media_camera_error">الكاميرا غير متاحة. اختر صورة من المكتبة.</string>
-    <string name="media_gallery">الصور ومقاطع الفيديو</string>
-    <string name="media_invalid">اختر ملفًا مدعومًا لا يتجاوز 32 ميبيبايت. الحد الأقصى لمدة الفيديو والرسائل الصوتية ثلاث دقائق.</string>
-    <string name="media_open_error">تعذر فتح المرفق.</string>
-    <string name="media_open_video">فتح الفيديو</string>
-    <string name="media_open_voice">تشغيل الرسالة الصوتية</string>
-    <string name="media_pause">إيقاف مؤقت</string>
-    <string name="media_peer_unavailable">تطبيق صديقك لا يدعم المرفقات بعد. ما زال بإمكانك إرسال نص.</string>
-    <string name="media_permission">اسمح باستخدام الميكروفون لتسجيل رسالة صوتية.</string>
-    <string name="media_play">تشغيل</string>
+    <string name="groups_and_invitations" formatted="false">المجموعات والدعوات</string>
+    <string name="groups_none_yet" formatted="false">لا توجد مجموعات بعد</string>
+    <string name="groups_title" formatted="false">المجموعات</string>
+    <string name="new_group_action" formatted="false">مجموعة جديدة</string>
+    <string name="media_attach" formatted="false">إرفاق وسائط</string>
+    <string name="media_camera" formatted="false">التقاط صورة</string>
+    <string name="media_camera_error" formatted="false">الكاميرا غير متاحة. اختر صورة من المكتبة.</string>
+    <string name="media_camera_flash_auto" formatted="false">الفلاش تلقائي</string>
+    <string name="media_camera_flash_off" formatted="false">الفلاش متوقف</string>
+    <string name="media_camera_flash_on" formatted="false">الفلاش مشغّل</string>
+    <string name="media_camera_flip" formatted="false">تبديل الكاميرا</string>
+    <string name="media_camera_mode_photo" formatted="false">صورة</string>
+    <string name="media_camera_mode_video" formatted="false">فيديو</string>
+    <string name="media_camera_permission_allow" formatted="false">السماح بالكاميرا</string>
+    <string name="media_camera_permission_detail" formatted="false">اسمح بالوصول إلى الكاميرا لالتقاط الصور ومقاطع الفيديو هنا، أو اختر من مكتبتك.</string>
+    <string name="media_camera_permission_settings" formatted="false">فتح الإعدادات</string>
+    <string name="media_camera_record_start" formatted="false">بدء تسجيل الفيديو</string>
+    <string name="media_camera_record_stop" formatted="false">إيقاف تسجيل الفيديو</string>
+    <string name="media_camera_shutter" formatted="false">التقاط صورة</string>
+    <string name="media_caption_hint" formatted="false">أضف تعليقاً…</string>
+    <string name="media_gallery" formatted="false">الصور ومقاطع الفيديو</string>
+    <string name="media_invalid" formatted="false">اختر ملفًا مدعومًا لا يتجاوز 32 ميبيبايت. الحد الأقصى لمدة الفيديو والرسائل الصوتية ثلاث دقائق.</string>
+    <string name="media_open_error" formatted="false">تعذر فتح المرفق.</string>
+    <string name="media_open_video" formatted="false">فتح الفيديو</string>
+    <string name="media_open_voice" formatted="false">تشغيل الرسالة الصوتية</string>
+    <string name="media_pause" formatted="false">إيقاف مؤقت</string>
+    <string name="media_peer_unavailable" formatted="false">تطبيق صديقك لا يدعم المرفقات بعد. ما زال بإمكانك إرسال نص.</string>
+    <string name="media_permission" formatted="false">اسمح باستخدام الميكروفون لتسجيل رسالة صوتية.</string>
+    <string name="media_play" formatted="false">تشغيل</string>
     <string name="media_recipient">إرسال إلى %1$s؟</string>
-    <string name="media_record">اضغط باستمرار لتسجيل رسالة صوتية</string>
-    <string name="media_recorder_error">الميكروفون غير متاح. حاول مجددًا.</string>
-    <string name="media_recording">جارٍ التسجيل…</string>
-    <string name="media_send">إرسال</string>
-    <string name="media_stop">إنهاء التسجيل</string>
-    <string name="media_video">فيديو</string>
-    <string name="media_voice">رسالة صوتية</string>
-    <string name="photo_close">إغلاق</string>
-    <string name="photo_message">صورة</string>
-    <string name="photo_open">فتح الصورة</string>
-    <string name="photo_open_error">تعذر فتح الصورة.</string>
-    <string name="photo_opening">جارٍ فتح الصورة…</string>
-    <string name="photo_preview">الصورة المحددة</string>
+    <string name="media_record" formatted="false">اضغط باستمرار لتسجيل رسالة صوتية</string>
+    <string name="media_recorder_error" formatted="false">الميكروفون غير متاح. حاول مجددًا.</string>
+    <string name="media_recording" formatted="false">جارٍ التسجيل…</string>
+    <string name="media_send" formatted="false">إرسال</string>
+    <string name="media_stop" formatted="false">إنهاء التسجيل</string>
+    <string name="media_video" formatted="false">فيديو</string>
+    <string name="media_voice" formatted="false">رسالة صوتية</string>
+    <string name="photo_close" formatted="false">إغلاق</string>
+    <string name="photo_message" formatted="false">صورة</string>
+    <string name="photo_open" formatted="false">فتح الصورة</string>
+    <string name="photo_open_error" formatted="false">تعذر فتح الصورة.</string>
+    <string name="photo_opening" formatted="false">جارٍ فتح الصورة…</string>
+    <string name="photo_preview" formatted="false">الصورة المحددة</string>
     <string name="photo_recipient">صورة إلى %1$s</string>
-    <string name="photo_retry">إعادة المحاولة</string>
-    <string name="photo_send">إرسال الصورة</string>
-    <string name="photo_sending">جارٍ الإرسال…</string>
-    <string name="photo_too_large">هذه الصورة كبيرة جدًا ولا يمكن فتحها.</string>
-    <string name="photo_unavailable">هذه الصورة لم تعد متاحة.</string>
-    <string name="photo_viewed">الصورة المفتوحة</string>
-    <string name="voice_discard">حذف التسجيل</string>
+    <string name="photo_retry" formatted="false">إعادة المحاولة</string>
+    <string name="photo_send" formatted="false">إرسال الصورة</string>
+    <string name="photo_sending" formatted="false">جارٍ الإرسال…</string>
+    <string name="photo_too_large" formatted="false">هذه الصورة كبيرة جدًا ولا يمكن فتحها.</string>
+    <string name="photo_unavailable" formatted="false">هذه الصورة لم تعد متاحة.</string>
+    <string name="photo_viewed" formatted="false">الصورة المفتوحة</string>
+    <string name="voice_discard" formatted="false">حذف التسجيل</string>
     <string name="voice_download_needed">نزّل صوتًا للغة %1$s من إعدادات الصوت في هاتفك، ثم حاول مجددًا.</string>
-    <string name="voice_gestures">اسحب للإلغاء · اسحب للأعلى للتثبيت</string>
-    <string name="voice_handsfree">التسجيل دون ضغط مستمر</string>
-    <string name="voice_locked">تسجيل دون ضغط مستمر</string>
-    <string name="voice_send_recording">إرسال الرسالة الصوتية</string>
-    <string name="voice_tap_hint">اضغط باستمرار للتسجيل وارفع إصبعك للإرسال، أو اضغط على القفل للتسجيل دون ضغط مستمر.</string>
-
-    <!-- Immersion, Translation & Languages -->
-    <string name="conversation_language">لغة التمرين</string>
-    <string name="conversation_language_change">غيّر لغة التمرين لهذه المحادثة</string>
+    <string name="voice_gestures" formatted="false">اسحب للإلغاء · اسحب للأعلى للتثبيت</string>
+    <string name="voice_handsfree" formatted="false">التسجيل دون ضغط مستمر</string>
+    <string name="voice_locked" formatted="false">تسجيل دون ضغط مستمر</string>
+    <string name="voice_send_recording" formatted="false">إرسال الرسالة الصوتية</string>
+    <string name="voice_tap_hint" formatted="false">اضغط باستمرار للتسجيل وارفع إصبعك للإرسال، أو اضغط على القفل للتسجيل دون ضغط مستمر.</string>
+    <string name="composer_lens_speak" formatted="false">سماع المعاينة</string>
+    <string name="conversation_language" formatted="false">لغة التمرين</string>
+    <string name="conversation_language_change" formatted="false">غيّر لغة التمرين لهذه المحادثة</string>
     <string name="conversation_language_use_default">استخدام إعداد الحساب الافتراضي (%1$s)</string>
-    <string name="full_message_failed">تعذّرت الترجمة. اضغط للمحاولة مجددًا.</string>
-    <string name="full_message_show_translation">إظهار النص بلغة التعلّم</string>
-    <string name="full_translation_copy_original">نسخ الرسالة الأصلية</string>
-    <string name="full_translation_failed">تعذّرت إضافة كلمة للتدريب. اضغط لإعادة المحاولة.</string>
-    <string name="full_translation_meaning">عرض الرسالة الأصلية</string>
-    <string name="full_translation_play">تشغيل كلمات التدريب</string>
-    <string name="full_translation_practice">عرض كلمات التدريب</string>
-    <string name="full_translation_reading">إظهار الكتابة بالحروف اللاتينية</string>
-    <string name="full_translation_script">إظهار الحروف الأصلية</string>
-    <string name="hold_hint_dismiss">إخفاء التلميح</string>
-    <string name="hold_original_hint">اضغط مطولًا لرؤية النص الأصلي</string>
-    <string name="immersion_mode_full">الأعماق</string>
-    <string name="immersion_mode_title">الترجمة في المحادثة</string>
-    <string name="immersion_mode_words_short">السطح</string>
+    <string name="download_languages_prompt_cellular">تتطلب الترجمة دون إنترنت للغة %1$s تنزيلاً لمرة واحدة عبر بيانات الجوّال قبل ترجمة الرسائل على هذا الهاتف.</string>
+    <string name="download_languages_prompt_offline">اتصل بشبكة Wi-Fi أو بيانات الجوّال لتنزيل %1$s للترجمة دون إنترنت.</string>
+    <string name="download_languages_prompt_title">هل تريد تنزيل %1$s؟</string>
+    <string name="downloading_named_languages">جارٍ تنزيل %1$s…</string>
+    <string name="full_message_failed" formatted="false">تعذّرت الترجمة. اضغط للمحاولة مجددًا.</string>
+    <string name="full_message_show_translation" formatted="false">إظهار النص بلغة التعلّم</string>
+    <string name="full_translation_copy_original" formatted="false">نسخ الرسالة الأصلية</string>
+    <string name="full_translation_failed" formatted="false">تعذّرت إضافة كلمة للتدريب. اضغط لإعادة المحاولة.</string>
+    <string name="full_translation_meaning" formatted="false">عرض الرسالة الأصلية</string>
+    <string name="full_translation_play" formatted="false">تشغيل كلمات التدريب</string>
+    <string name="full_translation_practice" formatted="false">عرض كلمات التدريب</string>
+    <string name="full_translation_reading" formatted="false">إظهار الكتابة بالحروف اللاتينية</string>
+    <string name="full_translation_script" formatted="false">إظهار الحروف الأصلية</string>
+    <string name="full_translation_switch_language" formatted="false">تبديل اللغة المكتشفة</string>
+    <string name="hold_hint_dismiss" formatted="false">إخفاء التلميح</string>
+    <string name="hold_original_hint" formatted="false">اضغط مطولًا لرؤية النص الأصلي</string>
+    <string name="immersion_mode_full" formatted="false">الأعماق</string>
+    <string name="immersion_mode_title" formatted="false">الترجمة في المحادثة</string>
+    <string name="immersion_mode_words_short" formatted="false">السطح</string>
     <string name="languages_allow_mobile_data" formatted="false">السماح ببيانات الهاتف</string>
     <string name="languages_check_downloads_action" formatted="false">تحقق من التنزيلات</string>
-    <string name="languages_check_failed">تعذّر التحقق من تنزيلاتك. يُرجى المحاولة مجددًا.</string>
-    <string name="languages_checking">جارٍ التحقق من هذا الهاتف…</string>
+    <string name="languages_check_failed" formatted="false">تعذّر التحقق من تنزيلاتك. يُرجى المحاولة مجددًا.</string>
+    <string name="languages_checking" formatted="false">جارٍ التحقق من هذا الهاتف…</string>
     <string name="languages_checking_downloads" formatted="false">جارٍ التحقق من التنزيلات</string>
-    <string name="languages_download_explanation">نزّل لغاتك لترجمة الكلمات والرسائل الكاملة على هذا الجهاز.</string>
-    <string name="languages_download_failed">تعذّر إكمال التنزيل. تحقّق من اتصالك وحاول مجددًا.</string>
-    <string name="languages_downloading">جارٍ تنزيل اللغات…</string>
+    <string name="languages_download_explanation" formatted="false">نزّل لغاتك لترجمة الكلمات والرسائل الكاملة على هذا الجهاز.</string>
+    <string name="languages_download_failed" formatted="false">تعذّر إكمال التنزيل. تحقّق من اتصالك وحاول مجددًا.</string>
+    <string name="languages_downloading" formatted="false">جارٍ تنزيل اللغات…</string>
     <string name="languages_downloads_title" formatted="false">اللغات والتنزيلات</string>
     <string name="languages_google_attribution" formatted="false">الترجمة من Google. قد تكون الترجمات غير دقيقة.</string>
     <string name="languages_keep_downloads_action" formatted="false">احتفظ بالتنزيلات</string>
@@ -396,31 +462,37 @@
     <string name="languages_remove_confirm_detail" formatted="false">ستحتاج إلى تنزيل هذه اللغات مجددًا قبل الترجمة دون اتصال. تبقى محادثاتك على هذا الهاتف.</string>
     <string name="languages_remove_confirm_title" formatted="false">إزالة التنزيلات؟</string>
     <string name="languages_remove_downloads_action" formatted="false">إزالة تنزيلات الترجمة</string>
-    <string name="languages_remove_failed">تعذّرت إزالة بعض التنزيلات. يُرجى المحاولة مجددًا.</string>
-    <string name="languages_removing">إزالة التنزيلات...</string>
+    <string name="languages_remove_failed" formatted="false">تعذّرت إزالة بعض التنزيلات. يُرجى المحاولة مجددًا.</string>
+    <string name="languages_removing" formatted="false">إزالة التنزيلات...</string>
     <string name="languages_section_yours" formatted="false">لغاتك</string>
-    <string name="languages_status_unavailable">حالة التنزيل غير متاحة.</string>
-    <string name="lookup_close">إغلاق</string>
-    <string name="lookup_download">تنزيل اللغات</string>
-    <string name="lookup_play_message">تشغيل الرسالة</string>
-    <string name="lookup_reading_unavailable">دليل القراءة غير متاح.</string>
-
-    <!-- Speech & Autoplay -->
-    <string name="audio_busy">الصوت قيد الاستخدام. حاول مجددًا بعد انتهاء الصوت الآخر.</string>
-    <string name="audio_play_failed">تعذر تشغيل هذه الرسالة. حاول مرة أخرى.</string>
-    <string name="autoplay_label">قراءة تلقائية</string>
-    <string name="autoplay_on_notice">القراءة التلقائية مفعّلة. ستُقرأ الرسائل الجديدة بصوت عالٍ.</string>
-    <string name="autoplay_turn_off">إيقاف القراءة التلقائية</string>
-    <string name="autoplay_turn_on">تشغيل القراءة التلقائية</string>
+    <string name="languages_status_unavailable" formatted="false">حالة التنزيل غير متاحة.</string>
+    <string name="lookup_close" formatted="false">إغلاق</string>
+    <string name="lookup_download" formatted="false">تنزيل اللغات</string>
+    <string name="lookup_play_message" formatted="false">تشغيل الرسالة</string>
+    <string name="lookup_reading_unavailable" formatted="false">دليل القراءة غير متاح.</string>
+    <string name="audio_busy" formatted="false">الصوت قيد الاستخدام. حاول مجددًا بعد انتهاء الصوت الآخر.</string>
+    <string name="audio_play_failed" formatted="false">تعذر تشغيل هذه الرسالة. حاول مرة أخرى.</string>
+    <string name="autoplay_label" formatted="false">قراءة تلقائية</string>
+    <string name="autoplay_on_notice" formatted="false">القراءة التلقائية مفعّلة. ستُقرأ الرسائل الجديدة بصوت عالٍ.</string>
+    <string name="autoplay_turn_off" formatted="false">إيقاف القراءة التلقائية</string>
+    <string name="autoplay_turn_on" formatted="false">تشغيل القراءة التلقائية</string>
     <string name="speech_open_tts_settings_hint" formatted="false">افتح إعدادات الهاتف وابحث عن تحويل النص إلى كلام.</string>
     <string name="speech_retry_voices_action" formatted="false">إعادة محاولة الأصوات</string>
     <string name="speech_settings_action" formatted="false">إعدادات الصوت</string>
     <string name="speech_voices_not_ready_short" formatted="false">الأصوات غير جاهزة.</string>
-    <string name="voices_not_ready">لم تستطع الأصوات الاستعداد. حاول مرة أخرى.</string>
-
-    <!-- Chat Backup & Restore -->
+    <string name="voices_not_ready" formatted="false">لم تستطع الأصوات الاستعداد. حاول مرة أخرى.</string>
+    <string name="speech_neural_title" formatted="false">الصوت المنطوق الاحتياطي</string>
+    <string name="speech_neural_downloading">جارٍ تنزيل صوت %1$s الطبيعي… %2$d%%</string>
+    <string name="speech_neural_ready">صوت طبيعي دون إنترنت جاهز للغة %1$s — يغطي الكلمات النادرة والجمل الاحتياطية.</string>
+    <string name="speech_neural_google_ready">صوت Google دون إنترنت جاهز للغة %1$s — يغطي الكلمات النادرة والجمل الاحتياطية.</string>
+    <string name="speech_neural_prompt">نزّل صوتاً طبيعياً للغة %1$s يعمل دون إنترنت (~%2$d ميغابايت) للكلمات النادرة والجمل الاحتياطية.</string>
+    <string name="speech_neural_download_action">تنزيل صوت %1$s الطبيعي (~%2$d ميغابايت)</string>
+    <string name="speech_neural_retry_action">إعادة محاولة تنزيل صوت %1$s الطبيعي</string>
+    <string name="speech_neural_remove_action" formatted="false">إزالة الصوت المنزَّل</string>
+    <string name="speech_google_voice_prompt">ثبّت صوت Google للغة %1$s دون إنترنت لنطق واضح وطبيعي بدلاً من الصوت الاحتياطي الأساسي.</string>
+    <string name="speech_google_voice_install_action">تثبيت صوت %1$s الطبيعي</string>
     <string name="backup_choose_file_action" formatted="false">اختر نسخة احتياطية لاستعادتها</string>
-    <string name="backup_confirm_password_label">تأكيد كلمة مرور النسخة الاحتياطية</string>
+    <string name="backup_confirm_password_label" formatted="false">تأكيد كلمة مرور النسخة الاحتياطية</string>
     <string name="backup_contents">تحتوي هذه النسخة الاحتياطية على %1$s و%2$s. تُحفظ الرسائل المتطابقة مرة واحدة. تبقى المحادثات الحالية وأمان المراسلة كما هما.</string>
     <plurals name="backup_conversations">
         <item quantity="zero">%1$s من المحادثات</item>
@@ -430,7 +502,7 @@
         <item quantity="many">%1$s من المحادثات</item>
         <item quantity="other">%1$s من المحادثات</item>
     </plurals>
-    <string name="backup_intent">احتفظ بنسخة احتياطية من محادثاتك مع الأصدقاء في ملف مشفّر.</string>
+    <string name="backup_intent" formatted="false">احتفظ بنسخة احتياطية من محادثاتك مع الأصدقاء في ملف مشفّر.</string>
     <string name="backup_local_exclusions_note" formatted="false">تبقى الكلمات التي تعلمتها وهوية المراسلة والرسائل التي لم ترسلها على هذا الجهاز.</string>
     <plurals name="backup_messages">
         <item quantity="zero">%1$s من الرسائل</item>
@@ -440,104 +512,843 @@
         <item quantity="many">%1$s من الرسائل</item>
         <item quantity="other">%1$s من الرسائل</item>
     </plurals>
-    <string name="backup_new_password">كلمة مرور جديدة للنسخة الاحتياطية</string>
-    <string name="backup_open_failed">تعذّر فتح النسخة الاحتياطية. تحقّق من كلمة المرور والملف، ثم حاول مجددًا.</string>
-    <string name="backup_password_guidance">استخدم 12 حرفًا على الأقل. احتفظ بكلمة المرور هذه بأمان. لا يستطيع Vipi استعادتها.</string>
+    <string name="backup_new_password" formatted="false">كلمة مرور جديدة للنسخة الاحتياطية</string>
+    <string name="backup_open_failed" formatted="false">تعذّر فتح النسخة الاحتياطية. تحقّق من كلمة المرور والملف، ثم حاول مجددًا.</string>
+    <string name="backup_password_guidance" formatted="false">استخدم 12 حرفًا على الأقل. احتفظ بكلمة المرور هذه بأمان. لا يستطيع Vipi استعادتها.</string>
     <string name="backup_password_label" formatted="false">كلمة مرور النسخة الاحتياطية</string>
-    <string name="backup_password_mismatch">كلمتا المرور غير متطابقتين.</string>
-    <string name="backup_password_too_long">كلمة المرور هذه طويلة جدًا.</string>
-    <string name="backup_password_too_short">استخدم 12 حرفًا على الأقل.</string>
+    <string name="backup_password_mismatch" formatted="false">كلمتا المرور غير متطابقتين.</string>
+    <string name="backup_password_too_long" formatted="false">كلمة المرور هذه طويلة جدًا.</string>
+    <string name="backup_password_too_short" formatted="false">استخدم 12 حرفًا على الأقل.</string>
     <string name="backup_restore_action" formatted="false">استعادة التاريخ</string>
     <string name="backup_restore_confirm_title" formatted="false">استعادة سجل المحادثات؟</string>
     <string name="backup_restore_result">تمت الاستعادة: %1$s. محفوظة مسبقًا: %2$s.</string>
     <string name="backup_save_action" formatted="false">حفظ نسخة احتياطية مشفّرة</string>
-    <string name="backup_save_failed">تعذر حفظ النسخة الاحتياطية. لا تزال محادثاتك هنا. يرجى المحاولة مرة أخرى.</string>
-    <string name="backup_saved">حُفظت النسخة الاحتياطية المشفّرة للمحادثات. احتفظ بكلمة مرورها في مكان آمن.</string>
+    <string name="backup_save_failed" formatted="false">تعذر حفظ النسخة الاحتياطية. لا تزال محادثاتك هنا. يرجى المحاولة مرة أخرى.</string>
+    <string name="backup_saved" formatted="false">حُفظت النسخة الاحتياطية المشفّرة للمحادثات. احتفظ بكلمة مرورها في مكان آمن.</string>
     <string name="backup_title" formatted="false">نسخة احتياطية للمحادثات</string>
-    <string name="backup_wrong_account">تنتمي هذه النسخة الاحتياطية إلى حساب Vipi مختلف. قم بتسجيل الدخول إلى هذا الحساب لاستعادته.</string>
-
-    <!-- Notifications -->
+    <string name="backup_wrong_account" formatted="false">تنتمي هذه النسخة الاحتياطية إلى حساب Vipi مختلف. قم بتسجيل الدخول إلى هذا الحساب لاستعادته.</string>
     <string name="notification_channel_description" formatted="false">إشعارات خاصة عند رد الأصدقاء</string>
     <string name="notification_channel_messages" formatted="false">الرسائل</string>
     <string name="notification_enable_button" formatted="false">تمكين الإشعارات</string>
     <string name="notification_enable_detail" formatted="false">اعرف متى يرد أصدقاؤك. تخفي الإشعارات نص الرسالة.</string>
     <string name="notification_new_message_body" formatted="false">لديك رسالة جديدة.</string>
     <string name="notification_open_android_settings_hint" formatted="false">افتح إعدادات إشعارات Vipi في إعدادات Android.</string>
-    <string name="notification_reply_allow">إشعاري</string>
-    <string name="notification_reply_later">ليس الآن</string>
+    <string name="notification_open_settings_button" formatted="false">فتح الإعدادات</string>
+    <string name="notification_prompt_empty_body" formatted="false">اعرف لحظة ردّ أي صديق — حتى عندما يكون Vipi مغلقاً.</string>
+    <string name="notification_prompt_empty_title" formatted="false">تشغيل الإشعارات</string>
+    <string name="notification_prompt_group_body">شغّل الإشعارات حتى لا تفوتك الرسائل الجديدة في %1$s.</string>
+    <string name="notification_prompt_group_body_fallback" formatted="false">شغّل الإشعارات حتى لا تفوتك رسائل المجموعة الجديدة.</string>
+    <string name="notification_prompt_group_title">تلقِّ إشعارات %1$s</string>
+    <string name="notification_prompt_group_title_fallback" formatted="false">تلقِّ إشعارات هذه المجموعة</string>
+    <string name="notification_prompt_inbox_body" formatted="false">اعرف لحظة ردّ أي صديق.</string>
+    <string name="notification_prompt_inbox_title" formatted="false">تشغيل الإشعارات</string>
+    <string name="notification_prompt_received_body">شغّل الإشعارات حتى لا تفوتك رسائل %1$s.</string>
+    <string name="notification_prompt_received_body_fallback" formatted="false">شغّل الإشعارات حتى لا تفوتك الرسائل الجديدة.</string>
+    <string name="notification_prompt_received_body_private" formatted="false">شغّل الإشعارات حتى لا تفوتك الرسائل الجديدة. يبقى نص الرسالة مخفياً.</string>
+    <string name="notification_prompt_received_title">تلقِّ إشعارات عندما يرد %1$s</string>
+    <string name="notification_prompt_received_title_fallback" formatted="false">تلقِّ إشعارات عندما يرد الأصدقاء</string>
+    <string name="notification_reply_allow" formatted="false">إشعاري</string>
+    <string name="notification_reply_later" formatted="false">ليس الآن</string>
     <string name="notification_reply_prompt">هل تريد إشعارًا يعرض رد %1$s؟</string>
     <string name="notification_reply_prompt_private">هل تريد إشعارًا عند رد %1$s مع إخفاء الرسالة؟</string>
     <string name="notification_settings_button" formatted="false">إعدادات الإشعارات</string>
-
-    <!-- Settings, Feedback & Legal -->
-    <string name="appearance_dark">داكن</string>
-    <string name="appearance_light">فاتح</string>
-    <string name="appearance_system">نِظام</string>
-    <string name="funding_context">ندرس طرقًا لتمويل المحادثات الخاصة. Vipi مجاني حاليًا.</string>
-    <string name="funding_maybe">غير متأكد</string>
-    <string name="funding_no">لا</string>
-    <string name="funding_question">هل تدفع دولارًا أمريكيًا واحدًا شهريًا مقابل Vipi؟</string>
-    <string name="funding_skip">تخطي</string>
-    <string name="funding_yes">نعم</string>
+    <string name="notification_turn_on_short" formatted="false">تشغيل</string>
+    <string name="appearance_dark" formatted="false">داكن</string>
+    <string name="appearance_light" formatted="false">فاتح</string>
+    <string name="appearance_system" formatted="false">نِظام</string>
+    <string name="funding_context" formatted="false">ندرس طرقًا لتمويل المحادثات الخاصة. Vipi مجاني حاليًا.</string>
+    <string name="funding_maybe" formatted="false">غير متأكد</string>
+    <string name="funding_no" formatted="false">لا</string>
+    <string name="funding_question" formatted="false">هل تدفع دولارًا أمريكيًا واحدًا شهريًا مقابل Vipi؟</string>
+    <string name="funding_skip" formatted="false">تخطي</string>
+    <string name="funding_yes" formatted="false">نعم</string>
     <string name="licenses_agpl_summary" formatted="false">ترخيص مصدر عميل Vipi هو AGPL-3.0-only، ويُقدَّم دون ضمان. يمكنك نسخه وتعديله وفق شروط الترخيص. تحتفظ برامج الجهات الخارجية بتراخيصها الخاصة.</string>
-    <string name="licenses_client_source">شيفرة Vipi المصدرية</string>
-    <string name="licenses_open_failed">تعذّر فتح التراخيص. يُرجى المحاولة مجددًا.</string>
+    <string name="licenses_client_source" formatted="false">شيفرة Vipi المصدرية</string>
+    <string name="licenses_open_failed" formatted="false">تعذّر فتح التراخيص. يُرجى المحاولة مجددًا.</string>
     <string name="licenses_section_license" formatted="false">الترخيص</string>
     <string name="licenses_title" formatted="false">التراخيص والإشعارات</string>
-    <string name="settings_about">حول Vipi</string>
-    <string name="settings_account">الحساب</string>
+    <string name="settings_about" formatted="false">حول Vipi</string>
+    <string name="settings_account" formatted="false">الحساب</string>
     <string name="settings_appearance" formatted="false">المظهر</string>
-    <string name="settings_delivery">تنبيهات الرسائل</string>
-    <string name="settings_example">مثال لإشعار</string>
+    <string name="settings_delivery" formatted="false">تنبيهات الرسائل</string>
+    <string name="settings_example" formatted="false">مثال لإشعار</string>
     <string name="settings_maker_credit" formatted="false">من إنتاج FallSoft.Co</string>
-    <string name="settings_message_previews">إظهار المرسل والرسالة</string>
-    <string name="settings_notifications">الإشعارات</string>
-    <string name="settings_off">متوقفة</string>
-    <string name="settings_on">مفعّلة</string>
-    <string name="settings_page_open_failed">تعذّر فتح هذه الصفحة. يُرجى المحاولة مجددًا.</string>
-    <string name="settings_preview_lockscreen">يتحكم Android فيما يظهر على شاشة القفل.</string>
-    <string name="settings_sample_message">ما رأيك في قهوة عند السادسة؟</string>
-    <string name="settings_sample_sender">مايا</string>
-    <string name="settings_save_failed">تعذّر حفظ التغيير. حاول مرة أخرى.</string>
+    <string name="settings_message_previews" formatted="false">إظهار المرسل والرسالة</string>
+    <string name="settings_notifications" formatted="false">الإشعارات</string>
+    <string name="settings_off" formatted="false">متوقفة</string>
+    <string name="settings_on" formatted="false">مفعّلة</string>
+    <string name="settings_page_open_failed" formatted="false">تعذّر فتح هذه الصفحة. يُرجى المحاولة مجددًا.</string>
+    <string name="settings_preview_lockscreen" formatted="false">يتحكم Android فيما يظهر على شاشة القفل.</string>
+    <string name="settings_sample_message" formatted="false">ما رأيك في قهوة عند السادسة؟</string>
+    <string name="settings_sample_sender" formatted="false">مايا</string>
+    <string name="settings_save_failed" formatted="false">تعذّر حفظ التغيير. حاول مرة أخرى.</string>
     <string name="settings_section_chats" formatted="false">محادثاتك</string>
-    <string name="settings_theme">المظهر</string>
-    <string name="settings_title">الإعدادات</string>
-
-    <!-- Help Guides -->
-    <string name="help_account_step1">إذا طلب Vipi تسجيل الدخول مجددًا، فاستخدم الحساب نفسه. تبقى الدردشات المحفوظة على هذا الجهاز.</string>
-    <string name="help_account_step2">يؤدي اختيار استخدام هذا الجهاز إلى تفعيل الهاتف الجديد وفصل الهاتف السابق. لا يمكن نقل الرسائل التي تنتظر التسليم. قارن رقم الأمان الجديد مع أصدقائك.</string>
-    <string name="help_account_title">إعادة الاتصال أو تغيير الهاتف</string>
-    <string name="help_backup_step1">افتح النسخ الاحتياطي للدردشات في الإعدادات. أنشئ نسخة مشفّرة، وأكّد كلمة مرور جديدة، واختر مكان حفظ الملف. احتفظ بكلمة المرور في مكان منفصل.</string>
-    <string name="help_backup_step2">للاستعادة، سجّل الدخول إلى الحساب نفسه واختر الملف وأدخل كلمة مروره. راجع الملخص قبل التأكيد. تتضمن النسخة سجل الدردشة مع أصدقائك، وتستثني الرسائل التي لم تُرسل ومفاتيح المراسلة.</string>
-    <string name="help_backup_title">حفظ الدردشات واستعادتها</string>
-    <string name="help_email">مراسلة الدعم عبر البريد الإلكتروني</string>
-    <string name="help_friends_step1">ابدأ محادثة جديدة من قائمة الدردشات. اختر صديقًا محفوظًا أو أدخل اسم مستخدم Vipi الخاص به بدقة.</string>
-    <string name="help_friends_step2">لدعوة شخص لم ينضم بعد، اختر دعوة صديق. راجع الدعوة قبل إرسالها.</string>
-    <string name="help_friends_title">العثور على الأصدقاء ودعوتهم</string>
-    <string name="help_groups_step1">افتح محادثة جديدة واختر مجموعة جديدة. أعطِ المجموعة اسمًا وحدّد الأصدقاء الذين تريد دعوتهم.</string>
-    <string name="help_groups_step2">راجع الأسماء قبل إرسال الدعوات. افتح المجموعات والدعوات للاطلاع على الطلبات واختيار المجموعات التي تريد الانضمام إليها.</string>
-    <string name="help_groups_title">إنشاء مجموعة</string>
-    <string name="help_guide_intro">جرّب نمطَي الانغماس باستخدام رسالة نموذجية. اضغط مطولًا لرؤية النص الذي كتبه صديقك.</string>
-    <string name="help_guides">أدلة أخرى</string>
-    <string name="help_languages_step1">اضغط على اللغة أعلى قائمة الدردشات واختر اللغة التي تريد التدرّب عليها.</string>
-    <string name="help_languages_step2">افتح اللغات في الإعدادات لإدارة التنزيلات. اضغط على رسالة التدريب للاستماع إليها عند توفر صوت.</string>
-    <string name="help_languages_title">اختيار لغة للتدرّب</string>
-    <string name="help_notifications_step1">افتح الإشعارات في الإعدادات وأوقف عرض المرسل والرسالة.</string>
-    <string name="help_notifications_step2">راجع المثال وإعدادات شاشة القفل في هاتفك.</string>
-    <string name="help_notifications_title">إخفاء محتوى الإشعارات</string>
-    <string name="help_reading_step1">اضغط على رسالة التدريب لسماعها. اضغط مرتين للتبديل بين الكتابة الأصلية وطريقة قراءتها عند توفرهما.</string>
-    <string name="help_reading_step2">فعّل التشغيل التلقائي من خيارات المحادثة لسماع الرسائل الجديدة. يتوقف التشغيل عند مغادرة المحادثة. إذا لم يتوفر صوت أو لغة، اتبع إرشادات التنزيل.</string>
-    <string name="help_reading_title">الاستماع وتبديل طريقة الكتابة</string>
-    <string name="help_safety_step1">افتح رقم الأمان في محادثتك مع صديقك. قارنا مجموعات الأرقام الاثنتي عشرة وجهًا لوجه أو عبر مكالمة موثوقة.</string>
-    <string name="help_safety_step2">لا تضع علامة التحقق إلا إذا تطابقت جميع المجموعات. يمكنك حظر شخص أو الإبلاغ عنه من خيارات المحادثة. راجع ما ستشاركه قبل إرسال البلاغ.</string>
-    <string name="help_safety_title">التحقق من هوية من تتحدث معه</string>
-    <string name="help_status_step1">تعني علامة واحدة أن Vipi قبل الرسالة. وتعني علامتان أنها وصلت إلى جهاز صديقك. يتغير اللون حين يؤكد تطبيقه عرض الرسالة.</string>
-    <string name="help_status_step2">إذا كانت هناك رسالة مفقودة، أعد الاتصال وافتح المحادثة مجددًا. تنتهي صلاحية الرسائل غير المسلّمة بعد 72 ساعة. أرسل رسالة جديدة إذا بقيت ذات صلة.</string>
-    <string name="help_status_title">فهم علامات التسليم</string>
-    <string name="help_voice_cancel">اسحب للإلغاء</string>
-    <string name="help_voice_hold">اضغط مطولًا للتسجيل</string>
-    <string name="help_voice_lock">اسحب إلى الأعلى لتثبيت التسجيل</string>
-    <string name="help_voice_step1">في محادثة مع صديق، اضغط مطولًا على الميكروفون للتسجيل وارفع إصبعك للإرسال. أثناء الضغط، اسحب باتجاه إلغاء لتجاهل التسجيل أو إلى الأعلى لتثبيت التسجيل.</string>
-    <string name="help_voice_step2">بعد تثبيت التسجيل، اضغط على إرسال لإرساله فورًا، أو على إيقاف للاستماع إليه أولًا. اضغط على سلة المهملات لتجاهله. في المحادثة، اضغط على الرسالة الصوتية لتشغيلها أو إيقافها مؤقتًا.</string>
-    <string name="help_voice_title">تسجيل الرسائل الصوتية وتشغيلها</string>
+    <string name="settings_theme" formatted="false">المظهر</string>
+    <string name="settings_title" formatted="false">الإعدادات</string>
+    <string name="help_account_step1" formatted="false">إذا طلب Vipi تسجيل الدخول مجددًا، فاستخدم الحساب نفسه. تبقى الدردشات المحفوظة على هذا الجهاز.</string>
+    <string name="help_account_step2" formatted="false">يؤدي اختيار استخدام هذا الجهاز إلى تفعيل الهاتف الجديد وفصل الهاتف السابق. لا يمكن نقل الرسائل التي تنتظر التسليم. قارن رقم الأمان الجديد مع أصدقائك.</string>
+    <string name="help_account_title" formatted="false">إعادة الاتصال أو تغيير الهاتف</string>
+    <string name="help_backup_step1" formatted="false">افتح النسخ الاحتياطي للدردشات في الإعدادات. أنشئ نسخة مشفّرة، وأكّد كلمة مرور جديدة، واختر مكان حفظ الملف. احتفظ بكلمة المرور في مكان منفصل.</string>
+    <string name="help_backup_step2" formatted="false">للاستعادة، سجّل الدخول إلى الحساب نفسه واختر الملف وأدخل كلمة مروره. راجع الملخص قبل التأكيد. تتضمن النسخة سجل الدردشة مع أصدقائك، وتستثني الرسائل التي لم تُرسل ومفاتيح المراسلة.</string>
+    <string name="help_backup_title" formatted="false">حفظ الدردشات واستعادتها</string>
+    <string name="help_email" formatted="false">مراسلة الدعم عبر البريد الإلكتروني</string>
+    <string name="help_friends_step1" formatted="false">ابدأ محادثة جديدة من قائمة الدردشات. اختر صديقًا محفوظًا أو أدخل اسم مستخدم Vipi الخاص به بدقة.</string>
+    <string name="help_friends_step2" formatted="false">لدعوة شخص لم ينضم بعد، اختر دعوة صديق. راجع الدعوة قبل إرسالها.</string>
+    <string name="help_friends_title" formatted="false">العثور على الأصدقاء ودعوتهم</string>
+    <string name="help_groups_step1" formatted="false">افتح محادثة جديدة واختر مجموعة جديدة. أعطِ المجموعة اسمًا وحدّد الأصدقاء الذين تريد دعوتهم.</string>
+    <string name="help_groups_step2" formatted="false">راجع الأسماء قبل إرسال الدعوات. افتح المجموعات والدعوات للاطلاع على الطلبات واختيار المجموعات التي تريد الانضمام إليها.</string>
+    <string name="help_groups_title" formatted="false">إنشاء مجموعة</string>
+    <string name="help_guide_intro" formatted="false">جرّب نمطَي الانغماس باستخدام رسالة نموذجية. اضغط مطولًا لرؤية النص الذي كتبه صديقك.</string>
+    <string name="help_guides" formatted="false">أدلة أخرى</string>
+    <string name="help_languages_step1" formatted="false">اضغط على اللغة أعلى قائمة الدردشات واختر اللغة التي تريد التدرّب عليها.</string>
+    <string name="help_languages_step2" formatted="false">افتح اللغات في الإعدادات لإدارة التنزيلات. اضغط على رسالة التدريب للاستماع إليها عند توفر صوت.</string>
+    <string name="help_languages_title" formatted="false">اختيار لغة للتدرّب</string>
+    <string name="help_notifications_step1" formatted="false">افتح الإشعارات في الإعدادات وأوقف عرض المرسل والرسالة.</string>
+    <string name="help_notifications_step2" formatted="false">راجع المثال وإعدادات شاشة القفل في هاتفك.</string>
+    <string name="help_notifications_title" formatted="false">إخفاء محتوى الإشعارات</string>
+    <string name="help_reading_step1" formatted="false">اضغط على رسالة التدريب لسماعها. اضغط مرتين للتبديل بين الكتابة الأصلية وطريقة قراءتها عند توفرهما.</string>
+    <string name="help_reading_step2" formatted="false">فعّل التشغيل التلقائي من خيارات المحادثة لسماع الرسائل الجديدة. يتوقف التشغيل عند مغادرة المحادثة. إذا لم يتوفر صوت أو لغة، اتبع إرشادات التنزيل.</string>
+    <string name="help_reading_title" formatted="false">الاستماع وتبديل طريقة الكتابة</string>
+    <string name="help_safety_step1" formatted="false">افتح رقم الأمان في محادثتك مع صديقك. قارنا مجموعات الأرقام الاثنتي عشرة وجهًا لوجه أو عبر مكالمة موثوقة.</string>
+    <string name="help_safety_step2" formatted="false">لا تضع علامة التحقق إلا إذا تطابقت جميع المجموعات. يمكنك حظر شخص أو الإبلاغ عنه من خيارات المحادثة. راجع ما ستشاركه قبل إرسال البلاغ.</string>
+    <string name="help_safety_title" formatted="false">التحقق من هوية من تتحدث معه</string>
+    <string name="help_status_step1" formatted="false">تعني علامة واحدة أن Vipi قبل الرسالة. وتعني علامتان أنها وصلت إلى جهاز صديقك. يتغير اللون حين يؤكد تطبيقه عرض الرسالة.</string>
+    <string name="help_status_step2" formatted="false">إذا كانت هناك رسالة مفقودة، أعد الاتصال وافتح المحادثة مجددًا. تنتهي صلاحية الرسائل غير المسلّمة بعد 72 ساعة. أرسل رسالة جديدة إذا بقيت ذات صلة.</string>
+    <string name="help_status_title" formatted="false">فهم علامات التسليم</string>
+    <string name="help_voice_cancel" formatted="false">اسحب للإلغاء</string>
+    <string name="help_voice_hold" formatted="false">اضغط مطولًا للتسجيل</string>
+    <string name="help_voice_lock" formatted="false">اسحب إلى الأعلى لتثبيت التسجيل</string>
+    <string name="help_voice_step1" formatted="false">في محادثة مع صديق، اضغط مطولًا على الميكروفون للتسجيل وارفع إصبعك للإرسال. أثناء الضغط، اسحب باتجاه إلغاء لتجاهل التسجيل أو إلى الأعلى لتثبيت التسجيل.</string>
+    <string name="help_voice_step2" formatted="false">بعد تثبيت التسجيل، اضغط على إرسال لإرساله فورًا، أو على إيقاف للاستماع إليه أولًا. اضغط على سلة المهملات لتجاهله. في المحادثة، اضغط على الرسالة الصوتية لتشغيلها أو إيقافها مؤقتًا.</string>
+    <string name="help_voice_title" formatted="false">تسجيل الرسائل الصوتية وتشغيلها</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">أدخل اسمك. اخترنا لك معرّفاً — احتفظ به أو بدّله عشوائياً أو اكتب معرّفك الخاص.</string>
+    <string name="profile_username_shuffle" formatted="false">تبديل اسم المستخدم عشوائياً</string>
+    <string name="profile_username_cooldown" formatted="false">يمكنك تغيير اسم المستخدم مرة واحدة كل 30 يوماً.</string>
+    <string name="profile_username_cooldown_until">يمكنك تغيير اسم المستخدم مجدداً في %1$s.</string>
+    <string name="settings_change_username" formatted="false">تغيير اسم المستخدم</string>
+    <string name="change_username_title" formatted="false">تغيير اسم المستخدم</string>
+    <string name="change_username_detail" formatted="false">يمكنك تغيير معرّفك مرة واحدة كل 30 يوماً. وتبقى محادثاتك متصلة.</string>
+    <string name="change_username_save" formatted="false">حفظ</string>
+    <string name="mambo_preview_heading" formatted="false">جرّب الانغماس اللغوي</string>
+    <string name="mambo_preview_detail">بدّل بين كلمة جديدة واحدة والرسائل الكاملة باللغة %1$s. انقر على أي رسالة لسماعها.</string>
+    <string name="mambo_invite_ready" formatted="false">دعوتك جاهزة. سجّل الدخول لفتح محادثتك.</string>
+    <string name="mambo_invite_ready_user">سجّل الدخول للدردشة مع ‎@%1$s‎.</string>
+    <string name="mambo_see_how_it_works" formatted="false">تعرّف على كيفية عمل Vipi</string>
+    <string name="mambo_dismiss_invitation" formatted="false">إغلاق الدعوة</string>
+    <string name="auth_continue_google" formatted="false">المتابعة باستخدام Google</string>
+    <string name="auth_continue_apple" formatted="false">المتابعة باستخدام Apple</string>
+    <string name="auth_continue_email" formatted="false">المتابعة بالبريد الإلكتروني</string>
+    <string name="auth_email_label" formatted="false">عنوان البريد الإلكتروني</string>
+    <string name="auth_send_code" formatted="false">إرسال رمز من 6 أرقام</string>
+    <string name="auth_code_label" formatted="false">رمز من 6 أرقام</string>
+    <string name="auth_code_sent">أرسلنا رمزاً من 6 أرقام بالبريد الإلكتروني إلى %1$s.</string>
+    <string name="auth_verify_code" formatted="false">التحقق وتسجيل الدخول</string>
+    <string name="auth_change_email" formatted="false">استخدام بريد إلكتروني مختلف</string>
+    <string name="auth_resend_code" formatted="false">إرسال رمز جديد</string>
+    <string name="auth_invalid_email" formatted="false">أدخل عنوان بريد إلكتروني صالحاً.</string>
+    <string name="auth_invalid_code" formatted="false">هذا الرمز غير صالح أو انتهت صلاحيته. حاول مرة أخرى.</string>
+    <string name="auth_too_many_attempts" formatted="false">محاولات كثيرة جداً. انتظر بضع دقائق وحاول مرة أخرى.</string>
+    <string name="auth_privacy_short" formatted="false">مشفر من طرف إلى طرف عبر بروتوكول Signal. لا يمكننا قراءة محادثاتك.</string>
+    <string name="notification_new_message_request_body" formatted="false">طلب مراسلة جديد</string>
+    <string name="message_requests_title" formatted="false">طلبات المراسلة</string>
+    <string name="message_requests_sheet_subtitle" formatted="false">افتح أي طلب لمعرفة من يراسلك. لن يعلم أنك شاهدته حتى تقبل.</string>
+    <string name="message_request_banner_with_handle">يرغب %1$s (@%2$s) في مراسلتك. لن يعلم أنك شاهدت هذا الطلب حتى تقبل.</string>
+    <string name="message_request_banner_no_handle">يرغب %1$s في مراسلتك. لن يعلم أنك شاهدت هذا الطلب حتى تقبل.</string>
+    <string name="message_request_no_shared_groups" formatted="false">لا توجد مجموعات مشتركة · راجع الطلبات بعناية.</string>
+    <string name="message_request_one_shared_group">مجموعة مشتركة واحدة · %1$s</string>
+    <string name="message_request_many_shared_groups">%1$d مجموعات مشتركة</string>
+    <string name="message_request_new_messages_header" formatted="false">رسائل جديدة</string>
+    <string name="message_request_photo_hidden" formatted="false">الصورة مخفية حتى تقبل</string>
+    <string name="message_request_video_hidden" formatted="false">الفيديو مخفي حتى تقبل</string>
+    <string name="message_request_voice_hidden" formatted="false">الرسالة الصوتية مخفية حتى تقبل</string>
+    <string name="message_request_attachment_hidden" formatted="false">المرفق مخفي حتى تقبل</string>
+    <string name="message_request_accept_to_view" formatted="false">اقبل للعرض</string>
+    <string name="message_request_decision_prompt" formatted="false">اقبل للرد وإظهار الوسائط. لن يؤدي الحذف إلى إشعارهم.</string>
+    <string name="message_request_decision_prompt_named">هل تسمح لـ %1$s بمراسلتك؟ لن يعلم أنك شاهدت هذا الطلب حتى تقبل.</string>
+    <string name="message_request_accept_action" formatted="false">قبول</string>
+    <string name="message_request_delete_action" formatted="false">حذف</string>
+    <string name="message_request_delete_title" formatted="false">هل تريد حذف طلب المراسلة؟</string>
+    <string name="message_request_delete_detail" formatted="false">يزيل هذا الرسائل من هذا الجهاز دون حظر المرسل أو إشعاره.</string>
+    <string name="message_request_block_detail" formatted="false">لن يتمكّن من مراسلتك مجدداً، وسيُحذف هذا الطلب من جهازك.</string>
+    <string name="message_request_block_privacy_note" formatted="false">لن يعلم أنك حظرته أو أبلغت عنه.</string>
+    <string name="message_request_also_report" formatted="false">الإبلاغ عن هذه الرسالة أيضاً</string>
+    <string name="message_request_block_and_report_action" formatted="false">حظر وإبلاغ</string>
+    <string name="delete_chat_action" formatted="false">حذف المحادثة</string>
+    <string name="delete_chat_dialog_title" formatted="false">هل تريد حذف المحادثة؟</string>
+    <string name="delete_chat_dialog_detail" formatted="false">ستُحذف الرسائل في هذه المحادثة من هذا الجهاز. لا يحذف هذا الرسائل من جهاز الشخص الآخر.</string>
+    <string name="delete_chat_failed_notice" formatted="false">تعذّر حذف هذه المحادثة. يُرجى المحاولة مرة أخرى.</string>
+    <string name="photo_vision_labels_toggle" formatted="false">التسميات</string>
+    <string name="photo_vision_labels_toggle_on" formatted="false">إخفاء تسميات الصور</string>
+    <string name="photo_vision_labels_toggle_off" formatted="false">إظهار تسميات الصور</string>
+    <string name="photo_vision_download_prompt">تنزيل تسميات الصور (~%1$d ميغابايت)</string>
+    <string name="photo_vision_download_retry_prompt" formatted="false">فشل تنزيل تسميات الصور</string>
+    <string name="photo_vision_download_action" formatted="false">تنزيل</string>
+    <string name="photo_vision_retry_action" formatted="false">إعادة المحاولة</string>
+    <string name="photo_vision_downloading">جارٍ تنزيل تسميات الصور… %1$d%%</string>
+    <string name="photo_vision_dismiss_prompt" formatted="false">إخفاء مطالبة تسميات الصور</string>
+    <string name="photo_vision_settings_title" formatted="false">تسميات الصورة</string>
+    <string name="photo_vision_settings_ready" formatted="false">تسميات الصور على الجهاز جاهزة. تبقى العناصر والنصوص في الصور خاصة على جهازك.</string>
+    <string name="photo_vision_settings_prompt">نزّل تسميات الصور على الجهاز (~%1$d ميغابايت) للنقر على العناصر داخل الصور وسماعها بلغة التمرين الخاصة بك.</string>
+    <string name="photo_vision_settings_download_action">تنزيل تسميات الصور (~%1$d ميغابايت)</string>
+    <string name="photo_vision_settings_retry_action" formatted="false">إعادة محاولة تنزيل تسميات الصور</string>
+    <string name="photo_vision_settings_remove_action" formatted="false">إزالة تسميات الصور</string>
+    <string name="photo_vision_action_speak" formatted="false">نطق التسمية</string>
+    <string name="photo_vision_action_peek" formatted="false">إظهار المعنى</string>
+    <string name="photo_vision_action_toggle_reading" formatted="false">تبديل الكتابة والقراءة الصوتية</string>
+    <string name="photo_text_toggle" formatted="false">نص</string>
+    <string name="photo_text_toggle_on" formatted="false">إخفاء نص الصورة</string>
+    <string name="photo_text_toggle_off" formatted="false">قراءة النص في الصورة</string>
+    <string name="photo_text_downloading_model" formatted="false">جارٍ تنزيل نموذج التعرّف على النص…</string>
+    <string name="photo_text_downloading_model_pct">جارٍ تنزيل نموذج التعرّف على النص… %1$d%%</string>
+    <string name="photo_text_downloading_background" formatted="false">جارٍ تنزيل نموذج التعرّف على النص في الخلفية. حاول مرة أخرى بعد لحظة.</string>
+    <string name="photo_text_unsupported_script">قراءة نصوص الصور لا تدعم %1$s على هذا الجهاز بعد. أنظمة الكتابة المدعومة: اللاتينية، والصينية، واليابانية، والكورية، والديوناكري.</string>
+    <string name="photo_text_unavailable" formatted="false">التعرّف على النص غير متوفر على هذا الجهاز الآن.</string>
+    <string name="photo_text_no_text" formatted="false">لم يُعثر على نص مقروء في هذه الصورة.</string>
+    <string name="photo_text_original_badge" formatted="false">الأصل</string>
+    <string name="photo_text_hold_original" formatted="false">اضغط مطوّلاً للنص الأصلي</string>
+    <string name="photo_text_sheet_title" formatted="false">النص المترجم</string>
+    <string name="photo_text_sheet_open_pill">النص المترجم · %1$d</string>
+    <string name="photo_text_sheet_count">%1$d أقسام · على الجهاز</string>
+    <string name="photo_text_sheet_count_one" formatted="false">قسم واحد · على الجهاز</string>
+    <string name="photo_text_speak_all" formatted="false">نطق الكل</string>
+    <string name="photo_text_stop_speaking" formatted="false">إيقاف التحدث</string>
+    <string name="photo_text_speak_block" formatted="false">نطق النص</string>
+    <string name="photo_text_toggle_reading" formatted="false">القراءة الصوتية</string>
+    <string name="photo_text_dismiss_status" formatted="false">إخفاء الحالة</string>
+    <string name="photo_text_caption_peek_original" formatted="false">انقر لمقارنة الأصل · اضغط مطوّلاً لإظهار الصورة</string>
+    <string name="settings_blocked_people" formatted="false">الأشخاص المحظورون</string>
+    <string name="blocked_person_fallback" formatted="false">شخص محظور</string>
+    <string name="group_message_options" formatted="false">خيارات الرسالة</string>
+    <string name="group_report_message_action" formatted="false">رسالة التقرير</string>
+    <string name="group_report_person_action" formatted="false">أبلغ عن شخص</string>
+    <string name="group_member_report_action" formatted="false">إبلاغ</string>
+    <string name="group_block_sender_action">حظر %1$s</string>
+    <string name="group_block_detail" formatted="false">ستتوقف الرسائل بينكما وستغادر المجموعات المشتركة معه. يمكنك إدارة الأشخاص المحظورين من الإعدادات.</string>
+    <string name="group_block_failed_title" formatted="false">تعذّر حظر الشخص</string>
+    <string name="group_report_person_title" formatted="false">أبلغ عن شخص</string>
+    <string name="group_report_person_explanation" formatted="false">أرسل معرّف حساب هذا الشخص وسبب البلاغ إلى Fallible Software, Co. (FallSoft) للمراجعة. لا تُشارك أي رسائل. ويُحتفظ بالبلاغات لمدة تصل إلى 30 يوماً.</string>
+    <string name="group_report_received" formatted="false">تم استلام البلاغ. يمكنك أيضاً حظر هذا الشخص من معلومات المجموعة.</string>
+    <string name="group_member_fallback" formatted="false">عضو في المجموعة</string>
+    <string name="group_message_gestures" formatted="false">إيماءات الرسائل</string>
+    <string name="group_encryption_details" formatted="false">تفاصيل التشفير</string>
+    <string name="settings_privacy" formatted="false">الخصوصية</string>
+    <string name="settings_share_learning_language" formatted="false">مشاركة لغة التمرين مع الأصدقاء</string>
+    <string name="settings_share_learning_language_detail" formatted="false">مشفر من طرف إلى طرف. لا تستطيع خوادم Vipi رؤية ما تتعلّمه.</string>
+    <string name="learning_mode_shallow" formatted="false">السطح</string>
+    <string name="learning_mode_deep" formatted="false">الأعماق</string>
+    <string name="learning_subtitle">تعلّم %1$s</string>
+    <string name="learning_subtitle_mode">تعلّم %1$s · %2$s</string>
+    <string name="learning_subtitle_tandem">%1$s ⇄ %2$s · تعلّم %3$s</string>
+    <string name="language_bridge_title" formatted="false">جسر اللغات</string>
+    <string name="language_bridge_open_desc" formatted="false">فتح جسر اللغات</string>
+    <string name="language_bridge_you_label" formatted="false">أنت</string>
+    <string name="language_bridge_you_summary">%1$s ← %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair_mode">%1$s ← %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair">%1$s ← %2$s</string>
+    <string name="language_bridge_peer_practicing_mode">التمرّن على %1$s (%2$s)</string>
+    <string name="language_bridge_peer_practicing">التمرّن على %1$s</string>
+    <string name="language_bridge_peer_unshared" formatted="false">لم تُشارك اللغة بعد</string>
+    <string name="language_bridge_explain_tandem">تتمرّنان على لغة كلّ منكما الآخر. تظهر الرسائل الواردة باللغة %1$s لك، وتظهر رسائلك باللغة %2$s لـ %3$s.</string>
+    <string name="language_bridge_explain_shared">كلاكما يتمرّن على %1$s. اكتب بطبيعتك — تبقى رسائلكما مشفّرة من طرف إلى طرف ويترجم كل هاتف محلياً.</string>
+    <string name="language_bridge_explain_one_way">تظهر لك هذه المحادثة باللغة %1$s بينما يتمرّن %2$s على %3$s. وتغيّر إعدادات الانغماس لديك طريقة ظهور الرسائل على جهازك فقط.</string>
+    <string name="language_bridge_explain_unshared">تظهر لك هذه المحادثة باللغة %1$s. وعندما يشارك %2$s لغة التمرين الخاصة به، ستظهر هنا مشفّرة من طرف إلى طرف.</string>
+    <string name="language_bridge_match_action">مطابقة لغة %1$s (%2$s)</string>
+    <string name="language_bridge_share_toggle" formatted="false">مشاركة لغتي في هذه المحادثة</string>
+    <string name="language_bridge_share_on_detail">مشفر من طرف إلى طرف مع %1$s. أوقفه لإيقاف المشاركة مؤقتاً في هذه المحادثة.</string>
+    <string name="language_bridge_share_paused_detail">متوقف مؤقتاً في هذه المحادثة. رسالتك التالية تتيح لتطبيق %1$s مسح لغتك.</string>
+    <string name="language_bridge_share_global_off_detail" formatted="false">المشاركة متوقفة في الإعدادات. فعّلها هناك للمشاركة في المحادثات.</string>
+    <string name="language_bridge_group_share_toggle" formatted="false">مشاركة لغتي في هذه المجموعة</string>
+    <string name="language_bridge_group_share_on_detail" formatted="false">مشفر من طرف إلى طرف مع أعضاء المجموعة. أوقفه لإيقاف المشاركة مؤقتاً في هذه المجموعة.</string>
+    <string name="language_bridge_group_share_paused_detail" formatted="false">متوقف مؤقتاً في هذه المجموعة. رسالتك التالية تتيح للأعضاء مسح لغتك.</string>
+    <string name="group_languages_title" formatted="false">اللغات في هذه المجموعة</string>
+    <string name="group_languages_pill">%1$d يتمرّنون على %2$s</string>
+    <string name="group_member_practicing_mode">التمرّن على %1$s · %2$s</string>
+    <string name="group_member_practicing">التمرّن على %1$s</string>
+    <plurals name="group_header_people">
+        <item quantity="zero">0 أشخاص</item>
+        <item quantity="one">شخص واحد</item>
+        <item quantity="two">شخصان</item>
+        <item quantity="few">%1$d أشخاص</item>
+        <item quantity="many">%1$d شخصاً</item>
+        <item quantity="other">%1$d شخص</item>
+    </plurals>
+    <plurals name="group_header_languages">
+        <item quantity="zero">0 لغات</item>
+        <item quantity="one">لغة واحدة</item>
+        <item quantity="two">لغتان</item>
+        <item quantity="few">%1$d لغات</item>
+        <item quantity="many">%1$d لغة</item>
+        <item quantity="other">%1$d لغة</item>
+    </plurals>
+    <string name="browser_close" formatted="false">إغلاق المتصفح</string>
+    <string name="browser_open_external" formatted="false">فتح في المتصفح</string>
+    <string name="browser_mode_off" formatted="false">متوقفة</string>
+    <string name="browser_mode_shallow" formatted="false">السطح</string>
+    <string name="browser_mode_reader" formatted="false">وضع القراءة</string>
+    <string name="browser_speak" formatted="false">استمع</string>
+    <string name="browser_stop_speaking" formatted="false">إيقاف الاستماع</string>
+    <string name="browser_model_not_ready">لم تُنزّل ترجمة %1$s دون إنترنت بعد. يتم عرض الصفحة الأصلية.</string>
+    <string name="browser_load_failed" formatted="false">تعذّر تحميل هذه الصفحة بأمان داخل Vipi. يمكنك فتحها في متصفحك بدلاً من ذلك.</string>
+    <string name="browser_invalid_url" formatted="false">لا تُفتح في متصفح Vipi سوى صفحات HTTPS الآمنة.</string>
+    <string name="browser_reader_unavailable" formatted="false">وضع القراءة غير متوفر لهذه الصفحة. سنبقى في وضع السطح.</string>
+    <string name="browser_reader_hold_hint" formatted="false">اضغط مطوّلاً في أي مكان لإظهار النص الأصلي</string>
+    <string name="browser_reader_showing_original" formatted="false">الأصل</string>
+    <string name="browser_reader_action_show_original" formatted="false">عرض المقال الأصلي</string>
+    <string name="browser_reader_action_show_translation" formatted="false">عرض المقال المترجم</string>
+    <string name="voice_captions_show" formatted="false">التعليق</string>
+    <string name="voice_captions_hide" formatted="false">إخفاء التفريغ النصي</string>
+    <string name="voice_captions_loading" formatted="false">جارٍ إنشاء التفريغ النصي على الجهاز…</string>
+    <string name="voice_captions_failed" formatted="false">تعذّر إنشاء تفريغ نصي على الجهاز لهذه الملاحظة الصوتية.</string>
+    <string name="voice_captions_truncated_notice" formatted="false">يتوقف التفريغ النصي على الجهاز عند 1:00 على نظام التشغيل هذا.</string>
+    <string name="voice_captions_pack_missing">حزمة التعرّف على الكلام على الجهاز للغة %1$s غير مثبّتة بعد. ثبّت التعرّف على الكلام دون إنترنت في إعدادات Android لتفريغ الملاحظات الصوتية نصياً.</string>
+    <string name="voice_captions_pack_missing_generic" formatted="false">حزمة التعرّف على الكلام على الجهاز غير مثبّتة بعد. ثبّت التعرّف على الكلام دون إنترنت في إعدادات Android لتفريغ الملاحظات الصوتية نصياً.</string>
+    <string name="voice_captions_opt_in_title" formatted="false">التفريغ النصي الصوتي على الجهاز</string>
+    <string name="voice_captions_opt_in_message" formatted="false">يعمل التفريغ النصي الصوتي على الجهاز فقط ولا يرفع ملاحظاتك الصوتية أبداً. على بعض هواتف Android، قد تتسبّب مشكلة معروفة في نظام Android تتعلّق بتفريغ الملفات على الجهاز في ظهور مؤشّر الميكروفون لفترة وجيزة أو فشل التفريغ على بعض الأجهزة. هل تريد التفعيل على أي حال؟</string>
+    <string name="voice_captions_opt_in_enable" formatted="false">تفعيل</string>
+    <string name="voice_captions_opt_in_cancel" formatted="false">ليس الآن</string>
+    <string name="settings_voice_captions" formatted="false">التفريغ النصي للملاحظات الصوتية على الجهاز</string>
+    <string name="settings_voice_captions_detail" formatted="false">دون إنترنت بالكامل على Android 13 والأحدث. لا يغادر الصوت هاتفك أبداً. قد تُظهر بعض الأجهزة مؤشّر الميكروفون لفترة وجيزة أثناء التفريغ النصي.</string>
+    <string name="voice_captions_translate" formatted="false">ترجمة</string>
+    <string name="voice_captions_show_original" formatted="false">الأصل</string>
+    <string name="voice_captions_translated_badge">مترجم · %1$s</string>
+    <string name="voice_captions_hold_translate" formatted="false">اضغط مطوّلاً على النص لإظهار الترجمة</string>
+    <string name="voice_captions_hold_original" formatted="false">اضغط مطوّلاً على النص لإظهار الأصل</string>
+    <string name="voice_captions_translation_missing" formatted="false">لم تُنزّل حزمة الترجمة دون إنترنت بعد.</string>
+    <string name="voice_captions_switch_language" formatted="false">تبديل لغة التفريغ النصي</string>
+    <string name="drawer_title_direct" formatted="false">الوسائط والروابط المشتركة</string>
+    <string name="drawer_title_group" formatted="false">الروابط والوسائط المشتركة</string>
+    <string name="drawer_summary_subtitle_empty" formatted="false">تصفّح الروابط والصور والملاحظات الصوتية</string>
+    <string name="drawer_summary_group_empty" formatted="false">تصفّح الروابط المشتركة من هذه المجموعة</string>
+    <string name="drawer_search_placeholder" formatted="false">ابحث في الروابط والأماكن والوسائط…</string>
+    <string name="drawer_search_clear" formatted="false">مسح البحث</string>
+    <string name="drawer_close" formatted="false">إغلاق الدرج</string>
+    <string name="drawer_chip_all" formatted="false">الكل</string>
+    <string name="drawer_bucket_music" formatted="false">موسيقى</string>
+    <string name="drawer_bucket_video" formatted="false">مقاطع الفيديو</string>
+    <string name="drawer_bucket_social" formatted="false">اجتماعي</string>
+    <string name="drawer_bucket_places" formatted="false">الأماكن</string>
+    <string name="drawer_bucket_articles" formatted="false">الروابط</string>
+    <string name="drawer_bucket_photos" formatted="false">الصور</string>
+    <string name="drawer_bucket_voice" formatted="false">الصوت</string>
+    <string name="drawer_open_action" formatted="false">فتح</string>
+    <string name="drawer_jump_short" formatted="false">في المحادثة</string>
+    <string name="drawer_indexing_notice" formatted="false">جارٍ فهرسة الرسائل الأقدم بخصوصية على الجهاز…</string>
+    <string name="drawer_empty_title" formatted="false">لم يُشارك شيء بعد</string>
+    <string name="drawer_empty_detail_direct" formatted="false">تتنظّم الروابط والصور والملاحظات الصوتية التي تشاركها هنا تلقائياً — وبخصوصية على جهازك.</string>
+    <string name="drawer_empty_detail_group" formatted="false">تتنظّم الروابط المشتركة في هذه المجموعة تلقائياً — وبخصوصية على جهازك.</string>
+    <string name="drawer_search_empty">لا توجد نتائج تطابق «%1$s»</string>
+    <string name="drawer_load_more" formatted="false">تحميل المزيد</string>
+    <string name="drawer_voice_note_fallback" formatted="false">ملاحظة صوتية</string>
+    <string name="drawer_photo_fallback" formatted="false">صورة</string>
+    <string name="drawer_video_fallback" formatted="false">فيديو</string>
+    <plurals name="drawer_item_count">
+        <item quantity="zero">0 عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصراً</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <string name="jump_back_to_reading" formatted="false">العودة إلى القراءة ↓</string>
+    <string name="jump_back_dismiss" formatted="false">إخفاء زر العودة</string>
+    <string name="settings_share_local_time" formatted="false">مشاركة التوقيت المحلي</string>
+    <string name="settings_share_local_time_detail" formatted="false">مشفر من طرف إلى طرف. يرى الأصدقاء في مناطق زمنية أخرى توقيتك المحلي ليعرفوا متى يرسلون بهدوء.</string>
+    <string name="peer_local_time_for_name">%1$s لـ %2$s</string>
+    <string name="peer_local_time_quiet_note" formatted="false">ساعات الهدوء · اضغط مطوّلاً على إرسال للتسليم دون إشعار</string>
+    <string name="send_quietly_action" formatted="false">إرسال بهدوء</string>
+    <string name="send_quietly_subtitle" formatted="false">تُرسل دون إشعار</string>
+    <string name="send_quietly_armed" formatted="false">جارٍ الإرسال بهدوء</string>
+    <string name="message_save_action" formatted="false">حفظ</string>
+    <string name="message_unsave_action" formatted="false">إلغاء الحفظ</string>
+    <string name="message_remind_me_action" formatted="false">ذكّرني</string>
+    <string name="message_saved_toast" formatted="false">محفوظة لوقت لاحق</string>
+    <string name="message_unsaved_toast" formatted="false">تمت الإزالة من المحفوظات</string>
+    <string name="remind_me_title" formatted="false">ذكّرني</string>
+    <string name="remind_me_privacy_note" formatted="false">مجدول بخصوصية على هذا الجهاز. لا يظهر نص الرسالة على شاشة القفل.</string>
+    <string name="remind_me_in_1h" formatted="false">خلال ساعة واحدة</string>
+    <string name="remind_me_tonight" formatted="false">الليلة · 8:00 مساءً</string>
+    <string name="remind_me_tomorrow" formatted="false">غداً · 9:00 صباحاً</string>
+    <string name="remind_me_scheduled_toast">تم ضبط التذكير لـ %1$s</string>
+    <string name="reminder_notification_title" formatted="false">تذكير من Vipi</string>
+    <string name="reminder_notification_body" formatted="false">انقر للعودة إلى المحادثة</string>
+    <string name="drawer_chip_saved" formatted="false">محفوظة</string>
+    <string name="drawer_saved_empty_title" formatted="false">لا توجد رسائل محفوظة بعد</string>
+    <string name="drawer_saved_empty_detail" formatted="false">اضغط مطوّلاً على الزاوية العلوية لأي رسالة وانقر على «حفظ» للاحتفاظ بها بخصوصية على هذا الجهاز.</string>
+    <string name="drawer_saved_reminder_badge">تذكير · %1$s</string>
+    <string name="unread_digest_title" formatted="false">لخّص ما فاتني</string>
+    <string name="unread_digest_divider_label">%1$d غير مقروءة</string>
+    <string name="unread_digest_jump_first" formatted="false">الانتقال إلى أول رسالة غير مقروءة</string>
+    <string name="unread_digest_expand" formatted="false">توسيع ملخّص الرسائل غير المقروءة</string>
+    <string name="unread_digest_collapse" formatted="false">طيّ ملخّص الرسائل غير المقروءة</string>
+    <string name="unread_digest_dismiss" formatted="false">إخفاء ملخّص الرسائل غير المقروءة</string>
+    <plurals name="unread_digest_replies">
+        <item quantity="zero">0 ردود عليك</item>
+        <item quantity="one">رد واحد عليك</item>
+        <item quantity="two">ردّان عليك</item>
+        <item quantity="few">%1$d ردود عليك</item>
+        <item quantity="many">%1$d ردّاً عليك</item>
+        <item quantity="other">%1$d رد عليك</item>
+    </plurals>
+    <plurals name="unread_digest_links">
+        <item quantity="zero">0 روابط وأماكن مشتركة</item>
+        <item quantity="one">رابط أو مكان مشترك واحد</item>
+        <item quantity="two">رابطان أو مكانان مشتركان</item>
+        <item quantity="few">%1$d روابط وأماكن مشتركة</item>
+        <item quantity="many">%1$d رابطاً ومكاناً مشتركاً</item>
+        <item quantity="other">%1$d رابط ومكان مشترك</item>
+    </plurals>
+    <plurals name="unread_digest_photos">
+        <item quantity="zero">0 صور</item>
+        <item quantity="one">صورة واحدة</item>
+        <item quantity="two">صورتان</item>
+        <item quantity="few">%1$d صور</item>
+        <item quantity="many">%1$d صورة</item>
+        <item quantity="other">%1$d صورة</item>
+    </plurals>
+    <plurals name="unread_digest_voice">
+        <item quantity="zero">0 ملاحظات صوتية</item>
+        <item quantity="one">ملاحظة صوتية واحدة</item>
+        <item quantity="two">ملاحظتان صوتيتان</item>
+        <item quantity="few">%1$d ملاحظات صوتية</item>
+        <item quantity="many">%1$d ملاحظة صوتية</item>
+        <item quantity="other">%1$d ملاحظة صوتية</item>
+    </plurals>
+    <string name="conversation_search_action" formatted="false">ابحث في المحادثة</string>
+    <string name="conversation_search_placeholder" formatted="false">ابحث في الرسائل والصور والروابط…</string>
+    <string name="conversation_search_no_matches" formatted="false">لا توجد نتائج في هذه المحادثة</string>
+    <string name="conversation_search_close" formatted="false">إغلاق البحث</string>
+    <string name="search_badge_translation" formatted="false">الترجمة</string>
+    <string name="search_badge_photo_label" formatted="false">صورة</string>
+    <string name="search_badge_photo_ocr" formatted="false">نص الصورة</string>
+    <string name="search_badge_link" formatted="false">رابط</string>
+    <string name="search_badge_voice" formatted="false">تفريغ صوتي</string>
+    <string name="callme_menu_action" formatted="false">طلب معاودة الاتصال</string>
+    <string name="callme_sheet_title" formatted="false">طلب معاودة الاتصال</string>
+    <string name="callme_sheet_subtitle" formatted="false">يرسل بطاقة معاودة اتصال لطيفة دون أن يرنّ هاتفه.</string>
+    <string name="callme_urgency_label" formatted="false">الأهمية</string>
+    <string name="callme_urgency_casual_note" formatted="false">هادئ — يصل دون اهتزاز</string>
+    <string name="callme_urgency_urgent_cooldown" formatted="false">تقتصر الإشعارات العاجلة على مرة واحدة كل 30 دقيقة لكل صديق.</string>
+    <string name="callme_timing_label" formatted="false">متى</string>
+    <string name="callme_topic_hint" formatted="false">موضوع اختياري (مثل: سؤال سريع عن العشاء)</string>
+    <string name="callme_send_action" formatted="false">إرسال طلب معاودة اتصال</string>
+    <string name="callme_send_to_peer">إرسال طلب معاودة اتصال إلى %1$s</string>
+    <string name="callme_banner_outgoing">طلبت من %1$s مكالمة · %2$s</string>
+    <string name="callme_banner_incoming">طلب %1$s مكالمة · %2$s</string>
+    <string name="callme_call_back_action" formatted="false">معاودة الاتصال</string>
+    <string name="callme_snooze_action" formatted="false">غفوة 30 د</string>
+    <string name="callme_cant_today_action" formatted="false">لا أستطيع اليوم</string>
+    <string name="callme_cancel_action" formatted="false">لا بأس، تم الأمر</string>
+    <string name="callme_snoozed_toast" formatted="false">تم تأجيل معاودة الاتصال لـ 30 دقيقة</string>
+    <string name="callme_snooze_notification_title" formatted="false">تذكير بمعاودة الاتصال</string>
+    <string name="callme_snooze_notification_body" formatted="false">انقر للعودة إلى المحادثة</string>
+    <string name="payment_handles_title" formatted="false">معرّفات الدفع</string>
+    <string name="payment_handles_subtitle" formatted="false">مشفر من طرف إلى طرف — لا يُخزّن أبداً على خوادم Vipi أو في ملفك الشخصي العام.</string>
+    <string name="payment_scope_off" formatted="false">متوقفة</string>
+    <string name="payment_scope_on_split" formatted="false">فقط في التقسيمات التي أنشئها</string>
+    <string name="payment_scope_trusted" formatted="false">جهات الاتصال الموثوقة</string>
+    <string name="payment_handle_invalid" formatted="false">أدخل المعرّف فقط — تُحظر الروابط والمسافات والرموز الخاصة حفاظاً على الأمان.</string>
+    <string name="payment_pii_disclosure" formatted="false">معرّف للنسخ فقط. يُشارك مشفّراً من طرف إلى طرف في التقسيمات التي تنشئها فقط — لا تراه خوادم Vipi أبداً.</string>
+    <string name="payment_add_handle" formatted="false">إضافة معرّف</string>
+    <string name="payment_clear_all" formatted="false">مسح جميع المعرّفات</string>
+    <string name="payment_identity_lock_title" formatted="false">تغيّر رقم الأمان</string>
+    <string name="payment_identity_lock_detail" formatted="false">تحقّق من رقم الأمان الخاص به قبل إرسال المال.</string>
+    <string name="payment_identity_verify_action" formatted="false">التحقق من رقم الأمان</string>
+    <string name="tab_split_menu_action" formatted="false">تقسيم فاتورة</string>
+    <string name="tab_split_attach_menu_desc" formatted="false">مزيد من الإجراءات</string>
+    <string name="tab_split_receipt_pill" formatted="false">هل تريد تقسيم الإيصال؟</string>
+    <string name="tab_split_sheet_title" formatted="false">تقسيم فاتورة</string>
+    <string name="tab_split_mode_equal" formatted="false">بالتساوي</string>
+    <string name="tab_split_mode_custom" formatted="false">مخصّص</string>
+    <string name="tab_split_mode_receipt" formatted="false">إيصال</string>
+    <string name="tab_split_title_hint" formatted="false">لماذا كان هذا؟ (مثل: العشاء)</string>
+    <string name="tab_split_send_action" formatted="false">إرسال التقسيم</string>
+    <string name="tab_split_mark_sent" formatted="false">تحديد كمُرسل</string>
+    <string name="tab_split_confirm_paid" formatted="false">تأكيد الدفع</string>
+    <string name="tab_split_copy_instructions" formatted="false">نسخ معرّف الدفع</string>
+    <string name="tab_split_copied_toast" formatted="false">تم نسخ معرّف الدفع</string>
+    <string name="plans_menu_trip" formatted="false">تخطيط رحلة</string>
+    <string name="plans_menu_checklist" formatted="false">قائمة مشتركة</string>
+    <string name="plans_menu_availability" formatted="false">اختيار وقت مناسب</string>
+    <string name="plans_pin_decision_action" formatted="false">تثبيت كقرار</string>
+    <string name="plans_add_to_trip_pill" formatted="false">+ إضافة إلى الرحلة</string>
+    <string name="plans_drawer_chip" formatted="false">الخطط</string>
+    <string name="plans_drawer_empty_title" formatted="false">لا توجد خطط بعد</string>
+    <string name="plans_drawer_empty_detail" formatted="false">تظهر الرحلات والقوائم المشتركة واستطلاعات التفرّغ وتقسيمات الفواتير والقرارات المثبّتة هنا.</string>
+    <string name="trip_sheet_create_title" formatted="false">تخطيط رحلة</string>
+    <string name="trip_title_hint" formatted="false">اسم الرحلة (مثل: عطلة لشبونة)</string>
+    <string name="trip_destination_hint" formatted="false">الوجهة (مثل: لشبونة، البرتغال)</string>
+    <string name="trip_start_date_hint" formatted="false">تاريخ البدء (YYYY-MM-DD)</string>
+    <string name="trip_end_date_hint" formatted="false">تاريخ الانتهاء (YYYY-MM-DD)</string>
+    <string name="trip_tz_hint" formatted="false">المنطقة الزمنية (اختياري، مثل: Europe/Lisbon)</string>
+    <string name="trip_create_action" formatted="false">إنشاء رحلة</string>
+    <string name="trip_add_stop_action" formatted="false">إضافة محطة</string>
+    <string name="trip_save_stop_action" formatted="false">حفظ المحطة</string>
+    <string name="trip_stop_title_hint" formatted="false">اسم المحطة (مثل: Osteria Mozza)</string>
+    <string name="trip_stop_time_hint" formatted="false">الوقت (اختياري، 24 ساعة HH:MM)</string>
+    <string name="trip_stop_url_hint" formatted="false">رابط (اختياري https://…)</string>
+    <string name="trip_stop_url_invalid" formatted="false">أدخل رابط https:// عاماً صالحاً</string>
+    <string name="trip_stop_notes_hint" formatted="false">ملاحظات (اختياري)</string>
+    <string name="trip_translate_stops_action" formatted="false">ترجمة المحطات</string>
+    <string name="trip_original_stops_action" formatted="false">عرض الأصل</string>
+    <string name="trip_open_link_action" formatted="false">فتح الرابط</string>
+    <string name="trip_day_all" formatted="false">الكل</string>
+    <string name="trip_day_label">اليوم %1$d</string>
+    <string name="trip_quick_add_title" formatted="false">إضافة مكان إلى الرحلة</string>
+    <string name="trip_empty_day" formatted="false">لم تُخطط أي محطات لهذا اليوم بعد.</string>
+    <string name="checklist_sheet_create_title" formatted="false">قائمة مشتركة</string>
+    <string name="checklist_mode_regular" formatted="false">قائمة تحقق</string>
+    <string name="checklist_mode_claimable" formatted="false">من سيُحضر ماذا؟</string>
+    <string name="checklist_title_hint" formatted="false">عنوان القائمة (مثل: أغراض الشاطئ)</string>
+    <string name="checklist_item_hint" formatted="false">أضف عنصراً…</string>
+    <string name="checklist_create_action" formatted="false">إنشاء قائمة</string>
+    <string name="checklist_claim_action" formatted="false">سأحضر هذا</string>
+    <string name="checklist_claimed_action" formatted="false">مُختار</string>
+    <string name="checklist_empty" formatted="false">أضف العنصر الأول أدناه.</string>
+    <string name="availability_sheet_create_title" formatted="false">اختيار وقت مناسب</string>
+    <string name="availability_title_hint" formatted="false">ما الذي نجدوله؟ (مثل: العشاء)</string>
+    <string name="availability_note_hint" formatted="false">ملاحظة اختيارية</string>
+    <string name="availability_slot_label_hint" formatted="false">التسمية (مثل: عشاء الجمعة)</string>
+    <string name="availability_add_slot" formatted="false">إضافة خيار</string>
+    <string name="availability_send_action" formatted="false">خيارات المشاركة</string>
+    <string name="availability_yes" formatted="false">نعم</string>
+    <string name="availability_maybe" formatted="false">ربما</string>
+    <string name="availability_no" formatted="false">لا</string>
+    <string name="availability_best_badge" formatted="false">أفضل فترة</string>
+    <string name="availability_locked_badge" formatted="false">مُعتمد</string>
+    <string name="availability_lock_action" formatted="false">اعتماد كقرار</string>
+    <string name="availability_tz_caption">تُعرض الأوقات بتوقيت %1$s</string>
+    <string name="decision_pin_title" formatted="false">تثبيت كقرار</string>
+    <string name="decision_summary_hint" formatted="false">ملخّص القرار</string>
+    <string name="decision_date_optional" formatted="false">وقت الحدث (اختياري)</string>
+    <string name="decision_no_date" formatted="false">بلا تاريخ</string>
+    <string name="decision_pin_action" formatted="false">تثبيت القرار</string>
+    <string name="decision_archive_action" formatted="false">أرشفة القرار</string>
+    <string name="decision_archived_badge" formatted="false">مؤرشف</string>
+    <string name="decision_jump_source" formatted="false">انتقل إلى الرسالة</string>
+    <string name="decision_dismiss_desc" formatted="false">إخفاء القرار المثبّت</string>
+    <string name="call_header_action" formatted="false">مكالمة صوتية</string>
+    <string name="call_header_long_press_action" formatted="false">طلب معاودة الاتصال</string>
+    <string name="call_encrypted_subtitle" formatted="false">مشفر من طرف إلى طرف</string>
+    <string name="call_status_dialing" formatted="false">جارٍ الاتصال…</string>
+    <string name="call_status_ringing" formatted="false">مكالمة صوتية واردة</string>
+    <string name="call_status_connecting" formatted="false">جارٍ الاتصال…</string>
+    <string name="call_status_reconnecting" formatted="false">جارٍ إعادة الاتصال…</string>
+    <string name="call_status_ended" formatted="false">انتهت المكالمة</string>
+    <string name="call_pre_ring_warm" formatted="false">تمت تهيئة الاتصال</string>
+    <string name="call_action_answer" formatted="false">رد</string>
+    <string name="call_action_decline" formatted="false">رفض</string>
+    <string name="call_action_mute" formatted="false">كتم</string>
+    <string name="call_action_unmute" formatted="false">إلغاء الكتم</string>
+    <string name="call_action_speaker" formatted="false">مكبر الصوت</string>
+    <string name="call_action_earpiece" formatted="false">سماعة الأذن</string>
+    <string name="call_action_bluetooth" formatted="false">البلوتوث</string>
+    <string name="call_action_end" formatted="false">إنهاء</string>
+    <string name="call_action_close" formatted="false">تم</string>
+    <string name="call_health_mic_fault">لا يوجد صوت من ميكروفون %1$s</string>
+    <string name="call_health_mic_fault_generic" formatted="false">لا يوجد صوت من ميكروفون البلوتوث</string>
+    <string name="call_health_use_phone_mic" formatted="false">استخدام ميكروفون الهاتف</string>
+    <string name="call_health_handoff" formatted="false">جارٍ تبديل الشبكة · نحتفظ بمكانك…</string>
+    <string name="call_health_uplink">لا يمكن لـ %1$s سماعك الآن · توقّف لحظة</string>
+    <string name="call_health_downlink">بانتظار صوت %1$s (ضعفت الإشارة)</string>
+    <string name="call_health_offer_clips" formatted="false">إشارة ضعيفة — هل تريد التبديل إلى المقاطع الفورية؟</string>
+    <string name="call_health_switch_clips" formatted="false">التبديل إلى المقاطع الفورية</string>
+    <string name="call_health_back_online" formatted="false">عاد الاتصال</string>
+    <string name="call_health_missed_speech">عاد الاتصال · ربما انقطع نحو %1$d ث</string>
+    <string name="call_clips_title" formatted="false">مقاطع فورية</string>
+    <string name="call_clips_subtitle" formatted="false">دون ضياع أي كلمة — تُشغّل المقاطع تلقائياً فور وصولها.</string>
+    <string name="call_clips_hold_to_speak" formatted="false">اضغط مطوّلاً للتحدث</string>
+    <string name="call_clips_recording" formatted="false">جارٍ التسجيل… ارفع إصبعك للإرسال</string>
+    <string name="call_clips_resume_ready" formatted="false">عادت الإشارة · استئناف المكالمة المباشرة</string>
+    <string name="call_clips_resume_now" formatted="false">العودة إلى المباشر</string>
+    <string name="call_clips_speed_normal" formatted="false">1×</string>
+    <string name="call_clips_speed_slow" formatted="false">0.75×</string>
+    <string name="call_clips_empty" formatted="false">اضغط مطوّلاً أدناه لإرسال مقطع صوتي سريع.</string>
+    <string name="call_leave_callme_prompt" formatted="false">لا يوجد رد — هل تريد ترك بطاقة «اتصل بي»؟</string>
+    <string name="call_leave_callme_action" formatted="false">ترك بطاقة «اتصل بي»</string>
+    <string name="call_gate_blocked" formatted="false">ألغِ حظر هذا الشخص قبل الاتصال.</string>
+    <string name="call_gate_untrusted" formatted="false">اقبل هذه المحادثة قبل إجراء مكالمة صوتية.</string>
+    <string name="call_gate_identity_changed" formatted="false">تحقّق من رقم الأمان الخاص به قبل إجراء مكالمة صوتية.</string>
+    <string name="call_mic_permission_required" formatted="false">اسمح بالوصول إلى الميكروفون لإجراء المكالمات الصوتية أو الرد عليها.</string>
+    <string name="notification_incoming_call_title" formatted="false">مكالمة Vipi صوتية واردة</string>
+    <string name="notification_incoming_call_body" formatted="false">انقر للرد</string>
+    <string name="notification_channel_active_call" formatted="false">المكالمات الصوتية النشطة</string>
+    <string name="notification_ongoing_call_title" formatted="false">مكالمة Vipi صوتية</string>
+    <string name="notification_ongoing_call_body" formatted="false">انقر للعودة إلى المكالمة</string>
+    <string name="chat_mode_chat" formatted="false">محادثة</string>
+    <string name="chat_mode_plans" formatted="false">الخطط</string>
+    <string name="chat_mode_media" formatted="false">الوسائط</string>
+    <string name="plans_quick_trip" formatted="false">رحلة</string>
+    <string name="plans_quick_list" formatted="false">قائمة</string>
+    <string name="plans_quick_time" formatted="false">الوقت</string>
+    <string name="plans_quick_split" formatted="false">تقسيم</string>
+    <string name="pronunciation_mode_human" formatted="false">بشري</string>
+    <string name="pronunciation_mode_human_accent">بشري · %1$s</string>
+    <string name="pronunciation_mode_human_slow" formatted="false">بشري · بطيء</string>
+    <string name="pronunciation_mode_human_slow_accent">بشري · بطيء · %1$s</string>
+    <string name="pronunciation_mode_neural" formatted="false">عصبي</string>
+    <string name="pronunciation_mode_neural_slow" formatted="false">عصبي · بطيء</string>
+    <string name="pronunciation_pack_title" formatted="false">حزمة النطق البشري</string>
+    <string name="pronunciation_pack_downloading">جارٍ تنزيل حزمة %1$s البشرية… %2$d%%</string>
+    <string name="pronunciation_pack_ready">التسجيلات البشرية دون إنترنت جاهزة للغة %1$s (%2$s). تُشغّل أولاً قبل الأصوات الاحتياطية.</string>
+    <string name="pronunciation_pack_prompt">نزّل تسجيلات بشرية للغة %1$s تعمل دون إنترنت (%2$s) — تُشغّل أولاً لنطق أصيل للكلمات والعبارات.</string>
+    <string name="pronunciation_pack_size_fallback" formatted="false">~6–24 ميغابايت</string>
+    <string name="pronunciation_pack_failed">تعذّر تنزيل حزمة النطق البشري للغة %1$s. تحقّق من اتصالك أو حاول لاحقاً.</string>
+    <string name="pronunciation_pack_cancel_action" formatted="false">إلغاء التنزيل</string>
+    <string name="pronunciation_pack_download_action">تنزيل حزمة %1$s البشرية (%2$s)</string>
+    <string name="pronunciation_pack_retry_action">إعادة محاولة تنزيل حزمة %1$s البشرية</string>
+    <string name="pronunciation_pack_remove_action" formatted="false">إزالة حزمة النطق البشري</string>
+    <string name="pronunciation_pack_remove_confirm_title" formatted="false">هل تريد إزالة حزمة النطق البشري؟</string>
+    <string name="pronunciation_pack_remove_confirm_detail">يحذف هذا التسجيلات البشرية المنزَّلة للغة %1$s ومقاطع النطق المخزّنة مؤقتاً من هذا الجهاز. يمكنك تنزيلها مجدداً في أي وقت.</string>
+    <string name="pronunciation_pack_keep_action" formatted="false">الاحتفاظ بالحزمة</string>
+    <string name="pronunciation_pack_offline_only_hint" formatted="false">أوقف وضع «دون إنترنت فقط» للتنزيل.</string>
+    <string name="pronunciation_pack_no_network_hint" formatted="false">اتصل بالإنترنت للتنزيل.</string>
+    <string name="pronunciation_pack_unavailable">حزمة النطق البشري للغة %1$s قادمة قريباً.</string>
+    <string name="pronunciation_pack_coming_soon" formatted="false">قريباً</string>
+    <string name="pronunciation_pack_ready_short">النطق البشري للغة %1$s جاهز</string>
+    <string name="pronunciation_pack_downloading_short">جارٍ تنزيل النطق البشري للغة %1$s… %2$d%%</string>
+    <string name="pronunciation_offline_only_title" formatted="false">النطق دون إنترنت فقط</string>
+    <string name="pronunciation_offline_only_summary" formatted="false">استخدم التسجيلات المحفوظة على هذا الهاتف فقط؛ ولا تُنزّل حزم صوت الكلمات النادرة عبر الإنترنت أبداً.</string>
+    <string name="pronunciation_audio_notices_title" formatted="false">صوت النطق البشري</string>
+    <string name="pronunciation_audio_credits_link" formatted="false">حقوق الإسناد والتراخيص الصوتية</string>
+    <string name="pronunciation_audio_notices_overview" formatted="false">يستخدم Vipi حصرياً تسجيلات نطق بشري آمنة تجارياً وذات تراخيص مفتوحة، جرى التحقق منها وفق قوائم SPDX الصارمة (CC0-1.0، والملكية العامة، وCC-BY-2.0-FR، وCC-BY-3.0، وCC-BY-4.0، وCC-BY-SA-3.0، وCC-BY-SA-4.0) من Lingua Libre وWikimedia Commons وWiktionary وShtooka وTatoeba وGoogle FLEURS وMozilla Common Voice.</string>
+    <string name="pronunciation_audio_notices_disclosure" formatted="false">تُقصّ التسجيلات الصوتية وتُرشّح نطاقياً وتُضبط جهارتها على -16 LUFS، وتُرمّز بصيغة 48 kHz Ogg Opus لضمان تشغيل متّسق؛ كما تُقتطع مقاطع الكلمات من Common Voice / FLEURS من جمل ذات تراخيص مفتوحة عبر المحاذاة القسرية. المحتوى المنطوق غير معدّل؛ ويُقدّم الصوت المرخّص كما هو دون أي ضمانات.</string>
+    <string name="pronunciation_audio_notices_licenses_heading" formatted="false">مستندات تراخيص Creative Commons</string>
+    <string name="pronunciation_audio_notices_ledgers_heading" formatted="false">سجلات الإسناد لكل مقطع</string>
+    <string name="pronunciation_audio_notices_global_ledger" formatted="false">سجل الإسناد الكامل لكل مقطع (JSON)</string>
+    <string name="pronunciation_audio_notices_lang_ledger">سجل المقاطع لـ %1$s (JSON)</string>
+    <string name="pronunciation_audio_notices_search_placeholder" formatted="false">ابحث عن متحدث أو مدوّنة أو لغة أو ترخيص</string>
+    <string name="pronunciation_audio_notices_clear_search" formatted="false">مسح البحث</string>
+    <string name="pronunciation_audio_notices_empty" formatted="false">لا توجد حزم نطق بشري أو مقاطع صوتية مخزّنة مؤقتاً للكلمات النادرة محمّلة حالياً على هذا الجهاز.</string>
+    <string name="pronunciation_audio_notices_no_matches" formatted="false">لم يُعثر على متحدثين مطابقين.</string>
+    <string name="pronunciation_audio_notices_group_summary">%1$s · %2$d من المساهمين</string>
+    <string name="pronunciation_audio_notices_group_summary_one">%1$s · مساهم واحد</string>
+    <string name="pronunciation_audio_notices_source_link" formatted="false">المصدر</string>
+    <string name="chat_person_fallback" formatted="false">شخص ما</string>
+    <string name="languages_screen_title" formatted="false">اللغات</string>
+    <string name="settings_link_previews_section" formatted="false">معاينات الروابط</string>
+    <string name="group_member_actions_desc" formatted="false">إجراءات العضو</string>
+    <string name="group_members_show_all">عرض جميع الأعضاء (%1$d)</string>
+    <string name="group_members_show_fewer" formatted="false">عرض عدد أقل من الأعضاء</string>
+    <string name="group_member_needs_approval_badge" formatted="false">بانتظار الموافقة</string>
+    <string name="chat_gestures_banner_short" formatted="false">إيماءات الرسائل</string>
+    <string name="chat_gestures_banner_guide" formatted="false">الدليل</string>
+    <string name="chat_gestures_tap_title" formatted="false">انقر على رسالة</string>
+    <string name="chat_gestures_tap_detail" formatted="false">اسمعها منطوقة بصوت عالٍ. النقر مرة واحدة في أي مكان عدا بطاقة الاقتباس يشغّل الصوت.</string>
+    <string name="chat_gestures_hold_title" formatted="false">ضغط مطوّل</string>
+    <string name="chat_gestures_hold_detail" formatted="false">اضغط مطوّلاً في أي مكان على الرسالة لإظهار معناها الأصلي أثناء الضغط.</string>
+    <string name="chat_gestures_double_tap_title" formatted="false">نقر مزدوج</string>
+    <string name="chat_gestures_double_tap_detail" formatted="false">التبديل بين الكتابة الأصلية ودليل القراءة الصوتية.</string>
+    <string name="chat_gestures_swipe_title_ltr" formatted="false">اسحب لليمين</string>
+    <string name="chat_gestures_swipe_detail_ltr" formatted="false">اسحب لليمين على أي رسالة للرد. واسحب لليسار في أي مكان لعرض الخطط والوسائط.</string>
+    <string name="chat_gestures_swipe_title_rtl" formatted="false">اسحب لليسار</string>
+    <string name="chat_gestures_swipe_detail_rtl" formatted="false">اسحب لليسار على أي رسالة للرد. واسحب لليمين في أي مكان لعرض الخطط والوسائط.</string>
+    <string name="chat_gestures_react_title" formatted="false">اضغط مطوّلاً على الزاوية العلوية الخارجية</string>
+    <string name="chat_gestures_react_detail_ltr" formatted="false">اضغط على الزاوية العلوية اليمنى لرسالتهم أو العلوية اليسرى لرسالتك للتفاعل.</string>
+    <string name="chat_gestures_react_detail_rtl" formatted="false">اضغط على الزاوية العلوية اليسرى لرسالتهم أو العلوية اليمنى لرسالتك للتفاعل.</string>
+    <string name="call_conversation_required_notice" formatted="false">أرسل رسالة أولاً قبل بدء مكالمة صوتية مع هذا الشخص.</string>
+    <string name="deletion_force_clear_action" formatted="false">مسح هذا الجهاز وتسجيل الخروج</string>
+    <string name="deletion_force_clear_detail" formatted="false">تعذّر على الخادم تأكيد إيصال الحذف هذا. يمكنك مسح بيانات Vipi المحلية على هذا الجهاز وتسجيل الخروج الآن.</string>
+    <string name="auth_sign_out_action" formatted="false">تسجيل الخروج</string>
+    <string name="got_it" formatted="false">حسناً</string>
+    <string name="chat_gestures_inline_summary" formatted="false">انقر على رسالة لسماعها · اضغط مطوّلاً للإظهار · نقر مزدوج للكتابة · اسحب للرد · اضغط مطوّلاً على الزاوية العلوية للتفاعل</string>
+    <string name="voice_playback_speed_desc">سرعة التشغيل %1$s</string>
+    <string name="voice_playback_speed_action" formatted="false">تبديل سرعة التشغيل</string>
+    <string name="callme_urgency_casual" formatted="false">عادي</string>
+    <string name="callme_urgency_soon" formatted="false">قريباً</string>
+    <string name="callme_urgency_urgent" formatted="false">عاجل</string>
+    <string name="callme_inline_request">اتصل بي · %1$s</string>
+    <string name="callme_inline_cant_today" formatted="false">لا أستطيع الاتصال اليوم</string>
+    <string name="callme_inline_cancelled" formatted="false">تم إلغاء معاودة الاتصال</string>
+    <string name="callme_inline_resolved" formatted="false">تمت معاودة الاتصال</string>
+    <string name="callme_window_when_free" formatted="false">عند التفرّغ</string>
+    <string name="callme_window_after_hours">بعد %1$d س</string>
+    <string name="callme_window_in_minutes">خلال %1$d د</string>
+    <string name="callme_window_available_for">متبقٍ %1$d د للتفرّغ</string>
+    <string name="callme_window_free_now" formatted="false">متاح الآن</string>
+    <string name="availability_option_numbered">الخيار %1$d</string>
+    <string name="availability_remove_option_desc" formatted="false">إزالة الخيار</string>
+    <string name="availability_locked_summary">مُعتمد · %1$s</string>
+    <string name="availability_best_summary">الأفضل: %1$s (%2$d نعم)</string>
+    <plurals name="availability_time_options">
+        <item quantity="zero">0 خيارات وقت</item>
+        <item quantity="one">خيار وقت واحد</item>
+        <item quantity="two">خيارا وقت</item>
+        <item quantity="few">%1$d خيارات وقت</item>
+        <item quantity="many">%1$d خيار وقت</item>
+        <item quantity="other">%1$d خيار وقت</item>
+    </plurals>
+    <string name="plans_badge_decision" formatted="false">قرار</string>
+    <string name="plans_badge_tab_split" formatted="false">تقسيم الفاتورة</string>
+    <plurals name="trip_stops_count">
+        <item quantity="zero">0 محطات</item>
+        <item quantity="one">محطة واحدة</item>
+        <item quantity="two">محطتان</item>
+        <item quantity="few">%1$d محطات</item>
+        <item quantity="many">%1$d محطة</item>
+        <item quantity="other">%1$d محطة</item>
+    </plurals>
+    <string name="trip_stop_day_title">اليوم %1$d: %2$s</string>
+    <string name="trip_stop_edit_desc" formatted="false">تعديل المحطة</string>
+    <string name="trip_stop_delete_desc" formatted="false">حذف المحطة</string>
+    <string name="trip_stop_upvote" formatted="false">تصويت مؤيّد</string>
+    <string name="checklist_add_item_desc" formatted="false">إضافة عنصر</string>
+    <string name="checklist_remove_item_desc" formatted="false">إزالة العنصر</string>
+    <string name="checklist_progress_done">أُنجز %1$d من %2$d</string>
+    <string name="decision_pinned_fallback" formatted="false">قرار مثبّت</string>
+    <string name="decision_tonight_preset" formatted="false">الليلة 7:30 مساءً</string>
+    <string name="decision_tomorrow_preset" formatted="false">غداً 7:00 مساءً</string>
+    <string name="payment_summary_off_saved">متوقف · %1$d محفوظة</string>
+    <string name="payment_scope_on_split_short" formatted="false">في التقسيمات فقط</string>
+    <string name="payment_sharing_visibility" formatted="false">ظهور المشاركة</string>
+    <string name="payment_default_currency" formatted="false">العملة الافتراضية</string>
+    <string name="payment_saved_handles_count">المعرّفات المحفوظة (%1$d)</string>
+    <string name="payment_copy_only_tag" formatted="false">للنسخ فقط · يُشارك في التقسيمات فقط</string>
+    <string name="payment_remove_handle_desc" formatted="false">إزالة المعرّف</string>
+    <string name="payment_handle_field_label">معرّف %1$s</string>
+    <string name="tab_split_receipt_default_title" formatted="false">تقسيم الإيصال</string>
+    <string name="tab_split_total_label">الإجمالي (%1$s)</string>
+    <string name="tab_split_split_between" formatted="false">تقسيم بين</string>
+    <string name="tab_split_exact_amounts" formatted="false">مبالغ محددة</string>
+    <string name="tab_split_shares_label" formatted="false">الحصص (1×، 2×)</string>
+    <string name="tab_split_person_shares_hint">حصص %1$s (مثل: 1 أو 2)</string>
+    <string name="tab_split_item_numbered">العنصر %1$d</string>
+    <string name="tab_split_add_item_label" formatted="false">إضافة عنصر</string>
+    <string name="tab_split_price_label" formatted="false">السعر</string>
+    <string name="tab_split_tax_label">الضريبة (%1$s)</string>
+    <string name="tab_split_tip_label">الإكرامية (%1$s)</string>
+    <string name="tab_split_summary_total">الملخّص · %1$s</string>
+    <string name="tab_split_no_handle_saved" formatted="false">لم يُحفظ معرّف دفع (نقداً / حساب آجل)</string>
+    <string name="tab_split_pay_via">الدفع عبر: %1$s</string>
+    <string name="tab_split_manage_handles_hint" formatted="false">انقر لإدارة معرّفات الدفع المشفّرة الخاصة بك</string>
+    <string name="tab_split_progress_settled">%1$s · تمت تسوية %2$d من %3$d</string>
+    <string name="tab_split_all_settled_desc" formatted="false">تمت التسوية بالكامل</string>
+    <string name="tab_split_status_paid" formatted="false">مدفوع ✓</string>
+    <string name="tab_split_status_marked_sent" formatted="false">تم التحديد كمُرسل</string>
+    <string name="tab_split_status_open" formatted="false">فتح</string>
+    <string name="tab_split_payment_request_title" formatted="false">طلب دفع</string>
+    <string name="tab_split_settled_confirmed" formatted="false">تمت التسوية · تم تأكيد الدفع</string>
+    <string name="tab_split_pay_on_rail">ادفع لـ %1$s عبر %2$s</string>
+    <string name="tab_split_marked_sent_waiting" formatted="false">تم التحديد كمُرسل · بانتظار التأكيد</string>
+    <string name="tab_split_peer_marked_sent_via">حدّد %1$s أنه أرسل الدفع عبر %2$s</string>
+    <string name="tab_split_peer_marked_sent">حدّد %1$s أنه أرسل الدفع</string>
+    <string name="tab_split_waiting_on_peer">بانتظار %1$s</string>
+    <string name="group_role_owner" formatted="false">المالك</string>
+    <string name="group_role_admin" formatted="false">مشرف</string>
+    <string name="group_role_member" formatted="false">عضو</string>
+    <string name="group_member_self_suffix">%1$s (أنت)</string>
+    <string name="group_withheld_changed_detail">تغيّر أعضاء هذه المجموعة قبل وصول هذه الرسالة. اطلب من %1$s إرسالها مرة أخرى.</string>
+    <string name="group_withheld_ask_resend_draft">%1$s، هل يمكنك إرسال رسالتك الأخيرة مجدداً؟</string>
+    <string name="group_ask_sender_resend" formatted="false">اطلب من المرسل إعادة الإرسال</string>
+    <string name="group_withheld_admin_confirm_detail" formatted="false">يحتاج أحد المشرفين إلى تأكيد أعضاء هذه المجموعة قبل فتح هذه الرسالة. الرسالة محفوظة بأمان على هذا الجهاز.</string>
+    <string name="group_review_approval_action" formatted="false">مراجعة موافقة المجموعة</string>
+    <string name="group_retry_sending_everyone" formatted="false">إعادة محاولة الإرسال للجميع</string>
+    <string name="group_unsent_copy_detail" formatted="false">لم تُرسل هذه الرسالة. راجع معلومات المجموعة، ثم انسخها إلى رسالة جديدة عندما تكون مستعداً.</string>
+    <string name="group_copy_to_draft" formatted="false">نسخ إلى المسودّة</string>
+    <string name="group_no_longer_in_group_composer" formatted="false">لم تعد في هذه المجموعة. تبقى الرسائل المحفوظة على هذا الجهاز.</string>
+    <string name="group_delivery_queued" formatted="false">محفوظة على هذا الجهاز · بانتظار الإرسال</string>
+    <string name="group_delivery_accepted" formatted="false">أُرسلت إلى المجموعة</string>
+    <string name="group_delivery_failed" formatted="false">تعذّر الإرسال إلى الجميع</string>
+    <string name="group_delivery_expired" formatted="false">لم تُرسل · انتهت صلاحية الرسالة</string>
+    <string name="group_delivery_membership_changed" formatted="false">لم تُرسل · تغيّرت المجموعة</string>
+    <string name="group_delivery_identity_changed" formatted="false">لم تُرسل · يلزم مراجعة التشفير</string>
+    <string name="group_delivery_withheld" formatted="false">معلّقة · يلزم تأكيد العضوية</string>
+    <string name="group_empty_title" formatted="false">تبدأ مجموعتك من هنا</string>
+    <string name="group_empty_detail" formatted="false">ألقِ التحية. يمكن للأشخاص المدعوين قراءة الرسائل الجديدة بعد انضمامهم. وتنطبق إعدادات لغة التمرين الخاصة بك عليك وحدك.</string>
+    <string name="group_held_review_title" formatted="false">رسالة بانتظار مراجعة التشفير</string>
+    <string name="group_held_review_detail" formatted="false">أكّد تفاصيل التشفير الخاصة بهذا المرسل لفتح رسالته المحفوظة. تبقى محفوظة بأمان على هذا الجهاز.</string>
+    <string name="group_review_sender_info" formatted="false">مراجعة المرسل في معلومات المجموعة</string>
+    <string name="group_try_open_saved_message" formatted="false">حاول فتح الرسالة المحفوظة</string>
+    <string name="group_approve_person_action" formatted="false">الموافقة على هذا الشخص</string>
+    <string name="group_remove_admin_action" formatted="false">إزالة دور المشرف</string>
+    <string name="group_make_admin_action" formatted="false">تعيين كمشرف</string>
+    <string name="group_transfer_ownership_action" formatted="false">نقل الملكية</string>
+    <string name="group_remove_from_group_action" formatted="false">إزالة من المجموعة</string>
+    <string name="group_no_longer_member_notice" formatted="false">لم تعد عضواً في هذه المجموعة.</string>
+    <string name="group_invalid_approval_title" formatted="false">تم حظر موافقة مجموعة غير صالحة</string>
+    <string name="group_invalid_approval_detail" formatted="false">تعذّر على تلك الموافقة تغيير أعضاء هذه المجموعة. لا تزال رسائلك الحالية محفوظة. راجع الأشخاص وتفاصيل التشفير الخاصة بهم قبل المتابعة.</string>
+    <string name="group_dismiss_notice_action" formatted="false">إخفاء هذا الإشعار</string>
+    <string name="group_saved_change_title" formatted="false">تغيير مجموعة محفوظ</string>
+    <string name="group_saved_change_detail" formatted="false">هذا التغيير بانتظار التأكيد. تابعه قبل إجراء تغيير آخر أو إرسال الرسائل.</string>
+    <string name="group_resume_saved_change_action" formatted="false">استئناف تغيير المجموعة المحفوظ</string>
+    <string name="group_departed_roster_detail" formatted="false">لم تعد في هذه المجموعة. يصف هؤلاء الأشخاص والأدوار آخر قائمة أعضاء محفوظة. وتبقى رسائلك متاحة هنا.</string>
+    <string name="group_conflicting_approvals_detail" formatted="false">تم استلام موافقات مجموعة مشفّرة متعارضة. تم تعليق الرسائل الجديدة. اطلب من أحد المشرفين حل سجل المجموعة أو أنشئ مجموعة جديدة بهويات مؤكدة.</string>
+    <string name="group_save_name_action" formatted="false">حفظ الاسم</string>
+    <string name="group_mute_title" formatted="false">كتم هذه المجموعة</string>
+    <string name="group_mute_detail" formatted="false">تحتفظ المجموعات المكتومة بعدادات غير المقروء. لن ينبّهك جهازك بشأن الرسائل الجديدة من هذه المجموعة.</string>
+    <string name="group_language_personal_detail" formatted="false">تنطبق إعدادات لغة التمرين الخاصة بك عليك وحدك. ويمكن للآخرين التمرّن على لغات مختلفة في المحادثة نفسها.</string>
+    <string name="group_pending_invitations_title" formatted="false">الدعوات المعلّقة</string>
+    <string name="group_invited_person_fallback" formatted="false">شخص مدعو</string>
+    <string name="group_waiting_for_accept" formatted="false">بانتظار قبولهم</string>
+    <string name="group_cancel_invitation_confirm_title" formatted="false">هل تريد إلغاء هذه الدعوة؟</string>
+    <string name="group_cancel_invitation_confirm_detail" formatted="false">لن يتمكّن هذا الشخص من الانضمام باستخدام هذه الدعوة.</string>
+    <string name="group_cancel_invitation_action" formatted="false">إلغاء الدعوة</string>
+    <string name="group_people_count_of_max">الأشخاص · %1$d من %2$d</string>
+    <string name="group_approval_waiting_review_title" formatted="false">موافقة المجموعة بانتظار مراجعة التشفير</string>
+    <string name="group_approval_waiting_review_detail" formatted="false">أكّد تفاصيل التشفير الحالية للداعي، ثم حاول فتح موافقة المجموعة المحفوظة.</string>
+    <string name="group_review_inviter_encryption" formatted="false">مراجعة تفاصيل تشفير الداعي</string>
+    <string name="group_try_open_approval" formatted="false">حاول فتح موافقة المجموعة</string>
+    <string name="group_confirm_membership_title" formatted="false">تأكيد عضوية المجموعة</string>
+    <string name="group_confirm_membership_detail" formatted="false">وصلت هذه الموافقة عبر محادثة مشفّرة قائمة. راجع تفاصيل تشفير الداعي وكل شخص مذكور أدناه قبل التأكيد.</string>
+    <string name="group_confirm_these_people_action" formatted="false">تأكيد هؤلاء الأشخاص</string>
+    <string name="group_earlier_approval_missing_detail" formatted="false">هناك موافقة سابقة للمجموعة مفقودة. إذا كان مرسلها الأصلي لا يزال في هذه المجموعة، اطلب منه إعادة إرسالها. وإذا غادر أو غيّر جهازه، فأنشئ مجموعة جديدة بعد تأكيد تفاصيل التشفير للجميع. تبقى هذه الرسائل محفوظة هنا.</string>
+    <string name="group_approve_member_confirm_title">هل توافق على انضمام %1$s إلى هذه المجموعة؟</string>
+    <string name="group_approve_member_confirm_detail" formatted="false">أكّد تفاصيل التشفير الخاصة بهم أولاً. ستتيح موافقتك للجميع إرسال رسائل المجموعة المستقبلية إليهم.</string>
+    <string name="group_approve_membership_action" formatted="false">الموافقة على العضوية</string>
+    <string name="group_remove_admin_confirm_title" formatted="false">هل تريد إزالة دور المشرف؟</string>
+    <string name="group_make_admin_confirm_title">هل تريد تعيين %1$s مشرفاً؟</string>
+    <string name="group_admin_role_confirm_detail" formatted="false">يمكن للمشرفين دعوة الأشخاص وتغيير اسم المجموعة وإزالة الأعضاء.</string>
+    <string name="group_confirm_role_change_action" formatted="false">تأكيد تغيير الدور</string>
+    <string name="group_make_owner_confirm_title">هل تريد تعيين %1$s مالكاً؟</string>
+    <string name="group_make_owner_confirm_detail" formatted="false">سيتولى إدارة أدوار المشرفين والملكية، وستصبح أنت مشرفاً.</string>
+    <string name="group_remove_member_confirm_title">هل تريد إزالة %1$s؟</string>
+    <string name="group_remove_member_confirm_detail" formatted="false">لن يتلقى الرسائل المستقبلية. وتبقى الرسائل التي تم تسليمها بالفعل على جهازه.</string>
+    <string name="group_remove_person_action" formatted="false">إزالة الشخص</string>
+    <string name="group_privacy_summary" formatted="false">نصوص الرسائل مشفّرة من طرف إلى طرف بين الأجهزة الحالية. يمكن لـ Vipi رؤية اسم المجموعة والأشخاص والأدوار والدعوات. لا يتلقى الأعضاء الجدد الرسائل السابقة.</string>
+    <string name="group_leave_privacy_note" formatted="false">لا تؤدي إزالة شخص أو المغادرة إلى مسح النسخ التي تم تسليمها بالفعل. كما يؤدي حظر شخص إلى مغادرة المجموعات المشتركة معه.</string>
+    <string name="group_leave_confirm_title">هل تريد مغادرة %1$s؟</string>
+    <string name="group_leave_transfer_first_detail" formatted="false">انقل الملكية إلى شخص آخر قبل المغادرة. ستتوقف عن تلقي الرسائل الجديدة، بينما تبقى رسائلك المحفوظة على هذا الجهاز.</string>
+    <string name="group_leave_confirm_detail" formatted="false">ستتوقف عن تلقي الرسائل الجديدة. وتبقى رسائلك المحفوظة على هذا الجهاز.</string>
+    <string name="group_leave_action" formatted="false">مغادرة المجموعة</string>
+    <string name="group_bootstrap_confirm_title" formatted="false">هل تثق بهذا الداعي وتؤكّد هذه المجموعة بالتحديد؟</string>
+    <string name="group_bootstrap_confirm_detail" formatted="false">لا تؤكّد إلا بعد مراجعة تفاصيل التشفير الحالية للداعي والقائمة الكاملة للأشخاص أعلاه.</string>
+    <string name="group_invite_screen_intro" formatted="false">يختار الأشخاص ما إذا كانوا سينضمون. ولن يتلقّوا سوى الرسائل المرسلة بعد قبولهم.</string>
+    <plurals name="group_invite_people_action">
+        <item quantity="zero">دعوة 0 أشخاص</item>
+        <item quantity="one">دعوة شخص واحد</item>
+        <item quantity="two">دعوة شخصين</item>
+        <item quantity="few">دعوة %1$d أشخاص</item>
+        <item quantity="many">دعوة %1$d شخصاً</item>
+        <item quantity="other">دعوة %1$d شخص</item>
+    </plurals>
+    <string name="groups_loading" formatted="false">جارٍ تحميل المجموعات</string>
+    <string name="groups_invitations_heading" formatted="false">الدعوات</string>
+    <string name="groups_invitation_detail" formatted="false">أنت مدعو للانضمام. ستتلقى الرسائل المرسلة بعد انضمامك؛ وتبقى الرسائل السابقة خاصة.</string>
+    <string name="groups_badge_muted" formatted="false">مكتومة</string>
+    <string name="groups_badge_mentions" formatted="false">الإشارات</string>
+    <string name="groups_unread_count">%1$d غير مقروءة</string>
+    <string name="groups_past_heading" formatted="false">المجموعات السابقة</string>
+    <string name="groups_left_saved_detail" formatted="false">غادرت المجموعة · الرسائل محفوظة هنا</string>
+    <string name="groups_refresh_action" formatted="false">تحديث المجموعات</string>
+    <string name="groups_refresh_single_action" formatted="false">تحديث المجموعة</string>
+    <string name="groups_max_people_error">يمكنك اختيار ما يصل إلى %1$d أشخاص آخرين.</string>
+    <string name="groups_state_selected" formatted="false">محدّد</string>
+    <string name="groups_state_not_selected" formatted="false">غير محدد</string>
+    <string name="group_recovery_cancelled_detail" formatted="false">أكّد Vipi إلغاء هذا التغيير. راجع الأعضاء الحاليين قبل إغلاقه.</string>
+    <string name="group_recovery_check_detail" formatted="false">إذا كان التغيير المحفوظ قد طُبّق بالفعل، فسيستعيد الفحص نتيجته الأصلية. وإلا، فسيلغي Vipi ذلك التغيير نفسه.</string>
+    <string name="group_recovery_review_people_action" formatted="false">مراجعة الأعضاء الحاليين</string>
+    <string name="group_recovery_check_cancel_action" formatted="false">مراجعة التغيير المحفوظ أو إلغاؤه</string>
+    <string name="group_recovery_no_device_details" formatted="false">حُفظ هذا التغيير السابق دون تفاصيل جهازه الأصلية. يمكنك إعادة محاولته بالضبط؛ ولا يمكن إلغاؤه تلقائياً.</string>
+    <string name="group_recovery_close_confirm_title" formatted="false">هل تريد إغلاق التغيير الملغى؟</string>
+    <string name="group_recovery_close_confirm_detail" formatted="false">لم يُطبّق التغيير الأصلي. تبقى رسائلك المحفوظة كما هي. راجع الأعضاء الحاليين، ثم اختر تغييراً جديداً بعد ذلك.</string>
+    <string name="group_recovery_current_people_count">الأعضاء الحاليون (%1$d)</string>
+    <plurals name="group_recovery_waiting_invitations">
+        <item quantity="zero">لا توجد دعوات بانتظار الرد.</item>
+        <item quantity="one">دعوة واحدة لا تزال بانتظار الرد.</item>
+        <item quantity="two">دعوتان لا تزالان بانتظار الرد.</item>
+        <item quantity="few">%1$d دعوات لا تزال بانتظار الرد.</item>
+        <item quantity="many">%1$d دعوة لا تزال بانتظار الرد.</item>
+        <item quantity="other">%1$d دعوة لا تزال بانتظار الرد.</item>
+    </plurals>
+    <string name="group_recovery_no_approval_note" formatted="false">لا تؤدي مراجعة هذه القائمة إلى الموافقة على هويات تشفير أو عضويات جديدة.</string>
+    <string name="group_recovery_close_action" formatted="false">إغلاق التغيير المحفوظ</string>
 </resources>

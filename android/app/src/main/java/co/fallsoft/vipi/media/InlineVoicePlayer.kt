@@ -451,6 +451,9 @@ internal fun InlineVoicePlayer(
                             },
                     ) {
                         val speedLabel = VoiceNoteSpeedPolicy.label(note.speed)
+                        val speedDesc =
+                            stringResource(R.string.voice_playback_speed_desc, speedLabel)
+                        val cycleSpeedAction = stringResource(R.string.voice_playback_speed_action)
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
@@ -459,10 +462,10 @@ internal fun InlineVoicePlayer(
                                     .pointerInput(note) { detectTapGestures { note.cycleSpeed() } }
                                     .semantics(mergeDescendants = true) {
                                         role = Role.Button
-                                        contentDescription = "Playback speed $speedLabel"
+                                        contentDescription = speedDesc
                                         customActions =
                                             listOf(
-                                                CustomAccessibilityAction("Cycle playback speed") {
+                                                CustomAccessibilityAction(cycleSpeedAction) {
                                                     note.cycleSpeed()
                                                     true
                                                 }

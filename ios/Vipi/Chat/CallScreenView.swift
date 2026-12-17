@@ -414,7 +414,8 @@ struct CallScreenView: View {
                                         .font(.caption.weight(.semibold))
                                     Text(
                                         clip.outgoing
-                                            ? "You · \(clip.durationLabel)" : "\(call.peerName) · \(clip.durationLabel)"
+                                            ? String(localized: "You · \(clip.durationLabel)")
+                                            : "\(call.peerName) · \(clip.durationLabel)"
                                     )
                                     .font(.caption.weight(.medium))
                                 }

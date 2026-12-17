@@ -12,7 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -60,11 +62,19 @@ internal fun GroupsHomeScreen(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         CircularProgressIndicator()
-                        Text("Loading groups", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.groups_loading),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
                     }
                 }
             if (session.invitations.isNotEmpty())
-                item { Text("Invitations", style = MaterialTheme.typography.titleLarge) }
+                item {
+                    Text(
+                        stringResource(R.string.groups_invitations_heading),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
             items(session.invitations, key = { "invite:${it.id}" }) { invitation ->
                 OutlinedCard(vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth())) {
                     Column(
@@ -73,7 +83,7 @@ internal fun GroupsHomeScreen(
                     ) {
                         Text(invitation.title, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "You’re invited to join. You’ll receive messages sent after you join; earlier messages stay private.",
+                            stringResource(R.string.groups_invitation_detail),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -118,21 +128,30 @@ internal fun GroupsHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         GroupStreakTitle(group.title, streaks[group.id] ?: 0)
+                        val context = LocalContext.current
+                        val peopleLabel =
+                            pluralStringResource(
+                                R.plurals.group_header_people,
+                                group.effectiveMemberCount,
+                                group.effectiveMemberCount,
+                            )
                         val mutedBadge =
                             if (group.isV2) {
                                 when (group.pushLevel) {
-                                    GroupPushLevel.MUTED -> " · Muted"
-                                    GroupPushLevel.MENTIONS -> " · Mentions"
+                                    GroupPushLevel.MUTED ->
+                                        " · " + stringResource(R.string.groups_badge_muted)
+                                    GroupPushLevel.MENTIONS ->
+                                        " · " + stringResource(R.string.groups_badge_mentions)
                                     GroupPushLevel.ALL -> ""
                                 }
                             } else if (
                                 GroupsUpgrade.muteDeliveryQualified &&
                                     session.preferences(group.id).muted
                             )
-                                " · Muted"
+                                " · " + stringResource(R.string.groups_badge_muted)
                             else ""
                         Text(
-                            "${group.effectiveMemberCount} people$mutedBadge",
+                            "$peopleLabel$mutedBadge",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         val unread = session.unread(group.id)
@@ -151,14 +170,19 @@ internal fun GroupsHomeScreen(
                                 motionEnabled = motionEnabled,
                                 label = "group-unread-count",
                             ) { value ->
-                                "$value unread"
+                                context.getString(R.string.groups_unread_count, value)
                             }
                         }
                     }
                 }
             }
             if (session.departedGroups.isNotEmpty())
-                item { Text("Past groups", style = MaterialTheme.typography.titleLarge) }
+                item {
+                    Text(
+                        stringResource(R.string.groups_past_heading),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
             items(session.departedGroups, key = { "past:${it.id}" }) { group ->
                 Card(
                     onClick = { onOpen(group.id) },
@@ -170,7 +194,7 @@ internal fun GroupsHomeScreen(
                     ) {
                         GroupStreakTitle(group.title, streaks[group.id] ?: 0)
                         Text(
-                            "Left group · Messages saved here",
+                            stringResource(R.string.groups_left_saved_detail),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -181,7 +205,7 @@ internal fun GroupsHomeScreen(
                     onClick = { scope.launch { session.refresh() } },
                     enabled = !session.busy,
                 ) {
-                    Text("Refresh groups")
+                    Text(stringResource(R.string.groups_refresh_action))
                 }
             }
         }
@@ -227,9 +251,13 @@ internal fun LazyListScope.groupPeoplePicker(
             )
         }
     items(matches, key = { it.id }) { person ->
+        val context = LocalContext.current
         val view = LocalView.current
         val motionEnabled = rememberVipiMotionEnabled()
         val isSelected = person.id in selected
+        val stateLabel =
+            if (isSelected) stringResource(R.string.groups_state_selected)
+            else stringResource(R.string.groups_state_not_selected)
         val checkScale = remember { Animatable(1f) }
         var previousSelected by remember { mutableStateOf(isSelected) }
         LaunchedEffect(isSelected, motionEnabled) {
@@ -252,7 +280,10 @@ internal fun LazyListScope.groupPeoplePicker(
                     VipiHaptics.selectionTick(view)
                 } catch (e: IllegalArgumentException) {
                     VipiHaptics.actionReject(view)
-                    onError(e.message ?: "You can choose up to ${maxMembers - 1} other people.")
+                    onError(
+                        e.message
+                            ?: context.getString(R.string.groups_max_people_error, maxMembers - 1)
+                    )
                 }
             },
             modifier =
@@ -260,7 +291,7 @@ internal fun LazyListScope.groupPeoplePicker(
                     mergeDescendants = true
                 ) {
                     role = Role.Checkbox
-                    stateDescription = if (isSelected) "Selected" else "Not selected"
+                    stateDescription = stateLabel
                 },
         ) {
             Row(

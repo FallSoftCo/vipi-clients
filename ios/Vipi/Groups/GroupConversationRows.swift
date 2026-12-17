@@ -352,22 +352,25 @@ extension GroupConversationView {
     }
 
     func sender(_ message: GroupMessage) -> String {
-        if message.sender == groups.account { return "You" }
+        if message.sender == groups.account { return String(localized: "You") }
         return group?.members.first { $0.id == message.sender }?.display_name ?? people.first {
             $0.id == message.sender
-        }?.display_name ?? groups.savedSenderName(groupID, person: message.sender) ?? "Group member"
+        }?.display_name ?? groups.savedSenderName(groupID, person: message.sender)
+            ?? String(localized: "Group member")
     }
 
     func status(_ message: GroupMessage) -> String {
         switch message.delivery {
-        case .queued, .sending: return "Saved on this device · Waiting to send"
+        case .queued, .sending: return String(localized: "Saved on this device · Waiting to send")
         case .accepted:
-            return group?.largeRoomBehavior.perMemberDeliveryReceiptsEnabled == false ? "Sent" : "Sent to the group"
-        case .failed: return "Couldn’t send to everyone"
-        case .expired: return "Not sent · Message expired"
-        case .membershipChanged: return "Not sent · Group changed"
-        case .identityChanged: return "Not sent · Encryption review needed"
-        case .withheld: return "Held · Membership confirmation needed"
+            return group?.largeRoomBehavior.perMemberDeliveryReceiptsEnabled == false
+                ? String(localized: "Sent")
+                : String(localized: "Sent to the group")
+        case .failed: return String(localized: "Couldn’t send to everyone")
+        case .expired: return String(localized: "Not sent · Message expired")
+        case .membershipChanged: return String(localized: "Not sent · Group changed")
+        case .identityChanged: return String(localized: "Not sent · Encryption review needed")
+        case .withheld: return String(localized: "Held · Membership confirmation needed")
         case .received:
             return Date(timeIntervalSince1970: Double(message.createdAt) / 1000).formatted(
                 date: .omitted, time: .shortened)

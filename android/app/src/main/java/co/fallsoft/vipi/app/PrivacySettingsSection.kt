@@ -193,8 +193,11 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
 
         var showPaymentHandles by rememberSaveable { mutableStateOf(false) }
         val paymentSummary =
-            remember(vault, chat.revision) {
-                formatPaymentProfileSummary(PeerPaymentProfileStore.readOwnConfig(vault))
+            remember(vault, chat.revision, context) {
+                formatPaymentProfileSummary(
+                    PeerPaymentProfileStore.readOwnConfig(vault),
+                    context.resources,
+                )
             }
         SettingsAction(
             title = stringResource(R.string.payment_handles_title),

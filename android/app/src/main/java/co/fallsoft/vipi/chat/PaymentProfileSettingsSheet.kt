@@ -52,17 +52,42 @@ import co.fallsoft.vipi.crypto.VaultStore
 internal val SUPPORTED_PAYMENT_CURRENCIES =
     listOf("USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF", "CAD", "AUD", "KRW")
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PaymentDefaultCurrencySection(defaultCurrency: String, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.payment_default_currency),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SUPPORTED_PAYMENT_CURRENCIES.forEach { code ->
+                FilterChip(
+                    selected = defaultCurrency == code,
+                    onClick = { onSelect(code) },
+                    label = { Text(code) },
+                )
+            }
+        }
+    }
+}
+
 internal fun formatPaymentProfileSummary(
-    config: PeerPaymentProfileStore.OwnPaymentProfileConfig
+    config: PeerPaymentProfileStore.OwnPaymentProfileConfig,
+    resources: android.content.res.Resources,
 ): String {
     if (config.scope == PaymentProfileScope.OFF || config.rails.isEmpty()) {
-        return if (config.rails.isEmpty()) "Off" else "Off · ${config.rails.size} saved"
+        return if (config.rails.isEmpty()) resources.getString(R.string.payment_scope_off)
+        else resources.getString(R.string.payment_summary_off_saved, config.rails.size)
     }
     val scopeText =
         when (config.scope) {
-            PaymentProfileScope.OFF -> "Off"
-            PaymentProfileScope.ON_SPLIT_ONLY -> "Splits only"
-            PaymentProfileScope.TRUSTED_CONTACTS -> "Trusted contacts"
+            PaymentProfileScope.OFF -> resources.getString(R.string.payment_scope_off)
+            PaymentProfileScope.ON_SPLIT_ONLY ->
+                resources.getString(R.string.payment_scope_on_split_short)
+            PaymentProfileScope.TRUSTED_CONTACTS ->
+                resources.getString(R.string.payment_scope_trusted)
         }
     return "${config.rails.size} · $scopeText"
 }
@@ -142,7 +167,7 @@ internal fun PaymentProfileSettingsSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Sharing visibility",
+                    stringResource(R.string.payment_sharing_visibility),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -173,25 +198,14 @@ internal fun PaymentProfileSettingsSheet(
                     }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "Default currency",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SUPPORTED_PAYMENT_CURRENCIES.forEach { code ->
-                        FilterChip(
-                            selected = defaultCurrency == code,
-                            onClick = { persist(nextCurrency = code) },
-                            label = { Text(code) },
-                        )
-                    }
-                }
-            }
+            PaymentDefaultCurrencySection(
+                defaultCurrency = defaultCurrency,
+                onSelect = { persist(nextCurrency = it) },
+            )
 
             HorizontalDivider()
 
+            val removeHandleDesc = stringResource(R.string.payment_remove_handle_desc)
             if (rails.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -199,7 +213,7 @@ internal fun PaymentProfileSettingsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "Saved handles (${rails.size})",
+                            stringResource(R.string.payment_saved_handles_count, rails.size),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
@@ -244,7 +258,7 @@ internal fun PaymentProfileSettingsSheet(
                                     )
                                     if (rail.kind.isPiiCopyOnly) {
                                         Text(
-                                            "Copy-only · shared on splits only",
+                                            stringResource(R.string.payment_copy_only_tag),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -262,7 +276,7 @@ internal fun PaymentProfileSettingsSheet(
                                 ) {
                                     Icon(
                                         Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Remove handle",
+                                        contentDescription = removeHandleDesc,
                                         tint = MaterialTheme.colorScheme.error,
                                     )
                                 }
@@ -298,6 +312,8 @@ internal fun PaymentProfileSettingsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                val handleFieldLabel =
+                    stringResource(R.string.payment_handle_field_label, selectedKind.displayName)
                 val invalidCopy = stringResource(R.string.payment_handle_invalid)
                 OutlinedTextField(
                     value = handleInput,
@@ -305,7 +321,7 @@ internal fun PaymentProfileSettingsSheet(
                         handleInput = it
                         validationError = null
                     },
-                    label = { Text("${selectedKind.displayName} handle") },
+                    label = { Text(handleFieldLabel) },
                     placeholder = { Text(selectedKind.placeholder) },
                     isError = validationError != null,
                     supportingText = validationError?.let { msg -> { Text(msg) } },

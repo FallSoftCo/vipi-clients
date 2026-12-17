@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -149,10 +151,11 @@ internal fun CollabPlanInlineCard(
         }
     val viewerZone = remember { ZoneId.systemDefault() }
     val locale = LocalConfiguration.current.locales[0]
+    val resources = LocalContext.current.resources
 
     val summary =
-        remember(merged, viewerZone, locale) {
-            summarizeCollabPlan(merged, viewerZone, locale)
+        remember(merged, viewerZone, locale, resources) {
+            summarizeCollabPlan(merged, viewerZone, locale, resources)
         } ?: return
 
     if (wireObj.op == CollabOp.PATCH) {
@@ -276,11 +279,17 @@ internal fun summarizeCollabPlan(
     obj: CollabWireObject,
     viewerZone: ZoneId,
     locale: java.util.Locale,
+    resources: Resources,
 ): CollabPlanDisplaySummary? =
     when (obj.kind) {
         CollabKind.TRIP -> {
             val trip = CollabPlansCodec.parseTrip(obj) ?: return null
-            val stopLabel = if (trip.stops.size == 1) "1 stop" else "${trip.stops.size} stops"
+            val stopLabel =
+                resources.getQuantityString(
+                    R.plurals.trip_stops_count,
+                    trip.stops.size,
+                    trip.stops.size,
+                )
             val sub =
                 listOfNotNull(
                         trip.destination.takeIf { it.isNotBlank() },
@@ -288,17 +297,26 @@ internal fun summarizeCollabPlan(
                         stopLabel,
                     )
                     .joinToString(" · ")
-            val nextStop = trip.stops.firstOrNull()?.let { "Day ${it.day}: ${it.title}" }
+            val nextStop =
+                trip.stops.firstOrNull()?.let {
+                    resources.getString(R.string.trip_stop_day_title, it.day, it.title)
+                }
             CollabPlanDisplaySummary(Icons.Outlined.Luggage, trip.title, sub, nextStop)
         }
         CollabKind.CHECKLIST -> {
             val list = CollabPlansCodec.parseChecklist(obj) ?: return null
             val preview =
                 list.items.take(2).joinToString(" · ") { it.text }.takeIf { it.isNotBlank() }
+            val progress =
+                resources.getString(
+                    R.string.checklist_progress_done,
+                    list.items.count { it.done },
+                    list.items.size,
+                )
             CollabPlanDisplaySummary(
                 Icons.Outlined.Checklist,
                 list.title,
-                list.progressSummary(),
+                progress,
                 preview,
             )
         }
@@ -308,13 +326,30 @@ internal fun summarizeCollabPlan(
                 when {
                     avail.lockedSlot != null -> {
                         val s = avail.lockedSlot!!
-                        "Locked · ${CollabPlansCodec.formatProjectedSlotTime(s.startMs, s.endMs, viewerZone, locale)}"
+                        resources.getString(
+                            R.string.availability_locked_summary,
+                            CollabPlansCodec.formatProjectedSlotTime(
+                                s.startMs,
+                                s.endMs,
+                                viewerZone,
+                                locale,
+                            ),
+                        )
                     }
                     avail.bestSlot != null -> {
                         val s = avail.bestSlot!!
-                        "Best: ${s.label} (${s.yesActors.size} Yes)"
+                        resources.getString(
+                            R.string.availability_best_summary,
+                            s.label,
+                            s.yesActors.size,
+                        )
                     }
-                    else -> "${avail.slots.size} time options"
+                    else ->
+                        resources.getQuantityString(
+                            R.plurals.availability_time_options,
+                            avail.slots.size,
+                            avail.slots.size,
+                        )
                 }
             val detail =
                 avail.slots.firstOrNull()?.let { s ->
@@ -327,7 +362,7 @@ internal fun summarizeCollabPlan(
             val eventMs = dec.eventDateMs
             val sub =
                 when {
-                    dec.archived -> "Archived"
+                    dec.archived -> resources.getString(R.string.decision_archived_badge)
                     eventMs != null ->
                         CollabPlansCodec.formatProjectedSlotTime(
                             eventMs,
@@ -335,7 +370,7 @@ internal fun summarizeCollabPlan(
                             viewerZone,
                             locale,
                         )
-                    else -> "Pinned decision"
+                    else -> resources.getString(R.string.decision_pinned_fallback)
                 }
             CollabPlanDisplaySummary(Icons.Outlined.CheckCircle, dec.summary, sub)
         }
@@ -345,8 +380,13 @@ internal fun summarizeCollabPlan(
             val (settled, totalDebtors) = TabSplitCollabCodec.settlementProgress(obj)
             CollabPlanDisplaySummary(
                 Icons.Outlined.CheckCircle,
-                obj.title.ifBlank { "Tab split" },
-                "${PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency)} · $settled of $totalDebtors settled",
+                obj.title.ifBlank { resources.getString(R.string.plans_badge_tab_split) },
+                resources.getString(
+                    R.string.tab_split_progress_settled,
+                    PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency),
+                    settled,
+                    totalDebtors,
+                ),
             )
         }
     }

@@ -364,7 +364,7 @@ struct ImmersionBrowserView: View {
         }
     }
 
-    private func fallbackView(message: String) -> some View {
+    private func fallbackView(message: LocalizedStringKey) -> some View {
         VStack(spacing: 16) {
             Text(message)
                 .font(.body)

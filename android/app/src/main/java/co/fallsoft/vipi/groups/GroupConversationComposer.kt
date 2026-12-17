@@ -269,30 +269,12 @@ internal fun GroupMessageRow(
                 }
             }
             if (message.delivery == GroupDelivery.WITHHELD) {
-                if (message.withheldReason == "changed") {
-                    Text(
-                        "The people in this group changed before this message arrived. Ask $name to send it again.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
-                    TextButton(
-                        onClick = {
-                            onCopyDraft("$name, could you send your last message again?")
-                        },
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    ) {
-                        Text("Ask sender to resend")
-                    }
-                } else {
-                    Text(
-                        "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
-                    TextButton(onClick = onInfo, modifier = Modifier.padding(horizontal = 12.dp)) {
-                        Text("Review group approval")
-                    }
-                }
+                GroupWithheldBubbleNotice(
+                    withheldReason = message.withheldReason,
+                    senderName = name,
+                    onCopyDraft = onCopyDraft,
+                    onInfo = onInfo,
+                )
             } else {
                 BubbleFooterColumn(
                     quote =
@@ -455,17 +437,19 @@ internal fun GroupMessageRow(
                     onClick = { scope.launch { session.retry(message) } },
                     enabled = !session.busy,
                 ) {
-                    Text("Retry sending to everyone")
+                    Text(stringResource(R.string.group_retry_sending_everyone))
                 }
             if (
                 message.delivery in
                     setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
             ) {
                 Text(
-                    "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.",
+                    stringResource(R.string.group_unsent_copy_detail),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                TextButton(onClick = { onCopyDraft(message.text) }) { Text("Copy to draft") }
+                TextButton(onClick = { onCopyDraft(message.text) }) {
+                    Text(stringResource(R.string.group_copy_to_draft))
+                }
             }
         }
         if (message.delivery != GroupDelivery.WITHHELD) {
@@ -653,22 +637,56 @@ internal fun GroupConversationComposer(
             }
         } else
             Text(
-                "You’re no longer in this group. Saved messages remain on this device.",
+                stringResource(R.string.group_no_longer_in_group_composer),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(18.dp),
             )
     }
 }
 
-internal fun groupDelivery(message: GroupMessage) =
+@Composable
+private fun GroupWithheldBubbleNotice(
+    withheldReason: String?,
+    senderName: String,
+    onCopyDraft: (String) -> Unit,
+    onInfo: () -> Unit,
+) {
+    if (withheldReason == "changed") {
+        val resendDraft = stringResource(R.string.group_withheld_ask_resend_draft, senderName)
+        Text(
+            stringResource(R.string.group_withheld_changed_detail, senderName),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        TextButton(
+            onClick = { onCopyDraft(resendDraft) },
+            modifier = Modifier.padding(horizontal = 12.dp),
+        ) {
+            Text(stringResource(R.string.group_ask_sender_resend))
+        }
+    } else {
+        Text(
+            stringResource(R.string.group_withheld_admin_confirm_detail),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        TextButton(onClick = onInfo, modifier = Modifier.padding(horizontal = 12.dp)) {
+            Text(stringResource(R.string.group_review_approval_action))
+        }
+    }
+}
+
+@Composable
+internal fun groupDelivery(message: GroupMessage): String =
     when (message.delivery) {
-        GroupDelivery.QUEUED -> "Saved on this device · Waiting to send"
-        GroupDelivery.ACCEPTED -> "Sent to the group"
-        GroupDelivery.FAILED -> "Couldn’t send to everyone"
-        GroupDelivery.EXPIRED -> "Not sent · Message expired"
-        GroupDelivery.MEMBERSHIP_CHANGED -> "Not sent · Group changed"
-        GroupDelivery.IDENTITY_CHANGED -> "Not sent · Encryption review needed"
-        GroupDelivery.WITHHELD -> "Held · Membership confirmation needed"
+        GroupDelivery.QUEUED -> stringResource(R.string.group_delivery_queued)
+        GroupDelivery.ACCEPTED -> stringResource(R.string.group_delivery_accepted)
+        GroupDelivery.FAILED -> stringResource(R.string.group_delivery_failed)
+        GroupDelivery.EXPIRED -> stringResource(R.string.group_delivery_expired)
+        GroupDelivery.MEMBERSHIP_CHANGED ->
+            stringResource(R.string.group_delivery_membership_changed)
+        GroupDelivery.IDENTITY_CHANGED -> stringResource(R.string.group_delivery_identity_changed)
+        GroupDelivery.WITHHELD -> stringResource(R.string.group_delivery_withheld)
         GroupDelivery.RECEIVED ->
             DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
                 .withZone(ZoneId.systemDefault())

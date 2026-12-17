@@ -669,13 +669,20 @@ import VipiCore
         if let failure = error as? ServiceFailure {
             switch failure.code {
             case "group_epoch_changed", "group_recipients_changed", "stale_group_epoch":
-                return "The group changed. Refresh to review the people, then send your message again."
-            case "group_full": return "This group is full."
-            case "groups_not_available": return "Groups aren’t available on this service yet."
+                return String(
+                    localized: "The group changed. Refresh to review the people, then send your message again."
+                )
+            case "group_full": return String(localized: "This group is full.")
+            case "groups_not_available": return String(localized: "Groups aren’t available on this service yet.")
             case "recipient_identity_changed", "peer_identity_review_required":
-                return "Someone’s encryption identity changed. Review their encryption details before sending."
+                return String(
+                    localized: "Someone’s encryption identity changed. Review their encryption details before sending."
+                )
             case "group_member_device_unavailable":
-                return "Someone needs to reconnect their device before this message can be sent to everyone."
+                return String(
+                    localized:
+                        "Someone needs to reconnect their device before this message can be sent to everyone."
+                )
             default:
                 if failure.status == 429 {
                     return String(localized: "Please wait a moment before trying again. Your messages are saved.")
@@ -686,27 +693,42 @@ import VipiCore
         case GroupsFailure.reactionsUnavailable:
             return String(localized: "Everyone in the group needs an updated app to use reactions.")
         case GroupsFailure.unapprovedMembership:
-            return
-                "The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending."
+            return String(
+                localized:
+                    "The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending."
+            )
         case GroupsFailure.holdCapacity:
-            return
-                "Saved messages need review before more can be opened. Review waiting messages in Group info, then try again."
+            return String(
+                localized:
+                    "Saved messages need review before more can be opened. Review waiting messages in Group info, then try again."
+            )
         case GroupsFailure.noPermission:
-            return
-                "Review the group roles. If you’re the owner, transfer ownership before leaving. Resume any pending change before starting another."
-        case GroupsFailure.invalidName: return "Give your group a name with 1–80 characters."
-        case GroupsFailure.groupFull: return "This group has reached its member limit."
+            return String(
+                localized:
+                    "Review the group roles. If you’re the owner, transfer ownership before leaving. Resume any pending change before starting another."
+            )
+        case GroupsFailure.invalidName: return String(localized: "Give your group a name with 1–80 characters.")
+        case GroupsFailure.groupFull: return String(localized: "This group has reached its member limit.")
         case GroupsFailure.membershipChanged:
-            return "The people or settings in this group changed. Review Group info and send again."
+            return String(
+                localized: "The people or settings in this group changed. Review Group info and send again."
+            )
         case GroupsFailure.identityChanged:
-            return "Someone’s encryption identity changed. Review their encryption details before sending."
+            return String(
+                localized: "Someone’s encryption identity changed. Review their encryption details before sending."
+            )
         case GroupsFailure.notMember:
-            return "You’re no longer in this group. Your saved messages remain on this device."
-        case GroupsFailure.invalidMessage: return "Write a message up to 32 KB before sending."
+            return String(localized: "You’re no longer in this group. Your saved messages remain on this device.")
+        case GroupsFailure.invalidMessage: return String(localized: "Write a message up to 32 KB before sending.")
         case GroupsFailure.retryRequiresReview:
-            return "An earlier change hasn’t been confirmed. Retry that exact change before making another."
+            return String(
+                localized: "An earlier change hasn’t been confirmed. Retry that exact change before making another."
+            )
         default:
-            return "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online."
+            return String(
+                localized:
+                    "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online."
+            )
         }
     }
 }

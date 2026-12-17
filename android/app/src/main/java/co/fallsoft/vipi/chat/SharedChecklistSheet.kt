@@ -195,7 +195,10 @@ private fun ChecklistCreateContent(
                 onClick = ::appendDraftIfPresent,
                 enabled = draftItem.isNotBlank(),
             ) {
-                Icon(Icons.Outlined.Add, contentDescription = "Add item")
+                Icon(
+                    Icons.Outlined.Add,
+                    contentDescription = stringResource(R.string.checklist_add_item_desc),
+                )
             }
         }
         items.forEachIndexed { idx, itemText ->
@@ -211,7 +214,7 @@ private fun ChecklistCreateContent(
                 IconButton(onClick = { items.removeAt(idx) }, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Outlined.Close,
-                        contentDescription = "Remove item",
+                        contentDescription = stringResource(R.string.checklist_remove_item_desc),
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -290,23 +293,20 @@ private fun ChecklistDetailContent(
                 .testTag("checklist-detail-sheet"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val removeItemDesc = stringResource(R.string.checklist_remove_item_desc)
+        val addItemDesc = stringResource(R.string.checklist_add_item_desc)
         Text(
             checklist.title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            checklist.progressSummary(),
+            checklistProgressLabel(checklist),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (checklist.items.isEmpty()) {
-            Text(
-                stringResource(R.string.checklist_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
+            ChecklistEmptyNotice()
         } else {
             checklist.items.forEach { item ->
                 val claimedBySelf = selfNorm in item.claimedBy
@@ -392,7 +392,7 @@ private fun ChecklistDetailContent(
                             ) {
                                 Icon(
                                     Icons.Outlined.Close,
-                                    contentDescription = "Remove item",
+                                    contentDescription = removeItemDesc,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -488,15 +488,15 @@ private fun ChecklistDetailContent(
                 onClick = {
                     val toAdd = newItemText.trim()
                     newItemText = ""
+                    val patch =
+                        CollabPlansCodec.buildAddChecklistItemPatch(
+                            existing = wireObj,
+                            itemId = UUID.randomUUID().toString(),
+                            text = toAdd,
+                            actorId = selfId.toString(),
+                            nowMs = System.currentTimeMillis(),
+                        )
                     scope.launch {
-                        val patch =
-                            CollabPlansCodec.buildAddChecklistItemPatch(
-                                existing = wireObj,
-                                itemId = UUID.randomUUID().toString(),
-                                text = toAdd,
-                                actorId = selfId.toString(),
-                                nowMs = System.currentTimeMillis(),
-                            )
                         if (
                             CollabPlanDispatcher.sendCollab(
                                 chat,
@@ -515,9 +515,27 @@ private fun ChecklistDetailContent(
                 },
                 modifier = Modifier.testTag("checklist-add-item-button"),
             ) {
-                Icon(Icons.Outlined.Add, contentDescription = "Add item")
+                Icon(Icons.Outlined.Add, contentDescription = addItemDesc)
             }
         }
         Spacer(Modifier.height(8.dp))
     }
 }
+
+@Composable
+private fun ChecklistEmptyNotice() {
+    Text(
+        stringResource(R.string.checklist_empty),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun checklistProgressLabel(checklist: ChecklistPlanState): String =
+    stringResource(
+        R.string.checklist_progress_done,
+        checklist.items.count { it.done },
+        checklist.items.size,
+    )

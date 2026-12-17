@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,13 +105,14 @@ private fun drawerPlanIcon(kind: CollabKind): ImageVector =
         CollabKind.DECISION -> Icons.Outlined.CheckCircle
     }
 
+@Composable
 private fun drawerPlanKindBadge(kind: CollabKind): String =
     when (kind) {
-        CollabKind.TRIP -> "Trip"
-        CollabKind.CHECKLIST -> "List"
-        CollabKind.AVAILABILITY -> "Find a time"
-        CollabKind.TAB_SPLIT -> "Tab split"
-        CollabKind.DECISION -> "Decision"
+        CollabKind.TRIP -> stringResource(R.string.plans_quick_trip)
+        CollabKind.CHECKLIST -> stringResource(R.string.plans_quick_list)
+        CollabKind.AVAILABILITY -> stringResource(R.string.plans_menu_availability)
+        CollabKind.TAB_SPLIT -> stringResource(R.string.plans_badge_tab_split)
+        CollabKind.DECISION -> stringResource(R.string.plans_badge_decision)
     }
 
 /**
@@ -165,13 +167,14 @@ internal fun DrawerPlansList(
         return
     }
 
+    val resources = LocalContext.current.resources
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier.fillMaxSize().testTag("drawer-plans-list"),
     ) {
         items(visible, key = { "${it.kind.wire}:${it.id}" }) { obj ->
-            val summary = summarizeCollabPlan(obj, viewerZone, locale) ?: return@items
+            val summary = summarizeCollabPlan(obj, viewerZone, locale, resources) ?: return@items
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = palette.surface,

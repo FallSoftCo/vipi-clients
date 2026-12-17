@@ -132,6 +132,13 @@ private struct ClipImmersionPreviewCard: View {
     private enum Mode: String, CaseIterable {
         case shallow = "Shallow"
         case deep = "Deep"
+
+        var localizedTitle: String {
+            switch self {
+            case .shallow: return String(localized: "Shallow")
+            case .deep: return String(localized: "Deep")
+            }
+        }
     }
 
     @State private var mode: Mode = .shallow
@@ -249,7 +256,7 @@ private struct ClipImmersionPreviewCard: View {
                     revealing = false
                     mode = option
                 } label: {
-                    Text(option.rawValue)
+                    Text(option.localizedTitle)
                         .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)

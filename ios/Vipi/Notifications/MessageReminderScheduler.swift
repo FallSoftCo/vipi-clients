@@ -56,7 +56,7 @@ struct ReminderNavigationTarget: Equatable, Sendable {
 /// content or `userInfo` — lock screens only ever show the generic privacy-safe body.
 enum MessageReminderScheduler {
     static let notificationKind = "message_reminder"
-    static let genericBody = "Message reminder · Tap to return to chat"
+    static var genericBody: String { String(localized: "Message reminder · Tap to return to chat") }
 
     enum ScheduleOutcome: Equatable, Sendable {
         case scheduled(MessageReminderRecord)

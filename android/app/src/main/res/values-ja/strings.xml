@@ -1,145 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App & Navigation -->
     <string name="action_done" formatted="false">完了</string>
     <string name="action_remove" formatted="false">除去する</string>
     <string name="action_stop" formatted="false">停止</string>
     <string name="app_brand_name" formatted="false">Vipi</string>
     <string name="app_vault_open_failed" formatted="false">保存済みの会話を開けませんでした。Vipiを閉じて開き直してください。</string>
     <string name="app_wordmark" formatted="false">vipi</string>
-    <string name="cancel_action">キャンセル</string>
-    <string name="continue_action">続ける</string>
-    <string name="message_hint">メッセージ</string>
-    <string name="nav_back">戻る</string>
-    <string name="nav_chats">チャット</string>
-    <string name="nav_help">ヘルプ</string>
-    <string name="nav_invite">友達を招待</string>
-    <string name="nav_new_chat">新しいチャット</string>
-    <string name="nav_plan">プラン</string>
-    <string name="nav_privacy">プライバシー</string>
-    <string name="nav_settings">プロフィールと設定</string>
-    <string name="nav_terms">利用規約</string>
-    <string name="send_message">メッセージを送信</string>
-    <string name="try_again">もう一度試す</string>
-
-    <!-- Onboarding & Mambo Tour -->
-    <string name="account_detail_concise">サインインしてユーザー名を選び、友達を見つけましょう。</string>
-    <string name="account_private_detail">友達とのチャットはエンドツーエンドで暗号化されます。友達に表示されるのはユーザー名だけで、メールアドレスは表示されません。</string>
-    <string name="account_private_title">友達とのプライベートなチャット</string>
-    <string name="account_title_concise">Vipiにサインイン</string>
-    <string name="account_trial_concise">無料。サブスクリプションは不要です。</string>
-    <string name="already_speak">話せる言語</string>
-    <string name="choose_languages">言語を選ぶ</string>
-    <string name="continue_signin">ログインへ進む</string>
-    <string name="fallsoft_link_detail">Vipiにもう一度ログインしてから、Fallsoftのアカウントを連携します。チャット、プロフィール、元の試用期間はそのまま引き継がれます。</string>
-    <string name="fallsoft_link_title">Fallsoftのアカウントを使う</string>
-    <string name="languages_title_concise">使う言語</string>
-    <string name="learn_concise">学びたい言語</string>
-    <string name="mambo_account_detail">Vipi のメッセージは無料です。ログインするかアカウントを作成すると、友だちを招待して安全にチャットできます。</string>
-    <string name="mambo_account_title">アカウントを作成して友だちとチャットしましょう。</string>
+    <string name="cancel_action" formatted="false">キャンセル</string>
+    <string name="continue_action" formatted="false">続ける</string>
+    <string name="message_hint" formatted="false">メッセージ</string>
+    <string name="nav_back" formatted="false">戻る</string>
+    <string name="nav_chats" formatted="false">チャット</string>
+    <string name="nav_help" formatted="false">ヘルプ</string>
+    <string name="nav_invite" formatted="false">友達を招待</string>
+    <string name="nav_new_chat" formatted="false">新しいチャット</string>
+    <string name="nav_plan" formatted="false">プラン</string>
+    <string name="nav_privacy" formatted="false">プライバシー</string>
+    <string name="nav_settings" formatted="false">プロフィールと設定</string>
+    <string name="nav_terms" formatted="false">利用規約</string>
+    <string name="send_message" formatted="false">メッセージを送信</string>
+    <string name="try_again" formatted="false">もう一度試す</string>
+    <string name="account_detail_concise" formatted="false">サインインしてユーザー名を選び、友達を見つけましょう。</string>
+    <string name="account_private_detail" formatted="false">友達とのチャットはエンドツーエンドで暗号化されます。友達に表示されるのはユーザー名だけで、メールアドレスは表示されません。</string>
+    <string name="account_private_title" formatted="false">友達とのプライベートなチャット</string>
+    <string name="account_title_concise" formatted="false">Vipiにサインイン</string>
+    <string name="account_trial_concise" formatted="false">無料。サブスクリプションは不要です。</string>
+    <string name="already_speak" formatted="false">話せる言語</string>
+    <string name="choose_languages" formatted="false">言語を選ぶ</string>
+    <string name="continue_signin" formatted="false">ログインへ進む</string>
+    <string name="fallsoft_link_detail" formatted="false">Vipiにもう一度ログインしてから、Fallsoftのアカウントを連携します。チャット、プロフィール、元の試用期間はそのまま引き継がれます。</string>
+    <string name="fallsoft_link_title" formatted="false">Fallsoftのアカウントを使う</string>
+    <string name="languages_title_concise" formatted="false">使う言語</string>
+    <string name="learn_concise" formatted="false">学びたい言語</string>
+    <string name="mambo_account_detail" formatted="false">Vipi のメッセージは無料です。ログインするかアカウントを作成すると、友だちを招待して安全にチャットできます。</string>
+    <string name="mambo_account_title" formatted="false">アカウントを作成して友だちとチャットしましょう。</string>
     <string name="mambo_bundled_example">内蔵の例 · %1$s → %2$s</string>
-    <string name="mambo_closing">今日から新しい言語を使ってみましょう。ご質問はいつでもお問い合わせください。</string>
-    <string name="mambo_create_account">アカウントを作成</string>
+    <string name="mambo_closing" formatted="false">今日から新しい言語を使ってみましょう。ご質問はいつでもお問い合わせください。</string>
+    <string name="mambo_create_account" formatted="false">アカウントを作成</string>
     <string name="mambo_deep_detail">メッセージ全体を%1$sで表示します。</string>
-    <string name="mambo_deep_heading">深海モード</string>
-    <string name="mambo_download_selection">学ぶ言語を選ぶと、チャット用のダウンロードが始まります。「続ける」を押すと表示中の言語を使います。</string>
-    <string name="mambo_downloading_wifi">Wi-Fi 接続を待機中…</string>
-    <string name="mambo_encryption">すべてのチャットは Signal プロトコルを使ってエンドツーエンドで暗号化されます。私たちには内容を読むことはできません。あなたのデータを販売することもありません。</string>
-    <string name="mambo_i_speak">話す言語</string>
-    <string name="mambo_im_learning">学びたい言語</string>
-    <string name="mambo_invite_detail">友だちを招待して毎日メッセージを送り合うと、連続日数が増えていきます。</string>
-    <string name="mambo_invite_heading">友だちを招待</string>
-    <string name="mambo_languages_detail">話す言語と学びたい言語を選んでください。</string>
-    <string name="mambo_languages_heading">使用する言語</string>
+    <string name="mambo_deep_heading" formatted="false">深海モード</string>
+    <string name="mambo_download_selection" formatted="false">学ぶ言語を選ぶと、チャット用のダウンロードが始まります。「続ける」を押すと表示中の言語を使います。</string>
+    <string name="mambo_downloading_wifi" formatted="false">Wi-Fi 接続を待機中…</string>
+    <string name="mambo_encryption" formatted="false">すべてのチャットは Signal プロトコルを使ってエンドツーエンドで暗号化されます。私たちには内容を読むことはできません。あなたのデータを販売することもありません。</string>
+    <string name="mambo_notifications_heading" formatted="false">友達の返信を見逃さない</string>
+    <string name="mambo_notifications_detail" formatted="false">Vipiを閉じているときでも新着メッセージが届くように、通知をオンにしてください。</string>
+    <string name="mambo_notifications_turn_on" formatted="false">通知をオンにする</string>
+    <string name="mambo_notifications_enabled" formatted="false">通知はオンです</string>
+    <string name="mambo_notifications_denied" formatted="false">通知はオフです。設定からいつでもオンにできます。</string>
+    <string name="mambo_notifications_preview_now" formatted="false">今</string>
+    <string name="mambo_notifications_previews_on_detail" formatted="false">通知に送信者名とメッセージのプレビューを表示します。</string>
+    <string name="mambo_notifications_previews_off_detail" formatted="false">プライバシー保護のため、通知に送信者とメッセージ本文を表示しません。</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">設定からいつでも変更できます。</string>
+    <string name="inbox_invite_subtitle" formatted="false">あなたの専用リンクを共有しましょう。友達が自分の言語で送ったメッセージを、Vipiがあなたの端末で翻訳します。</string>
+    <string name="mambo_i_speak" formatted="false">話す言語</string>
+    <string name="mambo_im_learning" formatted="false">学びたい言語</string>
+    <string name="mambo_invite_detail" formatted="false">友だちを招待して毎日メッセージを送り合うと、連続日数が増えていきます。</string>
+    <string name="mambo_invite_heading" formatted="false">友だちを招待</string>
+    <string name="mambo_languages_detail" formatted="false">話す言語と学びたい言語を選んでください。</string>
+    <string name="mambo_languages_heading" formatted="false">使用する言語</string>
     <string name="mambo_listen_detail">メッセージをタップすると、%1$sで聞けます。</string>
-    <string name="mambo_listen_heading">音声で聞く</string>
-    <string name="mambo_meaning">スワヒリ語で「元気？」という意味のあいさつです。Vipi の名前はここから生まれました。</string>
-    <string name="mambo_not_now">今はしない</string>
+    <string name="mambo_listen_heading" formatted="false">音声で聞く</string>
+    <string name="mambo_meaning" formatted="false">スワヒリ語で「元気？」という意味のあいさつです。Vipi の名前はここから生まれました。</string>
+    <string name="mambo_not_now" formatted="false">今はしない</string>
     <string name="mambo_pack_title">チャットの言語 · %1$s → %2$s</string>
-    <string name="mambo_privacy_heading">プライバシーを標準で保護</string>
-    <string name="mambo_reentry">Vipi の使い方</string>
-    <string name="mambo_shallow_detail">メッセージごとに新しい単語を1つ表示します。</string>
-    <string name="mambo_shallow_heading">浅瀬モード</string>
-    <string name="mambo_share">Vipi を共有</string>
-    <string name="mambo_share_failed">共有メニューを開けませんでした。もう一度お試しください。</string>
+    <string name="mambo_privacy_heading" formatted="false">プライバシーを標準で保護</string>
+    <string name="mambo_reentry" formatted="false">Vipi の使い方</string>
+    <string name="mambo_shallow_detail" formatted="false">メッセージごとに新しい単語を1つ表示します。</string>
+    <string name="mambo_shallow_heading" formatted="false">浅瀬モード</string>
+    <string name="mambo_share" formatted="false">Vipi を共有</string>
+    <string name="mambo_share_failed" formatted="false">共有メニューを開けませんでした。もう一度お試しください。</string>
     <string name="mambo_share_text">いつものチャットで新しい言語を学べる Vipi を試してみませんか。\n%1$s</string>
-    <string name="mambo_start">Vipi を始める</string>
+    <string name="mambo_start" formatted="false">Vipi を始める</string>
     <string name="mambo_step">%2$d ステップ中 %1$d</string>
-    <string name="mambo_terms_agree">利用規約に同意し、プライバシーポリシーを読みました。</string>
-    <string name="mambo_waiting_network">インターネット接続を待機中…</string>
+    <string name="mambo_terms_agree" formatted="false">利用規約に同意し、プライバシーポリシーを読みました。</string>
+    <string name="mambo_waiting_network" formatted="false">インターネット接続を待機中…</string>
     <string name="onboarding_choose_known_language" formatted="false">知っている言語を選択</string>
     <string name="onboarding_choose_target_language" formatted="false">学びたい言語を選択</string>
+    <string name="onboarding_personal_invite">Vipiでチャットしませんか？あなたの言語で送るだけで、私には練習中の言語で届きます。\n%1$s</string>
     <string name="onboarding_step_account" formatted="false">アカウント · 2 / 2</string>
     <string name="onboarding_step_language" formatted="false">言語 · 1 / 2</string>
     <string name="onboarding_terms_consent" formatted="false">利用規約に同意し、プライバシーポリシーを読みました。</string>
-    <string name="privacy_claim_chat_sale">チャットの内容を販売することはありません。</string>
-    <string name="privacy_policy">プライバシーポリシー</string>
-    <string name="privacy_promise_fallsoft">プライバシーに関するFallSoftの約束</string>
-    <string name="speak_concise">話せる言語</string>
-    <string name="terms_service">利用規約</string>
-    <string name="tutorial_deep_description">メッセージ全体</string>
-    <string name="tutorial_hold">長押しして原文を表示</string>
-    <string name="tutorial_preparing_voice">音声を準備中…</string>
-    <string name="tutorial_reentry">イマージョンガイド</string>
-    <string name="tutorial_script">ダブルタップで表記を切り替える</string>
-    <string name="tutorial_shallow_description">新しい単語を一つずつ</string>
-    <string name="tutorial_tap">タップして聞く</string>
-    <string name="want_learn">学びたい言語</string>
-
-    <!-- Authentication, Account Deletion & Device Recovery -->
+    <string name="privacy_claim_chat_sale" formatted="false">チャットの内容を販売することはありません。</string>
+    <string name="privacy_policy" formatted="false">プライバシーポリシー</string>
+    <string name="privacy_promise_fallsoft" formatted="false">プライバシーに関するFallSoftの約束</string>
+    <string name="privacy_mark_title" formatted="false">エンドツーエンド暗号化</string>
+    <string name="privacy_mark_subtitle" formatted="false">広告なし · トラッキングなし · 端末内翻訳</string>
+    <string name="privacy_mark_description" formatted="false">FallSoftのプライバシーマーク</string>
+    <string name="speak_concise" formatted="false">話せる言語</string>
+    <string name="terms_service" formatted="false">利用規約</string>
+    <string name="tutorial_deep_description" formatted="false">メッセージ全体</string>
+    <string name="tutorial_hold" formatted="false">長押しして原文を表示</string>
+    <string name="tutorial_preparing_voice" formatted="false">音声を準備中…</string>
+    <string name="tutorial_reentry" formatted="false">イマージョンガイド</string>
+    <string name="tutorial_script" formatted="false">ダブルタップで表記を切り替える</string>
+    <string name="tutorial_shallow_description" formatted="false">新しい単語を一つずつ</string>
+    <string name="tutorial_tap" formatted="false">タップして聞く</string>
+    <string name="want_learn" formatted="false">学びたい言語</string>
     <string name="auth_open_browser_failed" formatted="false">安全なサインインを開けませんでした。もう一度お試しください。</string>
     <string name="auth_preview_not_enabled" formatted="false">Vipiはローンチに向けて準備されています。 このアカウントはまだプレビューにありません。</string>
     <string name="auth_reconnect_required" formatted="false">アカウントを再接続するには、再度サインインしてください。 保存された会話はまだこのデバイスにあります。</string>
     <string name="auth_same_account_required" formatted="false">同じアカウントにサインインして続行してください。</string>
     <string name="auth_sign_in_again" formatted="false">もう一度サインイン</string>
     <string name="auth_verify_failed" formatted="false">このサインインを確認できませんでした。 もう一度始めてください。</string>
-    <string name="deletion_accepted">Vipiはご依頼を受け付けました。 削除を完了しています。 アプリを閉じて、後ほど再度ご確認ください。</string>
+    <string name="deletion_accepted" formatted="false">Vipiはご依頼を受け付けました。 削除を完了しています。 アプリを閉じて、後ほど再度ご確認ください。</string>
     <string name="deletion_action" formatted="false">Vipiアカウントを削除</string>
-    <string name="deletion_check_failed">ご依頼は保存されました。 完了を確認できませんでした。 もう一度お試しください。</string>
+    <string name="deletion_check_failed" formatted="false">ご依頼は保存されました。 完了を確認できませんでした。 もう一度お試しください。</string>
     <string name="deletion_check_status_action" formatted="false">状態を確認</string>
     <string name="deletion_checking_status" formatted="false">削除を確認中…</string>
-    <string name="deletion_completed">お客様のVipiアカウントとこのデバイス上のチャットは削除されました。</string>
+    <string name="deletion_completed" formatted="false">お客様のVipiアカウントとこのデバイス上のチャットは削除されました。</string>
     <string name="deletion_completed_copies_note" formatted="false">友達側のコピーや、ほかの場所に保存したバックアップは残ります。</string>
     <string name="deletion_completed_title" formatted="false">Vipiアカウントを削除しました</string>
     <string name="deletion_confirm_detail" formatted="false">Vipiアカウントと、このデバイスに保存されたチャットを完全に削除します。この操作は取り消せません。</string>
     <string name="deletion_confirm_title" formatted="false">Vipiアカウントを削除しますか？</string>
     <string name="deletion_continue_action" formatted="false">削除を続ける</string>
-    <string name="deletion_fallsoft_retained">Fallsoftへのログインと、ほかのFallsoftアプリのアカウントは引き続き利用できます。</string>
-    <string name="deletion_interrupted">リクエストが中断されました。 続行するにはステータスをご確認ください。</string>
+    <string name="deletion_fallsoft_retained" formatted="false">Fallsoftへのログインと、ほかのFallsoftアプリのアカウントは引き続き利用できます。</string>
+    <string name="deletion_interrupted" formatted="false">リクエストが中断されました。 続行するにはステータスをご確認ください。</string>
     <string name="deletion_other_copies_remain_note" formatted="false">これにより、友達のコピーや別の場所に保存したバックアップは削除されません。</string>
-    <string name="deletion_pending">リクエストを確認し、このデバイスから保存されたチャットを削除いたします。 接続が切断された場合、Vipi は進行状況を保存します。</string>
-    <string name="deletion_prepare_failed">削除を準備できませんでした。Vipiを閉じて開き直してください。</string>
-    <string name="deletion_receipt_clear_failed">完了領収書をクリアできませんでした。 もう一度お試しください。</string>
-    <string name="deletion_receipt_open_failed">削除レシートを開くことができませんでした。 Vipi を閉じて再度開いて、再度お試しください。</string>
-    <string name="deletion_request_unconfirmed">ご要望を確認できませんでした。 接続を確認して、もう一度お試しください。 やり直す必要はありません。</string>
+    <string name="deletion_pending" formatted="false">リクエストを確認し、このデバイスから保存されたチャットを削除いたします。 接続が切断された場合、Vipi は進行状況を保存します。</string>
+    <string name="deletion_prepare_failed" formatted="false">削除を準備できませんでした。Vipiを閉じて開き直してください。</string>
+    <string name="deletion_receipt_clear_failed" formatted="false">完了領収書をクリアできませんでした。 もう一度お試しください。</string>
+    <string name="deletion_receipt_open_failed" formatted="false">削除レシートを開くことができませんでした。 Vipi を閉じて再度開いて、再度お試しください。</string>
+    <string name="deletion_request_unconfirmed" formatted="false">ご要望を確認できませんでした。 接続を確認して、もう一度お試しください。 やり直す必要はありません。</string>
     <string name="deletion_requested_title" formatted="false">削除を申請しました</string>
     <string name="deletion_screen_summary" formatted="false">お客様のプロフィールおよび配信待ちのメッセージは、Vipiから削除されます。 このデバイスに保存されたチャットも削除されます。</string>
     <string name="deletion_screen_title" formatted="false">Vipiアカウントを削除</string>
-    <string name="deletion_sign_in_again">同じアカウントにもう一度サインインして、あなたであることを確認し、続行してください。</string>
+    <string name="deletion_sign_in_again" formatted="false">同じアカウントにもう一度サインインして、あなたであることを確認し、続行してください。</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">サインインして確認してください</string>
+    <string name="deletion_subscription_reminder" formatted="false">アカウントを削除しても、有効なサブスクリプションは自動的には解約されません。今後の課金を防ぐため、Google PlayまたはAppleのサブスクリプション設定から解約してください。</string>
     <string name="device_moved_elsewhere_notice" formatted="false">アカウントが別のデバイスに移動しました。保存済みの会話はここで引き続き利用できます。</string>
     <string name="device_recovery_active_elsewhere" formatted="false">このアカウントはすでに別のデバイスで有効です。 アカウントの移行には別途確認が必要です。</string>
     <string name="device_recovery_confirm_detail" formatted="false">他の有効なデバイスはサインアウトされます。このデバイス上のチャットは残ります。待機中のメッセージはデバイス間で移動できず、送信が停止します。暗号化キーが変わるため、友達は再承認し、セキュリティ番号を再確認する必要があります。</string>
     <string name="device_recovery_confirm_title" formatted="false">このデバイスでVipiを使いますか？</string>
     <string name="device_recovery_connect_action" formatted="false">このデバイスを接続</string>
     <string name="device_recovery_connected_notice" formatted="false">このデバイスは接続されました。保存済みの履歴はここに残ります。以前の待機中メッセージは停止し、友達には新しい暗号化キーが表示されます。</string>
-    <string name="device_recovery_explanation">アカウントは別のデバイスで有効です。保存した会話はここで引き続き利用できます。</string>
+    <string name="device_recovery_explanation" formatted="false">アカウントは別のデバイスで有効です。保存した会話はここで引き続き利用できます。</string>
     <string name="device_recovery_use_this_action" formatted="false">このデバイスを使用してください。</string>
     <string name="reauth_reconnect_detail" formatted="false">再接続するにはもう一度サインインしてください。保存済みの会話はこのデバイスに残ります。</string>
-    <string name="sign_in_attempt_expired">このログイン操作の有効期限が切れました。最初からやり直してください。</string>
-
-    <!-- Security & Encryption Verification -->
+    <string name="sign_in_attempt_expired" formatted="false">このログイン操作の有効期限が切れました。最初からやり直してください。</string>
     <string name="security_checking_encryption" formatted="false">暗号化を確認中…</string>
     <string name="security_clear_verification" formatted="false">検証状態を解除</string>
     <string name="security_compare_caution" formatted="false">いずれかのグループが異なる場合は、検証済みとしてマークしないでください。 新しい電話や再インストールしたアプリは、これらの数値を変更できる可能性があります。</string>
     <string name="security_compare_with_friend">暗号化キーが一致することを確認するため、%1$sさんと直接または信頼できる通話で12組すべてを照合してください。</string>
-    <string name="security_confirmation_expired">キーが再び変更されたか、確認の期限が切れました。この画面を閉じて再確認してください。以前のキーは変更されていません。</string>
+    <string name="security_confirmation_expired" formatted="false">キーが再び変更されたか、確認の期限が切れました。この画面を閉じて再確認してください。以前のキーは変更されていません。</string>
     <string name="security_details_open_failed" formatted="false">暗号化の詳細を開くことができませんでした。 お客様の認証は変更されていません。</string>
     <string name="security_encryption_updated_notice" formatted="false">暗号化が更新されました。以前の待機中メッセージは停止しました。友達と新しいセキュリティ番号を照合してください。</string>
     <string name="security_exchange_first_prompt" formatted="false">まずメッセージをやり取りして、この会話のセキュリティ番号を作成してください。</string>
     <string name="security_friend_changed_phone" formatted="false">友達が携帯電話を変更しましたか？</string>
     <string name="security_identity_changed">%1$sさんのデバイスまたは暗号化IDが変更されました。保存済みの履歴は残ります。以前の待機中メッセージは停止され、再送されません。</string>
-    <string name="security_identity_check_failed">変更された暗号化IDを確認できませんでした。現在のキーは変更されていません。友達にVipiを開いてもらい、もう一度お試しください。</string>
+    <string name="security_identity_check_failed" formatted="false">変更された暗号化IDを確認できませんでした。現在のキーは変更されていません。友達にVipiを開いてもらい、もう一度お試しください。</string>
     <string name="security_mark_verified_action" formatted="false">私は12のグループすべてを比較しました。</string>
     <string name="security_not_compared_status" formatted="false">まだ比較されていません</string>
     <string name="security_number_description">セキュリティ番号、%1$s</string>
@@ -152,93 +160,138 @@
     <string name="security_verification_save_failed" formatted="false">キーが変更されたか、選択が保存できなかった可能性があります。 現在の数値を再度比較してください。</string>
     <string name="security_verified_status" formatted="false">これらのキーが認証されました</string>
     <string name="security_verify_title" formatted="false">暗号化を確認してください</string>
-
-    <!-- Profile Setup & Avatars -->
-    <string name="avatar_change">プロフィール写真を変更</string>
-    <string name="avatar_choose">プロフィール写真を設定</string>
-    <string name="avatar_error">この写真を使用できません。別の写真を選んでください。</string>
-    <string name="avatar_preview">プロフィール写真のプレビュー</string>
-    <string name="avatar_private">メッセージを送ると、新しい写真が相手に届きます。</string>
-    <string name="avatar_remove">プロフィール写真を削除</string>
-    <string name="avatar_save">この写真を使用</string>
+    <string name="avatar_change" formatted="false">プロフィール写真を変更</string>
+    <string name="avatar_choose" formatted="false">プロフィール写真を設定</string>
+    <string name="avatar_error" formatted="false">この写真を使用できません。別の写真を選んでください。</string>
+    <string name="avatar_preview" formatted="false">プロフィール写真のプレビュー</string>
+    <string name="avatar_private" formatted="false">メッセージを送ると、新しい写真が相手に届きます。</string>
+    <string name="avatar_remove" formatted="false">プロフィール写真を削除</string>
+    <string name="avatar_save" formatted="false">この写真を使用</string>
+    <string name="profile_char_count">%1$d/%2$d</string>
+    <string name="profile_invalid_display_name" formatted="false">有効な名前を入力してください（最大80文字）。</string>
+    <string name="profile_name_empty_error" formatted="false">名前を入力してください。</string>
     <string name="profile_name_label" formatted="false">あなたの名前</string>
+    <string name="profile_name_too_long_error">名前が長すぎます（%1$d/%2$d文字）。</string>
     <string name="profile_setup_heading" formatted="false">友達はどうやって\nあなたを探せる？</string>
     <string name="profile_setup_subtitle" formatted="false">彼らが認識できる名前と、共有するユーザー名を選択してください。</string>
+    <string name="profile_username_chars_error" formatted="false">半角英字（A〜Z）、数字、アンダースコア（_）のみ使用できます。</string>
+    <string name="profile_username_empty_error" formatted="false">ユーザー名を入力してください（3〜24文字）。</string>
     <string name="profile_username_guidance" formatted="false">英字、数字、アンダースコアを3〜24文字使い、英字から始めてください。電話番号と連絡先は非公開です。</string>
+    <string name="profile_username_has_at_error" formatted="false">\@を除いたユーザー名を入力してください。</string>
     <string name="profile_username_invalid_short" formatted="false">3〜24文字、数字、またはアンダースコアを使用し、文字から始めてください。</string>
     <string name="profile_username_label" formatted="false">ユーザー名</string>
+    <string name="profile_username_short_hint">入力を続けてください — %1$d文字以上必要です（%2$d/%3$d）</string>
+    <string name="profile_username_start_letter_error" formatted="false">先頭は半角英字（A〜Z）にしてください。</string>
     <string name="profile_username_taken" formatted="false">そのユーザー名は利用できません。 別のものをお試しください。</string>
-
-    <!-- Inbox, Invitations & New Chat -->
-    <string name="chats_practice_language">練習する言語を変更</string>
-    <string name="compose_new_action">新規</string>
-    <string name="conversations_local">会話はデバイスに保存されます。</string>
-    <string name="friends_sign_in_required">友達を探すにはサインインしてください。</string>
-    <string name="inbox_account_detail">チャットは Signal プロトコルを使ってエンドツーエンドで暗号化されます。</string>
-    <string name="inbox_account_required">ログインして友だちとチャットを始めましょう。</string>
+    <string name="profile_username_too_long_error">ユーザー名が長すぎます（%1$d/%2$d文字）。</string>
+    <string name="profile_username_too_short_error">ユーザー名が短すぎます — %1$d文字以上にしてください（%2$d/%3$d）。</string>
+    <string name="profile_username_valid">このユーザー名は使用できます（%1$d/%2$d）</string>
+    <string name="profile_username_whitespace_error" formatted="false">ユーザー名にスペースは使えません。</string>
+    <string name="chats_practice_language" formatted="false">練習する言語を変更</string>
+    <string name="compose_new_action" formatted="false">新規</string>
+    <string name="conversations_local" formatted="false">会話はデバイスに保存されます。</string>
+    <string name="dismiss_friend_invitation" formatted="false">招待を閉じる</string>
+    <string name="friends_sign_in_required" formatted="false">友達を探すにはサインインしてください。</string>
+    <string name="inbox_account_detail" formatted="false">チャットは Signal プロトコルを使ってエンドツーエンドで暗号化されます。</string>
+    <string name="inbox_account_required" formatted="false">ログインして友だちとチャットを始めましょう。</string>
     <string name="inbox_connecting" formatted="false">チャットに接続しています</string>
-    <string name="inbox_find_or_invite">ユーザー名で友だちを探すか、招待を送りましょう。</string>
+    <string name="inbox_empty_any_friend" formatted="false">友達は自分の言語でメッセージを送るだけ。Vipiがあなたの端末で翻訳します。</string>
+    <string name="inbox_find_or_invite" formatted="false">ユーザー名で友だちを探すか、招待を送りましょう。</string>
     <string name="inbox_invited_account">ログインして @%1$s とチャットしましょう。</string>
-    <string name="inbox_sign_in">ログイン</string>
+    <string name="inbox_sign_in" formatted="false">ログイン</string>
     <string name="inbox_try_again" formatted="false">もう一度お試しください</string>
     <plurals name="inbox_unread">
         <item quantity="other">未読メッセージ%1$s件</item>
     </plurals>
-    <string name="invitation_empty_thread">会話を始めましょう</string>
-    <string name="invitation_retry">もう一度試す</string>
-    <string name="invitation_share_failed">招待を共有できませんでした。もう一度お試しください。</string>
-    <string name="invitation_sign_in">ログインして友だちとのチャットを開く</string>
-    <string name="invitation_try_again">招待を開けませんでした。接続を確認して、もう一度お試しください。</string>
-    <string name="invitation_unavailable">この招待は利用できません。新しいリンクを友だちに送ってもらってください。</string>
+    <string name="invitation_empty_thread" formatted="false">会話を始めましょう</string>
+    <string name="invitation_retry" formatted="false">もう一度試す</string>
+    <string name="invitation_share_failed" formatted="false">招待を共有できませんでした。もう一度お試しください。</string>
+    <string name="invitation_sign_in" formatted="false">ログインして友だちとのチャットを開く</string>
+    <string name="invitation_try_again" formatted="false">招待を開けませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="invitation_unavailable" formatted="false">この招待は利用できません。新しいリンクを友だちに送ってもらってください。</string>
+    <string name="invitation_waiting_for_friend" formatted="false">招待を保存しました。友達が登録するとチャットを開けます。</string>
+    <string name="group_invite_link_title" formatted="false">グループ招待リンク</string>
+    <string name="group_invite_link_body">このリンクを知っている人は誰でも参加できます（最大%1$d人）。メッセージが暗号化されて届く前に、管理者が新しいメンバーを安全に承認します。</string>
+    <string name="group_invite_link_create" formatted="false">招待リンクを作成して共有</string>
+    <string name="group_invite_link_share" formatted="false">リンクを共有</string>
+    <string name="group_invite_link_copy" formatted="false">リンクをコピー</string>
+    <string name="group_invite_link_copied" formatted="false">招待リンクをコピーしました。</string>
+    <string name="group_invite_link_reset" formatted="false">リンクをリセット</string>
+    <string name="group_invite_link_reset_and_share" formatted="false">リセットして新しいリンクを共有</string>
+    <string name="group_invite_link_revoke" formatted="false">リンクを無効化</string>
+    <string name="group_invite_link_active_other">招待リンクが有効です（%1$d人が参加済み）。共有用の新しいリンクを作成するにはリセットしてください。</string>
+    <string name="group_invite_link_reset_title" formatted="false">このグループ招待リンクをリセットしますか？</string>
+    <string name="group_invite_link_reset_detail" formatted="false">以前のリンクはすぐに無効になり、30日間有効な新しいリンクが作成されます。</string>
+    <string name="group_invite_link_revoke_title" formatted="false">このグループ招待リンクを無効にしますか？</string>
+    <string name="group_invite_link_revoke_detail" formatted="false">このリンクからはグループに参加できなくなります。</string>
+    <string name="group_invite_link_share_message">Vipiの「%1$s」に参加しませんか？自分の言語で話すだけで、Vipiが端末内で翻訳します：%2$s</string>
+    <string name="group_invite_link_preview_meta">%1$s（@%2$s）からの招待 · %3$d/%4$d人</string>
+    <string name="group_invite_link_join_detail" formatted="false">参加して管理者に承認された後に送信されたメッセージが届きます。それ以前のメッセージは非公開のままです。</string>
+    <string name="group_invite_link_unavailable" formatted="false">このグループ招待リンクはすでに無効です。グループ管理者に新しいリンクを依頼してください。</string>
+    <string name="group_invite_link_full" formatted="false">このグループは満員です。</string>
+    <string name="group_invite_link_instant_join_label" formatted="false">即時参加を許可</string>
+    <string name="group_invite_link_instant_join_detail" formatted="false">このリンクを知っている人は、管理者の承認を待たずにすぐ参加できます。</string>
+    <string name="group_invite_link_mode_instant" formatted="false">モード：即時参加</string>
+    <string name="group_invite_link_mode_approval" formatted="false">モード：管理者の承認が必要</string>
+    <string name="group_push_level_title" formatted="false">通知</string>
+    <string name="group_push_level_hint" formatted="false">このグループからの通知を受け取るタイミングを選択してください。</string>
+    <string name="group_push_level_large_hint" formatted="false">通知が多すぎないように、25人を超えるグループはデフォルトで「メンションと返信」に設定されます。</string>
+    <string name="group_push_level_all" formatted="false">すべて</string>
+    <string name="group_push_level_mentions" formatted="false">メンションと返信</string>
+    <string name="group_push_level_muted" formatted="false">ミュート中</string>
+    <string name="group_join_requests_title">承認待ちの参加リクエスト（%1$d）</string>
+    <string name="group_join_requests_body" formatted="false">保留中のメンバーをまとめて承認するか、リクエストごとに辞退できます。</string>
+    <string name="group_join_requests_approve_all">すべて承認（%1$d）</string>
+    <string name="group_field_limit_dynamic">最大%1$d人</string>
+    <string name="group_field_selected_dynamic">あなたを含め%1$d/%2$d人を選択中</string>
+    <string name="group_member_search_label" formatted="false">メンバーを検索</string>
     <string name="invite_share_text">Vipiで一緒にチャットしましょう。ユーザー名は @%1$s です。%2$s</string>
-    <string name="new_chat_empty">ユーザー名で探すか、友だちを招待しましょう。</string>
+    <string name="new_chat_empty" formatted="false">ユーザー名で探すか、友だちを招待しましょう。</string>
     <string name="new_chat_lookup">Vipiで@%1$sを検索</string>
-    <string name="new_chat_no_matches">保存済みの友だちに一致しません。正確な@ユーザー名で検索するか招待してください。</string>
-    <string name="new_chat_phone_contacts">端末の連絡先を使う</string>
-    <string name="new_chat_privacy">SMSかメールで招待できます。連絡先はこの端末内に留まります。</string>
-    <string name="new_chat_saved">Vipiの友だち</string>
-    <string name="new_chat_search">名前または@ユーザー名</string>
-    <string name="new_chat_unavailable">このユーザーは利用できません。</string>
-    <string name="phone_contacts_denied">連絡先へのアクセスはオフです</string>
-    <string name="phone_contacts_denied_detail">連絡先へのアクセスがなくても、チャットを開いたり招待を共有したりできます。</string>
-    <string name="phone_contacts_empty">電話番号かメールアドレスのある連絡先が見つかりません。</string>
-    <string name="phone_contacts_explain">Vipiは連絡先を保存したり共有したりしません。端末から相手を選んでSMSかメールで招待できます。送信するかは自分で決められます。</string>
-    <string name="phone_contacts_read_error">連絡先を読み込めませんでした。</string>
-    <string name="phone_contacts_search">端末の連絡先を検索</string>
-    <string name="phone_contacts_title">端末の連絡先を使いますか？</string>
+    <string name="new_chat_no_matches" formatted="false">保存済みの友だちに一致しません。正確な@ユーザー名で検索するか招待してください。</string>
+    <string name="new_chat_phone_contacts" formatted="false">端末の連絡先を使う</string>
+    <string name="new_chat_privacy" formatted="false">SMSかメールで招待できます。連絡先はこの端末内に留まります。</string>
+    <string name="new_chat_saved" formatted="false">Vipiの友だち</string>
+    <string name="new_chat_search" formatted="false">名前または@ユーザー名</string>
+    <string name="new_chat_unavailable" formatted="false">このユーザーは利用できません。</string>
+    <string name="phone_contacts_denied" formatted="false">連絡先へのアクセスはオフです</string>
+    <string name="phone_contacts_denied_detail" formatted="false">連絡先へのアクセスがなくても、チャットを開いたり招待を共有したりできます。</string>
+    <string name="phone_contacts_empty" formatted="false">電話番号かメールアドレスのある連絡先が見つかりません。</string>
+    <string name="phone_contacts_explain" formatted="false">Vipiは連絡先を保存したり共有したりしません。端末から相手を選んでSMSかメールで招待できます。送信するかは自分で決められます。</string>
+    <string name="phone_contacts_read_error" formatted="false">連絡先を読み込めませんでした。</string>
+    <string name="phone_contacts_search" formatted="false">端末の連絡先を検索</string>
+    <string name="phone_contacts_title" formatted="false">端末の連絡先を使いますか？</string>
     <string name="phone_email_to">%1$s にメール</string>
-    <string name="phone_no_draft">下書きを開けるアプリがありません。</string>
+    <string name="phone_no_draft" formatted="false">下書きを開けるアプリがありません。</string>
     <string name="phone_text_to">%1$s にSMS</string>
-
-    <!-- Conversations, Delivery & Actions -->
-    <string name="animate_conversation_background">チャット背景のアニメーション</string>
+    <string name="animate_conversation_background" formatted="false">チャット背景のアニメーション</string>
     <string name="block_person_question">%1$sをブロックしますか？</string>
     <string name="bot_display_name" formatted="false">vBot</string>
     <string name="bot_intro_disclaimer" formatted="false">vBotに質問したり、今日の出来事を話したりできます。vBotはチャットボットで、間違えることがあります。重要な内容は確認してください。</string>
-    <string name="bot_message_too_long">メッセージが長すぎます。短くして送信してください。</string>
+    <string name="bot_message_too_long" formatted="false">メッセージが長すぎます。短くして送信してください。</string>
     <string name="chat_block_action" formatted="false">ブロック</string>
-    <string name="chat_block_check_failed">ブロックのステータスを確認できませんでした。 最後に確定した選択が保存されました。</string>
+    <string name="chat_block_check_failed" formatted="false">ブロックのステータスを確認できませんでした。 最後に確定した選択が保存されました。</string>
     <string name="chat_block_detail" formatted="false">この相手とのメッセージは停止します。チャットはこのデバイスに残ります。いつでもブロックを解除できます。</string>
     <string name="chat_blocked_banner" formatted="false">この方をブロックしました。</string>
-    <string name="chat_change_unconfirmed">変更を確認できませんでした。 接続を確認して、もう一度お試しください。</string>
+    <string name="chat_change_unconfirmed" formatted="false">変更を確認できませんでした。 接続を確認して、もう一度お試しください。</string>
     <string name="chat_connect_finish_setup" formatted="false">このデバイスの設定を完了するには、一度接続してください。</string>
     <string name="chat_conversations_open_failed" formatted="false">保存された会話を開くことができませんでした。 もう一度お試しください。</string>
-    <string name="chat_draft_save_failed">このドラフトは保存できませんでした。 この会話を開いたままにして、もう一度お試しください。</string>
+    <string name="chat_draft_save_failed" formatted="false">このドラフトは保存できませんでした。 この会話を開いたままにして、もう一度お試しください。</string>
     <string name="chat_earlier_messages" formatted="false">以前のメッセージ</string>
-    <string name="chat_earlier_open_failed">以前のメッセージを開くことができませんでした。 もう一度お試しください。</string>
+    <string name="chat_earlier_open_failed" formatted="false">以前のメッセージを開くことができませんでした。 もう一度お試しください。</string>
     <string name="chat_empty_encrypted_prompt" formatted="false">こんにちはと言ってください。 お客様のメッセージはエンドツーエンドで暗号化されています。</string>
     <string name="chat_empty_title" formatted="false">二人だけのことだけど</string>
     <string name="chat_friend_needs_open_vipi" formatted="false">お友達は、この最初のメッセージを送信する前にVipiを開く必要があります。 メッセージが保存されました。</string>
     <string name="chat_jump_to_latest" formatted="false">最新メッセージへジャンプ</string>
     <string name="chat_message_delivery_failed" formatted="false">メッセージを配信できませんでした。 他の会話は続けても構いません。</string>
     <string name="chat_message_expired_notice" formatted="false">このメッセージは配信前に期限切れとなりました。 再度送信できます。</string>
-    <string name="chat_new_messages">新しいメッセージ</string>
+    <string name="chat_new_messages" formatted="false">新しいメッセージ</string>
     <string name="chat_offline_saved_notice" formatted="false">接続できません。 メッセージはここに保存されます。</string>
     <string name="chat_options_content_desc" formatted="false">会話の選択肢</string>
     <string name="chat_rate_limited_notice" formatted="false">再度試みる前に、しばらくお待ちください。 メッセージが保存されました。</string>
-    <string name="chat_report_received">報告を受け付けました。会話オプションからこの相手をブロックすることもできます。</string>
-    <string name="chat_report_unconfirmed">報告を確認できませんでした。同じ報告を再試行できます。</string>
-    <string name="chat_saved_open_failed">保存されたメッセージを開くことができませんでした。 もう一度お試しください。</string>
+    <string name="chat_report_received" formatted="false">報告を受け付けました。会話オプションからこの相手をブロックすることもできます。</string>
+    <string name="chat_report_unconfirmed" formatted="false">報告を確認できませんでした。同じ報告を再試行できます。</string>
+    <string name="chat_saved_open_failed" formatted="false">保存されたメッセージを開くことができませんでした。 もう一度お試しください。</string>
     <string name="chat_self_username_error" formatted="false">それがあなたのユーザー名です。 友達のユーザー名を入力して、会話を開始してください。</string>
     <string name="chat_sending_status" formatted="false">送信中…</string>
     <string name="chat_switch_mode">%1$sに切り替え</string>
@@ -247,141 +300,154 @@
     <string name="chat_unblock_detail" formatted="false">新しいメッセージを再度やり取りできます。 停止されたメッセージは再送されません。</string>
     <string name="chat_unblock_to_send" formatted="false">この人のブロックを解除して新しいメッセージを送信してください。</string>
     <string name="chat_username_not_found" formatted="false">そのユーザー名は見つかりませんでした。 友達と綴りを確認してください。</string>
-    <string name="delivery_delivered">配信済み</string>
-    <string name="delivery_expired">未配信 · 72時間経過</string>
-    <string name="delivery_failed">未配信</string>
-    <string name="delivery_imported">インポート済み</string>
-    <string name="delivery_read">既読</string>
-    <string name="delivery_received">受信済み</string>
-    <string name="delivery_sent">送信しました</string>
-    <string name="delivery_stopped">停止しました</string>
-    <string name="delivery_unknown">状態不明</string>
-    <string name="delivery_waiting">送信を待っています</string>
-    <string name="draft_edit_too_large">テキストが長すぎます。前の下書きは残っています。</string>
-    <string name="message_actions">メッセージの操作</string>
-    <string name="message_add_preview">プレビューを追加</string>
-    <string name="message_any_emoji">絵文字を入力</string>
-    <string name="message_auto_links">入力したリンクのプレビューを自動作成</string>
-    <string name="message_link_consent">プレビューを追加すると、端末がリンク先のサイトに接続します。</string>
-    <string name="message_more_emoji">その他の絵文字</string>
-    <string name="message_preview_loading">プレビューを読み込み中…</string>
-    <string name="message_preview_unavailable">プレビューを取得できません。リンクは送信できます。</string>
-    <string name="message_react_action">リアクション</string>
-    <string name="message_react_unavailable">リアクションを使うには、全員が対応端末で接続している必要があります。</string>
-    <string name="message_reactions">リアクション</string>
-    <string name="message_remove_preview">リンクのプレビューを削除</string>
-    <string name="message_remove_quote">引用を削除</string>
-    <string name="message_reply_action">返信</string>
-    <string name="message_secure_open_failed">メッセージを安全に開けませんでした。既存の会話は保存されています。</string>
-    <string name="message_self">自分</string>
-    <string name="message_unknown_author">チャットの参加者</string>
+    <string name="delivery_delivered" formatted="false">配信済み</string>
+    <string name="delivery_expired" formatted="false">未配信 · 72時間経過</string>
+    <string name="delivery_failed" formatted="false">未配信</string>
+    <string name="delivery_imported" formatted="false">インポート済み</string>
+    <string name="delivery_read" formatted="false">既読</string>
+    <string name="delivery_received" formatted="false">受信済み</string>
+    <string name="delivery_sent" formatted="false">送信しました</string>
+    <string name="delivery_stopped" formatted="false">停止しました</string>
+    <string name="delivery_unknown" formatted="false">状態不明</string>
+    <string name="delivery_waiting" formatted="false">送信を待っています</string>
+    <string name="draft_edit_too_large" formatted="false">テキストが長すぎます。前の下書きは残っています。</string>
+    <string name="message_actions" formatted="false">メッセージの操作</string>
+    <string name="message_add_preview" formatted="false">プレビューを追加</string>
+    <string name="message_any_emoji" formatted="false">絵文字を入力</string>
+    <string name="message_auto_links" formatted="false">入力したリンクのプレビューを自動作成</string>
+    <string name="message_link_consent" formatted="false">プレビューを追加すると、端末がリンク先のサイトに接続します。</string>
+    <string name="message_more_emoji" formatted="false">その他の絵文字</string>
+    <string name="message_preview_loading" formatted="false">プレビューを読み込み中…</string>
+    <string name="message_preview_unavailable" formatted="false">プレビューを取得できません。リンクは送信できます。</string>
+    <string name="message_react_action" formatted="false">リアクション</string>
+    <string name="message_react_unavailable" formatted="false">リアクションを使うには、全員が対応端末で接続している必要があります。</string>
+    <string name="message_reactions" formatted="false">リアクション</string>
+    <string name="message_remove_preview" formatted="false">リンクのプレビューを削除</string>
+    <string name="message_remove_quote" formatted="false">引用を削除</string>
+    <string name="message_reply_action" formatted="false">返信</string>
+    <string name="message_secure_open_failed" formatted="false">メッセージを安全に開けませんでした。既存の会話は保存されています。</string>
+    <string name="message_self" formatted="false">自分</string>
+    <string name="message_unknown_author" formatted="false">チャットの参加者</string>
     <string name="report_dialog_explanation" formatted="false">下の元のメッセージ、その送信者、理由が確認のためFallible Softwareに送信されます。会話の残りは非公開のままです。報告は最長30日間保存されます。</string>
     <string name="report_dialog_title" formatted="false">このメッセージを報告</string>
-    <string name="report_harassment">嫌がらせ</string>
-    <string name="report_harmful_content">有害なコンテンツ</string>
-    <string name="report_message">メッセージを報告</string>
-    <string name="report_other">その他</string>
+    <string name="report_harassment" formatted="false">嫌がらせ</string>
+    <string name="report_harmful_content" formatted="false">有害なコンテンツ</string>
+    <string name="report_message" formatted="false">メッセージを報告</string>
+    <string name="report_other" formatted="false">その他</string>
     <string name="report_retry_dedupe_note" formatted="false">再試行すると同じ報告が使用されるため、二重送信されません。</string>
     <string name="report_send_action" formatted="false">レポートを送信</string>
-    <string name="report_spam">スパム</string>
+    <string name="report_spam" formatted="false">スパム</string>
     <string name="streak_days">連続日数：%1$s日</string>
-    <string name="streak_direct_rule">お互いにメッセージを送り、両方のメッセージが届くと、その日がカウントされます。日付は協定世界時（UTC）の午前0時に変わります。</string>
-    <string name="streak_group_rule">グループの異なる2人以上がメッセージを送ると、その日がカウントされます。日付は協定世界時（UTC）の午前0時に変わります。</string>
+    <string name="streak_direct_rule" formatted="false">お互いにメッセージを送り、両方のメッセージが届くと、その日がカウントされます。日付は協定世界時（UTC）の午前0時に変わります。</string>
+    <string name="streak_group_rule" formatted="false">グループの異なる2人以上がメッセージを送ると、その日がカウントされます。日付は協定世界時（UTC）の午前0時に変わります。</string>
     <string name="unblock_person_question">%1$sのブロックを解除しますか？</string>
-
-    <!-- Groups -->
-    <string name="group_draft_offline">グループチャットは近日中に利用できるようになります。この端末に下書きを保存できます。</string>
-    <string name="group_draft_save">下書きを保存</string>
-    <string name="group_draft_saved">この端末に下書きを保存しました。</string>
-    <string name="group_field_add_first">グループを作成する前に友達を追加してください。</string>
-    <string name="group_field_create">グループを作成</string>
-    <string name="group_field_decline">辞退</string>
-    <string name="group_field_example">例：週末の友達</string>
-    <string name="group_field_info">グループ情報</string>
-    <string name="group_field_invite">メンバーを招待</string>
+    <string name="group_draft_offline" formatted="false">グループチャットは近日中に利用できるようになります。この端末に下書きを保存できます。</string>
+    <string name="group_draft_save" formatted="false">下書きを保存</string>
+    <string name="group_draft_saved" formatted="false">この端末に下書きを保存しました。</string>
+    <string name="group_field_add_first" formatted="false">グループを作成する前に友達を追加してください。</string>
+    <string name="group_field_create" formatted="false">グループを作成</string>
+    <string name="group_field_decline" formatted="false">辞退</string>
+    <string name="group_field_example" formatted="false">例：週末の友達</string>
+    <string name="group_field_info" formatted="false">グループ情報</string>
+    <string name="group_field_invite" formatted="false">メンバーを招待</string>
     <string name="group_field_invite_count">グループを作成して%1$d人を招待</string>
-    <string name="group_field_join">グループに参加</string>
-    <string name="group_field_limit">最大16人</string>
-    <string name="group_field_message">グループにメッセージ</string>
-    <string name="group_field_name">グループ名</string>
-    <string name="group_field_no_match">一致する人がいません。別の名前またはユーザー名で検索してください。</string>
-    <string name="group_field_privacy">メッセージ本文はエンドツーエンドで暗号化されます。Vipi はグループ名、メンバー、招待を確認できます。</string>
-    <string name="group_field_retry">残りの招待を再送</string>
-    <string name="group_field_search">名前またはユーザー名で検索</string>
+    <string name="group_field_join" formatted="false">グループに参加</string>
+    <string name="group_field_limit" formatted="false">最大16人</string>
+    <string name="group_field_message" formatted="false">グループにメッセージ</string>
+    <string name="group_field_name" formatted="false">グループ名</string>
+    <string name="group_field_no_match" formatted="false">一致する人がいません。別の名前またはユーザー名で検索してください。</string>
+    <string name="group_field_privacy" formatted="false">メッセージ本文はエンドツーエンドで暗号化されます。Vipi はグループ名、メンバー、招待を確認できます。</string>
+    <string name="group_field_retry" formatted="false">残りの招待を再送</string>
+    <string name="group_field_search" formatted="false">名前またはユーザー名で検索</string>
     <string name="group_field_selected">自分を含めて16人中%1$d人を選択</string>
-    <string name="groups_and_invitations">グループと招待</string>
-    <string name="groups_none_yet">まだグループはありません</string>
-    <string name="groups_title">グループ</string>
-    <string name="new_group_action">新しいグループ</string>
-
-    <!-- Media, Photos & Voice Notes -->
-    <string name="media_attach">メディアを添付</string>
-    <string name="media_camera">写真を撮る</string>
-    <string name="media_camera_error">カメラを使用できません。ライブラリから写真を選んでください。</string>
-    <string name="media_gallery">写真と動画</string>
-    <string name="media_invalid">対応する32 MiB以下のファイルを選択してください。動画とボイスメッセージは3分以内です。</string>
-    <string name="media_open_error">添付ファイルを開けませんでした。</string>
-    <string name="media_open_video">動画を開く</string>
-    <string name="media_open_voice">ボイスメッセージを再生</string>
-    <string name="media_pause">一時停止</string>
-    <string name="media_peer_unavailable">相手のアプリはまだ添付ファイルに対応していません。テキストは送信できます。</string>
-    <string name="media_permission">録音するにはマイクへのアクセスを許可してください。</string>
-    <string name="media_play">再生</string>
+    <string name="groups_and_invitations" formatted="false">グループと招待</string>
+    <string name="groups_none_yet" formatted="false">まだグループはありません</string>
+    <string name="groups_title" formatted="false">グループ</string>
+    <string name="new_group_action" formatted="false">新しいグループ</string>
+    <string name="media_attach" formatted="false">メディアを添付</string>
+    <string name="media_camera" formatted="false">写真を撮る</string>
+    <string name="media_camera_error" formatted="false">カメラを使用できません。ライブラリから写真を選んでください。</string>
+    <string name="media_camera_flash_auto" formatted="false">フラッシュ自動</string>
+    <string name="media_camera_flash_off" formatted="false">フラッシュオフ</string>
+    <string name="media_camera_flash_on" formatted="false">フラッシュオン</string>
+    <string name="media_camera_flip" formatted="false">カメラを切り替え</string>
+    <string name="media_camera_mode_photo" formatted="false">写真</string>
+    <string name="media_camera_mode_video" formatted="false">ビデオ</string>
+    <string name="media_camera_permission_allow" formatted="false">カメラを許可</string>
+    <string name="media_camera_permission_detail" formatted="false">この場で写真や動画を撮影するにはカメラへのアクセスを許可するか、ライブラリから選択してください。</string>
+    <string name="media_camera_permission_settings" formatted="false">設定を開く</string>
+    <string name="media_camera_record_start" formatted="false">動画の録画を開始</string>
+    <string name="media_camera_record_stop" formatted="false">動画の録画を停止</string>
+    <string name="media_camera_shutter" formatted="false">写真を撮影</string>
+    <string name="media_caption_hint" formatted="false">キャプションを追加…</string>
+    <string name="media_gallery" formatted="false">写真と動画</string>
+    <string name="media_invalid" formatted="false">対応する32 MiB以下のファイルを選択してください。動画とボイスメッセージは3分以内です。</string>
+    <string name="media_open_error" formatted="false">添付ファイルを開けませんでした。</string>
+    <string name="media_open_video" formatted="false">動画を開く</string>
+    <string name="media_open_voice" formatted="false">ボイスメッセージを再生</string>
+    <string name="media_pause" formatted="false">一時停止</string>
+    <string name="media_peer_unavailable" formatted="false">相手のアプリはまだ添付ファイルに対応していません。テキストは送信できます。</string>
+    <string name="media_permission" formatted="false">録音するにはマイクへのアクセスを許可してください。</string>
+    <string name="media_play" formatted="false">再生</string>
     <string name="media_recipient">%1$sさんに送信しますか？</string>
-    <string name="media_record">長押ししてボイスメッセージを録音</string>
-    <string name="media_recorder_error">マイクを使用できません。もう一度お試しください。</string>
-    <string name="media_recording">録音中…</string>
-    <string name="media_send">送信</string>
-    <string name="media_stop">録音を終了</string>
-    <string name="media_video">動画</string>
-    <string name="media_voice">ボイスメッセージ</string>
-    <string name="photo_close">閉じる</string>
-    <string name="photo_message">写真</string>
-    <string name="photo_open">写真を開く</string>
-    <string name="photo_open_error">写真を開けませんでした。</string>
-    <string name="photo_opening">写真を開いています…</string>
-    <string name="photo_preview">選択した写真</string>
+    <string name="media_record" formatted="false">長押ししてボイスメッセージを録音</string>
+    <string name="media_recorder_error" formatted="false">マイクを使用できません。もう一度お試しください。</string>
+    <string name="media_recording" formatted="false">録音中…</string>
+    <string name="media_send" formatted="false">送信</string>
+    <string name="media_stop" formatted="false">録音を終了</string>
+    <string name="media_video" formatted="false">動画</string>
+    <string name="media_voice" formatted="false">ボイスメッセージ</string>
+    <string name="photo_close" formatted="false">閉じる</string>
+    <string name="photo_message" formatted="false">写真</string>
+    <string name="photo_open" formatted="false">写真を開く</string>
+    <string name="photo_open_error" formatted="false">写真を開けませんでした。</string>
+    <string name="photo_opening" formatted="false">写真を開いています…</string>
+    <string name="photo_preview" formatted="false">選択した写真</string>
     <string name="photo_recipient">%1$sさんへの写真</string>
-    <string name="photo_retry">もう一度試す</string>
-    <string name="photo_send">写真を送信</string>
-    <string name="photo_sending">送信中…</string>
-    <string name="photo_too_large">写真が大きすぎて開けません。</string>
-    <string name="photo_unavailable">この写真は利用できなくなりました。</string>
-    <string name="photo_viewed">開いた写真</string>
-    <string name="voice_discard">録音を破棄</string>
+    <string name="photo_retry" formatted="false">もう一度試す</string>
+    <string name="photo_send" formatted="false">写真を送信</string>
+    <string name="photo_sending" formatted="false">送信中…</string>
+    <string name="photo_too_large" formatted="false">写真が大きすぎて開けません。</string>
+    <string name="photo_unavailable" formatted="false">この写真は利用できなくなりました。</string>
+    <string name="photo_viewed" formatted="false">開いた写真</string>
+    <string name="voice_discard" formatted="false">録音を破棄</string>
     <string name="voice_download_needed">端末の音声設定で%1$sの音声をダウンロードしてから再試行してください。</string>
-    <string name="voice_gestures">スライドでキャンセル・上にスライドでロック</string>
-    <string name="voice_handsfree">ハンズフリーで録音</string>
-    <string name="voice_locked">ハンズフリー録音中</string>
-    <string name="voice_send_recording">ボイスメッセージを送信</string>
-    <string name="voice_tap_hint">長押しして録音し、離して送信します。鍵をタップするとハンズフリーで録音できます。</string>
-
-    <!-- Immersion, Translation & Languages -->
-    <string name="conversation_language">練習する言語</string>
-    <string name="conversation_language_change">この会話で練習する言語を変更します</string>
+    <string name="voice_gestures" formatted="false">スライドでキャンセル・上にスライドでロック</string>
+    <string name="voice_handsfree" formatted="false">ハンズフリーで録音</string>
+    <string name="voice_locked" formatted="false">ハンズフリー録音中</string>
+    <string name="voice_send_recording" formatted="false">ボイスメッセージを送信</string>
+    <string name="voice_tap_hint" formatted="false">長押しして録音し、離して送信します。鍵をタップするとハンズフリーで録音できます。</string>
+    <string name="composer_lens_speak" formatted="false">プレビューを聴く</string>
+    <string name="conversation_language" formatted="false">練習する言語</string>
+    <string name="conversation_language_change" formatted="false">この会話で練習する言語を変更します</string>
     <string name="conversation_language_use_default">アカウントの既定値（%1$s）を使う</string>
-    <string name="full_message_failed">翻訳できませんでした。タップして再試行してください。</string>
-    <string name="full_message_show_translation">学習言語の文を表示</string>
-    <string name="full_translation_copy_original">元のメッセージをコピー</string>
-    <string name="full_translation_failed">練習する単語を追加できませんでした。タップして再試行してください。</string>
-    <string name="full_translation_meaning">元のメッセージを表示</string>
-    <string name="full_translation_play">練習する単語を再生</string>
-    <string name="full_translation_practice">練習する単語を表示</string>
-    <string name="full_translation_reading">ローマ字で表示</string>
-    <string name="full_translation_script">元の文字で表示</string>
-    <string name="hold_hint_dismiss">ヒントを閉じる</string>
-    <string name="hold_original_hint">長押しして原文を表示</string>
-    <string name="immersion_mode_full">深海</string>
-    <string name="immersion_mode_title">チャットの翻訳</string>
-    <string name="immersion_mode_words_short">浅瀬</string>
+    <string name="download_languages_prompt_cellular">この端末でメッセージを翻訳するには、モバイルデータ通信で%1$sのオフライン翻訳を一度ダウンロードする必要があります。</string>
+    <string name="download_languages_prompt_offline">オフライン翻訳用に%1$sをダウンロードするには、Wi-Fiまたはモバイルデータ通信に接続してください。</string>
+    <string name="download_languages_prompt_title">%1$sをダウンロードしますか？</string>
+    <string name="downloading_named_languages">%1$sをダウンロード中…</string>
+    <string name="full_message_failed" formatted="false">翻訳できませんでした。タップして再試行してください。</string>
+    <string name="full_message_show_translation" formatted="false">学習言語の文を表示</string>
+    <string name="full_translation_copy_original" formatted="false">元のメッセージをコピー</string>
+    <string name="full_translation_failed" formatted="false">練習する単語を追加できませんでした。タップして再試行してください。</string>
+    <string name="full_translation_meaning" formatted="false">元のメッセージを表示</string>
+    <string name="full_translation_play" formatted="false">練習する単語を再生</string>
+    <string name="full_translation_practice" formatted="false">練習する単語を表示</string>
+    <string name="full_translation_reading" formatted="false">ローマ字で表示</string>
+    <string name="full_translation_script" formatted="false">元の文字で表示</string>
+    <string name="full_translation_switch_language" formatted="false">検出された言語を切り替え</string>
+    <string name="hold_hint_dismiss" formatted="false">ヒントを閉じる</string>
+    <string name="hold_original_hint" formatted="false">長押しして原文を表示</string>
+    <string name="immersion_mode_full" formatted="false">深海</string>
+    <string name="immersion_mode_title" formatted="false">チャットの翻訳</string>
+    <string name="immersion_mode_words_short" formatted="false">浅瀬</string>
     <string name="languages_allow_mobile_data" formatted="false">モバイルデータを許可</string>
     <string name="languages_check_downloads_action" formatted="false">ダウンロードを確認</string>
-    <string name="languages_check_failed">ダウンロードを確認できませんでした。もう一度お試しください。</string>
-    <string name="languages_checking">この端末を確認中…</string>
+    <string name="languages_check_failed" formatted="false">ダウンロードを確認できませんでした。もう一度お試しください。</string>
+    <string name="languages_checking" formatted="false">この端末を確認中…</string>
     <string name="languages_checking_downloads" formatted="false">ダウンロードを確認中</string>
-    <string name="languages_download_explanation">言語をダウンロードすると、この端末で単語やメッセージ全体を翻訳できます。</string>
-    <string name="languages_download_failed">ダウンロードを完了できませんでした。接続を確認してもう一度お試しください。</string>
-    <string name="languages_downloading">言語をダウンロード中…</string>
+    <string name="languages_download_explanation" formatted="false">言語をダウンロードすると、この端末で単語やメッセージ全体を翻訳できます。</string>
+    <string name="languages_download_failed" formatted="false">ダウンロードを完了できませんでした。接続を確認してもう一度お試しください。</string>
+    <string name="languages_downloading" formatted="false">言語をダウンロード中…</string>
     <string name="languages_downloads_title" formatted="false">言語とダウンロード</string>
     <string name="languages_google_attribution" formatted="false">翻訳：Google。翻訳は不正確な場合があります。</string>
     <string name="languages_keep_downloads_action" formatted="false">ダウンロードを保持</string>
@@ -391,138 +457,828 @@
     <string name="languages_remove_confirm_detail" formatted="false">オフライン翻訳の前にこれらの言語を再ダウンロードする必要があります。会話はこの端末に残ります。</string>
     <string name="languages_remove_confirm_title" formatted="false">ダウンロードを削除しますか？</string>
     <string name="languages_remove_downloads_action" formatted="false">翻訳ダウンロードを削除</string>
-    <string name="languages_remove_failed">一部のダウンロードを削除できませんでした。もう一度お試しください。</string>
-    <string name="languages_removing">ダウンロードを削除しています...</string>
+    <string name="languages_remove_failed" formatted="false">一部のダウンロードを削除できませんでした。もう一度お試しください。</string>
+    <string name="languages_removing" formatted="false">ダウンロードを削除しています...</string>
     <string name="languages_section_yours" formatted="false">お客様の言語</string>
-    <string name="languages_status_unavailable">ダウンロード状況を確認できません。</string>
-    <string name="lookup_close">閉じる</string>
-    <string name="lookup_download">言語をダウンロード</string>
-    <string name="lookup_play_message">メッセージを読み上げる</string>
-    <string name="lookup_reading_unavailable">読み方を表示できません。</string>
-
-    <!-- Speech & Autoplay -->
-    <string name="audio_busy">音声は使用中です。ほかの音声が終了してからお試しください。</string>
-    <string name="audio_play_failed">このメッセージは再生できませんでした。 もう一度お試しください。</string>
-    <string name="autoplay_label">自動読み上げ</string>
-    <string name="autoplay_on_notice">自動読み上げはオンです。新しいメッセージを読み上げます。</string>
-    <string name="autoplay_turn_off">自動読み上げをオフにする</string>
-    <string name="autoplay_turn_on">自動読み上げをオンにする</string>
+    <string name="languages_status_unavailable" formatted="false">ダウンロード状況を確認できません。</string>
+    <string name="lookup_close" formatted="false">閉じる</string>
+    <string name="lookup_download" formatted="false">言語をダウンロード</string>
+    <string name="lookup_play_message" formatted="false">メッセージを読み上げる</string>
+    <string name="lookup_reading_unavailable" formatted="false">読み方を表示できません。</string>
+    <string name="audio_busy" formatted="false">音声は使用中です。ほかの音声が終了してからお試しください。</string>
+    <string name="audio_play_failed" formatted="false">このメッセージは再生できませんでした。 もう一度お試しください。</string>
+    <string name="autoplay_label" formatted="false">自動読み上げ</string>
+    <string name="autoplay_on_notice" formatted="false">自動読み上げはオンです。新しいメッセージを読み上げます。</string>
+    <string name="autoplay_turn_off" formatted="false">自動読み上げをオフにする</string>
+    <string name="autoplay_turn_on" formatted="false">自動読み上げをオンにする</string>
     <string name="speech_open_tts_settings_hint" formatted="false">端末の設定を開き、テキスト読み上げを検索してください。</string>
     <string name="speech_retry_voices_action" formatted="false">音声を再試行</string>
     <string name="speech_settings_action" formatted="false">音声設定</string>
     <string name="speech_voices_not_ready_short" formatted="false">音声の準備ができていません。</string>
-    <string name="voices_not_ready">声は準備できませんでした。 もう一度お試しください。</string>
-
-    <!-- Chat Backup & Restore -->
+    <string name="voices_not_ready" formatted="false">声は準備できませんでした。 もう一度お試しください。</string>
+    <string name="speech_neural_title" formatted="false">代替の読み上げ音声</string>
+    <string name="speech_neural_downloading">自然な%1$s音声をダウンロード中… %2$d%%</string>
+    <string name="speech_neural_ready">自然なオフライン%1$s音声が利用できます。珍しい単語や補助的な文の読み上げに対応します。</string>
+    <string name="speech_neural_google_ready">%1$sのGoogleオフライン音声が利用できます。珍しい単語や補助的な文の読み上げに対応します。</string>
+    <string name="speech_neural_prompt">珍しい単語や補助的な文の読み上げ用に、自然なオフライン%1$s音声（約%2$d MB）をダウンロードします。</string>
+    <string name="speech_neural_download_action">自然な%1$s音声をダウンロード（約%2$d MB）</string>
+    <string name="speech_neural_retry_action">自然な%1$s音声のダウンロードを再試行</string>
+    <string name="speech_neural_remove_action" formatted="false">ダウンロード済み音声を削除</string>
+    <string name="speech_google_voice_prompt">基本的な代替音声ではなくクリアで自然な発音を使うには、Googleのオフライン%1$s音声をインストールしてください。</string>
+    <string name="speech_google_voice_install_action">自然な%1$s音声をインストール</string>
     <string name="backup_choose_file_action" formatted="false">復元するバックアップを選択</string>
-    <string name="backup_confirm_password_label">バックアップのパスワードを確認</string>
+    <string name="backup_confirm_password_label" formatted="false">バックアップのパスワードを確認</string>
     <string name="backup_contents">このバックアップには%1$sと%2$sが含まれます。一致するメッセージは重複保存されません。既存の会話とメッセージの安全性は維持されます。</string>
     <plurals name="backup_conversations">
         <item quantity="other">%1$s件の会話</item>
     </plurals>
-    <string name="backup_intent">友だちとのチャットを暗号化されたファイルにバックアップします。</string>
+    <string name="backup_intent" formatted="false">友だちとのチャットを暗号化されたファイルにバックアップします。</string>
     <string name="backup_local_exclusions_note" formatted="false">学習した単語、メッセージ用の識別情報、未送信のメッセージはこの端末に残ります。</string>
     <plurals name="backup_messages">
         <item quantity="other">%1$s件のメッセージ</item>
     </plurals>
-    <string name="backup_new_password">新しいバックアップのパスワード</string>
-    <string name="backup_open_failed">バックアップを開けませんでした。パスワードとファイルを確認して、もう一度お試しください。</string>
-    <string name="backup_password_guidance">12文字以上を使用してください。このパスワードは安全な場所に保管してください。Vipiでは復元できません。</string>
+    <string name="backup_new_password" formatted="false">新しいバックアップのパスワード</string>
+    <string name="backup_open_failed" formatted="false">バックアップを開けませんでした。パスワードとファイルを確認して、もう一度お試しください。</string>
+    <string name="backup_password_guidance" formatted="false">12文字以上を使用してください。このパスワードは安全な場所に保管してください。Vipiでは復元できません。</string>
     <string name="backup_password_label" formatted="false">バックアップのパスワード</string>
-    <string name="backup_password_mismatch">パスワードが一致しません。</string>
-    <string name="backup_password_too_long">このパスワードは長すぎます。</string>
-    <string name="backup_password_too_short">12文字以上を使用してください。</string>
+    <string name="backup_password_mismatch" formatted="false">パスワードが一致しません。</string>
+    <string name="backup_password_too_long" formatted="false">このパスワードは長すぎます。</string>
+    <string name="backup_password_too_short" formatted="false">12文字以上を使用してください。</string>
     <string name="backup_restore_action" formatted="false">履歴を復元</string>
     <string name="backup_restore_confirm_title" formatted="false">チャット履歴を復元しますか？</string>
     <string name="backup_restore_result">復元：%1$s。保存済み：%2$s。</string>
     <string name="backup_save_action" formatted="false">暗号化バックアップを保存</string>
-    <string name="backup_save_failed">バックアップを保存できませんでした。会話はここに残っています。もう一度お試しください。</string>
-    <string name="backup_saved">暗号化されたチャットバックアップを保存しました。パスワードは安全な場所に保管してください。</string>
+    <string name="backup_save_failed" formatted="false">バックアップを保存できませんでした。会話はここに残っています。もう一度お試しください。</string>
+    <string name="backup_saved" formatted="false">暗号化されたチャットバックアップを保存しました。パスワードは安全な場所に保管してください。</string>
     <string name="backup_title" formatted="false">チャットのバックアップ</string>
-    <string name="backup_wrong_account">このバックアップは別のVipiアカウントに属しています。 そのアカウントにサインインして復元してください。</string>
-
-    <!-- Notifications -->
+    <string name="backup_wrong_account" formatted="false">このバックアップは別のVipiアカウントに属しています。 そのアカウントにサインインして復元してください。</string>
     <string name="notification_channel_description" formatted="false">友達からの返信をプライベートに通知</string>
     <string name="notification_channel_messages" formatted="false">メッセージ</string>
     <string name="notification_enable_button" formatted="false">通知を有効にする</string>
     <string name="notification_enable_detail" formatted="false">友達からの返信をお知らせします。通知にはメッセージ本文が表示されません。</string>
     <string name="notification_new_message_body" formatted="false">新しいメッセージがあります。</string>
     <string name="notification_open_android_settings_hint" formatted="false">Androidの設定でVipiの通知設定を開きます。</string>
-    <string name="notification_reply_allow">通知する</string>
-    <string name="notification_reply_later">今はしない</string>
+    <string name="notification_open_settings_button" formatted="false">設定を開く</string>
+    <string name="notification_prompt_empty_body" formatted="false">Vipiを閉じているときでも、友達の返信をすぐに受け取れます。</string>
+    <string name="notification_prompt_empty_title" formatted="false">通知をオンにする</string>
+    <string name="notification_prompt_group_body">%1$sの新着メッセージを見逃さないように、通知をオンにしてください。</string>
+    <string name="notification_prompt_group_body_fallback" formatted="false">グループの新着メッセージを見逃さないように、通知をオンにしてください。</string>
+    <string name="notification_prompt_group_title">%1$sの通知を受け取る</string>
+    <string name="notification_prompt_group_title_fallback" formatted="false">このグループの通知を受け取る</string>
+    <string name="notification_prompt_inbox_body" formatted="false">友達の返信をすぐに受け取れます。</string>
+    <string name="notification_prompt_inbox_title" formatted="false">通知をオンにする</string>
+    <string name="notification_prompt_received_body">%1$sからのメッセージを見逃さないように、通知をオンにしてください。</string>
+    <string name="notification_prompt_received_body_fallback" formatted="false">新着メッセージを見逃さないように、通知をオンにしてください。</string>
+    <string name="notification_prompt_received_body_private" formatted="false">新着メッセージを見逃さないように、通知をオンにしてください。メッセージ本文は非表示のままです。</string>
+    <string name="notification_prompt_received_title">%1$sから返信があったら通知を受け取る</string>
+    <string name="notification_prompt_received_title_fallback" formatted="false">友達から返信があったら通知を受け取る</string>
+    <string name="notification_reply_allow" formatted="false">通知する</string>
+    <string name="notification_reply_later" formatted="false">今はしない</string>
     <string name="notification_reply_prompt">%1$s さんの返信を通知に表示しますか？</string>
     <string name="notification_reply_prompt_private">%1$s さんから返信が来たら、本文を隠して通知しますか？</string>
     <string name="notification_settings_button" formatted="false">通知設定</string>
-
-    <!-- Settings, Feedback & Legal -->
-    <string name="appearance_dark">ダーク</string>
-    <string name="appearance_light">ライト</string>
-    <string name="appearance_system">システム</string>
-    <string name="funding_context">プライベートチャットの運営費をまかなう方法を検討しています。現在Vipiは無料です。</string>
-    <string name="funding_maybe">わからない</string>
-    <string name="funding_no">いいえ</string>
-    <string name="funding_question">Vipiに月額1米ドルを支払ってもよいと思いますか？</string>
-    <string name="funding_skip">スキップ</string>
-    <string name="funding_yes">はい</string>
+    <string name="notification_turn_on_short" formatted="false">オンにする</string>
+    <string name="appearance_dark" formatted="false">ダーク</string>
+    <string name="appearance_light" formatted="false">ライト</string>
+    <string name="appearance_system" formatted="false">システム</string>
+    <string name="funding_context" formatted="false">プライベートチャットの運営費をまかなう方法を検討しています。現在Vipiは無料です。</string>
+    <string name="funding_maybe" formatted="false">わからない</string>
+    <string name="funding_no" formatted="false">いいえ</string>
+    <string name="funding_question" formatted="false">Vipiに月額1米ドルを支払ってもよいと思いますか？</string>
+    <string name="funding_skip" formatted="false">スキップ</string>
+    <string name="funding_yes" formatted="false">はい</string>
     <string name="licenses_agpl_summary" formatted="false">VipiクライアントのソースはAGPL-3.0-onlyでライセンスされ、無保証で提供されます。ライセンス条件に従いコピーや変更ができます。第三者ソフトウェアには各自のライセンスが適用されます。</string>
-    <string name="licenses_client_source">Vipiのソースコード</string>
-    <string name="licenses_open_failed">ライセンスを開けませんでした。もう一度お試しください。</string>
+    <string name="licenses_client_source" formatted="false">Vipiのソースコード</string>
+    <string name="licenses_open_failed" formatted="false">ライセンスを開けませんでした。もう一度お試しください。</string>
     <string name="licenses_section_license" formatted="false">ライセンス</string>
     <string name="licenses_title" formatted="false">ライセンスと通知</string>
-    <string name="settings_about">Vipiについて</string>
-    <string name="settings_account">アカウント</string>
+    <string name="settings_about" formatted="false">Vipiについて</string>
+    <string name="settings_account" formatted="false">アカウント</string>
     <string name="settings_appearance" formatted="false">外観</string>
-    <string name="settings_delivery">メッセージ通知</string>
-    <string name="settings_example">通知の例</string>
+    <string name="settings_delivery" formatted="false">メッセージ通知</string>
+    <string name="settings_example" formatted="false">通知の例</string>
     <string name="settings_maker_credit" formatted="false">制作：FallSoft.Co</string>
-    <string name="settings_message_previews">送信者とメッセージを表示</string>
-    <string name="settings_notifications">通知</string>
-    <string name="settings_off">オフ</string>
-    <string name="settings_on">オン</string>
-    <string name="settings_page_open_failed">このページを開けませんでした。もう一度お試しください。</string>
-    <string name="settings_preview_lockscreen">ロック画面の表示内容は Android の設定に従います。</string>
-    <string name="settings_sample_message">6時にコーヒーはどう？</string>
-    <string name="settings_sample_sender">マヤ</string>
-    <string name="settings_save_failed">変更を保存できませんでした。もう一度お試しください。</string>
+    <string name="settings_message_previews" formatted="false">送信者とメッセージを表示</string>
+    <string name="settings_notifications" formatted="false">通知</string>
+    <string name="settings_off" formatted="false">オフ</string>
+    <string name="settings_on" formatted="false">オン</string>
+    <string name="settings_page_open_failed" formatted="false">このページを開けませんでした。もう一度お試しください。</string>
+    <string name="settings_preview_lockscreen" formatted="false">ロック画面の表示内容は Android の設定に従います。</string>
+    <string name="settings_sample_message" formatted="false">6時にコーヒーはどう？</string>
+    <string name="settings_sample_sender" formatted="false">マヤ</string>
+    <string name="settings_save_failed" formatted="false">変更を保存できませんでした。もう一度お試しください。</string>
     <string name="settings_section_chats" formatted="false">チャット</string>
-    <string name="settings_theme">テーマ</string>
-    <string name="settings_title">設定</string>
-
-    <!-- Help Guides -->
-    <string name="help_account_step1">ログインを求められたら、同じアカウントを使います。保存済みのチャットはこの端末に残ります。</string>
-    <string name="help_account_step2">「この端末を使用」を選ぶと新しい端末が有効になり、以前の端末は切断されます。配信待ちのメッセージは移行できません。新しいセキュリティ番号を友達と照合してください。</string>
-    <string name="help_account_title">再ログイン・機種変更</string>
-    <string name="help_backup_step1">設定のチャットバックアップを開きます。暗号化バックアップを作成し、新しいパスワードを確認して保存先を選びます。パスワードは別に保管してください。</string>
-    <string name="help_backup_step2">復元するには同じアカウントでログインし、ファイルを選んでパスワードを入力します。概要を確認してから確定します。友達との履歴が対象で、未送信メッセージや暗号鍵は含まれません。</string>
-    <string name="help_backup_title">チャットを保存・復元する</string>
-    <string name="help_email">サポートにメールする</string>
-    <string name="help_friends_step1">チャットから新しい会話を始めます。登録済みの友達を選ぶか、相手のVipiユーザー名を正確に入力します。</string>
-    <string name="help_friends_step2">まだVipiを使っていない人には「友達を招待」を選び、内容を確認してから招待を送ります。</string>
-    <string name="help_friends_title">友達を探す・招待する</string>
-    <string name="help_groups_step1">新しいチャットから「新しいグループ」を選びます。グループ名を入力し、招待する友達を選びます。</string>
-    <string name="help_groups_step2">選んだ相手を確認してから招待を送ります。「グループと招待」で届いた招待を見て、参加するか選べます。</string>
-    <string name="help_groups_title">グループを作成する</string>
-    <string name="help_guide_intro">例文で2つの没入モードを試せます。長押しすると相手が書いた原文が表示されます。</string>
-    <string name="help_guides">その他のガイド</string>
-    <string name="help_languages_step1">チャットの上部にある言語をタップして、練習したい言語を選びます。</string>
-    <string name="help_languages_step2">設定の「言語」で必要なデータを管理できます。音声が利用できる場合、練習メッセージをタップすると読み上げます。</string>
-    <string name="help_languages_title">練習する言語を選ぶ</string>
-    <string name="help_notifications_step1">設定の「通知」で、送信者とメッセージの表示をオフにします。</string>
-    <string name="help_notifications_step2">表示例と端末のロック画面の設定を確認してください。</string>
-    <string name="help_notifications_title">通知の内容を隠す</string>
-    <string name="help_reading_step1">練習メッセージをタップすると読み上げます。原文の文字と読み方の両方がある場合は、ダブルタップで表示を切り替えられます。</string>
-    <string name="help_reading_step2">会話のオプションで自動再生をオンにすると、新着メッセージを読み上げます。会話を閉じると止まります。音声や言語データが必要な場合はダウンロードの案内に従ってください。</string>
-    <string name="help_reading_title">読み上げと文字の切り替え</string>
-    <string name="help_safety_step1">友達との会話でセキュリティ番号を開きます。対面か信頼できる通話で、12組の数字をすべて照合します。</string>
-    <string name="help_safety_step2">すべて一致した場合だけ確認済みにします。ブロックや報告は会話のオプションから行えます。報告を送る前に共有内容を確認してください。</string>
-    <string name="help_safety_title">会話相手を確認する</string>
-    <string name="help_status_step1">チェック1つはVipiがメッセージを受け付けたこと、2つは相手の端末に届いたことを示します。相手のアプリが表示を確認すると色が変わります。</string>
-    <string name="help_status_step2">メッセージが見当たらないときは、接続し直して会話を開き直します。未配信メッセージは72時間で期限切れになります。必要なら新しいメッセージを送ってください。</string>
-    <string name="help_status_title">配信チェックの意味</string>
-    <string name="help_voice_cancel">スライドしてキャンセル</string>
-    <string name="help_voice_hold">長押しして録音</string>
-    <string name="help_voice_lock">上にスライドして固定</string>
-    <string name="help_voice_step1">友達とのチャットでマイクを長押しして録音し、指を離すと送信します。押したままキャンセルの方向にスライドすると破棄、上にスライドすると録音を固定できます。</string>
-    <string name="help_voice_step2">録音を固定したら、送信をタップするとすぐに送れます。先に聴くには停止を、破棄するにはゴミ箱をタップします。チャットのボイスメッセージをタップすると再生または一時停止します。</string>
-    <string name="help_voice_title">ボイスメッセージを録音・再生する</string>
+    <string name="settings_theme" formatted="false">テーマ</string>
+    <string name="settings_title" formatted="false">設定</string>
+    <string name="help_account_step1" formatted="false">ログインを求められたら、同じアカウントを使います。保存済みのチャットはこの端末に残ります。</string>
+    <string name="help_account_step2" formatted="false">「この端末を使用」を選ぶと新しい端末が有効になり、以前の端末は切断されます。配信待ちのメッセージは移行できません。新しいセキュリティ番号を友達と照合してください。</string>
+    <string name="help_account_title" formatted="false">再ログイン・機種変更</string>
+    <string name="help_backup_step1" formatted="false">設定のチャットバックアップを開きます。暗号化バックアップを作成し、新しいパスワードを確認して保存先を選びます。パスワードは別に保管してください。</string>
+    <string name="help_backup_step2" formatted="false">復元するには同じアカウントでログインし、ファイルを選んでパスワードを入力します。概要を確認してから確定します。友達との履歴が対象で、未送信メッセージや暗号鍵は含まれません。</string>
+    <string name="help_backup_title" formatted="false">チャットを保存・復元する</string>
+    <string name="help_email" formatted="false">サポートにメールする</string>
+    <string name="help_friends_step1" formatted="false">チャットから新しい会話を始めます。登録済みの友達を選ぶか、相手のVipiユーザー名を正確に入力します。</string>
+    <string name="help_friends_step2" formatted="false">まだVipiを使っていない人には「友達を招待」を選び、内容を確認してから招待を送ります。</string>
+    <string name="help_friends_title" formatted="false">友達を探す・招待する</string>
+    <string name="help_groups_step1" formatted="false">新しいチャットから「新しいグループ」を選びます。グループ名を入力し、招待する友達を選びます。</string>
+    <string name="help_groups_step2" formatted="false">選んだ相手を確認してから招待を送ります。「グループと招待」で届いた招待を見て、参加するか選べます。</string>
+    <string name="help_groups_title" formatted="false">グループを作成する</string>
+    <string name="help_guide_intro" formatted="false">例文で2つの没入モードを試せます。長押しすると相手が書いた原文が表示されます。</string>
+    <string name="help_guides" formatted="false">その他のガイド</string>
+    <string name="help_languages_step1" formatted="false">チャットの上部にある言語をタップして、練習したい言語を選びます。</string>
+    <string name="help_languages_step2" formatted="false">設定の「言語」で必要なデータを管理できます。音声が利用できる場合、練習メッセージをタップすると読み上げます。</string>
+    <string name="help_languages_title" formatted="false">練習する言語を選ぶ</string>
+    <string name="help_notifications_step1" formatted="false">設定の「通知」で、送信者とメッセージの表示をオフにします。</string>
+    <string name="help_notifications_step2" formatted="false">表示例と端末のロック画面の設定を確認してください。</string>
+    <string name="help_notifications_title" formatted="false">通知の内容を隠す</string>
+    <string name="help_reading_step1" formatted="false">練習メッセージをタップすると読み上げます。原文の文字と読み方の両方がある場合は、ダブルタップで表示を切り替えられます。</string>
+    <string name="help_reading_step2" formatted="false">会話のオプションで自動再生をオンにすると、新着メッセージを読み上げます。会話を閉じると止まります。音声や言語データが必要な場合はダウンロードの案内に従ってください。</string>
+    <string name="help_reading_title" formatted="false">読み上げと文字の切り替え</string>
+    <string name="help_safety_step1" formatted="false">友達との会話でセキュリティ番号を開きます。対面か信頼できる通話で、12組の数字をすべて照合します。</string>
+    <string name="help_safety_step2" formatted="false">すべて一致した場合だけ確認済みにします。ブロックや報告は会話のオプションから行えます。報告を送る前に共有内容を確認してください。</string>
+    <string name="help_safety_title" formatted="false">会話相手を確認する</string>
+    <string name="help_status_step1" formatted="false">チェック1つはVipiがメッセージを受け付けたこと、2つは相手の端末に届いたことを示します。相手のアプリが表示を確認すると色が変わります。</string>
+    <string name="help_status_step2" formatted="false">メッセージが見当たらないときは、接続し直して会話を開き直します。未配信メッセージは72時間で期限切れになります。必要なら新しいメッセージを送ってください。</string>
+    <string name="help_status_title" formatted="false">配信チェックの意味</string>
+    <string name="help_voice_cancel" formatted="false">スライドしてキャンセル</string>
+    <string name="help_voice_hold" formatted="false">長押しして録音</string>
+    <string name="help_voice_lock" formatted="false">上にスライドして固定</string>
+    <string name="help_voice_step1" formatted="false">友達とのチャットでマイクを長押しして録音し、指を離すと送信します。押したままキャンセルの方向にスライドすると破棄、上にスライドすると録音を固定できます。</string>
+    <string name="help_voice_step2" formatted="false">録音を固定したら、送信をタップするとすぐに送れます。先に聴くには停止を、破棄するにはゴミ箱をタップします。チャットのボイスメッセージをタップすると再生または一時停止します。</string>
+    <string name="help_voice_title" formatted="false">ボイスメッセージを録音・再生する</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">名前を入力してください。ユーザー名を自動で用意しました。このまま使うことも、ランダムに変更したり自分で入力したりすることもできます。</string>
+    <string name="profile_username_shuffle" formatted="false">ユーザー名をランダム生成</string>
+    <string name="profile_username_cooldown" formatted="false">ユーザー名は30日に1回変更できます。</string>
+    <string name="profile_username_cooldown_until">次にユーザー名を変更できるのは%1$s以降です。</string>
+    <string name="settings_change_username" formatted="false">ユーザー名を変更</string>
+    <string name="change_username_title" formatted="false">ユーザー名を変更</string>
+    <string name="change_username_detail" formatted="false">ユーザー名は30日に1回変更できます。チャットはそのまま引き継がれます。</string>
+    <string name="change_username_save" formatted="false">保存</string>
+    <string name="mambo_preview_heading" formatted="false">イマージョンを試す</string>
+    <string name="mambo_preview_detail">新しい単語1つだけの表示と、%1$sでの全文表示を切り替えられます。メッセージをタップすると発音を聴けます。</string>
+    <string name="mambo_invite_ready" formatted="false">招待の準備ができました。ログインしてチャットを開いてください。</string>
+    <string name="mambo_invite_ready_user">ログインして @%1$s とチャットしましょう。</string>
+    <string name="mambo_see_how_it_works" formatted="false">Vipiの仕組みを見る</string>
+    <string name="mambo_dismiss_invitation" formatted="false">招待を閉じる</string>
+    <string name="auth_continue_google" formatted="false">Googleで続ける</string>
+    <string name="auth_continue_apple" formatted="false">Appleで続ける</string>
+    <string name="auth_continue_email" formatted="false">メールアドレスで続ける</string>
+    <string name="auth_email_label" formatted="false">メールアドレス</string>
+    <string name="auth_send_code" formatted="false">6桁のコードを送信</string>
+    <string name="auth_code_label" formatted="false">6桁のコード</string>
+    <string name="auth_code_sent">%1$sに6桁のコードをメールで送信しました。</string>
+    <string name="auth_verify_code" formatted="false">確認してログイン</string>
+    <string name="auth_change_email" formatted="false">別のメールアドレスを使用</string>
+    <string name="auth_resend_code" formatted="false">新しいコードを送信</string>
+    <string name="auth_invalid_email" formatted="false">有効なメールアドレスを入力してください。</string>
+    <string name="auth_invalid_code" formatted="false">コードが正しくないか、有効期限が切れています。もう一度お試しください。</string>
+    <string name="auth_too_many_attempts" formatted="false">試行回数が多すぎます。数分待ってからもう一度お試しください。</string>
+    <string name="auth_privacy_short" formatted="false">Signal Protocol でエンドツーエンド暗号化されています。運営側もチャットを読むことはできません。</string>
+    <string name="notification_new_message_request_body" formatted="false">新しいメッセージリクエスト</string>
+    <string name="message_requests_title" formatted="false">メッセージリクエスト</string>
+    <string name="message_requests_sheet_subtitle" formatted="false">リクエストを開くと送信者を確認できます。承認するまで、あなたが読んだことは相手に伝わりません。</string>
+    <string name="message_request_banner_with_handle">%1$s（@%2$s）がメッセージを送りたがっています。承認するまで、あなたが読んだことは相手に伝わりません。</string>
+    <string name="message_request_banner_no_handle">%1$sがメッセージを送りたがっています。承認するまで、あなたが読んだことは相手に伝わりません。</string>
+    <string name="message_request_no_shared_groups" formatted="false">共通のグループはありません · リクエストをよく確認してください。</string>
+    <string name="message_request_one_shared_group">共通のグループ 1件 · %1$s</string>
+    <string name="message_request_many_shared_groups">共通のグループ %1$d件</string>
+    <string name="message_request_new_messages_header" formatted="false">新しいメッセージ</string>
+    <string name="message_request_photo_hidden" formatted="false">承認するまで写真は非表示です</string>
+    <string name="message_request_video_hidden" formatted="false">承認するまで動画は非表示です</string>
+    <string name="message_request_voice_hidden" formatted="false">承認するまで音声メッセージは非表示です</string>
+    <string name="message_request_attachment_hidden" formatted="false">承認するまで添付ファイルは非表示です</string>
+    <string name="message_request_accept_to_view" formatted="false">承認して表示</string>
+    <string name="message_request_decision_prompt" formatted="false">返信やメディアの表示には承認が必要です。削除しても相手には通知されません。</string>
+    <string name="message_request_decision_prompt_named">%1$sからのメッセージを承認しますか？承認するまで、あなたが読んだことは相手に伝わりません。</string>
+    <string name="message_request_accept_action" formatted="false">承認</string>
+    <string name="message_request_delete_action" formatted="false">削除</string>
+    <string name="message_request_delete_title" formatted="false">メッセージリクエストを削除しますか？</string>
+    <string name="message_request_delete_detail" formatted="false">送信者をブロックしたり通知したりせずに、この端末からメッセージを削除します。</string>
+    <string name="message_request_block_detail" formatted="false">相手は今後あなたにメッセージを送れなくなり、このリクエストはこの端末から削除されます。</string>
+    <string name="message_request_block_privacy_note" formatted="false">ブロックや報告をしたことは相手には通知されません。</string>
+    <string name="message_request_also_report" formatted="false">このメッセージも報告する</string>
+    <string name="message_request_block_and_report_action" formatted="false">ブロックして報告</string>
+    <string name="delete_chat_action" formatted="false">チャットを削除</string>
+    <string name="delete_chat_dialog_title" formatted="false">チャットを削除しますか？</string>
+    <string name="delete_chat_dialog_detail" formatted="false">このチャットのメッセージはこの端末から削除されます。相手の端末からは削除されません。</string>
+    <string name="delete_chat_failed_notice" formatted="false">このチャットを削除できませんでした。もう一度お試しください。</string>
+    <string name="photo_vision_labels_toggle" formatted="false">ラベル</string>
+    <string name="photo_vision_labels_toggle_on" formatted="false">写真ラベルを隠す</string>
+    <string name="photo_vision_labels_toggle_off" formatted="false">写真ラベルを表示</string>
+    <string name="photo_vision_download_prompt">写真ラベルをダウンロード（約%1$d MB）</string>
+    <string name="photo_vision_download_retry_prompt" formatted="false">写真ラベルのダウンロードに失敗しました</string>
+    <string name="photo_vision_download_action" formatted="false">ダウンロード</string>
+    <string name="photo_vision_retry_action" formatted="false">再試行</string>
+    <string name="photo_vision_downloading">写真ラベルをダウンロード中… %1$d%%</string>
+    <string name="photo_vision_dismiss_prompt" formatted="false">写真ラベルの案内を閉じる</string>
+    <string name="photo_vision_settings_title" formatted="false">写真ラベル</string>
+    <string name="photo_vision_settings_ready" formatted="false">端末内の写真ラベルが利用できます。写真内のモノや文字は端末内でプライベートに処理されます。</string>
+    <string name="photo_vision_settings_prompt">端末内の写真ラベル（約%1$d MB）をダウンロードすると、写真内のモノをタップして練習する言語の発音を聴けます。</string>
+    <string name="photo_vision_settings_download_action">写真ラベルをダウンロード（約%1$d MB）</string>
+    <string name="photo_vision_settings_retry_action" formatted="false">写真ラベルのダウンロードを再試行</string>
+    <string name="photo_vision_settings_remove_action" formatted="false">写真ラベルを削除</string>
+    <string name="photo_vision_action_speak" formatted="false">ラベルを読み上げる</string>
+    <string name="photo_vision_action_peek" formatted="false">意味を表示</string>
+    <string name="photo_vision_action_toggle_reading" formatted="false">文字と読み方を切り替え</string>
+    <string name="photo_text_toggle" formatted="false">テキスト</string>
+    <string name="photo_text_toggle_on" formatted="false">写真の文字を隠す</string>
+    <string name="photo_text_toggle_off" formatted="false">写真内の文字を読み取る</string>
+    <string name="photo_text_downloading_model" formatted="false">文字認識モデルをダウンロード中…</string>
+    <string name="photo_text_downloading_model_pct">文字認識モデルをダウンロード中… %1$d%%</string>
+    <string name="photo_text_downloading_background" formatted="false">文字認識モデルをバックグラウンドでダウンロード中です。しばらくしてからもう一度お試しください。</string>
+    <string name="photo_text_unsupported_script">この端末の写真文字読み取りはまだ%1$sに対応していません。対応文字：ラテン文字、中国語、日本語、韓国語、デーヴァナーガリー文字。</string>
+    <string name="photo_text_unavailable" formatted="false">現在この端末では文字認識を利用できません。</string>
+    <string name="photo_text_no_text" formatted="false">この写真から読み取れる文字が見つかりませんでした。</string>
+    <string name="photo_text_original_badge" formatted="false">原文</string>
+    <string name="photo_text_hold_original" formatted="false">長押しで原文を表示</string>
+    <string name="photo_text_sheet_title" formatted="false">翻訳テキスト</string>
+    <string name="photo_text_sheet_open_pill">翻訳テキスト · %1$d</string>
+    <string name="photo_text_sheet_count">%1$dセクション · 端末内</string>
+    <string name="photo_text_sheet_count_one" formatted="false">1セクション · 端末内</string>
+    <string name="photo_text_speak_all" formatted="false">すべて読み上げる</string>
+    <string name="photo_text_stop_speaking" formatted="false">読み上げを停止</string>
+    <string name="photo_text_speak_block" formatted="false">テキストを読み上げる</string>
+    <string name="photo_text_toggle_reading" formatted="false">読み方</string>
+    <string name="photo_text_dismiss_status" formatted="false">ステータスを閉じる</string>
+    <string name="photo_text_caption_peek_original" formatted="false">タップで原文を比較 · 長押しで写真を表示</string>
+    <string name="settings_blocked_people" formatted="false">ブロック中のユーザー</string>
+    <string name="blocked_person_fallback" formatted="false">ブロック中のユーザー</string>
+    <string name="group_message_options" formatted="false">メッセージオプション</string>
+    <string name="group_report_message_action" formatted="false">メッセージの報告</string>
+    <string name="group_report_person_action" formatted="false">通報者</string>
+    <string name="group_member_report_action" formatted="false">報告</string>
+    <string name="group_block_sender_action">%1$sをブロック</string>
+    <string name="group_block_detail" formatted="false">相手とのメッセージは届かなくなり、共通のグループからも退出します。ブロック中のユーザーは設定から管理できます。</string>
+    <string name="group_block_failed_title" formatted="false">ユーザーをブロックできませんでした</string>
+    <string name="group_report_person_title" formatted="false">通報者</string>
+    <string name="group_report_person_explanation" formatted="false">このユーザーのアカウント識別子と報告理由を審査のため Fallible Software, Co.（FallSoft）に送信します。メッセージ内容は共有されません。報告は最大30日間保管されます。</string>
+    <string name="group_report_received" formatted="false">報告を受け付けました。「グループ情報」からこのユーザーをブロックすることもできます。</string>
+    <string name="group_member_fallback" formatted="false">グループメンバー</string>
+    <string name="group_message_gestures" formatted="false">メッセージのジェスチャー</string>
+    <string name="group_encryption_details" formatted="false">暗号化の詳細</string>
+    <string name="settings_privacy" formatted="false">プライバシー</string>
+    <string name="settings_share_learning_language" formatted="false">練習する言語を友達と共有</string>
+    <string name="settings_share_learning_language_detail" formatted="false">エンドツーエンド暗号化されています。Vipiのサーバーはあなたが学習している言語を参照できません。</string>
+    <string name="learning_mode_shallow" formatted="false">浅瀬</string>
+    <string name="learning_mode_deep" formatted="false">深海</string>
+    <string name="learning_subtitle">%1$sを学習中</string>
+    <string name="learning_subtitle_mode">%1$sを学習中 · %2$s</string>
+    <string name="learning_subtitle_tandem">%1$s ⇄ %2$s · %3$sを学習中</string>
+    <string name="language_bridge_title" formatted="false">言語ブリッジ</string>
+    <string name="language_bridge_open_desc" formatted="false">言語ブリッジを開く</string>
+    <string name="language_bridge_you_label" formatted="false">自分</string>
+    <string name="language_bridge_you_summary">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair_mode">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair">%1$s → %2$s</string>
+    <string name="language_bridge_peer_practicing_mode">%1$sを練習中（%2$s）</string>
+    <string name="language_bridge_peer_practicing">%1$sを練習中</string>
+    <string name="language_bridge_peer_unshared" formatted="false">言語はまだ共有されていません</string>
+    <string name="language_bridge_explain_tandem">お互いの言語を練習しています。あなたに届くメッセージは%1$sで表示され、あなたのメッセージは%3$sに%2$sで表示されます。</string>
+    <string name="language_bridge_explain_shared">2人とも%1$sを練習中です。普段どおりに話しかけてください。メッセージはエンドツーエンド暗号化され、それぞれの端末で翻訳されます。</string>
+    <string name="language_bridge_explain_one_way">あなたにはこのチャットが%1$sで表示され、%2$sは%3$sを練習しています。イマージョン設定は、あなたの端末での表示にのみ反映されます。</string>
+    <string name="language_bridge_explain_unshared">あなたにはこのチャットが%1$sで表示されます。%2$sが練習する言語を共有すると、エンドツーエンド暗号化されてここに表示されます。</string>
+    <string name="language_bridge_match_action">%1$sの言語（%2$s）に合わせる</string>
+    <string name="language_bridge_share_toggle" formatted="false">このチャットで自分の言語を共有</string>
+    <string name="language_bridge_share_on_detail">%1$sとエンドツーエンド暗号化されます。オフにすると、このチャットでの共有を一時停止します。</string>
+    <string name="language_bridge_share_paused_detail">このチャットでは一時停止中です。次にメッセージを送信すると、%1$sのアプリからあなたの言語表示が消去されます。</string>
+    <string name="language_bridge_share_global_off_detail" formatted="false">設定で共有がオフになっています。チャットで共有するには設定からオンにしてください。</string>
+    <string name="language_bridge_group_share_toggle" formatted="false">このグループで自分の言語を共有</string>
+    <string name="language_bridge_group_share_on_detail" formatted="false">グループメンバーとエンドツーエンド暗号化されます。オフにすると、このグループでの共有を一時停止します。</string>
+    <string name="language_bridge_group_share_paused_detail" formatted="false">このグループでは一時停止中です。次にメッセージを送信すると、メンバーのアプリからあなたの言語表示が消去されます。</string>
+    <string name="group_languages_title" formatted="false">このグループの言語</string>
+    <string name="group_languages_pill">%1$d人が%2$sを練習中</string>
+    <string name="group_member_practicing_mode">%1$sを練習中 · %2$s</string>
+    <string name="group_member_practicing">%1$sを練習中</string>
+    <plurals name="group_header_people">
+        <item quantity="other">%1$d人</item>
+    </plurals>
+    <plurals name="group_header_languages">
+        <item quantity="other">%1$d言語</item>
+    </plurals>
+    <string name="browser_close" formatted="false">ブラウザを閉じる</string>
+    <string name="browser_open_external" formatted="false">ブラウザで開く</string>
+    <string name="browser_mode_off" formatted="false">オフ</string>
+    <string name="browser_mode_shallow" formatted="false">浅瀬</string>
+    <string name="browser_mode_reader" formatted="false">リーダー</string>
+    <string name="browser_speak" formatted="false">聴く</string>
+    <string name="browser_stop_speaking" formatted="false">再生を停止</string>
+    <string name="browser_model_not_ready">%1$sのオフライン翻訳がまだダウンロードされていないため、元のページを表示しています。</string>
+    <string name="browser_load_failed" formatted="false">Vipi内でこのページを安全に読み込めませんでした。代わりにブラウザで開くことができます。</string>
+    <string name="browser_invalid_url" formatted="false">Vipiブラウザでは安全なHTTPSページのみ開けます。</string>
+    <string name="browser_reader_unavailable" formatted="false">このページではリーダー表示を利用できません。浅瀬モードのまま表示します。</string>
+    <string name="browser_reader_hold_hint" formatted="false">どこかを長押しで原文を表示</string>
+    <string name="browser_reader_showing_original" formatted="false">原文</string>
+    <string name="browser_reader_action_show_original" formatted="false">元の記事を表示</string>
+    <string name="browser_reader_action_show_translation" formatted="false">翻訳された記事を表示</string>
+    <string name="voice_captions_show" formatted="false">キャプション</string>
+    <string name="voice_captions_hide" formatted="false">キャプションを隠す</string>
+    <string name="voice_captions_loading" formatted="false">端末内で文字起こしを作成中…</string>
+    <string name="voice_captions_failed" formatted="false">この音声メッセージの端末内文字起こしを作成できませんでした。</string>
+    <string name="voice_captions_truncated_notice" formatted="false">このOSでは、端末内文字起こしは1:00までとなります。</string>
+    <string name="voice_captions_pack_missing">%1$sの端末内音声パックがまだインストールされていません。音声メッセージを文字起こしするには、Androidの設定でオフライン音声認識をインストールしてください。</string>
+    <string name="voice_captions_pack_missing_generic" formatted="false">端末内音声パックがまだインストールされていません。音声メッセージを文字起こしするには、Androidの設定でオフライン音声認識をインストールしてください。</string>
+    <string name="voice_captions_opt_in_title" formatted="false">端末内での音声文字起こし</string>
+    <string name="voice_captions_opt_in_message" formatted="false">音声文字起こしは完全に端末内で実行され、音声メッセージがアップロードされることはありません。一部のAndroid端末では、端末内ファイル文字起こしに関するAndroid OSの既知の問題により、マイク使用インジケーターが一瞬表示されたり文字起こしに失敗したりする場合があります。それでも有効にしますか？</string>
+    <string name="voice_captions_opt_in_enable" formatted="false">有効にする</string>
+    <string name="voice_captions_opt_in_cancel" formatted="false">今はしない</string>
+    <string name="settings_voice_captions" formatted="false">音声メッセージの端末内文字起こし</string>
+    <string name="settings_voice_captions_detail" formatted="false">Android 13以降では完全オフラインで動作し、音声が端末外に送信されることはありません。一部の端末では、文字起こし中にマイク使用インジケーターが一瞬表示される場合があります。</string>
+    <string name="voice_captions_translate" formatted="false">翻訳</string>
+    <string name="voice_captions_show_original" formatted="false">原文</string>
+    <string name="voice_captions_translated_badge">翻訳済み · %1$s</string>
+    <string name="voice_captions_hold_translate" formatted="false">テキストを長押しで翻訳を表示</string>
+    <string name="voice_captions_hold_original" formatted="false">テキストを長押しで原文を表示</string>
+    <string name="voice_captions_translation_missing" formatted="false">オフライン翻訳パックがまだダウンロードされていません。</string>
+    <string name="voice_captions_switch_language" formatted="false">文字起こし言語を切り替え</string>
+    <string name="drawer_title_direct" formatted="false">共有メディアとリンク</string>
+    <string name="drawer_title_group" formatted="false">共有リンクとメディア</string>
+    <string name="drawer_summary_subtitle_empty" formatted="false">リンク、写真、音声メッセージを見る</string>
+    <string name="drawer_summary_group_empty" formatted="false">このグループで共有されたリンクを見る</string>
+    <string name="drawer_search_placeholder" formatted="false">リンク、場所、メディアを検索…</string>
+    <string name="drawer_search_clear" formatted="false">検索をクリア</string>
+    <string name="drawer_close" formatted="false">ドロワーを閉じる</string>
+    <string name="drawer_chip_all" formatted="false">すべて</string>
+    <string name="drawer_bucket_music" formatted="false">音楽</string>
+    <string name="drawer_bucket_video" formatted="false">動画</string>
+    <string name="drawer_bucket_social" formatted="false">ソーシャル</string>
+    <string name="drawer_bucket_places" formatted="false">場所</string>
+    <string name="drawer_bucket_articles" formatted="false">リンク</string>
+    <string name="drawer_bucket_photos" formatted="false">写真</string>
+    <string name="drawer_bucket_voice" formatted="false">音声</string>
+    <string name="drawer_open_action" formatted="false">開く</string>
+    <string name="drawer_jump_short" formatted="false">チャット内</string>
+    <string name="drawer_indexing_notice" formatted="false">端末内で過去のメッセージをプライベートにインデックス作成中…</string>
+    <string name="drawer_empty_title" formatted="false">まだ何も共有されていません</string>
+    <string name="drawer_empty_detail_direct" formatted="false">ここで共有したリンク、写真、音声メッセージは、あなたの端末内で自動的にプライベート整理されます。</string>
+    <string name="drawer_empty_detail_group" formatted="false">このグループで共有されたリンクは、あなたの端末内で自動的にプライベート整理されます。</string>
+    <string name="drawer_search_empty">「%1$s」に一致する結果はありません</string>
+    <string name="drawer_load_more" formatted="false">さらに読み込む</string>
+    <string name="drawer_voice_note_fallback" formatted="false">音声メッセージ</string>
+    <string name="drawer_photo_fallback" formatted="false">写真</string>
+    <string name="drawer_video_fallback" formatted="false">ビデオ</string>
+    <plurals name="drawer_item_count">
+        <item quantity="other">%1$d件</item>
+    </plurals>
+    <string name="jump_back_to_reading" formatted="false">読んでいた位置へ戻る ↓</string>
+    <string name="jump_back_dismiss" formatted="false">戻るボタンを閉じる</string>
+    <string name="settings_share_local_time" formatted="false">現地時刻を共有</string>
+    <string name="settings_share_local_time_detail" formatted="false">エンドツーエンド暗号化されています。別のタイムゾーンにいる友達にあなたの現地時刻が表示され、サイレント送信する時間帯の目安になります。</string>
+    <string name="peer_local_time_for_name">%1$s（%2$s）</string>
+    <string name="peer_local_time_quiet_note" formatted="false">おやすみ時間帯 · 送信を長押しで通知なし送信</string>
+    <string name="send_quietly_action" formatted="false">サイレント送信</string>
+    <string name="send_quietly_subtitle" formatted="false">通知なしで送信されます</string>
+    <string name="send_quietly_armed" formatted="false">サイレント送信中</string>
+    <string name="message_save_action" formatted="false">保存</string>
+    <string name="message_unsave_action" formatted="false">保存を解除</string>
+    <string name="message_remind_me_action" formatted="false">リマインド</string>
+    <string name="message_saved_toast" formatted="false">あとで見るに保存しました</string>
+    <string name="message_unsaved_toast" formatted="false">保存から削除しました</string>
+    <string name="remind_me_title" formatted="false">リマインド</string>
+    <string name="remind_me_privacy_note" formatted="false">この端末内でプライベートに設定されます。ロック画面にメッセージ本文は表示されません。</string>
+    <string name="remind_me_in_1h" formatted="false">1時間後</string>
+    <string name="remind_me_tonight" formatted="false">今夜 · 20:00</string>
+    <string name="remind_me_tomorrow" formatted="false">明日 · 9:00</string>
+    <string name="remind_me_scheduled_toast">%1$sにリマインダーを設定しました</string>
+    <string name="reminder_notification_title" formatted="false">Vipiからのリマインダー</string>
+    <string name="reminder_notification_body" formatted="false">タップしてチャットに戻る</string>
+    <string name="drawer_chip_saved" formatted="false">保存済み</string>
+    <string name="drawer_saved_empty_title" formatted="false">保存済みメッセージはまだありません</string>
+    <string name="drawer_saved_empty_detail" formatted="false">メッセージの上の角を長押しして「保存」をタップすると、この端末にプライベートでブックマークできます。</string>
+    <string name="drawer_saved_reminder_badge">リマインダー · %1$s</string>
+    <string name="unread_digest_title" formatted="false">未読をまとめる</string>
+    <string name="unread_digest_divider_label">未読 %1$d件</string>
+    <string name="unread_digest_jump_first" formatted="false">最初の未読へ移動</string>
+    <string name="unread_digest_expand" formatted="false">未読まとめを展開</string>
+    <string name="unread_digest_collapse" formatted="false">未読まとめを折りたたむ</string>
+    <string name="unread_digest_dismiss" formatted="false">未読まとめを閉じる</string>
+    <plurals name="unread_digest_replies">
+        <item quantity="other">あなたへの返信 %1$d件</item>
+    </plurals>
+    <plurals name="unread_digest_links">
+        <item quantity="other">共有リンク・場所 %1$d件</item>
+    </plurals>
+    <plurals name="unread_digest_photos">
+        <item quantity="other">写真 %1$d枚</item>
+    </plurals>
+    <plurals name="unread_digest_voice">
+        <item quantity="other">音声メッセージ %1$d件</item>
+    </plurals>
+    <string name="conversation_search_action" formatted="false">チャット内を検索</string>
+    <string name="conversation_search_placeholder" formatted="false">メッセージ、写真、リンクを検索…</string>
+    <string name="conversation_search_no_matches" formatted="false">このチャットに一致する結果はありません</string>
+    <string name="conversation_search_close" formatted="false">検索を閉じる</string>
+    <string name="search_badge_translation" formatted="false">翻訳</string>
+    <string name="search_badge_photo_label" formatted="false">写真</string>
+    <string name="search_badge_photo_ocr" formatted="false">写真の文字</string>
+    <string name="search_badge_link" formatted="false">リンク</string>
+    <string name="search_badge_voice" formatted="false">音声の文字起こし</string>
+    <string name="callme_menu_action" formatted="false">折り返しをリクエスト</string>
+    <string name="callme_sheet_title" formatted="false">折り返しをリクエスト</string>
+    <string name="callme_sheet_subtitle" formatted="false">相手の端末を鳴らさずに、控えめな折り返しカードを送信します。</string>
+    <string name="callme_urgency_label" formatted="false">緊急度</string>
+    <string name="callme_urgency_casual_note" formatted="false">サイレント — バイブなしで送信</string>
+    <string name="callme_urgency_urgent_cooldown" formatted="false">急ぎのリクエストは友達1人につき30分に1回までです。</string>
+    <string name="callme_timing_label" formatted="false">日時</string>
+    <string name="callme_topic_hint" formatted="false">話題（任意・例：夕食についてちょっと相談）</string>
+    <string name="callme_send_action" formatted="false">折り返しリクエストを送信</string>
+    <string name="callme_send_to_peer">%1$sに折り返しリクエストを送信</string>
+    <string name="callme_banner_outgoing">%1$sに通話をリクエストしました · %2$s</string>
+    <string name="callme_banner_incoming">%1$sが通話をリクエストしました · %2$s</string>
+    <string name="callme_call_back_action" formatted="false">折り返し電話</string>
+    <string name="callme_snooze_action" formatted="false">30分スヌーズ</string>
+    <string name="callme_cant_today_action" formatted="false">今日は無理</string>
+    <string name="callme_cancel_action" formatted="false">大丈夫、解決しました</string>
+    <string name="callme_snoozed_toast" formatted="false">折り返しを30分間スヌーズしました</string>
+    <string name="callme_snooze_notification_title" formatted="false">折り返しリマインダー</string>
+    <string name="callme_snooze_notification_body" formatted="false">タップしてチャットに戻る</string>
+    <string name="payment_handles_title" formatted="false">支払いハンドル</string>
+    <string name="payment_handles_subtitle" formatted="false">エンドツーエンド暗号化されています。Vipiのサーバーや公開プロフィールに保存されることはありません。</string>
+    <string name="payment_scope_off" formatted="false">オフ</string>
+    <string name="payment_scope_on_split" formatted="false">自分が作成した割り勘のみ</string>
+    <string name="payment_scope_trusted" formatted="false">信頼済みの連絡先</string>
+    <string name="payment_handle_invalid" formatted="false">ハンドルのみ入力してください。安全のため、リンク・スペース・特殊文字はブロックされます。</string>
+    <string name="payment_pii_disclosure" formatted="false">コピー専用のハンドルです。あなたが作成した割り勘でのみエンドツーエンド暗号化して共有され、Vipiのサーバーからは閲覧できません。</string>
+    <string name="payment_add_handle" formatted="false">ハンドルを追加</string>
+    <string name="payment_clear_all" formatted="false">すべてのハンドルを消去</string>
+    <string name="payment_identity_lock_title" formatted="false">セキュリティ番号が変更されました</string>
+    <string name="payment_identity_lock_detail" formatted="false">送金する前に、相手のセキュリティ番号を確認してください。</string>
+    <string name="payment_identity_verify_action" formatted="false">セキュリティ番号を確認</string>
+    <string name="tab_split_menu_action" formatted="false">割り勘を作成</string>
+    <string name="tab_split_attach_menu_desc" formatted="false">その他のアクション</string>
+    <string name="tab_split_receipt_pill" formatted="false">レシートを割り勘にしますか？</string>
+    <string name="tab_split_sheet_title" formatted="false">割り勘を作成</string>
+    <string name="tab_split_mode_equal" formatted="false">均等割り</string>
+    <string name="tab_split_mode_custom" formatted="false">カスタム</string>
+    <string name="tab_split_mode_receipt" formatted="false">レシート</string>
+    <string name="tab_split_title_hint" formatted="false">何の支払いでしたか？（例：ディナー）</string>
+    <string name="tab_split_send_action" formatted="false">割り勘を送信</string>
+    <string name="tab_split_mark_sent" formatted="false">送金済みにする</string>
+    <string name="tab_split_confirm_paid" formatted="false">支払いを確認</string>
+    <string name="tab_split_copy_instructions" formatted="false">支払いハンドルをコピー</string>
+    <string name="tab_split_copied_toast" formatted="false">支払いハンドルをコピーしました</string>
+    <string name="plans_menu_trip" formatted="false">旅行を計画</string>
+    <string name="plans_menu_checklist" formatted="false">共有リスト</string>
+    <string name="plans_menu_availability" formatted="false">日程を調整</string>
+    <string name="plans_pin_decision_action" formatted="false">決定事項としてピン留め</string>
+    <string name="plans_add_to_trip_pill" formatted="false">+ 旅行に追加</string>
+    <string name="plans_drawer_chip" formatted="false">プラン</string>
+    <string name="plans_drawer_empty_title" formatted="false">プランはまだありません</string>
+    <string name="plans_drawer_empty_detail" formatted="false">旅行、共有リスト、日程調整、割り勘、ピン留めされた決定事項がここに表示されます。</string>
+    <string name="trip_sheet_create_title" formatted="false">旅行を計画</string>
+    <string name="trip_title_hint" formatted="false">旅行名（例：リスボンの週末旅行）</string>
+    <string name="trip_destination_hint" formatted="false">目的地（例：リスボン、ポルトガル）</string>
+    <string name="trip_start_date_hint" formatted="false">開始日（YYYY-MM-DD）</string>
+    <string name="trip_end_date_hint" formatted="false">終了日（YYYY-MM-DD）</string>
+    <string name="trip_tz_hint" formatted="false">タイムゾーン（任意・例：Europe/Lisbon）</string>
+    <string name="trip_create_action" formatted="false">旅行を作成</string>
+    <string name="trip_add_stop_action" formatted="false">スポットを追加</string>
+    <string name="trip_save_stop_action" formatted="false">スポットを保存</string>
+    <string name="trip_stop_title_hint" formatted="false">スポット名（例：Osteria Mozza）</string>
+    <string name="trip_stop_time_hint" formatted="false">時刻（任意・24時間表記 HH:MM）</string>
+    <string name="trip_stop_url_hint" formatted="false">リンク（任意 https://…）</string>
+    <string name="trip_stop_url_invalid" formatted="false">有効な公開 https:// リンクを入力してください</string>
+    <string name="trip_stop_notes_hint" formatted="false">メモ（任意）</string>
+    <string name="trip_translate_stops_action" formatted="false">スポットを翻訳</string>
+    <string name="trip_original_stops_action" formatted="false">原文を表示</string>
+    <string name="trip_open_link_action" formatted="false">リンクを開く</string>
+    <string name="trip_day_all" formatted="false">すべて</string>
+    <string name="trip_day_label">%1$d日目</string>
+    <string name="trip_quick_add_title" formatted="false">旅行に場所を追加</string>
+    <string name="trip_empty_day" formatted="false">この日のスポットはまだ予定されていません。</string>
+    <string name="checklist_sheet_create_title" formatted="false">共有リスト</string>
+    <string name="checklist_mode_regular" formatted="false">チェックリスト</string>
+    <string name="checklist_mode_claimable" formatted="false">誰が何を持ってきますか？</string>
+    <string name="checklist_title_hint" formatted="false">リストのタイトル（例：ビーチの持ち物）</string>
+    <string name="checklist_item_hint" formatted="false">項目を追加…</string>
+    <string name="checklist_create_action" formatted="false">リストを作成</string>
+    <string name="checklist_claim_action" formatted="false">これを持っていきます</string>
+    <string name="checklist_claimed_action" formatted="false">担当済み</string>
+    <string name="checklist_empty" formatted="false">下から最初の項目を追加してください。</string>
+    <string name="availability_sheet_create_title" formatted="false">日程を調整</string>
+    <string name="availability_title_hint" formatted="false">何の予定ですか？（例：ディナー）</string>
+    <string name="availability_note_hint" formatted="false">メモ（任意）</string>
+    <string name="availability_slot_label_hint" formatted="false">ラベル（例：金曜のディナー）</string>
+    <string name="availability_add_slot" formatted="false">選択肢を追加</string>
+    <string name="availability_send_action" formatted="false">共有オプション</string>
+    <string name="availability_yes" formatted="false">はい</string>
+    <string name="availability_maybe" formatted="false">未定</string>
+    <string name="availability_no" formatted="false">いいえ</string>
+    <string name="availability_best_badge" formatted="false">最適な候補</string>
+    <string name="availability_locked_badge" formatted="false">確定済み</string>
+    <string name="availability_lock_action" formatted="false">決定事項として確定</string>
+    <string name="availability_tz_caption">%1$sで表示</string>
+    <string name="decision_pin_title" formatted="false">決定事項としてピン留め</string>
+    <string name="decision_summary_hint" formatted="false">決定事項のまとめ</string>
+    <string name="decision_date_optional" formatted="false">イベント時刻（任意）</string>
+    <string name="decision_no_date" formatted="false">日付なし</string>
+    <string name="decision_pin_action" formatted="false">決定事項をピン留め</string>
+    <string name="decision_archive_action" formatted="false">決定事項をアーカイブ</string>
+    <string name="decision_archived_badge" formatted="false">アーカイブ済み</string>
+    <string name="decision_jump_source" formatted="false">メッセージへ移動</string>
+    <string name="decision_dismiss_desc" formatted="false">ピン留めされた決定事項を閉じる</string>
+    <string name="call_header_action" formatted="false">音声通話</string>
+    <string name="call_header_long_press_action" formatted="false">折り返しをリクエスト</string>
+    <string name="call_encrypted_subtitle" formatted="false">エンドツーエンド暗号化</string>
+    <string name="call_status_dialing" formatted="false">発信中…</string>
+    <string name="call_status_ringing" formatted="false">音声通話の着信</string>
+    <string name="call_status_connecting" formatted="false">接続中…</string>
+    <string name="call_status_reconnecting" formatted="false">再接続中…</string>
+    <string name="call_status_ended" formatted="false">通話が終了しました</string>
+    <string name="call_pre_ring_warm" formatted="false">接続準備完了</string>
+    <string name="call_action_answer" formatted="false">応答</string>
+    <string name="call_action_decline" formatted="false">辞退</string>
+    <string name="call_action_mute" formatted="false">ミュート</string>
+    <string name="call_action_unmute" formatted="false">ミュート解除</string>
+    <string name="call_action_speaker" formatted="false">スピーカー</string>
+    <string name="call_action_earpiece" formatted="false">受話口</string>
+    <string name="call_action_bluetooth" formatted="false">Bluetooth</string>
+    <string name="call_action_end" formatted="false">終了</string>
+    <string name="call_action_close" formatted="false">完了</string>
+    <string name="call_health_mic_fault">%1$sのマイクから音声が検出されません</string>
+    <string name="call_health_mic_fault_generic" formatted="false">Bluetoothマイクから音声が検出されません</string>
+    <string name="call_health_use_phone_mic" formatted="false">端末のマイクを使用</string>
+    <string name="call_health_handoff" formatted="false">ネットワークを切り替え中 · 通話を維持しています…</string>
+    <string name="call_health_uplink">現在%1$sにあなたの声が届いていません · 少しお待ちください</string>
+    <string name="call_health_downlink">%1$sの音声を待っています（電波が弱まりました）</string>
+    <string name="call_health_offer_clips" formatted="false">電波が不安定です — インスタントクリップに切り替えますか？</string>
+    <string name="call_health_switch_clips" formatted="false">インスタントクリップに切り替え</string>
+    <string name="call_health_back_online" formatted="false">オンラインに復帰しました</string>
+    <string name="call_health_missed_speech">オンラインに復帰 · 約%1$d秒間途切れた可能性があります</string>
+    <string name="call_clips_title" formatted="false">インスタントクリップ</string>
+    <string name="call_clips_subtitle" formatted="false">途切れなし — 届いたクリップが自動で再生されます。</string>
+    <string name="call_clips_hold_to_speak" formatted="false">長押しして話す</string>
+    <string name="call_clips_recording" formatted="false">録音中… 指を離して送信</string>
+    <string name="call_clips_resume_ready" formatted="false">電波が回復しました · ライブ通話に戻る</string>
+    <string name="call_clips_resume_now" formatted="false">最新に戻る</string>
+    <string name="call_clips_speed_normal" formatted="false">1×</string>
+    <string name="call_clips_speed_slow" formatted="false">0.75×</string>
+    <string name="call_clips_empty" formatted="false">下を長押しして短い音声クリップを送信します。</string>
+    <string name="call_leave_callme_prompt" formatted="false">応答がありませんでした。「折り返しカード」を残しますか？</string>
+    <string name="call_leave_callme_action" formatted="false">「折り返しカード」を残す</string>
+    <string name="call_gate_blocked" formatted="false">通話する前にこのユーザーのブロックを解除してください。</string>
+    <string name="call_gate_untrusted" formatted="false">音声通話をかける前に、このチャットを承認してください。</string>
+    <string name="call_gate_identity_changed" formatted="false">音声通話をかける前に、相手のセキュリティ番号を確認してください。</string>
+    <string name="call_mic_permission_required" formatted="false">音声通話の発信・応答をするには、マイクへのアクセスを許可してください。</string>
+    <string name="notification_incoming_call_title" formatted="false">Vipi音声通話の着信</string>
+    <string name="notification_incoming_call_body" formatted="false">タップして応答</string>
+    <string name="notification_channel_active_call" formatted="false">進行中の音声通話</string>
+    <string name="notification_ongoing_call_title" formatted="false">Vipi音声通話</string>
+    <string name="notification_ongoing_call_body" formatted="false">タップして通話に戻る</string>
+    <string name="chat_mode_chat" formatted="false">チャット</string>
+    <string name="chat_mode_plans" formatted="false">プラン</string>
+    <string name="chat_mode_media" formatted="false">メディア</string>
+    <string name="plans_quick_trip" formatted="false">旅行</string>
+    <string name="plans_quick_list" formatted="false">リスト</string>
+    <string name="plans_quick_time" formatted="false">時刻</string>
+    <string name="plans_quick_split" formatted="false">割り勘</string>
+    <string name="pronunciation_mode_human" formatted="false">ネイティブ</string>
+    <string name="pronunciation_mode_human_accent">ネイティブ · %1$s</string>
+    <string name="pronunciation_mode_human_slow" formatted="false">ネイティブ · ゆっくり</string>
+    <string name="pronunciation_mode_human_slow_accent">ネイティブ · ゆっくり · %1$s</string>
+    <string name="pronunciation_mode_neural" formatted="false">ニューラル</string>
+    <string name="pronunciation_mode_neural_slow" formatted="false">ニューラル · ゆっくり</string>
+    <string name="pronunciation_pack_title" formatted="false">ネイティブ発音パック</string>
+    <string name="pronunciation_pack_downloading">%1$sネイティブ発音パックをダウンロード中… %2$d%%</string>
+    <string name="pronunciation_pack_ready">%1$sのオフラインネイティブ録音音声が利用できます（%2$s）。代替音声より優先して再生されます。</string>
+    <string name="pronunciation_pack_prompt">%1$sのオフラインネイティブ録音音声（%2$s）をダウンロードします。単語やフレーズの自然な発音として優先的に再生されます。</string>
+    <string name="pronunciation_pack_size_fallback" formatted="false">約6〜24 MB</string>
+    <string name="pronunciation_pack_failed">%1$sのネイティブ発音パックをダウンロードできませんでした。接続を確認するか、後ほどもう一度お試しください。</string>
+    <string name="pronunciation_pack_cancel_action" formatted="false">ダウンロードをキャンセル</string>
+    <string name="pronunciation_pack_download_action">%1$sネイティブ発音パックをダウンロード（%2$s）</string>
+    <string name="pronunciation_pack_retry_action">%1$sネイティブ発音パックのダウンロードを再試行</string>
+    <string name="pronunciation_pack_remove_action" formatted="false">ネイティブ発音パックを削除</string>
+    <string name="pronunciation_pack_remove_confirm_title" formatted="false">ネイティブ発音パックを削除しますか？</string>
+    <string name="pronunciation_pack_remove_confirm_detail">この端末からダウンロード済みの%1$sネイティブ録音音声とキャッシュ済み発音クリップを削除します。いつでも再ダウンロードできます。</string>
+    <string name="pronunciation_pack_keep_action" formatted="false">パックを残す</string>
+    <string name="pronunciation_pack_offline_only_hint" formatted="false">ダウンロードするにはオフライン専用モードをオフにしてください。</string>
+    <string name="pronunciation_pack_no_network_hint" formatted="false">ダウンロードするにはインターネットに接続してください。</string>
+    <string name="pronunciation_pack_unavailable">%1$sネイティブ発音パックは近日公開予定です。</string>
+    <string name="pronunciation_pack_coming_soon" formatted="false">近日公開</string>
+    <string name="pronunciation_pack_ready_short">%1$sネイティブ発音の準備完了</string>
+    <string name="pronunciation_pack_downloading_short">%1$sネイティブ発音をダウンロード中… %2$d%%</string>
+    <string name="pronunciation_offline_only_title" formatted="false">オフライン発音のみ</string>
+    <string name="pronunciation_offline_only_summary" formatted="false">この端末に保存済みの録音音声のみを使用し、珍しい単語の音声パックをオンラインでダウンロードしません。</string>
+    <string name="pronunciation_audio_notices_title" formatted="false">ネイティブ発音音声</string>
+    <string name="pronunciation_audio_credits_link" formatted="false">音声のクレジットとライセンス</string>
+    <string name="pronunciation_audio_notices_overview" formatted="false">Vipiでは、Lingua Libre、Wikimedia Commons、Wiktionary、Shtooka、Tatoeba、Google FLEURS、Mozilla Common Voice 由来の、厳格なSPDX許可リスト（CC0-1.0、Public Domain、CC-BY-2.0-FR、CC-BY-3.0、CC-BY-4.0、CC-BY-SA-3.0、CC-BY-SA-4.0）で検証された商用利用可能なオープンライセンスのネイティブ発音録音のみを使用しています。</string>
+    <string name="pronunciation_audio_notices_disclosure" formatted="false">録音音声は一貫した再生品質のため、トリミング、バンドパスフィルタ処理、-16 LUFS へのラウドネス正規化を行い、48 kHz Ogg Opus 形式でエンコードしています。Common Voice / FLEURS から抽出した単語クリップは、オープンライセンスの文から強制アライメントによって切り出しています。発話内容は改変されておらず、ライセンス音声は無保証のまま現状有姿で提供されます。</string>
+    <string name="pronunciation_audio_notices_licenses_heading" formatted="false">Creative Commons ライセンス概要</string>
+    <string name="pronunciation_audio_notices_ledgers_heading" formatted="false">クリップごとの帰属一覧</string>
+    <string name="pronunciation_audio_notices_global_ledger" formatted="false">クリップごとの全帰属一覧（JSON）</string>
+    <string name="pronunciation_audio_notices_lang_ledger">%1$sのクリップ別一覧（JSON）</string>
+    <string name="pronunciation_audio_notices_search_placeholder" formatted="false">話者、コーパス、言語、ライセンスで検索</string>
+    <string name="pronunciation_audio_notices_clear_search" formatted="false">検索をクリア</string>
+    <string name="pronunciation_audio_notices_empty" formatted="false">現在この端末には、ネイティブ発音パックやキャッシュ済みの珍しい単語の音声が読み込まれていません。</string>
+    <string name="pronunciation_audio_notices_no_matches" formatted="false">一致する話者が見つかりませんでした。</string>
+    <string name="pronunciation_audio_notices_group_summary">%1$s · 貢献者 %2$d人</string>
+    <string name="pronunciation_audio_notices_group_summary_one">%1$s · 貢献者 1人</string>
+    <string name="pronunciation_audio_notices_source_link" formatted="false">出典</string>
+    <string name="chat_person_fallback" formatted="false">誰か</string>
+    <string name="languages_screen_title" formatted="false">言語</string>
+    <string name="settings_link_previews_section" formatted="false">リンクプレビュー</string>
+    <string name="group_member_actions_desc" formatted="false">メンバーのアクション</string>
+    <string name="group_members_show_all">全%1$d人のメンバーを表示</string>
+    <string name="group_members_show_fewer" formatted="false">メンバーを折りたたむ</string>
+    <string name="group_member_needs_approval_badge" formatted="false">承認待ち</string>
+    <string name="chat_gestures_banner_short" formatted="false">メッセージのジェスチャー</string>
+    <string name="chat_gestures_banner_guide" formatted="false">ガイド</string>
+    <string name="chat_gestures_tap_title" formatted="false">メッセージをタップ</string>
+    <string name="chat_gestures_tap_detail" formatted="false">音声で読み上げます。引用カード以外の場所を1回タップすると再生されます。</string>
+    <string name="chat_gestures_hold_title" formatted="false">長押し</string>
+    <string name="chat_gestures_hold_detail" formatted="false">メッセージのどこかを長押ししている間、元の意味が表示されます。</string>
+    <string name="chat_gestures_double_tap_title" formatted="false">ダブルタップ</string>
+    <string name="chat_gestures_double_tap_detail" formatted="false">元の文字表記と読み方ガイドを切り替えます。</string>
+    <string name="chat_gestures_swipe_title_ltr" formatted="false">右にスワイプ</string>
+    <string name="chat_gestures_swipe_detail_ltr" formatted="false">メッセージを右にスワイプすると返信できます。どこかを左にスワイプするとプランとメディアを表示します。</string>
+    <string name="chat_gestures_swipe_title_rtl" formatted="false">左にスワイプ</string>
+    <string name="chat_gestures_swipe_detail_rtl" formatted="false">メッセージを左にスワイプすると返信できます。どこかを右にスワイプするとプランとメディアを表示します。</string>
+    <string name="chat_gestures_react_title" formatted="false">上の外側の角を長押し</string>
+    <string name="chat_gestures_react_detail_ltr" formatted="false">相手のメッセージの右上、または自分のメッセージの左上を押してリアクションできます。</string>
+    <string name="chat_gestures_react_detail_rtl" formatted="false">相手のメッセージの左上、または自分のメッセージの右上を押してリアクションできます。</string>
+    <string name="call_conversation_required_notice" formatted="false">この相手と音声通話を始める前に、まずメッセージを送信してください。</string>
+    <string name="deletion_force_clear_action" formatted="false">この端末のデータを消去してログアウト</string>
+    <string name="deletion_force_clear_detail" formatted="false">サーバーでこの削除レシートを確認できませんでした。今すぐこの端末内のVipiデータを消去してログアウトできます。</string>
+    <string name="auth_sign_out_action" formatted="false">ログアウト</string>
+    <string name="got_it" formatted="false">了解</string>
+    <string name="chat_gestures_inline_summary" formatted="false">タップで再生 · 長押しで原文 · ダブルタップで文字切替 · スワイプで返信 · 上の角を長押しでリアクション</string>
+    <string name="voice_playback_speed_desc">再生速度 %1$s</string>
+    <string name="voice_playback_speed_action" formatted="false">再生速度を切り替え</string>
+    <string name="callme_urgency_casual" formatted="false">気軽</string>
+    <string name="callme_urgency_soon" formatted="false">近日対応</string>
+    <string name="callme_urgency_urgent" formatted="false">急ぎ</string>
+    <string name="callme_inline_request">電話してください · %1$s</string>
+    <string name="callme_inline_cant_today" formatted="false">今日は通話できません</string>
+    <string name="callme_inline_cancelled" formatted="false">折り返しリクエストを取り消しました</string>
+    <string name="callme_inline_resolved" formatted="false">折り返し完了</string>
+    <string name="callme_window_when_free" formatted="false">空いているときに</string>
+    <string name="callme_window_after_hours">%1$d時間後</string>
+    <string name="callme_window_in_minutes">%1$d分後</string>
+    <string name="callme_window_available_for">あと%1$d分空き</string>
+    <string name="callme_window_free_now" formatted="false">今空いています</string>
+    <string name="availability_option_numbered">選択肢 %1$d</string>
+    <string name="availability_remove_option_desc" formatted="false">選択肢を削除</string>
+    <string name="availability_locked_summary">確定済み · %1$s</string>
+    <string name="availability_best_summary">最適：%1$s（参加可 %2$d人）</string>
+    <plurals name="availability_time_options">
+        <item quantity="other">候補日時 %1$d件</item>
+    </plurals>
+    <string name="plans_badge_decision" formatted="false">決定事項</string>
+    <string name="plans_badge_tab_split" formatted="false">割り勘</string>
+    <plurals name="trip_stops_count">
+        <item quantity="other">%1$dスポット</item>
+    </plurals>
+    <string name="trip_stop_day_title">%1$d日目：%2$s</string>
+    <string name="trip_stop_edit_desc" formatted="false">スポットを編集</string>
+    <string name="trip_stop_delete_desc" formatted="false">スポットを削除</string>
+    <string name="trip_stop_upvote" formatted="false">投票</string>
+    <string name="checklist_add_item_desc" formatted="false">項目を追加</string>
+    <string name="checklist_remove_item_desc" formatted="false">項目を削除</string>
+    <string name="checklist_progress_done">%1$d/%2$d完了</string>
+    <string name="decision_pinned_fallback" formatted="false">ピン留めされた決定事項</string>
+    <string name="decision_tonight_preset" formatted="false">今夜 19:30</string>
+    <string name="decision_tomorrow_preset" formatted="false">明日 19:00</string>
+    <string name="payment_summary_off_saved">オフ · %1$d件保存済み</string>
+    <string name="payment_scope_on_split_short" formatted="false">割り勘のみ</string>
+    <string name="payment_sharing_visibility" formatted="false">共有範囲</string>
+    <string name="payment_default_currency" formatted="false">デフォルトの通貨</string>
+    <string name="payment_saved_handles_count">保存済みのハンドル（%1$d）</string>
+    <string name="payment_copy_only_tag" formatted="false">コピー専用 · 割り勘でのみ共有</string>
+    <string name="payment_remove_handle_desc" formatted="false">ハンドルを削除</string>
+    <string name="payment_handle_field_label">%1$sのハンドル</string>
+    <string name="tab_split_receipt_default_title" formatted="false">レシート割り勘</string>
+    <string name="tab_split_total_label">合計（%1$s）</string>
+    <string name="tab_split_split_between" formatted="false">割り勘のメンバー</string>
+    <string name="tab_split_exact_amounts" formatted="false">金額指定</string>
+    <string name="tab_split_shares_label" formatted="false">比率（1倍、2倍）</string>
+    <string name="tab_split_person_shares_hint">%1$sの比率（例：1や2）</string>
+    <string name="tab_split_item_numbered">項目 %1$d</string>
+    <string name="tab_split_add_item_label" formatted="false">項目を追加</string>
+    <string name="tab_split_price_label" formatted="false">金額</string>
+    <string name="tab_split_tax_label">税（%1$s）</string>
+    <string name="tab_split_tip_label">チップ（%1$s）</string>
+    <string name="tab_split_summary_total">まとめ · %1$s</string>
+    <string name="tab_split_no_handle_saved" formatted="false">支払いハンドル未登録（現金・立て替えメモ）</string>
+    <string name="tab_split_pay_via">支払い方法：%1$s</string>
+    <string name="tab_split_manage_handles_hint" formatted="false">タップして暗号化された支払いハンドルを管理</string>
+    <string name="tab_split_progress_settled">%1$s · %2$d/%3$d人精算済み</string>
+    <string name="tab_split_all_settled_desc" formatted="false">精算完了</string>
+    <string name="tab_split_status_paid" formatted="false">支払い済み ✓</string>
+    <string name="tab_split_status_marked_sent" formatted="false">送金済み</string>
+    <string name="tab_split_status_open" formatted="false">開く</string>
+    <string name="tab_split_payment_request_title" formatted="false">支払いリクエスト</string>
+    <string name="tab_split_settled_confirmed" formatted="false">精算済み · 支払い確認済み</string>
+    <string name="tab_split_pay_on_rail">%2$sで%1$sに支払う</string>
+    <string name="tab_split_marked_sent_waiting" formatted="false">送金済み · 確認待ち</string>
+    <string name="tab_split_peer_marked_sent_via">%1$sが%2$sで送金済みにしました</string>
+    <string name="tab_split_peer_marked_sent">%1$sが送金済みにしました</string>
+    <string name="tab_split_waiting_on_peer">%1$sを待っています</string>
+    <string name="group_role_owner" formatted="false">オーナー</string>
+    <string name="group_role_admin" formatted="false">管理者</string>
+    <string name="group_role_member" formatted="false">メンバー</string>
+    <string name="group_member_self_suffix">%1$s（あなた）</string>
+    <string name="group_withheld_changed_detail">このメッセージが届く前にグループのメンバーが変更されました。%1$sに再送信を依頼してください。</string>
+    <string name="group_withheld_ask_resend_draft">%1$sさん、最後のメッセージをもう一度送ってもらえますか？</string>
+    <string name="group_ask_sender_resend" formatted="false">送信者に再送信を依頼</string>
+    <string name="group_withheld_admin_confirm_detail" formatted="false">このメッセージを開くには、管理者がグループのメンバーを確認する必要があります。メッセージはこの端末に安全に保存されています。</string>
+    <string name="group_review_approval_action" formatted="false">グループ承認を確認</string>
+    <string name="group_retry_sending_everyone" formatted="false">全員への送信を再試行</string>
+    <string name="group_unsent_copy_detail" formatted="false">このメッセージは送信されませんでした。「グループ情報」を確認してから、準備ができたら新しいメッセージにコピーして送信してください。</string>
+    <string name="group_copy_to_draft" formatted="false">下書きにコピー</string>
+    <string name="group_no_longer_in_group_composer" formatted="false">あなたはこのグループを退出しています。保存済みのメッセージはこの端末に残ります。</string>
+    <string name="group_delivery_queued" formatted="false">この端末に保存済み · 送信待ち</string>
+    <string name="group_delivery_accepted" formatted="false">グループに送信しました</string>
+    <string name="group_delivery_failed" formatted="false">全員には送信できませんでした</string>
+    <string name="group_delivery_expired" formatted="false">未送信 · メッセージの期限切れ</string>
+    <string name="group_delivery_membership_changed" formatted="false">未送信 · グループが変更されました</string>
+    <string name="group_delivery_identity_changed" formatted="false">未送信 · 暗号化の確認が必要</string>
+    <string name="group_delivery_withheld" formatted="false">保留中 · メンバーの確認が必要</string>
+    <string name="group_empty_title" formatted="false">ここからグループが始まります</string>
+    <string name="group_empty_detail" formatted="false">あいさつしてみましょう。招待されたメンバーは参加後の新しいメッセージを読めます。言語練習の設定はあなただけに適用されます。</string>
+    <string name="group_held_review_title" formatted="false">暗号化の確認待ちのメッセージ</string>
+    <string name="group_held_review_detail" formatted="false">保存済みのメッセージを開くには、この送信者の暗号化の詳細を確認してください。メッセージはこの端末に安全に保存されています。</string>
+    <string name="group_review_sender_info" formatted="false">グループ情報で送信者を確認</string>
+    <string name="group_try_open_saved_message" formatted="false">保存済みメッセージを開いてみる</string>
+    <string name="group_approve_person_action" formatted="false">この人を承認</string>
+    <string name="group_remove_admin_action" formatted="false">管理者権限を解除</string>
+    <string name="group_make_admin_action" formatted="false">管理者にする</string>
+    <string name="group_transfer_ownership_action" formatted="false">オーナー権限を移譲</string>
+    <string name="group_remove_from_group_action" formatted="false">グループから削除</string>
+    <string name="group_no_longer_member_notice" formatted="false">あなたはこのグループのメンバーではありません。</string>
+    <string name="group_invalid_approval_title" formatted="false">無効なグループ承認がブロックされました</string>
+    <string name="group_invalid_approval_detail" formatted="false">その承認ではグループのメンバーを変更できませんでした。これまでのメッセージはそのまま保存されています。続行する前にメンバーと暗号化の詳細を確認してください。</string>
+    <string name="group_dismiss_notice_action" formatted="false">このお知らせを閉じる</string>
+    <string name="group_saved_change_title" formatted="false">保存されたグループ変更</string>
+    <string name="group_saved_change_detail" formatted="false">この変更は確認待ちです。別の変更を行ったりメッセージを送信したりする前に、この手続きを続けてください。</string>
+    <string name="group_resume_saved_change_action" formatted="false">保存されたグループ変更を再開</string>
+    <string name="group_departed_roster_detail" formatted="false">あなたはこのグループを退出しています。表示されているメンバーと権限は最後に保存された情報です。メッセージはこの端末で引き続き閲覧できます。</string>
+    <string name="group_conflicting_approvals_detail" formatted="false">矛盾する暗号化グループ承認を受信したため、新しいメッセージは保留されています。管理者にグループ履歴の解決を依頼するか、本人確認済みのメンバーで新しいグループを作成してください。</string>
+    <string name="group_save_name_action" formatted="false">名前を保存</string>
+    <string name="group_mute_title" formatted="false">このグループをミュート</string>
+    <string name="group_mute_detail" formatted="false">ミュートにしたグループも未読件数は表示されますが、新着メッセージの通知は鳴りません。</string>
+    <string name="group_language_personal_detail" formatted="false">言語練習の設定はあなただけに適用されます。同じチャット内でも、他の人は別の言語を練習できます。</string>
+    <string name="group_pending_invitations_title" formatted="false">保留中の招待</string>
+    <string name="group_invited_person_fallback" formatted="false">招待済みのユーザー</string>
+    <string name="group_waiting_for_accept" formatted="false">相手の承認待ち</string>
+    <string name="group_cancel_invitation_confirm_title" formatted="false">この招待をキャンセルしますか？</string>
+    <string name="group_cancel_invitation_confirm_detail" formatted="false">このユーザーはこの招待から参加できなくなります。</string>
+    <string name="group_cancel_invitation_action" formatted="false">招待をキャンセル</string>
+    <string name="group_people_count_of_max">メンバー · %1$d/%2$d人</string>
+    <string name="group_approval_waiting_review_title" formatted="false">暗号化の確認待ちのグループ承認</string>
+    <string name="group_approval_waiting_review_detail" formatted="false">招待元の現在の暗号化の詳細を確認してから、保存済みのグループ承認を開いてみてください。</string>
+    <string name="group_review_inviter_encryption" formatted="false">招待元の暗号化の詳細を確認</string>
+    <string name="group_try_open_approval" formatted="false">グループ承認を開いてみる</string>
+    <string name="group_confirm_membership_title" formatted="false">グループメンバーを確認</string>
+    <string name="group_confirm_membership_detail" formatted="false">この承認は既存の暗号化チャット経由で届きました。確定する前に、招待元の暗号化の詳細と以下のメンバー全員を確認してください。</string>
+    <string name="group_confirm_these_people_action" formatted="false">これらの人を確認</string>
+    <string name="group_earlier_approval_missing_detail" formatted="false">以前のグループ承認が見つかりません。元の送信者がまだこのグループにいる場合は、再送信を依頼してください。すでに退出したか端末を変更している場合は、全員の暗号化の詳細を確認したうえで新しいグループを作成してください。これらのメッセージはこの端末に保存されたままになります。</string>
+    <string name="group_approve_member_confirm_title">%1$sのグループ参加を承認しますか？</string>
+    <string name="group_approve_member_confirm_detail" formatted="false">まず相手の暗号化の詳細を確認してください。承認すると、今後のグループメッセージを全員から送信できるようになります。</string>
+    <string name="group_approve_membership_action" formatted="false">参加を承認</string>
+    <string name="group_remove_admin_confirm_title" formatted="false">管理者権限を解除しますか？</string>
+    <string name="group_make_admin_confirm_title">%1$sを管理者にしますか？</string>
+    <string name="group_admin_role_confirm_detail" formatted="false">管理者はメンバーの招待や削除、グループ名の変更ができます。</string>
+    <string name="group_confirm_role_change_action" formatted="false">権限の変更を確認</string>
+    <string name="group_make_owner_confirm_title">%1$sをオーナーにしますか？</string>
+    <string name="group_make_owner_confirm_detail" formatted="false">相手が管理者権限とオーナー権限を管理するようになります。あなたは管理者になります。</string>
+    <string name="group_remove_member_confirm_title">%1$sを削除しますか？</string>
+    <string name="group_remove_member_confirm_detail" formatted="false">今後のメッセージは相手に届かなくなります。すでに配信されたメッセージは相手の端末に残ります。</string>
+    <string name="group_remove_person_action" formatted="false">メンバーを削除</string>
+    <string name="group_privacy_summary" formatted="false">メッセージ本文は現在の端末間でエンドツーエンド暗号化されます。Vipiはグループ名、メンバー、権限、招待を参照できます。新しいメンバーには過去のメッセージは届きません。</string>
+    <string name="group_leave_privacy_note" formatted="false">メンバーを削除したり退出したりしても、すでに配信されたメッセージのコピーは消去されません。ユーザーをブロックすると、共通のグループからも退出します。</string>
+    <string name="group_leave_confirm_title">%1$sを退出しますか？</string>
+    <string name="group_leave_transfer_first_detail" formatted="false">退出する前に、他のメンバーへオーナー権限を移譲してください。新しいメッセージは届かなくなりますが、保存済みメッセージはこの端末に残ります。</string>
+    <string name="group_leave_confirm_detail" formatted="false">新しいメッセージは届かなくなります。保存済みのメッセージはこの端末に残ります。</string>
+    <string name="group_leave_action" formatted="false">グループを退出</string>
+    <string name="group_bootstrap_confirm_title" formatted="false">この招待元を信頼して、このグループ構成を確定しますか？</string>
+    <string name="group_bootstrap_confirm_detail" formatted="false">招待元の現在の暗号化の詳細と、上記の全メンバーリストを確認してから承認してください。</string>
+    <string name="group_invite_screen_intro" formatted="false">招待された人は参加するかどうかを選べます。参加を承認した後に送信されたメッセージのみ届きます。</string>
+    <plurals name="group_invite_people_action">
+        <item quantity="other">%1$d人を招待</item>
+    </plurals>
+    <string name="groups_loading" formatted="false">グループを読み込み中</string>
+    <string name="groups_invitations_heading" formatted="false">招待</string>
+    <string name="groups_invitation_detail" formatted="false">グループに招待されています。参加後に送信されたメッセージが届き、それ以前のメッセージは非公開のままです。</string>
+    <string name="groups_badge_muted" formatted="false">ミュート中</string>
+    <string name="groups_badge_mentions" formatted="false">メンション</string>
+    <string name="groups_unread_count">未読 %1$d件</string>
+    <string name="groups_past_heading" formatted="false">過去のグループ</string>
+    <string name="groups_left_saved_detail" formatted="false">グループを退出済み · メッセージはこの端末に保存</string>
+    <string name="groups_refresh_action" formatted="false">グループを更新</string>
+    <string name="groups_refresh_single_action" formatted="false">グループを更新</string>
+    <string name="groups_max_people_error">他のメンバーを最大%1$d人まで選択できます。</string>
+    <string name="groups_state_selected" formatted="false">選択済み</string>
+    <string name="groups_state_not_selected" formatted="false">未選択</string>
+    <string name="group_recovery_cancelled_detail" formatted="false">この変更がキャンセルされたことをVipiで確認しました。閉じる前に現在のメンバーを確認してください。</string>
+    <string name="group_recovery_check_detail" formatted="false">保存された変更がすでに適用されている場合、確認すると元の結果が復元されます。適用されていない場合は、その変更がキャンセルされます。</string>
+    <string name="group_recovery_review_people_action" formatted="false">現在のメンバーを確認</string>
+    <string name="group_recovery_check_cancel_action" formatted="false">保存された変更を確認またはキャンセル</string>
+    <string name="group_recovery_no_device_details" formatted="false">この以前の変更は元の端末情報なしで保存されています。同じ内容で再試行はできますが、自動キャンセルはできません。</string>
+    <string name="group_recovery_close_confirm_title" formatted="false">キャンセルされた変更を閉じますか？</string>
+    <string name="group_recovery_close_confirm_detail" formatted="false">元の変更は適用されませんでした。保存済みメッセージは残っています。現在のメンバーを確認してから、改めて新しい変更を行ってください。</string>
+    <string name="group_recovery_current_people_count">現在のメンバー（%1$d人）</string>
+    <plurals name="group_recovery_waiting_invitations">
+        <item quantity="other">%1$d件の招待がまだ返答待ちです。</item>
+    </plurals>
+    <string name="group_recovery_no_approval_note" formatted="false">このリストを確認しただけでは、新しい暗号化IDやメンバー参加は承認されません。</string>
+    <string name="group_recovery_close_action" formatted="false">保存された変更を閉じる</string>
 </resources>

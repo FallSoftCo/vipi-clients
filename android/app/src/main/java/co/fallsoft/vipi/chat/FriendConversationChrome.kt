@@ -348,7 +348,7 @@ internal fun FriendConversationTopBar(
                         onClick = onCopyOriginal,
                     )
                     DropdownMenuItem(
-                        text = { Text("Message gestures") },
+                        text = { Text(stringResource(R.string.chat_gestures_banner_short)) },
                         modifier = Modifier.testTag("conversation-gestures-guide"),
                         onClick = onOpenGesturesGuide,
                     )
@@ -567,7 +567,7 @@ internal fun BoxScope.FriendConversationTimeline(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                                    stringResource(R.string.chat_gestures_inline_summary),
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

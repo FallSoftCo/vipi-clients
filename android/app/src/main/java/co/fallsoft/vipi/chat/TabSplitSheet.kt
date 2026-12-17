@@ -99,7 +99,11 @@ internal fun TabSplitSheet(
         }
     var title by
         remember(initialReceipt) {
-            mutableStateOf(if (initialReceipt != null) "Receipt split" else "")
+            mutableStateOf(
+                if (initialReceipt != null)
+                    context.getString(R.string.tab_split_receipt_default_title)
+                else ""
+            )
         }
     var currency by
         remember(initialReceipt, ownConfig.defaultCurrency) {
@@ -285,13 +289,13 @@ internal fun TabSplitSheet(
                     OutlinedTextField(
                         value = totalInput,
                         onValueChange = { totalInput = it },
-                        label = { Text("Total ($currency)") },
+                        label = { Text(stringResource(R.string.tab_split_total_label, currency)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth().testTag("tab-split-amount-input"),
                     )
                     Text(
-                        "Split between",
+                        stringResource(R.string.tab_split_split_between),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -321,7 +325,7 @@ internal fun TabSplitSheet(
                         FilterChip(
                             selected = !customByWeights,
                             onClick = { customByWeights = false },
-                            label = { Text("Exact amounts") },
+                            label = { Text(stringResource(R.string.tab_split_exact_amounts)) },
                         )
                         FilterChip(
                             selected = customByWeights,
@@ -331,14 +335,16 @@ internal fun TabSplitSheet(
                                     if (customInputs[p.id].isNullOrBlank()) customInputs[p.id] = "1"
                                 }
                             },
-                            label = { Text("Shares (1×, 2×)") },
+                            label = { Text(stringResource(R.string.tab_split_shares_label)) },
                         )
                     }
                     if (customByWeights) {
                         OutlinedTextField(
                             value = totalInput,
                             onValueChange = { totalInput = it },
-                            label = { Text("Total ($currency)") },
+                            label = {
+                                Text(stringResource(R.string.tab_split_total_label, currency))
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth(),
@@ -350,7 +356,11 @@ internal fun TabSplitSheet(
                             onValueChange = { customInputs[p.id] = it },
                             label = {
                                 Text(
-                                    if (customByWeights) "${p.name} shares (e.g. 1 or 2)"
+                                    if (customByWeights)
+                                        stringResource(
+                                            R.string.tab_split_person_shares_hint,
+                                            p.name,
+                                        )
                                     else "${p.name} ($currency)"
                                 )
                             },
@@ -417,14 +427,14 @@ internal fun TabSplitSheet(
                         OutlinedTextField(
                             value = newItemLabel,
                             onValueChange = { newItemLabel = it },
-                            label = { Text("Add item") },
+                            label = { Text(stringResource(R.string.tab_split_add_item_label)) },
                             singleLine = true,
                             modifier = Modifier.weight(1.3f),
                         )
                         OutlinedTextField(
                             value = newItemPrice,
                             onValueChange = { newItemPrice = it },
-                            label = { Text("Price") },
+                            label = { Text(stringResource(R.string.tab_split_price_label)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(0.8f),
@@ -437,7 +447,12 @@ internal fun TabSplitSheet(
                                         currency,
                                     ) ?: return@TextButton
                                 val lbl =
-                                    newItemLabel.trim().ifBlank { "Item ${receiptItems.size + 1}" }
+                                    newItemLabel.trim().ifBlank {
+                                        context.getString(
+                                            R.string.tab_split_item_numbered,
+                                            receiptItems.size + 1,
+                                        )
+                                    }
                                 val id = "manual-${UUID.randomUUID()}"
                                 receiptItems =
                                     receiptItems + ParsedReceiptLineItem(id, lbl, minor, currency)
@@ -446,7 +461,11 @@ internal fun TabSplitSheet(
                                 newItemPrice = ""
                             }
                         ) {
-                            Icon(Icons.Outlined.Add, contentDescription = "Add item")
+                            Icon(
+                                Icons.Outlined.Add,
+                                contentDescription =
+                                    stringResource(R.string.tab_split_add_item_label),
+                            )
                         }
                     }
                     Row(
@@ -456,7 +475,9 @@ internal fun TabSplitSheet(
                         OutlinedTextField(
                             value = taxInput,
                             onValueChange = { taxInput = it },
-                            label = { Text("Tax ($currency)") },
+                            label = {
+                                Text(stringResource(R.string.tab_split_tax_label, currency))
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
@@ -464,7 +485,9 @@ internal fun TabSplitSheet(
                         OutlinedTextField(
                             value = tipInput,
                             onValueChange = { tipInput = it },
-                            label = { Text("Tip ($currency)") },
+                            label = {
+                                Text(stringResource(R.string.tab_split_tip_label, currency))
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f),
@@ -474,60 +497,18 @@ internal fun TabSplitSheet(
             }
 
             if (effectiveTotalMinor > 0L) {
-                HorizontalDivider()
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Summary · ${PaymentDeepLinkBuilder.formatDisplayAmount(effectiveTotalMinor, currency)}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    participants.forEach { p ->
-                        val amt = computedShares[p.id.toString()] ?: 0L
-                        if (amt > 0L) {
-                            Row(Modifier.fillMaxWidth()) {
-                                Text(
-                                    p.name,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    PaymentDeepLinkBuilder.formatDisplayAmount(amt, currency),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                    }
-                }
+                TabSplitSummaryBlock(
+                    effectiveTotalMinor = effectiveTotalMinor,
+                    currency = currency,
+                    participants = participants,
+                    computedShares = computedShares,
+                )
             }
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                modifier =
-                    Modifier.fillMaxWidth().clickable {
-                        if (vault != null) showManageHandles = true
-                    },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            if (ownRails.isEmpty()) "No payment handle saved (Cash / IOU tab)"
-                            else "Pay via: ${ownRails.joinToString(", ") { it.kind.displayName }}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Text(
-                            "Tap to manage your encrypted payment handles",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            TabSplitPaymentHandlesRow(
+                ownRails = ownRails,
+                onClick = { if (vault != null) showManageHandles = true },
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -539,7 +520,10 @@ internal fun TabSplitSheet(
                 }
                 Button(
                     onClick = {
-                        val cleanTitle = title.trim().ifBlank { "Tab split" }
+                        val cleanTitle =
+                            title.trim().ifBlank {
+                                context.getString(R.string.plans_badge_tab_split)
+                            }
                         scope.launch {
                             try {
                                 if (group != null && groupsSession != null) {
@@ -589,5 +573,77 @@ internal fun TabSplitSheet(
             onChanged = { chat.bumpRevision() },
             onDismiss = { showManageHandles = false },
         )
+    }
+}
+
+@Composable
+private fun TabSplitSummaryBlock(
+    effectiveTotalMinor: Long,
+    currency: String,
+    participants: List<TabSplitParticipant>,
+    computedShares: Map<String, Long>,
+) {
+    HorizontalDivider()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(
+                R.string.tab_split_summary_total,
+                PaymentDeepLinkBuilder.formatDisplayAmount(effectiveTotalMinor, currency),
+            ),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        participants.forEach { p ->
+            val amt = computedShares[p.id.toString()] ?: 0L
+            if (amt > 0L) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        p.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        PaymentDeepLinkBuilder.formatDisplayAmount(amt, currency),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabSplitPaymentHandlesRow(
+    ownRails: List<PaymentRail>,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (ownRails.isEmpty()) stringResource(R.string.tab_split_no_handle_saved)
+                    else
+                        stringResource(
+                            R.string.tab_split_pay_via,
+                            ownRails.joinToString(", ") { it.kind.displayName },
+                        ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    stringResource(R.string.tab_split_manage_handles_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }

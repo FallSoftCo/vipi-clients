@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +143,7 @@ private fun AvailabilityCreateContent(
     onCreated: () -> Unit,
     onError: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val viewerZone = remember { ZoneId.systemDefault() }
     val locale = LocalConfiguration.current.locales[0]
     val today = remember { LocalDate.now(viewerZone) }
@@ -150,12 +152,12 @@ private fun AvailabilityCreateContent(
     val drafts = remember {
         mutableStateListOf(
             SlotDraftRow(
-                label = "Option 1",
+                label = context.getString(R.string.availability_option_numbered, 1),
                 dateIso = today.plusDays(1).toString(),
                 timeHm = "19:00",
             ),
             SlotDraftRow(
-                label = "Option 2",
+                label = context.getString(R.string.availability_option_numbered, 2),
                 dateIso = today.plusDays(2).toString(),
                 timeHm = "19:00",
             ),
@@ -234,7 +236,11 @@ private fun AvailabilityCreateContent(
                         )
                         if (drafts.size > 2) {
                             IconButton(onClick = { drafts.removeAt(idx) }) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Remove option")
+                                Icon(
+                                    Icons.Outlined.Close,
+                                    contentDescription =
+                                        stringResource(R.string.availability_remove_option_desc),
+                                )
                             }
                         }
                     }
@@ -280,7 +286,11 @@ private fun AvailabilityCreateContent(
                     val nextDay = today.plusDays((drafts.size + 1).toLong())
                     drafts.add(
                         SlotDraftRow(
-                            label = "Option ${drafts.size + 1}",
+                            label =
+                                context.getString(
+                                    R.string.availability_option_numbered,
+                                    drafts.size + 1,
+                                ),
                             dateIso = nextDay.toString(),
                             timeHm = "19:00",
                         )

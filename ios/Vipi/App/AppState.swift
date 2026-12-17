@@ -30,7 +30,13 @@ enum ImmersionMode: String, CaseIterable, Identifiable {
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .system: return String(localized: "System")
+        case .light: return String(localized: "Light")
+        case .dark: return String(localized: "Dark")
+        }
+    }
     var scheme: ColorScheme? { self == .system ? nil : (self == .dark ? .dark : .light) }
 }
 

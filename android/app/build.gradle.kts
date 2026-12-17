@@ -217,11 +217,10 @@ android {
     }
     lint {
         abortOnError = true
-        // English-only newly added copy, callback-scoped LocalContext string lookups, and the
-        // non-AppCompat platform TextView (StableImmersionText) are intentional; keep all
+        // Callback-scoped LocalContext string lookups and the non-AppCompat platform TextView
+        // (StableImmersionText) are intentional; keep MissingTranslation, StringFormatInvalid,
         // security, manifest, WorkManager, and resource correctness checks fatal.
-        disable +=
-            setOf("MissingTranslation", "LocalContextGetResourceValueCall", "AppCompatCustomView")
+        disable += setOf("LocalContextGetResourceValueCall", "AppCompatCustomView")
     }
     testCoverage { jacocoVersion = "0.8.14" }
 }

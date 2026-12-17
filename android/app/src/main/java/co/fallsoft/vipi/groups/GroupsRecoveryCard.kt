@@ -13,7 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -28,10 +31,8 @@ internal fun GroupRecoveryCard(session: GroupsSession, group: UUID) {
     val cancelled = session.recoveryCancelled(group)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            if (cancelled)
-                "Vipi confirmed this change was cancelled. Review the current people before closing it."
-            else
-                "If the saved change was already applied, checking will recover its original result. Otherwise, Vipi will cancel that exact change.",
+            if (cancelled) stringResource(R.string.group_recovery_cancelled_detail)
+            else stringResource(R.string.group_recovery_check_detail),
             style = MaterialTheme.typography.bodyLarge,
         )
         TextButton(
@@ -39,11 +40,14 @@ internal fun GroupRecoveryCard(session: GroupsSession, group: UUID) {
             modifier = Modifier.testTag("group-check-saved-change"),
             onClick = { scope.launch { session.checkSavedChange(group) } },
         ) {
-            Text(if (cancelled) "Review current people" else "Check or cancel saved change")
+            Text(
+                if (cancelled) stringResource(R.string.group_recovery_review_people_action)
+                else stringResource(R.string.group_recovery_check_cancel_action)
+            )
         }
         if (!available)
             Text(
-                "This earlier change was saved without its original device details. You can retry it exactly; it cannot be cancelled automatically.",
+                stringResource(R.string.group_recovery_no_device_details),
                 style = MaterialTheme.typography.bodyMedium,
             )
     }
@@ -53,34 +57,41 @@ internal fun GroupRecoveryCard(session: GroupsSession, group: UUID) {
             AlertDialog(
                 onDismissRequest = session::dismissRecoveryReview,
                 modifier = Modifier.testTag("group-cancelled-review"),
-                title = { Text("Close the cancelled change?") },
+                title = { Text(stringResource(R.string.group_recovery_close_confirm_title)) },
                 text = {
                     Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            "The original change was not applied. Your saved messages remain. Review the current people, then choose a new change afterward.",
+                            stringResource(R.string.group_recovery_close_confirm_detail),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(review.current.title, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Current people (${review.current.members.size})",
+                            stringResource(
+                                R.string.group_recovery_current_people_count,
+                                review.current.members.size,
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         review.current.members.forEach { person ->
                             Text(
-                                "${person.name} · ${person.role.wire}",
+                                "${person.name} · ${person.role.localizedLabel()}",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         }
                         if (review.current.invitations.isNotEmpty())
                             Text(
-                                "${review.current.invitations.size} invitations are still waiting for an answer.",
+                                pluralStringResource(
+                                    R.plurals.group_recovery_waiting_invitations,
+                                    review.current.invitations.size,
+                                    review.current.invitations.size,
+                                ),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         Text(
-                            "Reviewing this list does not approve new encryption identities or membership.",
+                            stringResource(R.string.group_recovery_no_approval_note),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         session.notice?.let {
@@ -98,12 +109,12 @@ internal fun GroupRecoveryCard(session: GroupsSession, group: UUID) {
                         modifier = Modifier.testTag("group-close-cancelled-change"),
                         onClick = { scope.launch { session.confirmCancelledChange() } },
                     ) {
-                        Text("Close saved change")
+                        Text(stringResource(R.string.group_recovery_close_action))
                     }
                 },
                 dismissButton = {
                     TextButton(enabled = !session.busy, onClick = session::dismissRecoveryReview) {
-                        Text("Not now")
+                        Text(stringResource(R.string.mambo_not_now))
                     }
                 },
             )

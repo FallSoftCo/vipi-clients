@@ -151,7 +151,7 @@ struct GroupInfoView: View {
                                 "The server confirmed this saved change was never applied. Review the current people below, then close it to start a new change."
                             ).font(.body)
                             ForEach(review.current.members) { person in
-                                Text("\(person.display_name) · \(person.role.rawValue.capitalized)").font(.subheadline)
+                                Text("\(person.display_name) · \(person.role.localizedLabel)").font(.subheadline)
                             }
                             Button("Close cancelled change", role: .destructive) {
                                 Task { _ = await groups.confirmCancelledGroupChange() }
@@ -212,10 +212,10 @@ struct GroupInfoView: View {
                         ForEach(control.transition.members, id: \.user_id) { person in
                             let member = group.members.first { $0.id == person.user_id }
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(member?.display_name ?? "Group member").font(.headline)
+                                Text(member?.display_name ?? String(localized: "Group member")).font(.headline)
                                 Text(
                                     (member.map { "@" + $0.username } ?? person.user_id.uuidString.lowercased()) + " · "
-                                        + person.role.rawValue.capitalized
+                                        + person.role.localizedLabel
                                 ).font(.body)
                             }
                         }
@@ -290,12 +290,16 @@ struct GroupInfoView: View {
                             )
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
-                                    Text(member.display_name + (isSelf ? " (you)" : ""))
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(VipiDesign.ink)
-                                        .lineLimit(1)
+                                    Text(
+                                        isSelf
+                                            ? String(localized: "\(member.display_name) (you)")
+                                            : member.display_name
+                                    )
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.ink)
+                                    .lineLimit(1)
                                     if member.role != .member {
-                                        Text(member.role.rawValue.capitalized)
+                                        Text(member.role.localizedLabel)
                                             .font(.caption2.weight(.semibold))
                                             .foregroundStyle(VipiDesign.highlight)
                                             .padding(.horizontal, 6)
@@ -332,46 +336,25 @@ struct GroupInfoView: View {
                                     }
                                     if needsApproval {
                                         Button {
-                                            confirmation = .init(
-                                                title: "Approve \(member.display_name) for this group?",
-                                                detail:
-                                                    "Confirm their encryption details first. Your approval will let everyone send them future group messages.",
-                                                action: "Approve membership",
-                                                suffix: "/approve/\(member.id.uuidString.lowercased())",
-                                                method: "POST",
-                                                fields: [:])
+                                            confirmation = .approve(member)
                                         } label: {
                                             Label("Approve this person", systemImage: "checkmark.shield")
                                         }
                                     }
                                     if groups.isActive(groupID) && group.role(for: groups.account) == .owner {
                                         Button {
-                                            confirmation = .init(
-                                                title: member.role == .admin
-                                                    ? "Remove admin role?"
-                                                    : "Make \(member.display_name) an admin?",
-                                                detail:
-                                                    "Admins can invite people, rename the group and remove members.",
-                                                action: "Confirm role change",
-                                                suffix: "/members/\(member.id.uuidString.lowercased())",
-                                                method: "PATCH",
-                                                fields: ["role": member.role == .admin ? "member" : "admin"])
+                                            confirmation = .toggleAdmin(member)
                                         } label: {
                                             Label(
-                                                member.role == .admin ? "Remove admin role" : "Make admin",
+                                                member.role == .admin
+                                                    ? String(localized: "Remove admin role")
+                                                    : String(localized: "Make admin"),
                                                 systemImage: member.role == .admin
                                                     ? "person.badge.minus" : "person.badge.shield.checkmark"
                                             )
                                         }
                                         Button {
-                                            confirmation = .init(
-                                                title: "Make \(member.display_name) the owner?",
-                                                detail:
-                                                    "They’ll manage admin roles and ownership. You’ll become an admin.",
-                                                action: "Transfer ownership",
-                                                suffix: "/members/\(member.id.uuidString.lowercased())",
-                                                method: "PATCH",
-                                                fields: ["role": "owner"])
+                                            confirmation = .transferOwnership(member)
                                         } label: {
                                             Label("Transfer ownership", systemImage: "crown")
                                         }
@@ -397,14 +380,7 @@ struct GroupInfoView: View {
                                     }
                                     if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
                                         Button(role: .destructive) {
-                                            confirmation = .init(
-                                                title: "Remove \(member.display_name)?",
-                                                detail:
-                                                    "They won’t receive future messages. Messages already delivered stay on their device.",
-                                                action: "Remove person",
-                                                suffix: "/members/\(member.id.uuidString.lowercased())",
-                                                method: "DELETE",
-                                                fields: [:])
+                                            confirmation = .remove(member)
                                         } label: {
                                             Label("Remove from group", systemImage: "person.fill.xmark")
                                         }
@@ -434,17 +410,15 @@ struct GroupInfoView: View {
                     Section("Pending invitations") {
                         ForEach(group.invitations) { invitation in
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(people.first { $0.id == invitation.user_id }?.display_name ?? "Invited person")
-                                    .font(.headline)
+                                Text(
+                                    people.first { $0.id == invitation.user_id }?.display_name
+                                        ?? String(localized: "Invited person")
+                                )
+                                .font(.headline)
                                 Text("Waiting for them to accept").font(.body)
                                 if groups.isActive(groupID) && group.canManage(groups.account) {
                                     Button("Cancel invitation", role: .destructive) {
-                                        confirmation = .init(
-                                            title: "Cancel this invitation?",
-                                            detail: "This person won’t be able to join using this invitation.",
-                                            action: "Cancel invitation",
-                                            suffix: "/invitations/\(invitation.id.uuidString.lowercased())",
-                                            method: "DELETE", fields: [:])
+                                        confirmation = .cancelInvitation(invitation.id)
                                     }
                                     .frame(minHeight: 44, alignment: .leading)
                                     .buttonStyle(.borderless)
@@ -464,12 +438,7 @@ struct GroupInfoView: View {
                             : "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share."
                     ).font(.body)
                     Button("Leave group", role: .destructive) {
-                        confirmation = .init(
-                            title: "Leave \(group.title)?",
-                            detail: group.role(for: groups.account) == .owner
-                                ? "Transfer ownership to another person first. After that, you can leave while keeping your saved messages on this device."
-                                : "You’ll stop receiving new messages. Your saved messages remain on this device.",
-                            action: "Leave group", suffix: "/leave", method: "POST", fields: [:])
+                        confirmation = .leave(group, isOwner: group.role(for: groups.account) == .owner)
                     }.disabled(!groups.isActive(groupID))
                 }
                 if let notice = groups.notice {
@@ -576,6 +545,78 @@ private struct GroupConfirmation: Identifiable {
     let suffix: String
     let method: String
     let fields: [String: String]
+
+    static func approve(_ member: GroupMember) -> Self {
+        Self(
+            title: String(localized: "Approve \(member.display_name) for this group?"),
+            detail: String(
+                localized:
+                    "Confirm their encryption details first. Your approval will let everyone send them future group messages."
+            ),
+            action: String(localized: "Approve membership"),
+            suffix: "/approve/\(member.id.uuidString.lowercased())",
+            method: "POST",
+            fields: [:])
+    }
+
+    static func toggleAdmin(_ member: GroupMember) -> Self {
+        Self(
+            title: member.role == .admin
+                ? String(localized: "Remove admin role?")
+                : String(localized: "Make \(member.display_name) an admin?"),
+            detail: String(localized: "Admins can invite people, rename the group and remove members."),
+            action: String(localized: "Confirm role change"),
+            suffix: "/members/\(member.id.uuidString.lowercased())",
+            method: "PATCH",
+            fields: ["role": member.role == .admin ? "member" : "admin"])
+    }
+
+    static func transferOwnership(_ member: GroupMember) -> Self {
+        Self(
+            title: String(localized: "Make \(member.display_name) the owner?"),
+            detail: String(localized: "They’ll manage admin roles and ownership. You’ll become an admin."),
+            action: String(localized: "Transfer ownership"),
+            suffix: "/members/\(member.id.uuidString.lowercased())",
+            method: "PATCH",
+            fields: ["role": "owner"])
+    }
+
+    static func remove(_ member: GroupMember) -> Self {
+        Self(
+            title: String(localized: "Remove \(member.display_name)?"),
+            detail: String(
+                localized: "They won’t receive future messages. Messages already delivered stay on their device."
+            ),
+            action: String(localized: "Remove person"),
+            suffix: "/members/\(member.id.uuidString.lowercased())",
+            method: "DELETE",
+            fields: [:])
+    }
+
+    static func cancelInvitation(_ invitationID: UUID) -> Self {
+        Self(
+            title: String(localized: "Cancel this invitation?"),
+            detail: String(localized: "This person won’t be able to join using this invitation."),
+            action: String(localized: "Cancel invitation"),
+            suffix: "/invitations/\(invitationID.uuidString.lowercased())",
+            method: "DELETE",
+            fields: [:])
+    }
+
+    static func leave(_ group: GroupSnapshot, isOwner: Bool) -> Self {
+        Self(
+            title: String(localized: "Leave \(group.title)?"),
+            detail: isOwner
+                ? String(
+                    localized:
+                        "Transfer ownership to another person first. After that, you can leave while keeping your saved messages on this device."
+                )
+                : String(localized: "You’ll stop receiving new messages. Your saved messages remain on this device."),
+            action: String(localized: "Leave group"),
+            suffix: "/leave",
+            method: "POST",
+            fields: [:])
+    }
 }
 private struct GroupInviteView: View {
     let groups: GroupsSession

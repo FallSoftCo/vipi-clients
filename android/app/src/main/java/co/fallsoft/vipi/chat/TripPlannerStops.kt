@@ -117,7 +117,8 @@ internal fun TripStopRow(
                     )
                     val meta =
                         listOfNotNull(
-                                if (showDayBadge) "Day ${stop.day}" else null,
+                                if (showDayBadge) stringResource(R.string.trip_day_label, stop.day)
+                                else null,
                                 stop.time,
                                 tripCategoryLabel(stop.category),
                             )
@@ -131,14 +132,14 @@ internal fun TripStopRow(
                 IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Outlined.Edit,
-                        contentDescription = "Edit stop",
+                        contentDescription = stringResource(R.string.trip_stop_edit_desc),
                         modifier = Modifier.size(16.dp),
                     )
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Outlined.DeleteOutline,
-                        contentDescription = "Delete stop",
+                        contentDescription = stringResource(R.string.trip_stop_delete_desc),
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -159,7 +160,12 @@ internal fun TripStopRow(
                     selected = upvotedBySelf,
                     onClick = onToggleVote,
                     leadingIcon = { Icon(Icons.Outlined.ThumbUp, null, Modifier.size(15.dp)) },
-                    label = { Text(if (stop.upvotes > 0) "${stop.upvotes}" else "Upvote") },
+                    label = {
+                        Text(
+                            if (stop.upvotes > 0) "${stop.upvotes}"
+                            else stringResource(R.string.trip_stop_upvote)
+                        )
+                    },
                     modifier = Modifier.testTag("trip-stop-vote-${stop.id}"),
                 )
                 stop.url?.let { validUrl ->

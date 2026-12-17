@@ -233,9 +233,12 @@ internal fun PinDecisionDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                             DecisionDateMode.NONE to stringResource(R.string.decision_no_date),
-                            DecisionDateMode.TONIGHT to "Tonight 7:30 PM",
-                            DecisionDateMode.TOMORROW to "Tomorrow 7:00 PM",
-                            DecisionDateMode.CUSTOM to "Custom",
+                            DecisionDateMode.TONIGHT to
+                                stringResource(R.string.decision_tonight_preset),
+                            DecisionDateMode.TOMORROW to
+                                stringResource(R.string.decision_tomorrow_preset),
+                            DecisionDateMode.CUSTOM to
+                                stringResource(R.string.tab_split_mode_custom),
                         )
                         .forEach { (mode, label) ->
                             FilterChip(

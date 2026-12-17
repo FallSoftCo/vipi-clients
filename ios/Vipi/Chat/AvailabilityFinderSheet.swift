@@ -282,7 +282,7 @@ struct AvailabilityFinderSheet: View {
                         )
                     } label: {
                         HStack(spacing: 4) {
-                            Text(option.displayName)
+                            Text(option.localizedDisplayName)
                                 .font(.caption.weight(.semibold))
                             if count > 0 {
                                 Text("\(count)")

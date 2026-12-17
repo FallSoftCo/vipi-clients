@@ -23,9 +23,9 @@ struct PaymentProfileSettingsRow: View {
 
     private var summaryText: String {
         if record.rails.isEmpty {
-            return record.scope.title
+            return record.scope.localizedTitle
         }
-        return "\(record.scope.title) · \(record.rails.count)"
+        return "\(record.scope.localizedTitle) · \(record.rails.count)"
     }
 }
 
@@ -64,10 +64,10 @@ struct PaymentProfileSettingsView: View {
                                 .foregroundStyle(scope == option ? VipiDesign.highlight : VipiDesign.secondary)
                                 .padding(.top, 2)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(option.title)
+                                Text(option.localizedTitle)
                                     .font(.body.weight(.medium))
                                     .foregroundStyle(VipiDesign.ink)
-                                Text(option.subtitle)
+                                Text(option.localizedSubtitle)
                                     .font(.caption)
                                     .foregroundStyle(VipiDesign.secondary)
                             }

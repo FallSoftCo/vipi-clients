@@ -271,7 +271,7 @@ internal fun GroupNotice(session: GroupsSession) {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             TextButton(onClick = { scope.launch { session.refresh() } }, enabled = !session.busy) {
-                Text("Refresh group")
+                Text(stringResource(R.string.groups_refresh_single_action))
             }
         }
     }

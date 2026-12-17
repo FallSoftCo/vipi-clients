@@ -91,7 +91,13 @@ internal fun TabSplitSummaryCard(
             modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             Text(
-                text = "${merged.title} · $settled of $totalDebtors settled",
+                text =
+                    stringResource(
+                        R.string.tab_split_progress_settled,
+                        merged.title,
+                        settled,
+                        totalDebtors,
+                    ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -127,14 +133,19 @@ internal fun TabSplitSummaryCard(
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        merged.title.ifBlank { "Tab split" },
+                        merged.title.ifBlank { stringResource(R.string.plans_badge_tab_split) },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "${PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency)} · $settled of $totalDebtors settled",
+                        stringResource(
+                            R.string.tab_split_progress_settled,
+                            PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency),
+                            settled,
+                            totalDebtors,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -142,7 +153,7 @@ internal fun TabSplitSummaryCard(
                 if (totalDebtors > 0 && settled >= totalDebtors) {
                     Icon(
                         Icons.Outlined.CheckCircle,
-                        contentDescription = "All settled",
+                        contentDescription = stringResource(R.string.tab_split_all_settled_desc),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -153,7 +164,7 @@ internal fun TabSplitSummaryCard(
                 shares.forEach { (pidStr, amt) ->
                     if (pidStr == creditorIdStr) return@forEach
                     val pid = runCatching { UUID.fromString(pidStr) }.getOrNull()
-                    val name = pid?.let(author) ?: "Member"
+                    val name = pid?.let(author) ?: stringResource(R.string.group_role_member)
                     val state = TabSplitCollabCodec.settlementState(merged, pidStr)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -167,9 +178,12 @@ internal fun TabSplitSummaryCard(
                         )
                         val badge =
                             when (state) {
-                                TabSettlementState.CONFIRMED -> "Paid ✓"
-                                TabSettlementState.CLAIMED_PAID -> "Marked sent"
-                                TabSettlementState.OPEN -> "Open"
+                                TabSettlementState.CONFIRMED ->
+                                    stringResource(R.string.tab_split_status_paid)
+                                TabSettlementState.CLAIMED_PAID ->
+                                    stringResource(R.string.tab_split_status_marked_sent)
+                                TabSettlementState.OPEN ->
+                                    stringResource(R.string.tab_split_status_open)
                             }
                         if (isCreditor && state != TabSettlementState.CONFIRMED && pid != null) {
                             TextButton(
@@ -304,7 +318,9 @@ internal fun PaymentRequestDmCard(
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        request.title.ifBlank { "Payment request" },
+                        request.title.ifBlank {
+                            stringResource(R.string.tab_split_payment_request_title)
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -334,7 +350,7 @@ internal fun PaymentRequestDmCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        "Settled · Confirmed paid",
+                        stringResource(R.string.tab_split_settled_confirmed),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -417,24 +433,16 @@ internal fun PaymentRequestDmCard(
                                     request.amountMinor,
                                     request.currency,
                                 )
-                            Button(
-                                onClick = {
-                                    launchPaymentDeepLink(context, activeSpec)
-                                },
-                                modifier = Modifier.fillMaxWidth().testTag("payment-pay-button"),
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Outlined.OpenInNew,
-                                    null,
-                                    Modifier.size(16.dp),
-                                )
-                                Text(" Pay $amtText on ${activeSpec.rail.kind.displayName}")
-                            }
+                            PaymentPayRailButton(
+                                amtText = amtText,
+                                railName = activeSpec.rail.kind.displayName,
+                                onClick = { launchPaymentDeepLink(context, activeSpec) },
+                            )
                         }
                     }
                     if (settlementState == TabSettlementState.CLAIMED_PAID) {
                         Text(
-                            "Marked sent · waiting for confirmation",
+                            stringResource(R.string.tab_split_marked_sent_waiting),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -480,13 +488,7 @@ internal fun PaymentRequestDmCard(
             } else if (isCreditor) {
                 val peerName = chat.name(peer)
                 val statusLine =
-                    if (settlementState == TabSettlementState.CLAIMED_PAID) {
-                        val via = claimedRail?.let { PaymentRailKind.fromWire(it)?.displayName }
-                        if (via != null) "$peerName marked sent via $via"
-                        else "$peerName marked sent"
-                    } else {
-                        "Waiting on $peerName"
-                    }
+                    paymentRequestCreditorStatus(settlementState, claimedRail, peerName)
                 Text(
                     statusLine,
                     style = MaterialTheme.typography.bodySmall,
@@ -537,6 +539,28 @@ internal fun isPaymentRequestIdentityLocked(
     if (vault == null) return false
     return PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, peer)
 }
+
+@Composable
+private fun PaymentPayRailButton(amtText: String, railName: String, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("payment-pay-button")) {
+        Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(16.dp))
+        Text(" " + stringResource(R.string.tab_split_pay_on_rail, amtText, railName))
+    }
+}
+
+@Composable
+private fun paymentRequestCreditorStatus(
+    settlementState: TabSettlementState,
+    claimedRail: String?,
+    peerName: String,
+): String =
+    if (settlementState == TabSettlementState.CLAIMED_PAID) {
+        val via = claimedRail?.let { PaymentRailKind.fromWire(it)?.displayName }
+        if (via != null) stringResource(R.string.tab_split_peer_marked_sent_via, peerName, via)
+        else stringResource(R.string.tab_split_peer_marked_sent, peerName)
+    } else {
+        stringResource(R.string.tab_split_waiting_on_peer, peerName)
+    }
 
 private fun sendConfirmPaidUpdate(
     chat: ChatSession,

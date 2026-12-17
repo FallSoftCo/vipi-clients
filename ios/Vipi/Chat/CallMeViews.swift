@@ -64,9 +64,9 @@ struct CallMeStickyBanner: View {
                         .foregroundStyle(VipiDesign.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        Text(record.payload.windowSummary)
+                        Text(record.payload.localizedWindowSummary)
                         Text("·")
-                        Text(record.payload.urgency.title)
+                        Text(record.payload.urgency.localizedTitle)
                     }
                     .font(.caption)
                     .foregroundStyle(VipiDesign.secondary)
@@ -200,13 +200,13 @@ struct CallMeComposerSheet: View {
                                 Image(systemName: urgency == level ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(urgency == level ? VipiDesign.highlight : VipiDesign.secondary)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(level.title)
+                                    Text(level.localizedTitle)
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(disabled ? VipiDesign.secondary : VipiDesign.ink)
                                     Text(
                                         disabled
-                                            ? "Urgent pings are limited to once every 30 minutes"
-                                            : level.subtitle
+                                            ? String(localized: "Urgent pings are limited to once every 30 minutes")
+                                            : level.localizedSubtitle
                                     )
                                     .font(.caption)
                                     .foregroundStyle(VipiDesign.secondary)
@@ -228,7 +228,7 @@ struct CallMeComposerSheet: View {
                 Section("Timing") {
                     Picker("When to call", selection: $preset) {
                         ForEach(CallMeTimingPreset.allCases) { option in
-                            Text(option.title).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
                     .pickerStyle(.inline)

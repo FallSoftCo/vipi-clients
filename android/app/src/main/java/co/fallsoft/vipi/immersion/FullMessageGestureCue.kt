@@ -344,7 +344,7 @@ internal fun ChatGesturesGuideDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Got it") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it)) }
         },
     )
 }

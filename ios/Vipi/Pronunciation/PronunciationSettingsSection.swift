@@ -15,12 +15,12 @@ enum PronunciationModeFormatter: Sendable {
         switch decision.mode {
         case .humanPhraseNormal:
             if let accent = regionalAccent(decision.accentLabel) {
-                return "Human · \(accent)"
+                return String(localized: "Human · \(accent)")
             }
             return String(localized: "Human")
         case .humanWordsNormal:
             if let accent = regionalAccent(decision.accentLabel) {
-                return "Human · \(accent)"
+                return String(localized: "Human · \(accent)")
             }
             if let raw = decision.accentLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
                 return String(localized: "Human")
@@ -28,7 +28,7 @@ enum PronunciationModeFormatter: Sendable {
             return String(localized: "Human · Words")
         case .humanSlow:
             if decision.preferAlternateAccent, let accent = regionalAccent(decision.accentLabel) {
-                return "Human · \(accent) · Slow"
+                return String(localized: "Human · \(accent) · Slow")
             }
             return String(localized: "Human · Slow")
         case .neuralTtsNormal:
