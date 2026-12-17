@@ -55,9 +55,11 @@
       <h1>Website privacy</h1>
       <h2>When you visit mambovipi.app</h2>
       <p
-        >We log IP addresses, requested URLs, browser details and referrers for security. Logs
-        rotate daily, and we keep 14 archived rotations. We don’t use advertising trackers or
-        analytics cookies.</p
+        >Our origin server logs requested URLs, status codes, browser details and referrers for
+        security while omitting visitor IP addresses. Logs rotate daily, and we keep 14 archived
+        rotations. Our CDN provider (BunnyCDN) and request rate-limiters process IP addresses in
+        transit for delivery and abuse protection. We don’t use advertising trackers or analytics
+        cookies.</p
       >
       <h2>When you ask for the launch email</h2>
       <p
@@ -76,22 +78,26 @@
       >
       <h2>When you use the Vipi app</h2>
       <p
-        >When you message a friend, the Signal Protocol protects your conversation with end-to-end
-        encryption. Vipi can see who sent a message, who it’s for, when it was sent and whether it
-        arrived. Push alerts from Vipi contain no message text.</p
+        >When you message or call friends, the Signal Protocol, Signal Sender Keys and WebRTC
+        DTLS-SRTP protect your chats, groups and voice calls with end-to-end encryption. Vipi
+        handles delivery routing metadata (such as participants, timing and delivery status) and
+        short-lived TURN relay credentials for voice calls. Push alerts from Vipi contain no message
+        text.</p
       >
       <p
-        >Your phone translates your messages and reads them aloud on your device. It may need to
-        download a language or a voice first. Language and notification providers may receive device
-        details, language selections and error reports.</p
+        >Your phone translates your messages, reads them aloud and runs optional Immersion Browser
+        translations on your device. It may download language models, neural voices or
+        unauthenticated human pronunciation packs from Vipi’s CDN or public model hosts first.
+        Platform language and notification providers may receive download metadata, device details,
+        language selections and error reports.</p
       >
-      <p><a href="https://api.mambovipi.app/privacy">Read Vipi’s app privacy notice</a></p>
+      <p><a href="https://mambovipi.app/privacy.html">Read Vipi’s app privacy notice</a></p>
     </main>
     <footer class="shell"
       ><span>© 2026 Fallible Software, Co.</span
       ><nav aria-label="Legal and support"
         ><a href="https://api.mambovipi.app/help">Help</a
-        ><a href="https://api.mambovipi.app/terms">Terms</a
+        ><a href="https://mambovipi.app/terms.html">Terms</a
         ><a
           href="https://github.com/FallSoftCo/vipi-clients"
           target="_blank"
