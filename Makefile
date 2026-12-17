@@ -3,7 +3,7 @@ NPM ?= npm
 UVX ?= uvx
 RUFF ?= $(UVX) --from ruff==0.15.13 ruff
 CLANG_FORMAT ?= $(UVX) --from clang-format==23.1.5 clang-format
-JNI_SOURCES = android/app/src/main/cpp/*.cpp android/app/src/main/cpp/*.c android/app/src/main/cpp/*.h
+JNI_SOURCES = android/app/src/main/cpp/*.cpp
 PYTHON_SOURCES = ios/*.py scripts/*.py ops/pronunciation_ingest
 
 .PHONY: check check-source check-architecture check-python check-website check-js check-shell check-jni-format check-android-format check-swift-format

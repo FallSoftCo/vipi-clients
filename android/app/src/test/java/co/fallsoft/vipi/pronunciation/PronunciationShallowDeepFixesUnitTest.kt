@@ -971,7 +971,7 @@ class PronunciationShallowDeepFixesUnitTest {
         // P1-3: Installed Human Pack clears missingVoice even with zero OS TTS voices!
         val optionsWithoutHuman =
             PracticeOptions(
-                bundled = emptySet(),
+                neuralAvailable = emptySet(),
                 installed = emptySet(),
                 bergamotEnabled = false,
                 humanInstalled = emptySet(),
@@ -981,7 +981,7 @@ class PronunciationShallowDeepFixesUnitTest {
 
         val optionsWithHuman =
             PracticeOptions(
-                bundled = emptySet(),
+                neuralAvailable = emptySet(),
                 installed = emptySet(),
                 bergamotEnabled = false,
                 humanInstalled = setOf("es"),

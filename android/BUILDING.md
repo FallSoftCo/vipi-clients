@@ -39,17 +39,17 @@ client license and notices. ML Kit downloads the selected translation models
 through its on-device model manager. A fresh install can translate offline
 after the required model download succeeds.
 
-The fallback voice assets and their manifest are checked in under
-`app/src/main/assets/speech`. The manifest maps each supported language to
-its pinned eSpeak voice and dictionary. Android first looks for an installed
-offline voice. See `../docs/LOCAL_LANGUAGE_SUPPORT.md` for the supported
+Android first looks for an installed offline Google Speech Services voice, then
+a downloaded Vipi Piper VITS neural voice (`data/speech/neural-voices.json`,
+phonemized on device by `PermissiveIpaPhonemizer` / `PiperPhonemizer`), then
+other installed system offline voices, alongside Native Human Pronunciation
+`.vpack` packs. See `../docs/LOCAL_LANGUAGE_SUPPORT.md` for the supported
 language choices and their device-specific requirements.
 
-eSpeak NG and Sonic source are retained under `android/vendor`, with exact
-revisions in `speech-provenance.json`. JNI/CMake inputs live in
-`app/src/main/cpp`. Use `scripts/build-android-speech-data.py` from the repo
-root to reproduce the fallback data. Retain the voice inputs and licenses,
-including the Kuromoji IPADIC dictionary used for Japanese readings.
+Mozilla Bergamot translation sources are retained under `android/vendor/bergamot`,
+with exact revisions in `bergamot-provenance.json`. JNI/CMake inputs live in
+`app/src/main/cpp`. Retain the vendored sources and licenses, including the
+Kuromoji IPADIC dictionary used for Japanese readings.
 
 ## Qualification and production releases
 

@@ -2,14 +2,6 @@
   "originHash" : "e54d0130d5222d0c1fb75c67b686b4506c8ebf5f360dbce987f37cab703b104d",
   "pins" : [
     {
-      "identity" : "espeak-ng-spm",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/espeak-ng/espeak-ng-spm.git",
-      "state" : {
-        "revision" : "fd28f6460cc4cdf631528c8e2f7bd825747aac5c"
-      }
-    },
-    {
       "identity" : "swift-docc-plugin",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-docc-plugin",

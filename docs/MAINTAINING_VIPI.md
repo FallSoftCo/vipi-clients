@@ -9,7 +9,7 @@ formatting, architecture checks, and test commands.
 
 | Repository | Scope |
 | --- | --- |
-| Public `FallSoftCo/vipi-clients` | Native iOS (`ios/`) and Android (`android/`) apps, pure cores (`ios/VipiCore/`, `android/core/`), shared reading/tutorial assets (`data/`), eSpeak NG/Sonic vendored speech sources, design tokens, and marketing homepage. |
+| Public `FallSoftCo/vipi-clients` | Native iOS (`ios/`) and Android (`android/`) apps, pure cores (`ios/VipiCore/`, `android/core/`), shared reading/speech/tutorial assets (`data/`), Mozilla Bergamot vendored sources, design tokens, and marketing homepage. |
 | Private `FallSoftCo/vipi-backend` | Private E2EE ciphertext relay, PostgreSQL migrations, deployment units, and relay operations. |
 | Private `FallSoftCo/infrastructure` | Production host, ingress, TLS, and operational runbooks. |
 | Private `FallSoftCo/vipi-marketing` | Social campaign tooling and marketing assets. |
@@ -30,7 +30,7 @@ customer/QA data out of this repository.
 | iOS startup, inbox, and settings | `ios/Vipi/App/` (`VipiApp.swift`, `ConnectedChatRoot.swift`, `HomeView.swift`, `SettingsView.swift`) |
 | iOS direct & group chat | `ios/Vipi/Chat/` (`ChatSession*.swift`, `FriendConversation*.swift`) and `ios/Vipi/Groups/` |
 | Android startup, inbox, and direct/group chat | `android/app/src/main/java/co/fallsoft/vipi/MainActivity.kt`, `app/`, `chat/`, `groups/` |
-| On-device immersion, readings, and speech | `ios/Vipi/{Immersion,Readings,Speech}/`, `android/app/src/main/java/co/fallsoft/vipi/{immersion,readings,speech}/`, `ios/VipiCore/`, `android/core/`, `data/readings/`, `data/tutorial/`, `scripts/build-android-speech-data.py` |
+| On-device immersion, readings, and speech | `ios/Vipi/{Immersion,Readings,Speech}/`, `android/app/src/main/java/co/fallsoft/vipi/{immersion,readings,speech}/`, `ios/VipiCore/`, `android/core/`, `data/readings/`, `data/speech/`, `data/tutorial/` |
 | Signal E2EE, vault, and journal | `ios/Vipi/Crypto/`, `ios/Vipi/Chat/{MessageVault,MessageJournal,MessagingCore}.swift`, `android/app/src/main/java/co/fallsoft/vipi/crypto/`, `chat/MessageJournal.kt` |
 | Static homepage | `release/marketing-homepage/` (`make format-website` / `make check-website`) |
 

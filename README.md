@@ -25,7 +25,7 @@ Vipi ships **two independent, 100% native clients** — **Swift 6 / SwiftUI** fo
 | **Encrypted Media** | `Media/` (photos, video, inline voice notes) | `media/` (photos, video, inline voice notes) |
 | **Immersion** | `Immersion/` (Apple Translation, ML Kit Swahili, Vision photo labels) | `immersion/` (3-tier offline: ML Kit GenAI Prompt API, 56 Mozilla Bergamot v3.0 PAD packs, ML Kit Translate; Vision photo labels) |
 | **Readings** | `Readings/` (Pinyin, Romaji, Korean, Arabic, Hindi, Russian) | `readings/` (Pinyin, Kuromoji Romaji, Korean, etc.) |
-| **Speech** | `Speech/` (`AVSpeech` + eSpeak NG fallback) | `speech/` + `cpp/` (Android TTS + JNI eSpeak NG/Sonic) |
+| **Speech** | `Speech/` (`AVSpeech` + Piper VITS neural + Native Human packs) | `speech/` (Android TTS + Piper VITS neural + Native Human packs) |
 | **Backups** | `Backup/` (`.vipihistory` encrypted local archives) | `backup/` (`.vipihistory` encrypted local archives) |
 | **Notifications** | `Notifications/`, `VipiNotificationService/` | `notifications/` (FCM + WorkManager) |
 | **UI Tokens** | `UI/` | `ui/` |

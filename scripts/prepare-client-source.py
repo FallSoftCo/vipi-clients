@@ -22,7 +22,6 @@ TREES = ("android", "ios", "data/readings", "data/tutorial", "data/translation")
 FILES = (
     "CLIENT_SOURCE.md",
     "scripts/build-android.sh",
-    "scripts/build-android-speech-data.py",
     "scripts/fetch-bergamot-packs.py",
     "scripts/android-dependency-inventory.gradle",
     "scripts/collect-android-notices.py",
@@ -247,7 +246,7 @@ def main():
                         raise ValueError("Unexpected source member")
                     expected = blobs[member.name]
                     if member.issym() and expected["mode"] == "120000":
-                        # Preserve the upstream eSpeak compatibility header link;
+                        # Preserve relative internal source links cleanly;
                         # never dereference host files or permit an escaping link.
                         name = member.name
                         link = member.linkname

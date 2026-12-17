@@ -215,11 +215,6 @@
       "kind": "logic",
       "loc": 105
     },
-    "ios/Vipi/Speech/BundledSpeech.swift::phonemizeLocked": {
-      "cc": 32,
-      "kind": "logic",
-      "loc": 74
-    },
     "ios/Vipi/Speech/NeuralSpeech.swift::synthesizeLocked": {
       "cc": 22,
       "kind": "logic",

@@ -397,7 +397,7 @@
         "immersion matches",
         "ordinary readings and IndicXlit script transliteration",
         "on-device Photo Vision object/OCR labels cached in encrypted MessageVault",
-        "synthesized speech (system voices, bundled eSpeak-NG, and Android on-device Piper neural VITS)",
+        "synthesized speech (system voices and on-device Piper neural VITS via permissive IPA/pinyin/grapheme phonemizer)",
         "learning preferences",
         "account-local word/phrase exposure-day counters and keyed identifiers",
         "on-device Receipt OCR (ML Kit Text Recognition / Apple Vision) and local Photo Vision OCR",
@@ -927,7 +927,6 @@
       "GoogleMLKit/Translate 8.0.0 (Debug/Release device builds only)",
       "GoogleMLKit/LanguageID 8.0.0 (Debug/Release device builds only)",
       "WorkOS 0.8.0",
-      "ESpeakNG (local speech synthesis)",
       "LibSignalClient",
       "Apple AuthenticationServices (Sign in with Apple), Vision, CoreML, and StoreKit (requestReview and App Clip SKOverlay only; no in-app purchases)",
       "stasel/WebRTC 159.0.0 (WebRTC DTLS-SRTP peer-to-peer voice calling)"

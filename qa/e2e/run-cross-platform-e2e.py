@@ -452,22 +452,12 @@ def stage_and_build_ios(
     log(f"Staging iOS sources to {mac_host}:{mac_stage_dir} (never touching vipi-invitations-ios-20261129)")
     ssh_cmd(mac_host, f"mkdir -p {mac_stage_dir}", timeout=30)
 
-    # Rsync only the directories needed for iOS build & test (keep android speech assets needed by package-swahili-speech.py).
+    # Rsync only the directories needed for iOS build & test (zero Android speech assets required).
     rsync_cmd = [
         "rsync",
         "-az",
         "--delete",
-        "--include=/android/",
-        "--include=/android/app/",
-        "--include=/android/app/src/",
-        "--include=/android/app/src/main/",
-        "--include=/android/app/src/main/assets/",
-        "--include=/android/app/src/main/assets/speech/***",
-        "--exclude=/android/*",
-        "--exclude=/android/app/*",
-        "--exclude=/android/app/src/*",
-        "--exclude=/android/app/src/main/*",
-        "--exclude=/android/app/src/main/assets/*",
+        "--exclude=/android/",
         "--exclude=.git/",
         "--exclude=ios/Pods/",
         "--exclude=ios/Vipi.xcodeproj/",

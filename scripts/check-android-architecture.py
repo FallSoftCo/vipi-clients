@@ -575,37 +575,11 @@ def check_string_resources(
 def check_abi_and_jni_parity(
     android_root: Path, app_main_java: Path, errors: list[str]
 ) -> None:
-    swahili_kt = app_main_java / "speech/SwahiliSpeech.kt"
-    swahili_cpp = android_root / "app/src/main/cpp/swahili_jni.cpp"
     proguard = android_root / "app/proguard-rules.pro"
     manifest = android_root / "app/src/main/AndroidManifest.xml"
     application_kt = app_main_java / "app/VipiApplication.kt"
 
-    kt_text = swahili_kt.read_text(encoding="utf-8")
-    cpp_text = swahili_cpp.read_text(encoding="utf-8")
-
-    pkg_m = re.search(r"^package\s+([\w.]+)\s*$", kt_text, re.MULTILINE)
-    if not pkg_m:
-        errors.append("SwahiliSpeech.kt missing package declaration")
-        return
-    jni_prefix = "Java_" + pkg_m.group(1).replace(".", "_") + "_SwahiliSpeech_"
-    kt_externals = set(re.findall(r"\bexternal\s+fun\s+(\w+)\s*\(", kt_text))
-    expected_symbols = {f"{jni_prefix}{name}" for name in kt_externals}
-    cpp_symbols = set(re.findall(r"\b(Java_co_fallsoft_vipi_\w+)\s*\(", cpp_text))
-
-    if not kt_externals:
-        errors.append("No external fun declarations found in SwahiliSpeech.kt")
-    if expected_symbols != cpp_symbols:
-        errors.append(
-            f"JNI symbol mismatch between SwahiliSpeech.kt and swahili_jni.cpp: "
-            f"expected={sorted(expected_symbols)}, actual={sorted(cpp_symbols)}"
-        )
-
     proguard_text = proguard.read_text(encoding="utf-8")
-    if "co.fallsoft.vipi.speech.SwahiliSpeech$Job" not in proguard_text:
-        errors.append(
-            "proguard-rules.pro missing keep rule for co.fallsoft.vipi.speech.SwahiliSpeech$Job"
-        )
 
     bergamot_kt = app_main_java / "immersion/BergamotNative.kt"
     bergamot_cpp = android_root / "app/src/main/cpp/bergamot_jni.cpp"

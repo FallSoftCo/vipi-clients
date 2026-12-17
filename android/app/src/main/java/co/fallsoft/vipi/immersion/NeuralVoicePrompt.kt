@@ -119,7 +119,7 @@ internal fun hasConversationVoiceUpgradeBanner(
         state is NeuralVoiceState.Downloading ||
             (speech.needsBetterVoice && state !is NeuralVoiceState.Installed)
     } else {
-        speech.usingEspeakFallback
+        speech.needsBetterVoice
     }
 }
 
@@ -157,7 +157,7 @@ internal fun ConversationVoiceUpgradeBanner(
                     VoiceBannerKind.Download(spec.approximateMegabytes)
                 else -> null
             }
-        } else if (speech.usingEspeakFallback) {
+        } else if (speech.needsBetterVoice) {
             VoiceBannerKind.GoogleInstall
         } else {
             null

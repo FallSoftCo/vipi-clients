@@ -12,7 +12,6 @@ import java.io.IOException
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.text.Normalizer
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -22,12 +21,11 @@ import org.json.JSONObject
 
 internal data class PiperVoiceConfig(
     val sampleRate: Int,
-    val espeakVoice: String,
     val noiseScale: Float,
     val lengthScale: Float,
     val noiseW: Float,
     val phonemeIdMap: Map<String, List<Int>>,
-    val phonemeType: String = "espeak",
+    val phonemeType: String = "rule_ipa",
     val numSpeakers: Int = 1,
     val defaultSpeakerId: Int? = null,
 ) {
@@ -35,7 +33,6 @@ internal data class PiperVoiceConfig(
         fun parse(jsonText: String): PiperVoiceConfig {
             val root = JSONObject(jsonText)
             val audio = root.getJSONObject("audio")
-            val espeak = root.optJSONObject("espeak")
             val inference = root.optJSONObject("inference")
             val rawMap = root.getJSONObject("phoneme_id_map")
             val map = HashMap<String, List<Int>>(rawMap.length() * 2)
@@ -48,8 +45,8 @@ internal data class PiperVoiceConfig(
             }
             val phonemeType =
                 if (root.has("phoneme_type") && !root.isNull("phoneme_type")) {
-                    root.optString("phoneme_type", "").trim().lowercase().ifBlank { "espeak" }
-                } else "espeak"
+                    root.optString("phoneme_type", "").trim().lowercase().ifBlank { "rule_ipa" }
+                } else "rule_ipa"
             val numSpeakers = root.optInt("num_speakers", 1).coerceAtLeast(1)
             val defaultSpeakerId =
                 if (root.has("default_speaker_id") && !root.isNull("default_speaker_id")) {
@@ -57,7 +54,6 @@ internal data class PiperVoiceConfig(
                 } else null
             return PiperVoiceConfig(
                 sampleRate = audio.getInt("sample_rate"),
-                espeakVoice = espeak?.optString("voice", "")?.ifBlank { "en" } ?: "en",
                 noiseScale = inference?.optDouble("noise_scale", 0.667)?.toFloat() ?: 0.667f,
                 lengthScale = inference?.optDouble("length_scale", 1.0)?.toFloat() ?: 1.0f,
                 noiseW = inference?.optDouble("noise_w", 0.8)?.toFloat() ?: 0.8f,
@@ -77,44 +73,32 @@ internal fun resolveSpeakerId(spec: NeuralVoiceSpec, config: PiperVoiceConfig): 
 }
 
 /**
- * Pure Piper VITS phoneme-to-ID encoder matching `piper-phonemize`: normalizes the clause (NFD for
- * eSpeak IPA, NFC for grapheme `"text"` models), prepends BOS (`^`) + PAD (`_`), interleaves every
- * mapped symbol with PAD (`_`), and ends with EOS (`$`).
+ * Pure Piper VITS phoneme-to-ID encoder matching `piper-phonemize`: delegates to
+ * [PermissiveIpaPhonemizer.encodePiperIds] with optional longest-match multi-character diphthong
+ * lookup (`matchMultiChar`) for Lithuanian voices.
  */
 internal fun piperPhonemeIds(
     ipaSentence: String,
     phonemeIdMap: Map<String, List<Int>>,
     normalizeForm: Normalizer.Form = Normalizer.Form.NFD,
-): LongArray {
-    val bos = phonemeIdMap["^"] ?: listOf(1)
-    val eos = phonemeIdMap["$"] ?: listOf(2)
-    val pad = phonemeIdMap["_"] ?: listOf(0)
-    val normalized = Normalizer.normalize(ipaSentence, normalizeForm)
-    val ids = ArrayList<Long>(normalized.length * 2 + 4)
-    bos.forEach { ids.add(it.toLong()) }
-    pad.forEach { ids.add(it.toLong()) }
-    var i = 0
-    while (i < normalized.length) {
-        val cp = normalized.codePointAt(i)
-        val charCount = Character.charCount(cp)
-        val symbol = normalized.substring(i, i + charCount)
-        val mapped = phonemeIdMap[symbol]
-        if (mapped != null) {
-            mapped.forEach { ids.add(it.toLong()) }
-            pad.forEach { ids.add(it.toLong()) }
-        }
-        i += charCount
-    }
-    eos.forEach { ids.add(it.toLong()) }
-    return LongArray(ids.size) { ids[it] }
-}
+    matchMultiChar: Boolean = false,
+): LongArray =
+    PermissiveIpaPhonemizer.encodePiperIds(
+        sentence = ipaSentence,
+        phonemeIdMap = phonemeIdMap,
+        useNfc = normalizeForm == Normalizer.Form.NFC,
+        matchMultiChar = matchMultiChar,
+    )
 
 internal fun piperEmptyEncodedCount(phonemeIdMap: Map<String, List<Int>>): Int =
     (phonemeIdMap["^"] ?: listOf(1)).size +
         (phonemeIdMap["_"] ?: listOf(0)).size +
         (phonemeIdMap["$"] ?: listOf(2)).size
 
-private val wordTokenPattern = Regex("[^\\s.,!?;:。！？、؛،।॥]+")
+private val wordTokenPattern =
+    Regex(
+        "[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]|[^\\s.,!?;:。！？、؛،।॥\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]+"
+    )
 
 /**
  * Computes proportional word-level speech timing marks for neural audio so highlight tracking
@@ -244,8 +228,9 @@ internal class RefCountedSlot<T : AutoCloseable> {
 
 /**
  * Offline ONNX Runtime neural VITS speech synthesizer (Piper voice format) reusing Vipi's bundled
- * `onnxruntime-android` runtime and `espeak-ng` IPA phonemizer. Keeps at most one active ONNX
- * session loaded in RAM to stay lightweight on mobile devices.
+ * `onnxruntime-android` runtime and clean-room [PermissiveIpaPhonemizer] / pinyin / grapheme
+ * phonemizers. Keeps at most one active ONNX session loaded in RAM to stay lightweight on mobile
+ * devices.
  */
 internal object NeuralSpeech {
     private data class LoadedModel(
@@ -318,9 +303,44 @@ internal object NeuralSpeech {
         data class Symbols(
             val text: String,
             val normalizeForm: Normalizer.Form = Normalizer.Form.NFD,
+            val matchMultiChar: Boolean = false,
         ) : PhonemizedSentence
 
         data class Tokens(val tokens: List<String>) : PhonemizedSentence
+    }
+
+    private suspend fun phonemizeSentences(
+        context: Context,
+        spec: NeuralVoiceSpec,
+        config: PiperVoiceConfig,
+        text: String,
+    ): List<PhonemizedSentence> {
+        val effectiveType =
+            when {
+                spec.phonemeType == "pinyin" || config.phonemeType == "pinyin" -> "pinyin"
+                spec.phonemeType == "text" || config.phonemeType == "text" -> "text"
+                else -> "rule_ipa"
+            }
+        return when (effectiveType) {
+            "pinyin" -> {
+                val readings =
+                    withContext(Dispatchers.IO) { FullMessageReadings.chineseReadings(context) }
+                        ?: throw IOException("Chinese pinyin dictionary unavailable")
+                PiperPhonemizer.pinyinSentences(readings, text, config.phonemeIdMap).map {
+                    PhonemizedSentence.Tokens(it)
+                }
+            }
+            "text" ->
+                PiperPhonemizer.splitSentences(text).map {
+                    PhonemizedSentence.Symbols(it, Normalizer.Form.NFC)
+                }
+            else -> {
+                val matchMultiChar = config.phonemeType == "lithuanian"
+                PermissiveIpaPhonemizer.phonemize(text, spec.language).map {
+                    PhonemizedSentence.Symbols(it, Normalizer.Form.NFD, matchMultiChar)
+                }
+            }
+        }
     }
 
     suspend fun render(
@@ -334,30 +354,7 @@ internal object NeuralSpeech {
         val configSnapshot = mutex.withLock {
             acquireModelLocked(context, spec).use { it.value.config }
         }
-        val sentences: List<PhonemizedSentence> =
-            when (configSnapshot.phonemeType) {
-                "pinyin" -> {
-                    val readings =
-                        withContext(Dispatchers.IO) {
-                            FullMessageReadings.chineseReadings(context)
-                        } ?: throw IOException("Chinese pinyin dictionary unavailable")
-                    PiperPhonemizer.pinyinSentences(readings, text, configSnapshot.phonemeIdMap)
-                        .map { PhonemizedSentence.Tokens(it) }
-                }
-                "text" ->
-                    PiperPhonemizer.splitSentences(text).map {
-                        PhonemizedSentence.Symbols(it, Normalizer.Form.NFC)
-                    }
-                else ->
-                    try {
-                            SwahiliSpeech.phonemize(context, text, configSnapshot.espeakVoice)
-                        } catch (cancel: CancellationException) {
-                            throw cancel
-                        } catch (_: Exception) {
-                            SwahiliSpeech.phonemize(context, text, spec.espeakVoice)
-                        }
-                        .map { PhonemizedSentence.Symbols(it) }
-            }
+        val sentences = phonemizeSentences(context, spec, configSnapshot, text)
         if (sentences.isEmpty()) throw IOException("No phonemes produced for $language")
 
         return mutex.withLock {
@@ -381,6 +378,7 @@ internal object NeuralSpeech {
                                         sentence.text,
                                         model.config.phonemeIdMap,
                                         sentence.normalizeForm,
+                                        sentence.matchMultiChar,
                                     )
                                 is PhonemizedSentence.Tokens ->
                                     piperTokenIds(sentence.tokens, model.config.phonemeIdMap)

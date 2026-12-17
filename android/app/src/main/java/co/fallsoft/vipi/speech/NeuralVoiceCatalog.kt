@@ -11,7 +11,7 @@ import org.json.JSONObject
 internal data class NeuralVoiceSpec(
     val language: String,
     val id: String,
-    val espeakVoice: String,
+    val phonemeType: String,
     val sampleRate: Int,
     val onnxPath: String,
     val onnxBytes: Long,
@@ -58,6 +58,9 @@ internal object NeuralVoiceCatalog {
 
     private val byLanguage: Map<String, NeuralVoiceSpec> by lazy { all.associateBy { it.language } }
 
+    val availableLanguages: Set<String>
+        get() = byLanguage.keys
+
     fun forLanguage(language: String): NeuralVoiceSpec? = byLanguage[language]
 
     private fun loadBundledManifest(): List<NeuralVoiceSpec> {
@@ -91,7 +94,7 @@ internal object NeuralVoiceCatalog {
             NeuralVoiceSpec(
                 language = item.getString("language"),
                 id = item.getString("id"),
-                espeakVoice = item.getString("espeakVoice"),
+                phonemeType = item.getString("phonemeType").trim().lowercase(),
                 sampleRate = item.getInt("sampleRate"),
                 onnxPath = item.getString("onnxPath"),
                 onnxBytes = item.getLong("onnxBytes"),

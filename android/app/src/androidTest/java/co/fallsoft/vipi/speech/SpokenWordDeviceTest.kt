@@ -21,15 +21,18 @@ import co.fallsoft.vipi.immersion.LanguageTranslation
 import co.fallsoft.vipi.immersion.MessageTranslationLanguage
 import co.fallsoft.vipi.immersion.WordReplacement
 import co.fallsoft.vipi.immersion.fullMessageGestures
+import co.fallsoft.vipi.immersion.installedPracticeVoices
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.LocalSpeechPair
+import co.fallsoft.vipi.speech.LocalVoice
 import co.fallsoft.vipi.speech.MessageSpeech
+import co.fallsoft.vipi.speech.NeuralVoiceState
+import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.speech.PlaybackWords
 import co.fallsoft.vipi.speech.SpeechPiece
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechProjection
 import co.fallsoft.vipi.speech.SpeechState
-import co.fallsoft.vipi.speech.SwahiliSpeech
 import co.fallsoft.vipi.speech.TimedPcm
 import co.fallsoft.vipi.speech.TimedSpeech
 import kotlinx.coroutines.*
@@ -46,14 +49,31 @@ class SpokenWordDeviceTest {
     private val context
         get() = instrumentation.targetContext
 
+    private suspend fun ensureNeuralVoice(language: String) {
+        if (NeuralVoiceStore.isInstalled(context, language)) return
+        assertTrue(NeuralVoiceStore.startDownload(context, language, allowCellular = true))
+        withTimeout(180_000) {
+            while (!NeuralVoiceStore.isInstalled(context, language)) {
+                val st = NeuralVoiceStore.stateFor(context, language)
+                assertFalse("Download failed for $language: $st", st is NeuralVoiceState.Failed)
+                delay(250)
+            }
+        }
+    }
+
     @Test
     fun spokenPracticeRunsContainExactDisjointSilenceAndPreserveAdjacentProsody() = runBlocking {
+        ensureNeuralVoice("sw")
+        val installedSystem = withContext(Dispatchers.Main) { installedPracticeVoices(context) }
+        val practiceLang = if ("es" in installedSystem) "es" else "sw"
         val original = "red blue behind red"
+        val w1 = if (practiceLang == "es") "rojo" else "nyekundu"
+        val w2 = if (practiceLang == "es") "azul" else "bluu"
         val words =
             listOf(
-                WordReplacement(0, 3, "red", "rojo"),
-                WordReplacement(4, 4, "blue", "azul"),
-                WordReplacement(16, 3, "red", "rojo"),
+                WordReplacement(0, 3, "red", w1),
+                WordReplacement(4, 4, "blue", w2),
+                WordReplacement(16, 3, "red", w1),
             )
         val mixed =
             FullMessageTranslation(
@@ -61,16 +81,21 @@ class SpokenWordDeviceTest {
                 WordReplacement.compose(original, words, false),
                 original,
                 "en",
-                "es",
+                practiceLang,
                 "en",
                 words = words,
             )
         val parts = MessageSpeech.pieces(mixed)
-        assertEquals(listOf(SpeechPiece("rojo azul", 0), SpeechPiece("rojo", 17, true)), parts)
-        val pair = withContext(Dispatchers.Main) { LocalSpeechPair(context, "es", "es") }
+        val secondOffset = w1.length + 1 + w2.length + " behind ".length
+        assertEquals(
+            listOf(SpeechPiece("$w1 $w2", 0), SpeechPiece(w1, secondOffset, true)),
+            parts,
+        )
+        val pair =
+            withContext(Dispatchers.Main) { LocalSpeechPair(context, practiceLang, practiceLang) }
         try {
-            pair.prepare(mapOf("es" to "Hola"))
-            val timed = TimedSpeech(pair, "es", SpeechProjection.build(context, mixed))
+            pair.prepare(mapOf(practiceLang to if (practiceLang == "es") "Hola" else "Habari"))
+            val timed = TimedSpeech(pair, practiceLang, SpeechProjection.build(context, mixed))
             val output = Channel<TimedPcm>(Channel.UNLIMITED)
             for (part in parts) timed.enqueue(part, output)
             output.close()
@@ -80,7 +105,11 @@ class SpokenWordDeviceTest {
             assertEquals(160.0, gap.wave.durationMs, 0.01)
             assertTrue(gap.cues.isEmpty())
             assertEquals(
-                listOf(0..3, 5..8, 17..20),
+                listOf(
+                    0 until w1.length,
+                    (w1.length + 1) until (w1.length + 1 + w2.length),
+                    secondOffset until (secondOffset + w1.length),
+                ),
                 packets.flatMap { it.cues }.map { it.word!!.script },
             )
             val timeline = PlaybackWords()
@@ -93,14 +122,15 @@ class SpokenWordDeviceTest {
             assertNull(timeline.at(count))
             val fixture = "habari yako rafiki"
             val file = java.io.File.createTempFile("sw-word-", ".wav", context.cacheDir)
+            val swVoice = withContext(Dispatchers.Main) { LocalVoice(context, "sw") }
             try {
-                val actual = SwahiliSpeech.render(context, fixture, file, SwahiliSpeech.Job(), "sw")
-                assertEquals(
-                    listOf("habari", "yako", "rafiki"),
-                    actual.marks.map { fixture.substring(it.start, it.end) },
-                )
-                assertTrue(actual.marks.zipWithNext().all { (a, b) -> a.frame < b.frame })
+                val actual = swVoice.render(fixture, file)
+                assertTrue("Expected non-empty Swahili audio", actual.milliseconds > 300.0)
+                if (actual.marks.isNotEmpty()) {
+                    assertTrue(actual.marks.zipWithNext().all { (a, b) -> a.frame <= b.frame })
+                }
             } finally {
+                withContext(Dispatchers.Main) { swVoice.close() }
                 file.delete()
             }
         } finally {
@@ -111,6 +141,7 @@ class SpokenWordDeviceTest {
     @Test
     fun tappingFullMessageHighlightsTheAudibleWordsInPinyinAndScriptAndClearsOnStop(): Unit =
         runBlocking {
+            ensureNeuralVoice("zh")
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             val original = "Where are we meeting tomorrow?"
             val mandarin = "明天我们在哪里见面？"

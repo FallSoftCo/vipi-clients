@@ -13,7 +13,7 @@ struct NeuralVoiceSpec: Codable, Equatable, Identifiable, Sendable {
 
     let language: String
     let id: String
-    let espeakVoice: String
+    let phonemeType: String
     let sampleRate: Int
     let speakerId: Int?
     let baseUrl: String?
@@ -29,7 +29,7 @@ struct NeuralVoiceSpec: Codable, Equatable, Identifiable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case language
         case id
-        case espeakVoice
+        case phonemeType
         case sampleRate
         case speakerId
         case baseUrl
@@ -45,7 +45,7 @@ struct NeuralVoiceSpec: Codable, Equatable, Identifiable, Sendable {
     init(
         language: String,
         id: String,
-        espeakVoice: String,
+        phonemeType: String = "rule_ipa",
         sampleRate: Int,
         speakerId: Int? = nil,
         baseUrl: String? = nil,
@@ -60,7 +60,7 @@ struct NeuralVoiceSpec: Codable, Equatable, Identifiable, Sendable {
     ) {
         self.language = language
         self.id = id
-        self.espeakVoice = espeakVoice
+        self.phonemeType = phonemeType
         self.sampleRate = sampleRate
         self.speakerId = speakerId
         self.baseUrl = baseUrl
@@ -78,7 +78,8 @@ struct NeuralVoiceSpec: Codable, Equatable, Identifiable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         language = try container.decode(String.self, forKey: .language)
         id = try container.decode(String.self, forKey: .id)
-        espeakVoice = try container.decode(String.self, forKey: .espeakVoice)
+        phonemeType = try container.decode(String.self, forKey: .phonemeType)
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         sampleRate = try container.decode(Int.self, forKey: .sampleRate)
         speakerId = try container.decodeIfPresent(Int.self, forKey: .speakerId)
         baseUrl = try container.decodeIfPresent(String.self, forKey: .baseUrl)

@@ -4,6 +4,7 @@ import co.fallsoft.vipi.readings.ChineseReadings
 import co.fallsoft.vipi.speech.NeuralVoiceCatalog
 import co.fallsoft.vipi.speech.NeuralVoiceSpec
 import co.fallsoft.vipi.speech.NeuralVoiceStore
+import co.fallsoft.vipi.speech.PermissiveIpaPhonemizer
 import co.fallsoft.vipi.speech.PiperPhonemizer
 import co.fallsoft.vipi.speech.PiperVoiceConfig
 import co.fallsoft.vipi.speech.RefCountedSlot
@@ -77,7 +78,6 @@ class NeuralSpeechTest {
             """
             {
               "audio": { "sample_rate": 22050 },
-              "espeak": { "voice": "es-419" },
               "inference": { "noise_scale": 0.667, "length_scale": 1.0, "noise_w": 0.8 },
               "phoneme_id_map": {
                 "_": [0],
@@ -90,8 +90,7 @@ class NeuralSpeechTest {
                 .trimIndent()
         val parsed = PiperVoiceConfig.parse(json)
         assertEquals(22050, parsed.sampleRate)
-        assertEquals("es-419", parsed.espeakVoice)
-        assertEquals("espeak", parsed.phonemeType)
+        assertEquals("rule_ipa", parsed.phonemeType)
         assertEquals(1, parsed.numSpeakers)
         assertNull(parsed.defaultSpeakerId)
         assertEquals(0.667f, parsed.noiseScale, 1e-5f)
@@ -106,19 +105,22 @@ class NeuralSpeechTest {
             """
             {
               "audio": { "sample_rate": 22050 },
-              "espeak": { "voice": "cy" },
-              "phoneme_type": "espeak",
+              "phoneme_type": "lithuanian",
               "num_speakers": 7,
               "default_speaker_id": 2,
               "inference": { "noise_scale": 0.5, "length_scale": 1.0, "noise_w": 0.333 },
-              "phoneme_id_map": { "_": [0], "^": [1], "$": [2] }
+              "phoneme_id_map": { "_": [0], "^": [1], "$": [2], "a": [14], "ɪ": [74], "aɪ": [161] }
             }
             """
                 .trimIndent()
         val parsed = PiperVoiceConfig.parse(multiSpeakerJson)
-        assertEquals("espeak", parsed.phonemeType)
+        assertEquals("lithuanian", parsed.phonemeType)
         assertEquals(7, parsed.numSpeakers)
         assertEquals(2, parsed.defaultSpeakerId)
+        assertArrayEquals(
+            longArrayOf(1, 0, 161, 0, 2),
+            piperPhonemeIds("aɪ", parsed.phonemeIdMap, matchMultiChar = true),
+        )
 
         val baseSpec = NeuralVoiceCatalog.forLanguage("cy")!!
         assertEquals(0, baseSpec.speakerId)
@@ -132,7 +134,6 @@ class NeuralSpeechTest {
             """
             {
               "audio": { "sample_rate": 22050 },
-              "espeak": { "voice": "cmn" },
               "phoneme_type": "pinyin",
               "num_speakers": 1,
               "phoneme_id_map": { "_": [0], "^": [1], "$": [2], "Ø": [3] }
@@ -219,6 +220,10 @@ class NeuralSpeechTest {
         }
         assertTrue(estimateWordMarks("   ...", totalFrames = 1000).isEmpty())
         assertTrue(estimateWordMarks("Hola", totalFrames = 0).isEmpty())
+        val zhText = "明天我们在哪里见面？"
+        val zhMarks = estimateWordMarks(zhText, totalFrames = 22050)
+        assertEquals(9, zhMarks.size)
+        assertTrue(zhMarks.zipWithNext().all { (a, b) -> a.end <= b.start && a.frame < b.frame })
     }
 
     @Test
@@ -239,13 +244,15 @@ class NeuralSpeechTest {
                 "CC-BY-SA 4.0",
                 "Open RAIL-D 1.0",
             )
-        assertTrue(
-            "Catalog must contain at least 52 curated voices",
-            NeuralVoiceCatalog.all.size >= 52,
+        assertEquals(
+            "Catalog must contain 20 curated eSpeak-free voices",
+            20,
+            NeuralVoiceCatalog.all.size,
         )
         val languages = mutableSetOf<String>()
         val ids = mutableSetOf<String>()
-        val multiSpeakerLanguages = setOf("af", "bn", "cy", "et", "gu", "kn", "mr", "ta")
+        val multiSpeakerLanguages = setOf("af", "cy", "et", "gu", "mr")
+        val allowedPhonemeTypes = setOf("rule_ipa", "text", "pinyin")
         val allowedRoots =
             listOf(
                 NeuralVoiceSpec.BASE_URL,
@@ -259,7 +266,16 @@ class NeuralSpeechTest {
                 "Invalid sample rate ${spec.sampleRate} for ${spec.id}",
                 spec.sampleRate in setOf(16000, 22050),
             )
-            assertTrue("Missing espeak voice for ${spec.id}", spec.espeakVoice.isNotBlank())
+            assertTrue(
+                "Unexpected phonemeType ${spec.phonemeType} for ${spec.id}",
+                spec.phonemeType in allowedPhonemeTypes,
+            )
+            if (spec.phonemeType == "rule_ipa") {
+                assertTrue(
+                    "PermissiveIpaPhonemizer missing support for ${spec.language}",
+                    PermissiveIpaPhonemizer.supports(spec.language),
+                )
+            }
             assertTrue("Invalid onnx size for ${spec.id}", spec.onnxBytes > 10_000_000L)
             assertTrue("Invalid config size for ${spec.id}", spec.configBytes > 500L)
             assertTrue(
@@ -305,46 +321,31 @@ class NeuralSpeechTest {
         }
         val expectedLanguages =
             listOf(
-                "en",
-                "es",
-                "fr",
-                "de",
-                "it",
-                "pt",
-                "ar",
-                "ru",
                 "af",
-                "bn",
-                "zh",
-                "cy",
-                "et",
-                "gu",
-                "is",
-                "kn",
-                "lt",
-                "mr",
-                "sl",
-                "sv",
-                "sw",
-                "ta",
-                "vi",
-                "fa",
-                "ur",
-                "tr",
-                "hr",
-                "gl",
-                "ht",
-                "hi",
                 "be",
+                "cy",
                 "eo",
+                "et",
                 "ga",
+                "gl",
+                "gu",
+                "hi",
+                "ht",
+                "is",
                 "ka",
+                "lt",
+                "lv",
                 "mk",
+                "mr",
                 "mt",
+                "sq",
+                "sw",
+                "zh",
             )
         for (lang in expectedLanguages) {
             assertNotNull("Expected neural voice for $lang", NeuralVoiceCatalog.forLanguage(lang))
         }
+        assertEquals(expectedLanguages.toSet(), NeuralVoiceCatalog.availableLanguages)
     }
 
     @Test
@@ -358,7 +359,7 @@ class NeuralSpeechTest {
                 {
                   "language": "xx",
                   "id": "xx_XX-custom-medium",
-                  "espeakVoice": "en",
+                  "phonemeType": "rule_ipa",
                   "sampleRate": 22050,
                   "speakerId": 2,
                   "baseUrl": "https://github.com/fallsoft/vipi-voices/releases/download/v1",

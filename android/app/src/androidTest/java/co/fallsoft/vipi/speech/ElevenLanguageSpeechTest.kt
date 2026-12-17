@@ -4,12 +4,8 @@ import android.net.ConnectivityManager
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.initialLanguages
-import co.fallsoft.vipi.readings.JapaneseSpeechReading
-import co.fallsoft.vipi.readings.NativeJapaneseTokenizer
 import co.fallsoft.vipi.speech.LocalSpeechPair
-import co.fallsoft.vipi.speech.OfflineVoiceUnavailable
 import co.fallsoft.vipi.speech.PcmWave
-import co.fallsoft.vipi.speech.SwahiliSpeech
 import java.io.File
 import java.security.MessageDigest
 import java.time.Instant
@@ -48,7 +44,7 @@ class ElevenLanguageSpeechTest {
                 .put("started_at", Instant.now().toString())
                 .put(
                     "evidence",
-                    "offline original-script synthesis and joined pairs; not acoustic/pronunciation/physical acceptance",
+                    "offline original-script synthesis and joined pairs via OS TTS and Piper VITS; zero eSpeak",
                 )
                 .put("new_model_downloads_invoked", false)
                 .put("pairs", rows)
@@ -63,39 +59,6 @@ class ElevenLanguageSpeechTest {
             shell("svc data disable")
             withTimeout(15_000) { while (network.activeNetwork != null) delay(100) }
             assertNull(network.activeNetwork)
-            val original = "水を飲みます。"
-            val rangesBefore =
-                NativeJapaneseTokenizer.tokens(original).map { it.position to it.surface }
-            assertEquals("ミズヲノミマス。", JapaneseSpeechReading.convert(original))
-            assertEquals(
-                rangesBefore,
-                NativeJapaneseTokenizer.tokens(original).map { it.position to it.surface },
-            )
-            assertEquals("水を飲みます。", original)
-            val controls = JSONArray()
-            for (text in listOf("こんにちは。コーヒーをください。", original, "Vipi 123。")) {
-                val converted = JapaneseSpeechReading.convert(text)
-                val destination = File(directory, "ja-control-${controls.length()}.wav")
-                val speech =
-                    SwahiliSpeech.render(context, text, destination, SwahiliSpeech.Job(), "ja")
-                assertTrue(PcmWave.read(destination).samples.any { it != 0.toByte() })
-                controls.put(
-                    JSONObject()
-                        .put("original", text)
-                        .put("spoken_kana", converted)
-                        .put("audio_ms", speech.milliseconds)
-                        .put("sha256", sha(destination))
-                )
-            }
-            val unknown = File(directory, "unknown-han.wav")
-            try {
-                SwahiliSpeech.render(context, "𠮷", unknown, SwahiliSpeech.Job(), "ja")
-                fail("Unknown Han must not be guessed")
-            } catch (error: OfflineVoiceUnavailable) {
-                assertEquals("ja", error.language)
-                assertFalse(unknown.exists())
-            }
-            report.put("japanese_controls", controls).put("unknown_han_rejected", true)
             withTimeout(480_000) {
                 for (language in initialLanguages.map { it.code }.filter { it != "en" }) {
                     assertNull(network.activeNetwork)
@@ -107,8 +70,6 @@ class ElevenLanguageSpeechTest {
                             .put("target", language)
                             .put("original", originalText)
                             .put("target_text", translatedText)
-                    if (language == "ja")
-                        row.put("spoken_kana", JapaneseSpeechReading.convert(translatedText))
                     val pair =
                         withContext(Dispatchers.Main) { LocalSpeechPair(context, "en", language) }
                     try {

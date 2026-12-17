@@ -17,11 +17,10 @@ final class PiperVoiceCoreTests: XCTestCase {
             """
         let minimal = try PiperVoiceConfig.parse(jsonText: minimalJSON)
         XCTAssertEqual(minimal.sampleRate, 22050)
-        XCTAssertEqual(minimal.espeakVoice, "en")
         XCTAssertEqual(minimal.noiseScale, 0.667, accuracy: 0.0001)
         XCTAssertEqual(minimal.lengthScale, 1.0, accuracy: 0.0001)
         XCTAssertEqual(minimal.noiseW, 0.8, accuracy: 0.0001)
-        XCTAssertEqual(minimal.phonemeType, "espeak")
+        XCTAssertEqual(minimal.phonemeType, "rule_ipa")
         XCTAssertEqual(minimal.numSpeakers, 1)
         XCTAssertNil(minimal.defaultSpeakerId)
         XCTAssertEqual(minimal.resolveSpeakerId(specSpeakerId: nil), 0)
@@ -29,7 +28,6 @@ final class PiperVoiceCoreTests: XCTestCase {
         let multiSpeakerJSON = """
             {
               "audio": { "sample_rate": 22050 },
-              "espeak": { "voice": "sw" },
               "inference": { "noise_scale": 0.5, "length_scale": 1.15, "noise_w": 0.75 },
               "phoneme_type": "Pinyin",
               "num_speakers": 4,
@@ -38,7 +36,6 @@ final class PiperVoiceCoreTests: XCTestCase {
             }
             """
         let multi = try PiperVoiceConfig.parse(jsonText: multiSpeakerJSON)
-        XCTAssertEqual(multi.espeakVoice, "sw")
         XCTAssertEqual(multi.phonemeType, "pinyin")
         XCTAssertEqual(multi.numSpeakers, 4)
         XCTAssertEqual(multi.defaultSpeakerId, 2)
@@ -147,5 +144,11 @@ final class PiperVoiceCoreTests: XCTestCase {
         XCTAssertEqual(marks[1].lengthUTF16, 6)
         XCTAssertGreaterThan(marks[1].frame, marks[0].frame)
         XCTAssertLessThan(marks[1].frame, 22050)
+
+        let zhMarks = PiperPhonemeEncoder.estimateWordMarks(text: "明天我们在哪里见面？", totalFrames: 22050)
+        XCTAssertEqual(zhMarks.count, 9)
+        for index in 1..<zhMarks.count {
+            XCTAssertGreaterThan(zhMarks[index].frame, zhMarks[index - 1].frame)
+        }
     }
 }

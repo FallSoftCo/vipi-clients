@@ -11,7 +11,6 @@ public enum PiperConfigError: Error, Equatable, Sendable {
 /// `piper-train` / `rhasspy/piper-voices`.
 public struct PiperVoiceConfig: Equatable, Sendable {
     public let sampleRate: Int
-    public let espeakVoice: String
     public let noiseScale: Float
     public let lengthScale: Float
     public let noiseW: Float
@@ -22,17 +21,15 @@ public struct PiperVoiceConfig: Equatable, Sendable {
 
     public init(
         sampleRate: Int,
-        espeakVoice: String,
         noiseScale: Float = 0.667,
         lengthScale: Float = 1.0,
         noiseW: Float = 0.8,
         phonemeIdMap: [String: [Int]],
-        phonemeType: String = "espeak",
+        phonemeType: String = "rule_ipa",
         numSpeakers: Int = 1,
         defaultSpeakerId: Int? = nil
     ) {
         self.sampleRate = sampleRate
-        self.espeakVoice = espeakVoice
         self.noiseScale = noiseScale
         self.lengthScale = lengthScale
         self.noiseW = noiseW
@@ -52,16 +49,12 @@ public struct PiperVoiceConfig: Equatable, Sendable {
         struct Audio: Decodable {
             let sample_rate: Int
         }
-        struct ESpeak: Decodable {
-            let voice: String?
-        }
         struct Inference: Decodable {
             let noise_scale: Double?
             let length_scale: Double?
             let noise_w: Double?
         }
         let audio: Audio
-        let espeak: ESpeak?
         let inference: Inference?
         let phoneme_id_map: [String: [Int]]
         let phoneme_type: String?
@@ -84,16 +77,14 @@ public struct PiperVoiceConfig: Equatable, Sendable {
         guard !raw.phoneme_id_map.isEmpty else {
             throw PiperConfigError.emptyPhonemeMap
         }
-        let trimmedVoice = raw.espeak?.voice?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let trimmedType = raw.phoneme_type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         return PiperVoiceConfig(
             sampleRate: raw.audio.sample_rate,
-            espeakVoice: trimmedVoice.isEmpty ? "en" : trimmedVoice,
             noiseScale: Float(raw.inference?.noise_scale ?? 0.667),
             lengthScale: Float(raw.inference?.length_scale ?? 1.0),
             noiseW: Float(raw.inference?.noise_w ?? 0.8),
             phonemeIdMap: raw.phoneme_id_map,
-            phonemeType: trimmedType.isEmpty ? "espeak" : trimmedType,
+            phonemeType: trimmedType.isEmpty ? "rule_ipa" : trimmedType,
             numSpeakers: max(1, raw.num_speakers ?? 1),
             defaultSpeakerId: raw.default_speaker_id)
     }
@@ -127,31 +118,76 @@ public enum PiperPhonemeEncoder {
     private static let sentenceTerminators: Set<Character> = ["。", "？", "！", ".", "?", "!", "।", "॥", "\n"]
 
     /// Encodes an IPA or text clause to Piper VITS phoneme IDs matching `piper-phonemize`:
-    /// normalizes the clause (NFD for eSpeak IPA, NFC when `useNFC` is true for grapheme `"text"`
-    /// models), prepends BOS (`^`) + PAD (`_`), interleaves every mapped scalar with PAD (`_`),
-    /// and appends EOS (`$`).
+    /// normalizes the clause (NFD for IPA models, NFC when `useNFC` is true for grapheme `"text"`
+    /// models), prepends BOS (`^`) + PAD (`_`), interleaves every mapped symbol with PAD (`_`),
+    /// and appends EOS (`$`). When `matchMultiChar` is true (e.g. Lithuanian diphthongs `aɪ`, `aʊ`,
+    /// `ɔɪ`, `eɪ`, `oʊ`), longest multi-scalar keys in `phonemeIdMap` are matched before single
+    /// scalars.
     public static func encode(
         _ ipaSentence: String,
         phonemeIdMap: [String: [Int]],
-        useNFC: Bool = false
+        useNFC: Bool = false,
+        matchMultiChar: Bool = false
     ) -> [Int64] {
         let bos = phonemeIdMap["^"] ?? [1]
         let eos = phonemeIdMap["$"] ?? [2]
         let pad = phonemeIdMap["_"] ?? [0]
-        let normalized =
-            useNFC
-            ? ipaSentence.precomposedStringWithCanonicalMapping
-            : ipaSentence.decomposedStringWithCanonicalMapping
+        var scalars: [String] = []
+        if useNFC {
+            let normalized = ipaSentence.precomposedStringWithCanonicalMapping
+            scalars = Array(normalized.unicodeScalars).map { String($0) }
+        } else {
+            // Preserve precomposed IPA base symbols explicitly present in phonemeIdMap (e.g. 'ç'
+            // U+00E7) while NFD-decomposing combining diacritics (e.g. 'ã' -> 'a' + U+0303).
+            let nfc = ipaSentence.precomposedStringWithCanonicalMapping
+            scalars.reserveCapacity(nfc.unicodeScalars.count)
+            for scalar in nfc.unicodeScalars {
+                let sym = String(scalar)
+                if phonemeIdMap[sym] != nil {
+                    scalars.append(sym)
+                } else {
+                    for dScalar in sym.decomposedStringWithCanonicalMapping.unicodeScalars {
+                        scalars.append(String(dScalar))
+                    }
+                }
+            }
+        }
+        let maxKeyScalars: Int
+        if matchMultiChar {
+            maxKeyScalars = max(1, phonemeIdMap.keys.map { $0.unicodeScalars.count }.max() ?? 1)
+        } else {
+            maxKeyScalars = 1
+        }
         var ids: [Int64] = []
-        ids.reserveCapacity(normalized.unicodeScalars.count * 2 + bos.count + pad.count + eos.count)
+        ids.reserveCapacity(scalars.count * 2 + bos.count + pad.count + eos.count)
         for id in bos { ids.append(Int64(id)) }
         for id in pad { ids.append(Int64(id)) }
-        for scalar in normalized.unicodeScalars {
-            let symbol = String(scalar)
-            if let mapped = phonemeIdMap[symbol] {
+        var pos = 0
+        while pos < scalars.count {
+            var matched: [Int]?
+            var consumed = 1
+            if maxKeyScalars > 1 {
+                let limit = min(maxKeyScalars, scalars.count - pos)
+                if limit >= 2 {
+                    for len in stride(from: limit, through: 2, by: -1) {
+                        let candidate = scalars[pos..<(pos + len)].joined()
+                        if let found = phonemeIdMap[candidate] {
+                            matched = found
+                            consumed = len
+                            break
+                        }
+                    }
+                }
+            }
+            if matched == nil {
+                matched = phonemeIdMap[scalars[pos]]
+                consumed = 1
+            }
+            if let mapped = matched {
                 for id in mapped { ids.append(Int64(id)) }
                 for id in pad { ids.append(Int64(id)) }
             }
+            pos += consumed
         }
         for id in eos { ids.append(Int64(id)) }
         return ids
@@ -346,6 +382,13 @@ public enum PiperPhonemeEncoder {
         var tokenStartUTF16: Int?
         var tokenScalarCount = 0
 
+        func isHan(_ scalar: Unicode.Scalar) -> Bool {
+            let v = scalar.value
+            return (0x3400...0x4DBF).contains(v)
+                || (0x4E00...0x9FFF).contains(v)
+                || (0xF900...0xFAFF).contains(v)
+        }
+
         for scalar in text.unicodeScalars {
             let scalarUTF16 = scalar.utf16.count
             if wordSeparators.contains(scalar) {
@@ -354,6 +397,13 @@ public enum PiperPhonemeEncoder {
                     tokenStartUTF16 = nil
                     tokenScalarCount = 0
                 }
+            } else if isHan(scalar) {
+                if let start = tokenStartUTF16 {
+                    tokens.append((start, utf16Offset - start, tokenScalarCount))
+                    tokenStartUTF16 = nil
+                    tokenScalarCount = 0
+                }
+                tokens.append((utf16Offset, scalarUTF16, 1))
             } else {
                 if tokenStartUTF16 == nil {
                     tokenStartUTF16 = utf16Offset

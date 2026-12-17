@@ -1,0 +1,376 @@
+{
+  "schema": "vipi-phonemizer-vectors-v1",
+  "supported_languages": [
+    "af",
+    "be",
+    "cy",
+    "eo",
+    "et",
+    "ga",
+    "gu",
+    "is",
+    "ka",
+    "lt",
+    "lv",
+    "mk",
+    "mr",
+    "mt",
+    "sq",
+    "sw"
+  ],
+  "phonemize_vectors": [
+    {
+      "id": "sw_greeting",
+      "language": "sw",
+      "input": "Habari! Karibu, rafiki.",
+      "expected_clauses": ["haˈbaɾi!", "kaˈɾibu, ɾaˈfiki."]
+    },
+    {
+      "id": "sw_digraphs",
+      "language": "sw",
+      "input": "Ng'ombe na maji; chai, dhahabu, shule, theluji.",
+      "expected_clauses": ["ˈŋɔmbɛ ˈna ˈmadʒi; ˈtʃai, ðaˈhabu, ˈʃulɛ, θɛˈludʒi."]
+    },
+    {
+      "id": "sw_curly_apostrophe_and_case",
+      "language": "sw",
+      "input": "KISWAHILI: Ng’ombe anapenda ghala na khanga.",
+      "expected_clauses": ["kiswaˈhili: ˈŋɔmbɛ anaˈpɛnda ˈɣala ˈna ˈxaŋɡa."]
+    },
+    {
+      "id": "sw_sentence_bcp47",
+      "language": "sw-KE",
+      "input": "Ninakunywa maji sasa. Tutakutana kesho?",
+      "expected_clauses": ["ninaˈkuɲwa ˈmadʒi ˈsasa.", "tutakuˈtana ˈkɛʃɔ?"]
+    },
+    {
+      "id": "sw_digits",
+      "language": "sw",
+      "input": "Namba 1, 2026.",
+      "expected_clauses": ["ˈnamba ˈmɔdʒa, ˈmbili siˈfuɾi ˈmbili ˈsita."]
+    },
+    {
+      "id": "eo_greeting",
+      "language": "eo",
+      "input": "Saluton! Ĉu vi parolas Esperanton?",
+      "expected_clauses": ["saˈluton!", "ˈtʃu ˈvi paˈrolas espeˈranton?"]
+    },
+    {
+      "id": "eo_diacritics",
+      "language": "eo",
+      "input": "Ĝis revido, amiko; ĉi tie estas naŭ ŝipoj kaj ĵurnaloj.",
+      "expected_clauses": ["ˈdʒis reˈvido, aˈmiko; ˈtʃi ˈtie ˈestas ˈnaw ˈʃipoj ˈkaj ʒurˈnaloj."]
+    },
+    {
+      "id": "eo_uppercase_nfd",
+      "language": "eo",
+      "input": "C\u0302APELO kaj H\u0302ORO!",
+      "expected_clauses": ["tʃaˈpelo ˈkaj ˈxoro!"]
+    },
+    {
+      "id": "ka_greeting",
+      "language": "ka",
+      "input": "გამარჯობა! როგორ ხარ?",
+      "expected_clauses": ["ˈɡɑmɑɾdʒɔbɑ!", "ˈɾɔɡɔɾ ˈχɑɾ?"]
+    },
+    {
+      "id": "ka_mtavruli_and_ejectives",
+      "language": "ka",
+      "input": "ᲛᲐᲓᲚᲝᲑᲐ, წყალი, ჭიქა, ყავა, ღვინო.",
+      "expected_clauses": ["ˈmɑdlɔbɑ, ˈtsqɑli, ˈtʃikʰɑ, ˈqɑvɑ, ˈʁvinɔ."]
+    },
+    {
+      "id": "mk_greeting",
+      "language": "mk",
+      "input": "Здраво! Како си, пријателе?",
+      "expected_clauses": ["ˈzdravɔ!", "ˈkakɔ ˈsi, priˈjatɛlɛ?"]
+    },
+    {
+      "id": "mk_antepenultimate_and_devoicing",
+      "language": "mk",
+      "input": "Македонски јазик; благодарам за љубов и леб.",
+      "expected_clauses": ["maˈkɛdɔnski ˈjazik; bɫaˈɡɔdaram ˈza ˈʎubɔf ˈi ˈlɛp."]
+    },
+    {
+      "id": "sq_greeting",
+      "language": "sq",
+      "input": "Përshëndetje! Faleminderit shumë.",
+      "expected_clauses": ["pəɾʃənˈdɛtjɛ!", "falɛminˈdɛɾit ˈʃumə."]
+    },
+    {
+      "id": "sq_digraphs",
+      "language": "sq",
+      "input": "Gjuhë shqipe, qiell, dhëmbë, xham, zhvillim, rrush.",
+      "expected_clauses": ["ˈɟuhə ˈʃcipɛ, ˈciɛɫ, ˈðəmbə, ˈdʒam, ˈʒviɫim, ˈruʃ."]
+    },
+    {
+      "id": "lv_greeting",
+      "language": "lv",
+      "input": "Sveiki! Paldies, draugs.",
+      "expected_clauses": ["ˈsvɛiki!", "ˈpaldiɛs, ˈdrauɡs."]
+    },
+    {
+      "id": "lv_macrons_and_palatals",
+      "language": "lv",
+      "input": "Latviešu valoda: lūdzu, čau, ģimene, ķirsis, ļoti, ņemt, džemperis.",
+      "expected_clauses": ["ˈlatviɛʃu ˈvalɔda: ˈluːdzu, ˈtʃau, ˈɟimɛnɛ, ˈcirsis, ˈʎɔti, ˈɲɛmt, ˈdʒɛmpɛris."]
+    },
+    {
+      "id": "et_greeting",
+      "language": "et",
+      "input": "Tere! Aitäh, kuidas läheb?",
+      "expected_clauses": ["ˈtere!", "ˈɑitæh, ˈkuidɑs ˈlæheb?"]
+    },
+    {
+      "id": "et_length_and_vowels",
+      "language": "et",
+      "input": "Eesti keel: õhtu, öö, üks, jää, šokolaad, täna.",
+      "expected_clauses": ["ˈeːsti ˈkeːl: ˈɤhtu, ˈøː, ˈyks, ˈjæː, ˈʃokolɑːd, ˈtænɑ."]
+    },
+    {
+      "id": "cy_greeting",
+      "language": "cy",
+      "input": "Helo! Bore da, diolch yn fawr.",
+      "expected_clauses": ["ˈhɛlɔ!", "ˈbɔrɛ ˈda, ˈdɪɔlx ˈɨn ˈvaur."]
+    },
+    {
+      "id": "cy_digraphs_and_circumflex",
+      "language": "cy",
+      "input": "Cymraeg: Llanfair, ddim, siop, têg, mŵg, dŵr, phar.",
+      "expected_clauses": ["ˈkəmraiɡ: ˈɬanvair, ˈðɪm, ˈʃɔp, ˈteːɡ, ˈmuːɡ, ˈduːr, ˈfar."]
+    },
+    {
+      "id": "be_greeting",
+      "language": "be",
+      "input": "Прывітанне! Дзякуй, сёння добра.",
+      "expected_clauses": ["prɨvʲiˈtannʲɛ!", "ˈdzʲakuj, ˈsʲɔnnʲa ˈdɔbra."]
+    },
+    {
+      "id": "be_phonology_and_yo",
+      "language": "be",
+      "input": "Беларуская мова: ўрад, джэм, аб'ява, шчасце.",
+      "expected_clauses": ["bʲɛɫarusˈkaja ˈmɔva: ˈwrat, ˈdʒɛm, abˈjava, ˈʃtʃastsɛ."]
+    },
+    {
+      "id": "mt_greeting",
+      "language": "mt",
+      "input": "Bonġu! Grazzi ħafna, kif int?",
+      "expected_clauses": ["ˈbɔndʒʊ!", "ˈɡɾattsɪ ˈħafna, ˈkɪf ˈɪnt?"]
+    },
+    {
+      "id": "mt_semitic_and_gh",
+      "language": "mt",
+      "input": "Malti: għada, qalb, xemx, ċavetta, żmien, belt, kafè.",
+      "expected_clauses": ["ˈmaltɪ: ˈaːda, ˈʔalb, ˈʃɛmʃ, tʃaˈvɛtta, ˈzmiːn, ˈbɛlt, kaˈfɛ."]
+    },
+    {
+      "id": "is_greeting",
+      "language": "is",
+      "input": "Halló! Takk fyrir, góðan daginn.",
+      "expected_clauses": ["ˈhatlou!", "ˈtahk ˈfɪrɪr, ˈɡouðan ˈtaɣɪnn."]
+    },
+    {
+      "id": "is_preaspiration_and_diphthongs",
+      "language": "is",
+      "input": "Íslenska: þetta hjarta, hvítur, æfi, kjöt, gjöf, auga.",
+      "expected_clauses": ["ˈislɛnska: ˈθɛhta ˈçarta, ˈkvitʏr, ˈaivɪ, ˈcœt, ˈɟœv, ˈœiɣa."]
+    },
+    {
+      "id": "af_greeting",
+      "language": "af",
+      "input": "Hallo! Baie dankie, goeie môre.",
+      "expected_clauses": ["ˈɦallɔ!", "ˈbai ˈdaŋki, ˈxuiə ˈmɔːrə."]
+    },
+    {
+      "id": "af_prefixes_and_digraphs",
+      "language": "af",
+      "input": "Afrikaans: verstaan, huis, goed, sjokolade, tjek, naai.",
+      "expected_clauses": ["ˈafrəkɑːns: fərsˈtɑːn, ˈɦœys, ˈxut, ˈʃɔkɔladə, ˈtʃɛk, ˈnɑːi."]
+    },
+    {
+      "id": "lt_greeting",
+      "language": "lt",
+      "input": "Labas! Ačiū labai, kaip sekasi?",
+      "expected_clauses": ["ˈɫabas!", "ˈatʃʲuː ˈɫabaɪ, ˈkaɪp ˈsʲɛkasʲɪ?"]
+    },
+    {
+      "id": "lt_diphthongs_and_palatal",
+      "language": "lt",
+      "input": "Lietuvių kalba: džiaugsmas, žodis, šuo, eiti, obuolys.",
+      "expected_clauses": ["ˈlʲiɛtʊvʲuː ˈkaɫba: ˈdʒʲaʊɡsmas, ˈʒoːdʲɪs, ˈʃuɔ, ˈeɪtʲɪ, ˈoːbuɔlʲiːs."]
+    },
+    {
+      "id": "gu_greeting",
+      "language": "gu",
+      "input": "નમસ્તે! તમે કેમ છો?",
+      "expected_clauses": ["ˈnəməste!", "ˈtəme ˈkem ˈtʃʰo?"]
+    },
+    {
+      "id": "gu_abugida_and_digits",
+      "language": "gu",
+      "input": "ગુજરાતી: આભાર, અંગ્રેજી, ૧૨.",
+      "expected_clauses": ["ˈɡudʒəɾɑːtiː: ˈɑːbʰɑːɾ, ˈəŋɡɾedʒiː, ˈek ˈbe."]
+    },
+    {
+      "id": "mr_greeting",
+      "language": "mr",
+      "input": "नमस्कार। तुम्ही कसे आहात?",
+      "expected_clauses": ["ˈnəməskɑːɾ.", "ˈtumɦiː ˈkəse ˈɑːɦɑːt?"]
+    },
+    {
+      "id": "mr_abugida_and_nukta",
+      "language": "mr",
+      "input": "मराठी: धन्यवाद, हिंदी, फ़ोन, १२.",
+      "expected_clauses": ["ˈməɾɑːʈʰiː: ˈdʰənjəʋɑːd, ˈɦindiː, ˈfon, ˈek ˈdon."]
+    },
+    {
+      "id": "ga_greeting",
+      "language": "ga",
+      "input": "Dia duit! Go raibh maith agat.",
+      "expected_clauses": ["ˈdʲiə ˈdɪtʲ!", "ˈɡɔ ˈɾavʲ ˈma ˈaɡat."]
+    },
+    {
+      "id": "ga_lenition_eclipsis_fada",
+      "language": "ga",
+      "input": "Gaeilge: slán, fáilte, bhfuil, chonaic, fhios, mbád, gcathair.",
+      "expected_clauses": ["ˈɡeːlʲɡʲɛ: ˈslaːn, ˈfaːlʲtʲɛ, ˈwɪlʲ, ˈxɔnakʲ, ˈɪs, ˈmaːd, ˈɡahaɾʲ."]
+    },
+    {
+      "id": "edge_empty",
+      "language": "sw",
+      "input": "",
+      "expected_clauses": []
+    },
+    {
+      "id": "edge_whitespace_and_punct",
+      "language": "sw",
+      "input": "   ... !!! ???  ",
+      "expected_clauses": []
+    },
+    {
+      "id": "edge_unsupported_lang",
+      "language": "en",
+      "input": "Hello world!",
+      "expected_clauses": []
+    },
+    {
+      "id": "edge_bcp47_underscore_upper",
+      "language": "GA_IE",
+      "input": "Slán!",
+      "expected_clauses": ["ˈslaːn!"]
+    },
+    {
+      "id": "edge_multiline",
+      "language": "eo",
+      "input": "Saluton\nDankon",
+      "expected_clauses": ["saˈluton", "ˈdankon"]
+    },
+    {
+      "id": "edge_single_digit_warmup",
+      "language": "sw",
+      "input": "1",
+      "expected_clauses": ["ˈmɔdʒa"]
+    }
+  ],
+  "piper_encoding_vectors": [
+    {
+      "id": "nfd_combining_mark",
+      "sentence": "\u00E3?b",
+      "use_nfc": false,
+      "match_multi_char": false,
+      "phoneme_id_map": {
+        "_": [0],
+        "^": [1],
+        "$": [2],
+        "a": [14],
+        "\u0303": [99],
+        "b": [15]
+      },
+      "expected_ids": [1, 0, 14, 0, 99, 0, 15, 0, 2]
+    },
+    {
+      "id": "icelandic_preserves_precomposed_cedilla",
+      "sentence": "ˈçarta",
+      "use_nfc": false,
+      "match_multi_char": false,
+      "phoneme_id_map": {
+        "_": [0],
+        "^": [1],
+        "$": [2],
+        "ˈ": [120],
+        "ç": [43],
+        "a": [14],
+        "r": [30],
+        "t": [32]
+      },
+      "expected_ids": [1, 0, 120, 0, 43, 0, 14, 0, 30, 0, 32, 0, 14, 0, 2]
+    },
+    {
+      "id": "lithuanian_longest_match_diphthongs",
+      "sentence": "ˈɫabaɪ ˈkaɪp ˈeɪtʲɪ ˈaʊɡa",
+      "use_nfc": false,
+      "match_multi_char": true,
+      "phoneme_id_map": {
+        "_": [0],
+        "^": [1],
+        "$": [2],
+        " ": [3],
+        "ˈ": [120],
+        "ɫ": [75],
+        "a": [14],
+        "b": [15],
+        "k": [23],
+        "p": [28],
+        "t": [32],
+        "ʲ": [119],
+        "ɪ": [74],
+        "ɡ": [66],
+        "aɪ": [161],
+        "aʊ": [162],
+        "eɪ": [164]
+      },
+      "expected_ids": [
+        1, 0,
+        120, 0, 75, 0, 14, 0, 15, 0, 161, 0,
+        3, 0,
+        120, 0, 23, 0, 161, 0, 28, 0,
+        3, 0,
+        120, 0, 164, 0, 32, 0, 119, 0, 74, 0,
+        3, 0,
+        120, 0, 162, 0, 66, 0, 14, 0,
+        2
+      ]
+    },
+    {
+      "id": "standard_ipa_keeps_single_scalars_when_multichar_disabled",
+      "sentence": "aɪ",
+      "use_nfc": false,
+      "match_multi_char": false,
+      "phoneme_id_map": {
+        "_": [0],
+        "^": [1],
+        "$": [2],
+        "a": [14],
+        "ɪ": [74],
+        "aɪ": [161]
+      },
+      "expected_ids": [1, 0, 14, 0, 74, 0, 2]
+    },
+    {
+      "id": "nfc_grapheme_text_model",
+      "sentence": "n\u0303a\u0301 e\u0300",
+      "use_nfc": true,
+      "match_multi_char": false,
+      "phoneme_id_map": {
+        "_": [77],
+        "^": [],
+        "$": [],
+        "ñ": [73],
+        "á": [70],
+        "è": [31],
+        " ": [13]
+      },
+      "expected_ids": [77, 73, 77, 70, 77, 13, 77, 31, 77]
+    }
+  ]
+}

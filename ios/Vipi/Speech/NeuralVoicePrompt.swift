@@ -41,7 +41,7 @@ extension View {
 }
 
 /// Lightweight conversation banner shown only when a neural voice is actively downloading or when
-/// the active language fell back to bundled eSpeak-NG and has a verified neural voice available.
+/// the active language lacks a system voice and has a verified neural voice available.
 struct ConversationNeuralVoiceBanner: View {
     let target: String
     let speech: SpeechPlayback
@@ -116,7 +116,7 @@ struct ConversationNeuralVoiceBanner: View {
 }
 
 /// Lightweight Settings row surfaced when the active practice language is downloading a neural
-/// voice or lacks a native Apple voice and can upgrade from bundled eSpeak-NG.
+/// voice or lacks a native Apple voice and can install a verified offline neural voice.
 struct NeuralVoiceSettingsRow: View {
     let target: String
     var store: NeuralVoiceStore = .shared

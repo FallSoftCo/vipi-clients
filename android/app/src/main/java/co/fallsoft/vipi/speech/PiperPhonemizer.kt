@@ -28,8 +28,8 @@ internal fun piperTokenIds(
 }
 
 /**
- * Offline phonemization helpers for Piper voices that do not use raw eSpeak-NG IPA (`pinyin` and
- * `text` phoneme types). Reuses Vipi's bundled MIT-licensed `ChineseReadings` table for Mandarin.
+ * Offline phonemization helpers for Piper voices using `pinyin` and `text` phoneme types. Reuses
+ * Vipi's bundled MIT-licensed `ChineseReadings` table for Mandarin.
  */
 internal object PiperPhonemizer {
     private val pinyinInitials =

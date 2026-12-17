@@ -9,17 +9,14 @@ import co.fallsoft.vipi.immersion.OnboardingPreviewSource
 import co.fallsoft.vipi.immersion.PracticeOptions
 import co.fallsoft.vipi.immersion.installedPracticeCode
 import co.fallsoft.vipi.immersion.installedPracticeVoices
-import co.fallsoft.vipi.immersion.mlKitTranslationCodes
 import co.fallsoft.vipi.immersion.restoredLanguagePair
 import co.fallsoft.vipi.immersion.translationCode
 import co.fallsoft.vipi.immersion.translationCodes
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.readings.FullMessageReadings
-import co.fallsoft.vipi.speech.BundledVoiceData
-import co.fallsoft.vipi.speech.PcmWave
-import co.fallsoft.vipi.speech.SwahiliSpeech
+import co.fallsoft.vipi.speech.NeuralVoiceCatalog
+import co.fallsoft.vipi.speech.PermissiveIpaPhonemizer
 import java.io.File
-import java.security.MessageDigest
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -39,17 +36,15 @@ class ExpandedLanguageDeviceTest {
         assertEquals("he" to "en", restoredLanguagePair("iw", null, "en-US"))
         assertEquals("es" to "en", restoredLanguagePair(null, "en", "en-US"))
         assertEquals("no" to "tl", restoredLanguagePair("nb", "fil", "es-MX"))
-        val bundled = BundledVoiceData.voices(context)
+        val neural = NeuralVoiceCatalog.availableLanguages
         val installed = withContext(Dispatchers.Main) { installedPracticeVoices(context) }
         val bergamotExtras =
             if (BergamotNative.isAvailable) BergamotCatalog.BERGAMOT_ONLY_CODES else emptySet()
-        val held =
-            setOf("he", "fa", "ur", "th") + (bergamotExtras intersect setOf("ml", "sr", "ug"))
-        val systemOnly = setOf("gl", "tl") + (bergamotExtras intersect setOf("az", "bs", "eu"))
+        val held = setOf("he", "fa", "ur", "th")
         assertEquals(59 + bergamotExtras.size, translationCodes.size)
-        assertEquals(mlKitTranslationCodes - setOf("gl", "tl"), bundled.keys)
-        assertEquals("cmn", bundled["zh"])
-        assertEquals("nb", bundled["no"])
+        assertEquals(20, neural.size)
+        assertTrue("sw" in neural)
+        assertTrue("gl" in neural)
         assertEquals(
             setOf("no", "tl", "id", "he", "zh"),
             listOf("nb-NO", "fil-PH", "in-ID", "iw-IL", "cmn-CN")
@@ -73,21 +68,33 @@ class ExpandedLanguageDeviceTest {
                 .installedPracticeCode()
         )
         assertNull(voice("zh-HK", false).installedPracticeCode())
-        val options = PracticeOptions(bundled.keys, installed)
+        val options = PracticeOptions(neural, installed)
+        val availableVoices = neural + installed
         for (source in translationCodes) {
-            val expected = translationCodes - held - (systemOnly - installed) - source
+            val expected = (translationCodes - held).intersect(availableVoices) - source
             assertEquals(source, expected, options.targets(source, null).map { it.code }.toSet())
-            for (saved in (held + systemOnly) - source) assertTrue(
+            for (saved in held - source) assertTrue(
                 options.targets(source, saved).any { it.code == saved }
             )
         }
         assertEquals(
-            55 + (bergamotExtras intersect setOf("az", "bs", "eu")).size,
-            PracticeOptions(bundled.keys, systemOnly).targets(null, null).size,
+            55 + bergamotExtras.size,
+            PracticeOptions(neural, translationCodes).targets(null, null).size,
         )
+        val liveOptions = PracticeOptions(neural, installed, downloadableVoices = translationCodes)
+        assertEquals(55 + bergamotExtras.size, liveOptions.targets(null, null).size)
+        for (core in listOf("en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh", "ar", "sw")) {
+            assertTrue(
+                "Core language $core must stay offered in picker",
+                liveOptions.targets(null, null).any { it.code == core },
+            )
+        }
+        assertEquals("es" !in installed, liveOptions.missingVoice("es"))
+        assertFalse(liveOptions.missingVoice("sw"))
         File(context.filesDir, "expanded-language-picker.json")
             .writeText(
                 JSONObject()
+                    .put("neural_catalog", JSONArray(neural.sorted()))
                     .put("installed_system", JSONArray(installed.sorted()))
                     .put(
                         "targets_before_source_exclusion",
@@ -158,37 +165,27 @@ class ExpandedLanguageDeviceTest {
     }
 
     @Test
-    fun everyBundledVoiceRendersNonSilentLocalizedText() = runBlocking {
-        val voices = BundledVoiceData.voices(context)
+    fun everyRuleIpaNeuralVoicePhonemizesLocalizedPreviewText() {
+        val ruleSpecs = NeuralVoiceCatalog.all.filter { it.phonemeType == "rule_ipa" }
+        assertEquals(16, ruleSpecs.size)
         val reports = JSONObject()
-        for ((language, engineName) in voices.toSortedMap()) {
-            val text = OnboardingPreviewSource.text(language)
-            val file = File.createTempFile("language-", ".wav", context.cacheDir)
-            try {
-                val speech =
-                    SwahiliSpeech.render(context, text, file, SwahiliSpeech.Job(), language)
-                val wave = PcmWave.read(file)
-                assertTrue("$language silent", wave.samples.any { it != 0.toByte() })
-                assertTrue("$language duration", wave.durationMs > 0)
-                reports.put(
-                    language,
-                    JSONObject()
-                        .put("text", text)
-                        .put("voice", engineName)
-                        .put("duration_ms", wave.durationMs)
-                        .put("sample_rate", speech.sampleRate)
-                        .put(
-                            "sha256",
-                            MessageDigest.getInstance("SHA-256")
-                                .digest(file.readBytes())
-                                .joinToString("") { "%02x".format(it) },
-                        ),
-                )
-            } finally {
-                file.delete()
-            }
+        for (spec in ruleSpecs.sortedBy { it.language }) {
+            val text = OnboardingPreviewSource.text(spec.language)
+            val clauses = PermissiveIpaPhonemizer.phonemize(text, spec.language)
+            assertTrue("Empty IPA for ${spec.language}", clauses.isNotEmpty())
+            assertTrue(
+                "Missing primary stress mark for ${spec.language}: $clauses",
+                clauses.any { 'ˈ' in it },
+            )
+            reports.put(
+                spec.language,
+                JSONObject()
+                    .put("voice_id", spec.id)
+                    .put("text", text)
+                    .put("ipa_clauses", JSONArray(clauses)),
+            )
         }
-        assertEquals(57, reports.length())
-        File(context.filesDir, "expanded-language-pcm.json").writeText(reports.toString(2))
+        assertEquals(16, reports.length())
+        File(context.filesDir, "expanded-language-ipa.json").writeText(reports.toString(2))
     }
 }

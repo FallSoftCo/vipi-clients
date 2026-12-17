@@ -55,16 +55,26 @@ final class NeuralSpeechTests: XCTestCase {
     func testBundledNeuralVoiceCatalogLoadsSwahiliAndCanonicalCodes() {
         XCTAssertTrue(NeuralSpeech.isRuntimeAvailable, "onnxruntime-objc should be linked in Vipi")
         let catalog = NeuralVoiceCatalog.shared
-        XCTAssertGreaterThanOrEqual(catalog.all.count, 52)
+        XCTAssertEqual(catalog.all.count, 20)
         let swahili = catalog.voice(for: "sw")
         XCTAssertNotNil(swahili)
         XCTAssertEqual(swahili?.id, "sw_CD-lanfrica-medium")
+        XCTAssertEqual(swahili?.phonemeType, "rule_ipa")
         XCTAssertEqual(swahili?.onnxURL?.scheme, "https")
         XCTAssertEqual(swahili?.configURL?.scheme, "https")
-        XCTAssertEqual(catalog.voice(for: "nb")?.language, "no")
-        XCTAssertEqual(catalog.voice(for: "en_US")?.language, "en")
-        for code in ["zh", "hi", "tr", "hr", "gl", "ht", "be", "eo", "ga", "ka", "mk", "mt"] {
-            XCTAssertNotNil(catalog.voice(for: code), "Missing neural voice for \(code)")
+        XCTAssertEqual(catalog.voice(for: "sw_KE")?.language, "sw")
+        XCTAssertNil(catalog.voice(for: "en_US"), "Major languages use native Apple/Google TTS + Human Packs")
+        for code in [
+            "af", "be", "cy", "eo", "et", "ga", "gl", "gu", "hi", "ht",
+            "is", "ka", "lt", "lv", "mk", "mr", "mt", "sq", "sw", "zh"
+        ] {
+            let spec = catalog.voice(for: code)
+            XCTAssertNotNil(spec, "Missing neural voice for \(code)")
+            if spec?.phonemeType == "rule_ipa" {
+                XCTAssertTrue(
+                    PermissiveIpaPhonemizer.supports(code),
+                    "PermissiveIpaPhonemizer missing support for \(code)")
+            }
         }
     }
 
@@ -78,7 +88,7 @@ final class NeuralSpeechTests: XCTestCase {
                 {
                   "language": "sw",
                   "id": "sw_CD-lanfrica-medium",
-                  "espeakVoice": "sw",
+                  "phonemeType": "rule_ipa",
                   "sampleRate": 22050,
                   "speakerId": 2,
                   "baseUrl": "https://mirror.example.com/voices",
@@ -95,6 +105,7 @@ final class NeuralSpeechTests: XCTestCase {
             """
         let catalog = try NeuralVoiceCatalog.load(from: Data(validJSON.utf8))
         let spec = try XCTUnwrap(catalog.voice(for: "sw-KE"))
+        XCTAssertEqual(spec.phonemeType, "rule_ipa")
         XCTAssertEqual(spec.speakerId, 2)
         XCTAssertEqual(spec.onnxURL?.absoluteString, "https://mirror.example.com/voices/sw/model.onnx")
         XCTAssertEqual(spec.configURL?.absoluteString, "https://mirror.example.com/voices/sw/model.onnx.json")
@@ -118,13 +129,13 @@ final class NeuralSpeechTests: XCTestCase {
 
         let modelBytes = Data("fake-onnx-model-bytes-for-test".utf8)
         let configJSON =
-            #"{"audio":{"sample_rate":22050},"espeak":{"voice":"sw"},"#
+            #"{"audio":{"sample_rate":22050},"phoneme_type":"rule_ipa","#
             + #""phoneme_id_map":{"_":[0],"^":[1],"$":[2],"a":[14]}}"#
         let configBytes = Data(configJSON.utf8)
         let spec = NeuralVoiceSpec(
             language: "sw",
             id: "sw_CD-test-medium",
-            espeakVoice: "sw",
+            phonemeType: "rule_ipa",
             sampleRate: 22050,
             onnxPath: "sw/model.onnx",
             onnxBytes: Int64(modelBytes.count),
@@ -208,7 +219,7 @@ final class NeuralSpeechTests: XCTestCase {
     }
 
     @MainActor
-    func testLocalVoicePriorityPrefersInstalledNeuralThenAppleThenBundled() throws {
+    func testLocalVoicePriorityPrefersInstalledNeuralThenAppleWithoutEspeakFallback() throws {
         let tempRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("vipi-neural-priority-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
@@ -216,12 +227,12 @@ final class NeuralSpeechTests: XCTestCase {
 
         let modelBytes = Data("onnx-bytes".utf8)
         let configJSON =
-            #"{"audio":{"sample_rate":22050},"espeak":{"voice":"sw"},"phoneme_id_map":{"a":[1]}}"#
+            #"{"audio":{"sample_rate":22050},"phoneme_type":"rule_ipa","phoneme_id_map":{"a":[1]}}"#
         let configBytes = Data(configJSON.utf8)
         let swSpec = NeuralVoiceSpec(
             language: "sw",
             id: "sw_CD-lanfrica-medium",
-            espeakVoice: "sw",
+            phonemeType: "rule_ipa",
             sampleRate: 22050,
             onnxPath: "sw/sw_CD/lanfrica/medium/sw_CD-lanfrica-medium.onnx",
             onnxBytes: Int64(modelBytes.count),
@@ -232,12 +243,16 @@ final class NeuralSpeechTests: XCTestCase {
             license: "CC-BY 4.0")
         let storage = NeuralVoiceStorage(catalog: NeuralVoiceCatalog(voices: [swSpec]), baseDirectory: tempRoot)
 
-        // Without neural pack installed, Swahili falls back to bundled eSpeak-NG.
-        let fallbackVoice = try LocalVoice(
-            language: "sw", available: [], neuralStorage: storage, neuralRuntimeAvailable: true)
-        XCTAssertEqual(fallbackVoice.qualityTier, .bundledFallback)
-        XCTAssertTrue(fallbackVoice.usingBundledFallback)
-        XCTAssertTrue(fallbackVoice.needsBetterVoice)
+        // Without neural pack or Apple voice installed, LocalVoice reports missingVoice (zero eSpeak).
+        XCTAssertThrowsError(
+            try LocalVoice(
+                language: "sw", available: [], neuralStorage: storage, neuralRuntimeAvailable: true)
+        ) { error in
+            guard case LocalSpeechError.missingVoice("sw") = error else {
+                XCTFail("Expected LocalSpeechError.missingVoice(sw), got \(error)")
+                return
+            }
+        }
 
         // Install verified Swahili neural pack: Priority 1 selects neural voice.
         let dir = try storage.ensureVoiceDirectory(for: swSpec)
@@ -249,7 +264,6 @@ final class NeuralSpeechTests: XCTestCase {
             language: "sw", available: [], neuralStorage: storage, neuralRuntimeAvailable: true)
         XCTAssertEqual(neuralVoice.qualityTier, .neural)
         XCTAssertEqual(neuralVoice.identifier, "neural-vits-sw_CD-lanfrica-medium")
-        XCTAssertFalse(neuralVoice.usingBundledFallback)
         XCTAssertFalse(neuralVoice.needsBetterVoice)
     }
 
@@ -270,14 +284,83 @@ final class NeuralSpeechTests: XCTestCase {
         XCTAssertEqual(sentences[1], ["m", "ing", "2", "t", "ian", "1", "j", "ian", "4", "。"])
     }
 
-    func testBundledEspeakPhonemizerProducesIPAForSwahiliAndEnglish() async throws {
-        let swahili = try await BundledSpeech.shared.phonemize("Habari! Karibu.", voice: "sw")
-        XCTAssertEqual(swahili.count, 2)
-        XCTAssertTrue(swahili[0].hasSuffix("!"))
-        XCTAssertTrue(swahili[1].hasSuffix("."))
-        let english = try await BundledSpeech.shared.phonemize("Hello, world?", voice: "en")
-        XCTAssertEqual(english.count, 1)
-        XCTAssertTrue(english[0].contains(","))
-        XCTAssertTrue(english[0].hasSuffix("?"))
+    @MainActor
+    func testPermissiveIpaPhonemizerAndRealHardwarePiperOnnxSynthesis() async throws {
+        let swClauses = PermissiveIpaPhonemizer.phonemize("Habari! Karibu, rafiki.", language: "sw")
+        XCTAssertEqual(swClauses, ["haˈbaɾi!", "kaˈɾibu, ɾaˈfiki."])
+        let ltClauses = PermissiveIpaPhonemizer.phonemize("Labas! Ačiū labai.", language: "lt")
+        XCTAssertEqual(ltClauses, ["ˈɫabas!", "ˈatʃʲuː ˈɫabaɪ."])
+
+        #if !targetEnvironment(simulator)
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-piper-hw-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let storage = NeuralVoiceStorage(catalog: .shared, baseDirectory: tempRoot)
+        let engine = NeuralSpeech(storage: storage)
+        let store = NeuralVoiceStore(
+            storage: storage,
+            downloader: VerifiedVoiceDownloader(),
+            networkCheck: { _ in true },
+            onEvictVoice: { id in Task { await engine.evict(voiceID: id) } })
+
+        let hardwareCases: [(String, String)] = [
+            ("sw", "Habari! Ninakunywa maji sasa. Tutakutana kesho."),
+            ("eo", "Saluton! Ĉu vi parolas Esperanton hodiaŭ?"),
+            ("ka", "გამარჯობა! როგორ ხარ დღეს?"),
+            ("lt", "Labas! Ačiū labai, kaip sekasi šiandien?")
+        ]
+
+        for (language, phrase) in hardwareCases {
+            let spec = try XCTUnwrap(NeuralVoiceCatalog.forLanguage(language), "Missing spec for \(language)")
+            XCTAssertTrue(store.startDownload(language: language, allowCellular: true))
+            let deadline = Date().addingTimeInterval(180)
+            while !storage.isInstalled(language) && Date() < deadline {
+                if case .failed = store.state(for: language) {
+                    XCTFail("Piper download failed for \(language)")
+                    return
+                }
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            XCTAssertTrue(storage.isInstalled(language), "Timed out downloading \(language)")
+
+            let voiceID = try await engine.prepare(language: language)
+            XCTAssertEqual(voiceID, "neural-vits-\(spec.id)")
+
+            // Render strictly to memory PCM buffer (zero speaker output, hardware stays muted).
+            let rendered = try await engine.render(phrase, language: language, to: nil)
+            let pcm = try XCTUnwrap(rendered.pcm, "Missing in-memory PCM for \(language)")
+            XCTAssertEqual(Int(pcm.sampleRate), spec.sampleRate)
+            XCTAssertEqual(pcm.channels, 1)
+            XCTAssertGreaterThan(pcm.samples.count, 8_000, "Too few PCM samples for \(language)")
+            XCTAssertGreaterThan(rendered.milliseconds, 500.0, "Too short PCM for \(language)")
+            XCTAssertLessThan(rendered.milliseconds, 20_000.0, "Unrealistic PCM duration for \(language)")
+            XCTAssertFalse(rendered.marks.isEmpty, "Missing word timing marks for \(language)")
+
+            var sumSq: Double = 0
+            var peak: Float = 0
+            var clipped = 0
+            for s in pcm.samples {
+                XCTAssertTrue(s.isFinite, "Non-finite PCM sample in \(language)")
+                XCTAssertGreaterThanOrEqual(s, -1.0)
+                XCTAssertLessThanOrEqual(s, 1.0)
+                let a = abs(s)
+                if a > peak { peak = a }
+                if a >= 0.9999 { clipped += 1 }
+                sumSq += Double(s) * Double(s)
+            }
+            let rms = sqrt(sumSq / Double(pcm.samples.count))
+            let clippedFraction = Double(clipped) / Double(pcm.samples.count)
+            XCTAssertGreaterThan(rms, 0.01, "Silent Piper PCM for \(language) (rms=\(rms))")
+            XCTAssertGreaterThan(peak, 0.05, "Low peak Piper PCM for \(language) (peak=\(peak))")
+            XCTAssertLessThan(clippedFraction, 0.05, "Excessive clipping in \(language)")
+            let metrics = String(
+                format: "duration_ms=%.1f rms=%.4f peak=%.4f clipped=%.5f",
+                rendered.milliseconds, rms, peak, clippedFraction)
+            print("[VIPI_PIPER_IOS] lang=\(language) voice=\(spec.id) samples=\(pcm.samples.count) \(metrics)")
+            await engine.evict(voiceID: spec.id)
+        }
+        #endif
     }
 }

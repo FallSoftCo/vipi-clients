@@ -19,11 +19,10 @@ internal const val GOOGLE_TTS_ENGINE = "com.google.android.tts"
  * Determines the ordered list of Android TextToSpeech engines to probe for offline voices.
  *
  * Samsung devices default to `com.samsung.SMT`, which frequently lacks installed offline voices for
- * practice languages and previously caused Vipi to fall straight back to bundled eSpeak-NG even
- * when Google Speech Services (`com.google.android.tts` — the Pixel TTS engine) is already
- * installed. Probing Google TTS first gives Pixel-grade offline synthesis on Samsung devices with
- * zero APK size impact, while still falling back to Vipi's downloaded neural VITS voice, the system
- * default engine, and finally bundled eSpeak.
+ * practice languages even when Google Speech Services (`com.google.android.tts` — the Pixel TTS
+ * engine) is already installed. Probing Google TTS first gives Pixel-grade offline synthesis on
+ * Samsung devices with zero APK size impact, while still falling back to Vipi's downloaded neural
+ * VITS voice and the system default engine.
  *
  * A `null` entry represents the system default TTS engine.
  */

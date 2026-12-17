@@ -534,18 +534,6 @@
       "loc": 59,
       "nesting": 7
     },
-    "android/app/src/main/java/co/fallsoft/vipi/speech/SwahiliSpeech.kt::prepare": {
-      "cc": 14,
-      "kind": "logic",
-      "loc": 63,
-      "nesting": 8
-    },
-    "android/app/src/main/java/co/fallsoft/vipi/speech/SwahiliSpeech.kt::render": {
-      "cc": 18,
-      "kind": "logic",
-      "loc": 77,
-      "nesting": 7
-    },
     "android/app/src/main/java/co/fallsoft/vipi/transport/ForegroundInboxEvents.kt::connection": {
       "cc": 26,
       "kind": "logic",

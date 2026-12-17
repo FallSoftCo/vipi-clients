@@ -64,25 +64,14 @@ across Xcode toolchains is not claimed.
 ## Remaining packages and notices
 
 WorkOS 0.8.0 is pinned at `388a4bf903f53747887eeba55a79a7d2fdf64ee2`.
-eSpeak NG's Swift package is pinned at
-`fd28f6460cc4cdf631528c8e2f7bd825747aac5c`; its exact submodules are eSpeak NG
-`699e79690f23e2558d990a3a78b0050745b96932` and Sonic
-`9a8d05dc0baa9159fc322dd9905a04e23b161337`. Preserve their complete source,
-voice data, CMake/build inputs and license texts in the release source closure.
 The local VipiCore package and all Vipi Swift files are app source.
-
-The app also bundles the retained compiled voice data at
-`android/app/src/main/assets/speech/espeak-ng-699e7969`. Each Xcode build runs
-`ios/package-swahili-speech.py`, which verifies and copies the shared manifest and all
-413 data files for the 57 voice profiles into the app. The source package must retain
-this Android asset tree even for an Apple build. Generate replacements using
-`scripts/build-android-speech-data.py` and review the manifest pin and linked
-library revision together. A successful packaging check does not replace an
-actual Apple synthesis and listening test.
+Offline neural speech uses Microsoft `onnxruntime-objc` with on-demand Piper
+VITS voices pinned in `data/speech/neural-voices.json` and Vipi's clean-room
+`PermissiveIpaPhonemizer` (zero bundled eSpeak NG / GPLv3 dependency).
 
 `Vipi/ThirdPartyNotices/index.json` maps each bundled complete notice text to its
 SHA-256 and upstream component. It includes libsignal's complete iOS Rust
-dependency acknowledgments, eSpeak/Sonic/WorkOS license texts, pinned CocoaPods
+dependency acknowledgments, WorkOS license texts, pinned CocoaPods
 acknowledgments and Google's complete installed ML Kit notices. They are visible
 under Settings → Licenses and notices. `Podfile.lock` remains the exact binary
 SDK version/spec inventory. The Google SDK retains its separate vendor terms;

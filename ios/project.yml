@@ -28,9 +28,6 @@ settings:
     # This affects build scripts only, not the installed application's sandbox.
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 packages:
-  ESpeakNG:
-    url: https://github.com/espeak-ng/espeak-ng-spm.git
-    revision: fd28f6460cc4cdf631528c8e2f7bd825747aac5c
   VipiCore:
     path: VipiCore
   WorkOS:
@@ -78,10 +75,6 @@ targets:
         embed: true
       - target: VipiNotificationService
       - sdk: libz.tbd
-      - package: ESpeakNG
-        product: libespeak-ng
-      - package: ESpeakNG
-        product: espeak-ng-data
       - package: VipiCore
       - package: WorkOS
       - package: WebRTC
@@ -120,11 +113,6 @@ targets:
               exit 1
           fi
     postBuildScripts:
-      - name: Package verified Swahili speech data
-        basedOnDependencyAnalysis: false
-        showEnvVars: false
-        script: |
-          python3 "${SRCROOT}/package-swahili-speech.py"
       - name: Preserve static ML Kit privacy manifests
         basedOnDependencyAnalysis: false
         showEnvVars: false
@@ -304,6 +292,8 @@ targets:
       - path: ../qa/protocol/wire-vectors-v1.json
         buildPhase: resources
       - path: ../qa/protocol/pronunciation-vectors-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/phonemizer-vectors-v1.json
         buildPhase: resources
     dependencies:
       - target: Vipi

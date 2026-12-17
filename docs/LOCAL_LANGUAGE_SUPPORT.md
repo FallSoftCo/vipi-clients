@@ -31,7 +31,12 @@ The 28 additions to investigate are grouped by the work they need.
 
 Platform catalogs change with OS and region. The newer iOS 27 list overlaps with Google's published speech catalog for 39 codes, including Albanian and Gujarati. The retained Android voice screen exposed Hebrew and Slovenian outside Google's help list. Those can advance when actual Vipi playback and readings pass. Match Mandarin explicitly to the pinyin path. Keep Filipino and Tagalog code aliasing subject to voice and dialect review. [Current Apple feature availability](https://www.apple.com/ios/feature-availability/) · [Google speech catalog](https://support.google.com/accessibility/android/answer/11101402?hl=en)
 
-The pinned eSpeak NG source supplied 57 of the 59 voice definitions for the expanded pack. It lacks Galician and Tagalog. Apple documents Galician and Google documents Filipino. Vipi checks the actual installed local voice for either language. [eSpeak NG language definitions](https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md)
+Languages missing a preinstalled platform TTS voice (including Swahili on iOS
+and the transparent-orthography OS-TTS gap languages across Android and iOS)
+are covered by Vipi's 20 eSpeak-free Piper VITS neural voices
+(`data/speech/neural-voices.json`, phonemized by `PermissiveIpaPhonemizer` /
+`PiperPhonemizer`) alongside live Native Human Pronunciation `.vpack` packs
+across all 65 languages.
 
 ## November 21 launch matrix
 
@@ -41,7 +46,7 @@ Keep **11 common practice languages** across Android and iOS: Arabic, Chinese (M
 | --- | --- | --- |
 | Picker | 11 familiar-language choices and 10 practice choices once the source is selected. | 59 familiar-language choices. The 11 common targets remain visible, with a voice notice when needed. Up to 30 additional Latin-script targets require both a regular device voice and a supported translation direction. Previously saved targets remain selectable when distinct from the source. |
 | Translation | On-device ML Kit with the selected models installed. | Apple Translation uses device pair availability. An unsupported pair can use the bundled, on-device ML Kit adapter on hardware. The pinned ML Kit lacks an arm64 Simulator slice. Downloadable and installed are distinct states. |
-| Speech | Installed non-network Android voice first, then the bundled eSpeak fallback for each of the 11. The Mandarin fallback uses `cmn`. | Installed non-novelty Apple voice for ten common languages, bundled eSpeak for Swahili. The availability notice and speech renderer now use the same Mandarin eligibility rule. |
+| Speech | Installed non-network Google/Android TTS voice, on-demand Piper VITS neural voice (`data/speech/neural-voices.json`), and Native Human `.vpack` packs. | Installed non-novelty Apple voice for ten common languages, on-demand Piper VITS neural voice (`sw_CD-lanfrica-medium` + `PermissiveIpaPhonemizer`) + Native Human Pack for Swahili. The availability notice and speech renderer use the same Mandarin eligibility rule. |
 | Reading | Tone-marked Mandarin pinyin, Kuromoji/IPADIC Japanese, spelling-based Korean, and ICU Arabic-Latin. | Tone-marked Mandarin pinyin, Core Foundation Japanese and Korean adapters, and Foundation transliteration for Arabic and other retained source scripts. An unsupported reading leaves the original visible. |
 
 The 30 additional iOS candidates are Afrikaans, Albanian, Catalan, Croatian, Czech, Danish, Dutch, Esperanto, Estonian, Finnish, Galician, Haitian Creole, Hungarian, Icelandic, Indonesian, Irish, Latvian, Lithuanian, Malay, Maltese, Norwegian, Polish, Romanian, Slovak, Slovenian, Swedish, Tagalog, Turkish, Vietnamese and Welsh. The other 18 catalog entries remain available as input or saved selections. A fresh native macOS inventory found regular voices for 17 of the 30 additional candidates. Each iPhone resolves its own voice inventory and translation pairs. [Apple pair availability](https://developer.apple.com/documentation/translation/languageavailability) · [Apple voice inventory](https://developer.apple.com/documentation/avfaudio/avspeechsynthesisvoice/speechvoices%28%29) · [Android voice metadata](https://developer.android.com/reference/android/speech/tts/Voice) · [ML Kit languages and translation limitations](https://developers.google.com/ml-kit/language/translation)
@@ -61,7 +66,7 @@ adapters directly.
 
 ## Practice picker on the free mobile candidate, November 20
 
-The common practice choices are Arabic, Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Spanish and Swahili. On Android these eleven have a packaged offline voice fallback. On Apple, Swahili uses its packaged eSpeak resources and the other ten use installed system voices. Both apps check translation models separately. The Apple picker and download screen now show a missing-target-voice notice before setup finishes. The in-app tutorial still checks real synthesis and lets the person continue to friend chat.
+The common practice choices are Arabic, Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Spanish and Swahili. On Android and Apple, Swahili uses Vipi's eSpeak-free Piper VITS neural voice (`sw_CD-lanfrica-medium`) and Native Human Pronunciation Pack alongside installed platform voices for the other ten. Both apps check translation models separately. The Apple picker and download screen now show a missing-target-voice notice before setup finishes. The in-app tutorial still checks real synthesis and lets the person continue to friend chat.
 
 Apple retains its 59 source-language identifiers for speech-independent input, message history and existing download routes. It offers up to 30 additional Latin-script practice languages when the device lists a regular target voice and the pair has an Apple or bundled ML Kit translation route. An uninstalled translation model can be downloaded through the existing setup. Other writing systems retain their saved selections and translation routes. Offering them as new practice targets requires direct review of their reading guides. A previously saved target remains visible even if its voice is subsequently removed. No selection is rewritten by this filter.
 

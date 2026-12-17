@@ -41,12 +41,12 @@ make check
 2. **Never break OS-upgrade ABIs:**
    - Keep `MainActivity` at `co.fallsoft.vipi.MainActivity`.
    - Keep `VipiApplication`'s `WorkerFactory` alias for legacy `"co.fallsoft.vipi.InboxWorker"`.
-   - Keep `android/app/src/main/cpp/swahili_jni.cpp` symbols synchronized with `co.fallsoft.vipi.speech.SwahiliSpeech` and `proguard-rules.pro`.
+   - Keep `android/app/src/main/cpp/bergamot_jni.cpp` symbols synchronized with `co.fallsoft.vipi.immersion.BergamotNative` and `proguard-rules.pro`.
    - Update `VipiNotificationService` shared paths in `ios/project.yml` whenever adding or splitting extension-shared Swift files.
 3. **Never leak `#if DEBUG` harnesses into Release builds:** Put all iOS UI/test harnesses under `ios/Vipi/DebugQualification/` guarded at line 1 by `#if DEBUG`.
 4. **Keep string keys human-readable:** Add new Android strings to the matching section of `android/app/src/main/res/values/strings.xml` with descriptive semantic names.
 5. **Prefer fast pure-core tests:** Put platform-independent logic and unit tests in `ios/VipiCore/` and `android/core/` (or `:app:testDebugUnitTest`) so tests run in under a second without an emulator or simulator.
-6. **Keep formatting commits separate from behavior changes**, and preserve pinned bytes on vendored sources (`android/vendor/espeak-ng`, `android/vendor/sonic`, `data/readings/chinese-ordinary.json`).
+6. **Keep formatting commits separate from behavior changes**, and preserve pinned bytes on vendored sources (`android/vendor/bergamot`, `data/readings/chinese-ordinary.json`).
 
 ## Running Platform Tests
 

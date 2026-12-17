@@ -4,10 +4,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.installedPracticeVoices
 import co.fallsoft.vipi.speech.DeepSpeechTiming
 import co.fallsoft.vipi.speech.LocalSpeechPair
 import co.fallsoft.vipi.speech.LocalVoice
 import co.fallsoft.vipi.speech.MessageSpeech
+import co.fallsoft.vipi.speech.NeuralVoiceState
+import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.speech.PcmWave
 import co.fallsoft.vipi.speech.SpeechProjection
 import co.fallsoft.vipi.speech.TimedPcm
@@ -17,8 +20,10 @@ import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -33,12 +38,31 @@ class DeepProsodyDeviceTest {
         val output = File(ctx.filesDir, "prosody-" + args.getString("vipiJourneyRun"))
         check(output.mkdir())
         val report = JSONArray()
-        for ((language, text) in
-            mapOf(
-                "en" to "Can't we meet at six? I'll bring the coffee. See you there!",
-                "es" to "¿Nos vemos a las seis? Llevaré el café. ¡Hasta luego!",
-                "zh" to "我们六点见面吗？我会带咖啡。到时候见！",
-            )) {
+        for (neuralLang in listOf("zh", "sw")) {
+            if (!NeuralVoiceStore.isInstalled(ctx, neuralLang)) {
+                assertTrue(NeuralVoiceStore.startDownload(ctx, neuralLang, allowCellular = true))
+                withTimeout(180_000) {
+                    while (!NeuralVoiceStore.isInstalled(ctx, neuralLang)) {
+                        val st = NeuralVoiceStore.stateFor(ctx, neuralLang)
+                        assertFalse(
+                            "Download failed for $neuralLang: $st",
+                            st is NeuralVoiceState.Failed,
+                        )
+                        delay(250)
+                    }
+                }
+            }
+        }
+        val installedSystem = withContext(Dispatchers.Main) { installedPracticeVoices(ctx) }
+        val cases = buildMap {
+            put("en", "Can't we meet at six? I'll bring the coffee. See you there!")
+            if ("es" in installedSystem) {
+                put("es", "¿Nos vemos a las seis? Llevaré el café. ¡Hasta luego!")
+            }
+            put("sw", "Habari rafiki? Nitaleta kahawa saa sita. Tutakutana pale!")
+            put("zh", "我们六点见面吗？我会带咖啡。到时候见！")
+        }
+        for ((language, text) in cases) {
             val pair = withContext(Dispatchers.Main) { LocalSpeechPair(ctx, language, language) }
             val voice = withContext(Dispatchers.Main) { LocalVoice(ctx, language) }
             try {

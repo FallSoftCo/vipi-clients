@@ -109,17 +109,14 @@ N: Full-sentence Pinyin, Romaji (Kuromoji/Apple), Korean, Arabic, Hindi, and
 ### SPEECH SYNTHESIS & WORD-TIMED PLAYBACK
 F: ios/Vipi/Speech/
 F: android/app/src/main/java/co/fallsoft/vipi/speech/
-F: android/app/src/main/cpp/
-F: android/vendor/espeak-ng/
-F: android/vendor/sonic/
-F: android/app/src/main/assets/speech/
-F: scripts/build-android-speech-data.py
-F: ios/package-swahili-speech.py
-N: Native AVSpeech/Android TTS with word-level highlighting plus bundled
-   eSpeak NG + Sonic offline fallback (JNI on Android, SPM on iOS; compiled
-   speech asset tree shared across both clients).
-   ABI invariant: `swahili_jni.cpp` exported symbols MUST match
-   `co.fallsoft.vipi.speech.SwahiliSpeech` + ProGuard `-keep` rules.
+F: android/core/src/main/kotlin/co/fallsoft/vipi/speech/
+F: ios/VipiCore/Sources/VipiCore/PermissiveIpa*
+F: data/speech/neural-voices.json
+F: qa/protocol/phonemizer-vectors-v1.json
+N: Native AVSpeech/Android TTS with word-level highlighting, on-demand Native
+   Human Pronunciation `.vpack` packs, and 20 eSpeak-free Piper VITS neural
+   voices phonemized on device by Vipi's clean-room `PermissiveIpaPhonemizer`
+   (shared Kotlin/Swift golden vectors).
 
 ### ENCRYPTED HISTORY BACKUPS
 F: ios/Vipi/Backup/

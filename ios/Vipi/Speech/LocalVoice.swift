@@ -6,7 +6,6 @@ enum VoiceQualityTier: Equatable, Sendable {
     case neural
     case applePremiumOrEnhanced
     case appleDefault
-    case bundledFallback
 }
 
 /// One prepared local synthesizer per language. It speaks the original script.
@@ -15,31 +14,25 @@ enum VoiceQualityTier: Equatable, Sendable {
     private enum Provider {
         case neural(NeuralVoiceSpec)
         case system(AVSpeechSynthesisVoice)
-        case bundled(String)
     }
     private var provider: Provider
     private let systemFallback: AVSpeechSynthesisVoice?
-    private let bundledFallback: String?
     var identifier: String {
         switch provider {
         case .neural(let spec): NeuralSpeech.identifier(for: spec)
         case .system(let voice): voice.identifier
-        case .bundled(let voice): BundledSpeech.identifier(for: voice)
         }
     }
     var qualityTier: VoiceQualityTier {
         switch provider {
         case .neural: .neural
         case .system(let voice): voice.quality == .default ? .appleDefault : .applePremiumOrEnhanced
-        case .bundled: .bundledFallback
         }
     }
-    var usingBundledFallback: Bool { qualityTier == .bundledFallback }
-    var needsBetterVoice: Bool { usingBundledFallback }
+    var needsBetterVoice: Bool { false }
 
     private let synth = AVSpeechSynthesizer()
     private var active: SpeechFileWriter?
-    private var bundledJob: BundledSpeech.Job?
     private var neuralJob: NeuralSpeech.Job?
     private var renderID = UUID()
     #if DEBUG
@@ -48,7 +41,6 @@ enum VoiceQualityTier: Equatable, Sendable {
     #endif
 
     private static var warmedIdentifiers: Set<String> = []
-    private static var failedSystemIdentifiers: Set<String> = []
     private static var failedNeuralIdentifiers: Set<String> = []
     static func isVoiceWarmed(_ identifier: String) -> Bool { warmedIdentifiers.contains(identifier) }
     static func markVoiceWarmed(_ identifier: String) { warmedIdentifiers.insert(identifier) }
@@ -79,7 +71,6 @@ enum VoiceQualityTier: Equatable, Sendable {
         MainActor.assumeIsolated {
             voiceInventory = nil
             warmedIdentifiers.removeAll()
-            failedSystemIdentifiers.removeAll()
         }
     }
 
@@ -97,9 +88,16 @@ enum VoiceQualityTier: Equatable, Sendable {
     static func availableLanguageCodes() async -> Set<String> {
         let voices = await installedVoices()
         let codes = Set(voices.compactMap { LocalLanguageCatalog.practiceVoiceCode($0.language) })
-        let storage = NeuralVoiceStore.shared.storage
-        let neural = await Task.detached(priority: .utility) { storage.installedLanguages() }.value
-        return codes.union(BundledSpeech.availableLanguages).union(neural).intersection(LocalLanguageCatalog.codes)
+        let neuralStorage = NeuralVoiceStore.shared.storage
+        let humanStorage = NativePronunciationStore.shared.storage
+        let installedExtras = await Task.detached(priority: .utility) {
+            neuralStorage.installedLanguages().union(humanStorage.installedCorePackLanguages())
+        }.value
+        return
+            codes
+            .union(NeuralVoiceCatalog.availableLanguages)
+            .union(installedExtras)
+            .intersection(LocalLanguageCatalog.codes)
     }
     convenience init(language: String) async throws {
         let available = LocalLanguageCatalog.canonicalCode(language) == "sw" ? [] : await Self.installedVoices()
@@ -114,8 +112,6 @@ enum VoiceQualityTier: Equatable, Sendable {
     ) throws {
         self.language = language
         let code = LocalLanguageCatalog.canonicalCode(language)
-        let fallback = BundledSpeech.voice(for: code)
-        self.bundledFallback = fallback
 
         let preferred =
             [
@@ -127,7 +123,6 @@ enum VoiceQualityTier: Equatable, Sendable {
             ? []
             : available.filter {
                 LocalLanguageCatalog.practiceVoiceCode($0.language) == code
-                    && (!Self.failedSystemIdentifiers.contains($0.identifier) || fallback == nil)
             }.sorted {
                 // An explicitly selected dialect takes precedence. For a language
                 // without a region, prefer its best installed natural voice.
@@ -155,9 +150,6 @@ enum VoiceQualityTier: Equatable, Sendable {
         // Priority 2: Installed Apple AVSpeechSynthesisVoice (Premium > Enhanced > Default).
         if let voice = matching.first {
             provider = .system(voice)
-        } else if let fallback {
-            // Priority 3: Bundled eSpeak-NG as last-resort fallback.
-            provider = .bundled(fallback)
         } else {
             throw LocalSpeechError.missingVoice(language)
         }
@@ -165,38 +157,34 @@ enum VoiceQualityTier: Equatable, Sendable {
 
     func render(_ text: String, to url: URL) async throws -> RenderedSpeech {
         try Task.checkCancellation()
-        guard active == nil, bundledJob == nil, neuralJob == nil,
+        guard active == nil, neuralJob == nil,
             !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= FullMessageBudget.recordBytes
         else { throw LocalSpeechError.unavailable }
         switch provider {
         case .neural(let spec):
-            return try await renderNeuralWithFallback(text, spec: spec, to: url, fallbackURL: url)
-        case .bundled(let voice):
-            return try await renderBundled(text, voice: voice, to: url)
+            return try await renderNeuralWithFallback(text, spec: spec, to: url)
         case .system(let voice):
-            return try await renderSystemWithFallback(text, voice: voice, to: url, fallbackURL: url)
+            return try await renderSystem(text, voice: voice, to: url)
         }
     }
 
     func renderToMemory(_ text: String, fallbackURL: URL) async throws -> RenderedSpeech {
         try Task.checkCancellation()
-        guard active == nil, bundledJob == nil, neuralJob == nil,
+        guard active == nil, neuralJob == nil,
             !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= FullMessageBudget.recordBytes
         else { throw LocalSpeechError.unavailable }
         switch provider {
         case .neural(let spec):
-            return try await renderNeuralWithFallback(text, spec: spec, to: nil, fallbackURL: fallbackURL)
-        case .bundled(let voice):
-            return try await renderBundled(text, voice: voice, to: fallbackURL)
+            return try await renderNeuralWithFallback(text, spec: spec, to: nil)
         case .system(let voice):
-            return try await renderSystemWithFallback(text, voice: voice, to: nil, fallbackURL: fallbackURL)
+            return try await renderSystem(text, voice: voice, to: nil)
         }
     }
 
     private func renderNeuralWithFallback(
-        _ text: String, spec: NeuralVoiceSpec, to url: URL?, fallbackURL: URL
+        _ text: String, spec: NeuralVoiceSpec, to url: URL?
     ) async throws -> RenderedSpeech {
         let job = NeuralSpeech.Job()
         neuralJob = job
@@ -208,45 +196,9 @@ enum VoiceQualityTier: Equatable, Sendable {
             Self.failedNeuralIdentifiers.insert(NeuralSpeech.identifier(for: spec))
             if let systemFallback {
                 provider = .system(systemFallback)
-                return try await renderSystemWithFallback(
-                    text, voice: systemFallback, to: url, fallbackURL: fallbackURL)
-            }
-            if let bundledFallback {
-                provider = .bundled(bundledFallback)
-                return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
+                return try await renderSystem(text, voice: systemFallback, to: url)
             }
             throw error
-        }
-    }
-
-    private func renderBundled(_ text: String, voice: String, to url: URL) async throws -> RenderedSpeech {
-        let job = BundledSpeech.Job()
-        bundledJob = job
-        defer { bundledJob = nil }
-        return try await BundledSpeech.shared.render(text, voice: voice, to: url, job: job)
-    }
-
-    private func renderSystemWithFallback(
-        _ text: String, voice: AVSpeechSynthesisVoice, to url: URL?, fallbackURL: URL
-    ) async throws -> RenderedSpeech {
-        #if DEBUG
-        let allowFallback = qualificationStallTimeout == nil
-        #else
-        let allowFallback = true
-        #endif
-        if allowFallback, Self.failedSystemIdentifiers.contains(voice.identifier), let bundledFallback {
-            provider = .bundled(bundledFallback)
-            return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
-        }
-        do {
-            return try await renderSystem(text, voice: voice, to: url)
-        } catch let error {
-            guard allowFallback, !(error is CancellationError), !Task.isCancelled, let bundledFallback else {
-                throw error
-            }
-            Self.failedSystemIdentifiers.insert(voice.identifier)
-            provider = .bundled(bundledFallback)
-            return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
         }
     }
 
@@ -263,11 +215,9 @@ enum VoiceQualityTier: Equatable, Sendable {
         let request = UUID()
         renderID = request
         var deadline: Duration = .seconds(30)
-        var initialFrameDeadline: Duration? = bundledFallback != nil ? .seconds(5) : nil
         #if DEBUG
         if let qualificationStallTimeout {
             deadline = qualificationStallTimeout
-            initialFrameDeadline = nil
         }
         #endif
         let timeout = Task { @MainActor [weak self] in
@@ -277,20 +227,8 @@ enum VoiceQualityTier: Equatable, Sendable {
                 self?.finish(request: request, error: LocalSpeechError.timedOut)
             } catch {}
         }
-        let earlyWatchdog: Task<Void, Never>? = initialFrameDeadline.map { wait in
-            Task { @MainActor [weak self] in
-                do {
-                    try await Task.sleep(for: wait)
-                    try Task.checkCancellation()
-                    if let self, self.renderID == request, self.active?.hasFrames == false {
-                        self.finish(request: request, error: LocalSpeechError.unavailable)
-                    }
-                } catch {}
-            }
-        }
         defer {
             timeout.cancel()
-            earlyWatchdog?.cancel()
             if renderID == request { active = nil }
         }
         return try await withTaskCancellationHandler {
@@ -317,7 +255,6 @@ enum VoiceQualityTier: Equatable, Sendable {
     }
     func stop() {
         neuralJob?.cancel()
-        bundledJob?.cancel()
         finish(request: renderID, error: CancellationError())
     }
 }

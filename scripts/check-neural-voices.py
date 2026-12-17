@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate data/speech/neural-voices.json schema, digests, licenses, URLs, and eSpeak-NG parity."""
+"""Validate data/speech/neural-voices.json schema, digests, licenses, URLs, and phonemizer parity."""
 
 from __future__ import annotations
 
@@ -11,16 +11,14 @@ from urllib.parse import urlparse
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST_PATH = REPO_ROOT / "data/speech/neural-voices.json"
-ESPEAK_MANIFEST_PATH = (
-    REPO_ROOT / "android/app/src/main/assets/speech/espeak-ng-699e7969/manifest.json"
-)
+PHONEMIZER_VECTORS_PATH = REPO_ROOT / "qa/protocol/phonemizer-vectors-v1.json"
 
 TOP_LEVEL_KEYS = frozenset({"version", "defaultBaseUrl", "voices"})
 VOICE_KEYS = frozenset(
     {
         "language",
         "id",
-        "espeakVoice",
+        "phonemeType",
         "sampleRate",
         "speakerId",
         "baseUrl",
@@ -33,8 +31,7 @@ VOICE_KEYS = frozenset(
         "license",
     }
 )
-OPTIONAL_VOICE_KEYS = frozenset({"phonemeType"})
-ALLOWED_PHONEME_TYPES = frozenset({"espeak", "text", "pinyin"})
+ALLOWED_PHONEME_TYPES = frozenset({"rule_ipa", "text", "pinyin"})
 ALLOWED_SAMPLE_RATES = frozenset({16000, 22050})
 
 ALLOWED_LICENSES = frozenset(
@@ -63,7 +60,6 @@ FORBIDDEN_LICENSE_PATTERNS = (
 
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 LANG_RE = re.compile(r"^[a-z]{2,3}$")
-ESPEAK_VOICE_RE = re.compile(r"^[A-Za-z0-9-]{2,24}$")
 
 
 def is_strict_int(value: object) -> bool:
@@ -106,18 +102,14 @@ def validate_relative_path(
     return True
 
 
-def load_bundled_espeak_voices() -> set[str]:
-    data = json.loads(ESPEAK_MANIFEST_PATH.read_text(encoding="utf-8"))
-    return {
-        row["path"].split("/")[-1]
-        for row in data.get("files", [])
-        if "/lang/" in row.get("path", "")
-    }
+def load_supported_rule_ipa_languages(path: pathlib.Path) -> set[str]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return set(data.get("supported_languages", []))
 
 
 def validate_manifest(
     manifest_path: pathlib.Path = MANIFEST_PATH,
-    espeak_manifest_path: pathlib.Path = ESPEAK_MANIFEST_PATH,
+    vectors_path: pathlib.Path = PHONEMIZER_VECTORS_PATH,
 ) -> tuple[list[str], int, int]:
     errors: list[str] = []
     if not manifest_path.is_file():
@@ -152,13 +144,11 @@ def validate_manifest(
         errors.append("voices must be a non-empty list")
         return (errors, 0, 0)
 
-    bundled_espeak: set[str] = set()
-    if espeak_manifest_path.is_file():
-        bundled_espeak = load_bundled_espeak_voices()
+    supported_rule_ipa: set[str] = set()
+    if vectors_path.is_file():
+        supported_rule_ipa = load_supported_rule_ipa_languages(vectors_path)
     else:
-        errors.append(
-            f"Missing Android bundled eSpeak manifest: {espeak_manifest_path}"
-        )
+        errors.append(f"Missing canonical phonemizer vector fixture: {vectors_path}")
 
     seen_languages: set[str] = set()
     seen_ids: set[str] = set()
@@ -171,7 +161,7 @@ def validate_manifest(
             continue
 
         missing = VOICE_KEYS - set(entry.keys())
-        extra = set(entry.keys()) - (VOICE_KEYS | OPTIONAL_VOICE_KEYS)
+        extra = set(entry.keys()) - VOICE_KEYS
         if missing:
             errors.append(f"{label}: missing keys {sorted(missing)}")
         if extra:
@@ -194,7 +184,7 @@ def validate_manifest(
             seen_ids.add(vid)
             label = f"{lang}:{vid}"
 
-        phoneme_type = entry.get("phonemeType", "espeak")
+        phoneme_type = entry.get("phonemeType")
         if (
             not isinstance(phoneme_type, str)
             or phoneme_type not in ALLOWED_PHONEME_TYPES
@@ -202,17 +192,13 @@ def validate_manifest(
             errors.append(
                 f"{label}: phonemeType must be one of {sorted(ALLOWED_PHONEME_TYPES)}, got {phoneme_type!r}"
             )
-
-        espeak_voice = entry.get("espeakVoice")
-        if not isinstance(espeak_voice, str) or not ESPEAK_VOICE_RE.match(espeak_voice):
-            errors.append(f"{label}: invalid espeakVoice {espeak_voice!r}")
         elif (
-            phoneme_type == "espeak"
-            and bundled_espeak
-            and espeak_voice not in bundled_espeak
+            phoneme_type == "rule_ipa"
+            and supported_rule_ipa
+            and lang not in supported_rule_ipa
         ):
             errors.append(
-                f"{label}: espeakVoice {espeak_voice!r} not found in Android bundled espeak-ng-data"
+                f"{label}: rule_ipa language {lang!r} missing from PermissiveIpaPhonemizer vectors"
             )
 
         sample_rate = entry.get("sampleRate")
@@ -303,9 +289,9 @@ def main() -> int:
         )
         return 1
     print(
-        f"Neural voices manifest check passed: {count} voices "
+        f"Neural voices manifest check passed: {count} eSpeak-free voices "
         f"({multi_speaker} multi-speaker), all HTTPS URLs, SHA-256 digests, "
-        f"bundled eSpeak-NG voices, and commercial licenses verified."
+        f"permissive phonemizer mappings, and commercial licenses verified."
     )
     return 0
 

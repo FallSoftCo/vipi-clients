@@ -38,7 +38,7 @@ import kotlinx.coroutines.withTimeout
 /*
  * SpeechPlayback — conversation audio focus, utterance queue, and word-highlight playback controller.
  *
- * Ownership: Coordinates LocalSpeech / SwahiliSpeech rendering with PcmSpeechPlayer, AudioFocus,
+ * Ownership: Coordinates LocalSpeech / NeuralSpeech rendering with PcmSpeechPlayer, AudioFocus,
  * noisy-audio disconnect receivers, and Compose playback/highlighting state.
  * Threading/persistence: Exposes main-thread Compose state while prefetching/rendering off-main;
  * holds no persistent disk state beyond PrivateSpeechCache.
@@ -102,9 +102,6 @@ internal class SpeechPlayback(
         private set
 
     var needsBetterVoice by mutableStateOf(false)
-        private set
-
-    var usingEspeakFallback by mutableStateOf(false)
         private set
 
     var autoDownloadRequested by mutableStateOf(false)
@@ -209,16 +206,36 @@ internal class SpeechPlayback(
                         allowCellular = allowCellularNeuralVoice,
                     )
                 }
+                suspend fun maybeStartNeuralDownload() {
+                    if (
+                        autoDownloadNeuralVoice &&
+                            !autoDownloadRequested &&
+                            NeuralVoiceCatalog.forLanguage(target) != null &&
+                            !withContext(Dispatchers.IO) {
+                                NeuralVoiceStore.isInstalled(context, target)
+                            }
+                    ) {
+                        if (
+                            NeuralVoiceStore.startDownload(
+                                context,
+                                target,
+                                allowCellular = allowCellularNeuralVoice,
+                            )
+                        ) {
+                            autoDownloadRequested = true
+                        }
+                    }
+                }
                 suspend fun tryEnableHumanOnlyFallback(unavailableError: String) {
                     val humanInstalled =
                         withContext(Dispatchers.IO) {
                             NativePronunciationStore.isCoreInstalled(context, target)
                         }
+                    needsBetterVoice = true
+                    maybeStartNeuralDownload()
                     if (humanInstalled) {
                         hasNeuralTts = false
                         ready = true
-                        needsBetterVoice = true
-                        usingEspeakFallback = false
                         error = null
                         state = SpeechState.READY
                     } else {
@@ -236,26 +253,9 @@ internal class SpeechPlayback(
                     hasNeuralTts = true
                     ready = true
                     needsBetterVoice = pair.needsBetterVoice
-                    usingEspeakFallback = pair.usingEspeakFallback
                     state = SpeechState.READY
-                    if (
-                        autoDownloadNeuralVoice &&
-                            needsBetterVoice &&
-                            !autoDownloadRequested &&
-                            NeuralVoiceCatalog.forLanguage(target) != null &&
-                            !withContext(Dispatchers.IO) {
-                                NeuralVoiceStore.isInstalled(context, target)
-                            }
-                    ) {
-                        if (
-                            NeuralVoiceStore.startDownload(
-                                context,
-                                target,
-                                allowCellular = allowCellularNeuralVoice,
-                            )
-                        ) {
-                            autoDownloadRequested = true
-                        }
+                    if (needsBetterVoice) {
+                        maybeStartNeuralDownload()
                     }
                     drainPrewarm()
                 } catch (_: TimeoutCancellationException) {

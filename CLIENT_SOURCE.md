@@ -46,9 +46,11 @@ dictionary catalogs.
   packs (`bergamot_af`..`bergamot_zh`). `scripts/fetch-bergamot-packs.py` fetches
   and SHA-256-verifies those packs into Play Asset Delivery modules when
   assembling an Android release bundle.
-- `data/speech/neural-voices.json` pins 52 optional Piper VITS neural voice
-  packs downloaded on demand from HuggingFace and GitHub Releases
-  (`neural-voices-v1`). Human pronunciation `.vpack` packs across 65 languages
+- `data/speech/neural-voices.json` pins 20 optional eSpeak-free Piper VITS
+  neural voice packs downloaded on demand from HuggingFace and GitHub Releases
+  (`neural-voices-v1`), phonemized on device by Vipi's clean-room permissive
+  IPA/pinyin/grapheme phonemizer (`PermissiveIpaPhonemizer` /
+  `PiperPhonemizer`). Human pronunciation `.vpack` packs across 65 languages
   are fetched on demand at runtime from `https://voices.mambovipi.app` (not
   bundled in the app binary).
 - `data/readings/` supplies live Chinese Pinyin data (`chinese-ordinary.json`),
@@ -93,16 +95,11 @@ scripts/build-android.sh -PvipiQaAbi=arm64-v8a \
   :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-eSpeak NG, Sonic, and Mozilla Bergamot inference sources are in
-`android/vendor/`, with pinned revisions recorded in
-`android/vendor/speech-provenance.json` and
-`android/vendor/bergamot-provenance.json`. JNI/CMake sources (including
-eSpeak NG, Sonic, and the Bergamot native translation runtime configured in
-`bergamot.cmake`) are in `android/app/src/main/cpp/`.
-`scripts/build-android-speech-data.py` regenerates the compiled speech assets
-(`android/app/src/main/assets/speech/`) from those pinned sources. Full
-third-party notices live under `android/app/src/main/assets/legal/` and
-`android/NOTICE`.
+Mozilla Bergamot inference sources are in `android/vendor/bergamot/`, with
+pinned revisions recorded in `android/vendor/bergamot-provenance.json`.
+JNI/CMake sources (the Bergamot native translation runtime configured in
+`bergamot.cmake`) are in `android/app/src/main/cpp/`. Full third-party notices
+live under `android/app/src/main/assets/legal/` and `android/NOTICE`.
 
 Production release bundles require `VIPI_WORKOS_CLIENT_ID`,
 `VIPI_FIREBASE_CONFIG_FILE`, `VIPI_UPLOAD_STORE_FILE`,

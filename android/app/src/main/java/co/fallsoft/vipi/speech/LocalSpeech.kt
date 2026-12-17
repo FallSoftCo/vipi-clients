@@ -51,7 +51,6 @@ internal enum class VoiceQualityTier {
     GOOGLE_OFFLINE,
     VIPI_NEURAL,
     SYSTEM_OTHER,
-    ESPEAK_FALLBACK,
 }
 
 /**
@@ -86,16 +85,13 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
     private var reportedDefaultEngine: String? = null
     private var selectedName: String? = acquired.selectedVoiceName
     private var neuralVoiceId: String? = null
-    private var bundledFallback = false
     private var hadError = false
-    @Volatile private var fallbackJob: SwahiliSpeech.Job? = null
     @Volatile private var closed = false
 
     internal val qualityTier: VoiceQualityTier
         get() =
             when {
                 neuralVoiceId != null -> VoiceQualityTier.VIPI_NEURAL
-                bundledFallback -> VoiceQualityTier.ESPEAK_FALLBACK
                 currentEngine == GOOGLE_TTS_ENGINE || reportedDefaultEngine == GOOGLE_TTS_ENGINE ->
                     VoiceQualityTier.GOOGLE_OFFLINE
                 else -> VoiceQualityTier.SYSTEM_OTHER
@@ -184,7 +180,6 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
             neuralVoiceId?.let {
                 return@withContext it
             }
-            if (bundledFallback) return@withContext SwahiliSpeech.identifier(language)
             selectedName?.let { name ->
                 withTimeout(15_000) { ready.await() }
                 return@withContext name
@@ -222,7 +217,8 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                     }
                 }
 
-                // Priority 2: Vipi downloaded neural VITS ONNX voice (overrides Samsung/eSpeak).
+                // Priority 2: Vipi downloaded neural VITS ONNX voice (overrides non-Google
+                // engines).
                 if (!triedNeural && NeuralVoiceStore.isInstalled(application, language)) {
                     triedNeural = true
                     trySelectNeuralVoice()?.let {
@@ -248,9 +244,9 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                     switched = true
                     break
                 }
-                if (!switched) return@withContext selectBundledFallback()
+                if (!switched) throw OfflineVoiceUnavailable(language)
             }
-            @Suppress("UNREACHABLE_CODE") selectBundledFallback()
+            @Suppress("UNREACHABLE_CODE") throw OfflineVoiceUnavailable(language)
         }
 
     private suspend fun trySelectNeuralVoice(): String? {
@@ -258,7 +254,6 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
             val id = withTimeout(30_000) { NeuralSpeech.prepare(application, language) }
             if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
             neuralVoiceId = id
-            bundledFallback = false
             id
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
@@ -267,30 +262,8 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         }
     }
 
-    private suspend fun selectBundledFallback(): String {
-        if (language !in BundledVoiceData.voices(application))
-            throw OfflineVoiceUnavailable(language)
-        val identifier = SwahiliSpeech.prepare(application, language)
-        if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
-        neuralVoiceId = null
-        bundledFallback = true
-        return identifier
-    }
-
     private suspend fun renderNeural(text: String, destination: File): RenderedSpeech =
         withTimeout(45_000) { NeuralSpeech.render(application, text, destination, language) }
-
-    private suspend fun renderBundled(text: String, destination: File): RenderedSpeech {
-        val job = SwahiliSpeech.Job()
-        fallbackJob = job
-        try {
-            return withTimeout(30_000) {
-                SwahiliSpeech.render(application, text, destination, job, language)
-            }
-        } finally {
-            if (fallbackJob === job) fallbackJob = null
-        }
-    }
 
     suspend fun render(text: String, destination: File): RenderedSpeech =
         renderWave(text, destination).speech
@@ -311,19 +284,8 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                 destination.delete()
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 neuralVoiceId = null
-                if (language in BundledVoiceData.voices(application)) {
-                    withContext(Dispatchers.Main.immediate) { selectBundledFallback() }
-                    val speech = renderBundled(text, destination)
-                    val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
-                    return@withLock RenderedWave(speech, wave)
-                }
                 throw error
             }
-        }
-        if (bundledFallback) {
-            val speech = renderBundled(text, destination)
-            val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
-            return@withLock RenderedWave(speech, wave)
         }
         val id = UUID.randomUUID().toString()
         val done = CompletableDeferred<Unit>()
@@ -366,17 +328,6 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
             }
             destination.delete()
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
-            if (
-                language in BundledVoiceData.voices(application) &&
-                    (error is OfflineVoiceUnavailable ||
-                        error is kotlinx.coroutines.TimeoutCancellationException ||
-                        error is IllegalArgumentException)
-            ) {
-                withContext(Dispatchers.Main.immediate) { selectBundledFallback() }
-                val speech = renderBundled(text, destination)
-                val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
-                return@withLock RenderedWave(speech, wave)
-            }
             throw error
         } finally {
             completions.remove(id)
@@ -392,17 +343,10 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                 Triple(tts, ready, currentEngine)
             }
         val (activeTts, activeReady, activeEngine) = snapshot
-        fallbackJob?.cancel()
         completions.values.forEach { it.cancel() }
         completions.clear()
         markers.clear()
-        if (
-            !hadError &&
-                !bundledFallback &&
-                neuralVoiceId == null &&
-                activeReady.isCompleted &&
-                selectedName != null
-        ) {
+        if (!hadError && neuralVoiceId == null && activeReady.isCompleted && selectedName != null) {
             WarmTtsPool.release(
                 application,
                 language,
@@ -444,14 +388,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
         }
 
     internal val needsBetterVoice: Boolean
-        get() =
-            voices.values.any {
-                it.qualityTier == VoiceQualityTier.ESPEAK_FALLBACK ||
-                    it.qualityTier == VoiceQualityTier.SYSTEM_OTHER
-            }
-
-    internal val usingEspeakFallback: Boolean
-        get() = voices.values.any { it.qualityTier == VoiceQualityTier.ESPEAK_FALLBACK }
+        get() = voices.values.any { it.qualityTier == VoiceQualityTier.SYSTEM_OTHER }
 
     suspend fun prepare(warmups: Map<String, String>) = cache.track {
         mutex.withLock {

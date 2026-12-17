@@ -16,12 +16,11 @@ enum NeuralSpeechError: Error, Equatable, Sendable {
     case durationLimitExceeded
 }
 
-/// Ownership: Offline ONNX Runtime Piper VITS neural speech synthesizer reusing Vipi's bundled
-/// `libespeak_ng` IPA phonemizer and `onnxruntime-objc` runtime. Keeps at most one active ONNX
-/// session resident in RAM so memory stays bounded on iPhone and iPad.
+/// Ownership: Offline ONNX Runtime Piper VITS neural speech synthesizer using Vipi's clean-room
+/// `PermissiveIpaPhonemizer` / pinyin / grapheme phonemizers and `onnxruntime-objc` runtime. Keeps
+/// at most one active ONNX session resident in RAM so memory stays bounded on iPhone and iPad.
 /// Threading: All ONNX session loading, inference, and eviction run on one private serial
-/// `DispatchQueue` (never the UI actor or Swift cooperative pool); eSpeak phonemization runs
-/// sequentially on `BundledSpeech.shared`'s dedicated serial queue before inference.
+/// `DispatchQueue` (never the UI actor or Swift cooperative pool).
 /// Security: 100% on-device; only loads SHA-256-verified models from `NeuralVoiceStorage`.
 final class NeuralSpeech: @unchecked Sendable {
     static let shared = NeuralSpeech()
@@ -118,7 +117,7 @@ final class NeuralSpeech: @unchecked Sendable {
     }
 
     private enum PhonemizedSentence: Sendable {
-        case symbols(String, useNFC: Bool = false)
+        case symbols(String, useNFC: Bool = false, matchMultiChar: Bool = false)
         case tokens([String])
     }
 
@@ -157,8 +156,17 @@ final class NeuralSpeech: @unchecked Sendable {
             job.cancel()
         }
 
+        let effectivePhonemeType: String
+        if installed.spec.phonemeType == "pinyin" || configSnapshot.phonemeType == "pinyin" {
+            effectivePhonemeType = "pinyin"
+        } else if installed.spec.phonemeType == "text" || configSnapshot.phonemeType == "text" {
+            effectivePhonemeType = "text"
+        } else {
+            effectivePhonemeType = "rule_ipa"
+        }
+
         let sentences: [PhonemizedSentence]
-        switch configSnapshot.phonemeType {
+        switch effectivePhonemeType {
         case "pinyin":
             let reader = await Task.detached(priority: .userInitiated) {
                 FullSentenceReadings.chineseReader
@@ -172,12 +180,10 @@ final class NeuralSpeech: @unchecked Sendable {
         case "text":
             sentences = PiperPhonemeEncoder.splitSentences(text).map { .symbols($0, useNFC: true) }
         default:
-            sentences = try await phonemizeWithFallback(
-                text,
-                primaryVoice: configSnapshot.espeakVoice,
-                specVoice: installed.spec.espeakVoice,
-                language: installed.spec.language
-            ).map { .symbols($0) }
+            let matchMultiChar = configSnapshot.phonemeType == "lithuanian"
+            sentences = PermissiveIpaPhonemizer.phonemize(text, language: installed.spec.language).map {
+                .symbols($0, useNFC: false, matchMultiChar: matchMultiChar)
+            }
         }
         guard !sentences.isEmpty else {
             throw NeuralSpeechError.phonemizationFailed(language)
@@ -207,32 +213,6 @@ final class NeuralSpeech: @unchecked Sendable {
         } onCancel: {
             job.cancel()
         }
-    }
-
-    private func phonemizeWithFallback(
-        _ text: String,
-        primaryVoice: String,
-        specVoice: String,
-        language: String
-    ) async throws -> [String] {
-        var candidates: [String] = []
-        for candidate in [primaryVoice, specVoice, BundledSpeech.voice(for: language) ?? ""] {
-            if !candidate.isEmpty && !candidates.contains(candidate) {
-                candidates.append(candidate)
-            }
-        }
-        var lastError: Error = NeuralSpeechError.phonemizationFailed(language)
-        for voiceName in candidates {
-            try Task.checkCancellation()
-            do {
-                return try await BundledSpeech.shared.phonemize(text, voice: voiceName)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                lastError = error
-            }
-        }
-        throw lastError
     }
 
     #if canImport(onnxruntime_objc)
@@ -291,14 +271,7 @@ final class NeuralSpeech: @unchecked Sendable {
         let emptyIdsCount = PiperPhonemeEncoder.emptyEncodedCount(phonemeIdMap: model.config.phonemeIdMap)
         for (index, sentence) in sentences.enumerated() {
             if job.isCancelled { throw CancellationError() }
-            let ids: [Int64]
-            switch sentence {
-            case .symbols(let ipaSentence, let useNFC):
-                ids = PiperPhonemeEncoder.encode(
-                    ipaSentence, phonemeIdMap: model.config.phonemeIdMap, useNFC: useNFC)
-            case .tokens(let tokens):
-                ids = PiperPhonemeEncoder.encodeTokens(tokens, phonemeIdMap: model.config.phonemeIdMap)
-            }
+            let ids = Self.encodeSentence(sentence, phonemeIdMap: model.config.phonemeIdMap)
             if ids.count <= emptyIdsCount { continue }
 
             let inputData = ids.withUnsafeBytes { raw -> NSMutableData in
@@ -397,6 +370,18 @@ final class NeuralSpeech: @unchecked Sendable {
             channels: 1,
             marks: marks,
             pcm: pcm)
+    }
+
+    private static func encodeSentence(
+        _ sentence: PhonemizedSentence, phonemeIdMap: [String: [Int]]
+    ) -> [Int64] {
+        switch sentence {
+        case .symbols(let ipaSentence, let useNFC, let matchMultiChar):
+            return PiperPhonemeEncoder.encode(
+                ipaSentence, phonemeIdMap: phonemeIdMap, useNFC: useNFC, matchMultiChar: matchMultiChar)
+        case .tokens(let tokens):
+            return PiperPhonemeEncoder.encodeTokens(tokens, phonemeIdMap: phonemeIdMap)
+        }
     }
 
     private static func writePCM16Audio(samples: [Float], sampleRate: Int, to url: URL) throws {

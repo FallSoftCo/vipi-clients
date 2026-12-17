@@ -1,17 +1,10 @@
 [
   {
     "id": "0",
-    "title": "Vipi — GNU Affero General Public License v3",
+    "title": "Vipi \u2014 GNU Affero General Public License v3",
     "file": "license-0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0.txt",
     "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
     "origin": "ios/LICENSE"
-  },
-  {
-    "id": "speech-pronunciation-data",
-    "title": "Bundled speech and Mandarin pronunciation data",
-    "file": "speech-data-6c8550421ab59ca5ea7a36d182f0bf9333c71a61ff7326d00cff7428ada98d9c.txt",
-    "sha256": "6c8550421ab59ca5ea7a36d182f0bf9333c71a61ff7326d00cff7428ada98d9c",
-    "origin": "ios/NOTICE"
   },
   {
     "id": "1",
@@ -1295,71 +1288,15 @@
     "origin": "workos-ios/LICENSE"
   },
   {
-    "id": "186",
-    "title": "espeak-ng-spm/LICENSE",
-    "file": "license-1b3782ccad7b8614100cda30d3faf42fc39f2e97932908c543005053b654ca68.txt",
-    "sha256": "1b3782ccad7b8614100cda30d3faf42fc39f2e97932908c543005053b654ca68",
-    "origin": "espeak-ng-spm/LICENSE"
-  },
-  {
-    "id": "187",
-    "title": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING.BSD2",
-    "file": "license-a8b0c1c7d7af6c0415c068be8cf373799d1a42b0707b79dc4ccfcaf593cd902d.txt",
-    "sha256": "a8b0c1c7d7af6c0415c068be8cf373799d1a42b0707b79dc4ccfcaf593cd902d",
-    "origin": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING.BSD2"
-  },
-  {
-    "id": "188",
-    "title": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING.APACHE",
-    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "origin": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING.APACHE"
-  },
-  {
-    "id": "189",
-    "title": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING.UCD",
-    "file": "license-be029c50df83105a810e391778b6edcb522d6cb4b4e142332aca54437a499bf7.txt",
-    "sha256": "be029c50df83105a810e391778b6edcb522d6cb4b4e142332aca54437a499bf7",
-    "origin": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING.UCD"
-  },
-  {
-    "id": "190",
-    "title": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING",
-    "file": "license-8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903.txt",
-    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
-    "origin": "espeak-ng-spm/Sources/libespeak-ng/_repo/COPYING"
-  },
-  {
-    "id": "191",
-    "title": "espeak-ng-spm/Sources/libespeak-ng/_repo/src/ucd-tools/COPYING.UCD",
-    "file": "license-be029c50df83105a810e391778b6edcb522d6cb4b4e142332aca54437a499bf7.txt",
-    "sha256": "be029c50df83105a810e391778b6edcb522d6cb4b4e142332aca54437a499bf7",
-    "origin": "espeak-ng-spm/Sources/libespeak-ng/_repo/src/ucd-tools/COPYING.UCD"
-  },
-  {
-    "id": "192",
-    "title": "espeak-ng-spm/Sources/libespeak-ng/_repo/src/ucd-tools/COPYING",
-    "file": "license-8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903.txt",
-    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
-    "origin": "espeak-ng-spm/Sources/libespeak-ng/_repo/src/ucd-tools/COPYING"
-  },
-  {
-    "id": "193",
-    "title": "espeak-ng-spm/Sources/libsonic/_repo/LICENSE",
-    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "origin": "espeak-ng-spm/Sources/libsonic/_repo/LICENSE"
-  },
-  {
     "id": "194",
-    "title": "Google ML Kit — complete bundled notices",
+    "title": "Google ML Kit \u2014 complete bundled notices",
     "file": "license-0686eda9b9ffb5b3908a855fb179b9ba6509d50003d76f1b46315a078dc28ee0.txt",
     "sha256": "0686eda9b9ffb5b3908a855fb179b9ba6509d50003d76f1b46315a078dc28ee0",
     "origin": "Google ML Kit 8.0.0 installed NOTICES, identical in its five SDK components"
   },
   {
     "id": "195",
-    "title": "pinyin-pro 3.29.5 — ordinary Chinese reading data and native adapter",
+    "title": "pinyin-pro 3.29.5 \u2014 ordinary Chinese reading data and native adapter",
     "file": "license-824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2.txt",
     "sha256": "824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2",
     "origin": "Pinned MIT upstream source/exporter retained in qa/immersion/chinese-reading-upstream-r01; exact data/readings/chinese-ordinary.json is bundled, with native port in ChineseFullReading.swift."
@@ -1380,35 +1317,35 @@
   },
   {
     "id": "google-siglip2-base-patch32-256",
-    "title": "Google SigLIP2 — google/siglip2-base-patch32-256 (Apache License 2.0)",
+    "title": "Google SigLIP2 \u2014 google/siglip2-base-patch32-256 (Apache License 2.0)",
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "origin": "https://huggingface.co/google/siglip2-base-patch32-256"
   },
   {
     "id": "ustc-dfine-small-obj365",
-    "title": "D-FINE-S Objects365 — ustc-community/dfine-small-obj365 (Apache License 2.0)",
+    "title": "D-FINE-S Objects365 \u2014 ustc-community/dfine-small-obj365 (Apache License 2.0)",
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "origin": "https://huggingface.co/ustc-community/dfine-small-obj365"
   },
   {
     "id": "microsoft-onnxruntime",
-    "title": "Microsoft ONNX Runtime — onnxruntime-objc (MIT License)",
+    "title": "Microsoft ONNX Runtime \u2014 onnxruntime-objc (MIT License)",
     "file": "license-2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c.txt",
     "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
     "origin": "https://github.com/microsoft/onnxruntime/blob/main/LICENSE"
   },
   {
     "id": "rhasspy-piper-voices",
-    "title": "Piper Neural Voices — optional on-device voice models (CC0 / CC-BY / Apache-2.0 / MIT)",
+    "title": "Piper Neural Voices \u2014 optional on-device voice models (CC0 / CC-BY / Apache-2.0 / MIT)",
     "file": "license-b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db.txt",
     "sha256": "b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db",
     "origin": "https://huggingface.co/rhasspy/piper-voices"
   },
   {
     "id": "stasel-webrtc-ios",
-    "title": "WebRTC — stasel/WebRTC 159.0.0 (BSD 3-Clause License)",
+    "title": "WebRTC \u2014 stasel/WebRTC 159.0.0 (BSD 3-Clause License)",
     "file": "license-843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d.txt",
     "sha256": "843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d",
     "origin": "https://github.com/stasel/WebRTC/blob/159.0.0/LICENSE.md"

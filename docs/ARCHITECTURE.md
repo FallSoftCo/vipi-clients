@@ -34,7 +34,7 @@ directory map.
 | **Ciphertext relay** | Private HTTPS + WebSocket relay (`api.mambovipi.app`, separate repo `FallSoftCo/vipi-backend`); 72-hour bounded ciphertext TTL |
 | **On-device translation** | Apple Translation (+ Google ML Kit for Swahili on iOS) and Google ML Kit on Android; platform-managed downloads |
 | **Transliteration** | On-device Pinyin (`data/readings/chinese-ordinary.json`), Kuromoji/Apple Japanese Romaji, Korean, Arabic, Hindi, Russian reading guides |
-| **Speech synthesis** | `AVSpeechSynthesizer` / Android TTS with word-level timing plus bundled eSpeak NG + Sonic offline fallback |
+| **Speech synthesis** | `AVSpeechSynthesizer` / Android TTS with word-level timing, Native Human `.vpack` packs, and on-demand Piper VITS neural voices via `PermissiveIpaPhonemizer` |
 | **Push wake hints** | Opaque APNs/FCM wake hints containing no message body, sender identity, or plaintext |
 | **Encrypted backups** | User-initiated `.vipihistory` authenticated local archives with a recovery secret never sent to the relay |
 

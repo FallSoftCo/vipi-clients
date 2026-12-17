@@ -16,7 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReadings
-import co.fallsoft.vipi.speech.BundledVoiceData
+import co.fallsoft.vipi.speech.NeuralVoiceCatalog
 import co.fallsoft.vipi.speech.createTextToSpeech
 import co.fallsoft.vipi.speech.installedTtsEnginePackages
 import co.fallsoft.vipi.speech.practiceVoiceLanguage
@@ -183,13 +183,17 @@ internal suspend fun installedPracticeVoices(context: Context): Set<String> {
 }
 
 internal class PracticeOptions(
-    private val bundled: Set<String>,
+    private val neuralAvailable: Set<String>,
     private val installed: Set<String>?,
     private val bergamotEnabled: Boolean = isBergamotLanguagesEnabled(),
     private val humanInstalled: Set<String> = emptySet(),
+    private val downloadableVoices: Set<String> = emptySet(),
 ) {
     fun missingVoice(code: String) =
-        installed != null && code !in bundled && code !in installed && code !in humanInstalled
+        installed != null &&
+            code !in neuralAvailable &&
+            code !in installed &&
+            code !in humanInstalled
 
     fun targets(source: String?, saved: String?): List<VipiLanguage> {
         val languages = availableTranslationLanguages(bergamotEnabled)
@@ -199,7 +203,10 @@ internal class PracticeOptions(
             code != source &&
                 (code == saved ||
                     (code in readable &&
-                        (code in bundled || code in installed.orEmpty() || code in humanInstalled)))
+                        (code in neuralAvailable ||
+                            code in installed.orEmpty() ||
+                            code in humanInstalled ||
+                            code in downloadableVoices)))
         }
     }
 
@@ -226,7 +233,7 @@ internal class PracticeOptions(
 internal fun rememberPracticeOptions(): PracticeOptions {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val bundled = remember(context) { BundledVoiceData.voices(context).keys }
+    val neuralAvailable = remember { NeuralVoiceCatalog.availableLanguages }
     val bergamotDemoted by BergamotDemotionState.demotedFlow.collectAsState()
     val humanRevision = NativePronunciationStore.revision
     val humanInstalled by
@@ -246,7 +253,23 @@ internal fun rememberPracticeOptions(): PracticeOptions {
             }
             .value
     val bergamotEnabled = isBergamotLanguagesEnabled(demoted = bergamotDemoted)
-    return remember(bundled, installed, bergamotEnabled, humanInstalled) {
-        PracticeOptions(bundled, installed, bergamotEnabled, humanInstalled)
+    val downloadableVoices =
+        remember(bergamotEnabled) {
+            if (bergamotEnabled) allKnownTranslationCodes else mlKitOnlyTranslationCodes
+        }
+    return remember(
+        neuralAvailable,
+        installed,
+        bergamotEnabled,
+        humanInstalled,
+        downloadableVoices,
+    ) {
+        PracticeOptions(
+            neuralAvailable,
+            installed,
+            bergamotEnabled,
+            humanInstalled,
+            downloadableVoices,
+        )
     }
 }

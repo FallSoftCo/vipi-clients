@@ -117,14 +117,6 @@ def scaffold_clean_android_repo(root: Path) -> None:
         "package co.fallsoft.vipi.transport\nobject VipiHttpClients { fun build() = OkHttpClient.Builder() }\n",
     )
     write_text(
-        app_java / "speech/SwahiliSpeech.kt",
-        "package co.fallsoft.vipi.speech\nobject SwahiliSpeech { external fun synth(): Int }\n",
-    )
-    write_text(
-        root / "android/app/src/main/cpp/swahili_jni.cpp",
-        'extern "C" int Java_co_fallsoft_vipi_speech_SwahiliSpeech_synth() { return 0; }\n',
-    )
-    write_text(
         app_java / "immersion/BergamotNative.kt",
         "package co.fallsoft.vipi.immersion\nobject BergamotNative { external fun translate(): Int }\n",
     )
@@ -134,7 +126,6 @@ def scaffold_clean_android_repo(root: Path) -> None:
     )
     write_text(
         root / "android/app/proguard-rules.pro",
-        "-keep class co.fallsoft.vipi.speech.SwahiliSpeech$Job { *; }\n"
         "-keep class co.fallsoft.vipi.immersion.BergamotNative { *; }\n",
     )
     write_text(
