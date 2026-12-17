@@ -211,83 +211,16 @@ import XCTest
         }
     }
 
-    // MARK: - Headless CallKit / AudioRouter + Real WebRtcVoiceEngine Observer
-
-    private final class HeadlessCallKit: CallKitManaging {
-        var onStartOutgoing: ((UUID) -> Void)?
-        var onAnswerCall: ((UUID) -> Void)?
-        var onEndCall: ((UUID) -> Void)?
-        var onSetMuted: ((UUID, Bool) -> Void)?
-        var onProviderDidReset: (() -> Void)?
-        var onAudioSessionActivated: ((AVAudioSession) -> Void)?
-        var onAudioSessionDeactivated: ((AVAudioSession) -> Void)?
-
-        var reportedIncoming: [UUID] = []
-        var reportedEnds: [(UUID, CallHangupReason)] = []
-
-        func reportIncomingCallSynchronously(
-            callUUID: UUID, peerDisplayName: String, peerHandle: String,
-            completion: @escaping @Sendable (Error?) -> Void
-        ) {
-            _ = (peerDisplayName, peerHandle)
-            reportedIncoming.append(callUUID)
-            completion(nil)
-        }
-        func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
-            _ = (callUUID, peerDisplayName, peerHandle)
-        }
-        func requestAnswerCall(callUUID: UUID, completion: @escaping @Sendable (Error?) -> Void) {
-            completion(nil)
-            onAnswerCall?(callUUID)
-        }
-        func reportOutgoingCallConnecting(callUUID: UUID) { _ = callUUID }
-        func reportOutgoingCallConnected(callUUID: UUID) { _ = callUUID }
-        func requestEndCall(callUUID: UUID) { _ = callUUID }
-        func requestSetMuted(callUUID: UUID, muted: Bool) { _ = (callUUID, muted) }
-        func reportCallEnded(callUUID: UUID, reason: CallHangupReason) {
-            reportedEnds.append((callUUID, reason))
-        }
-    }
-
-    private final class HeadlessAudioRouter: CallAudioRouting {
-        var currentRoute: CallAudioRoute = .earpiece
-        var isSpeakerEnabled = false
-        var localVad = false
-        var zeroPcmFault = false
-        var isNetworkTransitioning = false
-        var onRouteChanged: ((CallAudioRoute) -> Void)?
-        var onNetworkPathTransition: ((Bool, String) -> Void)?
-
-        func requestRecordPermission() async -> Bool { true }
-        func prepareForCall() {}
-        func audioSessionActivatedByCallKit(_ session: AVAudioSession) { _ = session }
-        func audioSessionDeactivatedByCallKit(_ session: AVAudioSession) { _ = session }
-        func setSpeakerEnabled(_ enabled: Bool) { isSpeakerEnabled = enabled }
-        func switchToPhoneMic() {}
-        func playEarcon(_ cue: CallHealthEarconCue) { _ = cue }
-        func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64) { _ = (samples, nowMs) }
-        func ingestMediaSourceTelemetry(
-            audioLevel: Double?, energyDelta: Double?, durationDelta: Double?, isMuted: Bool, nowMs: Int64
-        ) {
-            _ = (audioLevel, energyDelta, durationDelta, isMuted, nowMs)
-        }
-        func startInstantClipRecording() async throws {}
-        func stopInstantClipRecording() -> (data: Data, durationMs: Int, mime: String)? { nil }
-        func cancelInstantClipRecording() {}
-        func playInstantClip(data: Data, rate: Float, onFinish: @escaping @MainActor () -> Void) {
-            _ = (data, rate)
-            onFinish()
-        }
-        func stopInstantClipPlayback() {}
-        func teardown() {}
-    }
+    // MARK: - Real WebRtcVoiceEngine Observer (Zero Headless CallKit / AudioRouter Stubs)
 
     /// Thin forwarding wrapper around the REAL `WebRtcVoiceEngine` so we assert exact pre-ring
-    /// invariants, ICE candidates, renegotiations, 24-byte `vipi-health` packets, and `vipi-clips`
-    /// DataChannel traffic without modifying production code.
-    @MainActor private final class ObservingRealWebRtcEngine: VoiceCallMediaEngine {
+    /// invariants, ICE candidates, renegotiations, real `vipi-health` telemetry, and `vipi-clips`
+    /// DataChannel traffic without modifying production calling logic.
+    @MainActor final class ObservingRealWebRtcEngine: VoiceCallMediaEngine {
         let real: WebRtcVoiceEngine
+        let forceRelayOverride: Bool?
 
+        var startOfferCalled = false
         var preRingPrepared = false
         var preRingLocalAudioWasDisabled = false
         var preRingRemotePlayoutWasDisabled = false
@@ -295,12 +228,14 @@ import XCTest
         var generatedLocalIceCount = 0
         var renegotiatedAnswerCount = 0
         var closeCount = 0
+        var sentHealthPackets: [VipiHealthPacket] = []
         var receivedHealthPackets: [VipiHealthPacket] = []
         var receivedClips: [InstantClipWirePacket] = []
         var connectedObserved = false
 
-        init(real: WebRtcVoiceEngine = WebRtcVoiceEngine()) {
+        init(real: WebRtcVoiceEngine = WebRtcVoiceEngine(), forceRelayOverride: Bool? = nil) {
             self.real = real
+            self.forceRelayOverride = forceRelayOverride
         }
 
         var isLocalAudioEnabled: Bool { real.isLocalAudioEnabled }
@@ -354,22 +289,29 @@ import XCTest
         }
 
         func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String {
-            try await real.startOutgoingOffer(iceServers: iceServers, forceRelay: forceRelay)
+            startOfferCalled = true
+            return try await real.startOutgoingOffer(
+                iceServers: iceServers, forceRelay: forceRelayOverride ?? forceRelay)
         }
 
         func startOutgoingOffer(
             iceServers: [TurnIceServer], forceRelay: Bool, initialMuted: Bool
         ) async throws -> String {
-            try await real.startOutgoingOffer(
-                iceServers: iceServers, forceRelay: forceRelay, initialMuted: initialMuted)
+            startOfferCalled = true
+            return try await real.startOutgoingOffer(
+                iceServers: iceServers,
+                forceRelay: forceRelayOverride ?? forceRelay,
+                initialMuted: initialMuted
+            )
         }
 
         func updateIceServers(_ iceServers: [TurnIceServer], forceRelay: Bool) {
-            real.updateIceServers(iceServers, forceRelay: forceRelay)
+            real.updateIceServers(iceServers, forceRelay: forceRelayOverride ?? forceRelay)
         }
 
         func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
-            try await real.prepareIncomingOffer(sdp: sdp, iceServers: iceServers, forceRelay: forceRelay)
+            try await real.prepareIncomingOffer(
+                sdp: sdp, iceServers: iceServers, forceRelay: forceRelayOverride ?? forceRelay)
             preRingPrepared = true
             preRingLocalAudioWasDisabled = !real.isLocalAudioEnabled
             preRingRemotePlayoutWasDisabled = !real.isRemotePlayoutEnabled
@@ -419,7 +361,10 @@ import XCTest
         func setDynamicRedPolicy(enableRed: Bool, spottyTier1: Bool) {
             real.setDynamicRedPolicy(enableRed: enableRed, spottyTier1: spottyTier1)
         }
-        func sendHealthPacket(_ packet: VipiHealthPacket) { real.sendHealthPacket(packet) }
+        func sendHealthPacket(_ packet: VipiHealthPacket) {
+            sentHealthPackets.append(packet)
+            real.sendHealthPacket(packet)
+        }
         @discardableResult func sendInstantClip(_ packet: InstantClipWirePacket) -> Bool {
             real.sendInstantClip(packet)
         }
@@ -539,8 +484,8 @@ import XCTest
         let scenario4GroupID = try XCTUnwrap(
             (scenario4Proof["group_id"] as? String).flatMap(UUID.init(uuidString:)))
 
-        // Scenario 5: LIVE Cross-Platform E2EE WebRTC Voice Call (Pixel 6 <-> iPhone SE)
-        proof["scenario5"] = try await runScenario5(
+        // Scenario 5: LIVE Cross-Platform E2EE WebRTC Voice Call + Real TURN Relay + Real CallKit/AVAudioSession/PushKit
+        proof["scenario5"] = try await runScenario5LiveCalling(
             chat: chat, api: api, vault: vault, device: device, me: me, pixelID: pixelID, ids: config.ids)
 
         // Scenario 6: Live Cross-Platform Universal Groups v2 (Sender Keys)
@@ -933,190 +878,6 @@ import XCTest
             "group_checklist_digest": resolvedGroupChecklist.digest,
             "silent_patch_kept_out_of_timeline": true,
             "ios_group_reply": replyText
-        ]
-    }
-
-    // MARK: - Scenario 5
-
-    private func runScenario5(
-        chat: ChatSession, api: ServiceClient, vault: MessageVault, device: DeviceCredential,
-        me: UUID, pixelID: UUID, ids: SharedIDs
-    ) async throws -> [String: Any] {
-        log("Scenario 5: Fetching real TURN credentials from live PG16 backend")
-        let turnResp: TurnCredentialsResponse = try await api.request(
-            "POST", "/v1/calls/turn-credentials", body: Data("{}".utf8), device: device)
-        XCTAssertFalse(turnResp.iceServers.isEmpty, "TURN response must include ice_servers")
-        XCTAssertTrue(
-            turnResp.iceServers.contains { $0.username != nil && $0.credential != nil },
-            "TURN response must contain Coturn HMAC-SHA1 username & credential")
-        XCTAssertGreaterThanOrEqual(turnResp.ttlSeconds ?? 0, 60)
-
-        // Confirm Scenario 3 call_me ping is STILL active right before the call connects.
-        XCTAssertNotNil(
-            CallMeStore.activePing(in: vault, peer: pixelID),
-            "Active call_me must remain until WebRTC call connects")
-
-        let realEngine = WebRtcVoiceEngine()
-        let observingEngine = ObservingRealWebRtcEngine(real: realEngine)
-        let callKit = HeadlessCallKit()
-        let audioRouter = HeadlessAudioRouter()
-        let controller = VoiceCallController(
-            chat: chat, engine: observingEngine, callKit: callKit, audioRouter: audioRouter, autoSync: true)
-        chat.voiceCalls = controller
-        defer {
-            controller.close()
-            chat.voiceCalls = nil
-        }
-
-        // Wait 2.2s before first Scenario 5 poll (and poll every 700ms > capture_pushes' 500ms loop)
-        // so Pixel 6's urgency="call" OFFER is guaranteed to be flushed into push-events.jsonl while in "accepted" state!
-        try await Task.sleep(for: .milliseconds(2_200))
-
-        log("Scenario 5: Polling for Pixel 6 E2EE OFFER and verifying Pre-Ring Warm-Up invariants")
-        try await waitUntil(timeoutSeconds: 60, pollIntervalMs: 700) {
-            await chat.synchronize()
-            return controller.activeCall?.state == .incomingRinging && observingEngine.preRingPrepared
-        }
-
-        // Verify Pre-Ring Warm-Up security invariants BEFORE answering!
-        XCTAssertTrue(observingEngine.isPreRingWarm, "Engine must be in pre-ring warm state")
-        XCTAssertTrue(
-            observingEngine.preRingLocalAudioWasDisabled && !observingEngine.isLocalAudioEnabled,
-            "Pre-Ring invariant violated: local audio MUST be disabled before Answer!")
-        XCTAssertTrue(
-            observingEngine.preRingRemotePlayoutWasDisabled && !observingEngine.isRemotePlayoutEnabled,
-            "Pre-Ring invariant violated: remote playout MUST be disabled before Answer!")
-        let remoteOfferFp = try XCTUnwrap(observingEngine.currentRemoteSdpFingerprint)
-        log(
-            "Scenario 5: Pre-Ring invariants PASSED (mic=OFF, playout=OFF, remoteFp=\(remoteOfferFp.prefix(30))). Answering!"
-        )
-
-        // Answer via real VoiceCallController -> acceptIncomingAndCreateAnswer -> sends ANSWER + trickles ICE!
-        await controller.answerIncomingCallAsync()
-        XCTAssertTrue(observingEngine.isLocalAudioEnabled)
-        XCTAssertTrue(observingEngine.isRemotePlayoutEnabled)
-        let localAnswerFp = try XCTUnwrap(observingEngine.currentLocalSdpFingerprint)
-        await chat.synchronize()
-
-        // Pump signaling until REAL DTLS-SRTP connection + both DataChannels open!
-        try await waitUntil(timeoutSeconds: 45, pollIntervalMs: 450, label: "webrtc_connected") {
-            await chat.synchronize()
-            return observingEngine.connectedObserved
-                && observingEngine.isHealthChannelOpen
-                && observingEngine.isClipsChannelOpen
-        }
-        log(
-            "Scenario 5: LIVE DTLS-SRTP CONNECTED + DataChannels OPEN! (rxIce=\(observingEngine.addedRemoteIceCount), txIce=\(observingEngine.generatedLocalIceCount))"
-        )
-
-        // Verify VoiceCallController.handleCallFirstConnected auto-resolved Scenario 3's active call_me ping!
-        XCTAssertNil(
-            CallMeStore.activePing(in: vault, peer: pixelID),
-            "Active call_me must auto-resolve on WebRTC connect")
-
-        // Exchange bidirectional 24-byte vipi-health binary packets over live DTLS-SRTP!
-        var healthFromPixel: VipiHealthPacket?
-        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 100, label: "health_seq_101") {
-            healthFromPixel = observingEngine.receivedHealthPackets.first { $0.seq == 101 }
-            return healthFromPixel != nil
-        }
-        let verifiedHealthFromPixel = try XCTUnwrap(healthFromPixel)
-        XCTAssertEqual(verifiedHealthFromPixel.flags, .localVad)
-        XCTAssertEqual(verifiedHealthFromPixel.rxAudioPkts500ms, 25)
-        XCTAssertEqual(verifiedHealthFromPixel.rxLossPermille, 10)
-        XCTAssertEqual(verifiedHealthFromPixel.rttMs, 12)
-        XCTAssertEqual(verifiedHealthFromPixel.sentMonoMs, 55_555)
-
-        let healthReply = VipiHealthPacket(
-            flags: [.localVad, .btRoute],
-            seq: 202,
-            echoSeq: 101,
-            rxAudioPkts500ms: 24,
-            rxLossPermille: 5,
-            concealedMs500ms: 0,
-            rttMs: 11,
-            sentMonoMs: 66_666
-        )
-
-        // Send reply health packet repeatedly until Pixel 6 initiates mid-call silent ICE_RESTART!
-        try await waitUntil(timeoutSeconds: 30, pollIntervalMs: 450, label: "ice_restart_answer") {
-            observingEngine.sendHealthPacket(healthReply)
-            await chat.synchronize()
-            return observingEngine.renegotiatedAnswerCount >= 1
-        }
-        await chat.synchronize()
-        log("Scenario 5: Handled mid-call silent ICE_RESTART and sent renegotiated ANSWER!")
-
-        // Wait for post-restart health ping seq=303 and echo seq=304 (echoSeq=303)
-        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 100, label: "post_restart_health_303") {
-            return observingEngine.receivedHealthPackets.contains { $0.seq == 303 }
-        }
-        let postRestartReply = VipiHealthPacket(
-            flags: [],
-            seq: 304,
-            echoSeq: 303,
-            rxAudioPkts500ms: 25,
-            rxLossPermille: 0,
-            concealedMs500ms: 0,
-            rttMs: 9,
-            sentMonoMs: 88_888
-        )
-
-        // Exchange real bidirectional vipi-clips DataChannel payloads phone-to-phone over DTLS-SRTP!
-        let expectedClipAData = Data((0..<256).map { UInt8(($0 * 31 + 7) & 0xFF) })
-        let expectedClipASha = sha256Hex(expectedClipAData)
-        var clipFromPixel: InstantClipWirePacket?
-        try await waitUntil(timeoutSeconds: 20, pollIntervalMs: 450, label: "vipi_clips_from_pixel") {
-            observingEngine.sendHealthPacket(postRestartReply)
-            await chat.synchronize()
-            clipFromPixel = observingEngine.receivedClips.first { $0.clipID == ids.clip_id_a }
-            return clipFromPixel != nil
-        }
-        let verifiedClipFromPixel = try XCTUnwrap(clipFromPixel)
-        let actualClipASha = sha256Hex(try XCTUnwrap(verifiedClipFromPixel.decodedData))
-        XCTAssertEqual(actualClipASha, expectedClipASha, "vipi-clips payload from Pixel 6 SHA-256 mismatch")
-        XCTAssertEqual(verifiedClipFromPixel.durationMs, 1_400)
-        XCTAssertEqual(verifiedClipFromPixel.mime, "audio/mp4")
-
-        // Send return vipi-clips packet back to Pixel 6 over live DTLS-SRTP!
-        let clipBData = Data((0..<192).map { UInt8(($0 * 19 + 3) & 0xFF) })
-        let clipBSha = sha256Hex(clipBData)
-        let clipBPacket = InstantClipWirePacket(
-            clipID: ids.clip_id_b,
-            durationMs: 1_200,
-            mime: "audio/mp4",
-            audioBase64: clipBData.base64EncodedString()
-        )
-        XCTAssertTrue(observingEngine.sendInstantClip(clipBPacket), "iPhone SE must send vipi-clips packet")
-        log("Scenario 5: Bidirectional vipi-clips DataChannel verified! Waiting for E2EE HANGUP")
-
-        // Wait for Pixel 6's clean E2EE HANGUP -> VoiceCallController tears down!
-        try await waitUntil(timeoutSeconds: 30, pollIntervalMs: 450, label: "e2ee_hangup") {
-            await chat.synchronize()
-            return controller.activeCall == nil
-        }
-        XCTAssertGreaterThanOrEqual(observingEngine.closeCount, 1)
-        XCTAssertEqual(callKit.reportedEnds.last?.1, .completed)
-        log("Scenario 5 PASSED: Clean E2EE HANGUP received and WebRTC closed")
-
-        return [
-            "call_id": ids.call_id,
-            "turn_ttl_seconds": turnResp.ttlSeconds ?? 0,
-            "turn_server_count": turnResp.iceServers.count,
-            "pre_ring_mic_disabled": observingEngine.preRingLocalAudioWasDisabled,
-            "pre_ring_playout_disabled": observingEngine.preRingRemotePlayoutWasDisabled,
-            "local_dtls_fingerprint": localAnswerFp,
-            "remote_dtls_fingerprint": remoteOfferFp,
-            "added_remote_ice_candidates": observingEngine.addedRemoteIceCount,
-            "generated_local_ice_candidates": observingEngine.generatedLocalIceCount,
-            "webrtc_connected": observingEngine.connectedObserved,
-            "call_me_auto_resolved": true,
-            "health_rx_seq": Int(verifiedHealthFromPixel.seq),
-            "health_tx_seq": 202,
-            "ice_restart_answers_sent": observingEngine.renegotiatedAnswerCount,
-            "clip_a_sha256": actualClipASha,
-            "clip_b_sha256": clipBSha,
-            "hangup_received": true
         ]
     }
 

@@ -27,6 +27,8 @@ private enum WebRtcSSLBootstrap {
     private(set) var isRemotePlayoutEnabled = false
     private(set) var isPreRingWarm = false
     private var isCallKitAudioActivated = false
+    var isCallKitAudioSessionActivated: Bool { isCallKitAudioActivated }
+    var isNativeLocalAudioTrackEnabled: Bool { localAudioTrack?.isEnabled == true }
     private(set) var currentLocalSdpFingerprint: String?
     private(set) var currentRemoteSdpFingerprint: String?
     var hasLocalOfferPending: Bool { peerConnection?.signalingState == .haveLocalOffer }
@@ -119,7 +121,7 @@ private enum WebRtcSSLBootstrap {
             resources.audioSessionConfigured = true
             configureRTCAudioSession { rtcAudio in
                 rtcAudio.useManualAudio = true
-                rtcAudio.isAudioEnabled = false
+                rtcAudio.isAudioEnabled = isRemotePlayoutEnabled && isCallKitAudioActivated
             }
         }
         return created
@@ -139,7 +141,7 @@ private enum WebRtcSSLBootstrap {
     func startOutgoingOffer(
         iceServers: [TurnIceServer], forceRelay: Bool, initialMuted: Bool
     ) async throws -> String {
-        close()
+        resetPeerConnection(preserveCallKitActivation: true)
         isPreRingWarm = false
         let pc = try makePeerConnection(
             iceServers: iceServers, forceRelay: forceRelay, enableMicInitially: !initialMuted)
@@ -161,7 +163,7 @@ private enum WebRtcSSLBootstrap {
     /// Pre-Ring ICE Warm-Up: starts ICE/TURN gathering and provisional remote offer processing
     /// while strictly keeping mic capture OFF and playout muted until `acceptIncomingAndCreateAnswer()`.
     func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
-        close()
+        resetPeerConnection(preserveCallKitActivation: true)
         isPreRingWarm = true
         let pc = try makePeerConnection(iceServers: iceServers, forceRelay: forceRelay, enableMicInitially: false)
         setRemotePlayoutEnabled(false)
@@ -310,6 +312,10 @@ private enum WebRtcSSLBootstrap {
     func audioSessionDidActivate(_ session: AVAudioSession) {
         isCallKitAudioActivated = true
         configureRTCAudioSession { rtcAudio in
+            if !resources.audioSessionConfigured {
+                resources.audioSessionConfigured = true
+                rtcAudio.useManualAudio = true
+            }
             rtcAudio.audioSessionDidActivate(session)
             rtcAudio.isAudioEnabled = isRemotePlayoutEnabled
         }
@@ -324,10 +330,16 @@ private enum WebRtcSSLBootstrap {
     }
 
     func close() {
+        resetPeerConnection(preserveCallKitActivation: false)
+    }
+
+    private func resetPeerConnection(preserveCallKitActivation: Bool) {
         resources.teardown()
         isLocalAudioEnabled = false
         isRemotePlayoutEnabled = false
-        isCallKitAudioActivated = false
+        if !preserveCallKitActivation {
+            isCallKitAudioActivated = false
+        }
         isPreRingWarm = false
         isHealthChannelOpen = false
         isClipsChannelOpen = false
@@ -484,6 +496,72 @@ private enum WebRtcSSLBootstrap {
                 }
             }
         }
+    }
+
+    func collectCallStats() async -> WebRtcCallStatsReport {
+        guard let pc = peerConnection else { return .empty }
+        return await withCheckedContinuation { continuation in
+            pc.statistics { report in
+                continuation.resume(returning: Self.parseCallStatsReport(report.statistics))
+            }
+        }
+    }
+
+    private nonisolated static func parseCallStatsReport(_ stats: [String: RTCStatistics]) -> WebRtcCallStatsReport {
+        var outPkts: UInt64 = 0
+        var outBytes: UInt64 = 0
+        var inPkts: UInt64 = 0
+        var inBytes: UInt64 = 0
+        var dtlsState = ""
+        var selectedPairID: String?
+        var pairs: [RTCStatistics] = []
+
+        for (_, stat) in stats {
+            let isAudio =
+                (stat.values["kind"] as? String) == "audio" || (stat.values["mediaType"] as? String) == "audio"
+            if stat.type == "outbound-rtp", isAudio {
+                outPkts = (stat.values["packetsSent"] as? NSNumber)?.uint64Value ?? outPkts
+                outBytes = (stat.values["bytesSent"] as? NSNumber)?.uint64Value ?? outBytes
+            } else if stat.type == "inbound-rtp", isAudio {
+                inPkts = (stat.values["packetsReceived"] as? NSNumber)?.uint64Value ?? inPkts
+                inBytes = (stat.values["bytesReceived"] as? NSNumber)?.uint64Value ?? inBytes
+            } else if stat.type == "transport" {
+                let ds = stat.values["dtlsState"] as? String ?? ""
+                if ds == "connected" || dtlsState.isEmpty { dtlsState = ds }
+                if let sp = stat.values["selectedCandidatePairId"] as? String, !sp.isEmpty {
+                    selectedPairID = sp
+                }
+            } else if stat.type == "candidate-pair" {
+                pairs.append(stat)
+            }
+        }
+
+        let activePair =
+            selectedPairID.flatMap { stats[$0] }
+            ?? pairs.first {
+                ($0.values["nominated"] as? NSNumber)?.boolValue == true
+                    && ($0.values["state"] as? String) == "succeeded"
+            }
+            ?? pairs.first { ($0.values["state"] as? String) == "succeeded" }
+        let pairValues = activePair?.values ?? [:]
+        let rttSec = (pairValues["currentRoundTripTime"] as? NSNumber)?.doubleValue
+        let rttMs = rttSec.flatMap { $0 >= 0.0 ? $0 * 1_000.0 : nil }
+        let localID = pairValues["localCandidateId"] as? String
+        let remoteID = pairValues["remoteCandidateId"] as? String
+        let localType = localID.flatMap { stats[$0]?.values["candidateType"] as? String } ?? ""
+        let remoteType = remoteID.flatMap { stats[$0]?.values["candidateType"] as? String } ?? ""
+
+        return WebRtcCallStatsReport(
+            outboundAudioPacketsSent: outPkts,
+            outboundAudioBytesSent: outBytes,
+            inboundAudioPacketsReceived: inPkts,
+            inboundAudioBytesReceived: inBytes,
+            candidatePairState: pairValues["state"] as? String ?? "",
+            currentRoundTripTimeMs: rttMs,
+            localCandidateType: localType,
+            remoteCandidateType: remoteType,
+            dtlsState: dtlsState
+        )
     }
 
     // MARK: - 500ms WebRTC Statistics Polling

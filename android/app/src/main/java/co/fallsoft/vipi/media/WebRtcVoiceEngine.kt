@@ -52,6 +52,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     private var remoteOfferApplying = false
     private var pendingAnswerAfterOffer = false
     private val muteState = VoiceCallAudioMuteState()
+    private var activeForceRelay = false
     @Volatile private var closed = false
 
     private val statsTracker = InboundAudioStatsTracker()
@@ -74,16 +75,24 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     override fun startOutgoingCall(
         iceServers: List<IceServerConfig>,
         listener: VoiceCallEngineListener,
-    ) = startOutgoingCall(iceServers, listener, initialMuted = false)
+    ) = startOutgoingCall(iceServers, listener, initialMuted = false, forceRelay = false)
 
     override fun startOutgoingCall(
         iceServers: List<IceServerConfig>,
         listener: VoiceCallEngineListener,
         initialMuted: Boolean,
+    ) = startOutgoingCall(iceServers, listener, initialMuted = initialMuted, forceRelay = false)
+
+    override fun startOutgoingCall(
+        iceServers: List<IceServerConfig>,
+        listener: VoiceCallEngineListener,
+        initialMuted: Boolean,
+        forceRelay: Boolean,
     ) {
         executor.execute {
             if (closed) return@execute
             this.listener = listener
+            this.activeForceRelay = forceRelay
             this.muteState.reset(answeredOrOutgoing = true, initialMuted = initialMuted)
             this.remoteDescriptionSet = false
             this.remoteOfferApplying = false
@@ -91,7 +100,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             this.pendingRemoteIce.clear()
             this.pendingLocalIce.clear()
             resetStatsCounters()
-            val pc = initPeerConnection(iceServers, preRingMuted = false)
+            val pc = initPeerConnection(iceServers, preRingMuted = false, forceRelay = forceRelay)
             if (pc == null) {
                 notifyFailure()
                 return@execute
@@ -105,10 +114,18 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         remoteOfferSdp: String,
         iceServers: List<IceServerConfig>,
         listener: VoiceCallEngineListener,
+    ) = prepareIncomingOffer(remoteOfferSdp, iceServers, listener, forceRelay = false)
+
+    override fun prepareIncomingOffer(
+        remoteOfferSdp: String,
+        iceServers: List<IceServerConfig>,
+        listener: VoiceCallEngineListener,
+        forceRelay: Boolean,
     ) {
         executor.execute {
             if (closed) return@execute
             this.listener = listener
+            this.activeForceRelay = forceRelay
             if (!SdpAudioPolicy.hasValidDtlsFingerprint(remoteOfferSdp)) {
                 notifyFailure()
                 return@execute
@@ -120,7 +137,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             this.pendingRemoteIce.clear()
             this.pendingLocalIce.clear()
             resetStatsCounters()
-            val pc = initPeerConnection(iceServers, preRingMuted = true)
+            val pc = initPeerConnection(iceServers, preRingMuted = true, forceRelay = forceRelay)
             if (pc == null) {
                 remoteOfferApplying = false
                 notifyFailure()
@@ -295,7 +312,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         executor.execute {
             if (closed) return@execute
             val pc = peerConnection ?: return@execute
-            runCatching { pc.setConfiguration(buildRtcConfiguration(iceServers)) }
+            runCatching { pc.setConfiguration(buildRtcConfiguration(iceServers, activeForceRelay)) }
             runCatching { pc.restartIce() }
             createOfferAndEmit(pc, iceRestartConstraints = true, emitAsIceRestartSignal = true)
         }
@@ -399,6 +416,95 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         }
     }
 
+    internal fun queryCallStats(onReport: (WebRtcCallStatsReport) -> Unit) {
+        if (closed || executor.isShutdown) {
+            onReport(WebRtcCallStatsReport())
+            return
+        }
+        executor.execute {
+            val pc = if (closed) null else peerConnection
+            if (pc == null) {
+                onReport(WebRtcCallStatsReport())
+                return@execute
+            }
+            pc.getStats { report -> onReport(extractCallStatsReport(report.statsMap)) }
+        }
+    }
+
+    internal fun readNativeAudioTrackEnabled(): Boolean {
+        if (closed || executor.isShutdown) return false
+        return runCatching {
+                executor
+                    .submit<Boolean> { !closed && localAudioTrack?.enabled() == true }
+                    .get(1_000, TimeUnit.MILLISECONDS)
+            }
+            .getOrDefault(false)
+    }
+
+    private fun extractCallStatsReport(
+        statsMap: Map<String, org.webrtc.RTCStats>
+    ): WebRtcCallStatsReport {
+        var outPkts = 0L
+        var outBytes = 0L
+        var inPkts = 0L
+        var inBytes = 0L
+        var dtlsState = ""
+        var selectedPairId: String? = null
+        val pairs = ArrayList<org.webrtc.RTCStats>()
+        for (stat in statsMap.values) {
+            val m = stat.members
+            val isAudio = m["kind"] == "audio" || m["mediaType"] == "audio"
+            when {
+                stat.type == "outbound-rtp" && isAudio -> {
+                    outPkts = (m["packetsSent"] as? Number)?.toLong() ?: outPkts
+                    outBytes = (m["bytesSent"] as? Number)?.toLong() ?: outBytes
+                }
+                stat.type == "inbound-rtp" && isAudio -> {
+                    inPkts = (m["packetsReceived"] as? Number)?.toLong() ?: inPkts
+                    inBytes = (m["bytesReceived"] as? Number)?.toLong() ?: inBytes
+                }
+                stat.type == "transport" -> {
+                    val ds = m["dtlsState"] as? String ?: ""
+                    if (ds == "connected" || dtlsState.isEmpty()) dtlsState = ds
+                    val sp = m["selectedCandidatePairId"] as? String
+                    if (!sp.isNullOrBlank()) selectedPairId = sp
+                }
+                stat.type == "candidate-pair" -> pairs.add(stat)
+            }
+        }
+        val activePair =
+            selectedPairId?.let { statsMap[it] }
+                ?: pairs.firstOrNull {
+                    it.members["nominated"] == true && it.members["state"] == "succeeded"
+                }
+                ?: pairs.firstOrNull { it.members["state"] == "succeeded" }
+        val pairMembers = activePair?.members.orEmpty()
+        val rttMs =
+            (pairMembers["currentRoundTripTime"] as? Number)
+                ?.toDouble()
+                ?.takeIf { it >= 0.0 }
+                ?.times(1000.0)
+        val localType = resolveCandidateType(statsMap, pairMembers["localCandidateId"] as? String)
+        val remoteType = resolveCandidateType(statsMap, pairMembers["remoteCandidateId"] as? String)
+        return WebRtcCallStatsReport(
+            outboundAudioPacketsSent = outPkts,
+            outboundAudioBytesSent = outBytes,
+            inboundAudioPacketsReceived = inPkts,
+            inboundAudioBytesReceived = inBytes,
+            candidatePairState = pairMembers["state"] as? String ?: "",
+            currentRoundTripTimeMs = rttMs,
+            localCandidateType = localType,
+            remoteCandidateType = remoteType,
+            dtlsState = dtlsState,
+        )
+    }
+
+    private fun resolveCandidateType(
+        statsMap: Map<String, org.webrtc.RTCStats>,
+        candidateId: String?,
+    ): String =
+        candidateId?.let { statsMap[it]?.members?.get("candidateType") as? String }.orEmpty()
+
     override fun close() {
         executor.execute {
             if (closed) return@execute
@@ -440,6 +546,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     private fun initPeerConnection(
         iceServers: List<IceServerConfig>,
         preRingMuted: Boolean,
+        forceRelay: Boolean = false,
     ): PeerConnection? {
         ensureWebRtcInitialized(appContext)
         val adm =
@@ -459,7 +566,8 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
         factory = pcf
 
-        val pc = pcf.createPeerConnection(buildRtcConfiguration(iceServers), peerObserver())
+        val pc =
+            pcf.createPeerConnection(buildRtcConfiguration(iceServers, forceRelay), peerObserver())
         if (pc == null) {
             runCatching { pcf.dispose() }
             factory = null
@@ -483,7 +591,8 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     private fun buildRtcConfiguration(
-        iceServers: List<IceServerConfig>
+        iceServers: List<IceServerConfig>,
+        forceRelay: Boolean = false,
     ): PeerConnection.RTCConfiguration {
         val rtcServers = iceServers.map { cfg ->
             PeerConnection.IceServer.builder(cfg.urls)
@@ -498,6 +607,9 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
             bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
             rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
+            iceTransportsType =
+                if (forceRelay) PeerConnection.IceTransportsType.RELAY
+                else PeerConnection.IceTransportsType.ALL
         }
     }
 

@@ -708,4 +708,32 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         XCTAssertFalse(prematureRestart)
         XCTAssertEqual(engine.iceRestartCount, 0)
     }
+
+    func testWebRtcVoiceEnginePreservesCallKitActivationAcrossOfferPreparation() async throws {
+        let engine = WebRtcVoiceEngine()
+        defer { engine.close() }
+
+        // Real hardware race: CallKit activates AVAudioSession while TURN credentials are in flight.
+        engine.audioSessionDidActivate(AVAudioSession.sharedInstance())
+        XCTAssertTrue(engine.isCallKitAudioSessionActivated)
+
+        let offer = try await engine.startOutgoingOffer(
+            iceServers: [], forceRelay: false, initialMuted: true
+        )
+        XCTAssertFalse(offer.isEmpty)
+        XCTAssertTrue(
+            engine.isCallKitAudioSessionActivated,
+            "startOutgoingOffer must preserve CallKit AVAudioSession activation acquired during TURN fetch"
+        )
+        XCTAssertFalse(engine.isLocalAudioEnabled)
+        XCTAssertFalse(engine.isNativeLocalAudioTrackEnabled)
+
+        engine.setLocalAudioEnabled(true)
+        XCTAssertTrue(engine.isNativeLocalAudioTrackEnabled)
+
+        engine.close()
+        XCTAssertFalse(engine.isCallKitAudioSessionActivated)
+        let closedStats = await engine.collectCallStats()
+        XCTAssertEqual(closedStats, .empty)
+    }
 }

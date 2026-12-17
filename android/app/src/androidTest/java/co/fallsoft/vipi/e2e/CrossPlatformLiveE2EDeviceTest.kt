@@ -36,7 +36,6 @@ import co.fallsoft.vipi.chat.TabSplitCollabCodec
 import co.fallsoft.vipi.chat.TripStopCategory
 import co.fallsoft.vipi.chat.TripStopDraft
 import co.fallsoft.vipi.chat.VipiCollabStore
-import co.fallsoft.vipi.chat.enqueueCallSignal
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.VipiTrustRoot
 import co.fallsoft.vipi.groups.GroupDelivery
@@ -45,25 +44,13 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
-import co.fallsoft.vipi.media.CallEndReason
-import co.fallsoft.vipi.media.CallHealthPacket
-import co.fallsoft.vipi.media.CallSignalPayload
-import co.fallsoft.vipi.media.CallSignalType
-import co.fallsoft.vipi.media.IceCandidatePayload
-import co.fallsoft.vipi.media.SdpAudioPolicy
-import co.fallsoft.vipi.media.VoiceCallEngineListener
-import co.fallsoft.vipi.media.WebRtcVoiceEngine
 import co.fallsoft.vipi.transport.ServiceClient
-import co.fallsoft.vipi.transport.TurnCredentialsClient
 import java.io.File
 import java.io.FileOutputStream
 import java.net.URI
 import java.security.MessageDigest
 import java.util.TimeZone
 import java.util.UUID
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -71,9 +58,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -230,10 +215,18 @@ class CrossPlatformLiveE2EDeviceTest {
                         // Scenario 4: Live E2EE Group (loud + silent:true collab_obj PATCH)
                         proof.put("scenario4", runScenario4(chat, groups, vault, me, iosId, config))
 
-                        // Scenario 5: LIVE Cross-Platform E2EE WebRTC Voice Call (Pixel 6 <-> iSE)
+                        // Scenario 5: LIVE Cross-Platform E2EE WebRTC Voice Call + Real TURN Relay
                         proof.put(
                             "scenario5",
-                            runScenario5(isolated, chat, transport, vault, me, iosId, config),
+                            runScenario5LiveCalling(
+                                isolated,
+                                chat,
+                                transport,
+                                vault,
+                                me,
+                                iosId,
+                                config,
+                            ),
                         )
 
                         // Scenario 6: Live Cross-Platform Universal Groups v2 (Sender Keys)
@@ -390,11 +383,18 @@ class CrossPlatformLiveE2EDeviceTest {
             check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
         }
         bitmap.recycle()
-        val photoBytes = photoFile.readBytes()
-        val photoSha256 = sha256Hex(photoBytes)
-
         val repo = AttachmentRepository(app, me)
         val photoManifest = repo.prepare(Uri.fromFile(photoFile), AttachmentKind.PHOTO)
+        // AttachmentRepository strips metadata by re-encoding outgoing photos to a clean JPEG
+        // before sealing, so hash the exact sealed plaintext that the peer will decrypt.
+        val preparedPhotoFile = repo.openLocal(photoManifest)
+        val photoBytes =
+            try {
+                preparedPhotoFile.readBytes()
+            } finally {
+                preparedPhotoFile.delete()
+            }
+        val photoSha256 = sha256Hex(photoBytes)
         val photoMsgId =
             chat.sendAttachments("E2E_S2_PHOTO:$photoSha256", iosId, listOf(photoManifest))
         chat.synchronize()
@@ -773,377 +773,6 @@ class CrossPlatformLiveE2EDeviceTest {
             .put("group_checklist_id", config.groupChecklistId)
             .put("group_checklist_digest", localGroupObj.digest)
             .put("ios_group_reply", iosReplyText)
-    }
-
-    private suspend fun runScenario5(
-        app: Context,
-        chat: ChatSession,
-        transport: ServiceClient,
-        vault: co.fallsoft.vipi.crypto.MessageVault,
-        me: UUID,
-        iosId: UUID,
-        config: E2EConfig,
-    ): JSONObject {
-        log("Scenario 5: Fetching real TURN credentials from live PG16 backend")
-        val device = requireNotNull(chat.eventDevice())
-        val turn = TurnCredentialsClient.fetch(transport, device)
-        assertFalse(
-            "TURN credentials must come from live PG16 backend, not fallback",
-            turn.fromFallback,
-        )
-        assertTrue(
-            "TURN credentials must include HMAC username/credential",
-            turn.iceServers.any { !it.username.isNullOrBlank() && !it.credential.isNullOrBlank() },
-        )
-        assertNotNull(
-            "Scenario 3 call_me must still be active right before WebRTC call connects",
-            CallMeStore.activeForPeer(vault, iosId),
-        )
-
-        val engine = WebRtcVoiceEngine(app)
-        val initialOfferRef = AtomicReference<String>()
-        val restartOfferRef = AtomicReference<String>()
-        val localIceQueue = CopyOnWriteArrayList<IceCandidatePayload>()
-        val connectedFlag = AtomicBoolean(false)
-        val failedFlag = AtomicBoolean(false)
-        val receivedHealthPackets = CopyOnWriteArrayList<CallHealthPacket>()
-        val receivedClips = CopyOnWriteArrayList<Triple<String, ByteArray, Int>>()
-
-        val listener =
-            object : VoiceCallEngineListener {
-                override fun onLocalOfferReady(sdp: String, isIceRestart: Boolean) {
-                    if (isIceRestart) {
-                        restartOfferRef.set(sdp)
-                    } else {
-                        initialOfferRef.set(sdp)
-                    }
-                }
-
-                override fun onLocalAnswerReady(sdp: String) = Unit
-
-                override fun onLocalIceCandidate(candidate: IceCandidatePayload) {
-                    localIceQueue.add(candidate)
-                }
-
-                override fun onConnectionStateChanged(
-                    connected: Boolean,
-                    disconnected: Boolean,
-                    failed: Boolean,
-                ) {
-                    if (connected) connectedFlag.set(true)
-                    if (failed) failedFlag.set(true)
-                }
-
-                override fun onRemoteHealthPacket(packet: CallHealthPacket) {
-                    receivedHealthPackets.add(packet)
-                }
-
-                override fun onRemoteInstantClip(
-                    clipId: String,
-                    bytes: ByteArray,
-                    durationMs: Int,
-                    mime: String,
-                ) {
-                    receivedClips.add(Triple(clipId, bytes, durationMs))
-                }
-
-                override fun onPreEncoderPcm(
-                    bytes: ByteArray,
-                    sampleRateHz: Int,
-                    channels: Int,
-                ) = Unit
-            }
-
-        try {
-            // 1. Start outgoing WebRTC offer on real arm64-v8a engine
-            engine.startOutgoingCall(turn.iceServers, listener)
-            withTimeout(15_000L) {
-                while (initialOfferRef.get() == null) delay(50L)
-            }
-            val offerSdp = requireNotNull(initialOfferRef.get())
-            assertTrue(
-                "Offer SDP must contain valid RFC 4572 DTLS fingerprint",
-                SdpAudioPolicy.hasValidDtlsFingerprint(offerSdp),
-            )
-            assertTrue("Offer SDP must negotiate Opus FEC", offerSdp.contains("useinbandfec=1"))
-            assertTrue("Offer SDP must negotiate ptime=20", offerSdp.contains("a=ptime:20"))
-            val localOfferFp = SdpAudioPolicy.extractDtlsFingerprints(offerSdp).first().value
-
-            val offerSentAtMs = System.currentTimeMillis()
-            val offerSignal =
-                CallSignalPayload(
-                    callId = config.callId,
-                    type = CallSignalType.OFFER,
-                    sentAtMs = offerSentAtMs,
-                    sdp = offerSdp,
-                    preRingWarm = true,
-                )
-            assertTrue(offerSignal.requiresCallUrgency)
-            assertFalse(offerSignal.isSilentOnWire)
-            chat.enqueueCallSignal(iosId, offerSignal)
-            chat.synchronize()
-            log(
-                "Scenario 5: Sent E2EE OFFER (callId=${config.callId}, urgency=call, fp=${localOfferFp.take(23)})"
-            )
-
-            val seenIncomingSignalIds = mutableSetOf<UUID>()
-            var sentIceCount = 0
-            var receivedRemoteIceCount = 0
-            var initialAnswerId: UUID? = null
-            var remoteAnswerFp: String? = null
-
-            suspend fun pumpSignalingOnce(): List<Pair<UUID, CallSignalPayload>> {
-                while (sentIceCount < localIceQueue.size) {
-                    val cand = localIceQueue[sentIceCount++]
-                    chat.enqueueCallSignal(
-                        iosId,
-                        CallSignalPayload(
-                            callId = config.callId,
-                            type = CallSignalType.ICE,
-                            sentAtMs = System.currentTimeMillis(),
-                            ice = cand,
-                        ),
-                    )
-                }
-                chat.synchronize()
-                val newlyArrived = mutableListOf<Pair<UUID, CallSignalPayload>>()
-                vault.transaction {
-                    for (idStr in vault.ids("incoming")) {
-                        val msgUuid = runCatching { UUID.fromString(idStr) }.getOrNull() ?: continue
-                        if (msgUuid in seenIncomingSignalIds) continue
-                        val stored =
-                            vault.get("incoming", idStr)?.let(StoredChat::parse) ?: continue
-                        val sig = stored.features.callSignal ?: continue
-                        if (sig.callId != config.callId) continue
-                        seenIncomingSignalIds.add(msgUuid)
-                        newlyArrived.add(msgUuid to sig)
-                    }
-                }
-                return newlyArrived
-            }
-
-            // 2. Wait for iPhone SE ANSWER + trickled ICE + live DTLS-SRTP CONNECTED + DataChannels
-            withTimeout(45_000L) {
-                while (
-                    !connectedFlag.get() || !engine.isClipsChannelOpen || initialAnswerId == null
-                ) {
-                    check(!failedFlag.get()) { "Pixel 6 WebRTC ICE/DTLS entered FAILED state" }
-                    for ((msgId, sig) in pumpSignalingOnce()) {
-                        when (sig.type) {
-                            CallSignalType.ANSWER -> {
-                                if (initialAnswerId == null && sig.sdp != null) {
-                                    initialAnswerId = msgId
-                                    remoteAnswerFp =
-                                        SdpAudioPolicy.extractDtlsFingerprints(sig.sdp!!)
-                                            .firstOrNull()
-                                            ?.value
-                                    engine.applyRemoteAnswer(sig.sdp!!)
-                                    log(
-                                        "Scenario 5: Applied remote ANSWER from iPhone SE (fp=${remoteAnswerFp?.take(23)})"
-                                    )
-                                }
-                            }
-                            CallSignalType.ICE -> {
-                                sig.ice?.let {
-                                    engine.addRemoteIceCandidate(it)
-                                    receivedRemoteIceCount++
-                                }
-                            }
-                            else -> Unit
-                        }
-                    }
-                    delay(200L)
-                }
-            }
-            log(
-                "Scenario 5: LIVE DTLS-SRTP CONNECTED + DataChannels OPEN! (sentIce=$sentIceCount, rxIce=$receivedRemoteIceCount)"
-            )
-
-            // 3. Auto-resolve active call_me ping on connect
-            val resolvedCallMe =
-                CallMeStore.resolveOnCallConnected(vault, iosId, System.currentTimeMillis())
-            assertNotNull("Active call_me must auto-resolve on WebRTC connect", resolvedCallMe)
-            assertNull(
-                "CallMeStore must have zero active ping after auto-resolve",
-                CallMeStore.activeForPeer(vault, iosId),
-            )
-
-            // 4. Exchange bidirectional 24-byte vipi-health binary packets over DTLS-SRTP!
-            val healthOut =
-                CallHealthPacket(
-                    localVad = true,
-                    localMuted = false,
-                    btRoute = false,
-                    zeroPcmFault = false,
-                    seq = 101L,
-                    echoSeq = 0L,
-                    rxAudioPkts500ms = 25,
-                    rxLossPermille = 10,
-                    concealedMs500ms = 0,
-                    rttMs = 12,
-                    sentMonoMs = 55_555L,
-                )
-            var healthFromIos: CallHealthPacket? = null
-            withTimeout(20_000L) {
-                while (healthFromIos == null) {
-                    engine.sendHealthPacket(healthOut)
-                    pumpSignalingOnce().forEach { (_, sig) ->
-                        if (sig.type == CallSignalType.ICE)
-                            sig.ice?.let(engine::addRemoteIceCandidate)
-                    }
-                    healthFromIos = receivedHealthPackets.firstOrNull {
-                        it.seq == 202L && it.echoSeq == 101L
-                    }
-                    if (healthFromIos == null) delay(250L)
-                }
-            }
-            val verifiedHealthFromIos = requireNotNull(healthFromIos)
-            assertTrue(
-                "iPhone SE health packet must report btRoute=true",
-                verifiedHealthFromIos.btRoute,
-            )
-            assertEquals(24, verifiedHealthFromIos.rxAudioPkts500ms)
-            assertEquals(66_666L, verifiedHealthFromIos.sentMonoMs)
-            log("Scenario 5: Bidirectional 24-byte vipi-health verified! (rx seq=202 echo=101)")
-
-            // 5. Mid-call silent ICE_RESTART + renegotiated ANSWER + post-restart health ping
-            engine.restartIce()
-            withTimeout(15_000L) {
-                while (restartOfferRef.get() == null) delay(50L)
-            }
-            val restartOfferSdp = requireNotNull(restartOfferRef.get())
-            assertTrue(SdpAudioPolicy.hasValidDtlsFingerprint(restartOfferSdp))
-            val iceRestartSignal =
-                CallSignalPayload(
-                    callId = config.callId,
-                    type = CallSignalType.ICE_RESTART,
-                    sentAtMs = System.currentTimeMillis(),
-                    sdp = restartOfferSdp,
-                )
-            assertTrue("ICE_RESTART must be silent on wire", iceRestartSignal.isSilentOnWire)
-            assertFalse(
-                "ICE_RESTART must NOT use call urgency",
-                iceRestartSignal.requiresCallUrgency,
-            )
-            chat.enqueueCallSignal(iosId, iceRestartSignal)
-            chat.synchronize()
-
-            var restartAnswerApplied = false
-            withTimeout(30_000L) {
-                while (!restartAnswerApplied) {
-                    for ((msgId, sig) in pumpSignalingOnce()) {
-                        if (
-                            sig.type == CallSignalType.ANSWER &&
-                                msgId != initialAnswerId &&
-                                sig.sdp != null
-                        ) {
-                            engine.applyRemoteAnswer(sig.sdp!!)
-                            restartAnswerApplied = true
-                            log(
-                                "Scenario 5: Applied renegotiated ICE_RESTART ANSWER from iPhone SE"
-                            )
-                        } else if (sig.type == CallSignalType.ICE) {
-                            sig.ice?.let(engine::addRemoteIceCandidate)
-                        }
-                    }
-                    if (!restartAnswerApplied) delay(200L)
-                }
-            }
-
-            // Confirm post-restart DTLS-SRTP DataChannel health packet seq=303 -> echo=303
-            val postRestartHealth =
-                CallHealthPacket(
-                    localVad = false,
-                    localMuted = false,
-                    btRoute = false,
-                    zeroPcmFault = false,
-                    seq = 303L,
-                    echoSeq = 202L,
-                    rxAudioPkts500ms = 25,
-                    rxLossPermille = 0,
-                    concealedMs500ms = 0,
-                    rttMs = 10,
-                    sentMonoMs = 77_777L,
-                )
-            var postRestartEcho: CallHealthPacket? = null
-            withTimeout(20_000L) {
-                while (postRestartEcho == null) {
-                    engine.sendHealthPacket(postRestartHealth)
-                    pumpSignalingOnce().forEach { (_, sig) ->
-                        if (sig.type == CallSignalType.ICE)
-                            sig.ice?.let(engine::addRemoteIceCandidate)
-                    }
-                    postRestartEcho = receivedHealthPackets.firstOrNull {
-                        it.seq == 304L && it.echoSeq == 303L
-                    }
-                    if (postRestartEcho == null) delay(250L)
-                }
-            }
-            log("Scenario 5: Post-ICE-restart DTLS-SRTP health echo verified (seq=304 echo=303)")
-
-            // 6. Exchange real vipi-clips DataChannel payloads phone-to-phone over DTLS-SRTP!
-            val clipABytes = ByteArray(256) { idx -> ((idx * 31 + 7) and 0xFF).toByte() }
-            val clipASha = sha256Hex(clipABytes)
-            assertTrue(
-                "Pixel 6 must send vipi-clips packet over live DTLS-SRTP DataChannel",
-                engine.sendInstantClip(config.clipIdA, clipABytes, 1_400, "audio/mp4"),
-            )
-
-            var clipFromIos: Triple<String, ByteArray, Int>? = null
-            withTimeout(20_000L) {
-                while (clipFromIos == null) {
-                    clipFromIos = receivedClips.firstOrNull { it.first == config.clipIdB }
-                    if (clipFromIos == null) delay(150L)
-                }
-            }
-            val expectedClipBBytes = ByteArray(192) { idx -> ((idx * 19 + 3) and 0xFF).toByte() }
-            val expectedClipBSha = sha256Hex(expectedClipBBytes)
-            val verifiedClipFromIos = requireNotNull(clipFromIos)
-            val actualClipBSha = sha256Hex(verifiedClipFromIos.second)
-            assertEquals(
-                "iPhone SE vipi-clips payload SHA-256 must match byte-for-byte",
-                expectedClipBSha,
-                actualClipBSha,
-            )
-            assertEquals(1_200, verifiedClipFromIos.third)
-            log(
-                "Scenario 5: Bidirectional vipi-clips DataChannel verified! (clipA=$clipASha, clipB=$actualClipBSha)"
-            )
-
-            // 7. Clean E2EE hangup
-            chat.enqueueCallSignal(
-                iosId,
-                CallSignalPayload(
-                    callId = config.callId,
-                    type = CallSignalType.HANGUP,
-                    sentAtMs = System.currentTimeMillis(),
-                    reason = CallEndReason.COMPLETED,
-                ),
-            )
-            chat.synchronize()
-            log("Scenario 5 PASSED: Clean E2EE hangup sent & WebRTC closed")
-
-            return JSONObject()
-                .put("call_id", config.callId)
-                .put("turn_ttl_seconds", turn.ttlSeconds)
-                .put("turn_server_count", turn.iceServers.size)
-                .put("local_dtls_fingerprint", localOfferFp)
-                .put("remote_dtls_fingerprint", remoteAnswerFp ?: "")
-                .put("sent_ice_candidates", sentIceCount)
-                .put("received_ice_candidates", receivedRemoteIceCount)
-                .put("webrtc_connected", connectedFlag.get())
-                .put("call_me_auto_resolved", true)
-                .put("health_tx_seq", 101)
-                .put("health_rx_seq", verifiedHealthFromIos.seq)
-                .put("health_rx_echo_seq", verifiedHealthFromIos.echoSeq)
-                .put("ice_restart_renegotiated", restartAnswerApplied)
-                .put("post_restart_health_echo_seq", postRestartEcho!!.echoSeq)
-                .put("clip_a_sha256", clipASha)
-                .put("clip_b_sha256", actualClipBSha)
-                .put("hangup_sent", true)
-        } finally {
-            engine.close()
-        }
     }
 
     private suspend fun waitForCapabilities(

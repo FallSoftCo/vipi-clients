@@ -63,6 +63,31 @@ struct VoiceEngineStatsSnapshot: Equatable, Sendable {
     }
 }
 
+/// Real-boundary cumulative `RTCPeerConnection.statistics()` report for live RTP, ICE, and DTLS verification.
+struct WebRtcCallStatsReport: Equatable, Sendable {
+    let outboundAudioPacketsSent: UInt64
+    let outboundAudioBytesSent: UInt64
+    let inboundAudioPacketsReceived: UInt64
+    let inboundAudioBytesReceived: UInt64
+    let candidatePairState: String
+    let currentRoundTripTimeMs: Double?
+    let localCandidateType: String
+    let remoteCandidateType: String
+    let dtlsState: String
+
+    static let empty = WebRtcCallStatsReport(
+        outboundAudioPacketsSent: 0,
+        outboundAudioBytesSent: 0,
+        inboundAudioPacketsReceived: 0,
+        inboundAudioBytesReceived: 0,
+        candidatePairState: "",
+        currentRoundTripTimeMs: nil,
+        localCandidateType: "",
+        remoteCandidateType: "",
+        dtlsState: ""
+    )
+}
+
 /// Abstraction over real `WebRtcVoiceEngine` enabling deterministic Swift 6 unit testing.
 @MainActor protocol VoiceCallMediaEngine: AnyObject {
     var isLocalAudioEnabled: Bool { get }

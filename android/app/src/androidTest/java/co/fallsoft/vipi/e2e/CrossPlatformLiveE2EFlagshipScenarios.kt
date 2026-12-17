@@ -165,9 +165,15 @@ internal suspend fun CrossPlatformLiveE2EDeviceTest.runScenario6GroupsV2(
         check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
     }
     bitmap.recycle()
-    val photoSha = sha256Hex(photoFile.readBytes())
-    val photoManifest =
-        AttachmentRepository(app, me).prepare(Uri.fromFile(photoFile), AttachmentKind.PHOTO)
+    val repo = AttachmentRepository(app, me)
+    val photoManifest = repo.prepare(Uri.fromFile(photoFile), AttachmentKind.PHOTO)
+    val preparedPhotoFile = repo.openLocal(photoManifest)
+    val photoSha =
+        try {
+            sha256Hex(preparedPhotoFile.readBytes())
+        } finally {
+            preparedPhotoFile.delete()
+        }
 
     val replyFeatures =
         ChatFeatures(

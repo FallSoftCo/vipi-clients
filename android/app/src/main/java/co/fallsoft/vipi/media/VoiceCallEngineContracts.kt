@@ -12,6 +12,18 @@ internal data class VoiceCallStatsSnapshot(
     val lastMediaRxMs: Long = 0L,
 )
 
+internal data class WebRtcCallStatsReport(
+    val outboundAudioPacketsSent: Long = 0L,
+    val outboundAudioBytesSent: Long = 0L,
+    val inboundAudioPacketsReceived: Long = 0L,
+    val inboundAudioBytesReceived: Long = 0L,
+    val candidatePairState: String = "",
+    val currentRoundTripTimeMs: Double? = null,
+    val localCandidateType: String = "",
+    val remoteCandidateType: String = "",
+    val dtlsState: String = "",
+)
+
 internal interface VoiceCallEngineListener {
     fun onLocalOfferReady(sdp: String, isIceRestart: Boolean)
 
@@ -45,6 +57,15 @@ internal interface VoiceCallMediaEngine {
         if (initialMuted) setMicrophoneMuted(true)
     }
 
+    fun startOutgoingCall(
+        iceServers: List<IceServerConfig>,
+        listener: VoiceCallEngineListener,
+        initialMuted: Boolean,
+        forceRelay: Boolean,
+    ) {
+        startOutgoingCall(iceServers, listener, initialMuted)
+    }
+
     /**
      * Pre-Ring ICE Warm-Up: immediately creates PeerConnection, sets remote offer, and gathers
      * ICE/TURN candidates while ringing with microphone disabled and remote playout muted until
@@ -55,6 +76,15 @@ internal interface VoiceCallMediaEngine {
         iceServers: List<IceServerConfig>,
         listener: VoiceCallEngineListener,
     )
+
+    fun prepareIncomingOffer(
+        remoteOfferSdp: String,
+        iceServers: List<IceServerConfig>,
+        listener: VoiceCallEngineListener,
+        forceRelay: Boolean,
+    ) {
+        prepareIncomingOffer(remoteOfferSdp, iceServers, listener)
+    }
 
     fun answerIncomingCall()
 
