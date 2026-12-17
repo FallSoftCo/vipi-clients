@@ -253,6 +253,7 @@ object PhotoVisionPipelineCore {
             for (idx in allowedIndices) {
                 if (idx !in labels.indices) continue
                 val sim = dotProduct(embedding, 0, matrix, idx * dim, dim)
+                if (!sim.isFinite()) continue
                 if (sim > bestScore) {
                     secondScore = bestScore
                     bestScore = sim
@@ -264,6 +265,7 @@ object PhotoVisionPipelineCore {
         } else {
             for (idx in labels.indices) {
                 val sim = dotProduct(embedding, 0, matrix, idx * dim, dim)
+                if (!sim.isFinite()) continue
                 if (sim > bestScore) {
                     secondScore = bestScore
                     bestScore = sim
@@ -282,6 +284,7 @@ object PhotoVisionPipelineCore {
 
     fun sigmoid(logit: Float): Float =
         when {
+            !logit.isFinite() -> if (logit > 0f) 1f else 0f
             logit >= 0f -> 1f / (1f + exp(-logit))
             else -> {
                 val e = exp(logit)
@@ -334,24 +337,27 @@ object PhotoVisionPipelineCore {
         val candidates = ArrayList<DfineProposal>()
         for (q in 0 until numQueries) {
             val base = q * numClasses
-            var bestClass = 0
-            var bestLogit = logits[base]
-            for (c in 1 until numClasses) {
+            var bestClass = -1
+            var bestLogit = Float.NEGATIVE_INFINITY
+            for (c in 0 until numClasses) {
                 val v = logits[base + c]
+                if (!v.isFinite()) continue
                 if (v > bestLogit) {
                     bestLogit = v
                     bestClass = c
                 }
             }
+            if (bestClass < 0) continue
             val rawLabel = dfineLabels[bestClass]
             if (rawLabel.equals("none", ignoreCase = true)) continue
             val score = sigmoid(bestLogit)
-            if (score < minScore) continue
+            if (!score.isFinite() || score < minScore) continue
             val bOff = q * 4
             val cx = boxes[bOff]
             val cy = boxes[bOff + 1]
             val bw = boxes[bOff + 2]
             val bh = boxes[bOff + 3]
+            if (!cx.isFinite() || !cy.isFinite() || !bw.isFinite() || !bh.isFinite()) continue
             val x1 = (cx - bw * 0.5f).coerceIn(0f, 1f)
             val y1 = (cy - bh * 0.5f).coerceIn(0f, 1f)
             val x2 = (cx + bw * 0.5f).coerceIn(0f, 1f)
@@ -431,7 +437,7 @@ object PhotoVisionPipelineCore {
         dim: Int = EMBEDDING_DIM,
         personAllowedCoreIndices: IntArray? = null,
     ): ClassifiedProposal? {
-        if (proposal.score < DFINE_MIN_SCORE) return null
+        if (!proposal.score.isFinite() || proposal.score < DFINE_MIN_SCORE) return null
         val rawLower = proposal.rawLabel.trim().lowercase(Locale.ROOT)
         val cleanedDfine = cleanDfineLabel(proposal.rawLabel)
         val isPersonLocked = rawLower == "person" && proposal.score >= PERSON_LOCK_DFINE_MIN
@@ -531,13 +537,14 @@ object PhotoVisionPipelineCore {
             }
         }
 
-        val scoreInt =
+        val rawScore =
             if (finalSource == "dfine") {
-                (proposal.score * 100f).roundToInt().coerceIn(1, 100)
+                proposal.score * 100f
             } else {
-                val simNorm = (finalSim / 0.20f).coerceIn(0f, 1f)
-                ((0.55f * proposal.score + 0.45f * simNorm) * 100f).roundToInt().coerceIn(1, 100)
+                val simNorm = if (finalSim.isFinite()) (finalSim / 0.20f).coerceIn(0f, 1f) else 0f
+                (0.55f * proposal.score + 0.45f * simNorm) * 100f
             }
+        val scoreInt = if (rawScore.isFinite()) rawScore.roundToInt().coerceIn(1, 100) else 1
 
         return ClassifiedProposal(
             label = finalLabel,

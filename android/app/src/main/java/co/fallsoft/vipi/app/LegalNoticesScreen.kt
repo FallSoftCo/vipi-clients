@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -47,7 +48,7 @@ internal fun LegalNoticesScreen(initialAudioNotices: Boolean = false, back: () -
             if (value != null) return@produceState
             value =
                 withContext(Dispatchers.IO) {
-                    runCatching {
+                    suspendRunCatching {
                         val audioNoticesEntry =
                             LicenseEntry(
                                 title =
@@ -113,7 +114,7 @@ internal fun LegalNoticesScreen(initialAudioNotices: Boolean = false, back: () -
         produceState<List<String>?>(null, selected) {
             value = selected?.let { entry ->
                 withContext(Dispatchers.IO) {
-                    runCatching {
+                    suspendRunCatching {
                         entry.assets.flatMap { asset ->
                             require(
                                 asset.startsWith("legal/") || asset.startsWith("licenses/vipi/")

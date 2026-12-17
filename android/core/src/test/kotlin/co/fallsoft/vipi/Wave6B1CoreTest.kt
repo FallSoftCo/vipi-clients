@@ -257,8 +257,25 @@ class Wave6B1CoreTest {
                             ),
                     ),
             )
+        // R4-P0-10: PATCH with existing == null must be rejected (no creditor-less stub).
+        assertNull(VipiCollabCore.sanitizeIncomingForSender(forgedPatch, "attacker"))
+
+        // Against an existing creditor-owned tab_split, only the sender's own actor_state survives.
+        val existing =
+            TabSplitCollabCodec.createSplitObject(
+                splitId = objId,
+                title = "Dinner",
+                currency = "USD",
+                totalMinor = 5000L,
+                creditorId = "creditor",
+                sharesMinor = mapOf("creditor" to 2500L, "attacker" to 2500L),
+                groupId = null,
+                nowMs = 1_765_670_300_000L,
+            )
         val sanitized =
-            requireNotNull(VipiCollabCore.sanitizeIncomingForSender(forgedPatch, "attacker"))
+            requireNotNull(
+                VipiCollabCore.sanitizeIncomingForSender(forgedPatch, "attacker", existing)
+            )
         assertEquals(setOf("attacker"), sanitized.actorState.keys)
         assertNull(sanitized.actorState["creditor"])
     }

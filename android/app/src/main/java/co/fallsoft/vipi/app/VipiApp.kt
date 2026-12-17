@@ -29,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +69,9 @@ import co.fallsoft.vipi.groups.GroupsNavigator
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.ImmersionTutorialContent
+import co.fallsoft.vipi.immersion.LocalLanguageDownloadScope
+import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
+import co.fallsoft.vipi.media.LocalMediaComposerHost
 import co.fallsoft.vipi.speech.WarmTtsPool
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.ui.PredictiveBackHost
@@ -89,6 +93,17 @@ private data class VipiNavDestination(val screen: Screen, val peer: UUID?, val d
  */
 @Composable
 internal fun VipiApp(model: VipiModel) {
+    CompositionLocalProvider(
+        LocalLanguageDownloadScope provides model.downloadScope,
+        LocalPracticeLanguageSwitcherHost provides model.practiceLanguageSwitcherHost,
+        LocalMediaComposerHost provides model.mediaComposerHost,
+    ) {
+        VipiAppContent(model)
+    }
+}
+
+@Composable
+private fun VipiAppContent(model: VipiModel) {
     LaunchedEffect(
         model.authentication.userID,
         model.authentication.signInRevision,
@@ -222,6 +237,7 @@ internal fun VipiApp(model: VipiModel) {
                 val wasAllowed = model.notificationPrompts.notificationsAllowed
                 val nowAllowed = model.notificationPrompts.refreshAvailability()
                 if (!wasAllowed && nowAllowed) model.notificationPermissionChanged()
+                model.ensurePushRegistered()
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
                 syncScope.launch {
                     val active = model.chat ?: return@launch

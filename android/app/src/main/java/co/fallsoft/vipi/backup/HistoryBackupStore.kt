@@ -4,7 +4,6 @@ import co.fallsoft.vipi.chat.ChatItem
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.ConversationStreaks
-import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
 import java.io.File
@@ -39,22 +38,56 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
             .put("text", saved.text)
     }
 
-    fun export(file: File, password: String, check: () -> Unit = {}): HistoryBackupCodec.Summary =
+    fun export(
+        file: File,
+        password: String,
+        check: () -> Unit = {},
+    ): HistoryBackupCodec.Summary = exportWithLimit(file, password, DEFAULT_INLINE_ROW_LIMIT, check)
+
+    internal fun exportWithLimit(
+        file: File,
+        password: String,
+        inlineRowLimit: Int = DEFAULT_INLINE_ROW_LIMIT,
+        check: () -> Unit = {},
+    ): HistoryBackupCodec.Summary =
         HistoryBackupCodec.write(file, password, vault.account, check) { emit ->
             vault.transaction {
                 val peers = linkedSetOf<UUID>()
-                val ids = mutableSetOf<String>()
-                val rows = ArrayList<JSONObject>()
+                val ids = HashSet<UUID>()
                 val kinds = listOf("incoming", "outgoing", "imported")
-                for (kind in kinds) for (id in vault.ids(kind)) {
-                    check()
-                    val row = portable(kind, requireNotNull(vault.get(kind, id))) ?: continue
-                    require(ids.add(row.getString("id"))) { "Conflicting history IDs" }
-                    peers.add(UUID.fromString(row.getString("peer_id")))
-                    require(ids.size + peers.size + 2 <= 200_000)
-                    rows.add(row)
+                // Retain at most inlineRowLimit rows in memory so small histories stay single-pass,
+                // while large histories (up to 200k messages) immediately drop the buffer and
+                // stream in bounded 100-row pages without JVM OOM.
+                var inlineRows: ArrayList<JSONObject>? =
+                    if (inlineRowLimit > 0) ArrayList(minOf(inlineRowLimit, 64)) else null
+                for (kind in kinds) {
+                    var before: String? = null
+                    while (true) {
+                        val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
+                        if (page.isEmpty()) break
+                        for (id in page) {
+                            check()
+                            val bytes = vault.get(kind, id) ?: continue
+                            val row = portable(kind, bytes) ?: continue
+                            val msgId = UUID.fromString(row.getString("id"))
+                            require(ids.add(msgId)) { "Conflicting history IDs" }
+                            peers.add(UUID.fromString(row.getString("peer_id")))
+                            require(ids.size + peers.size + 2 <= 200_000)
+                            val buf = inlineRows
+                            if (buf != null) {
+                                if (buf.size < inlineRowLimit) {
+                                    buf.add(row)
+                                } else {
+                                    inlineRows = null
+                                }
+                            }
+                        }
+                        if (page.size < EXPORT_PAGE_SIZE) break
+                        before = page.last()
+                    }
                 }
                 for (peer in peers) {
+                    check()
                     val contact =
                         vault.get("contact", peer.toString())?.let {
                             JSONObject(it.toString(Charsets.UTF_8))
@@ -62,17 +95,43 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                             ?: vault.get("imported-peer", peer.toString())?.let {
                                 JSONObject(it.toString(Charsets.UTF_8))
                             }
+                    val username =
+                        (contact?.opt("username") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                    val displayName =
+                        (contact?.opt("display_name") as? String)?.trim()?.takeIf {
+                            it.isNotEmpty()
+                        }
                     emit(
                         JSONObject()
                             .put("type", "peer")
                             .put("id", peer.toString())
-                            .put("username", contact?.opt("username") ?: JSONObject.NULL)
-                            .put("display_name", contact?.opt("display_name") ?: JSONObject.NULL)
+                            .put("username", username ?: JSONObject.NULL)
+                            .put("display_name", displayName ?: JSONObject.NULL)
                     )
                 }
-                for (row in rows) {
-                    check()
-                    emit(row)
+                val buffered = inlineRows
+                if (buffered != null) {
+                    for (row in buffered) {
+                        check()
+                        emit(row)
+                    }
+                } else {
+                    // Large history: stream directly in bounded 100-row pages into the archive.
+                    for (kind in kinds) {
+                        var before: String? = null
+                        while (true) {
+                            val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
+                            if (page.isEmpty()) break
+                            for (id in page) {
+                                check()
+                                val bytes = vault.get(kind, id) ?: continue
+                                val row = portable(kind, bytes) ?: continue
+                                emit(row)
+                            }
+                            if (page.size < EXPORT_PAGE_SIZE) break
+                            before = page.last()
+                        }
+                    }
                 }
             }
         }
@@ -149,10 +208,6 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                             val importedPeer = UUID.fromString(row.getString("peer_id"))
                             val importedTs = row.getLong("sent_at_ms")
                             val importedOutgoing = row.getString("direction") == "outgoing"
-                            if (importedOutgoing) {
-                                MessageRequests.markAcceptedInTransaction(vault, importedPeer)
-                                MessageRequests.markHasOutgoingInTransaction(vault, importedPeer)
-                            }
                             ConversationHistory.record(
                                 vault,
                                 "imported",
@@ -180,6 +235,9 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
     }
 
     companion object {
+        private const val EXPORT_PAGE_SIZE = 100
+        internal const val DEFAULT_INLINE_ROW_LIMIT = 250
+
         fun item(row: JSONObject, cursor: String) =
             ChatItem(
                 UUID.fromString(row.getString("id")),

@@ -27,7 +27,17 @@ sealed interface CollabJsonValue {
     fun asLongOrNull(): Long? =
         when (this) {
             is IntNum -> value
-            is DoubleNum -> if (value.isFinite() && value % 1.0 == 0.0) value.toLong() else null
+            is DoubleNum ->
+                if (
+                    value.isFinite() &&
+                        value % 1.0 == 0.0 &&
+                        value >= Long.MIN_VALUE.toDouble() &&
+                        value < Long.MAX_VALUE.toDouble()
+                ) {
+                    value.toLong()
+                } else {
+                    null
+                }
             else -> null
         }
 
@@ -137,7 +147,15 @@ sealed interface CollabJsonValue {
             return false
         }
 
-        fun parse(json: String): CollabJsonValue? = CollabJsonReader(json).parseRoot()
+        const val MAX_JSON_INPUT_CHARS = 1_048_576
+        const val MAX_STRING_LENGTH = 65_536
+        const val MAX_ARRAY_ITEMS = 1_024
+        const val MAX_OBJECT_ENTRIES = 1_024
+
+        fun parse(json: String): CollabJsonValue? {
+            if (json.length > MAX_JSON_INPUT_CHARS) return null
+            return CollabJsonReader(json).parseRoot()
+        }
     }
 }
 
@@ -145,6 +163,7 @@ private class CollabJsonReader(private val src: String) {
     private var pos = 0
 
     fun parseRoot(): CollabJsonValue? {
+        if (src.length > CollabJsonValue.MAX_JSON_INPUT_CHARS) return null
         val value = parseValue(depth = 0) ?: return null
         skipWs()
         return if (pos == src.length) value else null
@@ -191,6 +210,7 @@ private class CollabJsonReader(private val src: String) {
             return CollabJsonValue.Obj(map)
         }
         while (pos < src.length) {
+            if (map.size >= CollabJsonValue.MAX_OBJECT_ENTRIES) return null
             skipWs()
             val key = parseString() ?: return null
             skipWs()
@@ -222,6 +242,7 @@ private class CollabJsonReader(private val src: String) {
             return CollabJsonValue.Arr(items)
         }
         while (pos < src.length) {
+            if (items.size >= CollabJsonValue.MAX_ARRAY_ITEMS) return null
             val elem = parseValue(depth) ?: return null
             items.add(elem)
             skipWs()
@@ -250,6 +271,7 @@ private class CollabJsonReader(private val src: String) {
                     return if (CollabJsonValue.hasUnpairedSurrogate(result)) null else result
                 }
                 '\\' -> {
+                    if (out.length >= CollabJsonValue.MAX_STRING_LENGTH) return null
                     if (pos >= src.length) return null
                     when (val esc = src[pos++]) {
                         '"',
@@ -269,7 +291,12 @@ private class CollabJsonReader(private val src: String) {
                         else -> return null
                     }
                 }
-                else -> if (c.code < 0x20) return null else out.append(c)
+                else -> {
+                    if (c.code < 0x20 || out.length >= CollabJsonValue.MAX_STRING_LENGTH) {
+                        return null
+                    }
+                    out.append(c)
+                }
             }
         }
         return null

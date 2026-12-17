@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
@@ -563,7 +564,7 @@ private fun sendConfirmPaidUpdate(
     }
     scope.launch {
         if (groupsSession != null && group != null) {
-            runCatching {
+            suspendRunCatching {
                 groupsSession.send(
                     group = group,
                     text = "Confirmed payment for ${existing.title}",

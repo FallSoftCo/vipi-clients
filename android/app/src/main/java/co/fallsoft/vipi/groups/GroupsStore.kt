@@ -781,19 +781,15 @@ internal class GroupsStore(val vault: VaultStore) {
 
         fun purgeAllGroupHistoryInTransaction(vault: VaultStore) {
             val kinds =
-                listOf(
-                    GROUP_HISTORY_KIND,
-                    GROUP_HISTORY_META_KIND,
-                    GROUP_QUEUED_KIND,
-                    GROUP_QUARANTINE_KIND,
-                    GROUP_DRAFT_KIND,
-                    GROUP_V2_CURSOR_KIND,
-                    GroupsV2SenderKeys.KIND_SK_META,
-                    GroupsV2SenderKeys.KIND_SK_COUNT,
-                    GroupsV2SenderKeys.KIND_SK_PEER,
-                    GroupsV2SenderKeys.KIND_SK_SKIP,
-                    GroupsV2SenderKeys.KIND_V2_QUARANTINE,
-                )
+                (listOf(
+                        GROUP_HISTORY_KIND,
+                        GROUP_HISTORY_META_KIND,
+                        GROUP_QUEUED_KIND,
+                        GROUP_QUARANTINE_KIND,
+                        GROUP_DRAFT_KIND,
+                        GroupsMembership.KIND_APPROVED_EPOCH,
+                    ) + GroupsV2SenderKeys.ALL_VAULT_KINDS)
+                    .distinct()
             for (kind in kinds) vault.ids(kind).forEach { vault.remove(kind, it) }
         }
     }

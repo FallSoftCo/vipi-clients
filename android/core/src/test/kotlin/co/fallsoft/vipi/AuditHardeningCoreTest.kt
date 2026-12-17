@@ -519,9 +519,10 @@ class AuditHardeningCoreTest {
                 "Ramen",
                 merged.items["receipt:r1"]!!.data["label"]?.asStringOrNull(),
             )
-            // Non-protected fields/items and debtor's own actor_state survive
-            assertEquals("paid", merged.fields["note"]?.value?.asStringOrNull())
-            assertNotNull(merged.items["comment:c1"])
+            // R4-P0-9: Non-creditor field/item writes on tab_split are forbidden; only debtor's own
+            // actor_state survives.
+            assertNull(merged.fields["note"])
+            assertNull(merged.items["comment:c1"])
             assertEquals(setOf(debtor), sanitized.actorState.keys)
             assertNull(merged.actorState[creditor])
         }

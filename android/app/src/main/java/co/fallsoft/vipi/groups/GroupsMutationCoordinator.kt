@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import java.util.Base64
 import java.util.UUID
@@ -173,6 +174,8 @@ internal suspend fun GroupsSession.renameGroup(group: GroupSnapshot, title: Stri
             fields = mapOf("encrypted_title" to Base64.getEncoder().encodeToString(encrypted)),
             titleKey = newKey,
         )
+    } catch (cancel: CancellationException) {
+        throw cancel
     } catch (error: Exception) {
         notice = GroupsSession.explanation(error)
         false
@@ -185,12 +188,19 @@ internal suspend fun GroupsSession.answerGroupInvitation(
 ) {
     perform {
         val scope = "answer/${invitation.id}"
+        val wasActive = isActive(invitation.group)
+        val previousEpoch = group(invitation.group)?.epoch
         val id =
             operation(
                 scope,
                 mapOf("accept" to accept.toString(), "epoch" to invitation.epoch.toString()),
             )
-        api.answer(invitation, accept, id)?.let(::put)
+        api.answer(invitation, accept, id)?.let { snapshot ->
+            if (accept) {
+                clearActiveAuthorizationForRejoinIfNeeded(snapshot, wasActive, previousEpoch)
+            }
+            put(snapshot)
+        }
         invitations = invitations.filter { it.id != invitation.id }
         completed(scope)
         true
@@ -199,12 +209,18 @@ internal suspend fun GroupsSession.answerGroupInvitation(
 
 internal suspend fun GroupsSession.leaveGroupMutation(group: GroupSnapshot): Boolean {
     val scope = "leave/${group.id}"
-    val unbootstrapped =
+    val needsRecoverLeave =
         store.vault.transaction {
-            membership.currentInTransaction(group.id) == null &&
-                store.vault.get("group-mutation", scope) == null
+            if (store.vault.get("group-mutation", scope) != null) {
+                false
+            } else {
+                val approved = membership.currentInTransaction(group.id)
+                val hasConflict =
+                    store.vault.get("group-membership-conflict", group.id.toString()) != null
+                approved == null || hasConflict || !approved.matches(group)
+            }
         }
-    if (unbootstrapped) return recoverLeave(group)
+    if (needsRecoverLeave) return recoverLeave(group)
     return perform {
         val plan =
             store.vault.transaction {
@@ -521,8 +537,10 @@ internal suspend fun GroupsSession.resyncGroupMember(groupId: UUID, targetUserId
                 controls.acceptedInTransaction(accepted, fanout)
                 controls.reconciledInTransaction(fanout)
             }
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (error: Exception) {
-            runCatching { controls.reconciled(fanout) }
+            suspendRunCatching { controls.reconciled(fanout) }
             throw error
         }
         revision++
@@ -637,6 +655,7 @@ internal fun GroupsSession.completeMutation(
         ) // Never reactivate a departed group from an old saved result.
         if (plan.suffix == "/leave") {
             GroupsStore.purgeGroupDerivedIndexesInTransaction(store.vault, plan.group.id)
+            clearActiveAuthorizationInTransaction(plan.group.id)
         }
         fanout?.let(controls::reconciledInTransaction)
         store.vault.remove("group-mutation", scope)

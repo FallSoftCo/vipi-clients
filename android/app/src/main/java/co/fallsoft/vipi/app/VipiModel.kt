@@ -3,11 +3,13 @@ package co.fallsoft.vipi.app
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletion
@@ -16,6 +18,7 @@ import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.auth.SessionKeepAliveWorker
+import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.crypto.PrivateRecords
@@ -24,13 +27,16 @@ import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.HybridLocalTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageDownloadStore
+import co.fallsoft.vipi.immersion.LanguageDownloads
 import co.fallsoft.vipi.immersion.LanguageTranslation
 import co.fallsoft.vipi.immersion.NativeLanguageDownloadStore
 import co.fallsoft.vipi.immersion.OnboardingDownloads
+import co.fallsoft.vipi.immersion.PracticeLanguageSwitcherHost
 import co.fallsoft.vipi.immersion.packNetworks
 import co.fallsoft.vipi.immersion.restoredLanguagePair
 import co.fallsoft.vipi.immersion.savedImmersionMode
 import co.fallsoft.vipi.immersion.translationCode
+import co.fallsoft.vipi.media.MediaComposerHost
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
@@ -53,17 +59,45 @@ private const val ONBOARDING_VERSION = 3
 class VipiModel
 internal constructor(
     application: Application,
+    private val savedStateHandle: SavedStateHandle,
     private val translator: LanguageTranslation,
     private val workflow: VipiWorkflowBoundary?,
     private val tourStore: () -> LanguageDownloadStore = {
         NativeLanguageDownloadStore(application.applicationContext)
     },
 ) : AndroidViewModel(application) {
-    @JvmOverloads
     constructor(
         application: Application,
-        translator: LanguageTranslation = HybridLocalTranslation(application.applicationContext),
-    ) : this(application, translator, null)
+        savedStateHandle: SavedStateHandle,
+    ) : this(
+        application,
+        savedStateHandle,
+        HybridLocalTranslation(application.applicationContext),
+        null,
+    )
+
+    constructor(
+        application: Application
+    ) : this(
+        application,
+        SavedStateHandle(),
+        HybridLocalTranslation(application.applicationContext),
+        null,
+    )
+
+    constructor(
+        application: Application,
+        translator: LanguageTranslation,
+    ) : this(application, SavedStateHandle(), translator, null)
+
+    internal constructor(
+        application: Application,
+        translator: LanguageTranslation,
+        workflow: VipiWorkflowBoundary?,
+        tourStore: () -> LanguageDownloadStore = {
+            NativeLanguageDownloadStore(application.applicationContext)
+        },
+    ) : this(application, SavedStateHandle(), translator, workflow, tourStore)
 
     val authentication = Authentication(application)
     internal val deletion =
@@ -108,19 +142,47 @@ internal constructor(
         .getOrDefault(Screen.WELCOME)
     private val firstRunScreens =
         setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL, Screen.ACCOUNT)
-    var screen by
-        mutableStateOf(
-            when {
-                authentication.userID != null && storedScreen in firstRunScreens -> Screen.HOME
-                (pendingInvitation != null || invitationUsername != null) &&
-                    storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
-                    Screen.HOME
-                prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
-                    storedScreen in firstRunScreens -> Screen.WELCOME
-                else -> storedScreen
+    private val restoredUserId: String? = savedStateHandle.get<String>(KEY_NAV_USER_ID)
+    private val restoredNavMatchesAccount: Boolean =
+        restoredUserId != null && restoredUserId == authentication.userID
+    private val restoredScreen: Screen? =
+        if (restoredNavMatchesAccount || authentication.userID == null) {
+            savedStateHandle.get<String>(KEY_NAV_SCREEN)?.let {
+                runCatching { Screen.valueOf(it) }.getOrNull()
             }
+        } else null
+    private var _screen by
+        mutableStateOf(
+            restoredScreen
+                ?: when {
+                    authentication.userID != null && storedScreen in firstRunScreens -> Screen.HOME
+                    (pendingInvitation != null || invitationUsername != null) &&
+                        storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
+                        Screen.HOME
+                    prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
+                        storedScreen in firstRunScreens -> Screen.WELCOME
+                    else -> storedScreen
+                }
         )
-        internal set
+    var screen: Screen
+        get() = _screen
+        internal set(value) {
+            _screen = value
+            savedStateHandle[KEY_NAV_SCREEN] = value.name
+            savedStateHandle[KEY_NAV_USER_ID] = authentication.userID
+        }
+
+    internal val downloadScope: CoroutineScope
+        get() = viewModelScope
+
+    internal val mediaComposerHost = MediaComposerHost(viewModelScope)
+    internal val practiceLanguageSwitcherHost =
+        PracticeLanguageSwitcherHost(application.applicationContext, viewModelScope)
+    private val languageDownloadsSetup = lazy {
+        LanguageDownloads(NativeLanguageDownloadStore(application.applicationContext))
+    }
+    internal val languageDownloads: LanguageDownloads
+        get() = languageDownloadsSetup.value
 
     internal var guideReturnScreen: Screen? = null
     internal val replayingGuide: Boolean
@@ -159,6 +221,7 @@ internal constructor(
         if (authentication.userID != null && storedScreen in firstRunScreens) {
             prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
         }
+        HistoryTransferFiles.sweepStranded(application.applicationContext)
     }
 
     fun selectImmersionMode(value: ImmersionMode) {
@@ -234,7 +297,18 @@ internal constructor(
         groupPickerState?.takeIf { it.first === session }?.second ?: invitationUsername.orEmpty()
 
     internal var createGroupOnEntry = false
-    internal var inboxGroup: UUID? = null
+    private var _inboxGroup: UUID? =
+        if (restoredNavMatchesAccount) {
+            savedStateHandle.get<String>(KEY_INBOX_GROUP)?.let {
+                runCatching { UUID.fromString(it) }.getOrNull()
+            }
+        } else null
+    internal var inboxGroup: UUID?
+        get() = _inboxGroup
+        set(value) {
+            _inboxGroup = value
+            savedStateHandle[KEY_INBOX_GROUP] = value?.toString()
+        }
 
     internal fun openInboxGroup(id: UUID) = openGroupFromInbox(id)
 
@@ -268,22 +342,51 @@ internal constructor(
     var chatError by mutableStateOf<String?>(null)
         private set
 
-    var selectedPeer by mutableStateOf<UUID?>(null)
-        internal set
+    private var _selectedPeer by
+        mutableStateOf(
+            if (restoredNavMatchesAccount) {
+                savedStateHandle.get<String>(KEY_SELECTED_PEER)?.let {
+                    runCatching { UUID.fromString(it) }.getOrNull()
+                }
+            } else null
+        )
+    var selectedPeer: UUID?
+        get() = _selectedPeer
+        internal set(value) {
+            _selectedPeer = value
+            savedStateHandle[KEY_SELECTED_PEER] = value?.toString()
+        }
 
     internal var notificationPeer: UUID? = null
     internal var notificationGroup: UUID? = null
     internal var notificationMessageId: UUID? = null
     internal var notificationRequested = false
     internal var notificationAccount: String? = null
-    internal var pendingJumpMessageId by mutableStateOf<UUID?>(null)
-    private var pushRegisteredDevice: Pair<String, UUID>? = null
+    private var _pendingJumpMessageId by
+        mutableStateOf(
+            if (restoredNavMatchesAccount) {
+                savedStateHandle.get<String>(KEY_PENDING_JUMP_MESSAGE_ID)?.let {
+                    runCatching { UUID.fromString(it) }.getOrNull()
+                }
+            } else null
+        )
+    internal var pendingJumpMessageId: UUID?
+        get() = _pendingJumpMessageId
+        set(value) {
+            _pendingJumpMessageId = value
+            savedStateHandle[KEY_PENDING_JUMP_MESSAGE_ID] = value?.toString()
+        }
+
+    private var lastPushAttemptKey: Pair<String, UUID>? = null
+    private var lastPushAttemptMonoMs: Long = 0L
+    private var restoredNavConsumed = false
 
     internal suspend fun activateChats() {
         if (deletion.active) {
             chat?.let(DeliverySessions::delete)
             chat = null
-            pushRegisteredDevice = null
+            lastPushAttemptKey = null
+            lastPushAttemptMonoMs = 0L
             return
         }
         val userID = authentication.userID ?: return
@@ -292,7 +395,8 @@ internal constructor(
             val openingAccount = chat?.userID != userID
             if (openingAccount) {
                 chat?.let(DeliverySessions::release)
-                pushRegisteredDevice = null
+                lastPushAttemptKey = null
+                lastPushAttemptMonoMs = 0L
                 chat =
                     DeliverySessions.acquire(
                         getApplication(),
@@ -301,9 +405,24 @@ internal constructor(
                         workflow?.transport(authentication, userID),
                     )
             }
-            // The retained model is activated again after activity recreation
-            // and reauthentication. Keep this account's current conversation.
-            if (openingAccount) navigate(Screen.HOME)
+            // Preserve SavedStateHandle destination across cold process death for the same account;
+            // navigate fresh account openings to HOME.
+            val preserveRestored =
+                openingAccount &&
+                    !restoredNavConsumed &&
+                    restoredNavMatchesAccount &&
+                    restoredScreen != null &&
+                    restoredScreen !in firstRunScreens &&
+                    (restoredScreen != Screen.CONVERSATION || selectedPeer != null)
+            restoredNavConsumed = true
+            if (openingAccount && !preserveRestored) {
+                selectedPeer = null
+                inboxGroup = null
+                pendingJumpMessageId = null
+                navigate(Screen.HOME)
+            } else if (preserveRestored && screen == Screen.CONVERSATION) {
+                selectedPeer?.let { chat?.activateConversation(ConversationRef.Direct(it)) }
+            }
             chat!!.configureTranslations(
                 knownLanguage,
                 targetLanguage,
@@ -373,9 +492,14 @@ internal constructor(
         if (current.userID != authentication.userID) return
         applyPendingNotificationPreviews(current)
         val device = current.eventDevice()?.id ?: return
+        if (PushDelivery.isPushRegistered(getApplication(), current.userID, device)) return
         val key = current.userID to device
-        if (pushRegisteredDevice == key) return
-        pushRegisteredDevice = key
+        val nowMono = SystemClock.elapsedRealtime()
+        if (lastPushAttemptKey == key && nowMono - lastPushAttemptMonoMs < PUSH_RETRY_THROTTLE_MS) {
+            return
+        }
+        lastPushAttemptKey = key
+        lastPushAttemptMonoMs = nowMono
         requestPush(registration = true)
     }
 
@@ -420,9 +544,26 @@ internal constructor(
             invitationError = null
             DeliverySessions.delete(current)
             chat = null
-            pushRegisteredDevice = null
+            lastPushAttemptKey = null
+            lastPushAttemptMonoMs = 0L
             selectedPeer = null
+            inboxGroup = null
+            pendingJumpMessageId = null
+            mediaComposerHost.discardAndClose()
         }
+    }
+
+    internal fun signOutFromOnboarding() {
+        chat?.let(DeliverySessions::release)
+        chat = null
+        lastPushAttemptKey = null
+        lastPushAttemptMonoMs = 0L
+        selectedPeer = null
+        inboxGroup = null
+        pendingJumpMessageId = null
+        mediaComposerHost.discardAndClose()
+        authentication.signOutLocally()
+        navigate(Screen.ACCOUNT)
     }
 
     internal var feedbackSession = UUID.randomUUID().toString()
@@ -430,6 +571,8 @@ internal constructor(
 
     internal fun newForegroundSession() {
         feedbackSession = UUID.randomUUID().toString()
+        lastPushAttemptKey = null
+        lastPushAttemptMonoMs = 0L
     }
 
     fun navigate(requested: Screen) = navigateToScreen(requested)
@@ -524,8 +667,19 @@ internal constructor(
     }
 
     override fun onCleared() {
+        mediaComposerHost.discardAndClose()
+        if (languageDownloadsSetup.isInitialized()) languageDownloads.close()
         if (tourSetup.isInitialized()) tourDownloads.close()
         translator.close()
         chat?.let(DeliverySessions::release)
+    }
+
+    private companion object {
+        const val KEY_NAV_SCREEN = "nav_screen"
+        const val KEY_NAV_USER_ID = "nav_user_id"
+        const val KEY_SELECTED_PEER = "nav_selected_peer"
+        const val KEY_INBOX_GROUP = "nav_inbox_group"
+        const val KEY_PENDING_JUMP_MESSAGE_ID = "nav_pending_jump_message_id"
+        const val PUSH_RETRY_THROTTLE_MS = 60_000L
     }
 }

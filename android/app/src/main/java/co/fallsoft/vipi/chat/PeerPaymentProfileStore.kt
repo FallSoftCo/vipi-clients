@@ -284,7 +284,14 @@ internal object PeerPaymentProfileStore {
         if (vault.get("blocked", peer.toString()) != null) return
         if (hasUnverifiedIdentityChangeInTransaction(vault, peer)) return
         if (requireDirectTrust && !MessageRequests.isTrustedInTransaction(vault, peer)) return
-        val incoming = parseJson(raw) ?: return
+        val rawIncoming = parseJson(raw) ?: return
+        val maxRevision = CollabHlc.maxAllowedEpochMs(nowMs)
+        val incoming =
+            if (rawIncoming.revision > maxRevision) {
+                rawIncoming.copy(revision = maxRevision)
+            } else {
+                rawIncoming
+            }
         val key = peerKey(peer)
         val existing = readPeerRecordInTransaction(vault, peer)
         if (existing != null && incoming.revision <= existing.profile.revision) return

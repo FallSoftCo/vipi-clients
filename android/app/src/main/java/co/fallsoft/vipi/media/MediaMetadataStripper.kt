@@ -1,6 +1,8 @@
 package co.fallsoft.vipi.media
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -10,6 +12,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
+import java.util.Locale
 import kotlin.math.roundToInt
 
 internal data class StrippedPhotoResult(
@@ -29,7 +32,52 @@ internal object MediaMetadataStripper {
     private const val PHOTO_JPEG_QUALITY = 88
     private const val THUMBNAIL_MAX_DIMENSION = 256
     private const val INITIAL_MUX_BUFFER_BYTES = 512 * 1024
-    private const val MAX_MUX_BUFFER_BYTES = 4 * 1024 * 1024
+    private const val MAX_MUX_BUFFER_BYTES = 16 * 1024 * 1024
+
+    private val MP4_COMPATIBLE_VIDEO_MIMES =
+        setOf(
+            MediaFormat.MIMETYPE_VIDEO_AVC,
+            MediaFormat.MIMETYPE_VIDEO_HEVC,
+            MediaFormat.MIMETYPE_VIDEO_MPEG4,
+            MediaFormat.MIMETYPE_VIDEO_H263,
+        )
+
+    private val MP4_COMPATIBLE_AUDIO_MIMES =
+        setOf(
+            MediaFormat.MIMETYPE_AUDIO_AAC,
+            MediaFormat.MIMETYPE_AUDIO_AMR_NB,
+            MediaFormat.MIMETYPE_AUDIO_AMR_WB,
+            MediaFormat.MIMETYPE_AUDIO_MPEG,
+        )
+
+    internal fun isMp4CompatibleVideoMime(mime: String?): Boolean =
+        mime?.lowercase(Locale.ROOT) in MP4_COMPATIBLE_VIDEO_MIMES
+
+    internal fun isMp4CompatibleAudioMime(mime: String?): Boolean =
+        mime?.lowercase(Locale.ROOT) in MP4_COMPATIBLE_AUDIO_MIMES
+
+    internal fun displayDimensions(
+        encodedWidth: Int,
+        encodedHeight: Int,
+        rotationDegrees: Int,
+    ): Pair<Int, Int> {
+        val norm = normalizeRotation(rotationDegrees)
+        return if (norm == 90 || norm == 270) {
+            encodedHeight to encodedWidth
+        } else {
+            encodedWidth to encodedHeight
+        }
+    }
+
+    internal fun flattenAlphaOntoWhiteIfNeeded(source: Bitmap): Bitmap {
+        if (!source.hasAlpha()) return source
+        val opaque = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        Canvas(opaque).apply {
+            drawColor(Color.WHITE)
+            drawBitmap(source, 0f, 0f, null)
+        }
+        return opaque
+    }
 
     fun sanitizedFilename(kind: AttachmentKind): String =
         when (kind) {
@@ -87,15 +135,20 @@ internal object MediaMetadataStripper {
                 }
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
+        var flattenedBitmap: Bitmap? = null
         try {
             checkCancelled()
             val width = uprightBitmap.width
             val height = uprightBitmap.height
             checkPhotoDimensions(width, height)
+            // Composite transparent PNGs onto opaque white before JPEG encoding so alpha pixels
+            // never turn solid black.
+            val jpegSource =
+                flattenAlphaOntoWhiteIfNeeded(uprightBitmap).also {
+                    if (it !== uprightBitmap) flattenedBitmap = it
+                }
             FileOutputStream(outputFile).use { out ->
-                require(
-                    uprightBitmap.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, out)
-                ) {
+                require(jpegSource.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, out)) {
                     "Failed to encode sanitized photo"
                 }
                 out.fd.sync()
@@ -113,9 +166,9 @@ internal object MediaMetadataStripper {
             val thumbH = maxOf(1, (height * thumbRatio).roundToInt())
             val thumbnail =
                 if (thumbW == width && thumbH == height) {
-                    uprightBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                    jpegSource.copy(Bitmap.Config.ARGB_8888, false)
                 } else {
-                    Bitmap.createScaledBitmap(uprightBitmap, thumbW, thumbH, true)
+                    Bitmap.createScaledBitmap(jpegSource, thumbW, thumbH, true)
                 }
             return StrippedPhotoResult(
                 width = width,
@@ -124,6 +177,9 @@ internal object MediaMetadataStripper {
                 thumbnail = thumbnail,
             )
         } finally {
+            if (flattenedBitmap != null && flattenedBitmap !== uprightBitmap) {
+                flattenedBitmap.recycle()
+            }
             uprightBitmap.recycle()
         }
     }
@@ -201,19 +257,18 @@ internal object MediaMetadataStripper {
             for (i in 0 until extractor.trackCount) {
                 val format = extractor.getTrackFormat(i)
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
-                val isVideo = mime.startsWith("video/")
-                val isAudio = mime.startsWith("audio/")
-                if ((isVideo && allowVideo) || (isAudio && allowAudio)) {
-                    val dstTrack = mux.addTrack(format)
-                    trackMap[i] = dstTrack
-                    extractor.selectTrack(i)
-                    if (isVideo) hasVideoTrack = true
-                    if (isAudio) hasAudioTrack = true
-                    if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
-                        val trackMax = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
-                        if (trackMax in (maxBufferSize + 1)..MAX_MUX_BUFFER_BYTES) {
-                            maxBufferSize = trackMax
-                        }
+                val isVideo = allowVideo && !hasVideoTrack && isMp4CompatibleVideoMime(mime)
+                val isAudio = allowAudio && !hasAudioTrack && isMp4CompatibleAudioMime(mime)
+                if (!isVideo && !isAudio) continue
+                val dstTrack = runCatching { mux.addTrack(format) }.getOrNull() ?: continue
+                trackMap[i] = dstTrack
+                extractor.selectTrack(i)
+                if (isVideo) hasVideoTrack = true
+                if (isAudio) hasAudioTrack = true
+                if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                    val trackMax = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+                    if (trackMax in (maxBufferSize + 1)..MAX_MUX_BUFFER_BYTES) {
+                        maxBufferSize = trackMax
                     }
                 }
             }
@@ -222,7 +277,8 @@ internal object MediaMetadataStripper {
                     (!allowVideo || hasVideoTrack) &&
                     (allowVideo || hasAudioTrack)
             ) {
-                if (allowVideo) "Choose a supported video" else "Choose a supported voice recording"
+                if (allowVideo) "Choose a supported MP4 video"
+                else "Choose a supported voice recording"
             }
             mux.start()
             muxerStarted = true
@@ -238,10 +294,27 @@ internal object MediaMetadataStripper {
                     continue
                 }
                 val expectedSize = extractor.sampleSize
-                if (expectedSize > buffer.capacity() && expectedSize <= MAX_MUX_BUFFER_BYTES) {
+                if (expectedSize > MAX_MUX_BUFFER_BYTES.toLong()) {
+                    throw IllegalArgumentException("Media frame exceeds maximum allowed size")
+                }
+                if (expectedSize > buffer.capacity().toLong()) {
                     buffer = ByteBuffer.allocate(expectedSize.toInt())
                 }
-                val sampleSize = extractor.readSampleData(buffer, 0)
+                var sampleSize: Int
+                while (true) {
+                    try {
+                        sampleSize = extractor.readSampleData(buffer, 0)
+                        break
+                    } catch (tooSmall: IllegalArgumentException) {
+                        // Some extractors report sampleSize == -1 and throw
+                        // IllegalArgumentException
+                        // when the current buffer is smaller than the keyframe; grow up to cap.
+                        val currentCap = buffer.capacity()
+                        if (currentCap >= MAX_MUX_BUFFER_BYTES) throw tooSmall
+                        val nextCap = minOf(MAX_MUX_BUFFER_BYTES, currentCap * 2)
+                        buffer = ByteBuffer.allocate(nextCap)
+                    }
+                }
                 if (sampleSize < 0) break
                 info.offset = 0
                 info.size = sampleSize
@@ -255,6 +328,9 @@ internal object MediaMetadataStripper {
             require(outputFile.length() in 1..MediaCryptography.MAX_BYTES) {
                 "Sanitized media exceeds maximum allowed size"
             }
+        } catch (error: Throwable) {
+            runCatching { outputFile.delete() }
+            throw error
         } finally {
             if (muxerStarted) {
                 runCatching { muxer?.stop() }

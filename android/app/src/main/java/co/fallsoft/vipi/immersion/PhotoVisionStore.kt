@@ -117,6 +117,39 @@ internal object PhotoVisionStore {
     }
 
     /**
+     * Re-verifies on-disk ONNX model SHA-256 digests after a native ORT load/inference failure.
+     * Deletes the pack directory and resets state to [PhotoVisionPackState.Idle] if either file is
+     * missing, truncated, or corrupted so the user can cleanly re-download.
+     */
+    fun purgeIfCorrupted(context: Context): Boolean {
+        val app = context.applicationContext
+        val dir = packDir(app)
+        if (!dir.exists()) return false
+        val dfine = File(dir, DFINE_FILE)
+        val siglip2 = File(dir, SIGLIP2_FILE)
+        val marker = File(dir, MARKER_FILE)
+        val valid =
+            dfine.isFile &&
+                siglip2.isFile &&
+                marker.isFile &&
+                dfine.length() == DFINE_BYTES &&
+                siglip2.length() == SIGLIP2_BYTES &&
+                runCatching { marker.readText().trim() }.getOrNull() == MARKER_VALUE &&
+                runCatching { sha256Of(dfine) == DFINE_SHA256 }.getOrDefault(false) &&
+                runCatching { sha256Of(siglip2) == SIGLIP2_SHA256 }.getOrDefault(false)
+        if (valid) return false
+        dir.deleteRecursively()
+        val epoch =
+            synchronized(jobLock) {
+                if (activeJob?.isActive == true) return true
+                hydrated.set(true)
+                stateEpoch.incrementAndGet()
+            }
+        updateStateForEpoch(epoch, PhotoVisionPackState.Idle, bumpRevision = true)
+        return true
+    }
+
+    /**
      * Hydrates the cached pack state from disk asynchronously on `Dispatchers.IO` at most once
      * (subsequent state transitions are maintained in memory on download/cancel/remove).
      */

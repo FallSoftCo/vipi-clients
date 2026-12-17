@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReadings
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -449,10 +450,10 @@ internal object NeuralSpeech {
                                 totalFrames += count
                             }
                         } finally {
-                            sidTensor?.let { runCatching { it.close() } }
-                            scalesTensor?.let { runCatching { it.close() } }
-                            lengthsTensor?.let { runCatching { it.close() } }
-                            inputTensor?.let { runCatching { it.close() } }
+                            sidTensor?.let { suspendRunCatching { it.close() } }
+                            scalesTensor?.let { suspendRunCatching { it.close() } }
+                            lengthsTensor?.let { suspendRunCatching { it.close() } }
+                            inputTensor?.let { suspendRunCatching { it.close() } }
                         }
                         if (
                             index < sentences.lastIndex && totalFrames + pauseSamples <= maxFrames

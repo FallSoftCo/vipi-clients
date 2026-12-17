@@ -70,10 +70,23 @@ internal object CallMeStore {
 
         val key = peer.toString()
         val current = readRawInTransaction(vault, key)
+        val effectivePayload =
+            if (payload.action == CallMeAction.REQUEST && payload.urgency == CallMeUrgency.URGENT) {
+                val rxKey = rxUrgentMetaKey(peer)
+                val lastRx = vault.get(KIND_META, rxKey)?.toString(Charsets.UTF_8)?.toLongOrNull()
+                if (lastRx != null && !CallMeStateMachine.canSendUrgent(lastRx, nowMs)) {
+                    payload.copy(urgency = CallMeUrgency.CASUAL)
+                } else {
+                    vault.put(KIND_META, rxKey, nowMs.toString().toByteArray(Charsets.UTF_8))
+                    payload
+                }
+            } else {
+                payload
+            }
         val reduced =
             CallMeStateMachine.reduce(
                 current = current,
-                incoming = payload,
+                incoming = effectivePayload,
                 peerId = key,
                 outgoing = false,
                 nowMs = nowMs,
@@ -205,6 +218,7 @@ internal object CallMeStore {
     fun wipeDirectInTransaction(vault: VaultStore, peer: UUID) {
         vault.remove(KIND_ACTIVE, peer.toString())
         vault.remove(KIND_META, urgentMetaKey(peer))
+        vault.remove(KIND_META, rxUrgentMetaKey(peer))
     }
 
     fun purgeAllInTransaction(vault: VaultStore) {
@@ -213,6 +227,8 @@ internal object CallMeStore {
     }
 
     private fun urgentMetaKey(peer: UUID): String = "urgent:$peer"
+
+    private fun rxUrgentMetaKey(peer: UUID): String = "rx-urgent:$peer"
 
     private fun readRawInTransaction(vault: VaultStore, key: String): CallMeRecord? {
         val bytes = vault.get(KIND_ACTIVE, key) ?: return null

@@ -19,7 +19,12 @@ import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ReminderPreset
 import co.fallsoft.vipi.chat.ReminderScheduleCalculator
 import co.fallsoft.vipi.chat.SavedMessageWorkName
+import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
+import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +44,7 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
         withContext(Dispatchers.IO) {
             val app = applicationContext
             if (
-                runCatching { PrivateDeletionStore(app).load() }
+                suspendRunCatching { PrivateDeletionStore(app).load() }
                     .getOrElse {
                         return@withContext Result.success()
                     } != null
@@ -62,6 +67,12 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
             val messageId =
                 inputData.getString(KEY_MESSAGE_ID)?.takeIf { it.isNotBlank() }
                     ?: return@withContext Result.success()
+            if (
+                conversationType == TYPE_DIRECT &&
+                    isPeerBlockedInLocalVault(app, expectedAccount, targetId)
+            ) {
+                return@withContext Result.success()
+            }
             if (!PushDelivery.allowed(app)) {
                 return@withContext Result.success()
             }
@@ -70,6 +81,32 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
         }
 
     companion object {
+        internal fun isPeerBlockedInLocalVault(
+            context: Context,
+            userID: String,
+            peerId: String,
+        ): Boolean {
+            val profileKey =
+                "profile-" +
+                    MessageDigest.getInstance("SHA-256")
+                        .digest(userID.toByteArray(Charsets.UTF_8))
+                        .joinToString("") { "%02x".format(it) }
+            val profileJson =
+                runCatching { PrivateRecords(context).read(profileKey) }.getOrNull() ?: return false
+            val accountId =
+                runCatching { UUID.fromString(profileJson.optString("id")) }.getOrNull()
+                    ?: return false
+            val dbFile = File(context.noBackupFilesDir, "messages/$accountId/messages.sqlite")
+            if (!dbFile.exists()) return false
+            // Fail closed if an existing encrypted vault cannot be read.
+            return runCatching {
+                    MessageVault(context, accountId).use { vault ->
+                        vault.transaction { vault.get("blocked", peerId) != null }
+                    }
+                }
+                .getOrDefault(true)
+        }
+
         const val ACTION_OPEN_REMINDER = "co.fallsoft.vipi.OPEN_REMINDER"
         const val EXTRA_ACCOUNT = "notification_account"
         const val EXTRA_CONVERSATION_TYPE = "reminder_conversation_type"

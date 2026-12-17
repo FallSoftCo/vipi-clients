@@ -199,8 +199,7 @@ internal class MessagingCore(
             )
         }
         val saved = requireNotNull(journal.outgoing(id))
-        val resolvedUrgency =
-            urgency ?: if (saved.features.callSignal?.requiresCallUrgency == true) "call" else null
+        val resolvedUrgency = urgency ?: saved.features.callSignal?.transportUrgency
         return RoutedMessage(
             envelope,
             device.id,

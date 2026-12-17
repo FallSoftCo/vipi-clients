@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageTranslationStore
@@ -13,6 +14,7 @@ import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -607,7 +609,7 @@ internal suspend fun ChatSession.deleteConversationAsync(peer: UUID) {
                     ?: MessageRequests.deleteConversation(store, peer, removeContact = !keepContact)
             val repository = AttachmentRepository(appContext, store.account)
             for (manifest in removed.attachments) {
-                runCatching { repository.discardCached(manifest) }
+                suspendRunCatching { repository.discardCached(manifest) }
             }
             removed
         }
@@ -639,9 +641,27 @@ internal suspend fun ChatSession.blockAndDeleteMessageRequest(
     reportItem: ChatItem? = null,
     reportReason: String? = null,
 ) {
-    if (reportItem != null && !reportReason.isNullOrBlank()) {
-        report(reportItem, reportReason)
-    }
+    // Always enforce the block first so a report error (e.g. 429 report_limit_reached or a
+    // captionless media message) can never leave a spammer unblocked.
     setBlocked(true, peer)
+    if (!reportReason.isNullOrBlank()) {
+        try {
+            if (reportItem != null && reportItem.text.isNotBlank()) {
+                try {
+                    report(reportItem, reportReason)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: IllegalArgumentException) {
+                    reportPerson(peer, reportReason)
+                }
+            } else {
+                reportPerson(peer, reportReason)
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            // Best-effort report; never abort deletion after the peer is blocked.
+        }
+    }
     deleteConversationAsync(peer)
 }

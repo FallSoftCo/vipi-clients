@@ -130,6 +130,29 @@ internal fun AccountDeletionProgress(
                     )
                 }
             }
+            if (
+                !deletion.busy &&
+                    !finished &&
+                    (deletion.terminalRecoveryAvailable || deletion.loadFailed)
+            ) {
+                Text(
+                    stringResource(R.string.deletion_force_clear_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = {
+                        deletion.forceClearDeviceAndSignOut()
+                        if (!deletion.active) onFinished()
+                    },
+                    modifier = Modifier.testTag("deletion-force-clear"),
+                ) {
+                    Text(
+                        stringResource(R.string.deletion_force_clear_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
             Text(
                 stringResource(R.string.deletion_fallsoft_retained),
                 style = MaterialTheme.typography.bodySmall,

@@ -59,4 +59,5 @@ internal suspend fun ChatSession.registerDevicePushToken(token: String) {
         JSONObject().put("provider", "fcm").put("token", token).put("environment", "production"),
         activeCore.device,
     )
+    PushDelivery.markPushRegistered(appContext, userID, activeCore.device.id)
 }

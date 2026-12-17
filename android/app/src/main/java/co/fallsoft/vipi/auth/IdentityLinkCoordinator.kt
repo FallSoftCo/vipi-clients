@@ -3,6 +3,7 @@ package co.fallsoft.vipi.auth
 import android.content.Context
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.GroupInboxProtocol
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -299,7 +300,7 @@ private suspend fun Authentication.linkRequest(
             require(source.buffer.size <= 65_536)
             val raw = source.readUtf8()
             if (!response.isSuccessful) {
-                val errorCode = runCatching {
+                val errorCode = suspendRunCatching {
                     if (raw.isBlank()) "service_unavailable"
                     else JSONObject(raw).optString("error", "service_unavailable")
                 }

@@ -2,7 +2,13 @@ package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupsV2SenderKeys
+import co.fallsoft.vipi.groups.SenderKeyRotationReason
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
@@ -123,8 +129,11 @@ internal suspend fun ChatSession.refreshPeerBlock(peer: UUID) {
     val version = blockVersions[peer] ?: 0
     val blocked =
         sessionRequest("GET", "/v1/blocks/$peer", device = activeCore.device).getBoolean("blocked")
-    if (version == (blockVersions[peer] ?: 0) && peer !in changingBlocks)
+    if (version == (blockVersions[peer] ?: 0) && peer !in changingBlocks) {
+        val changed = (peer in blockedPeers) != blocked
         applyLocalBlock(blocked, peer)
+        if (changed) suspendRunCatching { groups?.refresh() }
+    }
 }
 
 internal suspend fun ChatSession.updatePeerBlock(blocked: Boolean, peer: UUID) {
@@ -142,6 +151,7 @@ internal suspend fun ChatSession.updatePeerBlock(blocked: Boolean, peer: UUID) {
             )
         check(value.getBoolean("blocked") == blocked)
         applyLocalBlock(blocked, peer)
+        suspendRunCatching { groups?.refresh() }
     } finally {
         changingBlocks.remove(peer)
     }
@@ -152,7 +162,23 @@ internal fun ChatSession.applyLocalBlock(blocked: Boolean, peer: UUID) {
     activeCore.journal.setBlocked(blocked, peer)
     if (blocked) {
         PushDelivery.clearPeer(appContext, userID, peer)
+        MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
+        CallMeReminderWorker.cancelPeer(appContext, peer)
         pendingRequestPeers = pendingRequestPeers - peer
+        groups?.let { g ->
+            g.groups
+                .filter { it.isV2 && it.members.any { m -> m.id == peer } }
+                .forEach { snap ->
+                    g.v2.senderKeys.markRotationRequired(
+                        snap.id,
+                        SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                    )
+                }
+        }
+    } else {
+        sessionVault?.let { store ->
+            store.transaction { GroupsV2SenderKeys.purgePeerSkipsInTransaction(store, peer) }
+        }
     }
     blockedPeers = if (blocked) blockedPeers + peer else blockedPeers - peer
     reloadSession()

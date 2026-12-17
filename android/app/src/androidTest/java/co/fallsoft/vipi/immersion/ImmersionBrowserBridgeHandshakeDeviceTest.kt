@@ -60,6 +60,22 @@ class ImmersionBrowserBridgeHandshakeDeviceTest {
             """
                 .trimIndent()
 
+        val html2 =
+            """
+            <!doctype html>
+            <html lang="en">
+            <head><meta charset="utf-8"><title>Second Immersion Article</title></head>
+            <body>
+              <article>
+                <h1>Second Page For Back Navigation</h1>
+                <p>Returning to the previous page from back forward cache must keep the immersion bridge alive.</p>
+                <p>Users should never lose inline translations or reader extraction after pressing back.</p>
+              </article>
+            </body>
+            </html>
+            """
+                .trimIndent()
+
         val serverSocket = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
         val port = serverSocket.localPort
         val running = AtomicBoolean(true)
@@ -75,10 +91,14 @@ class ImmersionBrowserBridgeHandshakeDeviceTest {
                             val line = reader.readLine()
                             if (line.isNullOrEmpty()) break
                         }
-                        val body = html.toByteArray(Charsets.UTF_8)
+                        val body =
+                            (if ("/article2.html" in firstLine) html2 else html).toByteArray(
+                                Charsets.UTF_8
+                            )
                         val resp =
                             "HTTP/1.1 200 OK\r\n" +
                                 "Content-Type: text/html; charset=utf-8\r\n" +
+                                "Cache-Control: max-age=60\r\n" +
                                 "Content-Length: ${body.size}\r\n" +
                                 "Connection: close\r\n\r\n"
                         s.getOutputStream().apply {
@@ -92,13 +112,17 @@ class ImmersionBrowserBridgeHandshakeDeviceTest {
         }
 
         val readyLatch = CountDownLatch(1)
+        val ready2Latch = CountDownLatch(2)
+        val readyBackLatch = CountDownLatch(3)
         val batchLatch = CountDownLatch(1)
         val readerLatch = CountDownLatch(1)
+        val readerBackLatch = CountDownLatch(1)
         val ssrfBlockedLatch = CountDownLatch(2)
         val blockedUrls = CopyOnWriteArrayList<String>()
         val readyEvent = AtomicReference<BrowserBridgeInbound.Ready?>(null)
         val batchEvent = AtomicReference<BrowserBridgeInbound.TranslateBatch?>(null)
         val readerEvent = AtomicReference<BrowserBridgeInbound.ReaderArticleResult?>(null)
+        val readerBackEvent = AtomicReference<BrowserBridgeInbound.ReaderArticleResult?>(null)
         val webViewRef = AtomicReference<WebView?>(null)
         val containerRef = AtomicReference<FrameLayout?>(null)
         val bridgeRef = AtomicReference<ImmersionBrowserBridge?>(null)
@@ -144,14 +168,21 @@ class ImmersionBrowserBridgeHandshakeDeviceTest {
                             is BrowserBridgeInbound.Ready -> {
                                 readyEvent.set(inbound)
                                 readyLatch.countDown()
+                                ready2Latch.countDown()
+                                readyBackLatch.countDown()
                             }
                             is BrowserBridgeInbound.TranslateBatch -> {
                                 batchEvent.set(inbound)
                                 batchLatch.countDown()
                             }
                             is BrowserBridgeInbound.ReaderArticleResult -> {
-                                readerEvent.set(inbound)
-                                readerLatch.countDown()
+                                if (inbound.requestId == "req-reader-back") {
+                                    readerBackEvent.set(inbound)
+                                    readerBackLatch.countDown()
+                                } else {
+                                    readerEvent.set(inbound)
+                                    readerLatch.countDown()
+                                }
                             }
                             else -> Unit
                         }
@@ -197,7 +228,12 @@ class ImmersionBrowserBridgeHandshakeDeviceTest {
                             blockedUrls += blocked
                             ssrfBlockedLatch.countDown()
                         },
+                        bridge = bridge,
                     )
+                assertTrue(
+                    "Real Chromium document-start WebMessageListener bridge must be installed",
+                    bridge.isDocumentStartInstalled,
+                )
                 webViewRef.set(wv)
                 container.addView(wv)
             }
@@ -229,6 +265,38 @@ class ImmersionBrowserBridgeHandshakeDeviceTest {
             )
             val article = readerEvent.get()!!.article
             assertTrue("Expected extracted reader paragraphs", article.paragraphs.isNotEmpty())
+
+            // Navigate to page 2 and goBack() (BFCache / back navigation) and verify bridge stays
+            // live and serves Reader extraction on the restored page!
+            activityRule.scenario.onActivity {
+                webViewRef.get()!!.loadUrl("http://127.0.0.1:$port/article2.html")
+            }
+            assertTrue(
+                "Expected Ready handshake after navigating to article2",
+                ready2Latch.await(15, TimeUnit.SECONDS),
+            )
+            activityRule.scenario.onActivity {
+                val wv = webViewRef.get()!!
+                assertTrue("Expected WebView history to allow goBack()", wv.canGoBack())
+                wv.goBack()
+            }
+            assertTrue(
+                "Expected Ready handshake after BFCache/back navigation",
+                readyBackLatch.await(15, TimeUnit.SECONDS),
+            )
+            activityRule.scenario.onActivity {
+                bridgeRef
+                    .get()
+                    ?.sendJson(ImmersionBrowserJson.buildExtractReaderMessage("req-reader-back"))
+            }
+            assertTrue(
+                "Expected ReaderArticleResult after goBack()",
+                readerBackLatch.await(10, TimeUnit.SECONDS),
+            )
+            assertTrue(
+                "Expected extracted reader paragraphs after goBack()",
+                readerBackEvent.get()!!.article.paragraphs.isNotEmpty(),
+            )
 
             // Verify shouldInterceptRequest blocked metadata & RFC1918 subresource SSRF requests!
             assertTrue(

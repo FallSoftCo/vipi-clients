@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackBloomFilter
 import co.fallsoft.vipi.pronunciation.VpackBucketKey
@@ -712,7 +713,7 @@ internal class PronunciationStoreInstance(
                 }
             val parsed =
                 if (rawBytes != null && purgeEpoch.get() == epoch) {
-                    runCatching {
+                    suspendRunCatching {
                         stage2.putVerifiedBucketInternal(baseLang, bucketHex, rawBytes, epoch)
                     }
                         .getOrNull()

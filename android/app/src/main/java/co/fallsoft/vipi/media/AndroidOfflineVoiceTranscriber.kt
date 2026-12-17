@@ -213,14 +213,14 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
 
                     fun cleanup() {
                         writerThread.interrupt()
-                        runCatching { readSide.close() }
-                        runCatching { recognizer.destroy() }
+                        suspendRunCatching { readSide.close() }
+                        suspendRunCatching { recognizer.destroy() }
                     }
 
                     cont.invokeOnCancellation {
                         finished = true
                         mainHandler.post {
-                            runCatching { recognizer.cancel() }
+                            suspendRunCatching { recognizer.cancel() }
                             cleanup()
                         }
                     }
@@ -285,8 +285,8 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                 }
             } finally {
                 writerThread.interrupt()
-                runCatching { readSide.close() }
-                runCatching { writeSide.close() }
+                suspendRunCatching { readSide.close() }
+                suspendRunCatching { writeSide.close() }
             }
         }
     }
@@ -304,7 +304,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                         appContext.mainExecutor,
                         object : RecognitionSupportCallback {
                             override fun onSupportResult(support: RecognitionSupport) {
-                                runCatching { recognizer.destroy() }
+                                suspendRunCatching { recognizer.destroy() }
                                 if (cont.isActive) {
                                     cont.resume(
                                         RawRecognitionSupport(
@@ -317,14 +317,14 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             }
 
                             override fun onError(error: Int) {
-                                runCatching { recognizer.destroy() }
+                                suspendRunCatching { recognizer.destroy() }
                                 if (cont.isActive) cont.resume(empty)
                             }
                         },
                     )
                     cont.invokeOnCancellation {
                         Handler(Looper.getMainLooper()).post {
-                            runCatching { recognizer.destroy() }
+                            suspendRunCatching { recognizer.destroy() }
                         }
                     }
                 }
@@ -506,9 +506,9 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         } catch (cancel: CancellationException) {
             throw cancel
         } finally {
-            runCatching { codec?.stop() }
-            runCatching { codec?.release() }
-            runCatching { extractor.release() }
+            suspendRunCatching { codec?.stop() }
+            suspendRunCatching { codec?.release() }
+            suspendRunCatching { extractor.release() }
         }
     }
 

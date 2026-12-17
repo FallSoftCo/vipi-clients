@@ -37,6 +37,7 @@ import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.PeerPaymentProfileStore
 import co.fallsoft.vipi.chat.PeerTimezoneStore
 import co.fallsoft.vipi.chat.formatPaymentProfileSummary
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceCaptionsOptInDialog
@@ -69,11 +70,14 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
     LaunchedEffect(vault, chat.revision) {
         val (langEnabled, tzEnabled) =
             withContext(Dispatchers.IO) {
-                val l = runCatching {
+                val l = suspendRunCatching {
                     PeerLearningContextStore.isGlobalSharingEnabled(vault)
                 }
                     .getOrDefault(true)
-                val t = runCatching { PeerTimezoneStore.isSharingEnabled(vault) }.getOrDefault(true)
+                val t = suspendRunCatching {
+                    PeerTimezoneStore.isSharingEnabled(vault)
+                }
+                    .getOrDefault(true)
                 l to t
             }
         shareLanguage = langEnabled
@@ -99,7 +103,7 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
             scope.launch {
                 val saved = writeMutex.withLock {
                     withContext(Dispatchers.IO) {
-                        runCatching {
+                        suspendRunCatching {
                             PeerLearningContextStore.setGlobalSharingEnabled(vault, value)
                         }
                             .isSuccess
@@ -136,7 +140,8 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
             scope.launch {
                 val saved = writeMutex.withLock {
                     withContext(Dispatchers.IO) {
-                        runCatching { PeerTimezoneStore.setSharingEnabled(vault, value) }.isSuccess
+                        suspendRunCatching { PeerTimezoneStore.setSharingEnabled(vault, value) }
+                            .isSuccess
                     }
                 }
                 if (saved) chat.bumpRevision()

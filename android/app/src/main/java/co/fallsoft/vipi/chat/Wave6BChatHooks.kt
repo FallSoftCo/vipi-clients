@@ -72,6 +72,7 @@ internal object Wave6BChatHooks {
                 ref = ConversationRef.Direct(sender),
                 sender = sender,
                 incoming = obj,
+                nowMs = nowMs,
             )
         }
         features.callMe?.let { ping ->
@@ -177,6 +178,7 @@ internal object Wave6BChatHooks {
                 ref = ConversationRef.Group(groupId),
                 sender = sender,
                 incoming = obj,
+                nowMs = nowMs,
             )
         }
     }

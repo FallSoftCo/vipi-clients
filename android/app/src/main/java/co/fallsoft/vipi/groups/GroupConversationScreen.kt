@@ -59,6 +59,7 @@ import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.rememberChatArtifactCounts
 import co.fallsoft.vipi.chat.scrollToChatArtifactPage
 import co.fallsoft.vipi.chat.toggleSavedMessageWithFeedback
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -124,7 +125,9 @@ internal fun GroupConversationScreen(
 
     LaunchedEffect(session, groupID) {
         val loadedDraft =
-            withContext(Dispatchers.IO) { runCatching { session.draft(groupID) }.getOrDefault("") }
+            withContext(Dispatchers.IO) {
+                suspendRunCatching { session.draft(groupID) }.getOrDefault("")
+            }
         if (!draftLoaded) {
             if (text.isEmpty() && loadedDraft.isNotEmpty()) text = loadedDraft
             draftLoaded = true
@@ -133,7 +136,7 @@ internal fun GroupConversationScreen(
     LaunchedEffect(session, groupID, text, draftLoaded) {
         if (!draftLoaded) return@LaunchedEffect
         delay(250)
-        withContext(Dispatchers.IO) { runCatching { session.draft(groupID, text) } }
+        withContext(Dispatchers.IO) { suspendRunCatching { session.draft(groupID, text) } }
     }
     val latestText by rememberUpdatedState(text)
     DisposableEffect(session, groupID) {
@@ -141,7 +144,7 @@ internal fun GroupConversationScreen(
             if (draftLoaded) {
                 val pendingDraft = latestText
                 kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    runCatching { session.draft(groupID, pendingDraft) }
+                    suspendRunCatching { session.draft(groupID, pendingDraft) }
                 }
             }
         }
@@ -383,7 +386,7 @@ internal fun GroupConversationScreen(
                     try {
                         val olderDesc =
                             withContext(Dispatchers.IO) {
-                                runCatching {
+                                suspendRunCatching {
                                         session.pageMessages(
                                             groupID,
                                             before = oldestCursor,
@@ -673,7 +676,7 @@ internal fun GroupConversationScreen(
                                     val visibleReadable = visible.intersect(readable)
                                     if (visibleReadable.isNotEmpty()) {
                                         withContext(Dispatchers.IO) {
-                                            runCatching {
+                                            suspendRunCatching {
                                                 session.markRead(groupID, visibleReadable)
                                             }
                                         }

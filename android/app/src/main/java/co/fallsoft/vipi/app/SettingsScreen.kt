@@ -53,6 +53,7 @@ import co.fallsoft.vipi.chat.ContactAvatar
 import co.fallsoft.vipi.chat.HumanReportStore
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.notifications.NotificationSetup
 import co.fallsoft.vipi.ui.Appearance
@@ -241,7 +242,7 @@ internal fun SettingsView(model: VipiModel) {
             LaunchedEffect(vault) {
                 auto =
                     withContext(Dispatchers.IO) {
-                        runCatching { vault.autoLinks() }.getOrDefault(false)
+                        suspendRunCatching { vault.autoLinks() }.getOrDefault(false)
                     }
             }
             SettingsSwitch(
@@ -255,7 +256,7 @@ internal fun SettingsView(model: VipiModel) {
                 autoLinksScope.launch {
                     val saved = writeMutex.withLock {
                         withContext(Dispatchers.IO) {
-                            runCatching {
+                            suspendRunCatching {
                                 vault.transaction {
                                     vault.put(
                                         "local",

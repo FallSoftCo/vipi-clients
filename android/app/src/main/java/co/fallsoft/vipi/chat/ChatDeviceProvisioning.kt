@@ -4,6 +4,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeviceRecovery
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.immersion.HoldEducation
@@ -229,6 +230,7 @@ internal suspend fun ChatSession.ensureKeysProvisionedIfNeeded() {
                 setOf(
                     "device_revoked",
                     "device_replacement_confirmation_required",
+                    "device_registration_conflict",
                     "sign_in_required",
                     "recent_sign_in_required",
                 )
@@ -293,7 +295,10 @@ internal suspend fun ChatSession.runDeviceReplacement() {
                     error.code in setOf("recent_sign_in_required", "sign_in_required")
         )
             recoveryNeedsSignIn = true
-        if (error is ServiceFailure && error.code == "device_revoked") {
+        if (
+            error is ServiceFailure &&
+                error.code in setOf("device_revoked", "device_registration_conflict")
+        ) {
             // The pending candidate was displaced after an uncertain earlier success.
             // A further takeover needs another explicit user confirmation with a new candidate.
             sessionVault?.transaction { sessionVault?.remove("local", "replacement-device") }
@@ -324,7 +329,7 @@ internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: Messagin
     val expiresMs = response.getLong("expires_ms")
     val serverNowMs =
         if (response.has("server_now_ms") && !response.isNull("server_now_ms")) {
-            runCatching { response.getLong("server_now_ms") }.getOrNull()
+            suspendRunCatching { response.getLong("server_now_ms") }.getOrNull()
         } else null
     activeCore.keys.saveSenderCertificate(certBytes, expiresMs, serverNowMs = serverNowMs)
 }

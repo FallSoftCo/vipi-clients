@@ -760,6 +760,26 @@ internal class VoiceCallController(
         }
     }
 
+    /**
+     * Terminates an active outgoing dialing/connecting call when signaling delivery fails
+     * terminally (e.g., HTTP 403 `call_conversation_required`).
+     */
+    fun failOutgoingCall(
+        peer: UUID,
+        callId: String,
+        reason: CallEndReason = CallEndReason.FAILED,
+    ) {
+        val current = activeCall ?: return
+        if (
+            current.peer == peer &&
+                current.callId == callId &&
+                current.sessionState in
+                    setOf(CallSessionState.OUTGOING_DIALING, CallSessionState.CONNECTING)
+        ) {
+            finishLocally(reason, offerLeaveCallMe = false)
+        }
+    }
+
     internal fun finishLocally(reason: CallEndReason, offerLeaveCallMe: Boolean) {
         onClearIncomingCallNotification()
         tearDownResources()
@@ -852,6 +872,20 @@ internal class VoiceCallController(
                             },
                         )
                         .also { sharedInstance = it }
+            }
+        }
+
+        fun failOutgoingCallIfInitialized(
+            peer: UUID,
+            callId: String,
+            reason: CallEndReason = CallEndReason.FAILED,
+        ) {
+            val instance = sharedInstance ?: return
+            val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+            if (mainLooper == null || Looper.myLooper() == mainLooper) {
+                instance.failOutgoingCall(peer, callId, reason)
+            } else {
+                Handler(mainLooper).post { instance.failOutgoingCall(peer, callId, reason) }
             }
         }
 

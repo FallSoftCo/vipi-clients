@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -108,6 +109,27 @@ internal class GroupsV2Coordinator(
         forceRotate: Boolean = false,
         forceReason: String? = null,
         nowMs: Long = System.currentTimeMillis(),
+    ): SkdmDistributionSummary =
+        distributeMissingSkdmsInternal(
+            group = group,
+            blockedPeers = blockedPeers,
+            onlyTargets = onlyTargets,
+            bootstrapTargets = bootstrapTargets,
+            forceRotate = forceRotate,
+            forceReason = forceReason,
+            nowMs = nowMs,
+            allowEpochRetry = true,
+        )
+
+    private suspend fun distributeMissingSkdmsInternal(
+        group: GroupSnapshot,
+        blockedPeers: Set<UUID>,
+        onlyTargets: Set<UUID>?,
+        bootstrapTargets: Set<UUID>,
+        forceRotate: Boolean,
+        forceReason: String?,
+        nowMs: Long,
+        allowEpochRetry: Boolean,
     ): SkdmDistributionSummary {
         val full = ensureFullRoster(group)
         val (prepared, missing, needKeyClaim) =
@@ -173,9 +195,10 @@ internal class GroupsV2Coordinator(
                 withContext(workDispatcher) {
                     var failed = 0
                     for (bundle in claimed.bundles) {
-                        val peerId = runCatching { bundle.uuid("user_id") }.getOrNull() ?: continue
+                        val peerId =
+                            suspendRunCatching { bundle.uuid("user_id") }.getOrNull() ?: continue
                         val reqId = requestByUser[peerId] ?: continue
-                        runCatching {
+                        suspendRunCatching {
                             senderKeys.backend.establishGroupPeer(
                                 peer = peerId,
                                 requestID = reqId,
@@ -223,7 +246,7 @@ internal class GroupsV2Coordinator(
                             Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
                         continue
                     }
-                    val env = runCatching {
+                    val env = suspendRunCatching {
                         senderKeys.sealSkdmEnvelope(
                             groupId = full.id,
                             epoch = full.epoch,
@@ -263,6 +286,61 @@ internal class GroupsV2Coordinator(
                     )
                 } catch (cancel: CancellationException) {
                     throw cancel
+                } catch (failure: ServiceFailure) {
+                    if (
+                        failure.code == "stale_group_epoch" || failure.code == "group_epoch_changed"
+                    ) {
+                        if (blockedSkips.isNotEmpty() || backoffSkips.isNotEmpty()) {
+                            withContext(workDispatcher) {
+                                senderKeys.recordPeerSkips(
+                                    full.id,
+                                    backoffSkips,
+                                    blocked = false,
+                                    nowMs = nowMs,
+                                )
+                                senderKeys.recordPeerSkips(
+                                    full.id,
+                                    blockedSkips,
+                                    blocked = true,
+                                    nowMs = nowMs,
+                                )
+                            }
+                            blockedSkips.clear()
+                            backoffSkips.clear()
+                        }
+                        if (allowEpochRetry) {
+                            val refreshed = suspendRunCatching { syncRosterDelta(full) }.getOrNull()
+                            if (refreshed != null) {
+                                val retry =
+                                    distributeMissingSkdmsInternal(
+                                        group = refreshed,
+                                        blockedPeers = blockedPeers,
+                                        onlyTargets = onlyTargets,
+                                        bootstrapTargets = bootstrapTargets,
+                                        forceRotate = false,
+                                        forceReason = null,
+                                        nowMs = nowMs,
+                                        allowEpochRetry = false,
+                                    )
+                                return SkdmDistributionSummary(
+                                    rotated = prepared.rotated || retry.rotated,
+                                    deliveredCount = deliveredCount + retry.deliveredCount,
+                                    skippedBlockedCount =
+                                        skippedBlockedCount + retry.skippedBlockedCount,
+                                    skippedStaleCount = skippedStaleCount + retry.skippedStaleCount,
+                                    failedLocalCount = localFailures + retry.failedLocalCount,
+                                )
+                            }
+                        }
+                        // Never poison per-peer exponential backoff on stale_group_epoch!
+                        localFailures += batch.size
+                        break
+                    }
+                    localFailures += batch.size
+                    batch.forEach { (m, _) ->
+                        m.device?.let { backoffSkips += Triple(m.id, it, "skdm_upload_error") }
+                    }
+                    continue
                 } catch (_: Exception) {
                     localFailures += batch.size
                     batch.forEach { (m, _) ->
@@ -492,7 +570,7 @@ internal class GroupsV2Coordinator(
                     .filter { it.senderId != account && it.senderId !in blockedPeers }
                     .maxOfOrNull { it.epoch } ?: current.epoch
             if (maxPageEpoch > current.epoch) {
-                runCatching { syncRosterDelta(current) }.onSuccess { current = it }
+                suspendRunCatching { syncRosterDelta(current) }.onSuccess { current = it }
             }
             val pageDelivered =
                 withContext(workDispatcher) {
@@ -534,22 +612,42 @@ internal class GroupsV2Coordinator(
             if (!page.hasMore || page.messages.isEmpty()) break
         }
 
-        val shouldAck =
+        val (safeCursor, shouldAck) =
             withContext(workDispatcher) {
-                val saved = senderKeys.broadcastCursorOrNull(current.id)
-                if (saved == null || cursor > saved) {
-                    senderKeys.saveBroadcastCursor(current.id, cursor)
-                    cursor > 0L
-                } else false
+                store.vault.transaction {
+                    val minControlSeq =
+                        senderKeys.minUnresolvedControlSeqInTransaction(
+                            current.id,
+                            blockedPeers,
+                            nowMs,
+                        )
+                    val safe =
+                        if (minControlSeq != null) {
+                            minOf(cursor, (minControlSeq - 1L).coerceAtLeast(0L))
+                        } else {
+                            cursor
+                        }
+                    val saved = senderKeys.broadcastCursorOrNullInTransaction(current.id)
+                    if (saved == null || safe > saved) {
+                        senderKeys.saveBroadcastCursorInTransaction(current.id, safe)
+                    }
+                    val lastAcked = senderKeys.ackedBroadcastCursorOrNullInTransaction(current.id)
+                    safe to (safe > 0L && (lastAcked == null || safe > lastAcked))
+                }
             }
         if (shouldAck) {
-            runCatching { v2Api.ackBroadcast(current.id, cursor) }
+            suspendRunCatching { v2Api.ackBroadcast(current.id, safeCursor) }
+                .onSuccess {
+                    withContext(workDispatcher) {
+                        senderKeys.saveAckedBroadcastCursor(current.id, safeCursor)
+                    }
+                }
         }
 
         if (missingKeySenders.isNotEmpty()) {
             for (chunk in
                 missingKeySenders.toList().chunked(GroupsV2Api.MAX_SKDM_REQUEST_SENDERS)) {
-                runCatching { v2Api.requestSkdm(current.id, chunk) }
+                suspendRunCatching { v2Api.requestSkdm(current.id, chunk) }
             }
         }
         return newlyReceived
@@ -600,9 +698,12 @@ internal class GroupsV2Coordinator(
         var bootstrappedNow = false
         opened.bootstrapPacket?.let { packet ->
             store.vault.transaction {
-                // Unconditionally ignore bootstrap_roster_zlib whenever group is already
-                // bootstrapped! Ongoing updates MUST come only via authorized CompactGroupControl.
-                if (membership.currentInTransaction(item.group) == null && activeGroup != null) {
+                // Ignore bootstrap_roster_zlib for already-bootstrapped active memberships; allow
+                // initial bootstrap and verified re-bootstrap after kick/leave → re-invite.
+                if (
+                    activeGroup != null &&
+                        membership.canBootstrapInTransaction(item.group, activeGroup, packet.epoch)
+                ) {
                     runCatching {
                         membership.bootstrapFromPacketInTransaction(
                             packet = packet,
@@ -655,7 +756,7 @@ internal class GroupsV2Coordinator(
     ) {
         if (!group.isV2 || requesterId == account || requesterId in blockedPeers) return
         withContext(workDispatcher) { senderKeys.invalidateDistributedPeer(group.id, requesterId) }
-        val refreshed = runCatching { syncRosterDelta(group) }.getOrDefault(group)
+        val refreshed = suspendRunCatching { syncRosterDelta(group) }.getOrDefault(group)
         distributeMissingSkdms(
             group = refreshed,
             blockedPeers = blockedPeers,

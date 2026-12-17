@@ -1176,4 +1176,8 @@
     <string name="chat_gestures_react_title" formatted="false">Hold top-outer corner</string>
     <string name="chat_gestures_react_detail_ltr" formatted="false">Press the top-right corner of their message or top-left of yours to react.</string>
     <string name="chat_gestures_react_detail_rtl" formatted="false">Press the top-left corner of their message or top-right of yours to react.</string>
+    <string name="call_conversation_required_notice" formatted="false">Send a message first before starting a voice call with this person.</string>
+    <string name="deletion_force_clear_action" formatted="false">Clear this device &amp; sign out</string>
+    <string name="deletion_force_clear_detail" formatted="false">The server could not confirm this deletion receipt. You can clear local Vipi data on this device and sign out now.</string>
+    <string name="auth_sign_out_action" formatted="false">Sign out</string>
 </resources>

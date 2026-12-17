@@ -11,13 +11,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ContactAvatarCache
 import co.fallsoft.vipi.chat.DrawerThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -216,11 +221,15 @@ internal constructor(
         link?.let { pending.put("link", it.json()) }
         sourceLink?.let { pending.put("sourceLink", it.json()) }
         writeRecordRecoveringKeyStore("pending-sign-in", pending)
+        val forceFresh = runCatching {
+            records.read(RECORD_FORCE_FRESH_AUTH)?.optBoolean("required") == true
+        }
+            .getOrDefault(false)
         val url =
             signInAuthorizationURL(
                 start.url,
                 provider,
-                reauthenticate = expectedUser != null || link != null,
+                reauthenticate = expectedUser != null || link != null || forceFresh,
             )
         qualificationSignInLaunch?.let {
             check(BuildConfig.DEBUG)
@@ -276,6 +285,8 @@ internal constructor(
                 SignInProvider.EMAIL,
                 link = intent,
             )
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (_: Exception) {
             records.remove("pending-sign-in")
             error = appContext.getString(R.string.auth_open_browser_failed)
@@ -405,6 +416,7 @@ internal constructor(
                 }
                 if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
                 writeRecordRecoveringKeyStore("session", nextRecord)
+                suspendRunCatching { records.remove(RECORD_FORCE_FRESH_AUTH) }
                 val access = nextRecord.getString("accessToken")
                 recordRefreshTimestamp(access)
                 val nextGen = UUID.randomUUID()
@@ -500,7 +512,7 @@ internal constructor(
                             val gen = generation
                             val saved = records.read("session") ?: return@synchronized null
                             val auth =
-                                runCatching { IdentityAuthority.read(saved) }.getOrNull()
+                                suspendRunCatching { IdentityAuthority.read(saved) }.getOrNull()
                                     ?: return@synchronized null
                             if (
                                 saved.getString("userID") != expectedUser ||
@@ -718,6 +730,15 @@ internal constructor(
     }
         .getOrDefault(false)
 
+    internal fun markForceFreshAuthNextSignIn() {
+        runCatching {
+            writeRecordRecoveringKeyStore(
+                RECORD_FORCE_FRESH_AUTH,
+                JSONObject().put("required", true),
+            )
+        }
+    }
+
     fun signOutLocally() {
         // Bump generation immediately and cancel in-flight HTTP calls without blocking Main/UI on
         // network I/O; sessionStateLock is never held across network calls and guarantees zero
@@ -739,12 +760,17 @@ internal constructor(
             signInRevision++
         }
         appContextOrNull?.let { ctx ->
+            MessageReminderWorker.cancelAll(ctx)
+            CallMeReminderWorker.cancelAll(ctx)
             PushDelivery.clearPosted(ctx)
+            PushDelivery.clearPushRegistered(ctx)
+            HistoryTransferFiles.sweepStranded(ctx)
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
             AttachmentRepository.cleanupAllTransientCaches(ctx)
             clearWebViewLocalData(ctx)
         }
+        LocalPhotoVision.evictAsync()
         ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
         PhotoVisionCache.bumpGlobalPurgeEpoch()
         runCatching { DrawerThumbnailCache.clear() }
@@ -754,6 +780,15 @@ internal constructor(
     }
 
     companion object {
+        internal const val RECORD_FORCE_FRESH_AUTH = "force-fresh-auth"
+
+        internal fun markForceFreshAuthNextSignIn(context: Context) {
+            runCatching {
+                PrivateRecords(context)
+                    .write(RECORD_FORCE_FRESH_AUTH, JSONObject().put("required", true))
+            }
+        }
+
         internal fun clearWebViewLocalData(context: Context) {
             runCatching {
                 android.webkit.CookieManager.getInstance().apply {

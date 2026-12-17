@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.installedPracticeCode
 import co.fallsoft.vipi.immersion.translationCode
 import java.io.File
@@ -205,7 +206,7 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                     }
                 if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
                 val reportedDefault =
-                    if (initOk) runCatching { activeTts.defaultEngine }.getOrNull() else null
+                    if (initOk) suspendRunCatching { activeTts.defaultEngine }.getOrNull() else null
                 if (reportedDefault != null) reportedDefaultEngine = reportedDefault
                 val isGoogleEngine =
                     activeEngine == GOOGLE_TTS_ENGINE ||
@@ -521,7 +522,11 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
         if (!prepared || mutex.isLocked || isCached(spans)) return
         try {
             renderWave(spans)
-        } catch (_: Exception) {}
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            // Best-effort prewarm; on-demand render retries cleanly if needed.
+        }
     }
 
     /** Render native voices, normalize their PCM formats, then play one joined file. */

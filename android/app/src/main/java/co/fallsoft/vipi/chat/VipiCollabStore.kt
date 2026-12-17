@@ -89,6 +89,7 @@ internal object VipiCollabStore {
                 if (k.isEmpty() || k.length > CollabWireObject.MAX_KEY_LENGTH) return null
                 val regObj = v as? CollabJsonValue.Obj ?: return null
                 val regVal = regObj.entries["v"] ?: return null
+                if (!CollabWireObject.isValueWithinBounds(regVal)) return null
                 val regHlc = CollabHlc.parse(regObj.entries["hlc"]?.asStringOrNull()) ?: return null
                 regs[k] = CollabLwwRegister(value = regVal, hlc = regHlc)
             }
@@ -155,15 +156,30 @@ internal object VipiCollabStore {
         val key = objectKey(ref, incoming.id)
         val existing = readKeyInTransaction(vault, key)
         val merged =
-            capMergedActors(
-                if (existing != null && existing.kind == incoming.kind) {
-                    VipiCollabCore.merge(existing, incoming)
-                } else {
-                    incoming.withComputedDigest()
+            if (existing != null && existing.kind == incoming.kind) {
+                VipiCollabCore.mergeOrNull(
+                    existing,
+                    incoming,
+                    maxActors = maxActorsFor(existing.kind),
+                ) ?: return existing
+            } else {
+                val candidate = capMergedActors(incoming.withComputedDigest())
+                if (
+                    candidate.encodeJson().toByteArray(Charsets.UTF_8).size >
+                        CollabWireObject.MAX_SERIALIZED_OBJECT_BYTES
+                ) {
+                    return existing ?: candidate
                 }
-            )
+                candidate
+            }
         writeKeyInTransaction(vault, key, merged)
-        mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, incoming, authenticatedSender = null)
+        mirrorCrossScopeTabSplitPatchInTransaction(
+            vault = vault,
+            sourceRef = ref,
+            patch = incoming,
+            authenticatedSender = null,
+            nowMs = null,
+        )
         return merged
     }
 
@@ -171,13 +187,15 @@ internal object VipiCollabStore {
      * Merges an incoming E2EE `collab_obj` payload inside a vault transaction.
      *
      * Strictly fails closed on unaccepted direct Message Requests (`!isTrusted`), blocked peers,
-     * and peers needing identity recovery.
+     * peers needing identity recovery, per-conversation object cap (`<= 100`), post-merge field /
+     * item / serialized-size caps, and future HLC drift (`+24h`).
      */
     fun receiveInTransaction(
         vault: VaultStore,
         ref: ConversationRef,
         sender: UUID,
         incoming: CollabWireObject,
+        nowMs: Long = System.currentTimeMillis(),
     ): CollabWireObject? {
         if (sender == vault.account) return null
         if (vault.get("blocked", sender.toString()) != null) return null
@@ -190,24 +208,67 @@ internal object VipiCollabStore {
 
         val key = objectKey(ref, incoming.id)
         val existing = readKeyInTransaction(vault, key)
-        val sanitized =
-            VipiCollabCore.sanitizeIncomingForSender(incoming, sender.toString(), existing)
-                ?: return null
-        val merged =
-            capMergedActors(
-                if (existing != null && existing.kind == sanitized.kind) {
-                    VipiCollabCore.merge(existing, sanitized)
-                } else {
-                    sanitized.withComputedDigest()
-                }
+        // R4-P0-10: Never persist a creditor-less tab_split stub in direct/group scope when an
+        // incoming PATCH has no local object, while still mirroring an authenticated member's 1:1
+        // DM settlement patch into an existing approved group tab_split.
+        if (
+            existing == null &&
+                incoming.kind == CollabKind.TAB_SPLIT &&
+                incoming.op == CollabOp.PATCH
+        ) {
+            return mirrorCrossScopeTabSplitPatchInTransaction(
+                vault = vault,
+                sourceRef = ref,
+                patch = incoming,
+                authenticatedSender = sender,
+                hintGroupId = TabSplitCollabCodec.groupId(incoming),
+                nowMs = nowMs,
             )
+        }
+        if (
+            existing == null &&
+                collectPrefixedKeys(vault, KIND_OBJECT, "${ref.storageKey}/").size >=
+                    CollabWireObject.MAX_OBJECTS_PER_CONVERSATION
+        ) {
+            return null
+        }
+        val sanitized =
+            VipiCollabCore.sanitizeIncomingForSender(
+                incoming = incoming,
+                authenticatedSenderId = sender.toString(),
+                existing = existing,
+                nowMs = nowMs,
+            ) ?: return null
+        val merged =
+            if (existing != null && existing.kind == sanitized.kind) {
+                VipiCollabCore.mergeOrNull(
+                    existing,
+                    sanitized,
+                    maxActors = maxActorsFor(existing.kind),
+                ) ?: return null
+            } else {
+                val candidate = capMergedActors(sanitized.withComputedDigest())
+                if (
+                    candidate.fields.size > CollabWireObject.MAX_FIELDS_COUNT ||
+                        candidate.items.size > CollabWireObject.MAX_ITEMS_COUNT ||
+                        candidate.actorState.values.any {
+                            it.size > CollabWireObject.MAX_ACTOR_ENTRIES_COUNT
+                        } ||
+                        candidate.encodeJson().toByteArray(Charsets.UTF_8).size >
+                            CollabWireObject.MAX_SERIALIZED_OBJECT_BYTES
+                ) {
+                    return null
+                }
+                candidate
+            }
         writeKeyInTransaction(vault, key, merged)
         mirrorCrossScopeTabSplitPatchInTransaction(
-            vault,
-            ref,
-            sanitized,
+            vault = vault,
+            sourceRef = ref,
+            patch = sanitized,
             authenticatedSender = sender,
             hintGroupId = TabSplitCollabCodec.groupId(incoming),
+            nowMs = nowMs,
         )
         return merged
     }
@@ -320,8 +381,9 @@ internal object VipiCollabStore {
         patch: CollabWireObject,
         authenticatedSender: UUID?,
         hintGroupId: String? = null,
-    ) {
-        if (patch.kind != CollabKind.TAB_SPLIT) return
+        nowMs: Long? = null,
+    ): CollabWireObject? {
+        if (patch.kind != CollabKind.TAB_SPLIT) return null
         val groupIdStr = TabSplitCollabCodec.groupId(patch) ?: hintGroupId
         val parsedGroupId = groupIdStr?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         val groupTargetKey = parsedGroupId?.let { objectKey(ConversationRef.Group(it), patch.id) }
@@ -334,28 +396,33 @@ internal object VipiCollabStore {
                 authenticatedSender != null &&
                     !isActiveGroupMemberInTransaction(vault, parsedGroupId, authenticatedSender)
             ) {
-                return
+                return null
             }
             val existingGroup = readKeyInTransaction(vault, groupTargetKey)
             if (existingGroup != null && existingGroup.kind == CollabKind.TAB_SPLIT) {
                 val safePatch =
                     if (authenticatedSender != null) {
                         VipiCollabCore.sanitizeIncomingForSender(
-                            patch,
-                            authenticatedSender.toString(),
-                            existingGroup,
-                        ) ?: return
+                            incoming = patch,
+                            authenticatedSenderId = authenticatedSender.toString(),
+                            existing = existingGroup,
+                            nowMs = nowMs,
+                        ) ?: return null
                     } else patch
-                writeKeyInTransaction(
-                    vault,
-                    groupTargetKey,
-                    capMergedActors(VipiCollabCore.merge(existingGroup, safePatch)),
-                )
+                val mergedGroup =
+                    VipiCollabCore.mergeOrNull(
+                        existingGroup,
+                        safePatch,
+                        maxActors = maxActorsFor(existingGroup.kind),
+                    ) ?: return null
+                writeKeyInTransaction(vault, groupTargetKey, mergedGroup)
+                return mergedGroup
             }
-            return
+            return null
         }
         // Fallback: if patch didn't repeat group_id, find any existing group scope holding
         // patch.id where authenticatedSender is an active approved member.
+        var lastMirrored: CollabWireObject? = null
         if (sourceRef is ConversationRef.Direct) {
             val suffix = "/${patch.id}"
             for (key in vault.ids(KIND_OBJECT)) {
@@ -373,20 +440,25 @@ internal object VipiCollabStore {
                         val safePatch =
                             if (authenticatedSender != null) {
                                 VipiCollabCore.sanitizeIncomingForSender(
-                                    patch,
-                                    authenticatedSender.toString(),
-                                    existingGroup,
+                                    incoming = patch,
+                                    authenticatedSenderId = authenticatedSender.toString(),
+                                    existing = existingGroup,
+                                    nowMs = nowMs,
                                 ) ?: continue
                             } else patch
-                        writeKeyInTransaction(
-                            vault,
-                            key,
-                            capMergedActors(VipiCollabCore.merge(existingGroup, safePatch)),
-                        )
+                        val mergedGroup =
+                            VipiCollabCore.mergeOrNull(
+                                existingGroup,
+                                safePatch,
+                                maxActors = maxActorsFor(existingGroup.kind),
+                            ) ?: continue
+                        writeKeyInTransaction(vault, key, mergedGroup)
+                        lastMirrored = mergedGroup
                     }
                 }
             }
         }
+        return lastMirrored
     }
 
     /**

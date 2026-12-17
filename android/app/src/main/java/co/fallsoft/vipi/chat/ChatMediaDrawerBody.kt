@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -140,19 +141,19 @@ internal fun ChatMediaDrawerBody(
     LaunchedEffect(vault, ref, revision, blockedSenders, savedRevision, backfillRevision) {
         counts =
             withContext(Dispatchers.IO) {
-                runCatching { ChatMediaDrawerStore.readCounts(vault, ref) }
+                suspendRunCatching { ChatMediaDrawerStore.readCounts(vault, ref) }
                     .getOrDefault(DrawerCountsState.EMPTY)
             }
         onTotalCountChanged(counts.totalCount)
         savedRecords =
             withContext(Dispatchers.IO) {
-                runCatching { SavedMessageStore.listSaved(vault, ref, blockedSenders) }
+                suspendRunCatching { SavedMessageStore.listSaved(vault, ref, blockedSenders) }
                     .getOrDefault(emptyList())
             }
         if (includePlansChip) {
             planObjects =
                 withContext(Dispatchers.IO) {
-                    runCatching { collectConversationPlansForDrawer(vault, ref) }
+                    suspendRunCatching { collectConversationPlansForDrawer(vault, ref) }
                         .getOrDefault(emptyList())
                 }
         }
@@ -171,7 +172,7 @@ internal fun ChatMediaDrawerBody(
     LaunchedEffect(vault, ref) {
         val initialCounts =
             withContext(Dispatchers.IO) {
-                runCatching { ChatMediaDrawerStore.readCounts(vault, ref) }
+                suspendRunCatching { ChatMediaDrawerStore.readCounts(vault, ref) }
                     .getOrDefault(DrawerCountsState.EMPTY)
             }
         counts = initialCounts
@@ -490,7 +491,9 @@ internal fun ChatMediaDrawerBody(
                         onUnsave = { msgId ->
                             scope.launch {
                                 withContext(Dispatchers.IO) {
-                                    runCatching { SavedMessageStore.unsave(vault, ref, msgId) }
+                                    suspendRunCatching {
+                                        SavedMessageStore.unsave(vault, ref, msgId)
+                                    }
                                 }
                                 savedRevision++
                                 onSavedChanged()

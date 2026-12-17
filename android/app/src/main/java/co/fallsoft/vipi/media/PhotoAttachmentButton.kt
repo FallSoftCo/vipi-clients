@@ -1,5 +1,8 @@
 package co.fallsoft.vipi.media
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,8 +56,65 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+internal tailrec fun Context.findActivityOrNull(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivityOrNull()
+        else -> null
+    }
+
+internal inline fun <R> suspendRunCatching(block: () -> R): Result<R> =
+    try {
+        Result.success(block())
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+/**
+ * ViewModel-hosted staging owner for [MediaComposer] so staged photos/videos and active staging
+ * coroutines survive configuration changes (screen rotation, dark mode, font scale) without being
+ * discarded on Composable disposal.
+ */
+internal class MediaComposerHost(val scope: CoroutineScope) {
+    private var ownerKey: Pair<UUID, String>? = null
+    internal var staging: AttachmentRepository? = null
+    var cameraOpen by mutableStateOf(false)
+    var chosen by mutableStateOf<AttachmentManifest?>(null)
+    var busy by mutableStateOf(false)
+
+    internal fun bind(repository: AttachmentRepository, recipient: String): AttachmentRepository {
+        val key = repository.account to recipient
+        val current = staging
+        if (ownerKey == key && current != null) return current
+        discardAndClose()
+        ownerKey = key
+        return repository.newPreview().also { staging = it }
+    }
+
+    internal fun discard() {
+        val currentStaging = staging
+        chosen?.let { item -> currentStaging?.discard(item) }
+        chosen = null
+    }
+
+    internal fun discardAndClose() {
+        discard()
+        staging?.closePreview()
+        staging = null
+        ownerKey = null
+        cameraOpen = false
+        busy = false
+    }
+}
+
+internal val LocalMediaComposerHost = staticCompositionLocalOf<MediaComposerHost?> { null }
 
 /**
  * Pure aspect-ratio calculation for inline chat photo bubbles (clamped to WhatsApp/Signal portrait
@@ -76,29 +137,54 @@ internal fun MediaComposer(
     captionInput: MediaCaptionInput? = null,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var cameraOpen by remember { mutableStateOf(false) }
-    var chosen by remember { mutableStateOf<AttachmentManifest?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    val fallbackScope = rememberCoroutineScope()
+    val host = LocalMediaComposerHost.current
+    val effectiveScope = host?.scope ?: fallbackScope
+    var localCameraOpen by remember { mutableStateOf(false) }
+    var localChosen by remember { mutableStateOf<AttachmentManifest?>(null) }
+    var localBusy by remember { mutableStateOf(false) }
     val sendLatest by rememberUpdatedState(send)
+    val checkPeerLatest by rememberUpdatedState(checkPeer)
     val errorLatest by rememberUpdatedState(onError)
-    val staging = remember(repository) { repository.newPreview() }
+    val staging =
+        remember(host, repository, recipient) {
+            host?.bind(repository, recipient) ?: repository.newPreview()
+        }
+
+    fun getCameraOpen(): Boolean = host?.cameraOpen ?: localCameraOpen
+    fun setCameraOpen(value: Boolean) {
+        if (host != null) host.cameraOpen = value else localCameraOpen = value
+    }
+
+    fun getChosen(): AttachmentManifest? = host?.chosen ?: localChosen
+    fun setChosen(value: AttachmentManifest?) {
+        if (host != null) host.chosen = value else localChosen = value
+    }
+
+    fun getBusy(): Boolean = host?.busy ?: localBusy
+    fun setBusy(value: Boolean) {
+        if (host != null) host.busy = value else localBusy = value
+    }
 
     fun discard() {
-        chosen?.let(staging::discard)
-        chosen = null
+        if (host != null) {
+            host.discard()
+        } else {
+            localChosen?.let(staging::discard)
+            localChosen = null
+        }
     }
 
     fun stageMedia(uri: Uri, kind: AttachmentKind, owned: File? = null) {
-        if (busy || chosen != null) {
+        if (getBusy() || getChosen() != null) {
             owned?.delete()
             return
         }
-        busy = true
-        scope.launch {
+        setBusy(true)
+        effectiveScope.launch {
             try {
-                checkPeer()
-                chosen = staging.prepare(uri, kind)
+                checkPeerLatest()
+                setChosen(staging.prepare(uri, kind))
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
@@ -109,15 +195,22 @@ internal fun MediaComposer(
                 )
             } finally {
                 owned?.delete()
-                busy = false
+                setBusy(false)
             }
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(host, staging) {
         onDispose {
-            discard()
-            staging.closePreview()
+            val changingConfig = context.findActivityOrNull()?.isChangingConfigurations == true
+            if (!changingConfig) {
+                if (host != null) {
+                    host.discardAndClose()
+                } else {
+                    discard()
+                    staging.closePreview()
+                }
+            }
         }
     }
 
@@ -132,10 +225,13 @@ internal fun MediaComposer(
             }
         }
 
+    val busy = getBusy()
+    val chosen = getChosen()
+    val cameraOpen = getCameraOpen()
     val available = enabled && !busy && chosen == null
     IconButton(
         enabled = available,
-        onClick = { cameraOpen = true },
+        onClick = { setCameraOpen(true) },
         modifier = Modifier.testTag("chat-camera-button"),
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -146,11 +242,11 @@ internal fun MediaComposer(
         CameraCaptureOverlay(
             account = repository.account,
             onCaptured = { uri, kind, file ->
-                cameraOpen = false
+                setCameraOpen(false)
                 stageMedia(uri, kind, file)
             },
             onOpenGallery = {
-                cameraOpen = false
+                setCameraOpen(false)
                 try {
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
                 } catch (failure: Exception) {
@@ -158,10 +254,10 @@ internal fun MediaComposer(
                 }
             },
             onError = { failure ->
-                cameraOpen = false
+                setCameraOpen(false)
                 errorLatest(failure)
             },
-            onDismiss = { cameraOpen = false },
+            onDismiss = { setCameraOpen(false) },
         )
     }
 
@@ -176,11 +272,11 @@ internal fun MediaComposer(
             onDiscard = ::discard,
             captionInput = captionInput,
             onSend = { editedCaption ->
-                if (busy || chosen !== item) return@MediaSendPreviewOverlay
-                busy = true
-                scope.launch {
+                if (getBusy() || getChosen() !== item) return@MediaSendPreviewOverlay
+                setBusy(true)
+                effectiveScope.launch {
                     try {
-                        checkPeer()
+                        checkPeerLatest()
                         repository.adopt(staging, item) { committed ->
                             sendLatest(item, editedCaption) {
                                 committed()
@@ -192,7 +288,7 @@ internal fun MediaComposer(
                     } catch (failure: Exception) {
                         errorLatest(failure)
                     } finally {
-                        busy = false
+                        setBusy(false)
                     }
                 }
             },
