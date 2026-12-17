@@ -104,6 +104,7 @@ import VipiCore
                     !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
                 {
                     ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
+                    deletion.reconcileStoreAfterInstallRecovery()
                 }
                 recoverInvitation()
             }
@@ -133,11 +134,13 @@ import VipiCore
                     PushNotifications.shared.clearInboxPresentation()
                 }
             }
-            .onChange(of: deletion.active, initial: true) { _, active in
+            .onChange(of: deletion.active, initial: true) { previous, active in
                 if active {
                     state.invitations.cancel()
                     state.invitationUsername = nil
                     PushNotifications.shared.clearInboxPresentation()
+                } else if previous {
+                    state.resetForFreshStart()
                 }
             }
             .qualificationWindowModifiers()

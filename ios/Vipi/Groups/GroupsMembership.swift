@@ -369,12 +369,64 @@ final class GroupsMembership: @unchecked Sendable {
         return next
     }
 
+    /// Returns whether a verified admin-authenticated `BootstrapRosterPacket` may establish or
+    /// re-establish approved membership for `groupID`.
+    /// Active members whose approved roster already includes `vault.account` at or beyond their
+    /// current server `joined_epoch` unconditionally ignore bootstrap packets.
+    func canAcceptBootstrapInTransaction(groupID: UUID, serverGroup: GroupSnapshot?) throws -> Bool {
+        guard let existing = try currentInTransaction(groupID) else { return true }
+        if !existing.contains(vault.account) { return true }
+        if let serverGroup, !serverGroup.isCompactSummary,
+            let selfMember = serverGroup.members.first(where: { $0.user_id == vault.account }),
+            selfMember.joined_epoch > existing.effectiveEpoch
+        {
+            return true
+        }
+        return false
+    }
+
+    /// Clears active membership authorization, cursor, quarantine, skip, and Sender Key state
+    /// for a departed/kicked/re-joining member while strictly preserving local message history,
+    /// preferences, and title keys (`R4-P0-5`).
+    static func resetAuthorizationForRejoinInTransaction(
+        vault: MessageVault, core: MessagingCore, groupID: UUID
+    ) throws {
+        let groupKey = groupID.uuidString.lowercased()
+        let prefix = groupKey + "/"
+        try vault.remove("group-approved", groupKey)
+        try vault.remove("group-approved-epoch", groupKey)
+        try vault.remove("group-membership-conflict", groupKey)
+        try vault.remove("group-last-rejection", groupKey)
+        try vault.remove("group-broadcast-cursor", groupKey)
+        try vault.remove("group-sk-meta", groupKey)
+        try vault.remove("group-sk-count", groupKey)
+        for kind in [
+            "group-approved-history", "group-sk-quarantine", "group-sk-control-quarantine",
+            "group-sk-skip", "group-sk-peer-gen", "group-control-outbox", "group-failed-control"
+        ] {
+            var before: String? = nil
+            while true {
+                let page = try vault.pageIDs(kind, prefix: prefix, before: before, limit: 100)
+                if page.isEmpty { break }
+                for key in page { try vault.remove(kind, key) }
+                if page.count < 100 { break }
+                before = page.last
+            }
+        }
+        let senderKeySuffix = "/" + groupKey
+        for key in try vault.ids("sender-key") where key.hasSuffix(senderKeySuffix) {
+            try vault.remove("sender-key", key)
+        }
+        let localAddr = try GroupsV2SenderKeys.senderAddress(for: vault.account)
+        try core.store.removeSenderKey(from: localAddr, distributionId: groupID)
+    }
+
     /// Bootstraps initial local approved membership from a hash-verified `BootstrapRosterPacket`
     /// received over an authenticated pairwise Signal session from an owner/admin.
-    /// Unconditionally ignores `bootstrap_roster_zlib` whenever local approved membership already exists
-    /// (ongoing updates MUST flow exclusively through authorized `CompactGroupControl` transitions),
-    /// requires full server roster match and owner/admin sender on initial bootstrap, and refuses to
-    /// overwrite an existing `title_key`.
+    /// Unconditionally ignores `bootstrap_roster_zlib` whenever local approved membership already
+    /// includes this account for the current join epoch (ongoing updates MUST flow exclusively
+    /// through authorized `CompactGroupControl` transitions), while allowing verified re-bootstrap
+    /// after kick/leave → re-invite (`!existing.contains(account)` or `joined_epoch > existing.epoch`).
     @discardableResult
     func bootstrapFromPacketInTransaction(
         _ packet: BootstrapRosterPacket,
@@ -384,7 +436,19 @@ final class GroupsMembership: @unchecked Sendable {
         let roster = try GroupApprovedRoster.fromV2Roster(packet.toRoster())
         guard roster.contains(vault.account) else { throw GroupsFailure.noPermission }
         if let existing = try currentInTransaction(roster.group_id) {
-            return existing
+            let allowRebootstrap: Bool
+            if !existing.contains(vault.account) {
+                allowRebootstrap = true
+            } else if let serverGroup, !serverGroup.isCompactSummary,
+                let selfMember = serverGroup.members.first(where: { $0.user_id == vault.account }),
+                selfMember.joined_epoch > existing.effectiveEpoch,
+                packet.epoch >= selfMember.joined_epoch
+            {
+                allowRebootstrap = true
+            } else {
+                allowRebootstrap = false
+            }
+            guard allowRebootstrap else { return existing }
         }
         guard let serverGroup,
             !serverGroup.isCompactSummary,
@@ -395,6 +459,19 @@ final class GroupsMembership: @unchecked Sendable {
             packetSenderRole == .owner || packetSenderRole == .admin
         else {
             throw GroupsFailure.noPermission
+        }
+        if try currentInTransaction(roster.group_id) != nil {
+            let groupKey = roster.group_id.uuidString.lowercased()
+            let prefix = groupKey + "/"
+            var before: String? = nil
+            while true {
+                let page = try vault.pageIDs("group-approved-history", prefix: prefix, before: before, limit: 100)
+                if page.isEmpty { break }
+                for key in page { try vault.remove("group-approved-history", key) }
+                if page.count < 100 { break }
+                before = page.last
+            }
+            try vault.remove("group-membership-conflict", groupKey)
         }
         try putInTransaction(roster)
         if try GroupTitleCrypto.loadRecordInTransaction(for: roster.group_id, in: vault) == nil,

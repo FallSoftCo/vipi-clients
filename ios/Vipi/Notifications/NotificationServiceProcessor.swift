@@ -244,26 +244,66 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     }
 
     #if !VIPI_NOTIFICATION_EXTENSION
+    struct MainAppVaultAccess: Sendable {
+        let account: UUID
+        let directory: URL
+        let key: Data
+    }
+
+    static func resolveMainAppVaultAccess(
+        readKeychain: (String) throws -> Data? = KeychainStore.read(account:),
+        sharedRoot: URL? = NotificationAccess.root,
+        legacyRoot: URL = NotificationAccess.legacyRoot
+    ) -> MainAppVaultAccess? {
+        guard let sessionData = try? readKeychain("session"),
+            let session = try? JSONDecoder().decode(VipiSession.self, from: sessionData),
+            let profileData = try? readKeychain("profile-" + session.userID),
+            let profile = try? JSONDecoder().decode(ChatProfile.self, from: profileData)
+        else { return nil }
+        let accountKey = profile.id.uuidString.lowercased()
+        guard let vaultKey = try? readKeychain("messages-" + accountKey), vaultKey.count == 32 else {
+            return nil
+        }
+        let fm = FileManager.default
+        let candidates = [sharedRoot, legacyRoot].compactMap(\.self)
+        guard
+            let root = candidates.first(where: { candidate in
+                fm.fileExists(
+                    atPath: candidate.appendingPathComponent(accountKey, isDirectory: true)
+                        .appendingPathComponent("messages.sqlite").path)
+            })
+        else {
+            return nil
+        }
+        return MainAppVaultAccess(account: profile.id, directory: root, key: vaultKey)
+    }
+
+    static func envelopeEndpoint(for baseEndpoint: URL) -> URL {
+        URL(string: "/v1/notifications/envelope", relativeTo: baseEndpoint)?.absoluteURL ?? defaultEndpoint
+    }
+
     /// Fetches and decrypts an incoming VoIP call offer ticket headlessly for `PushKitBridge`
-    /// when the app is woken in the background before `ChatSession` attaches, keeping SQLite
-    /// strictly closed across the HTTPS round trip.
+    /// when the app is woken in the background before `ChatSession` attaches, using the main
+    /// app's own Keychain credentials and encrypted vault (independent of NSE preview grants)
+    /// while keeping SQLite strictly closed across the HTTPS round trip.
     static func fetchDecryptedCallOffer(
         ticket: String,
         endpoint: URL = NotificationServiceProcessor.defaultEndpoint,
         sessionFactory: @Sendable () -> URLSession = NotificationServiceProcessor.makeDefaultSession,
-        grantProvider: @Sendable () throws -> NotificationGrant? = { try NotificationAccess.grant() },
-        rootProvider: @Sendable () -> URL? = { NotificationAccess.root },
+        vaultAccessProvider: @Sendable () -> MainAppVaultAccess? = { resolveMainAppVaultAccess() },
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: Int64? = nil
-    ) async -> (callID: UUID, peer: UUID, sender: String)? {
+    ) async -> NotificationEnvelope.DecryptedCallOfferResult? {
         guard (80...1024).contains(ticket.utf8.count),
-            let grant = try? grantProvider(),
-            let root = rootProvider()
+            let access = vaultAccessProvider()
         else { return nil }
         let device: DeviceCredential
         do {
-            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-            defer { try? vault.close() }
+            let vault = try MessageVault(account: access.account, directory: access.directory, previewKey: access.key)
+            defer {
+                try? vault.checkpointAndSuspend()
+                try? vault.close()
+            }
             device = try DeviceCredential.registered(vault: vault)
         } catch {
             return nil
@@ -286,26 +326,13 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             return nil
         }
         do {
-            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-            defer { try? vault.close() }
-            let card = try match.previewWithPeer(
-                grant: grant, vault: vault, device: device, trustRoots: trustRoots, nowMs: nowMs
-            ) {
-                try grantProvider()
+            let vault = try MessageVault(account: access.account, directory: access.directory, previewKey: access.key)
+            defer {
+                try? vault.checkpointAndSuspend()
+                try? vault.close()
             }
-            let effectiveNow = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
-            return try vault.readTransaction {
-                guard let raw = try vault.get("incoming", match.id.uuidString.lowercased()),
-                    let saved = try? JSONDecoder().decode(StoredChat.self, from: raw),
-                    let signal = saved.callSignal,
-                    signal.type == .offer,
-                    !signal.isOfferStale(nowMs: effectiveNow),
-                    let sdp = signal.sdp,
-                    SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
-                    let callID = signal.callUUID
-                else { return nil }
-                return (callID, card.peer, card.sender)
-            }
+            return try match.decryptCallOfferForMainApp(
+                account: access.account, vault: vault, device: device, trustRoots: trustRoots, nowMs: nowMs)
         } catch {
             return nil
         }

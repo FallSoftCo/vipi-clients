@@ -154,6 +154,16 @@ final class MessageJournal {
             try vault.get("draft", key(id)).map { try decoder.decode(DraftChat.self, from: $0) }
         }
     }
+    func applyDraftStatus(_ id: UUID, state: String) throws {
+        guard ["failed", "expired", "cancelled"].contains(state) else { throw Failure.invalidMessage }
+        try vault.transaction {
+            guard let bytes = try vault.get("draft", key(id)) else { return }
+            var draft = try decoder.decode(DraftChat.self, from: bytes)
+            guard draft.state == "queued" else { return }
+            draft.state = state
+            try vault.put("draft", key(id), encoder.encode(draft))
+        }
+    }
     func pendingDrafts(now: Int64) throws -> [DraftChat] {
         try vault.transaction {
             guard now >= 0 else { throw Failure.invalidMessage }
@@ -381,7 +391,7 @@ final class MessageJournal {
         }
         if let pp = payload.payment_profile?.value {
             try PeerPaymentProfileStore.receiveInTransaction(
-                vault, peer: envelope.sender, profile: pp, requireDirectTrust: true)
+                vault, peer: envelope.sender, profile: pp, requireDirectTrust: true, now: now)
         }
         let senderKey = key(envelope.sender)
         let trustedSender =
@@ -517,16 +527,23 @@ final class MessageJournal {
     }
     @discardableResult
     func setBlocked(_ blocked: Bool, peer: UUID) throws -> [String] {
-        let cancelledSnoozeIDs: [String] = try vault.transaction {
+        let (cancelledSnoozeIDs, cancelledReminderIDs): ([String], [String]) = try vault.transaction {
             if !blocked {
-                try vault.remove("blocked", key(peer))
-                return []
+                let peerKey = key(peer)
+                try vault.remove("blocked", peerKey)
+                // Clear permanent `skippedBlocked` SKDM skip entries across all groups on unblock.
+                let suffix = "/" + peerKey
+                for skipKey in try vault.ids("group-sk-skip") where skipKey.hasSuffix(suffix) {
+                    try vault.remove("group-sk-skip", skipKey)
+                }
+                return ([], [])
             }
             try vault.put("blocked", key(peer), Data([1]))
             try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
             try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
             try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
-            let cancelled = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
+            let cancelledSnoozes = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
+            let cancelledReminders = try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer)
             try PeerPaymentProfileStore.wipeDirectInTransaction(vault, peer: peer)
             for id in try vault.ids("draft") {
                 guard let bytes = try vault.get("draft", id) else { continue }
@@ -547,11 +564,14 @@ final class MessageJournal {
                     try vault.remove("pending", id)
                 }
             }
-            return cancelled
+            return (cancelledSnoozes, cancelledReminders)
         }
         #if !VIPI_NOTIFICATION_EXTENSION
         if !cancelledSnoozeIDs.isEmpty {
             CallMeSnoozeScheduler.cancel(identifiers: cancelledSnoozeIDs)
+        }
+        if !cancelledReminderIDs.isEmpty {
+            MessageReminderScheduler.cancel(identifiers: cancelledReminderIDs)
         }
         #endif
         return cancelledSnoozeIDs

@@ -12,6 +12,8 @@ import UserNotifications
 enum CallMeStore {
     static let activeKind = "call-me-active"
     static let urgentCooldownKind = "call-me-urgent-ts"
+    /// Hard 24-hour upper bound on incoming Call-Me TTL (prevents `Int64.max` sticky-banner DoS).
+    static let maxTTLMs: Int64 = 86_400_000
 
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
@@ -41,12 +43,39 @@ enum CallMeStore {
         let key = recordKey(peerKey: pKey, pingID: payload.id)
         switch payload.action {
         case .request:
-            guard !payload.isExpired(at: now) else {
+            let (sum, overflow) = now.addingReportingOverflow(Self.maxTTLMs)
+            let maxAllowedExpiry = overflow ? Int64.max : sum
+            let clampedExpiresAt = min(payload.expiresAtMs, maxAllowedExpiry)
+            guard now < clampedExpiresAt else {
                 try vault.remove(activeKind, key)
+                #if !VIPI_NOTIFICATION_EXTENSION
+                CallMeSnoozeScheduler.cancel(identifiers: [
+                    CallMeActiveRecord.snoozeNotificationIdentifier(
+                        account: vault.account, peerKey: pKey, pingID: payload.id)
+                ])
+                #endif
                 return nil
             }
+            let clampedPayload = CallMePayload(
+                version: payload.version,
+                id: payload.id,
+                action: payload.action,
+                urgency: payload.urgency,
+                window: payload.window,
+                delayMin: payload.delayMin,
+                expiresAtMs: clampedExpiresAt,
+                topic: payload.topic
+            )
+            // Enforce at most 1 active incoming Call-Me slot per peer (defeating Hydra queue DoS).
+            let replacedSnoozeIDs = try removeOtherIncomingPingsInTransaction(
+                vault, peerKey: pKey, keepingKey: key)
+            #if !VIPI_NOTIFICATION_EXTENSION
+            if !replacedSnoozeIDs.isEmpty {
+                CallMeSnoozeScheduler.cancel(identifiers: replacedSnoozeIDs)
+            }
+            #endif
             let record = CallMeActiveRecord(
-                payload: payload,
+                payload: clampedPayload,
                 peerID: pKey,
                 outgoing: false,
                 createdAtMs: createdAt
@@ -56,9 +85,21 @@ enum CallMeStore {
 
         case .cancel, .resolved:
             try vault.remove(activeKind, key)
+            #if !VIPI_NOTIFICATION_EXTENSION
+            CallMeSnoozeScheduler.cancel(identifiers: [
+                CallMeActiveRecord.snoozeNotificationIdentifier(
+                    account: vault.account, peerKey: pKey, pingID: payload.id)
+            ])
+            #endif
             return nil
 
         case .ack:
+            #if !VIPI_NOTIFICATION_EXTENSION
+            CallMeSnoozeScheduler.cancel(identifiers: [
+                CallMeActiveRecord.snoozeNotificationIdentifier(
+                    account: vault.account, peerKey: pKey, pingID: payload.id)
+            ])
+            #endif
             if let bytes = try vault.get(activeKind, key),
                 var existing = try? decoder.decode(CallMeActiveRecord.self, from: bytes)
             {
@@ -68,6 +109,39 @@ enum CallMeStore {
             }
             return nil
         }
+    }
+
+    private static func removeOtherIncomingPingsInTransaction(
+        _ vault: MessageVault,
+        peerKey: String,
+        keepingKey: String
+    ) throws -> [String] {
+        let prefix = peerKey + "/"
+        var cancelledIDs: [String] = []
+        var before: String? = nil
+        while true {
+            let page = try vault.pageIDs(activeKind, prefix: prefix, before: before, limit: 100)
+            if page.isEmpty { break }
+            for existingKey in page where existingKey != keepingKey {
+                guard let raw = try vault.get(activeKind, existingKey),
+                    let existing = try? decoder.decode(CallMeActiveRecord.self, from: raw)
+                else {
+                    try vault.remove(activeKind, existingKey)
+                    continue
+                }
+                if !existing.outgoing {
+                    let pingID = String(existingKey.dropFirst(prefix.count))
+                    cancelledIDs.append(
+                        CallMeActiveRecord.snoozeNotificationIdentifier(
+                            account: vault.account, peerKey: peerKey, pingID: pingID)
+                    )
+                    try vault.remove(activeKind, existingKey)
+                }
+            }
+            if page.count < 100 { break }
+            before = page.last
+        }
+        return cancelledIDs
     }
 
     static func recordOutgoingInTransaction(

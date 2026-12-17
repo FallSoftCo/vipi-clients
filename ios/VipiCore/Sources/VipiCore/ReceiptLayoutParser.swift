@@ -468,18 +468,26 @@ public enum TabSplitCalculator: Sendable {
             return (key.lowercased(), val)
         }.sorted { $0.id < $1.id }
         let totalWeight = positive.reduce(0.0) { $0 + $1.weight }
-        guard totalMinor > 0, totalWeight > 0 else { return [:] }
+        guard totalMinor > 0, totalMinor <= TabSplitCurrency.maxAmountMinor,
+            totalWeight.isFinite, totalWeight > 0
+        else { return [:] }
 
         var floors: [(id: String, floorVal: Int64, remainder: Double)] = []
         var sumFloors: Int64 = 0
         for entry in positive {
-            let exact = Double(totalMinor) * (entry.weight / totalWeight)
-            let floorVal = Int64(floor(exact))
-            sumFloors += floorVal
+            let ratio = entry.weight / totalWeight
+            let exact = Double(totalMinor) * ratio
+            guard ratio.isFinite, exact.isFinite, exact >= 0,
+                let floorVal = Int64(exactly: floor(exact))
+            else { return [:] }
+            let (nextSum, overflow) = sumFloors.addingReportingOverflow(floorVal)
+            guard !overflow else { return [:] }
+            sumFloors = nextSum
             floors.append((entry.id, floorVal, exact - Double(floorVal)))
         }
 
-        let remaining = Int(totalMinor - sumFloors)
+        let remaining64 = max(0, totalMinor - sumFloors)
+        let remaining = Int(min(remaining64, Int64(floors.count)))
         let byRemainder = floors.sorted { lhs, rhs in
             if abs(lhs.remainder - rhs.remainder) > 1e-12 {
                 return lhs.remainder > rhs.remainder
@@ -613,9 +621,10 @@ public enum TabSplitCollabCodec: Sendable {
         ).trimmingCharacters(in: .whitespacesAndNewlines)
         let finalTitle = cleanTitle.isEmpty ? "Tab split" : String(cleanTitle.prefix(120))
 
+        let clampedTotal = min(max(0, totalMinor), TabSplitCurrency.maxAmountMinor)
         var fields: [String: CollabRegister] = [
             "currency": CollabRegister(v: .string(cleanCurrency), hlc: hlc),
-            "total_minor": CollabRegister(v: .int(max(0, totalMinor)), hlc: hlc),
+            "total_minor": CollabRegister(v: .int(clampedTotal), hlc: hlc),
             "creditor_id": CollabRegister(v: .string(creditorKey), hlc: hlc),
             "mode": CollabRegister(v: .string(mode.rawValue), hlc: hlc)
         ]
@@ -772,23 +781,26 @@ public enum TabSplitCollabCodec: Sendable {
     public static func parseState(from object: VipiCollabObject) -> TabSplitViewModel? {
         guard object.kind == .tabSplit,
             let creditorID = object.fields["creditor_id"]?.v.stringValue?.lowercased(),
-            let currency = object.fields["currency"]?.v.stringValue
+            let rawCurrency = object.fields["currency"]?.v.stringValue,
+            let currency = PaymentHandleValidator.normalizeCurrency(rawCurrency),
+            let totalMinor = object.fields["total_minor"]?.v.intValue,
+            totalMinor >= 0, totalMinor <= TabSplitCurrency.maxAmountMinor
         else { return nil }
-        let totalMinor = object.fields["total_minor"]?.v.intValue ?? 0
         let groupID = object.fields["group_id"]?.v.stringValue?.lowercased()
         let modeRaw = object.fields["mode"]?.v.stringValue ?? TabSplitMode.equal.rawValue
         let mode = TabSplitMode(rawValue: modeRaw) ?? .equal
         var sharesMinor: [String: Int64] = [:]
         for (_, item) in object.orderedActiveItems() {
             if let pid = item.data["participant_id"]?.stringValue?.lowercased(),
-                let amount = item.data["amount_minor"]?.intValue, amount > 0
+                let amount = item.data["amount_minor"]?.intValue,
+                amount > 0, amount <= TabSplitCurrency.maxAmountMinor
             {
                 sharesMinor[pid] = amount
             }
         }
         if sharesMinor.isEmpty, let shareObj = object.fields["shares_minor"]?.v.objectValue {
             for (k, v) in shareObj {
-                if let amount = v.intValue, amount > 0 {
+                if let amount = v.intValue, amount > 0, amount <= TabSplitCurrency.maxAmountMinor {
                     sharesMinor[k.lowercased()] = amount
                 }
             }
@@ -803,7 +815,7 @@ public enum TabSplitCollabCodec: Sendable {
                     let railCur = dict["currency"]?.stringValue,
                     let priority = dict["priority"]?.intValue,
                     let validated = PaymentRail(
-                        kind: kind, handle: handle, currency: railCur, priority: Int(priority)
+                        kind: kind, handle: handle, currency: railCur, priority: Int(clamping: priority)
                     ).validated()
                 else { continue }
                 creditorRails.append(validated)

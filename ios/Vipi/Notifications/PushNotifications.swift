@@ -39,7 +39,7 @@ import UserNotifications
             registered = nil
         }
         if let key = preferenceKey { enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true }
-        await PushKitBridge.shared.attach(chat)
+        await PushKitBridge.shared.attach(chat, allowRegistration: enabled)
         await refresh()
     }
     var canShowAlerts: Bool {
@@ -62,9 +62,11 @@ import UserNotifications
         if let chat { try? chat.reconcileOutsidePreviews(allowed: canShowAlerts) }
         guard enabled else {
             // Retry an offline opt-out on the next foreground refresh.
+            await PushKitBridge.shared.setRegistrationEnabled(false)
             if let chat { try? await chat.removePushRegistration() }
             return
         }
+        await PushKitBridge.shared.setRegistrationEnabled(true)
         guard authorization == .authorized || authorization == .provisional else { return }
         UIApplication.shared.registerForRemoteNotifications()
         await publish()
@@ -87,6 +89,7 @@ import UserNotifications
             if let key = preferenceKey { UserDefaults.standard.set(true, forKey: key) }
             UIApplication.shared.registerForRemoteNotifications()
             await publish()
+            await PushKitBridge.shared.setRegistrationEnabled(true)
         } catch { notice = String(localized: "Notifications couldn’t be enabled. Please try again.") }
     }
     func disable() async {
@@ -98,6 +101,8 @@ import UserNotifications
         // when a token publication is already suspended in flight.
         enabled = false
         registered = nil
+        PushKitBridge.shared.clearRegisteredToken()
+        await PushKitBridge.shared.setRegistrationEnabled(false)
         clearOutsidePreviews()
         if let key = preferenceKey { UserDefaults.standard.set(false, forKey: key) }
         UIApplication.shared.unregisterForRemoteNotifications()
@@ -147,7 +152,10 @@ import UserNotifications
     func inboxChanged() async -> UIBackgroundFetchResult {
         guard let chat else { return .noData }
         let before = chat.revision
-        await chat.synchronize()
+        await chat.synchronizeWaitingForCompletion()
+        if UIApplication.shared.applicationState == .background {
+            chat.prepareForBackgroundSuspension()
+        }
         return chat.revision != before ? .newData : .noData
     }
     func notificationOpened(
@@ -252,6 +260,7 @@ import UserNotifications
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             PushKitBridge.shared.start()
             AttachmentRepository.sweepCachesOnLaunch()
+            HistoryBackupStore.sweepStagedBackupsOnLaunch()
         }
         return true
     }
@@ -265,6 +274,9 @@ import UserNotifications
         -> UIBackgroundFetchResult
     {
         guard userInfo["kind"] as? String == "inbox_changed" else { return .noData }
+        if (userInfo["urgency"] as? String) == "call_cancel" {
+            return await PushKitBridge.shared.handleIncomingCallCancelPush(backgroundInboxSync: backgroundInboxSync)
+        }
         return await backgroundInboxSync()
     }
     nonisolated func userNotificationCenter(

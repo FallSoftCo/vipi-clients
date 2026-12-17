@@ -16,7 +16,9 @@ public struct DecisionViewModel: Identifiable, Equatable, Hashable, Sendable {
     public func isActive(nowMs: Int64) -> Bool {
         if archived { return false }
         if let eventDateMs {
-            return eventDateMs + DecisionCollabCodec.expiryGraceMs >= nowMs
+            let (deadline, overflow) = eventDateMs.addingReportingOverflow(DecisionCollabCodec.expiryGraceMs)
+            if overflow { return true }
+            return deadline >= nowMs
         }
         return true
     }
@@ -33,6 +35,8 @@ public struct DecisionViewModel: Identifiable, Equatable, Hashable, Sendable {
 
 public enum DecisionCollabCodec: Sendable {
     public static let expiryGraceMs: Int64 = 6 * 60 * 60 * 1000
+    /// Upper sanity bound on decision event timestamps (`2100-01-01T00:00:00Z`).
+    public static let maxEventDateMs: Int64 = 4_102_444_800_000
     public static let maxSummaryLength = 180
 
     public static func makeCreatePayload(
@@ -55,7 +59,7 @@ public enum DecisionCollabCodec: Sendable {
             "summary": CollabRegister(v: .string(finalSummary), hlc: hlc),
             "archived": CollabRegister(v: .bool(false), hlc: hlc)
         ]
-        if let eventDateMs, eventDateMs > 0 {
+        if let eventDateMs, eventDateMs > 0, eventDateMs <= maxEventDateMs {
             fields["event_date_ms"] = CollabRegister(v: .int(eventDateMs), hlc: hlc)
         }
         if let sourceMsgID = CollabTextSanitizer.cleanOptional(sourceMsgID, maxLength: 64) {
@@ -106,7 +110,9 @@ public enum DecisionCollabCodec: Sendable {
         guard !summary.isEmpty else { return nil }
         let cleanTitle = CollabTextSanitizer.clean(object.title, maxLength: 120)
         let title = cleanTitle.isEmpty ? summary : cleanTitle
-        let eventDateMs = object.fields["event_date_ms"]?.v.intValue.flatMap { $0 > 0 ? $0 : nil }
+        let eventDateMs = object.fields["event_date_ms"]?.v.intValue.flatMap {
+            ($0 > 0 && $0 <= Self.maxEventDateMs) ? $0 : nil
+        }
         let sourceMsgID = CollabTextSanitizer.cleanOptional(
             object.fields["source_msg_id"]?.v.stringValue, maxLength: 64)
         let archived = object.fields["archived"]?.v.boolValue ?? false

@@ -72,6 +72,7 @@ struct Wave6B1CoreTests {
             hlc: hlc1,
             title: "Dinner at Osteria",
             fields: [
+                "creditor_id": CollabRegister(v: .string(alice), hlc: hlc1),
                 "currency": CollabRegister(v: .string("USD"), hlc: hlc1),
                 "total_minor": CollabRegister(v: .int(14200), hlc: hlc1)
             ],
@@ -102,17 +103,12 @@ struct Wave6B1CoreTests {
         let decoded = try JSONDecoder().decode(VipiCollabPayload.self, from: encoded)
         #expect(decoded == createPayload)
 
-        // Concurrent patches from Bob and Alice.
+        // Concurrent patches from Bob (debtor actor_state) and Alice (creditor items/fields + actor_state).
         let bobPatch = VipiCollabReducer.makePayload(
             id: objID,
             kind: .tabSplit,
             op: .patch,
             hlc: hlc2,
-            fields: ["note": CollabRegister(v: .string("Great pasta"), hlc: hlc2)],
-            items: [
-                "dish-2": CollabItem(rank: "a1", deleted: true, hlc: hlc2, data: ["label": .string("Wine")]),
-                "dish-3": CollabItem(rank: "a0V", deleted: false, hlc: hlc2, data: ["label": .string("Tiramisu")])
-            ],
             actorState: [
                 bob: ["status": CollabRegister(v: .string("claimed_paid"), hlc: hlc2)]
             ]
@@ -122,6 +118,11 @@ struct Wave6B1CoreTests {
             kind: .tabSplit,
             op: .patch,
             hlc: hlc3,
+            fields: ["note": CollabRegister(v: .string("Great pasta"), hlc: hlc3)],
+            items: [
+                "dish-2": CollabItem(rank: "a1", deleted: true, hlc: hlc3, data: ["label": .string("Wine")]),
+                "dish-3": CollabItem(rank: "a0V", deleted: false, hlc: hlc3, data: ["label": .string("Tiramisu")])
+            ],
             actorState: [
                 alice: ["settled_\(bob)": CollabRegister(v: .string("confirmed"), hlc: hlc3)]
             ]

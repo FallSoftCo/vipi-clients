@@ -164,7 +164,7 @@ final class GroupsCrypto {
             for member in recipients {
                 guard try vault.get("blocked", key(member.user_id)) == nil, let device = member.device_id,
                     try vault.get("peer-device", key(member.user_id)) == Data(key(device).utf8),
-                    try vault.get("identity-change", key(member.user_id)) == nil
+                    !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: key(member.user_id)))
                 else { throw GroupsFailure.identityChanged }
                 let id = UUID()
                 let clear = GroupCleartext(
@@ -391,7 +391,7 @@ final class GroupsCrypto {
             else { throw GroupsFailure.invalidMessage }
             guard let pinned = try vault.get("identity", key(item.sender_id) + "/1"),
                 try vault.get("peer-device", key(item.sender_id)) == Data(key(item.sender_device_id).utf8),
-                try vault.get("identity-change", key(item.sender_id)) == nil
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: key(item.sender_id)))
             else {
                 if held == nil {
                     let bytes = try encoder.encode(
@@ -433,7 +433,7 @@ final class GroupsCrypto {
                 && approved?.revision == payload.group_revision && approved?.contains(item.sender_id) == true
                 && approved?.contains(vault.account) == true
             let validCollab = payload.collab_obj?.value?.validated()
-            let validCallMe = payload.call_me?.value?.validated()
+            // Ignore `call_me` inside group messages (`R4-P1-30`): Call-Me is strictly a 1:1 direct-chat feature.
             let validPaymentReq: PaymentRequestPayload?
             if let candidate = payload.payment_request?.value?.validated(),
                 candidate.creditorID == key(item.sender_id)
@@ -453,7 +453,7 @@ final class GroupsCrypto {
                 features: validatedFeatures,
                 collabObj: validCollab,
                 paymentRequest: validPaymentReq,
-                callMe: validCallMe)
+                callMe: nil)
             if !authorized {
                 value.withheldReason =
                     approved == nil || payload.group_revision > (approved?.revision ?? 0) ? "approval" : "changed"
@@ -479,7 +479,7 @@ final class GroupsCrypto {
                 try holdBudget.releaseInTransaction(kind: "quarantine", id: quarantineKey)
                 try vault.remove("group-quarantine-proof", quarantineKey)
             }
-            if !ignoredReactionEvent || validCollab != nil || validPaymentReq != nil || validCallMe != nil {
+            if !ignoredReactionEvent || validCollab != nil || validPaymentReq != nil {
                 try localStore.saveMessageInTransaction(value)
             }
             if authorized {
@@ -492,15 +492,11 @@ final class GroupsCrypto {
                 }
                 if let pp = payload.payment_profile?.value {
                     try PeerPaymentProfileStore.receiveInTransaction(
-                        vault, peer: item.sender_id, profile: pp, requireDirectTrust: false)
+                        vault, peer: item.sender_id, profile: pp, requireDirectTrust: false, now: now)
                 }
                 if let validCollab {
                     try VipiCollabStore.applyIncomingInTransaction(
                         vault, ref: .group(item.group_id), payload: validCollab, sender: item.sender_id, now: now)
-                }
-                if let validCallMe {
-                    _ = try? CallMeStore.receiveInTransaction(
-                        vault, peer: item.sender_id, payload: validCallMe, createdAt: created, now: now)
                 }
             }
             try vault.put("peer-device", key(item.sender_id), Data(key(item.sender_device_id).utf8))
@@ -548,7 +544,7 @@ final class GroupsCrypto {
                 guard try vault.get("identity", key(message.sender) + "/1") == proof.pinnedIdentity,
                     try vault.get("peer-device", key(message.sender)) == Data(key(proof.senderDevice).utf8),
                     try vault.get("blocked", key(message.sender)) == nil,
-                    try vault.get("identity-change", key(message.sender)) == nil,
+                    !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: key(message.sender))),
                     try vault.get("retired-peer-device", key(message.sender) + "/" + key(proof.senderDevice)) == nil
                 else { continue }
                 message.delivery = .received

@@ -93,9 +93,23 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     @ObservationIgnored var isAnsweringCall = false
     @ObservationIgnored var clipRecordingIntentActive = false
     @ObservationIgnored var clipRecordStartTask: Task<Void, Never>?
+    struct PendingPushKitCall: Equatable, Sendable {
+        let provisionalUUID: UUID
+        var callID: UUID?
+        var peer: UUID?
+        var pendingAnswer: Bool = false
+        var pendingEnd: Bool = false
+        var pendingMuted: Bool? = nil
+        let createdAtMs: Int64
+    }
+
     @ObservationIgnored var activeEngineCallID: UUID?
     @ObservationIgnored var activeCallKitUUID: UUID?
-    @ObservationIgnored var pendingPushKitUUID: UUID?
+    @ObservationIgnored var pendingPushKitCalls: [UUID: PendingPushKitCall] = [:]
+    @ObservationIgnored var orphanPendingCallKitAnswers = Set<UUID>()
+    @ObservationIgnored var orphanPendingCallKitEnds = Set<UUID>()
+    @ObservationIgnored var orphanPendingCallKitMutes: [UUID: Bool] = [:]
+    @ObservationIgnored var recentlyEndedCallIDs: [UUID] = []
     @ObservationIgnored var turnFetchedAtMs: Int64 = 0
     @ObservationIgnored var turnTtlSeconds: Int?
     @ObservationIgnored var turnFromFallback = false
@@ -118,14 +132,81 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         wireDelegates()
     }
 
-    func stageProvisionalPushKitCall(uuid: UUID) {
-        pendingPushKitUUID = uuid
+    func stageProvisionalPushKitCall(
+        uuid: UUID,
+        callID: UUID? = nil,
+        peer: UUID? = nil,
+        pendingAnswer: Bool = false,
+        pendingEnd: Bool = false,
+        pendingMuted: Bool? = nil
+    ) {
+        let mergedAnswer = pendingAnswer || orphanPendingCallKitAnswers.remove(uuid) != nil
+        let mergedEnd = pendingEnd || orphanPendingCallKitEnds.remove(uuid) != nil
+        let mergedMute = pendingMuted ?? orphanPendingCallKitMutes.removeValue(forKey: uuid)
+        pendingPushKitCalls[uuid] = PendingPushKitCall(
+            provisionalUUID: uuid,
+            callID: callID,
+            peer: peer,
+            pendingAnswer: mergedAnswer,
+            pendingEnd: mergedEnd,
+            pendingMuted: mergedMute,
+            createdAtMs: clockMs()
+        )
+    }
+
+    /// Hands off a provisional CallKit call reported during cold launch before `ChatSession` attached.
+    /// Replays any Lock-Screen Answer/Decline/Mute actions captured prior to handoff without double-ringing.
+    func adoptColdLaunchPushKitCall(
+        provisionalUUID: UUID,
+        callID: UUID?,
+        peer: UUID?,
+        signal: CallSignalPayload?,
+        pendingAnswer: Bool,
+        pendingEnd: Bool,
+        pendingMuted: Bool?
+    ) {
+        stageProvisionalPushKitCall(
+            uuid: provisionalUUID,
+            callID: callID,
+            peer: peer,
+            pendingAnswer: pendingAnswer,
+            pendingEnd: pendingEnd,
+            pendingMuted: pendingMuted
+        )
+        guard let signal, let peer else { return }
+        handleIncomingSignal(signal, from: peer)
+        if clearUnadoptedPushKitCall(uuid: provisionalUUID) {
+            callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+        }
     }
 
     func clearUnadoptedPushKitCall(uuid: UUID) -> Bool {
-        guard pendingPushKitUUID == uuid else { return false }
-        pendingPushKitUUID = nil
-        return true
+        orphanPendingCallKitAnswers.remove(uuid)
+        orphanPendingCallKitEnds.remove(uuid)
+        orphanPendingCallKitMutes.removeValue(forKey: uuid)
+        return pendingPushKitCalls.removeValue(forKey: uuid) != nil
+    }
+
+    private func claimPendingPushKitCall(for callID: UUID) -> PendingPushKitCall? {
+        if let exact = pendingPushKitCalls.values.first(where: { $0.callID == callID }) {
+            return pendingPushKitCalls.removeValue(forKey: exact.provisionalUUID)
+        }
+        let unresolved = pendingPushKitCalls.values
+            .filter { $0.callID == nil }
+            .sorted { $0.createdAtMs < $1.createdAtMs }
+        if let oldest = unresolved.first {
+            return pendingPushKitCalls.removeValue(forKey: oldest.provisionalUUID)
+        }
+        return nil
+    }
+
+    private func recordRecentlyEndedCallID(_ callID: UUID) {
+        if !recentlyEndedCallIDs.contains(callID) {
+            recentlyEndedCallIDs.append(callID)
+            if recentlyEndedCallIDs.count > 32 {
+                recentlyEndedCallIDs.removeFirst()
+            }
+        }
     }
 
     func matchesActiveCallKitUUID(_ uuid: UUID) -> Bool {
@@ -355,7 +436,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     private func handleIncomingOffer(
         _ signal: CallSignalPayload, callID: UUID, from peer: UUID, nowMs: Int64
     ) {
-        guard !signal.isOfferStale(nowMs: nowMs), let sdp = signal.sdp,
+        guard !signal.isOfferStale(nowMs: nowMs), !recentlyEndedCallIDs.contains(callID), let sdp = signal.sdp,
             Self.hasValidAudioOfferSdp(sdp)
         else { return }
         var autoAnswerAfterGlare = false
@@ -395,10 +476,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         let peerHandle = chat.contacts[peer]?.username ?? peer.uuidString.lowercased()
 
         // Synchronous CallKit incoming call report BEFORE any async work (or adopt provisional PushKit UUID).
-        if let adoptedUUID = pendingPushKitUUID {
-            pendingPushKitUUID = nil
-            activeCallKitUUID = adoptedUUID
-            callKit.updateIncomingCall(callUUID: adoptedUUID, peerDisplayName: peerName, peerHandle: peerHandle)
+        let adoptedPending = claimPendingPushKitCall(for: callID)
+        if let adoptedPending {
+            activeCallKitUUID = adoptedPending.provisionalUUID
+            callKit.updateIncomingCall(
+                callUUID: adoptedPending.provisionalUUID, peerDisplayName: peerName, peerHandle: peerHandle)
         } else {
             activeCallKitUUID = callID
             callKit.reportIncomingCallSynchronously(
@@ -417,8 +499,14 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             isOutgoing: false, state: .incomingRinging, preRingWarm: true,
             fingerprint: SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
         )
-        initialCall.isMuted = preservedMuteAfterGlare
+        initialCall.isMuted = adoptedPending?.pendingMuted ?? preservedMuteAfterGlare
         activeCall = initialCall
+
+        if adoptedPending?.pendingEnd == true {
+            declineIncomingCall(fromCallKit: true)
+            return
+        }
+
         scheduleRingTimeout(for: callID, isOutgoing: false)
 
         preRingWarmTask?.cancel()
@@ -455,7 +543,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                 self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
             }
         }
-        if autoAnswerAfterGlare {
+        if adoptedPending?.pendingAnswer == true {
+            Task { @MainActor [weak self] in
+                await self?.answerIncomingCallAsync()
+            }
+        } else if autoAnswerAfterGlare {
             answerIncomingCall()
         }
     }
@@ -541,6 +633,15 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         teardownCall(reason: reason, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
     }
 
+    /// Terminates an active call when transport permanently rejects its offer (e.g. `403 call_conversation_required`).
+    func terminateCallIfMatching(
+        callID: UUID, reason: CallHangupReason = .failed, errorMessage: String? = nil
+    ) {
+        guard activeCall?.callID == callID else { return }
+        if let errorMessage { lastError = errorMessage }
+        teardownCall(reason: reason, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
+    }
+
     func toggleMute() {
         guard let call = activeCall else { return }
         setMuted(!call.isMuted)
@@ -584,6 +685,14 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         clipRecordStartTask?.cancel()
         clipRecordStartTask = nil
         clipRecordingIntentActive = false
+        let remainingPending = Array(pendingPushKitCalls.keys)
+        pendingPushKitCalls.removeAll()
+        orphanPendingCallKitAnswers.removeAll()
+        orphanPendingCallKitEnds.removeAll()
+        orphanPendingCallKitMutes.removeAll()
+        for uuid in remainingPending {
+            callKit.reportCallEnded(callUUID: uuid, reason: .completed)
+        }
         teardownCall(reason: .completed, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
     }
 
@@ -601,6 +710,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         let endedCallID = activeCall?.callID
         if let call = activeCall {
+            recordRecentlyEndedCallID(call.callID)
             if notifyPeer {
                 let hangup = CallSignalPayload.makeHangup(callID: call.callID, reason: reason, sentAtMs: clockMs())
                 try? dispatchSignal(hangup, to: call.peer)
@@ -633,6 +743,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         if let endedCallID {
             _ = try? chat?.core?.journal.pruneCallSignals(forCallID: endedCallID)
         }
+        chat?.scheduleBackgroundSuspensionIfIdle()
     }
 
     func closeStaleEngineIfOwned(callID: UUID) {

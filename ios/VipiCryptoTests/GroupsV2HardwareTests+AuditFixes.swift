@@ -884,7 +884,8 @@ extension GroupsV2HardwareTests {
         XCTAssertTrue(inserted)
         XCTAssertEqual(decodedMsg.text, "Split dinner & call me")
         XCTAssertEqual(decodedMsg.paymentRequest?.amountMinor, 2500)
-        XCTAssertEqual(decodedMsg.callMe?.id, callMe.id)
+        // R4-P1-30: Group broadcasts MUST ignore 1:1 Call-Me payloads.
+        XCTAssertNil(decodedMsg.callMe)
 
         // 2. GroupsSession+V2: verify broadcastCompactControl failure is NEVER swallowed in
         //    approvePendingJoinRequests, changeV2, and leaveV2!

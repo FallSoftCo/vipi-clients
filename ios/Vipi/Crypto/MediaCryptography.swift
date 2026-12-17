@@ -75,9 +75,14 @@ private actor MediaCryptoPool {
         try await acquire()
         defer { release() }
         try Task.checkCancellation()
-        return try await Task.detached(priority: .userInitiated) {
+        let task = Task.detached(priority: .userInitiated) {
             try operation()
-        }.value
+        }
+        return try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     private func acquire() async throws {

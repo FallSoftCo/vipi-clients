@@ -9,6 +9,7 @@ import Foundation
     func receiveHint() async throws
     func receiveEvent() async throws -> ChatForegroundEvent
     func refreshAuthorization() async throws
+    func onSocketOpen(_ handler: @escaping @MainActor () -> Void)
     func close()
 }
 
@@ -19,13 +20,29 @@ extension ForegroundEventSocket {
         try await receiveHint()
         return .inbox
     }
+    func onSocketOpen(_ handler: @escaping @MainActor () -> Void) {
+        _ = handler
+    }
 }
 
 final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var statusByTask: [Int: Int] = [:]
     private var openedTasks: Set<Int> = []
+    private var openCallbacks: [Int: @Sendable () -> Void] = [:]
     private var retryAfterByTask: [Int: TimeInterval] = [:]
+
+    func registerOpenCallback(taskIdentifier: Int, callback: @escaping @Sendable () -> Void) {
+        lock.lock()
+        let alreadyOpen = openedTasks.contains(taskIdentifier)
+        if !alreadyOpen {
+            openCallbacks[taskIdentifier] = callback
+        }
+        lock.unlock()
+        if alreadyOpen {
+            callback()
+        }
+    }
 
     private func record(taskIdentifier: Int, code: Int) {
         guard code != 0 else { return }
@@ -84,6 +101,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         lock.lock()
         statusByTask.removeValue(forKey: taskIdentifier)
         openedTasks.remove(taskIdentifier)
+        openCallbacks.removeValue(forKey: taskIdentifier)
         retryAfterByTask.removeValue(forKey: taskIdentifier)
         lock.unlock()
     }
@@ -101,7 +119,9 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     ) {
         lock.lock()
         openedTasks.insert(webSocketTask.taskIdentifier)
+        let callback = openCallbacks.removeValue(forKey: webSocketTask.taskIdentifier)
         lock.unlock()
+        callback?()
     }
 
     func urlSession(
@@ -206,6 +226,11 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         return values == ["event": "inbox_changed"]
     }
     func refreshAuthorization() async throws { try await refresh() }
+    func onSocketOpen(_ handler: @escaping @MainActor () -> Void) {
+        delegate?.registerOpenCallback(taskIdentifier: task.taskIdentifier) {
+            Task { @MainActor in handler() }
+        }
+    }
     func close() {
         if closedCode == nil {
             closedCode = failureCode
@@ -227,8 +252,10 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     typealias Connect = @MainActor () async throws -> any ForegroundEventSocket
     private let connect: Connect
     private let hint: @MainActor () async -> Void
+    private let onConnected: @MainActor () async -> Void
     private let activity: @MainActor (ChatForegroundEvent) -> Void
     private let authorizationEnded: @MainActor () -> Void
+    private let verifyAuthorizationEnded: (@MainActor () async -> Bool)?
     private let sleep: @MainActor (Double) async throws -> Void
     private let jitter: @MainActor () -> Double
     private let clock: @MainActor () -> ContinuousClock.Instant
@@ -238,16 +265,20 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     private(set) var blocked = false
     init(
         connect: @escaping Connect, hint: @escaping @MainActor () async -> Void,
+        onConnected: @escaping @MainActor () async -> Void = {},
         activity: @escaping @MainActor (ChatForegroundEvent) -> Void = { _ in },
         authorizationEnded: @escaping @MainActor () -> Void = {},
+        verifyAuthorizationEnded: (@MainActor () async -> Bool)? = nil,
         sleep: @escaping @MainActor (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
         jitter: @escaping @MainActor () -> Double = { Double.random(in: 0...1) },
         clock: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.connect = connect
         self.hint = hint
+        self.onConnected = onConnected
         self.activity = activity
         self.authorizationEnded = authorizationEnded
+        self.verifyAuthorizationEnded = verifyAuthorizationEnded
         self.sleep = sleep
         self.jitter = jitter
         self.clock = clock
@@ -305,6 +336,15 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                 }
                 socket = value
                 activity(.inbox)
+                value.onSocketOpen { [weak self] in
+                    guard let self, self.generation == id else { return }
+                    Task { @MainActor [weak self] in
+                        guard let self, self.generation == id else { return }
+                        await self.hint()
+                        guard self.generation == id else { return }
+                        await self.onConnected()
+                    }
+                }
                 while generation == id && !Task.isCancelled {
                     let event = try await value.receiveEvent()
                     guard generation == id, !Task.isCancelled else { return }
@@ -321,9 +361,19 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                 connection?.close()
                 socket = nil
                 if code == 4403 || code == 403 {
-                    blocked = true
-                    authorizationEnded()
-                    return
+                    if let verifyAuthorizationEnded {
+                        let revoked = await verifyAuthorizationEnded()
+                        guard generation == id, !Task.isCancelled else { return }
+                        if revoked {
+                            blocked = true
+                            authorizationEnded()
+                            return
+                        }
+                    } else {
+                        blocked = true
+                        authorizationEnded()
+                        return
+                    }
                 }
                 if code == 4401 || code == 401 {
                     guard !refreshed, let connection else {

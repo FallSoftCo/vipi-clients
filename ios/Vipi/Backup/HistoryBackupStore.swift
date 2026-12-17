@@ -85,6 +85,29 @@ enum HistoryBackupStore {
         }
     }
 
+    /// Sweeps stranded temporary export/import files under `HistoryFiles/accounts-v1/` on app launch or sign-out.
+    static func sweepStagedBackupsOnLaunch(baseDirectory: URL? = nil) {
+        let fm = FileManager.default
+        let base =
+            baseDirectory
+            ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        guard let base, base.isFileURL else { return }
+        let support = base.standardizedFileURL.resolvingSymlinksInPath()
+        let root = support.appendingPathComponent("HistoryFiles", isDirectory: true)
+        let attributed = root.appendingPathComponent("accounts-v1", isDirectory: true)
+        guard sameFilePath(root.resolvingSymlinksInPath(), root),
+            sameFilePath(attributed.resolvingSymlinksInPath(), attributed),
+            fm.fileExists(atPath: attributed.path)
+        else { return }
+        guard
+            let children = try? fm.contentsOfDirectory(
+                at: attributed, includingPropertiesForKeys: [.isSymbolicLinkKey], options: [])
+        else { return }
+        for child in children {
+            try? fm.removeItem(at: child)
+        }
+    }
+
     enum StageCheckpoint: Sendable, Equatable { case created, copiedChunk, synchronized }
     /// Copy only encrypted bytes from an arbitrary document provider. The
     /// bounded private copy is what both verification passes subsequently read.
@@ -145,7 +168,9 @@ enum HistoryBackupStore {
 
     static func export(vault: MessageVault, password: String, to url: URL) throws {
         let history = try ConversationHistory(vault: vault)
-        let peers = try history.backupPeerIDs()
+        let snapshot = try history.backupSnapshot()
+        let peers = snapshot.peers
+        let latestCursorByPeer = snapshot.latestCursorByPeer
         // Writer rejects an existing destination before this operation owns any
         // output. A rejected caller URL must never be removed by failure cleanup.
         let expectedPath = url.resolvingSymlinksInPath()
@@ -154,7 +179,7 @@ enum HistoryBackupStore {
             try writer.append(.metadata(account: vault.account, createdAt: Int64(Date().timeIntervalSince1970 * 1000)))
             for peerID in peers {
                 try Task.checkCancellation()
-                let peer: HistoryBackupPeer = try vault.transaction {
+                let peer: HistoryBackupPeer = try vault.readTransaction {
                     let id = peerID.uuidString.lowercased()
                     if let data = try vault.get("contact", id) {
                         let value = try JSONDecoder().decode(ChatProfile.self, from: data)
@@ -169,10 +194,13 @@ enum HistoryBackupStore {
             }
             var messages = 0
             for peerID in peers {
+                guard let maxCursor = latestCursorByPeer[peerID] else { continue }
                 var cursor: String?
                 repeat {
                     try Task.checkCancellation()
-                    let page = try autoreleasepool { try history.backupPage(peer: peerID, before: cursor) }
+                    let page = try autoreleasepool {
+                        try history.backupPage(peer: peerID, before: cursor, upToCursor: maxCursor)
+                    }
                     for message in page.messages {
                         try writer.append(.message(message))
                         messages += 1
@@ -211,8 +239,8 @@ enum HistoryBackupStore {
                         existing += 1
                     } else {
                         try vault.put("imported", message.id.uuidString.lowercased(), JSONEncoder().encode(message))
+                        // Never escalate peer trust via backup import; only update local conversation streak/history.
                         if message.outgoing {
-                            try MessageRequests.markAcceptedInTransaction(vault, peer: message.peer)
                             try ConversationStreak.observe(
                                 vault, scope: .direct, id: message.peer, sender: vault.account, at: message.createdAt)
                         } else {

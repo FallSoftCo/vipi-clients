@@ -241,13 +241,22 @@ extension ChatSession {
     }
     func recordBlock(_ blocked: Bool, peer: UUID) throws {
         guard let core else { return }
-        try core.journal.setBlocked(blocked, peer: peer)
+        _ = try core.journal.setBlocked(blocked, peer: peer)
         if blocked {
             blockedPeers.insert(peer)
             pendingRequestPeers.remove(peer)
             voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+            for group in groups?.groups ?? [] where group.isV2 && group.members.contains(where: { $0.user_id == peer })
+            {
+                try? groups?.v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: peer)
+            }
         } else {
             blockedPeers.remove(peer)
+        }
+        if groups != nil {
+            Task { @MainActor [weak self] in
+                await self?.groups?.refresh()
+            }
         }
         try reload()
     }
@@ -258,6 +267,9 @@ extension ChatSession {
     func setIdentityVerified(_ verified: Bool, peer: UUID, compared: SecurityNumber) throws {
         guard let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         try core.setIdentityVerified(verified, peer: peer, compared: compared)
+        if verified {
+            changedIdentities.remove(peer)
+        }
         revision += 1
     }
     func claimReplyNotificationInvitation() -> Bool {

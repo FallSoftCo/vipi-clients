@@ -365,7 +365,10 @@ struct FriendConversationView: View {
         ) {
             BlockMessageRequestSheet(
                 chat: chat, peer: peer,
-                reportableMessage: messages.last { !$0.outgoing && $0.state != "imported" }
+                reportableMessage: messages.last {
+                    !$0.outgoing && $0.state != "imported"
+                        && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }
             ) {
                 dismissAfterBlockRequest = true
             }

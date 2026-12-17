@@ -108,7 +108,7 @@ extension GroupsSession {
                     if failure.code == "chat_features_unavailable" {
                         terminal.delivery = .failed
                     } else if [
-                        "group_epoch_changed", "group_recipients_changed", "group_unavailable",
+                        "group_epoch_changed", "stale_group_epoch", "group_recipients_changed", "group_unavailable",
                         "group_member_unavailable"
                     ].contains(failure.code) {
                         terminal.delivery = .membershipChanged
@@ -118,6 +118,11 @@ extension GroupsSession {
                     if terminal.delivery != value.delivery {
                         try store.saveMessage(terminal)
                         revision += 1
+                    }
+                    if failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch" {
+                        if let synced = try? await v2.syncRosterDelta(cached: roster) {
+                            try? put(synced)
+                        }
                     }
                     throw failure
                 }
@@ -187,28 +192,43 @@ extension GroupsSession {
     func pendingReceipts() throws -> [UUID] { try crypto.receipts() }
     func receiptAccepted(_ id: UUID) throws { try crypto.receiptAccepted(id) }
     func synchronize() async {
-        await refresh()
         guard !closed else { return }
-        for group in groups {
-            if group.isV2 {
-                if let result = try? await v2.syncBroadcasts(for: group),
-                    !result.receivedMessages.isEmpty || result.appliedControls > 0
-                {
-                    revision += 1
-                    for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received
+        if synchronizingGroups {
+            syncGroupsAgain = true
+            return
+        }
+        synchronizingGroups = true
+        defer { synchronizingGroups = false }
+        repeat {
+            syncGroupsAgain = false
+            await refresh()
+            guard !closed else { return }
+            for group in groups {
+                if group.isV2 {
+                    _ = await perform {
+                        try await flushPendingV2Controls(for: group)
+                        return true
+                    }
+                    let currentGroup = snapshot(group.id) ?? group
+                    if let result = try? await v2.syncBroadcasts(for: currentGroup),
+                        !result.receivedMessages.isEmpty || result.appliedControls > 0
                     {
-                        for callback in Array(arrivals.values) { callback(msg) }
+                        revision += 1
+                        for msg in result.receivedMessages
+                        where msg.features?.reaction == nil && msg.delivery == .received {
+                            for callback in Array(arrivals.values) { callback(msg) }
+                        }
                     }
                 }
+                retryHeld(group.id)
             }
-            retryHeld(group.id)
-        }
-        let activeIDs = Set(groups.map(\.id))
-        let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
-        for message in queued {
-            guard !closed, !Task.isCancelled else { return }
-            await retry(message)
-        }
+            let activeIDs = Set(groups.map(\.id))
+            let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
+            for message in queued {
+                guard !closed, !Task.isCancelled else { return }
+                await retry(message)
+            }
+        } while syncGroupsAgain && !closed && !Task.isCancelled
     }
     func heldMessages(_ group: UUID) -> [GroupIncoming] {
         _ = revision

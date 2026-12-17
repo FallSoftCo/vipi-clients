@@ -27,6 +27,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     private let blockedPeersProvider: () -> Set<UUID>
     private let uploadAttachments: ([AttachmentManifest]) async throws -> Void
     private let onCommitted: (GroupMessage) -> Void
+    var onRosterRefreshed: ((GroupSnapshot) -> Void)?
 
     init(
         account: UUID,
@@ -36,7 +37,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         core: MessagingCore,
         blockedPeersProvider: @escaping () -> Set<UUID> = { [] },
         uploadAttachments: @escaping ([AttachmentManifest]) async throws -> Void = { _ in },
-        onCommitted: @escaping (GroupMessage) -> Void = { _ in }
+        onCommitted: @escaping (GroupMessage) -> Void = { _ in },
+        onRosterRefreshed: ((GroupSnapshot) -> Void)? = nil
     ) {
         self.account = account
         self.api = api
@@ -53,14 +55,27 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         self.blockedPeersProvider = blockedPeersProvider
         self.uploadAttachments = uploadAttachments
         self.onCommitted = onCommitted
+        self.onRosterRefreshed = onRosterRefreshed
     }
 
     private var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
-    // MARK: - Broadcast Cursor Persistence
+    // MARK: - Broadcast Cursor & Durable Control Outbox
 
     func cursor(for groupID: UUID) throws -> GroupBroadcastCursor {
         try worker.cursor(for: groupID)
+    }
+
+    func enqueueControlOutboxInTransaction(_ record: PendingV2ControlOutboxRecord) throws {
+        try worker.enqueueControlOutboxInTransaction(record)
+    }
+
+    func pendingControlOutbox(groupID: UUID) throws -> [PendingV2ControlOutboxRecord] {
+        try worker.pendingControlOutbox(groupID: groupID)
+    }
+
+    func removeControlOutbox(_ record: PendingV2ControlOutboxRecord) throws {
+        try worker.removeControlOutbox(record)
     }
 
     // MARK: - Best-Effort Non-Blocking PreKey Claim & SKDM Fanout
@@ -75,7 +90,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         targetSubset: Set<UUID>? = nil,
         bootstrapPacketZlib: Data? = nil,
         bootstrapTargets: Set<UUID> = [],
-        bypassBackoff: Bool = false
+        bypassBackoff: Bool = false,
+        retriedStaleEpoch: Bool = false
     ) async throws -> GroupSKDMDistributionSummary {
         let now = nowMs
         let blocked = blockedPeersProvider()
@@ -171,6 +187,22 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 }.value
             } catch is CancellationError {
                 throw CancellationError()
+            } catch let failure as ServiceFailure
+                where failure.status == 409
+                && (failure.code == "stale_group_epoch" || failure.code == "group_epoch_changed")
+            {
+                // Never poison per-peer exponential skip backoff on epoch drift (`R4-P1-26`);
+                // refresh the roster delta and retry SKDM delivery once at the current epoch.
+                guard !retriedStaleEpoch else { throw failure }
+                let refreshed = try await syncRosterDelta(cached: group)
+                onRosterRefreshed?(refreshed)
+                return try await ensureSenderKeyDistributed(
+                    for: refreshed,
+                    targetSubset: targetSubset,
+                    bootstrapPacketZlib: bootstrapPacketZlib,
+                    bootstrapTargets: bootstrapTargets,
+                    bypassBackoff: bypassBackoff,
+                    retriedStaleEpoch: true)
             } catch {
                 let reason = Self.backoffReason(for: error)
                 let entries = batch.map { (userID: $0.recipient_id, deviceID: $0.recipient_device_id, reason: reason) }
@@ -256,7 +288,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     func broadcastCompactControl(
         _ control: CompactGroupControl,
         roster: GroupSnapshot,
-        newJoiners: Set<UUID> = []
+        newJoiners: Set<UUID> = [],
+        outboxRecord: PendingV2ControlOutboxRecord? = nil
     ) async throws -> GroupBroadcastReceipt {
         guard roster.isV2 else { throw GroupsFailure.invalidResponse }
         let worker = self.worker
@@ -275,12 +308,13 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         let receipt = try await api.sendBroadcast(
             groupID: roster.id,
             GroupBroadcastRequest(
-                messageID: UUID(), expectedEpoch: roster.epoch, kind: "control",
+                messageID: outboxRecord?.id ?? UUID(), expectedEpoch: roster.epoch, kind: "control",
                 cipherType: encrypted.cipherType, ciphertext: encrypted.ciphertext,
                 silent: true, createdAtMs: now))
         try await Task.detached(priority: .userInitiated) {
             try worker.commitCompactControlBroadcast(
-                control: control, roster: roster, seq: receipt.seq, joinedSeq: roster.joined_seq)
+                control: control, roster: roster, seq: receipt.seq, joinedSeq: roster.joined_seq,
+                outboxRecord: outboxRecord)
         }.value
         return receipt
     }
@@ -330,8 +364,12 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             if !page.has_more || page.messages.isEmpty { break }
         }
 
+        let pruneNow = nowMs
         let earliestControlGap = try await Task.detached(priority: .userInitiated) {
-            try worker.senderKeys.minUnresolvedControlSeq(groupID: group.id)
+            _ = try? worker.senderKeys.pruneExpiredOrBlockedControlQuarantine(
+                groupID: group.id, blockedPeers: blocked, nowMs: pruneNow)
+            return try worker.senderKeys.minUnresolvedControlSeq(
+                groupID: group.id, nowMs: pruneNow, blockedPeers: blocked)
         }.value
         let safeSeq: Int
         if let earliestControlGap {

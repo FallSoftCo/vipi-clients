@@ -172,7 +172,8 @@ enum PeerPaymentProfileStore {
                 rails: passiveRails
             ).validated()
         } else if let priorReceipt, priorReceipt.wasNonEmpty {
-            let rev = max(priorReceipt.revision + 1, max(own.revision, now))
+            let nextPriorRev = priorReceipt.revision < Int64.max ? priorReceipt.revision + 1 : Int64.max
+            let rev = max(nextPriorRev, max(own.revision, now))
             desiredProfile = PeerPaymentProfile.cleared(
                 revision: rev,
                 defaultCurrency: own.defaultCurrency
@@ -215,11 +216,14 @@ enum PeerPaymentProfileStore {
 
     // MARK: - Inbound Peer Payment Profile & Safety Lock
 
+    static let maxFutureRevisionSkewMs: Int64 = 86_400_000
+
     static func receiveInTransaction(
         _ vault: MessageVault,
         peer: UUID,
         profile rawProfile: PeerPaymentProfile?,
-        requireDirectTrust: Bool
+        requireDirectTrust: Bool,
+        now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
     ) throws {
         guard let rawProfile, peer != vault.account else { return }
         let peerKey = key(peer)
@@ -229,7 +233,24 @@ enum PeerPaymentProfileStore {
         if requireDirectTrust {
             guard try MessageRequests.isTrustedInTransaction(vault, peer: peer) else { return }
         }
-        guard let validated = rawProfile.validated() else { return }
+        guard let validatedRaw = rawProfile.validated() else { return }
+        let clampedRevision: Int64
+        if now > 0 {
+            let (sum, overflow) = now.addingReportingOverflow(Self.maxFutureRevisionSkewMs)
+            let maxAllowed = overflow ? Int64.max : sum
+            clampedRevision = min(validatedRaw.revision, maxAllowed)
+        } else {
+            clampedRevision = validatedRaw.revision
+        }
+        let validated =
+            clampedRevision == validatedRaw.revision
+            ? validatedRaw
+            : PeerPaymentProfile(
+                version: validatedRaw.version,
+                revision: clampedRevision,
+                defaultCurrency: validatedRaw.defaultCurrency,
+                rails: validatedRaw.rails
+            )
 
         if let existingBytes = try vault.get(peerProfileKind, peerKey),
             let existing = try? decoder.decode(PeerPaymentProfile.self, from: existingBytes),

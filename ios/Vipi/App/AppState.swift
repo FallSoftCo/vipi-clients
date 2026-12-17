@@ -123,6 +123,16 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         onboarding = .account
     }
 
+    func resetForFreshStart() {
+        isAuthenticated = false
+        guestMode = false
+        onboarding = .welcome
+        invitationUsername = nil
+        pendingNotificationPreviews = nil
+        onboardingDownloadPair = nil
+        invitations.cancel()
+    }
+
     init(defaults: UserDefaults = .standard, translationServices: MessageTranslationServices? = nil) {
         let services = translationServices ?? MessageTranslationServices()
         self.translationServices = services

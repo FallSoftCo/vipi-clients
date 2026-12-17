@@ -10,6 +10,7 @@ struct ChosenMedia: Identifiable, Sendable {
     let id = UUID()
     let url: URL
     let kind: AttachmentKind
+    var isAlreadyStrippedCameraJPEG: Bool = false
     func discard() { try? FileManager.default.removeItem(at: url) }
     static func copy(_ source: URL, kind: AttachmentKind, type: UTType) throws -> Self {
         let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
@@ -107,13 +108,50 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
             }
             Task.detached(priority: .userInitiated) {
                 let result = Result<ChosenMedia?, Error> {
-                    guard let data = image.jpegData(compressionQuality: 0.85),
-                        data.count <= MediaCryptography.maxBytes
-                    else { throw MediaCryptography.Failure.invalidFile }
+                    let maxSide = CGFloat(AttachmentRepository.maxPhotoSidePixels)
+                    let pixelWidth = image.size.width * image.scale
+                    let pixelHeight = image.size.height * image.scale
+                    let currentMax = max(pixelWidth, pixelHeight)
+                    let cgImage: CGImage
+                    if image.imageOrientation == .up, currentMax <= maxSide, let direct = image.cgImage {
+                        cgImage = direct
+                    } else {
+                        let scaleFactor = currentMax > maxSide ? maxSide / currentMax : 1.0
+                        let targetSize = CGSize(
+                            width: max(1, (pixelWidth * scaleFactor).rounded()),
+                            height: max(1, (pixelHeight * scaleFactor).rounded()))
+                        let format = UIGraphicsImageRendererFormat()
+                        format.scale = 1
+                        format.opaque = true
+                        let rendered = UIGraphicsImageRenderer(size: targetSize, format: format).image { _ in
+                            image.draw(in: CGRect(origin: .zero, size: targetSize))
+                        }
+                        guard let renderedCG = rendered.cgImage else { throw MediaCryptography.Failure.invalidFile }
+                        cgImage = renderedCG
+                    }
                     let staging = try AttachmentRepository.mediaStagingDirectory()
                     let url = staging.appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
-                    try data.write(to: url, options: [.atomic, .completeFileProtection])
-                    return ChosenMedia(url: url, kind: .photo)
+                    let fm = FileManager.default
+                    for quality in [0.90, 0.82, 0.72] {
+                        try? fm.removeItem(at: url)
+                        guard
+                            let dest = CGImageDestinationCreateWithURL(
+                                url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+                        else { throw MediaCryptography.Failure.invalidFile }
+                        CGImageDestinationAddImage(
+                            dest, cgImage, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+                        guard CGImageDestinationFinalize(dest) else { throw MediaCryptography.Failure.invalidFile }
+                        if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize),
+                            size > 0, size <= MediaCryptography.maxBytes
+                        {
+                            try fm.setAttributes(
+                                [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+                                ofItemAtPath: url.path)
+                            return ChosenMedia(url: url, kind: .photo, isAlreadyStrippedCameraJPEG: true)
+                        }
+                    }
+                    try? fm.removeItem(at: url)
+                    throw MediaCryptography.Failure.tooLarge
                 }
                 await MainActor.run {
                     self.owner.finished(result)

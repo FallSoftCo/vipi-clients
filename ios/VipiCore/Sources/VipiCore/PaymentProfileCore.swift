@@ -552,15 +552,42 @@ public struct PaymentDeepLinkAction: Equatable, Hashable, Sendable {
 /// Locally synthesizes validated payment deep links or formatted copy-only instructions.
 /// Never trusts or transmits raw payment URLs over the wire.
 public enum PaymentDeepLinkBuilder: Sendable {
+    /// Strict rail-currency compatibility preventing cross-currency amount amplification
+    /// (e.g., KRW/JPY minor amounts prefilled into a USD-only Venmo or Cash App link).
+    public static func isCurrencyCompatible(rail: PaymentRail, currency rawCurrency: String) -> Bool {
+        guard let currency = PaymentHandleValidator.normalizeCurrency(rawCurrency) else { return false }
+        switch rail.kind {
+        case .venmo, .zelle, .appleCash:
+            return currency == "USD"
+        case .upi:
+            return currency == "INR"
+        case .monzo:
+            return currency == "GBP"
+        case .pixEvp:
+            return currency == "BRL"
+        case .sepaIban:
+            return currency == "EUR"
+        case .cashapp:
+            return (currency == "USD" || currency == "GBP") && currency == rail.currency.uppercased()
+        case .paypal:
+            // PayPal.me carries an explicit currency suffix (`/<amount><CURRENCY>`).
+            return true
+        case .revolut, .wise:
+            // Revolut and Wise links do not prefill an amount.
+            return true
+        }
+    }
+
     public static func buildAction(
         rail rawRail: PaymentRail,
         amountMinor: Int64,
         currency rawCurrency: String,
         memo rawMemo: String
     ) -> PaymentDeepLinkAction? {
-        guard amountMinor > 0,
+        guard amountMinor > 0, amountMinor <= TabSplitCurrency.maxAmountMinor,
             let rail = rawRail.validated(),
-            let currency = PaymentHandleValidator.normalizeCurrency(rawCurrency)
+            let currency = PaymentHandleValidator.normalizeCurrency(rawCurrency),
+            isCurrencyCompatible(rail: rail, currency: currency)
         else { return nil }
 
         let amountString = TabSplitCurrency.decimalString(minor: amountMinor, currency: currency)
@@ -638,6 +665,9 @@ public enum PaymentDeepLinkBuilder: Sendable {
         let debtorKinds = Set(debtorRails.compactMap { $0.validated()?.kind })
         let normalizedCurrency = currency.uppercased()
         return validCreditor.sorted { lhs, rhs in
+            let lhsCompat = isCurrencyCompatible(rail: lhs, currency: normalizedCurrency)
+            let rhsCompat = isCurrencyCompatible(rail: rhs, currency: normalizedCurrency)
+            if lhsCompat != rhsCompat { return lhsCompat }
             let lhsShared = debtorKinds.contains(lhs.kind)
             let rhsShared = debtorKinds.contains(rhs.kind)
             if lhsShared != rhsShared { return lhsShared }
@@ -670,6 +700,7 @@ public enum PaymentDeepLinkBuilder: Sendable {
 
 /// Currency minor-unit math and formatting helpers shared by Tab Splitting and Receipt OCR.
 public enum TabSplitCurrency: Sendable {
+    public static let maxAmountMinor: Int64 = 1_000_000_000
     public static let zeroDecimalCurrencies: Set<String> = ["JPY", "KRW", "VND", "CLP", "ISK"]
 
     public static let supportedCurrencies: [String] = [
@@ -697,19 +728,19 @@ public enum TabSplitCurrency: Sendable {
     /// Plain ASCII decimal string (`"35.50"` or `"680"` for JPY) suitable for deep links.
     public static func decimalString(minor: Int64, currency: String) -> String {
         let sign = minor < 0 ? "-" : ""
-        let absVal = abs(minor)
+        let absVal: UInt64 = minor.magnitude
         if minorExponent(for: currency) == 0 {
             return "\(sign)\(absVal)"
         }
         let major = absVal / 100
         let frac = absVal % 100
-        return String(format: "%@%lld.%02lld", sign, major, frac)
+        return String(format: "%@%llu.%02llu", sign, major, frac)
     }
 
     /// Human-readable formatted amount (`"$35.50"`, `"€14.50"`, `"¥680"`).
     public static func format(minor: Int64, currency: String) -> String {
         let sign = minor < 0 ? "-" : ""
-        let absVal = abs(minor)
+        let absVal: UInt64 = minor.magnitude
         let sym = symbol(for: currency)
         if minorExponent(for: currency) == 0 {
             let formatter = NumberFormatter()
@@ -720,7 +751,7 @@ public enum TabSplitCurrency: Sendable {
         }
         let major = absVal / 100
         let frac = absVal % 100
-        return String(format: "%@%@%lld.%02lld", sign, sym, major, frac)
+        return String(format: "%@%@%llu.%02llu", sign, sym, major, frac)
     }
 
     /// Parses a user-entered decimal string (supporting `.` or `,` decimal separators) into minor units.
@@ -740,8 +771,9 @@ public enum TabSplitCurrency: Sendable {
         guard !cleaned.isEmpty else { return nil }
         let exponent = minorExponent(for: currency)
         if exponent == 0 {
-            let stripped = cleaned.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: ".", with: "")
-            guard let val = Int64(stripped), val >= 0 else { return nil }
+            guard !cleaned.contains(".") else { return nil }
+            let stripped = cleaned.replacingOccurrences(of: ",", with: "")
+            guard let val = Int64(stripped), val >= 0, val <= maxAmountMinor else { return nil }
             return val
         }
         let normalized: String
@@ -756,6 +788,8 @@ public enum TabSplitCurrency: Sendable {
             normalized = cleaned.replacingOccurrences(of: ",", with: "")
         }
         guard let value = Double(normalized), value.isFinite, value >= 0, value <= 10_000_000 else { return nil }
-        return Int64((value * 100.0).rounded())
+        let minor = Int64((value * 100.0).rounded())
+        guard minor >= 0, minor <= maxAmountMinor else { return nil }
+        return minor
     }
 }

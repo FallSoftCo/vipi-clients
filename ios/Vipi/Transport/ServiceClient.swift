@@ -284,18 +284,20 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         return try JSONDecoder().decode(MagicAuthSessionResponse.self, from: data)
     }
 
+    static let defaultBaseURL = URL(string: "https://api.mambovipi.app")!
+
     private let authentication: any ChatAccessTokenSource
     let userID: String
     var acceptsGroupEnvelopes = false
     var advertisedGroupProtocolVersion = GroupsUpgrade.protocolVersion
-    private let endpoint: URL
+    let endpoint: URL
     private let http: URLSession
     private let eventHTTP: URLSession
     private let eventDelegate: EventSocketSessionDelegate
     let media: CiphertextTransport
     init(
         authentication: any ChatAccessTokenSource, userID: String,
-        endpoint: URL = URL(string: "https://api.mambovipi.app")!, responseTimeout: TimeInterval = 30,
+        endpoint: URL = ServiceClient.defaultBaseURL, responseTimeout: TimeInterval = 30,
         protocolClasses: [AnyClass]? = nil
     ) throws {
         var permitted = endpoint.scheme == "https"

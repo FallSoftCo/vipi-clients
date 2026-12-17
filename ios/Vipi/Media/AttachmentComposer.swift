@@ -262,7 +262,8 @@ struct AttachmentComposeButton: View {
             do {
                 try await chat.confirmMediaCapability(peer)
                 let repository = try AttachmentRepository(account: account)
-                let manifest = try await repository.prepare(source: file.url, kind: file.kind)
+                let manifest = try await repository.prepare(
+                    source: file.url, kind: file.kind, skipPhotoReencode: file.isAlreadyStrippedCameraJPEG)
                 var committed = false
                 defer { if !committed { repository.discardPrepared(manifest) } }
                 try Task.checkCancellation()

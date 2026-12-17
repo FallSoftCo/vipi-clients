@@ -54,7 +54,13 @@ extension ChatSession {
                     let value = try JSONDecoder().decode(HistoryBackupPeer.self, from: bytes)
                     loadedImported[value.id] = value
                 }
-                let changed = Set(try store.ids("identity-change").compactMap(UUID.init(uuidString:)))
+                let changed = Set(
+                    try store.ids("identity-change").compactMap { id -> UUID? in
+                        guard let marker = try store.get("identity-change", id),
+                            marker != SignalKeys.acceptedUnverifiedMarker
+                        else { return nil }
+                        return UUID(uuidString: id)
+                    })
                 let blocked = Set(try store.ids("blocked").compactMap(UUID.init(uuidString:)))
                 return (
                     previewsOut, previewsIn, isReady, hasPendingReplace, loadedContacts, loadedImported, changed,
@@ -150,13 +156,46 @@ extension ChatSession {
     /// `.background` when idle and no voice call is active, eliminating `0xdead10cc` kills
     /// and WAL/SHM bloat against NSE's 24 MB ceiling.
     func prepareForBackgroundSuspension() {
+        isInBackground = true
         events?.stop()
-        guard !closed, !syncing, !historyBusy, voiceCalls?.activeCall == nil, let vault else { return }
+        scheduleBackgroundSuspensionIfIdle()
+    }
+
+    func cancelPendingBackgroundSuspension() {
+        isInBackground = false
+        backgroundSuspendTask?.cancel()
+        backgroundSuspendTask = nil
+    }
+
+    func scheduleBackgroundSuspensionIfIdle() {
+        guard isInBackground, !closed, !syncing, !historyBusy, voiceCalls?.activeCall == nil,
+            let vault, vault.isHandleOpen
+        else { return }
+        backgroundSuspendTask?.cancel()
         let lease = BackgroundTaskLease(name: "vipi-vault-background-checkpoint")
-        Task.detached(priority: .utility) {
-            try? vault.checkpointAndSuspend()
-            await MainActor.run { lease.end() }
+        let created = Task { @MainActor [weak self] in
+            defer {
+                lease.end()
+                if self?.backgroundSuspendTask?.isCancelled == false {
+                    self?.backgroundSuspendTask = nil
+                }
+            }
+            guard let self, !Task.isCancelled,
+                self.isInBackground, !self.closed, !self.syncing, !self.historyBusy,
+                self.voiceCalls?.activeCall == nil
+            else { return }
+            let checkpointTask = Task.detached(priority: .utility) {
+                guard !Task.isCancelled else { return }
+                try? vault.checkpointAndSuspend()
+            }
+            await withTaskCancellationHandler {
+                await checkpointTask.value
+            } onCancel: {
+                checkpointTask.cancel()
+            }
         }
+        lease.setExpirationHandler { created.cancel() }
+        backgroundSuspendTask = created
     }
     func start() async {
         guard !busy, !closed else { return }
@@ -341,6 +380,11 @@ extension ChatSession {
             needsRecentSignIn = false
             hasPendingDeviceReplacement = false
         }
+        scheduleCapabilityRegistrationIfNeeded()
+        try await replenish()
+    }
+    func scheduleCapabilityRegistrationIfNeeded() {
+        guard ready, !needsReauthentication, !needsDeviceReplacement, !closed, let core else { return }
         if (advertisedChatDevice != core.device.id || Date().timeIntervalSince(lastChatAdvertisement) > 86400),
             registeringChatFeatures == nil
         {
@@ -370,7 +414,6 @@ extension ChatSession {
                 } catch { return false }
             }
         }
-        try await replenish()
     }
     func deviceReplacementCandidate() throws -> OwnDeviceReplacement {
         guard needsDeviceReplacement, !busy, !syncing, !historyBusy, let core else {
@@ -435,6 +478,9 @@ extension ChatSession {
         return (profile.id, core.device)
     }
     func setForeground(_ active: Bool) {
+        if active {
+            cancelPendingBackgroundSuspension()
+        }
         guard active, ready, !needsReauthentication, !closed, let core, let api = api as? ServiceClient else {
             events?.stop()
             return
@@ -444,16 +490,25 @@ extension ChatSession {
             events = ForegroundEvents(
                 connect: { try await api.openEvents(device: device) },
                 hint: { [weak self] in await self?.synchronize() },
+                onConnected: {
+                    await PushKitBridge.shared.publishIfReady()
+                },
                 activity: { [weak self] in self?.peerActivityEvent($0) },
-                authorizationEnded: { [weak self] in
-                    Task { @MainActor [weak self] in
-                        guard let self, !self.closed, self.ready, self.core === core else { return }
-                        do { let _: Inventory = try await self.request("GET", "/v1/keys", device: device) } catch {
-                            if !self.closed {
-                                if !self.needsReauthentication { self.ready = false }
-                                self.notice = Self.explanation(error)
-                            }
+                authorizationEnded: {},
+                verifyAuthorizationEnded: { [weak self] in
+                    guard let self, !self.closed, self.ready, self.core === core else { return true }
+                    do {
+                        let _: Inventory = try await self.request("GET", "/v1/keys", device: device)
+                        return false
+                    } catch let failure as ServiceFailure where failure.code == "device_revoked" {
+                        // `self.request(...)` already marked `ready = false` & `needsDeviceReplacement = true`.
+                        return true
+                    } catch {
+                        // Keep `ready = true` and back off on captive-portal 403 / 5xx / network errors.
+                        if self.closed || self.needsReauthentication || self.needsDeviceReplacement {
+                            return true
                         }
+                        return false
                     }
                 })
         }
@@ -492,12 +547,16 @@ extension ChatSession {
         messageObservers.removeAll()
         events?.stop()
         events = nil
+        backgroundSuspendTask?.cancel()
+        backgroundSuspendTask = nil
+        isInBackground = false
         cancelHistoryWork?()
         cancelHistoryWork = nil
         closed = true
         ready = false
         needsProfile = false
         syncAgain = false
+        resumeSyncWaiters()
         voiceCalls?.close()
         voiceCalls = nil
         groups?.close()
@@ -525,14 +584,21 @@ extension ChatSession {
         try ensureOpen()
         guard !historyBusy, !syncing, !busy, let vault else { throw ServiceFailure(status: 0, code: "history_busy") }
         historyBusy = true
-        let lease = BackgroundTaskLease(name: "vipi-history-work")
         let task = Task.detached(priority: .userInitiated) { try operation(vault) }
+        let lease = BackgroundTaskLease(name: "vipi-history-work") {
+            task.cancel()
+        }
         cancelHistoryWork = { task.cancel() }
         defer {
             historyBusy = false
             cancelHistoryWork = nil
             lease.end()
-            if syncAgain && !closed { Task { @MainActor [weak self] in await self?.synchronize() } }
+            resumeSyncWaiters()
+            if syncAgain && !closed {
+                Task { @MainActor [weak self] in await self?.synchronize() }
+            } else {
+                scheduleBackgroundSuspensionIfIdle()
+            }
         }
         let result = try await withTaskCancellationHandler(
             operation: { try await task.value }, onCancel: { task.cancel() })

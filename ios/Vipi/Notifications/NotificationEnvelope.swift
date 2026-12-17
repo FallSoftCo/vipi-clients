@@ -133,6 +133,108 @@ struct NotificationEnvelope: Decodable {
         return name.isEmpty ? String(localized: "New conversation") : name
     }
 
+    #if !VIPI_NOTIFICATION_EXTENSION
+    struct DecryptedCallOfferResult: Equatable, Sendable {
+        let callID: UUID
+        let peer: UUID
+        let sender: String
+        let peerHandle: String
+        let signal: CallSignalPayload
+    }
+
+    /// Decrypts a VoIP call offer directly inside the main app using the main app's own vault
+    /// without requiring NSE `NotificationAccess.grant()` or `outside-previews` consent, so
+    /// turning off Lock-Screen message previews never kills incoming voice calls.
+    func decryptCallOfferForMainApp(
+        account: UUID,
+        vault: MessageVault,
+        device: DeviceCredential,
+        trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        nowMs: Int64? = nil
+    ) throws -> DecryptedCallOfferResult? {
+        guard account == vault.account, peer != account,
+            messages.count <= 8, messages.allSatisfy({ !$0.hasGroupContext })
+        else { throw MessageVault.Failure.invalidRecord }
+        let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
+        let idKey = id.uuidString.lowercased()
+        func checkMainAppDeviceAndPeer(_ peerID: UUID?) throws {
+            guard try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
+                try vault.get("local", "replacement-consent") == nil,
+                try vault.get("local", "initialized") != nil
+            else { throw MessageVault.Failure.invalidRecord }
+            if let peerID {
+                let peerKey = peerID.uuidString.lowercased()
+                guard try vault.get("blocked", peerKey) == nil,
+                    try vault.get("identity-change", peerKey) == nil
+                else { throw MessageVault.Failure.invalidRecord }
+            }
+        }
+        try vault.transaction { try checkMainAppDeviceAndPeer(peer) }
+        let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
+        guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
+        var resolvedPeer = peer
+        var cancelledCallIDs = Set<String>()
+        let envelopeAcceptedAtMs: Int64? =
+            accepted_at_ms
+            ?? ((accepted_at.isFinite && accepted_at > 0) ? Int64((accepted_at * 1000).rounded()) : nil)
+        for message in messages {
+            guard message.recipient_device_id == device.id else {
+                throw MessageVault.Failure.invalidRecord
+            }
+            if let peer, let senderID = message.sender_id, senderID != peer {
+                throw MessageVault.Failure.invalidRecord
+            }
+            let outcome = try core.receiveIncoming(
+                message, account: account, now: effectiveNowMs,
+                fallbackAcceptedAtMs: envelopeAcceptedAtMs,
+                validate: { senderUUID in
+                    try checkMainAppDeviceAndPeer(senderUUID)
+                },
+                commitMetadata: {
+                    try vault.put("notification-sync", message.id.uuidString.lowercased(), Data([1]))
+                })
+            if let signal = outcome.chat?.callSignal, signal.type == .hangup || signal.type == .busy {
+                cancelledCallIDs.insert(signal.callID)
+            }
+            if message.id == id {
+                if outcome.isReceipt || outcome.droppedBlocked { return nil }
+                resolvedPeer = outcome.sender
+            }
+        }
+        guard let targetPeer = resolvedPeer, targetPeer != account else {
+            return nil
+        }
+        let peerKey = targetPeer.uuidString.lowercased()
+        return try vault.transaction {
+            try checkMainAppDeviceAndPeer(targetPeer)
+            guard let data = try vault.get("incoming", idKey),
+                let saved = try? JSONDecoder().decode(StoredChat.self, from: data),
+                saved.envelope.id == id, saved.envelope.sender == targetPeer,
+                saved.envelope.recipient == account,
+                let callSignal = saved.callSignal?.validated(),
+                callSignal.type == .offer,
+                !cancelledCallIDs.contains(callSignal.callID),
+                !callSignal.isOfferStale(nowMs: effectiveNowMs),
+                let sdp = callSignal.sdp,
+                SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
+                sdp.contains("m=audio"),
+                let callID = callSignal.callUUID,
+                try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
+                !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer))
+            else { return nil }
+            let displaySender = try resolveDisplaySender(vault: vault, peerKey: peerKey)
+            struct ContactHandle: Decodable { let username: String? }
+            let peerHandle =
+                (try vault.get("contact", peerKey).flatMap {
+                    try? JSONDecoder().decode(ContactHandle.self, from: $0).username
+                }) ?? peerKey
+            return DecryptedCallOfferResult(
+                callID: callID, peer: targetPeer, sender: displaySender,
+                peerHandle: peerHandle, signal: callSignal)
+        }
+    }
+    #endif
+
     private func check(
         _ grant: NotificationGrant, vault: MessageVault, device: DeviceCredential, peer: UUID?,
         checkGrant: () throws -> NotificationGrant?
