@@ -210,7 +210,11 @@ internal object WarmTtsPool {
                 voice.render("1", temp)
                 markVoiceWarmed(voiceId)
             }
-        } catch (_: Exception) {} finally {
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            // Warmup is best-effort; voice initializes lazily during playback if needed.
+        } finally {
             temp?.delete()
             voice?.let {
                 withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main.immediate) {

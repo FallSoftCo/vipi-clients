@@ -148,6 +148,14 @@ data class CallMePayload(
         const val MAX_DELAY_MIN = 1440
         const val SNOOZE_DURATION_MS = 30L * 60_000L
         const val URGENT_COOLDOWN_MS = 30L * 60_000L
+        const val MAX_TTL_MS = 24L * 60L * 60L * 1_000L
+
+        fun clampExpiresAtMs(expiresAtMs: Long, nowMs: Long): Long {
+            val safeNow = nowMs.coerceAtLeast(1L)
+            val maxExpires =
+                if (Long.MAX_VALUE - safeNow <= MAX_TTL_MS) Long.MAX_VALUE else safeNow + MAX_TTL_MS
+            return minOf(expiresAtMs, maxExpires)
+        }
 
         fun sanitizeTopic(raw: String?): String? {
             val cleaned =
@@ -310,13 +318,20 @@ object CallMeStateMachine {
     ): CallMeRecord? {
         return when (incoming.action) {
             CallMeAction.REQUEST -> {
-                if (nowMs >= incoming.expiresAtMs) {
-                    if (current != null && current.payload.id == incoming.id) {
+                val clampedExpires = CallMePayload.clampExpiresAtMs(incoming.expiresAtMs, nowMs)
+                val safeIncoming =
+                    if (clampedExpires != incoming.expiresAtMs) {
+                        incoming.copy(expiresAtMs = clampedExpires)
+                    } else {
+                        incoming
+                    }
+                if (nowMs >= safeIncoming.expiresAtMs) {
+                    if (current != null && current.payload.id == safeIncoming.id) {
                         current.copy(updatedAtMs = nowMs, status = CallMeStatus.EXPIRED)
                     } else null
                 } else if (
                     current != null &&
-                        current.payload.id == incoming.id &&
+                        current.payload.id == safeIncoming.id &&
                         current.status.isTerminal
                 ) {
                     // Never resurrect an already-terminal ping ID on duplicate/out-of-order
@@ -324,7 +339,7 @@ object CallMeStateMachine {
                     current
                 } else {
                     CallMeRecord(
-                        payload = incoming,
+                        payload = safeIncoming,
                         peerId = peerId,
                         outgoing = outgoing,
                         createdAtMs = nowMs,

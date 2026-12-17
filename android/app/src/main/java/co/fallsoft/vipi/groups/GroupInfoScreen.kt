@@ -26,6 +26,7 @@ import co.fallsoft.vipi.chat.isChatLanguageSharingEnabled
 import co.fallsoft.vipi.chat.isGlobalLanguageSharingEnabled
 import co.fallsoft.vipi.chat.ownEffectiveLearningContext
 import co.fallsoft.vipi.chat.setChatLanguageSharingEnabled
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
@@ -82,7 +83,7 @@ internal fun GroupInfoScreen(
     LaunchedEffect(revision, groupID, chat.blockedPeers) {
         reportableMessages =
             withContext(Dispatchers.IO) {
-                runCatching {
+                suspendRunCatching {
                         val recent =
                             session
                                 .pageMessages(groupID, before = null, limit = 100)
@@ -119,7 +120,9 @@ internal fun GroupInfoScreen(
     LaunchedEffect(revision, groupID, showMediaDrawer) {
         mediaCounts =
             withContext(Dispatchers.IO) {
-                runCatching { ChatMediaDrawerStore.readCounts(session.store.vault, groupRef) }
+                suspendRunCatching {
+                    ChatMediaDrawerStore.readCounts(session.store.vault, groupRef)
+                }
                     .getOrNull()
             }
     }

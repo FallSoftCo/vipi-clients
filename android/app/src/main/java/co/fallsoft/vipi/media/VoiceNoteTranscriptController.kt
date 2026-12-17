@@ -100,7 +100,7 @@ internal class VoiceNoteTranscriptController(
             return
         }
         val cached = vault?.let {
-            runCatching { VoiceTranscriptCache.read(it, attachmentId) }.getOrNull()
+            suspendRunCatching { VoiceTranscriptCache.read(it, attachmentId) }.getOrNull()
         }
         if (cached != null && isPeerTrusted() && optInStore.isEnabled()) {
             activeLanguageCode = cached.languageCode
@@ -214,7 +214,7 @@ internal class VoiceNoteTranscriptController(
         if (installedCandidateLocales.isNotEmpty() || candidateLanguages.isEmpty()) return
         scope.launch {
             if (!canShowTrigger || !optInStore.isEnabled()) return@launch
-            val probe = runCatching {
+            val probe = suspendRunCatching {
                 engine.probeCandidateLanguages(candidateLanguages)
             }
                 .getOrNull()
@@ -243,7 +243,8 @@ internal class VoiceNoteTranscriptController(
             try {
                 if (!bypassCache) {
                     val cached = vault?.let {
-                        runCatching { VoiceTranscriptCache.read(it, attachmentId) }.getOrNull()
+                        suspendRunCatching { VoiceTranscriptCache.read(it, attachmentId) }
+                            .getOrNull()
                     }
                     if (
                         cached != null &&

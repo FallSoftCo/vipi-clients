@@ -138,7 +138,9 @@ object TabSplitCollabCodec {
         obj.fields[FIELD_CURRENCY]?.value?.asStringOrNull() ?: "USD"
 
     fun totalMinor(obj: CollabWireObject): Long =
-        obj.fields[FIELD_TOTAL_MINOR]?.value?.asLongOrNull() ?: 0L
+        obj.fields[FIELD_TOTAL_MINOR]?.value?.asLongOrNull()?.takeIf {
+            it in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR
+        } ?: 0L
 
     fun groupId(obj: CollabWireObject): String? =
         obj.fields[FIELD_GROUP_ID]?.value?.asStringOrNull()?.lowercase()
@@ -147,14 +149,20 @@ object TabSplitCollabCodec {
         val out = LinkedHashMap<String, Long>()
         for ((_, item) in obj.liveItems()) {
             val pid = item.data["participant_id"]?.asStringOrNull()?.lowercase() ?: continue
-            val amt = item.data["amount_minor"]?.asLongOrNull() ?: continue
-            if (amt > 0L) out[pid] = amt
+            val amt =
+                item.data["amount_minor"]?.asLongOrNull()?.takeIf {
+                    it in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR
+                } ?: continue
+            out[pid] = amt
         }
         if (out.isEmpty()) {
             val sharesField = obj.fields["shares_minor"]?.value as? CollabJsonValue.Obj
             sharesField?.entries?.forEach { (pid, rawAmt) ->
-                val amt = rawAmt.asLongOrNull() ?: return@forEach
-                if (amt > 0L) out[pid.lowercase()] = amt
+                val amt =
+                    rawAmt.asLongOrNull()?.takeIf {
+                        it in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR
+                    } ?: return@forEach
+                out[pid.lowercase()] = amt
             }
         }
         return out

@@ -75,6 +75,33 @@ internal object HistoryTransferFiles {
         }
         remove(directory(context, account))
     }
+
+    /**
+     * Removes any stranded temporary backup staging files left behind by process kills or crashes.
+     */
+    fun sweepStranded(context: Context, keepFiles: Set<File> = emptySet()) {
+        runCatching {
+            val root = File(context.noBackupFilesDir.canonicalFile, "history-transfer")
+            if (!root.exists() || Files.isSymbolicLink(root.toPath()) || !root.isDirectory) return
+            val keepCanonical =
+                keepFiles.mapNotNullTo(HashSet()) { runCatching { it.canonicalFile }.getOrNull() }
+            fun prune(dir: File) {
+                val children = dir.listFiles() ?: return
+                for (child in children) {
+                    if (Files.isSymbolicLink(child.toPath())) continue
+                    val canonical = runCatching { child.canonicalFile }.getOrNull() ?: continue
+                    if (canonical in keepCanonical) continue
+                    if (child.isDirectory) {
+                        prune(child)
+                        if (child.listFiles()?.isEmpty() == true) child.delete()
+                    } else if (child.name.endsWith(".vipihistory")) {
+                        child.delete()
+                    }
+                }
+            }
+            prune(root)
+        }
+    }
 }
 
 /** In-memory only across rotation; secrets never enter saved-state bundles. */

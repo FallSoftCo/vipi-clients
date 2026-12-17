@@ -566,6 +566,8 @@ internal fun TabSplitSheet(
                                 }
                                 onDismiss()
                                 onCompleted()
+                            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                                throw cancel
                             } catch (failure: Exception) {
                                 onError(ChatSession.explanation(context, failure))
                             }

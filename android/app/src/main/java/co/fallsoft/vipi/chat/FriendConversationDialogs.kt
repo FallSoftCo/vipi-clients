@@ -373,7 +373,13 @@ internal fun MessageRequestDialogs(
     }
     if (state.confirmBlockRequest) {
         val reportable =
-            remember(messages) { messages.lastOrNull { !it.outgoing && it.state != "imported" } }
+            remember(messages) {
+                messages.lastOrNull {
+                    !it.outgoing && it.state != "imported" && it.text.isNotBlank()
+                }
+            }
+        val hasIncomingMessage =
+            remember(messages) { messages.any { !it.outgoing && it.state != "imported" } }
         val savedReason =
             remember(reportable?.id, state.confirmBlockRequest) {
                 reportable?.let(chat::reportReason)
@@ -399,7 +405,7 @@ internal fun MessageRequestDialogs(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (reportable != null) {
+                    if (hasIncomingMessage) {
                         Row(
                             Modifier.fillMaxWidth()
                                 .clickable(enabled = !state.busy) {
@@ -426,19 +432,22 @@ internal fun MessageRequestDialogs(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    reportable.text,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier =
-                                        Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                )
+                            if (reportable != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color =
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        reportable.text,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier =
+                                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    )
+                                }
                             }
                             listOf(
                                     "spam" to R.string.report_spam,
@@ -522,7 +531,7 @@ internal fun MessageRequestDialogs(
                     } else {
                         Text(
                             stringResource(
-                                if (alsoReport && reportable != null)
+                                if (alsoReport && hasIncomingMessage)
                                     R.string.message_request_block_and_report_action
                                 else R.string.chat_block_action
                             ),

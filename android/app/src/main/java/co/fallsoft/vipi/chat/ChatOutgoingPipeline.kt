@@ -269,6 +269,7 @@ internal fun isSessionFatalSendFailure(error: ServiceFailure): Boolean =
             setOf(
                 "device_revoked",
                 "device_replacement_confirmation_required",
+                "device_registration_conflict",
                 "sign_in_required",
                 "recent_sign_in_required",
             )
@@ -276,6 +277,7 @@ internal fun isSessionFatalSendFailure(error: ServiceFailure): Boolean =
 internal fun terminalSendState(error: ServiceFailure): String? =
     when {
         error.status == 410 && error.code == "message_expired" -> "expired"
+        error.status == 403 && error.code == "call_conversation_required" -> "failed"
         error.status == 404 && error.code == "recipient_unavailable" -> "failed"
         error.status == 409 &&
             error.code in
@@ -325,11 +327,14 @@ internal fun explainChatFailure(context: Context, error: Exception): String {
                 return context.getString(R.string.profile_invalid_display_name)
             "own_username" -> return context.getString(R.string.chat_self_username_error)
             "service_not_available" -> return context.getString(R.string.auth_preview_not_enabled)
-            "device_replacement_confirmation_required" ->
+            "device_replacement_confirmation_required",
+            "device_registration_conflict" ->
                 return context.getString(R.string.device_recovery_active_elsewhere)
             "recent_sign_in_required",
             "sign_in_required",
             "device_revoked" -> return context.getString(R.string.auth_reconnect_required)
+            "call_conversation_required" ->
+                return context.getString(R.string.call_conversation_required_notice)
             "recipient_keys_unavailable" ->
                 return context.getString(R.string.chat_friend_needs_open_vipi)
             "device_not_ready" -> return context.getString(R.string.chat_connect_finish_setup)

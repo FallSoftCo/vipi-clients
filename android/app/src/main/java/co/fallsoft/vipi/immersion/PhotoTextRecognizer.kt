@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.graphics.Bitmap
+import co.fallsoft.vipi.core.suspendRunCatching
 import com.google.android.gms.common.moduleinstall.InstallStatusListener
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
@@ -101,25 +102,27 @@ internal object PhotoTextRecognizer {
         if (support.scriptsToTry.isEmpty()) return
         withContext(Dispatchers.Default) {
             val client =
-                runCatching { ModuleInstall.getClient(context.applicationContext) }.getOrNull()
-                    ?: return@withContext
+                suspendRunCatching { ModuleInstall.getClient(context.applicationContext) }
+                    .getOrNull() ?: return@withContext
             val recognizers =
-                support.scriptsToTry.mapNotNull { runCatching { createRecognizer(it) }.getOrNull() }
+                support.scriptsToTry.mapNotNull {
+                    suspendRunCatching { createRecognizer(it) }.getOrNull()
+                }
             try {
                 for (recognizer in recognizers) {
                     if (!isModuleInstallPermitted(context, allowCellular)) break
-                    val available = runCatching {
+                    val available = suspendRunCatching {
                         withTimeoutOrNull(4_000L) {
                             client.areModulesAvailable(recognizer).await().areModulesAvailable()
                         }
                     }
                         .getOrNull()
                     if (available == false) {
-                        runCatching { client.deferredInstall(recognizer).await() }
+                        suspendRunCatching { client.deferredInstall(recognizer).await() }
                     }
                 }
             } finally {
-                recognizers.forEach { runCatching { it.close() } }
+                recognizers.forEach { suspendRunCatching { it.close() } }
             }
         }
     }
@@ -206,7 +209,7 @@ internal object PhotoTextRecognizer {
                             )
                         }
                     } finally {
-                        runCatching { recognizer.close() }
+                        suspendRunCatching { recognizer.close() }
                     }
                 }
                 when {
@@ -290,7 +293,7 @@ internal object PhotoTextRecognizer {
                             }
                         }
                     } finally {
-                        runCatching { recognizer.close() }
+                        suspendRunCatching { recognizer.close() }
                     }
                 }
                 emptyList()

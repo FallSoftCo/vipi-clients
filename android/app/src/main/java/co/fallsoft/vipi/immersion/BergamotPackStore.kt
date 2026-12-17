@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.net.ConnectivityManager
+import co.fallsoft.vipi.core.suspendRunCatching
 import com.google.android.play.core.assetpacks.AssetPackException
 import com.google.android.play.core.assetpacks.AssetPackManager
 import com.google.android.play.core.assetpacks.AssetPackManagerFactory
@@ -194,7 +195,7 @@ internal constructor(
                     )
                 AssetPackStatus.WAITING_FOR_WIFI,
                 AssetPackStatus.REQUIRES_USER_CONFIRMATION -> {
-                    runCatching { activeManager.cancel(listOf(packName)) }
+                    suspendRunCatching { activeManager.cancel(listOf(packName)) }
                     completion.completeExceptionally(
                         BergamotPackException(
                             if (!cellularAllowed) BergamotPackFailureKind.WIFI_REQUIRED
@@ -249,7 +250,9 @@ internal constructor(
                             launch(Dispatchers.IO) {
                                 flow.collect { current ->
                                     if (!current.wifi && !completion.isCompleted) {
-                                        runCatching { activeManager.cancel(listOf(packName)) }
+                                        suspendRunCatching {
+                                            activeManager.cancel(listOf(packName))
+                                        }
                                         completion.completeExceptionally(
                                             BergamotPackException(
                                                 BergamotPackFailureKind.WIFI_REQUIRED,
@@ -293,12 +296,12 @@ internal constructor(
                 }
                 completion.await()
             } catch (cancelled: CancellationException) {
-                runCatching { activeManager.cancel(listOf(packName)) }
+                suspendRunCatching { activeManager.cancel(listOf(packName)) }
                 throw cancelled
             } finally {
                 wifiGuardJob?.cancel()
                 if (listenerRegistered) {
-                    runCatching { activeManager.unregisterListener(listener) }
+                    suspendRunCatching { activeManager.unregisterListener(listener) }
                 }
             }
         }
@@ -315,8 +318,8 @@ internal constructor(
         withContext(Dispatchers.IO) {
             val canonical = canonicalLanguageTag(code)
             val spec = manifest.languages[canonical] ?: return@withContext
-            runCatching { manager.cancel(listOf(spec.packName)) }
-            val padInstalled = runCatching {
+            suspendRunCatching { manager.cancel(listOf(spec.packName)) }
+            val padInstalled = suspendRunCatching {
                 manager.getPackLocation(spec.packName) != null
             }
                 .getOrDefault(false)
@@ -325,8 +328,8 @@ internal constructor(
             }
             val privateDir = privatePackDir(canonical)
             val cachePrefix =
-                runCatching { privateDir.canonicalPath }.getOrDefault(privateDir.absolutePath) +
-                    File.separator
+                suspendRunCatching { privateDir.canonicalPath }
+                    .getOrDefault(privateDir.absolutePath) + File.separator
             if (privateDir.exists()) {
                 privateDir.deleteRecursively()
             }

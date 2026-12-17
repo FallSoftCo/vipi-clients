@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.media.VoiceTranscriptCatalog
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
@@ -140,7 +141,7 @@ internal object VoiceTranscriptImmersion {
                     status = VoiceTranscriptTranslationStatus.FAILED,
                 )
             }
-            val reading = runCatching {
+            val reading = suspendRunCatching {
                 readingProvider(translated, dst)
             }
                 .getOrNull()

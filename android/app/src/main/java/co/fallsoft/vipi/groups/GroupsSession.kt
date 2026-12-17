@@ -8,12 +8,15 @@ import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /**
@@ -74,6 +77,12 @@ internal class GroupsSession(
 
     internal var closed = false
     private val arrivals = mutableMapOf<Any, (GroupMessage) -> Unit>()
+    private val operationMutex = Mutex()
+    private val syncStateLock = Any()
+    private var syncRunning = false
+    private var syncPending = false
+    private var refreshRunning = false
+    private var refreshPending = false
 
     fun observe(owner: Any, callback: (GroupMessage) -> Unit) {
         arrivals[owner] = callback
@@ -129,75 +138,152 @@ internal class GroupsSession(
         store.saveDraft(id, text)
     }
 
-    suspend fun refresh() {
-        perform {
-            val listing = api.list()
-            if (closed) return@perform false
-            val nowMs = System.currentTimeMillis()
-            val resolvedGroups =
-                listing.groups.map { raw ->
-                    val previous = group(raw.id)
-                    v2.detectDepartureAndMarkRotation(previous, raw)
-                    val resolved = GroupTitleCrypto.resolve(raw, store.vault)
-                    val titled =
-                        if (resolved.title.isEmpty()) {
-                            val cachedTitle = previous?.title?.takeIf { it.isNotEmpty() }
-                            resolved.copy(title = cachedTitle ?: "Encrypted group")
-                        } else resolved
-                    if (
-                        !titled.isV2 &&
-                            serverProtocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2
-                    ) {
-                        runCatching { v2.maybeUpgradeToV2(titled, serverProtocolVersion) }
-                            .getOrNull() ?: titled
-                    } else titled
-                }
-            val resolvedInvitations =
-                listing.invitations.map { inv ->
-                    val enc = inv.encryptedTitle
-                    if (enc != null) {
-                        try {
-                            val clear =
-                                crypto.messagingCore.decryptOpaqueSealed(
-                                    enc,
-                                    inv.invitedBy,
-                                    inv.id.toString(),
-                                    nowMs,
-                                    stampedAtMs = inv.createdAtMs,
-                                )
-                            val pkg = GroupInviteTitlePackage.parse(clear)
-                            if (pkg.groupId == inv.group) {
-                                GroupTitleCrypto.saveKey(
-                                    pkg.titleKey,
-                                    maxOf(pkg.epoch, inv.epoch),
-                                    inv.group,
-                                    store.vault,
-                                )
-                                val latest =
-                                    inv.groupEncryptedTitle?.let {
-                                        GroupTitleCrypto.decrypt(it, pkg.titleKey)
-                                    }
-                                inv.copy(title = latest ?: pkg.title)
-                            } else inv
-                        } catch (_: Exception) {
-                            if (inv.title.isEmpty()) inv.copy(title = "Group invitation") else inv
-                        }
-                    } else if (inv.title.isEmpty()) {
-                        inv.copy(title = "Group invitation")
-                    } else inv
-                }
-            resolvedGroups.forEach(store::save)
-            val savedById = store.snapshots().associateBy { it.id }
-            val mergedActive = resolvedGroups.map { savedById[it.id] ?: it }
-            store.saveActiveIDs(mergedActive.map { it.id }.toSet())
-            departedGroups =
-                store.snapshots().filter { cached -> mergedActive.none { it.id == cached.id } }
-            groups = mergedActive
-            invitations = resolvedInvitations
-            loaded = true
-            revision++
-            true
+    internal fun clearActiveAuthorizationInTransaction(groupId: UUID) {
+        membership.clearActiveAuthorizationInTransaction(groupId)
+        v2.senderKeys.purgeGroupInTransaction(groupId)
+    }
+
+    internal fun clearActiveAuthorizationForRejoinIfNeeded(
+        snapshot: GroupSnapshot,
+        wasActive: Boolean,
+        previousEpoch: Int?,
+    ) {
+        store.vault.transaction {
+            val existing = membership.currentInTransaction(snapshot.id)
+            val storedEpoch = membership.storedEpochInTransaction(snapshot.id)
+            val selfJoinedEpoch = snapshot.members.firstOrNull { it.id == account }?.joinedEpoch
+            val alreadyBootstrappedCurrentJoin =
+                wasActive &&
+                    existing != null &&
+                    existing.contains(account) &&
+                    (storedEpoch ?: previousEpoch ?: 0) >= snapshot.epoch &&
+                    (selfJoinedEpoch == null ||
+                        storedEpoch == null ||
+                        selfJoinedEpoch <= storedEpoch)
+            if (!alreadyBootstrappedCurrentJoin) {
+                clearActiveAuthorizationInTransaction(snapshot.id)
+            }
         }
+    }
+
+    suspend fun refresh() {
+        if (closed) return
+        synchronized(syncStateLock) {
+            if (refreshRunning) {
+                refreshPending = true
+                return
+            }
+            refreshRunning = true
+            refreshPending = false
+        }
+        try {
+            while (!closed) {
+                perform { performRefreshBody() }
+                val shouldRepeat =
+                    synchronized(syncStateLock) {
+                        if (refreshPending && !closed) {
+                            refreshPending = false
+                            true
+                        } else {
+                            refreshRunning = false
+                            false
+                        }
+                    }
+                if (!shouldRepeat) return
+            }
+        } finally {
+            synchronized(syncStateLock) {
+                refreshRunning = false
+                refreshPending = false
+            }
+        }
+    }
+
+    private suspend fun performRefreshBody(): Boolean {
+        val listing = api.list()
+        if (closed) return false
+        val nowMs = System.currentTimeMillis()
+        val previousActiveIds = groups.map { it.id }.toSet()
+        val previousDepartedIds = departedGroups.map { it.id }.toSet()
+        val listingIds = listing.groups.map { it.id }.toSet()
+        val newlyDepartedIds = previousActiveIds - listingIds
+        val rejoinedIds = listingIds.intersect(previousDepartedIds)
+        if (newlyDepartedIds.isNotEmpty() || rejoinedIds.isNotEmpty()) {
+            store.vault.transaction {
+                for (gid in newlyDepartedIds + rejoinedIds) {
+                    clearActiveAuthorizationInTransaction(gid)
+                }
+            }
+        }
+        val resolvedGroups =
+            listing.groups.map { raw ->
+                val previous = group(raw.id)
+                val selfJoinedEpoch = raw.members.firstOrNull { it.id == account }?.joinedEpoch
+                if (selfJoinedEpoch != null) {
+                    store.vault.transaction {
+                        val storedEpoch = membership.storedEpochInTransaction(raw.id)
+                        if (storedEpoch != null && selfJoinedEpoch > storedEpoch) {
+                            clearActiveAuthorizationInTransaction(raw.id)
+                        }
+                    }
+                }
+                v2.detectDepartureAndMarkRotation(previous, raw)
+                val resolved = GroupTitleCrypto.resolve(raw, store.vault)
+                val titled =
+                    if (resolved.title.isEmpty()) {
+                        val cachedTitle = previous?.title?.takeIf { it.isNotEmpty() }
+                        resolved.copy(title = cachedTitle ?: "Encrypted group")
+                    } else resolved
+                if (!titled.isV2 && serverProtocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2) {
+                    suspendRunCatching { v2.maybeUpgradeToV2(titled, serverProtocolVersion) }
+                        .getOrNull() ?: titled
+                } else titled
+            }
+        val resolvedInvitations =
+            listing.invitations.map { inv ->
+                val enc = inv.encryptedTitle
+                if (enc != null) {
+                    try {
+                        val clear =
+                            crypto.messagingCore.decryptOpaqueSealed(
+                                enc,
+                                inv.invitedBy,
+                                inv.id.toString(),
+                                nowMs,
+                                stampedAtMs = inv.createdAtMs,
+                            )
+                        val pkg = GroupInviteTitlePackage.parse(clear)
+                        if (pkg.groupId == inv.group) {
+                            GroupTitleCrypto.saveKey(
+                                pkg.titleKey,
+                                maxOf(pkg.epoch, inv.epoch),
+                                inv.group,
+                                store.vault,
+                            )
+                            val latest =
+                                inv.groupEncryptedTitle?.let {
+                                    GroupTitleCrypto.decrypt(it, pkg.titleKey)
+                                }
+                            inv.copy(title = latest ?: pkg.title)
+                        } else inv
+                    } catch (_: Exception) {
+                        if (inv.title.isEmpty()) inv.copy(title = "Group invitation") else inv
+                    }
+                } else if (inv.title.isEmpty()) {
+                    inv.copy(title = "Group invitation")
+                } else inv
+            }
+        resolvedGroups.forEach(store::save)
+        val savedById = store.snapshots().associateBy { it.id }
+        val mergedActive = resolvedGroups.map { savedById[it.id] ?: it }
+        store.saveActiveIDs(mergedActive.map { it.id }.toSet())
+        departedGroups =
+            store.snapshots().filter { cached -> mergedActive.none { it.id == cached.id } }
+        groups = mergedActive
+        invitations = resolvedInvitations
+        loaded = true
+        revision++
+        return true
     }
 
     internal fun put(raw: GroupSnapshot) {
@@ -242,18 +328,21 @@ internal class GroupsSession(
         store.vault.transaction { store.vault.remove("group-operation", scope) }
 
     internal suspend fun <T> perform(action: suspend () -> T): T? {
-        if (closed || busy) return null
-        busy = true
-        notice = null
-        return try {
-            action().takeUnless { closed }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            notice = explanation(error)
-            null
-        } finally {
-            busy = false
+        if (closed) return null
+        return operationMutex.withLock {
+            if (closed) return@withLock null
+            busy = true
+            notice = null
+            try {
+                action().takeUnless { closed }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                notice = explanation(error)
+                null
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -287,7 +376,10 @@ internal class GroupsSession(
 
     suspend fun recoverLeave(group: GroupSnapshot): Boolean =
         perform {
-            require(membership.current(group.id) == null) {
+            val approved = membership.current(group.id)
+            require(
+                approved == null || hasMembershipConflict(group.id) || !approved.matches(group)
+            ) {
                 "Use standard leave while authenticated group membership is present."
             }
             val opScope = "recover-leave/${group.id}"
@@ -297,6 +389,7 @@ internal class GroupsSession(
             store.vault.transaction {
                 store.saveActiveIDsInTransaction(active)
                 GroupsStore.purgeGroupDerivedIndexesInTransaction(store.vault, group.id)
+                clearActiveAuthorizationInTransaction(group.id)
                 store.vault.remove("group-operation", opScope)
             }
             onGroupLeft(group.id)
@@ -374,7 +467,7 @@ internal class GroupsSession(
         }
         val effectiveGroup =
             if (group.isV2 && (group.isCompactSummary || group.members.isEmpty())) {
-                runCatching { v2.ensureFullRoster(group).also(::put) }.getOrDefault(group)
+                suspendRunCatching { v2.ensureFullRoster(group).also(::put) }.getOrDefault(group)
             } else group
         val approved = membership.current(effectiveGroup.id)
         if (
@@ -446,7 +539,7 @@ internal class GroupsSession(
                     )
                 } catch (failure: ServiceFailure) {
                     if (failure.code == "group_epoch_changed") {
-                        runCatching { v2.syncRosterDelta(activeGroup).also(::put) }
+                        suspendRunCatching { v2.syncRosterDelta(activeGroup).also(::put) }
                     }
                     val state = mapSendFailure(failure, message.delivery)
                     if (state != message.delivery) {
@@ -548,14 +641,47 @@ internal class GroupsSession(
     fun receiptAccepted(id: UUID) = crypto.receiptAccepted(id)
 
     suspend fun synchronize() {
+        if (closed) return
+        synchronized(syncStateLock) {
+            if (syncRunning) {
+                syncPending = true
+                return
+            }
+            syncRunning = true
+            syncPending = false
+        }
+        try {
+            while (!closed) {
+                runSynchronizePass()
+                val shouldRepeat =
+                    synchronized(syncStateLock) {
+                        if (syncPending && !closed) {
+                            syncPending = false
+                            true
+                        } else {
+                            syncRunning = false
+                            false
+                        }
+                    }
+                if (!shouldRepeat) return
+            }
+        } finally {
+            synchronized(syncStateLock) {
+                syncRunning = false
+                syncPending = false
+            }
+        }
+    }
+
+    private suspend fun runSynchronizePass() {
         refresh()
         if (closed) return
         val blocked = blockedPeersProvider()
         groups.forEach { g ->
             retryHeld(g.id)
             if (g.isV2 && !closed) {
-                runCatching { flushPendingV2Controls(store, v2, g, blocked) }
-                runCatching {
+                suspendRunCatching { flushPendingV2Controls(store, v2, g, blocked) }
+                suspendRunCatching {
                     val synced =
                         v2.syncGroupBroadcasts(g, blocked) { msg ->
                             committed(msg)
@@ -608,10 +734,10 @@ internal class GroupsSession(
         val current = group(groupId) ?: return
         val synced =
             if (epoch > current.epoch)
-                runCatching { v2.syncRosterDelta(current).also(::put) }.getOrDefault(current)
+                suspendRunCatching { v2.syncRosterDelta(current).also(::put) }.getOrDefault(current)
             else current
         if (synced.isV2 && seq > v2.senderKeys.broadcastCursor(groupId)) {
-            val received = runCatching {
+            val received = suspendRunCatching {
                 v2.syncGroupBroadcasts(synced, blockedPeersProvider()) { msg ->
                     committed(msg)
                     arrivals.values.toList().forEach { it(msg) }
@@ -625,7 +751,9 @@ internal class GroupsSession(
     suspend fun handleSkdmRequestedEvent(groupId: UUID, requesterId: UUID) {
         if (!closed)
             group(groupId)?.let {
-                runCatching { v2.handleSkdmRequested(it, requesterId, blockedPeersProvider()) }
+                suspendRunCatching {
+                    v2.handleSkdmRequested(it, requesterId, blockedPeersProvider())
+                }
             }
     }
 
@@ -751,16 +879,23 @@ internal class GroupsSession(
             if (error is PeerIdentityChanged)
                 return "Someone’s encryption identity changed. Review their encryption details before sending."
             if (error is ServiceFailure)
-                return when (error.code) {
-                    "group_epoch_changed",
-                    "group_recipients_changed" ->
+                return when {
+                    error.status == 429 && error.code == "group_limit_reached" ->
+                        "You’ve reached the limit on active groups. Leave an unused group and try again."
+                    error.status == 429 && error.code == "report_limit_reached" ->
+                        "You’ve submitted too many reports recently. Please wait a little while before trying again."
+                    error.status == 429 ->
+                        "Too many requests right now. Please wait a moment and try again."
+                    error.code == "group_epoch_changed" ||
+                        error.code == "group_recipients_changed" ->
                         "The group changed. Refresh to review the people, then send your message again."
-                    "group_full" -> "This group is already full."
-                    "groups_not_available" -> "Groups aren’t available on this service yet."
-                    "recipient_identity_changed",
-                    "peer_identity_review_required" ->
+                    error.code == "group_full" -> "This group is already full."
+                    error.code == "groups_not_available" ->
+                        "Groups aren’t available on this service yet."
+                    error.code == "recipient_identity_changed" ||
+                        error.code == "peer_identity_review_required" ->
                         "Someone’s encryption identity changed. Review their encryption details before sending."
-                    "group_member_device_unavailable" ->
+                    error.code == "group_member_device_unavailable" ->
                         "Someone needs to reconnect their device before this message can be sent to everyone."
                     else ->
                         "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online."

@@ -29,6 +29,7 @@ import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.MainActivity
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
 import co.fallsoft.vipi.media.CallSignalPayload
@@ -245,8 +246,8 @@ internal object PushDelivery {
                 for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
                     if (chat.contacts[thread.peer] == null) continue
                     val delivery =
-                        runCatching { chat.notificationDelivery(thread.peer, true) }.getOrNull()
-                            ?: continue
+                        suspendRunCatching { chat.notificationDelivery(thread.peer, true) }
+                            .getOrNull() ?: continue
                     val original = delivery.originalForImmersion ?: continue
                     if (!delivery.pending) continue
                     val owner = chat.translationFor(ConversationRef.Direct(thread.peer)) ?: continue
@@ -415,5 +416,36 @@ internal object PushDelivery {
         if (hidden.isNotEmpty())
             alerts += Alert(null, build(hidden.singleOrNull()), hiddenDeliveries)
         return alerts
+    }
+
+    private const val PUSH_REG_PREFS = "vipi_push_registration"
+    private const val KEY_CONFIRMED_WATERMARK = "confirmed_user_device"
+
+    internal fun isPushRegistered(context: Context, userID: String, deviceId: UUID): Boolean =
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PUSH_REG_PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_CONFIRMED_WATERMARK, null) == "$userID:$deviceId"
+        }
+        .getOrDefault(false)
+
+    internal fun markPushRegistered(context: Context, userID: String, deviceId: UUID) {
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PUSH_REG_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_CONFIRMED_WATERMARK, "$userID:$deviceId")
+                .apply()
+        }
+    }
+
+    internal fun clearPushRegistered(context: Context) {
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PUSH_REG_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_CONFIRMED_WATERMARK)
+                .apply()
+        }
     }
 }

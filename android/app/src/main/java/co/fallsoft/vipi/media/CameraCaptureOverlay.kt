@@ -150,9 +150,9 @@ internal fun CameraCaptureOverlay(
     val voiceCallActive by CallAudioArbitration.voiceCallActive.collectAsState()
     LaunchedEffect(voiceCallActive) {
         if (voiceCallActive) {
-            runCatching { activeRecording?.stop() }
+            suspendRunCatching { activeRecording?.stop() }
             activeRecording = null
-            runCatching { cameraProvider?.unbindAll() }
+            suspendRunCatching { cameraProvider?.unbindAll() }
             onDismiss()
         }
     }
@@ -241,6 +241,8 @@ internal fun CameraCaptureOverlay(
                 boundCamera = provider.bindToLifecycle(lifecycleOwner, selector, preview, capture)
             }
             cameraAvailable = true
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
         } catch (_: Exception) {
             cameraAvailable = false
         }
@@ -257,12 +259,28 @@ internal fun CameraCaptureOverlay(
         }
     }
 
+    var disposedForDismiss by remember { mutableStateOf(false) }
+
     DisposableEffect(Unit) {
         onDispose {
-            activeRecording?.stop()
-            activeRecording = null
-            recordingFile?.delete()
-            recordingFile = null
+            val changingConfig = context.findActivityOrNull()?.isChangingConfigurations == true
+            val rec = activeRecording
+            if (rec != null) {
+                if (changingConfig) {
+                    // Gracefully finalize the active recording on configuration change so the
+                    // recorded MP4 is preserved and staged via VipiModel-hosted MediaComposerHost.
+                    rec.stop()
+                } else {
+                    disposedForDismiss = true
+                    rec.stop()
+                    activeRecording = null
+                    recordingFile?.delete()
+                    recordingFile = null
+                }
+            } else if (!changingConfig) {
+                recordingFile?.delete()
+                recordingFile = null
+            }
             runCatching { cameraProvider?.unbindAll() }
         }
     }
@@ -326,10 +344,21 @@ internal fun CameraCaptureOverlay(
                     boundCamera?.cameraControl?.enableTorch(false)
                     val finalized = recordingFile
                     recordingFile = null
-                    if (event.hasError() || finalized == null || finalized.length() == 0L) {
+                    val recoverableRotationStop =
+                        !disposedForDismiss &&
+                            event.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
+                            finalized != null &&
+                            finalized.length() > 0L
+                    if (
+                        disposedForDismiss ||
+                            (event.hasError() && !recoverableRotationStop) ||
+                            finalized == null ||
+                            finalized.length() == 0L
+                    ) {
                         finalized?.delete()
                         if (
-                            event.error != VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
+                            !disposedForDismiss &&
+                                event.error != VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
                                 event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
                         ) {
                             onError(MediaActionFailure(R.string.media_camera_error))

@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -108,7 +109,7 @@ internal fun rememberChatArtifactCounts(
         }
         counts =
             withContext(Dispatchers.IO) {
-                runCatching {
+                suspendRunCatching {
                         val plans = collectConversationPlansForDrawer(vault, ref).size
                         val media = ChatMediaDrawerStore.readCounts(vault, ref).totalCount
                         ChatArtifactCounts(plansCount = plans, mediaCount = media)
@@ -339,7 +340,7 @@ internal fun ChatInlinePlansPane(
             if (vault == null) emptyList()
             else
                 withContext(Dispatchers.IO) {
-                    runCatching { collectConversationPlansForDrawer(vault, ref) }
+                    suspendRunCatching { collectConversationPlansForDrawer(vault, ref) }
                         .getOrDefault(emptyList())
                 }
     }

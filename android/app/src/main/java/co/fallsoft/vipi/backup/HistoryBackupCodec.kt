@@ -164,8 +164,22 @@ internal object HistoryBackupCodec {
                     schema(row, "type", "id", "username", "display_name")
                     val peer = uuid(row, "id")
                     require(peer != account && peers.add(peer))
-                    val username = row.get("username")
-                    val name = row.get("display_name")
+                    val rawUsername = row.get("username")
+                    val username =
+                        if (rawUsername is String && rawUsername.isBlank()) {
+                            row.put("username", JSONObject.NULL)
+                            JSONObject.NULL
+                        } else {
+                            rawUsername
+                        }
+                    val rawName = row.get("display_name")
+                    val name =
+                        if (rawName is String && rawName.isBlank()) {
+                            row.put("display_name", JSONObject.NULL)
+                            JSONObject.NULL
+                        } else {
+                            rawName
+                        }
                     if (username != JSONObject.NULL) {
                         require(
                             username is String && username.matches(Regex("[a-z][a-z0-9_]{2,23}"))
@@ -175,6 +189,10 @@ internal object HistoryBackupCodec {
                         require(name is String && name.codePointCount(0, name.length) in 1..80)
                         strictUTF8(name)
                         name.codePoints().forEach { cp ->
+                            // Permit ZWNJ (U+200C) and ZWJ (U+200D) used by Persian/Indic scripts
+                            // and modern ZWJ emoji sequences while banning bidi overrides &
+                            // controls.
+                            if (cp == 0x200C || cp == 0x200D) return@forEach
                             require(
                                 Character.getType(cp) !in
                                     setOf(

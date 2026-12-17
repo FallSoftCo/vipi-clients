@@ -84,8 +84,9 @@ internal fun MediaSendPreviewOverlay(
     val previewBitmap by
         produceState<Bitmap?>(null, staging, item.id) {
             value =
-                runCatching { staging.localPhotoPreview(item, maxDimension = 1536) }.getOrNull()
-                    ?: runCatching { staging.localPhotoThumbnail(item) }.getOrNull()
+                suspendRunCatching { staging.localPhotoPreview(item, maxDimension = 1536) }
+                    .getOrNull()
+                    ?: suspendRunCatching { staging.localPhotoThumbnail(item) }.getOrNull()
         }
 
     val recipientTitle =

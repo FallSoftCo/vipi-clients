@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.LocalImmersionBrowserOpener
 import co.fallsoft.vipi.immersion.translateLinkTitleIfReady
@@ -182,7 +183,7 @@ internal fun SnapshotCard(
             } else if (image == null) {
                 val decoded =
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching {
+                        suspendRunCatching {
                             val bytes = Base64.getDecoder().decode(thumbnailRaw)
                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                         }

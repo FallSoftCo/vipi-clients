@@ -642,6 +642,20 @@ internal class GroupsV2SenderKeys(
         val prefix = "${item.groupId.toString().lowercase(Locale.ROOT)}/"
         val existingKeys = vault.ids(KIND_V2_QUARANTINE).filter { it.startsWith(prefix) }
         val key = "$prefix${item.seq.toString().padStart(19, '0')}"
+        val existingQuarantinedAt =
+            vault
+                .get(KIND_V2_QUARANTINE, key)
+                ?.let { raw ->
+                    runCatching { QuarantinedBroadcast.parse(GroupsStore.json(raw)) }.getOrNull()
+                }
+                ?.quarantinedAtMs
+                ?.takeIf { it > 0L }
+        val effectiveItem =
+            if (existingQuarantinedAt != null && existingQuarantinedAt < item.quarantinedAtMs) {
+                item.copy(quarantinedAtMs = existingQuarantinedAt)
+            } else {
+                item
+            }
         if (existingKeys.size >= MAX_QUARANTINED_PER_GROUP && key !in existingKeys) {
             // Never evict kind == "control" entries so the roster hash chain stays intact.
             val oldestNonControlKey =
@@ -655,11 +669,11 @@ internal class GroupsV2SenderKeys(
                 }
             if (oldestNonControlKey != null) {
                 vault.remove(KIND_V2_QUARANTINE, oldestNonControlKey)
-            } else if (item.kind != "control") {
+            } else if (effectiveItem.kind != "control") {
                 return
             }
         }
-        vault.put(KIND_V2_QUARANTINE, key, GroupsStore.bytes(item.json()))
+        vault.put(KIND_V2_QUARANTINE, key, GroupsStore.bytes(effectiveItem.json()))
     }
 
     fun allQuarantined(groupId: UUID): List<QuarantinedBroadcast> = vault.transaction {
@@ -690,6 +704,46 @@ internal class GroupsV2SenderKeys(
         vault.remove(KIND_V2_QUARANTINE, key)
     }
 
+    /**
+     * Prunes quarantined entries older than [QUARANTINE_TTL_MS] (7 days) or from [blockedPeers] so
+     * blocked/deleted admins never permanently pin the broadcast cursor in large rooms, then
+     * returns the lowest remaining unresolved `kind == "control"` sequence number if any.
+     */
+    fun minUnresolvedControlSeqInTransaction(
+        groupId: UUID,
+        blockedPeers: Set<UUID>,
+        nowMs: Long,
+    ): Long? {
+        val prefix = "${groupId.toString().lowercase(Locale.ROOT)}/"
+        var minControlSeq: Long? = null
+        for (key in vault.ids(KIND_V2_QUARANTINE).filter { it.startsWith(prefix) }) {
+            val raw = vault.get(KIND_V2_QUARANTINE, key) ?: continue
+            val parsed = runCatching {
+                QuarantinedBroadcast.parse(GroupsStore.json(raw))
+            }
+                .getOrNull()
+            if (parsed == null) {
+                vault.remove(KIND_V2_QUARANTINE, key)
+                continue
+            }
+            val expired =
+                parsed.quarantinedAtMs > 0L && nowMs - parsed.quarantinedAtMs >= QUARANTINE_TTL_MS
+            val blocked =
+                parsed.senderId in blockedPeers ||
+                    vault.get("blocked", parsed.senderId.toString()) != null
+            if (expired || blocked) {
+                vault.remove(KIND_V2_QUARANTINE, key)
+                continue
+            }
+            if (parsed.kind == "control") {
+                if (minControlSeq == null || parsed.seq < minControlSeq) {
+                    minControlSeq = parsed.seq
+                }
+            }
+        }
+        return minControlSeq
+    }
+
     fun broadcastCursor(groupId: UUID): Long = vault.transaction {
         broadcastCursorInTransaction(groupId)
     }
@@ -706,6 +760,31 @@ internal class GroupsV2SenderKeys(
 
     fun broadcastCursorInTransaction(groupId: UUID): Long =
         broadcastCursorOrNullInTransaction(groupId) ?: 0L
+
+    fun ackedBroadcastCursorOrNull(groupId: UUID): Long? = vault.transaction {
+        ackedBroadcastCursorOrNullInTransaction(groupId)
+    }
+
+    fun ackedBroadcastCursorOrNullInTransaction(groupId: UUID): Long? =
+        vault
+            .get(KIND_BROADCAST_ACKED_CURSOR, groupId.toString())
+            ?.toString(Charsets.UTF_8)
+            ?.toLongOrNull()
+
+    fun saveAckedBroadcastCursor(groupId: UUID, seq: Long) = vault.transaction {
+        saveAckedBroadcastCursorInTransaction(groupId, seq)
+    }
+
+    fun saveAckedBroadcastCursorInTransaction(groupId: UUID, seq: Long) {
+        val current = ackedBroadcastCursorOrNullInTransaction(groupId)
+        if (current == null || seq > current) {
+            vault.put(
+                KIND_BROADCAST_ACKED_CURSOR,
+                groupId.toString(),
+                seq.toString().toByteArray(Charsets.UTF_8),
+            )
+        }
+    }
 
     fun saveBroadcastCursor(groupId: UUID, seq: Long) = vault.transaction {
         saveBroadcastCursorInTransaction(groupId, seq)
@@ -749,8 +828,10 @@ internal class GroupsV2SenderKeys(
         const val KIND_SKDM_ENVELOPE = "group-skdm-envelope"
         const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
         const val KIND_V2_CONTROL_OUTBOX = "group-control-outbox"
+        const val KIND_BROADCAST_ACKED_CURSOR = "group-broadcast-acked-cursor"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
+        const val QUARANTINE_TTL_MS = 7L * 24L * 60L * 60L * 1_000L
 
         val ALL_VAULT_KINDS: List<String> =
             listOf(
@@ -764,6 +845,7 @@ internal class GroupsV2SenderKeys(
                 KIND_V2_QUARANTINE,
                 KIND_V2_CONTROL_OUTBOX,
                 GroupsStore.GROUP_V2_CURSOR_KIND,
+                KIND_BROADCAST_ACKED_CURSOR,
             )
 
         internal fun isMissingSenderKeyStateMessage(message: String?): Boolean {
@@ -778,9 +860,17 @@ internal class GroupsV2SenderKeys(
         fun senderAddress(senderUserId: UUID): SignalProtocolAddress =
             SignalProtocolAddress(senderUserId.toString().lowercase(Locale.ROOT), 1)
 
+        fun purgePeerSkipsInTransaction(vault: VaultStore, peerId: UUID): Int {
+            val suffix = "/${peerId.toString().lowercase(Locale.ROOT)}"
+            val matching = vault.ids(KIND_SK_SKIP).filter { it.endsWith(suffix) }
+            matching.forEach { vault.remove(KIND_SK_SKIP, it) }
+            return matching.size
+        }
+
         fun purgeGroupMetadataInTransaction(vault: VaultStore, groupId: UUID) {
             val gid = groupId.toString().lowercase(Locale.ROOT)
             vault.remove(GroupsStore.GROUP_V2_CURSOR_KIND, groupId.toString())
+            vault.remove(KIND_BROADCAST_ACKED_CURSOR, groupId.toString())
             vault.remove(GroupsMembership.KIND_APPROVED_EPOCH, groupId.toString())
             vault.remove(KIND_SK_META, gid)
             vault.remove(KIND_SK_COUNT, gid)

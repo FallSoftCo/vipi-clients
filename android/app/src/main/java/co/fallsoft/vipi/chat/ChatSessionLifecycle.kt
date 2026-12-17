@@ -3,6 +3,7 @@ package co.fallsoft.vipi.chat
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.groups.GroupsAPI
@@ -355,7 +356,8 @@ internal suspend fun ChatSession.changeProfileUsername(username: String): Boolea
         val failure = error as? ServiceFailure
         if (failure?.code == "username_change_cooldown") {
             failure.nextChangeAt?.let {
-                nextUsernameChangeAt = runCatching { java.time.Instant.parse(it) }.getOrNull()
+                nextUsernameChangeAt =
+                    suspendRunCatching { java.time.Instant.parse(it) }.getOrNull()
             }
         }
         lastProfileErrorCode = failure?.code
@@ -454,7 +456,12 @@ internal suspend fun ChatSession.performSessionRequest(
     } catch (error: Exception) {
         if (
             error is ServiceFailure &&
-                error.code in setOf("device_revoked", "device_replacement_confirmation_required")
+                error.code in
+                    setOf(
+                        "device_revoked",
+                        "device_replacement_confirmation_required",
+                        "device_registration_conflict",
+                    )
         ) {
             PushDelivery.clearPosted(appContext)
             needsDeviceRecovery = true

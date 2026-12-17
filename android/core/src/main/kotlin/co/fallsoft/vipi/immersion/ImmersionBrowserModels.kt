@@ -298,7 +298,7 @@ object ImmersionBrowserUrlPolicy {
     fun originFor(rawUrl: String): String? {
         if (!isAllowedHttpsUrl(rawUrl)) return null
         val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
-        val host = uri.host ?: return null
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
         return "https://$host"
     }
 

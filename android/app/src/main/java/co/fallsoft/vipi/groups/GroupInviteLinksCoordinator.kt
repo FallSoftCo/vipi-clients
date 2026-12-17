@@ -98,6 +98,9 @@ internal suspend fun GroupsSession.joinGroupInviteLink(
         }
         is GroupInviteLinkJoinResult.Joined -> {
             val snapshot = result.snapshot
+            val wasActive = isActive(snapshot.id)
+            val previousEpoch = group(snapshot.id)?.epoch
+            clearActiveAuthorizationForRejoinIfNeeded(snapshot, wasActive, previousEpoch)
             preview?.titleKey?.let { key ->
                 GroupTitleCrypto.saveKey(
                     key,

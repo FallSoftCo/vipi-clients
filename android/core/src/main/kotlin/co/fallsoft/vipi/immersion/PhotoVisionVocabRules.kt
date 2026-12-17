@@ -178,10 +178,14 @@ object PhotoVisionVocabRules {
 
     /** Converts normalized `0..1` coordinates into a valid `PhotoVisionBox(0..1000)`. */
     fun toVisionBox(x1: Float, y1: Float, x2: Float, y2: Float): PhotoVisionBox {
-        val ix1 = (x1.coerceIn(0f, 1f) * 1000f).roundToInt().coerceIn(0, 999)
-        val iy1 = (y1.coerceIn(0f, 1f) * 1000f).roundToInt().coerceIn(0, 999)
-        val ix2 = (x2.coerceIn(0f, 1f) * 1000f).roundToInt().coerceIn(ix1 + 1, 1000)
-        val iy2 = (y2.coerceIn(0f, 1f) * 1000f).roundToInt().coerceIn(iy1 + 1, 1000)
+        val sx1 = if (x1.isFinite()) x1.coerceIn(0f, 1f) else 0f
+        val sy1 = if (y1.isFinite()) y1.coerceIn(0f, 1f) else 0f
+        val sx2 = if (x2.isFinite()) x2.coerceIn(0f, 1f) else 1f
+        val sy2 = if (y2.isFinite()) y2.coerceIn(0f, 1f) else 1f
+        val ix1 = (sx1 * 1000f).roundToInt().coerceIn(0, 999)
+        val iy1 = (sy1 * 1000f).roundToInt().coerceIn(0, 999)
+        val ix2 = (sx2 * 1000f).roundToInt().coerceIn(ix1 + 1, 1000)
+        val iy2 = (sy2 * 1000f).roundToInt().coerceIn(iy1 + 1, 1000)
         return PhotoVisionBox(ix1, iy1, ix2, iy2)
     }
 
@@ -246,13 +250,21 @@ object PhotoVisionVocabRules {
         if (candidates.isEmpty() || maxText <= 0) return emptyList()
         val cleaned = LinkedHashMap<String, Pair<OcrCandidate, Int>>()
         for (cand in candidates) {
+            if (
+                !cand.x1.isFinite() ||
+                    !cand.y1.isFinite() ||
+                    !cand.x2.isFinite() ||
+                    !cand.y2.isFinite()
+            ) {
+                continue
+            }
             val normalizedText = cand.text.trim().replace(Regex("\\s+"), " ")
             if (!isCleanOcrText(normalizedText)) continue
             val w = (cand.x2.coerceIn(0f, 1f) - cand.x1.coerceIn(0f, 1f)).coerceAtLeast(0f)
             val h = (cand.y2.coerceIn(0f, 1f) - cand.y1.coerceIn(0f, 1f)).coerceAtLeast(0f)
             if (w < 0.02f || h < 0.015f || w * h < 0.0015f) continue
-            val score =
-                ((cand.confidence?.coerceIn(0f, 1f) ?: 0.85f) * 100f).roundToInt().coerceIn(1, 100)
+            val safeConf = cand.confidence?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.85f
+            val score = (safeConf * 100f).roundToInt().coerceIn(1, 100)
             val key = normalizedText.lowercase(Locale.ROOT)
             val prev = cleaned[key]
             val area = w * h

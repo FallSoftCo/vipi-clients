@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -63,7 +64,10 @@ internal class PronunciationDownloadCoordinator(
         }
         scope.launch(ioDispatcher) {
             try {
-                val stats = runCatching { storeProvider().corePackStats(baseLang) }.getOrNull()
+                val stats = suspendRunCatching {
+                    storeProvider().corePackStats(baseLang)
+                }
+                    .getOrNull()
                 val resolved = stats ?: PronunciationPackState.Idle
                 val shouldPublish =
                     synchronized(stateLock) {
@@ -105,7 +109,7 @@ internal class PronunciationDownloadCoordinator(
         scope.launch(ioDispatcher) {
             try {
                 val store = storeProvider()
-                val installed = runCatching { store.corePackStats(baseLang) }.getOrNull()
+                val installed = suspendRunCatching { store.corePackStats(baseLang) }.getOrNull()
                 if (installed != null) {
                     publishState(baseLang, installed, epoch, bumpRevision = true)
                     // F-P1-2: reconcile installed Core Pack / Bloom / num_buckets against the
@@ -123,7 +127,7 @@ internal class PronunciationDownloadCoordinator(
                             refreshCorePack = canDownloadOnNetworkProvider(false),
                         )
                     if (updated) {
-                        runCatching { store.corePackStats(baseLang) }
+                        suspendRunCatching { store.corePackStats(baseLang) }
                             .getOrNull()
                             ?.let { refreshed ->
                                 publishState(baseLang, refreshed, epoch, bumpRevision = true)
@@ -176,7 +180,10 @@ internal class PronunciationDownloadCoordinator(
                 scope.launch(ioDispatcher) {
                     try {
                         val store = storeProvider()
-                        val existing = runCatching { store.corePackStats(baseLang) }.getOrNull()
+                        val existing = suspendRunCatching {
+                            store.corePackStats(baseLang)
+                        }
+                            .getOrNull()
                         if (existing != null) {
                             publishState(baseLang, existing, epoch, bumpRevision = true)
                             return@launch
@@ -211,7 +218,10 @@ internal class PronunciationDownloadCoordinator(
                                 epoch,
                             )
                         }
-                        val installed = runCatching { store.corePackStats(baseLang) }.getOrNull()
+                        val installed = suspendRunCatching {
+                            store.corePackStats(baseLang)
+                        }
+                            .getOrNull()
                         if (installed != null) {
                             publishState(baseLang, installed, epoch, bumpRevision = true)
                         } else {

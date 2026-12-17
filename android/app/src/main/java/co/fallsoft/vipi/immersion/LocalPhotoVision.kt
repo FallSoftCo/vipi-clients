@@ -3,6 +3,7 @@ package co.fallsoft.vipi.immersion
 import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
 import android.content.Context
@@ -142,6 +143,12 @@ internal object LocalPhotoVision {
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (_: OrtException) {
+                    closeSessionsLocked()
+                    val purged =
+                        withContext(Dispatchers.IO) { PhotoVisionStore.purgeIfCorrupted(app) }
+                    if (purged) PhotoVisionDetectResult.Unavailable
+                    else PhotoVisionDetectResult.Failed
                 } catch (_: OutOfMemoryError) {
                     closeSessionsLocked()
                     PhotoVisionDetectResult.Failed
@@ -465,10 +472,14 @@ internal object LocalPhotoVision {
         out: FloatArray,
         outOffset: Int,
     ) {
-        val left = (cropRect.x1 * imgW).roundToInt().coerceIn(0, imgW - 1)
-        val top = (cropRect.y1 * imgH).roundToInt().coerceIn(0, imgH - 1)
-        val right = (cropRect.x2 * imgW).roundToInt().coerceIn(left + 1, imgW)
-        val bottom = (cropRect.y2 * imgH).roundToInt().coerceIn(top + 1, imgH)
+        val sx1 = if (cropRect.x1.isFinite()) cropRect.x1.coerceIn(0f, 1f) else 0f
+        val sy1 = if (cropRect.y1.isFinite()) cropRect.y1.coerceIn(0f, 1f) else 0f
+        val sx2 = if (cropRect.x2.isFinite()) cropRect.x2.coerceIn(0f, 1f) else 1f
+        val sy2 = if (cropRect.y2.isFinite()) cropRect.y2.coerceIn(0f, 1f) else 1f
+        val left = (sx1 * imgW).roundToInt().coerceIn(0, imgW - 1)
+        val top = (sy1 * imgH).roundToInt().coerceIn(0, imgH - 1)
+        val right = (sx2 * imgW).roundToInt().coerceIn(left + 1, imgW)
+        val bottom = (sy2 * imgH).roundToInt().coerceIn(top + 1, imgH)
         val cropW = max(1, right - left)
         val cropH = max(1, bottom - top)
 

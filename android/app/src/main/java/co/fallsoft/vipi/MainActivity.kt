@@ -11,7 +11,6 @@ import androidx.lifecycle.lifecycleScope
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiApp
 import co.fallsoft.vipi.app.VipiModel
-import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.playInstallReferrer
 import co.fallsoft.vipi.chat.LocalAvatarChat
 import co.fallsoft.vipi.debug.PersistenceProbe
@@ -30,15 +29,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // The invitation is already persisted or was consumed by this activity. Recreating it
-        // must not reopen a friend the user has left. Newly delivered links still use onNewIntent.
-        if (
-            savedInstanceState == null ||
-                (FriendInvitationLink.username(intent.dataString.orEmpty()) == null &&
-                    FriendInvitationLink.token(intent.dataString.orEmpty()) == null &&
-                    FriendInvitationLink.groupToken(intent.dataString.orEmpty()) == null &&
-                    !FriendInvitationLink.isInviteUrl(intent.dataString.orEmpty()))
-        ) {
+        // Consume deep links, notifications, and reminders only on fresh launch (never on
+        // configuration-change recreation); new deliveries arrive via onNewIntent.
+        if (savedInstanceState == null) {
             handleCallback(intent)
         }
         lifecycleScope.launch {
@@ -78,20 +71,27 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleCallback(intent: Intent) {
-        if (intent.action == Intent.ACTION_VIEW)
+        var consumed = false
+        if (intent.action == Intent.ACTION_VIEW) {
             intent.data?.let { uri ->
+                consumed = true
                 if (!model.acceptInvitation(uri.toString()))
                     lifecycleScope.launch { model.authentication.complete(uri) }
             }
-        if (intent.action == PushDelivery.ACTION)
+        }
+        if (intent.action == PushDelivery.ACTION) {
+            consumed = true
             model.openNotification(
                 intent.getStringExtra("notification_peer"),
                 intent.getStringExtra("notification_account"),
             )
+        }
         if (intent.action == PushDelivery.ACTION_OPEN_CALL) {
+            consumed = true
             PushDelivery.clearIncomingCall(applicationContext)
         }
-        if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER)
+        if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER) {
+            consumed = true
             model.openReminderNotification(
                 conversationType =
                     intent.getStringExtra(MessageReminderWorker.EXTRA_CONVERSATION_TYPE),
@@ -99,5 +99,9 @@ class MainActivity : ComponentActivity() {
                 messageId = intent.getStringExtra(MessageReminderWorker.EXTRA_MESSAGE_ID),
                 account = intent.getStringExtra(MessageReminderWorker.EXTRA_ACCOUNT),
             )
+        }
+        if (consumed) {
+            setIntent(Intent(Intent.ACTION_MAIN))
+        }
     }
 }

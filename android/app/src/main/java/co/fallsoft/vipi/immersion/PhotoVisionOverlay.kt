@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.media.PhotoViewportState
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -232,7 +233,8 @@ internal fun PhotoVisionViewportOverlay(
         val cached =
             state.vault?.let { vault ->
                 withContext(Dispatchers.IO) {
-                    runCatching { PhotoVisionCache.read(vault, state.attachmentId) }.getOrNull()
+                    suspendRunCatching { PhotoVisionCache.read(vault, state.attachmentId) }
+                        .getOrNull()
                 }
             }
         if (cached != null) state.metadata = cached
@@ -296,7 +298,7 @@ internal fun PhotoVisionViewportOverlay(
             if (persistableMeta != null) {
                 state.vault?.let { vault ->
                     withContext(Dispatchers.IO) {
-                        runCatching {
+                        suspendRunCatching {
                             PhotoVisionCache.writeIfNotDeleted(
                                 vault = vault,
                                 attachmentId = state.attachmentId,
@@ -338,7 +340,7 @@ internal fun PhotoVisionViewportOverlay(
             val token = PhotoVisionCache.currentDeletionToken()
             withContext(Dispatchers.IO) {
                 if (PhotoVisionCache.currentDeletionToken() == token) {
-                    runCatching {
+                    suspendRunCatching {
                         EncounteredVocabStore.recordPhotoTags(
                             vault = vault,
                             attachmentId = state.attachmentId,

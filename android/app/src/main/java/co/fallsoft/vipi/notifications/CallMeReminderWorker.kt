@@ -17,6 +17,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.CallMePayload
+import co.fallsoft.vipi.core.suspendRunCatching
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
         withContext(Dispatchers.IO) {
             val app = applicationContext
             if (
-                runCatching { PrivateDeletionStore(app).load() }
+                suspendRunCatching { PrivateDeletionStore(app).load() }
                     .getOrElse {
                         return@withContext Result.success()
                     } != null
@@ -55,6 +56,9 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
             val pingId =
                 inputData.getString(KEY_PING_ID)?.takeIf { it.isNotBlank() }
                     ?: return@withContext Result.success()
+            if (MessageReminderWorker.isPeerBlockedInLocalVault(app, expectedAccount, peerId)) {
+                return@withContext Result.success()
+            }
             if (!PushDelivery.allowed(app)) {
                 return@withContext Result.success()
             }

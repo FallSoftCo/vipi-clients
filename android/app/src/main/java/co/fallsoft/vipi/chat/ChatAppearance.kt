@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.media.MediaMotionSpecs
 import co.fallsoft.vipi.media.VoiceRecorderHaptics
 import co.fallsoft.vipi.ui.LocalVipiPalette
@@ -448,7 +449,7 @@ internal fun ContactAvatar(
         }
         val decoded =
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
+                suspendRunCatching {
                     avatars.avatar(peer)?.jpeg?.let {
                         BitmapFactory.decodeByteArray(it, 0, it.size)
                     }

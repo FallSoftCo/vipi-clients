@@ -404,6 +404,55 @@ data class PaymentActionSpec(
  */
 object PaymentDeepLinkBuilder {
     private val ZERO_DECIMAL_CURRENCIES = setOf("JPY", "KRW", "VND", "CLP", "ISK")
+    private val CASHAPP_CURRENCIES = setOf("USD", "GBP")
+    private val PAYPAL_SUPPORTED_CURRENCIES =
+        setOf(
+            "USD",
+            "EUR",
+            "GBP",
+            "CAD",
+            "AUD",
+            "JPY",
+            "CHF",
+            "BRL",
+            "INR",
+            "MXN",
+            "SEK",
+            "NOK",
+            "DKK",
+            "PLN",
+            "CZK",
+            "HUF",
+            "ILS",
+            "NZD",
+            "SGD",
+            "HKD",
+            "TWD",
+            "THB",
+            "PHP",
+            "MYR",
+        )
+
+    fun isCurrencyCompatible(rail: PaymentRail, currency: String): Boolean {
+        val upper = PaymentHandleValidator.validateCurrency(currency) ?: return false
+        return when (rail.kind) {
+            PaymentRailKind.VENMO -> upper == "USD"
+            PaymentRailKind.UPI -> upper == "INR"
+            PaymentRailKind.MONZO -> upper == "GBP"
+            PaymentRailKind.PIX_EVP -> upper == "BRL"
+            PaymentRailKind.CASHAPP ->
+                upper in CASHAPP_CURRENCIES &&
+                    (rail.currency.isBlank() || rail.currency.equals(upper, ignoreCase = true))
+            PaymentRailKind.PAYPAL ->
+                upper in PAYPAL_SUPPORTED_CURRENCIES ||
+                    rail.currency.equals(upper, ignoreCase = true)
+            PaymentRailKind.ZELLE,
+            PaymentRailKind.APPLE_CASH -> upper == "USD"
+            PaymentRailKind.SEPA_IBAN -> upper == "EUR"
+            PaymentRailKind.REVOLUT,
+            PaymentRailKind.WISE -> true
+        }
+    }
 
     fun minorUnitDigits(currency: String): Int =
         if (currency.uppercase(Locale.ROOT) in ZERO_DECIMAL_CURRENCIES) 0 else 2
@@ -443,7 +492,7 @@ object PaymentDeepLinkBuilder {
         currency: String,
         memo: String = "",
     ): PaymentActionSpec? {
-        if (amountMinor <= 0L) return null
+        if (amountMinor !in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR) return null
         val cleanHandle =
             PaymentHandleValidator.validateWireHandle(rail.kind, rail.handle) ?: return null
         val cleanCurrency = PaymentHandleValidator.validateCurrency(currency) ?: rail.currency
@@ -452,7 +501,10 @@ object PaymentDeepLinkBuilder {
         val cleanMemo = sanitizeMemo(memo)
         val encodedHandle = percentEncode(cleanHandle)
         val encodedMemo = percentEncode(cleanMemo)
-        val validatedRail = rail.copy(handle = cleanHandle, currency = cleanCurrency)
+        val railCurrency =
+            PaymentHandleValidator.validateCurrency(rail.currency) ?: rail.kind.defaultCurrency
+        val validatedRail = rail.copy(handle = cleanHandle, currency = railCurrency)
+        val currencyCompatible = isCurrencyCompatible(validatedRail, cleanCurrency)
 
         if (rail.kind.isPiiCopyOnly) {
             val formattedHandle =
@@ -460,7 +512,11 @@ object PaymentDeepLinkBuilder {
                 else cleanHandle
             val noteSuffix = if (cleanMemo.isNotEmpty()) " · Memo: $cleanMemo" else ""
             val instruction =
-                "Send $displayAmt to $formattedHandle via ${rail.kind.displayName}$noteSuffix"
+                if (currencyCompatible) {
+                    "Send $displayAmt to $formattedHandle via ${rail.kind.displayName}$noteSuffix"
+                } else {
+                    "Currency mismatch ($cleanCurrency vs ${rail.kind.displayName}) — copy $formattedHandle and confirm currency before sending$noteSuffix"
+                }
             return PaymentActionSpec(
                 rail = validatedRail,
                 deepLinkUrl = null,
@@ -471,7 +527,7 @@ object PaymentDeepLinkBuilder {
             )
         }
 
-        val (deepLink, fallback) =
+        val (prefilledDeepLink, fallback) =
             when (rail.kind) {
                 PaymentRailKind.VENMO ->
                     "venmo://paycharge?txn=pay&recipients=$encodedHandle&amount=$amtStr&note=$encodedMemo" to
@@ -498,9 +554,20 @@ object PaymentDeepLinkBuilder {
             }
 
         val noteSuffix = if (cleanMemo.isNotEmpty()) " · $cleanMemo" else ""
+        if (!currencyCompatible) {
+            return PaymentActionSpec(
+                rail = validatedRail,
+                deepLinkUrl = null,
+                fallbackWebUrl = fallback,
+                isCopyOnly = true,
+                copyText = cleanHandle,
+                instructionText =
+                    "Currency mismatch ($cleanCurrency vs ${rail.kind.displayName}) — copy $cleanHandle and confirm currency before paying$noteSuffix",
+            )
+        }
         return PaymentActionSpec(
             rail = validatedRail,
-            deepLinkUrl = deepLink,
+            deepLinkUrl = prefilledDeepLink,
             fallbackWebUrl = fallback,
             isCopyOnly = false,
             copyText = cleanHandle,
@@ -510,8 +577,8 @@ object PaymentDeepLinkBuilder {
     }
 
     /**
-     * Intersects creditor's rails with debtor's own rails, promoting the highest-priority shared
-     * rail first, then currency-matching linkable rails, then remaining creditor rails.
+     * Intersects creditor's rails with debtor's own rails, promoting currency-compatible shared
+     * rails first, then currency-compatible linkable rails, then remaining creditor rails.
      */
     fun rankRailsForDebtor(
         creditorRails: List<PaymentRail>,
@@ -524,6 +591,7 @@ object PaymentDeepLinkBuilder {
             .filter { PaymentHandleValidator.validateWireHandle(it.kind, it.handle) != null }
             .sortedWith(
                 compareBy<PaymentRail>(
+                    { if (isCurrencyCompatible(it, upperCurrency)) 0 else 1 },
                     { if (it.kind in debtorKinds) 0 else 1 },
                     { if (it.currency.equals(upperCurrency, ignoreCase = true)) 0 else 1 },
                     { if (!it.kind.isPiiCopyOnly) 0 else 1 },

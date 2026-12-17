@@ -36,15 +36,46 @@ import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+internal val LocalLanguageDownloadScope = staticCompositionLocalOf<CoroutineScope?> { null }
+internal val LocalPracticeLanguageSwitcherHost =
+    staticCompositionLocalOf<PracticeLanguageSwitcherHost?> { null }
+
+internal class PracticeLanguageSwitcherHost(
+    private val appContext: android.content.Context,
+    val scope: CoroutineScope,
+) {
+    private var retained: PracticeLanguageSwitcher? = null
+
+    fun acquire(
+        enabled: Boolean,
+        sourceProvider: () -> String,
+        onReady: () -> Unit,
+    ): PracticeLanguageSwitcher {
+        val current = retained
+        if (current != null && current.enabled == enabled) {
+            current.updateCallbacks(sourceProvider, onReady)
+            return current
+        }
+        return PracticeLanguageSwitcher(
+                context = appContext,
+                scope = scope,
+                enabled = enabled,
+                sourceProvider = sourceProvider,
+                onReady = onReady,
+            )
+            .also { retained = it }
+    }
+}
 
 @Composable
 internal fun LanguageDownloadsScreen(model: VipiModel) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     BergamotRuntimeContext.init(context)
-    val downloads = remember(context) { LanguageDownloads(NativeLanguageDownloadStore(context)) }
-    DisposableEffect(downloads) { onDispose { downloads.close() } }
+    val downloads = model.languageDownloads
     Text(
         stringResource(R.string.immersion_mode_title),
         style = MaterialTheme.typography.titleLarge,
@@ -145,10 +176,10 @@ private fun PairDownloadControls(
     val mobileDataDescription = stringResource(R.string.languages_allow_mobile_data)
     val checkingDescription = stringResource(R.string.languages_checking_downloads)
     val operationDescription = downloads.operation?.let { stringResource(it.label) }
-    val scope = rememberCoroutineScope()
+    val scope = LocalLanguageDownloadScope.current ?: rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var cellular by rememberSaveable { mutableStateOf(true) }
-    var confirmRemoval by remember(pair) { mutableStateOf(false) }
+    var confirmRemoval by rememberSaveable(pair.source, pair.target) { mutableStateOf(false) }
     LaunchedEffect(pair, downloads) { downloads.refresh(pair) }
     DisposableEffect(lifecycle, pair, downloads) {
         val observer = LifecycleEventObserver { _, event ->
@@ -157,7 +188,7 @@ private fun PairDownloadControls(
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            downloads.invalidate()
+            if (!downloads.busy) downloads.invalidate()
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,10 +346,15 @@ private fun PairDownloadControls(
 internal class PracticeLanguageSwitcher(
     private val context: android.content.Context,
     private val scope: kotlinx.coroutines.CoroutineScope,
-    private val enabled: Boolean,
-    private val sourceProvider: () -> String,
-    private val onReady: () -> Unit,
+    internal val enabled: Boolean,
+    private var sourceProvider: () -> String,
+    private var onReady: () -> Unit,
 ) {
+    internal fun updateCallbacks(sourceProvider: () -> String, onReady: () -> Unit) {
+        this.sourceProvider = sourceProvider
+        this.onReady = onReady
+    }
+
     private data class Prompt(val models: List<String>, val offline: Boolean)
 
     var busy by mutableStateOf(false)
@@ -452,19 +488,29 @@ internal fun rememberPracticeLanguageSwitcher(
     enabled: Boolean,
     translation: ConversationTranslation? = null,
 ): PracticeLanguageSwitcher {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val fallbackScope = rememberCoroutineScope()
+    val host = LocalPracticeLanguageSwitcherHost.current
+    val downloadScope = LocalLanguageDownloadScope.current ?: fallbackScope
     val currentSource by rememberUpdatedState(source)
     val currentTranslation by rememberUpdatedState(translation)
     val switcher =
-        remember(context, enabled) {
-            PracticeLanguageSwitcher(
-                context = context,
-                scope = scope,
+        if (host != null) {
+            host.acquire(
                 enabled = enabled,
                 sourceProvider = { currentSource },
                 onReady = { currentTranslation?.onModelsDownloaded() },
             )
+        } else {
+            remember(context, enabled, downloadScope) {
+                PracticeLanguageSwitcher(
+                    context = context,
+                    scope = downloadScope,
+                    enabled = enabled,
+                    sourceProvider = { currentSource },
+                    onReady = { currentTranslation?.onModelsDownloaded() },
+                )
+            }
         }
     switcher.DialogHost()
     return switcher

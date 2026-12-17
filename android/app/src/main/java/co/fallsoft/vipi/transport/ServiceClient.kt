@@ -7,6 +7,7 @@ import java.io.IOException
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -113,7 +114,7 @@ internal class ServiceClient(
     val media =
         CiphertextTransport(endpoint) { rejected -> authentication.accessToken(userID, rejected) }
     private val base = endpoint.toHttpUrl()
-    private val retryNotBeforeMs = AtomicLong(0L)
+    private val retryNotBeforeByScope = ConcurrentHashMap<String, AtomicLong>()
     // A peer capability lookup is read-only. Reconnect once on a fresh socket if its transport
     // breaks.
     private val capabilityPath =
@@ -230,7 +231,9 @@ internal class ServiceClient(
                 device != null &&
                 capabilityPath.matches(path)
         var token = if (authenticated) authentication.accessToken(userID) else null
-        val waitMs = (retryNotBeforeMs.get() - clockMs()).coerceIn(0L, MAX_COOLDOWN_WAIT_MS)
+        val scope = cooldownScope(path)
+        val scopeRetryNotBefore = retryNotBeforeByScope[scope]?.get() ?: 0L
+        val waitMs = (scopeRetryNotBefore - clockMs()).coerceIn(0L, MAX_COOLDOWN_WAIT_MS)
         if (waitMs > 0L) {
             currentCoroutineContext().ensureActive()
             retryPause(waitMs)
@@ -278,10 +281,12 @@ internal class ServiceClient(
                                 when {
                                     response.code == 204 -> JSONObject()
                                     response.isSuccessful -> JSONObject(raw)
-                                    else -> runCatching {
+                                    else ->
+                                        try {
                                             if (raw.isBlank()) JSONObject() else JSONObject(raw)
+                                        } catch (_: Exception) {
+                                            JSONObject()
                                         }
-                                            .getOrElse { JSONObject() }
                                 }
                             val retryAfter =
                                 RetryAfterHeader.parseDelayMs(
@@ -310,10 +315,18 @@ internal class ServiceClient(
                 }
             if (result.first in 200..299) return result.second
             val retryAfterMs = result.third
-            if (result.first in setOf(429, 503) && retryAfterMs != null && retryAfterMs > 0L) {
+            val error = result.second.optString("error", "service_unavailable")
+            if (
+                result.first in setOf(429, 503) &&
+                    retryAfterMs != null &&
+                    retryAfterMs > 0L &&
+                    error !in QUOTA_CAP_429_ERRORS
+            ) {
                 val jitter = Random.nextLong(0L, 500L)
                 val target = clockMs() + (retryAfterMs + jitter).coerceAtMost(MAX_COOLDOWN_WAIT_MS)
-                retryNotBeforeMs.accumulateAndGet(target, ::maxOf)
+                retryNotBeforeByScope
+                    .computeIfAbsent(scope) { AtomicLong(0L) }
+                    .accumulateAndGet(target, ::maxOf)
             }
             // An older FastAPI deployment has no invitation route. A structured 404 from the
             // invitation handler (for example profile_required) retains its account semantics.
@@ -333,7 +346,6 @@ internal class ServiceClient(
                     result.second.optString("detail") == "Not Found"
             )
                 throw ServiceFailure(404, "magic_auth_unavailable")
-            val error = result.second.optString("error", "service_unavailable")
             val nextChangeAt = result.second.optString("next_change_at", "").ifBlank { null }
             if (
                 authenticated &&
@@ -350,5 +362,26 @@ internal class ServiceClient(
     private companion object {
         const val MAX_COOLDOWN_WAIT_MS = 30_000L
         val NON_REFRESHABLE_401_ERRORS = setOf("device_revoked", "recent_sign_in_required")
+        val QUOTA_CAP_429_ERRORS =
+            setOf(
+                "report_limit_reached",
+                "group_limit_reached",
+                "invite_limit_reached",
+                "username_change_cooldown",
+            )
+
+        fun cooldownScope(path: String): String =
+            when {
+                path.startsWith("/v1/reports") -> "reports"
+                path.startsWith("/v1/groups") -> "groups"
+                path.startsWith("/v1/invitations") -> "invitations"
+                path.startsWith("/v1/blocks") -> "blocks"
+                path.startsWith("/v1/media") -> "media"
+                path.startsWith("/v1/keys") || path.startsWith("/v1/people") -> "keys"
+                path.startsWith("/v1/messages") || path.startsWith("/v1/conversations") ->
+                    "messages"
+                path.startsWith("/v1/devices") -> "devices"
+                else -> "default"
+            }
     }
 }

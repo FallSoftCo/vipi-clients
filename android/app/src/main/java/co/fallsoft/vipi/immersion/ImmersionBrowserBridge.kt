@@ -93,6 +93,7 @@ internal class ImmersionBrowserBridge(
     private var activeReplyProxy: JavaScriptReplyProxy? = null
     private var activeReplyOrigin: String? = null
     private var pendingInitConfigJson: String? = null
+    private var lastInitConfigJson: String? = null
     private var activeOrigin: String? = null
     private var sessionToken: String = ""
     private var expectedSpeechRequestId: String? = null
@@ -165,12 +166,23 @@ internal class ImmersionBrowserBridge(
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return false
         if (obj.optString("type") != "bridgeHello") return false
         if (obj.optString("nonce") != expectedNonce) return true
+        val resumedFromBfCache = obj.optBoolean("resumed", false)
         activeReplyProxy = replyProxy
         activeReplyOrigin = originStr
         val pendingConfig = pendingInitConfigJson
         if (pendingConfig != null && activeOrigin == originStr) {
             pendingInitConfigJson = null
             runCatching { replyProxy.postMessage(buildInitEnvelope(pendingConfig)) }
+        } else if (resumedFromBfCache) {
+            val savedConfig = lastInitConfigJson
+            if (savedConfig != null) {
+                activeOrigin = originStr
+                expectedSpeechRequestId = null
+                expectedReaderRequestId = null
+                inboundTimestampsMs.clear()
+                pendingInitConfigJson = null
+                runCatching { replyProxy.postMessage(buildInitEnvelope(savedConfig)) }
+            }
         }
         return true
     }
@@ -202,6 +214,7 @@ internal class ImmersionBrowserBridge(
 
         // Primary hardened path: reuse the document-start WebMessageListener channel.
         if (installedWebView === webView && installedBridgeName != null) {
+            lastInitConfigJson = configJson
             val proxy = activeReplyProxy
             if (proxy != null && activeReplyOrigin == origin) {
                 pendingInitConfigJson = null
@@ -246,13 +259,17 @@ internal class ImmersionBrowserBridge(
     }
 
     fun sendJson(json: String) {
-        recordExpectedRequestIdFromOutbound(json)
         val proxy = activeReplyProxy
         if (proxy != null) {
+            val origin = activeOrigin
+            if (origin == null || activeReplyOrigin != origin) return
+            recordExpectedRequestIdFromOutbound(json)
             runCatching { proxy.postMessage(json) }
             return
         }
-        runCatching { nativePort?.postMessage(WebMessage(json)) }
+        val port = nativePort ?: return
+        recordExpectedRequestIdFromOutbound(json)
+        runCatching { port.postMessage(WebMessage(json)) }
     }
 
     private fun recordExpectedRequestIdFromOutbound(json: String) {
@@ -328,6 +345,7 @@ internal class ImmersionBrowserBridge(
         installedHandshakeNonce = ""
         activeReplyProxy = null
         activeReplyOrigin = null
+        lastInitConfigJson = null
     }
 
     fun detach() {
@@ -402,9 +420,15 @@ internal class ImmersionBrowserBridge(
                 append("api.start(cfg);")
                 append("}else if(engine&&typeof engine.receive==='function'){engine.receive(msg);}")
                 append("}catch(_){}};")
-                append("origPost(origStringify({type:'bridgeHello',nonce:")
+                append(
+                    "function sendHello(resumed){try{origPost(origStringify({type:'bridgeHello',nonce:"
+                )
                 append(escapedNonce)
-                append("}));})();")
+                append(",resumed:!!resumed}));}catch(_){}}")
+                append(
+                    "window.addEventListener('pageshow',function(ev){if(ev&&ev.persisted){sendHello(true);}});"
+                )
+                append("sendHello(false);})();")
             }
         }
 

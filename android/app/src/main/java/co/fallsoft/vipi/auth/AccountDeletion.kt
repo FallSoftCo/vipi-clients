@@ -12,9 +12,11 @@ import co.fallsoft.vipi.chat.DrawerThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
@@ -87,10 +89,20 @@ internal class PrivateDeletionStore(context: Context) : DeletionStore {
     override fun remove() = records.remove("account-deletion")
 }
 
+internal enum class DeletionProbeResult {
+    ACCOUNT_ACTIVE,
+    ACCOUNT_GONE,
+    NEEDS_SIGN_IN,
+    UNKNOWN,
+}
+
 internal interface DeletionTransport {
     suspend fun submit(record: DeletionRecord): JSONObject
 
     suspend fun status(record: DeletionRecord): JSONObject
+
+    suspend fun probeAccount(record: DeletionRecord): DeletionProbeResult =
+        DeletionProbeResult.UNKNOWN
 }
 
 internal class AccountDeletionService(private val authentication: Authentication) :
@@ -104,6 +116,28 @@ internal class AccountDeletionService(private val authentication: Authentication
                 "/v1/me",
                 JSONObject().put("account_id", record.account).put("receipt_secret", record.secret),
             )
+
+    override suspend fun probeAccount(record: DeletionRecord): DeletionProbeResult =
+        try {
+            val response = ServiceClient(authentication, record.userID).request("GET", "/v1/me")
+            val id = runCatching { UUID.fromString(response.getString("id")) }.getOrNull()
+            if (id == record.account) DeletionProbeResult.ACCOUNT_ACTIVE
+            else DeletionProbeResult.ACCOUNT_GONE
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Authentication.SignInRequired) {
+            DeletionProbeResult.NEEDS_SIGN_IN
+        } catch (failure: ServiceFailure) {
+            when {
+                failure.status in setOf(404, 410) -> DeletionProbeResult.ACCOUNT_GONE
+                failure.status == 401 ||
+                    failure.code in setOf("sign_in_required", "recent_sign_in_required") ->
+                    DeletionProbeResult.NEEDS_SIGN_IN
+                else -> DeletionProbeResult.UNKNOWN
+            }
+        } catch (_: Exception) {
+            DeletionProbeResult.UNKNOWN
+        }
 
     override suspend fun status(record: DeletionRecord): JSONObject =
         withContext(Dispatchers.IO) {
@@ -146,6 +180,9 @@ internal class AccountDeletion(
     var needsSignIn by mutableStateOf(false)
         private set
 
+    var terminalRecoveryAvailable by mutableStateOf(false)
+        private set
+
     var notice by mutableStateOf<Int?>(null)
         private set
 
@@ -157,6 +194,7 @@ internal class AccountDeletion(
             pending = store.load()
         } catch (_: Exception) {
             loadFailed = true
+            terminalRecoveryAvailable = true
             notice = R.string.deletion_receipt_open_failed
         }
     }
@@ -178,6 +216,7 @@ internal class AccountDeletion(
                 )
             ) {
                 authentication.signOutLocally()
+                authentication.markForceFreshAuthNextSignIn()
             }
         },
     )
@@ -218,6 +257,50 @@ internal class AccountDeletion(
         } else signOut(record.userID)
     }
 
+    private suspend fun recoverViaAccountProbe(
+        record: DeletionRecord,
+        originalError: ServiceFailure,
+    ) {
+        when (service.probeAccount(record)) {
+            DeletionProbeResult.ACCOUNT_GONE -> {
+                val completed = record.copy(phase = DeletionRecord.Phase.COMPLETED)
+                store.save(completed)
+                pending = completed
+                terminalRecoveryAvailable = false
+                eraseIfConfirmed()
+            }
+            DeletionProbeResult.ACCOUNT_ACTIVE -> {
+                if (
+                    record.phase == DeletionRecord.Phase.PREPARED &&
+                        originalError.status == 404 &&
+                        System.currentTimeMillis() - record.createdAt >= 7 * 86_400_000L
+                ) {
+                    try {
+                        accept(service.submit(record), record)
+                        terminalRecoveryAvailable = false
+                        eraseIfConfirmed()
+                        return
+                    } catch (submitError: ServiceFailure) {
+                        if (submitError.status in setOf(404, 409)) {
+                            terminalRecoveryAvailable = true
+                        }
+                        throw submitError
+                    }
+                }
+                terminalRecoveryAvailable = true
+                throw originalError
+            }
+            DeletionProbeResult.NEEDS_SIGN_IN -> {
+                terminalRecoveryAvailable = true
+                throw Authentication.SignInRequired()
+            }
+            DeletionProbeResult.UNKNOWN -> {
+                terminalRecoveryAvailable = true
+                throw originalError
+            }
+        }
+    }
+
     suspend fun resume() {
         if (busy || pending == null) return
         busy = true
@@ -229,14 +312,34 @@ internal class AccountDeletion(
             if (record.phase == DeletionRecord.Phase.COMPLETED) return
             try {
                 accept(service.status(record), record)
+                terminalRecoveryAvailable = false
             } catch (error: ServiceFailure) {
-                if (
-                    error.status != 404 ||
-                        record.phase != DeletionRecord.Phase.PREPARED ||
-                        System.currentTimeMillis() - record.createdAt >= 7 * 86_400_000L
-                )
+                if (error.status == 404) {
+                    val canSubmitDirectly =
+                        record.phase == DeletionRecord.Phase.PREPARED &&
+                            System.currentTimeMillis() - record.createdAt < 7 * 86_400_000L
+                    if (canSubmitDirectly) {
+                        try {
+                            accept(service.submit(record), record)
+                            terminalRecoveryAvailable = false
+                        } catch (submitError: ServiceFailure) {
+                            if (submitError.status in setOf(404, 409)) {
+                                recoverViaAccountProbe(record, submitError)
+                                return
+                            }
+                            throw submitError
+                        }
+                    } else {
+                        recoverViaAccountProbe(record, error)
+                        return
+                    }
+                } else {
+                    if (error.status == 409) {
+                        recoverViaAccountProbe(record, error)
+                        return
+                    }
                     throw error
-                accept(service.submit(record), record)
+                }
             }
             eraseIfConfirmed()
         } catch (error: CancellationException) {
@@ -258,6 +361,28 @@ internal class AccountDeletion(
         } finally {
             busy = false
         }
+    }
+
+    /**
+     * Explicit user escape hatch when the server deletion receipt expired (>7d offline) or raced
+     * with web/second-device deletion (`404`/`409`): clears local Vipi data on this device, signs
+     * out locally, and removes the stranded deletion receipt.
+     */
+    fun forceClearDeviceAndSignOut() {
+        if (busy) return
+        val record = pending
+        if (record != null) {
+            if (!record.localErased) {
+                runCatching { erase(record) }
+            }
+            runCatching { signOut(record.userID) }
+        }
+        runCatching { store.remove() }
+        pending = null
+        loadFailed = false
+        terminalRecoveryAvailable = false
+        needsSignIn = false
+        notice = null
     }
 
     fun finish() {
@@ -323,7 +448,10 @@ internal class AccountDeletion(
             NativePronunciationStore.notifyOfflineOnlyReset()
             SessionKeepAliveWorker.cancel(context)
             MessageReminderWorker.cancelAll(context)
+            CallMeReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)
+            PushDelivery.clearPushRegistered(context)
+            LocalPhotoVision.evictAsync()
             PrivateSpeechCache.erase(context)
             NativePronunciationStore.clearForAccountDeletion(context)
             HistoryTransferFiles.erase(context, record.account)
@@ -343,6 +471,7 @@ internal class AccountDeletion(
             records.remove("profile-$digest")
             records.remove("outgoing-invitations")
             records.remove("pending-invitation")
+            Authentication.markForceFreshAuthNextSignIn(context)
             Authentication.clearWebViewLocalData(context)
         }
     }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
  */
 class VipiMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
+        PushDelivery.clearPushRegistered(this)
         PushDelivery.request(this, registration = true)
     }
 

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.readings.FullMessageReadings
@@ -121,7 +122,7 @@ internal object PhotoTagImmersion {
                         languageDetector == null &&
                         tags.any { it.kind == PhotoVisionKind.TEXT }
                 ) {
-                    runCatching { NativeMessageTranslationLanguage() }.getOrNull()
+                    suspendRunCatching { NativeMessageTranslationLanguage() }.getOrNull()
                 } else null
             val detector = languageDetector ?: ownDetector
             try {
@@ -137,7 +138,7 @@ internal object PhotoTagImmersion {
                     val (knownText, knownTranslated) =
                         safeTranslate(tag.label, sourceLang, knownLanguage)
                     val speakLanguage = if (targetTranslated) targetLanguage else sourceLang
-                    val reading = runCatching {
+                    val reading = suspendRunCatching {
                         readingProvider(targetText, speakLanguage)
                     }
                         .getOrNull()
@@ -162,7 +163,7 @@ internal object PhotoTagImmersion {
                     )
                 }
             } finally {
-                runCatching { ownDetector?.close() }
+                suspendRunCatching { ownDetector?.close() }
             }
         }
     }

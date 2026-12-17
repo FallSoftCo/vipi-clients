@@ -435,7 +435,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
                 ?.toIntOrNull()
         val effectiveEpoch =
             if (control.action == CompactGroupControlAction.RESYNC) currentEpoch
-            else storedEpoch?.let { minOf(it, currentEpoch) } ?: currentEpoch
+            else storedEpoch ?: currentEpoch
         val currentV2 = current.toV2Roster(epoch = effectiveEpoch, maxMembers = maxMembers)
         val nextV2 =
             GroupsV2ControlValidator.applyCompactControl(
@@ -480,13 +480,52 @@ internal class GroupsMembership(private val vault: VaultStore) {
         return nextApproved
     }
 
+    fun storedEpochInTransaction(group: UUID): Int? =
+        vault.get(KIND_APPROVED_EPOCH, group.toString())?.toString(Charsets.UTF_8)?.toIntOrNull()
+
     /**
-     * Bootstraps a newly joining or reinstalled member's locally verified roster from an
-     * admin-delivered [BootstrapRosterPacket] already verified via [GroupsV2RosterHash].
+     * Clears active membership authorization state when departing or re-joining a group so a
+     * kick/leave → re-invite cycle can cleanly re-bootstrap without deleting local message history.
+     */
+    fun clearActiveAuthorizationInTransaction(group: UUID) {
+        val gid = group.toString()
+        vault.remove("group-approved", gid)
+        vault.remove(KIND_APPROVED_EPOCH, gid)
+        vault.remove("group-membership-conflict", gid)
+        vault.remove("group-last-rejection", gid)
+        val prefix = "$gid/"
+        vault
+            .ids("group-approved-history")
+            .filter { it.startsWith(prefix) }
+            .forEach {
+                vault.remove("group-approved-history", it)
+            }
+    }
+
+    fun canBootstrapInTransaction(
+        group: UUID,
+        serverGroup: GroupSnapshot?,
+        packetEpoch: Int? = null,
+    ): Boolean {
+        val existing = currentInTransaction(group) ?: return true
+        if (!existing.contains(vault.account)) return true
+        val storedEpoch = storedEpochInTransaction(group) ?: return false
+        val selfJoinedEpoch =
+            serverGroup?.members?.firstOrNull { it.id == vault.account }?.joinedEpoch
+                ?: return false
+        return selfJoinedEpoch > storedEpoch &&
+            (packetEpoch == null || packetEpoch >= selfJoinedEpoch)
+    }
+
+    /**
+     * Bootstraps a newly joining, re-invited, or reinstalled member's locally verified roster from
+     * an admin-delivered [BootstrapRosterPacket] already verified via [GroupsV2RosterHash].
      *
      * Security invariants:
-     * - Unconditionally rejected if `group-approved` already exists (ongoing updates MUST use
-     *   authorized hash-chained [CompactGroupControl] transitions).
+     * - Unconditionally rejected if `group-approved` already exists for an active membership at the
+     *   same or newer epoch (ongoing updates MUST use authorized hash-chained [CompactGroupControl]
+     *   transitions). Re-bootstrap is permitted only after departure
+     *   (`!existing.contains(account)`) or verified re-join (`joined_epoch > storedEpoch`).
      * - Strictly requires a full verified [serverGroup] matching `packet.toRoster()` AND an `owner`
      *   or `admin` [authenticatedSender].
      * - Never overwrites an already-persisted `title_key`.
@@ -497,7 +536,8 @@ internal class GroupsMembership(private val vault: VaultStore) {
         serverGroup: GroupSnapshot,
     ): GroupApprovedRoster {
         val group = UUID.fromString(packet.groupId)
-        require(currentInTransaction(group) == null) {
+        val existing = currentInTransaction(group)
+        require(canBootstrapInTransaction(group, serverGroup, packet.epoch)) {
             "Bootstrap roster rejected: group is already bootstrapped; ongoing updates require CompactGroupControl"
         }
         require(
@@ -538,6 +578,9 @@ internal class GroupsMembership(private val vault: VaultStore) {
             )
         require(roster.contains(vault.account)) {
             "Bootstrap roster does not include local account"
+        }
+        if (existing != null) {
+            clearActiveAuthorizationInTransaction(group)
         }
         putInTransaction(roster)
         vault.put(

@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.PlaybackParams
+import co.fallsoft.vipi.core.suspendRunCatching
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -105,8 +106,8 @@ internal class PcmSpeechPlayer(
                         playbackSpeed != SpeechCadencePolicy.NORMAL_RATE &&
                         !playbackParamsApplied
                 ) {
-                    runCatching { track.pause() }
-                    runCatching { track.flush() }
+                    suspendRunCatching { track.pause() }
+                    suspendRunCatching { track.flush() }
                     close()
                     throw PlaybackSpeedUnsupportedException(playbackSpeed, lastSpeedError)
                 }

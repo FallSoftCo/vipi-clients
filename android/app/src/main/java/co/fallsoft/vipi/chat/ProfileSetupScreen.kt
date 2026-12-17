@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.HandleGenerator
+import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -196,6 +198,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     var usernameBlurred by rememberSaveable { mutableStateOf(false) }
     var submittedUsername by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
     val serverCode = chat.lastProfileErrorCode
@@ -478,7 +481,23 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             }
         }
     }
-    val submitEnabled = !chat.busy && formValid
+    if (chat.needsReauthentication) {
+        ReauthenticationCard(
+            chat = chat,
+            busy = model.authentication.busy,
+            error = model.authentication.error,
+        ) { expected ->
+            model.authentication.signIn(context, expectedUser = expected)
+        }
+        TextButton(
+            onClick = { model.signOutFromOnboarding() },
+            enabled = !chat.busy && !model.authentication.busy,
+            modifier = Modifier.testTag("profile-sign-out"),
+        ) {
+            Text(stringResource(R.string.auth_sign_out_action))
+        }
+    }
+    val submitEnabled = !chat.busy && !chat.needsReauthentication && formValid
     val submitInteraction = remember { MutableInteractionSource() }
     Button(
         onClick = {

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
@@ -76,7 +77,7 @@ internal fun ConversationSearchSheet(
             if (trimmed.isEmpty()) emptyList()
             else
                 withContext(Dispatchers.IO) {
-                    runCatching { search(trimmed) }.getOrDefault(emptyList())
+                    suspendRunCatching { search(trimmed) }.getOrDefault(emptyList())
                 }
     }
 

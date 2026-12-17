@@ -70,6 +70,21 @@ data class CollabHlc(
 
     companion object {
         const val MAX_SEQ = 9999
+        const val MAX_FUTURE_DRIFT_MS = 24L * 60L * 60L * 1_000L
+
+        fun maxAllowedEpochMs(nowMs: Long): Long {
+            val safeNow = nowMs.coerceAtLeast(1L)
+            return if (Long.MAX_VALUE - safeNow <= MAX_FUTURE_DRIFT_MS) {
+                Long.MAX_VALUE
+            } else {
+                safeNow + MAX_FUTURE_DRIFT_MS
+            }
+        }
+
+        fun clamp(hlc: CollabHlc, nowMs: Long): CollabHlc {
+            val maxEpoch = maxAllowedEpochMs(nowMs)
+            return if (hlc.epochMs > maxEpoch) hlc.copy(epochMs = maxEpoch, seq = 0) else hlc
+        }
 
         fun actor8FromId(actorId: String): String {
             val cleaned = actorId.lowercase().filter { it in '0'..'9' || it in 'a'..'z' }.take(8)
@@ -99,8 +114,10 @@ data class CollabHlc(
             }
             return if (last.seq < MAX_SEQ) {
                 CollabHlc(last.epochMs, last.seq + 1, a8)
-            } else {
+            } else if (last.epochMs < Long.MAX_VALUE) {
                 CollabHlc(last.epochMs + 1L, 0, a8)
+            } else {
+                CollabHlc(Long.MAX_VALUE, MAX_SEQ, a8)
             }
         }
 
@@ -112,19 +129,23 @@ data class CollabHlc(
         ): CollabHlc {
             val safeNow = nowMs.coerceAtLeast(1L)
             val a8 = actor8FromId(actorId)
-            val maxEpoch = maxOf(safeNow, local?.epochMs ?: 0L, remote.epochMs)
+            val baselineNow = maxOf(safeNow, local?.epochMs ?: 0L)
+            val clampedRemote = clamp(remote, baselineNow)
+            val maxEpoch = maxOf(safeNow, local?.epochMs ?: 0L, clampedRemote.epochMs)
             val nextSeq =
                 when {
-                    maxEpoch == local?.epochMs && maxEpoch == remote.epochMs ->
-                        maxOf(local.seq, remote.seq) + 1
+                    maxEpoch == local?.epochMs && maxEpoch == clampedRemote.epochMs ->
+                        maxOf(local.seq, clampedRemote.seq) + 1
                     maxEpoch == local?.epochMs -> local.seq + 1
-                    maxEpoch == remote.epochMs -> remote.seq + 1
+                    maxEpoch == clampedRemote.epochMs -> clampedRemote.seq + 1
                     else -> 0
                 }
             return if (nextSeq <= MAX_SEQ) {
                 CollabHlc(maxEpoch, nextSeq, a8)
-            } else {
+            } else if (maxEpoch < Long.MAX_VALUE) {
                 CollabHlc(maxEpoch + 1L, 0, a8)
+            } else {
+                CollabHlc(Long.MAX_VALUE, MAX_SEQ, a8)
             }
         }
     }
@@ -154,7 +175,6 @@ data class CollabItem(
 object CollabFractionalIndex {
     private const val ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     private const val BASE = ALPHABET.length
-    private const val MID_CHAR = 'V'
     const val MAX_RANK_LENGTH = 64
 
     fun isValidRank(rank: String): Boolean =
@@ -169,7 +189,7 @@ object CollabFractionalIndex {
         }
         val prefix = StringBuilder()
         var i = 0
-        while (i < MAX_RANK_LENGTH - 1) {
+        while (i < MAX_RANK_LENGTH) {
             val loIdx = if (lo != null && i < lo.length) digit(lo[i]) else 0
             val hiIdx = if (hi != null && i < hi.length) digit(hi[i]) else BASE
             if (loIdx + 1 < hiIdx) {
@@ -184,7 +204,9 @@ object CollabFractionalIndex {
             }
             i++
         }
-        return prefix.append(MID_CHAR).toString()
+        // Precision exhausted at MAX_RANK_LENGTH (e.g. lo == "z".repeat(64)); preserve monotonicity
+        // (>= lo) and length cap instead of appending MID_CHAR which would sort before lo.
+        return lo?.take(MAX_RANK_LENGTH) ?: prefix.toString()
     }
 
     private fun digit(ch: Char): Int {
@@ -284,6 +306,30 @@ data class CollabWireObject(
         const val MAX_ACTOR_ENTRIES_COUNT = 64
         const val MAX_KEY_LENGTH = 64
         const val MAX_ITEM_DATA_COUNT = 64
+        const val MAX_OBJECTS_PER_CONVERSATION = 100
+        const val MAX_SERIALIZED_OBJECT_BYTES = 65_536
+        const val MAX_VALUE_STRING_LENGTH = 2_048
+        const val MAX_VALUE_ARRAY_LENGTH = 256
+        const val MAX_VALUE_OBJECT_ENTRIES = 128
+
+        fun isValueWithinBounds(value: CollabJsonValue, depth: Int = 0): Boolean {
+            if (depth > 16) return false
+            return when (value) {
+                CollabJsonValue.Null,
+                is CollabJsonValue.Bool,
+                is CollabJsonValue.IntNum,
+                is CollabJsonValue.DoubleNum -> true
+                is CollabJsonValue.Str -> value.value.length <= MAX_VALUE_STRING_LENGTH
+                is CollabJsonValue.Arr ->
+                    value.items.size <= MAX_VALUE_ARRAY_LENGTH &&
+                        value.items.all { isValueWithinBounds(it, depth + 1) }
+                is CollabJsonValue.Obj ->
+                    value.entries.size <= MAX_VALUE_OBJECT_ENTRIES &&
+                        value.entries.all { (k, v) ->
+                            k.length <= MAX_KEY_LENGTH && isValueWithinBounds(v, depth + 1)
+                        }
+            }
+        }
 
         private fun appendRegister(sb: StringBuilder, reg: CollabLwwRegister) {
             sb.append("{\"v\":")
@@ -386,6 +432,7 @@ data class CollabWireObject(
         private fun parseRegister(value: CollabJsonValue): CollabLwwRegister? {
             val obj = value as? CollabJsonValue.Obj ?: return null
             val v = obj.entries["v"] ?: return null
+            if (!isValueWithinBounds(v)) return null
             val hlc = CollabHlc.parse(obj.entries["hlc"]?.asStringOrNull()) ?: return null
             return CollabLwwRegister(value = v, hlc = hlc)
         }
@@ -400,6 +447,10 @@ data class CollabWireObject(
             val dataObj = obj.entries["data"] as? CollabJsonValue.Obj
             val dataEntries = dataObj?.entries ?: emptyMap()
             if (dataEntries.size > MAX_ITEM_DATA_COUNT) return null
+            for ((k, v) in dataEntries) {
+                if (k.isEmpty() || k.length > MAX_KEY_LENGTH) return null
+                if (!isValueWithinBounds(v)) return null
+            }
             return CollabItem(rank = rank, deleted = deleted, hlc = hlc, data = dataEntries)
         }
     }
@@ -426,37 +477,32 @@ object VipiCollabCore {
         return if (aData >= bData) a else b
     }
 
-    private val TAB_SPLIT_PROTECTED_FIELDS =
-        setOf(
-            TabSplitCollabCodec.FIELD_CREDITOR_ID,
-            TabSplitCollabCodec.FIELD_TOTAL_MINOR,
-            TabSplitCollabCodec.FIELD_CURRENCY,
-            "mode",
-            "shares_minor",
-            "creditor_rails",
-            TabSplitCollabCodec.FIELD_GROUP_ID,
-        )
-
     /**
      * Restricts ALL incoming collaborative operations (`CREATE`, `PATCH`, and `SNAPSHOT`) so that
      * `actor_state` updates may ONLY target [authenticatedSenderId], rejects initial `tab_split`
-     * `CREATE`/`SNAPSHOT` whose `creditor_id` does not match [authenticatedSenderId], and enforces
-     * `tab_split` creator/creditor field & share/receipt item protection against debtor tampering.
+     * `CREATE`/`SNAPSHOT` whose `creditor_id` does not match [authenticatedSenderId], rejects
+     * `tab_split` `PATCH` when [existing] is `null` (never persisting a creditor-less stub),
+     * forbids ALL non-creditor field/item writes on `tab_split`, and optionally clamps incoming HLC
+     * timestamps against `[nowMs] + 24h`.
      */
     fun sanitizeIncomingForSender(
         incoming: CollabWireObject,
         authenticatedSenderId: String,
         existing: CollabWireObject? = null,
+        nowMs: Long? = null,
     ): CollabWireObject? {
         val normalizedSender = authenticatedSenderId.lowercase()
         val own =
             incoming.actorState[normalizedSender] ?: incoming.actorState[authenticatedSenderId]
-        val filteredActors = if (own != null) mapOf(normalizedSender to own) else emptyMap()
+        var filteredActors = if (own != null) mapOf(normalizedSender to own) else emptyMap()
 
         var filteredFields = incoming.fields
         var filteredItems = incoming.items
         var safeTitle = incoming.title
         if (incoming.kind == CollabKind.TAB_SPLIT) {
+            if (existing == null && incoming.op == CollabOp.PATCH) {
+                return null
+            }
             if (
                 existing == null &&
                     (incoming.op == CollabOp.CREATE || incoming.op == CollabOp.SNAPSHOT)
@@ -466,22 +512,28 @@ object VipiCollabCore {
             }
             val existingCreditor = existing?.let { TabSplitCollabCodec.creditorId(it) }
             val stripProtected =
-                when {
-                    existing != null ->
-                        existingCreditor == null || normalizedSender != existingCreditor
-                    incoming.op == CollabOp.PATCH -> true
-                    else -> false
-                }
+                existing != null &&
+                    (existingCreditor == null || normalizedSender != existingCreditor)
             if (stripProtected) {
-                filteredFields = incoming.fields.filterKeys { it !in TAB_SPLIT_PROTECTED_FIELDS }
-                filteredItems =
-                    incoming.items.filterKeys {
-                        !it.startsWith("share:") && !it.startsWith("receipt:")
-                    }
-                if (existing != null) safeTitle = existing.title
+                filteredFields = emptyMap()
+                filteredItems = emptyMap()
+                safeTitle = existing.title
+            }
+        }
+        val clampedHlc = if (nowMs != null) CollabHlc.clamp(incoming.hlc, nowMs) else incoming.hlc
+        if (nowMs != null) {
+            filteredFields = filteredFields.mapValues { (_, reg) ->
+                reg.copy(hlc = CollabHlc.clamp(reg.hlc, nowMs))
+            }
+            filteredItems = filteredItems.mapValues { (_, item) ->
+                item.copy(hlc = CollabHlc.clamp(item.hlc, nowMs))
+            }
+            filteredActors = filteredActors.mapValues { (_, regs) ->
+                regs.mapValues { (_, reg) -> reg.copy(hlc = CollabHlc.clamp(reg.hlc, nowMs)) }
             }
         }
         return incoming.copy(
+            hlc = clampedHlc,
             title = safeTitle,
             fields = filteredFields,
             items = filteredItems,
@@ -490,13 +542,16 @@ object VipiCollabCore {
     }
 
     /**
-     * Commutative, associative, idempotent CRDT merge of two [CollabWireObject] states with the
-     * same `id` and `kind`.
+     * Bounded, commutative, associative, idempotent CRDT merge returning `null` if the post-merge
+     * state exceeds `fields.size <= 128`, `items.size <= 256`, per-actor register count `<= 64`, or
+     * serialized object size `<= 64 KiB`.
      */
-    fun merge(local: CollabWireObject, remote: CollabWireObject): CollabWireObject {
-        require(local.id == remote.id && local.kind == remote.kind) {
-            "Cannot merge different collab objects (${local.id}/${local.kind} vs ${remote.id}/${remote.kind})"
-        }
+    fun mergeOrNull(
+        local: CollabWireObject,
+        remote: CollabWireObject,
+        maxActors: Int? = null,
+    ): CollabWireObject? {
+        if (local.id != remote.id || local.kind != remote.kind) return null
         val mergedHlc = if (local.hlc >= remote.hlc) local.hlc else remote.hlc
         val mergedTitle =
             when {
@@ -518,6 +573,7 @@ object VipiCollabCore {
                     else -> mergeRegisters(a, b)
                 }
         }
+        if (mergedFields.size > CollabWireObject.MAX_FIELDS_COUNT) return null
 
         val mergedItems = LinkedHashMap<String, CollabItem>()
         for (id in (local.items.keys + remote.items.keys).sorted()) {
@@ -530,8 +586,9 @@ object VipiCollabCore {
                     else -> mergeItems(a, b)
                 }
         }
+        if (mergedItems.size > CollabWireObject.MAX_ITEMS_COUNT) return null
 
-        val mergedActors = LinkedHashMap<String, Map<String, CollabLwwRegister>>()
+        val rawActors = LinkedHashMap<String, Map<String, CollabLwwRegister>>()
         for (actor in (local.actorState.keys + remote.actorState.keys).sorted()) {
             val aMap = local.actorState[actor].orEmpty()
             val bMap = remote.actorState[actor].orEmpty()
@@ -546,22 +603,59 @@ object VipiCollabCore {
                         else -> mergeRegisters(a, b)
                     }
             }
-            if (combined.isNotEmpty()) mergedActors[actor] = combined
+            if (combined.size > CollabWireObject.MAX_ACTOR_ENTRIES_COUNT) return null
+            if (combined.isNotEmpty()) rawActors[actor] = combined
         }
+        val mergedActors =
+            if (maxActors != null && rawActors.size > maxActors) {
+                rawActors.entries
+                    .sortedWith(
+                        compareByDescending<Map.Entry<String, Map<String, CollabLwwRegister>>> { e
+                                ->
+                                e.value.values.maxOfOrNull { it.hlc }
+                            }
+                            .thenBy { it.key }
+                    )
+                    .take(maxActors)
+                    .associateTo(LinkedHashMap(maxActors)) { it.key to it.value }
+            } else {
+                rawActors
+            }
 
         val merged =
             CollabWireObject(
-                version = CollabWireObject.VERSION,
-                id = local.id,
-                kind = local.kind,
-                op = CollabOp.SNAPSHOT,
-                hlc = mergedHlc,
-                title = mergedTitle,
-                fields = mergedFields,
-                items = mergedItems,
-                actorState = mergedActors,
-            )
-        return merged.withComputedDigest()
+                    version = CollabWireObject.VERSION,
+                    id = local.id,
+                    kind = local.kind,
+                    op = CollabOp.SNAPSHOT,
+                    hlc = mergedHlc,
+                    title = mergedTitle,
+                    fields = mergedFields,
+                    items = mergedItems,
+                    actorState = mergedActors,
+                )
+                .withComputedDigest()
+        if (
+            merged.encodeJson().toByteArray(Charsets.UTF_8).size >
+                CollabWireObject.MAX_SERIALIZED_OBJECT_BYTES
+        ) {
+            return null
+        }
+        return merged
+    }
+
+    /**
+     * Commutative, associative, idempotent CRDT merge of two [CollabWireObject] states with the
+     * same `id` and `kind`. Throws [IllegalArgumentException] if the merged object exceeds CRDT
+     * bounds (`fields <= 128`, `items <= 256`, actor entries `<= 64`, serialized size `<= 64 KiB`).
+     */
+    fun merge(local: CollabWireObject, remote: CollabWireObject): CollabWireObject {
+        require(local.id == remote.id && local.kind == remote.kind) {
+            "Cannot merge different collab objects (${local.id}/${local.kind} vs ${remote.id}/${remote.kind})"
+        }
+        return requireNotNull(mergeOrNull(local, remote)) {
+            "Merged collab object exceeds CRDT bounds"
+        }
     }
 
     /** Computes deterministic 8-lowercase-hex SHA-256 digest over canonical sorted CRDT state. */

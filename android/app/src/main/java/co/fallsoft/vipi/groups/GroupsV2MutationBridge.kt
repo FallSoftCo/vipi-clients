@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.CollabJsonValue
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.Base64
@@ -94,12 +95,16 @@ internal suspend fun flushPendingV2Controls(
     var activeGroup = group
     var sent = 0
     for (record in pending) {
+        if (activeGroup.epoch < record.control.epoch) {
+            suspendRunCatching { v2.syncRosterDelta(activeGroup) }
+                .getOrNull()
+                ?.let {
+                    activeGroup = it
+                }
+        }
         val sendControl =
-            if (
-                record.control.action != CompactGroupControlAction.RESYNC &&
-                    activeGroup.epoch != record.control.epoch
-            ) {
-                record.control.copy(epoch = maxOf(activeGroup.epoch, record.control.epoch))
+            if (activeGroup.epoch != record.control.epoch) {
+                record.control.copy(epoch = activeGroup.epoch)
             } else {
                 record.control
             }
@@ -119,11 +124,12 @@ internal suspend fun flushPendingV2Controls(
             throw cancel
         } catch (failure: ServiceFailure) {
             if (failure.code == "group_epoch_changed") {
-                val refreshed = runCatching { v2.syncRosterDelta(activeGroup) }.getOrNull() ?: break
+                val refreshed =
+                    suspendRunCatching { v2.syncRosterDelta(activeGroup) }.getOrNull() ?: break
                 activeGroup = refreshed
                 val retryControl =
-                    if (record.control.action != CompactGroupControlAction.RESYNC) {
-                        record.control.copy(epoch = maxOf(activeGroup.epoch, record.control.epoch))
+                    if (activeGroup.epoch != record.control.epoch) {
+                        record.control.copy(epoch = activeGroup.epoch)
                     } else {
                         record.control
                     }
@@ -213,7 +219,7 @@ internal suspend fun broadcastV2LeaveAndCallApi(
     buildCompactControlFromTransition(plan.group, change)?.let { compact ->
         // Bind control.epoch to the server epoch at which the leave control is broadcast.
         val boundControl = compact.copy(epoch = plan.group.epoch)
-        runCatching {
+        suspendRunCatching {
             v2.sendCompactControl(
                 group = plan.group,
                 control = boundControl,

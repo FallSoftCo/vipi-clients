@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.openInExternalBrowser
 import co.fallsoft.vipi.immersion.translateLinkTitleIfReady
@@ -570,7 +571,10 @@ internal fun DrawerPhotoGridTile(
     var thumbnail by remember(entry.attachmentId, manifest?.id) { mutableStateOf(cached) }
     LaunchedEffect(manifest?.id, photoRepository) {
         if (thumbnail == null && manifest != null && photoRepository != null) {
-            val decoded = runCatching { photoRepository.localPhotoThumbnail(manifest) }.getOrNull()
+            val decoded = suspendRunCatching {
+                photoRepository.localPhotoThumbnail(manifest)
+            }
+                .getOrNull()
             if (decoded != null) {
                 DrawerThumbnailCache.put(photoRepository.account, manifest.id, decoded)
                 thumbnail = decoded
@@ -626,7 +630,10 @@ internal fun DrawerPhotoCompactCard(
     var thumbnail by remember(entry.attachmentId, manifest?.id) { mutableStateOf(cached) }
     LaunchedEffect(manifest?.id, photoRepository) {
         if (thumbnail == null && manifest != null && photoRepository != null) {
-            val decoded = runCatching { photoRepository.localPhotoThumbnail(manifest) }.getOrNull()
+            val decoded = suspendRunCatching {
+                photoRepository.localPhotoThumbnail(manifest)
+            }
+                .getOrNull()
             if (decoded != null) {
                 DrawerThumbnailCache.put(photoRepository.account, manifest.id, decoded)
                 thumbnail = decoded

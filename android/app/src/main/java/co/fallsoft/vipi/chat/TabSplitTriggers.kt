@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.PhotoTextOverlayController
@@ -268,6 +269,11 @@ internal object TabSplitDispatcher {
             if (shareMinor <= 0L || participantStr == selfId.toString()) continue
             val debtorId = runCatching { UUID.fromString(participantStr) }.getOrNull() ?: continue
             if (debtorId in chat.blockedPeers || debtorId in chat.peersNeedingRecovery) continue
+            val hasUnverifiedIdentity =
+                chat.sessionVault?.let {
+                    PeerPaymentProfileStore.hasUnverifiedIdentityChange(it, debtorId)
+                } == true
+            if (hasUnverifiedIdentity) continue
             val req =
                 PaymentRequestPayload(
                     splitId = splitId,
@@ -279,7 +285,7 @@ internal object TabSplitDispatcher {
                     creditorId = selfId.toString(),
                     creditorRails = creditorRails,
                 )
-            runCatching {
+            suspendRunCatching {
                 chat.sendWithFeatures(
                     text = req.plainTextFallback(),
                     peer = debtorId,

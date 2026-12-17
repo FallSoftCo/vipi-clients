@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.readings.FullMessageReadings
@@ -236,7 +237,7 @@ internal class ConversationTranslation(
         if (store != null && value.mode == ImmersionMode.FULL_MESSAGES) {
             scope.launch(Dispatchers.IO) {
                 if (!synchronized(lock) { closed }) {
-                    runCatching { store.write(key, value, messageId = id) }
+                    suspendRunCatching { store.write(key, value, messageId = id) }
                 }
             }
         }

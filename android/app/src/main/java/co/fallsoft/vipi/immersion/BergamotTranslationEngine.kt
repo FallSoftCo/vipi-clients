@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.core.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -70,7 +71,7 @@ internal object BergamotDemotionState {
         if (hydrated) return
         val app = context.applicationContext
         scope.launch {
-            runCatching { SharedPrefsBergamotHealthStore.shared(app).isDemoted() }
+            suspendRunCatching { SharedPrefsBergamotHealthStore.shared(app).isDemoted() }
                 .onSuccess { update(it) }
         }
     }
@@ -79,7 +80,7 @@ internal object BergamotDemotionState {
         val app = context.applicationContext
         val value =
             withContext(Dispatchers.IO) {
-                runCatching { SharedPrefsBergamotHealthStore.shared(app).isDemoted() }
+                suspendRunCatching { SharedPrefsBergamotHealthStore.shared(app).isDemoted() }
                     .getOrDefault(false)
             }
         update(value)
@@ -285,7 +286,7 @@ internal class BergamotTranslationEngine(
                 val handles = lru.values.map { it.handle }
                 lru.clear()
                 for (handle in handles) {
-                    runCatching { runtime.destroyModel(handle) }
+                    suspendRunCatching { runtime.destroyModel(handle) }
                 }
             }
         }
@@ -312,12 +313,12 @@ internal class BergamotTranslationEngine(
             }
             if (existing != null) {
                 lru.remove(key)
-                runCatching { runtime.destroyModel(existing.handle) }
+                suspendRunCatching { runtime.destroyModel(existing.handle) }
             }
             while (lru.size >= maxLoadedModels) {
                 val eldest = lru.entries.iterator().next()
                 lru.remove(eldest.key)
-                runCatching { runtime.destroyModel(eldest.value.handle) }
+                suspendRunCatching { runtime.destroyModel(eldest.value.handle) }
             }
             val yaml =
                 BergamotCatalog.buildMarianConfigYaml(

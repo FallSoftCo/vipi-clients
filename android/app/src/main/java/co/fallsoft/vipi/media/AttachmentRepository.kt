@@ -248,15 +248,21 @@ internal class AttachmentRepository(
                                         MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
                                     )
                                     ?.toIntOrNull() ?: 0
-                            width = parsedWidth
-                            height = parsedHeight
-                            val ratio = minOf(1.0, 256.0 / parsedWidth, 256.0 / parsedHeight)
+                            val (displayW, displayH) =
+                                MediaMetadataStripper.displayDimensions(
+                                    parsedWidth,
+                                    parsedHeight,
+                                    rotationDegrees,
+                                )
+                            width = displayW
+                            height = displayH
+                            val ratio = minOf(1.0, 256.0 / displayW, 256.0 / displayH)
                             image =
                                 reader.getScaledFrameAtTime(
                                     0,
                                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                                    maxOf(1, (parsedWidth * ratio).toInt()),
-                                    maxOf(1, (parsedHeight * ratio).toInt()),
+                                    maxOf(1, (displayW * ratio).toInt()),
+                                    maxOf(1, (displayH * ratio).toInt()),
                                 )
                             require(image != null) { "Video preview is unavailable" }
                         } else {

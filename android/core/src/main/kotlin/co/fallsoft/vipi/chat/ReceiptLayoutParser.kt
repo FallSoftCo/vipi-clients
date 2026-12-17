@@ -419,7 +419,7 @@ object TabSplitCalculator {
         val positive = weightsByParticipant.filterValues { it.isFinite() && it > 0.0 }
         if (positive.isEmpty() || totalMinor <= 0L) return emptyMap()
         val totalWeight = positive.values.sum()
-        if (totalWeight <= 0.0) return emptyMap()
+        if (!totalWeight.isFinite() || totalWeight <= 0.0) return emptyMap()
 
         data class Bucket(val id: String, val floor: Long, val frac: Double)
         val buckets =
@@ -492,18 +492,27 @@ object TabSplitCalculator {
         return result
     }
 
+    private val THOUSANDS_COMMA_RE = Regex("""^\d{1,3}(?:,\d{3})+$""")
+
     /** Converts a major-unit decimal string (e.g. `"142.50"` or `"14,50"`) to minor units. */
     fun parseMajorInputToMinor(raw: String, currency: String): Long? {
         val trimmed = raw.trim().replace(" ", "")
         if (trimmed.isEmpty()) return null
+        val zeroDecimal = PaymentDeepLinkBuilder.minorUnitDigits(currency) == 0
         val normalized =
-            if (',' in trimmed && '.' !in trimmed) trimmed.replace(',', '.')
-            else trimmed.replace(",", "")
+            when {
+                zeroDecimal && THOUSANDS_COMMA_RE.matches(trimmed) -> trimmed.replace(",", "")
+                ',' in trimmed && '.' !in trimmed ->
+                    if (THOUSANDS_COMMA_RE.matches(trimmed)) trimmed.replace(",", "")
+                    else trimmed.replace(',', '.')
+                else -> trimmed.replace(",", "")
+            }
         val d = normalized.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
-        return if (PaymentDeepLinkBuilder.minorUnitDigits(currency) == 0) {
-            d.roundToLong()
-        } else {
-            (d * 100.0).roundToLong()
+        val scaled = if (zeroDecimal) d else d * 100.0
+        if (!scaled.isFinite() || scaled > PaymentRequestPayload.MAX_AMOUNT_MINOR.toDouble()) {
+            return null
         }
+        val minor = scaled.roundToLong()
+        return minor.takeIf { it in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR }
     }
 }

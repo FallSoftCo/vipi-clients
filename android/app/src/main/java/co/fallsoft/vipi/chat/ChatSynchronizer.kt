@@ -7,14 +7,19 @@ import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.CallEndReason
 import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.CallSignalType
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ServiceFailure
+import java.io.FileNotFoundException
+import java.nio.file.NoSuchFileException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -49,7 +54,8 @@ internal suspend fun ChatSession.runSynchronize() {
     syncing = true
     lastSyncComplete = false
     var completed = true
-    syncDone = CompletableDeferred()
+    val myDone = CompletableDeferred<Unit>()
+    syncDone = myDone
     try {
         ensureKeysProvisionedIfNeeded()
         do {
@@ -75,15 +81,22 @@ internal suspend fun ChatSession.runSynchronize() {
     } catch (error: Exception) {
         notice = ChatSession.explanation(appContext, error)
     } finally {
-        syncing = false
         try {
-            reloadSessionAsync()
+            withContext(NonCancellable) {
+                if (!isSessionClosed) reloadSessionAsync()
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (_: Exception) {
             lastSyncComplete = false
-            notice = appContext.getString(R.string.chat_conversations_open_failed)
+            if (!isSessionClosed) {
+                notice = appContext.getString(R.string.chat_conversations_open_failed)
+            }
+        } finally {
+            syncing = false
+            if (syncDone === myDone) syncDone = null
+            myDone.complete(Unit)
         }
-        syncDone?.complete(Unit)
-        syncDone = null
     }
 }
 
@@ -99,12 +112,27 @@ private suspend fun ChatSession.drainInboxPages(
     for (page in 0 until 100) {
         currentCoroutineContext().ensureActive()
         val result =
-            sessionRequest(
-                "GET",
-                "/v1/messages/pending",
-                device = activeCore.device,
-                query = cursor?.let { mapOf("after" to it) } ?: emptyMap(),
-            )
+            try {
+                sessionRequest(
+                    "GET",
+                    "/v1/messages/pending",
+                    device = activeCore.device,
+                    query = cursor?.let { mapOf("after" to it) } ?: emptyMap(),
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Authentication.SignInRequired) {
+                throw error
+            } catch (error: ServiceFailure) {
+                if (isSessionFatalSendFailure(error)) throw error
+                completed = false
+                notice = ChatSession.explanation(appContext, error)
+                break
+            } catch (error: Exception) {
+                completed = false
+                notice = ChatSession.explanation(appContext, error)
+                break
+            }
         val inbox = result.getJSONArray("messages")
         val pageCallSignals = ArrayList<Pair<UUID, CallSignalPayload>>()
         for (index in 0 until inbox.length()) {
@@ -219,6 +247,9 @@ private suspend fun ChatSession.handleDirectPacket(
         }
         return
     }
+    if (received.features.callMe?.action?.isTerminal == true) {
+        CallMeReminderWorker.cancelPeer(appContext, outcome.sender)
+    }
     if (received.features.isNonTimelineEvent) return
     if (!duplicate) sessionActivity?.remoteTyping(outcome.sender, false)
     if (!duplicate && outcome.sender !in acceptedPeers && outcome.sender !in blockedPeers) {
@@ -312,14 +343,25 @@ private suspend fun ChatSession.acknowledgeDirectReceipts(activeCore: MessagingC
             if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
                 withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
             }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Authentication.SignInRequired) {
+            throw error
         } catch (error: ServiceFailure) {
-            if (error.status == 404 && error.code == "message_not_found") {
+            if (isSessionFatalSendFailure(error)) throw error
+            if (error.status in PERMANENT_RECEIPT_HTTP_STATUSES) {
                 withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
-            } else if (error.status == 429) return false else throw error
+                continue
+            }
+            return false
+        } catch (_: Exception) {
+            return false
         }
     }
     return true
 }
+
+private val PERMANENT_RECEIPT_HTTP_STATUSES = setOf(400, 403, 404, 410)
 
 private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: MessagingCore) {
     val pendingSealedReceipts =
@@ -353,11 +395,15 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                 if (error.status == 429) break
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                // Best-effort sealed delivery receipt; retained in journal for next sync.
+            }
         }
     } catch (error: CancellationException) {
         throw error
-    } catch (_: Exception) {}
+    } catch (_: Exception) {
+        // Sender certificate or transport unavailable; sealed receipts stay queued for retry.
+    }
 }
 
 private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore): Boolean {
@@ -413,9 +459,53 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
             }
         } catch (error: CancellationException) {
             throw error
+        } catch (error: Authentication.SignInRequired) {
+            throw error
         } catch (error: Exception) {
+            if (error is ServiceFailure && isSessionFatalSendFailure(error)) throw error
             if (error is PeerIdentityChanged) markPeerRecoveryNeeded(error.peer)
-            completed = false
+            val terminalDraftState =
+                when {
+                    error is ServiceFailure && terminalSendState(error) != null ->
+                        terminalSendState(error)
+                    error is ServiceFailure &&
+                        error.code in
+                            setOf(
+                                "recipient_unavailable",
+                                "person_not_found",
+                                "recipient_media_unsupported",
+                                "media_not_enabled",
+                                "media_unavailable",
+                            ) -> "failed"
+                    error is FileNotFoundException || error is NoSuchFileException -> "failed"
+                    else -> null
+                }
+            if (terminalDraftState != null) {
+                withContext(Dispatchers.IO) {
+                    store.transaction {
+                        if (store.get("draft", draft.id.toString()) != null) {
+                            store.put(
+                                "draft",
+                                draft.id.toString(),
+                                draft.copy(state = terminalDraftState).encode(),
+                            )
+                        }
+                    }
+                }
+                if (
+                    error is ServiceFailure &&
+                        error.code == "call_conversation_required" &&
+                        draft.features.callSignal != null
+                ) {
+                    VoiceCallController.failOutgoingCallIfInitialized(
+                        draft.recipient,
+                        draft.features.callSignal.callId,
+                        CallEndReason.FAILED,
+                    )
+                }
+            } else {
+                completed = false
+            }
             notice = ChatSession.explanation(appContext, error)
         }
     }
@@ -489,6 +579,19 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             val state = terminalSendState(error)
             if (state != null) {
                 withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, state) }
+                if (error.code == "call_conversation_required") {
+                    val failedCall =
+                        withContext(Dispatchers.IO) {
+                            activeCore.journal.outgoing(envelope.id)?.features?.callSignal
+                        }
+                    if (failedCall != null) {
+                        VoiceCallController.failOutgoingCallIfInitialized(
+                            envelope.recipient,
+                            failedCall.callId,
+                            CallEndReason.FAILED,
+                        )
+                    }
+                }
             } else {
                 completed = false
             }
@@ -521,10 +624,19 @@ private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: Messagi
                     if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
                         withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
                     }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (auth: Authentication.SignInRequired) {
+                    throw auth
                 } catch (failure: ServiceFailure) {
-                    if (failure.status == 404 && failure.code == "message_not_found") {
+                    if (isSessionFatalSendFailure(failure)) throw failure
+                    if (failure.status in PERMANENT_RECEIPT_HTTP_STATUSES) {
                         withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
-                    } else if (failure.status == 429) break else throw failure
+                        continue
+                    }
+                    break
+                } catch (_: Exception) {
+                    break
                 }
             }
         }

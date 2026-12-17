@@ -82,6 +82,15 @@ data class CallSignalPayload(
     val requiresCallUrgency: Boolean
         get() = type == CallSignalType.OFFER
 
+    val transportUrgency: String?
+        get() =
+            when (type) {
+                CallSignalType.OFFER -> "call"
+                CallSignalType.HANGUP,
+                CallSignalType.BUSY -> "call_cancel"
+                else -> null
+            }
+
     val isSilentOnWire: Boolean
         get() = type != CallSignalType.OFFER
 

@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.speech.BundledVoiceData
 import co.fallsoft.vipi.speech.createTextToSpeech
@@ -165,7 +166,7 @@ internal suspend fun installedPracticeVoices(context: Context): Set<String> {
         try {
             if (withTimeoutOrNull(5000) { initialized.await() } == TextToSpeech.SUCCESS) {
                 if (reportedDefault == null) {
-                    reportedDefault = runCatching { engine.defaultEngine }.getOrNull()
+                    reportedDefault = suspendRunCatching { engine.defaultEngine }.getOrNull()
                 }
                 engine.voices.orEmpty().mapNotNullTo(found) { it.installedPracticeCode() }
             }
@@ -232,7 +233,7 @@ internal fun rememberPracticeOptions(): PracticeOptions {
         produceState<Set<String>>(emptySet(), context, humanRevision) {
             value =
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching { NativePronunciationStore.installedLanguages(context) }
+                    suspendRunCatching { NativePronunciationStore.installedLanguages(context) }
                         .getOrDefault(emptySet())
                 }
         }

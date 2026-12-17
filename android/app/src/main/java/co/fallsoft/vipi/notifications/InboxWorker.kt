@@ -14,6 +14,7 @@ import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessaging
 import java.io.IOException
@@ -49,7 +50,7 @@ internal suspend fun syncInboxAndNotify(
         val user = preloadedUser ?: auth.userID ?: return@withContext true
         if (
             preloadedAuth == null &&
-                runCatching { PrivateDeletionStore(app).load() }
+                suspendRunCatching { PrivateDeletionStore(app).load() }
                     .getOrElse {
                         return@withContext false
                     } != null
@@ -113,7 +114,7 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                 testConfig?.authFactory?.invoke(applicationContext)
                     ?: Authentication(applicationContext)
             val user = auth.userID ?: return@withContext Result.success()
-            val pendingDeletion = runCatching {
+            val pendingDeletion = suspendRunCatching {
                 testConfig?.deletionLoader?.invoke(applicationContext)
                     ?: PrivateDeletionStore(applicationContext).load()
             }

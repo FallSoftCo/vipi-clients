@@ -97,7 +97,7 @@ private constructor(
                                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                             }
                         val name =
-                            runCatching {
+                            suspendRunCatching {
                                     context.contentResolver
                                         .query(
                                             uri,
