@@ -197,7 +197,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                                 out.flush()
                             }
                         } catch (_: Exception) {
-                            runCatching { writeSide.close() }
+                            suspendRunCatching { writeSide.close() }
                         }
                     },
                     "vipi-stt-pcm-pipe",

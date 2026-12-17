@@ -226,7 +226,9 @@ extension GroupsSession {
                     }
                 }
             }
-        } catch is CancellationError {} catch {}
+        } catch is CancellationError {
+            return
+        } catch {}
     }
 
     func handleGroupChangedEvent(groupID: UUID, seq: Int, epoch: Int) async {
@@ -421,8 +423,10 @@ extension GroupsSession {
             }
             let scope = "leave-v2/" + activeGroup.id.uuidString.lowercased()
             let requestID = try operation(scope, body: ["group_id": activeGroup.id.uuidString.lowercased()])
+            var departedOnServer = false
             do {
                 try await api.leaveV2(activeGroup, request: requestID)
+                departedOnServer = true
             } catch let failure as ServiceFailure
                 where failure.status == 409
                 && (failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch")
@@ -433,12 +437,15 @@ extension GroupsSession {
                 if activeGroup.role(for: account) != nil {
                     try await api.leaveV2(activeGroup, request: requestID)
                 }
+                departedOnServer = true
             } catch let failure as ServiceFailure
                 where (failure.status == 403 || failure.status == 404)
                 && ["not_a_member", "group_not_found", "group_unavailable"].contains(failure.code)
             {
                 // Already removed/left on server; proceed with clean local departure.
+                departedOnServer = true
             }
+            guard departedOnServer else { return false }
             var active = Set(groups.map(\.id))
             active.remove(activeGroup.id)
             let cancelledReminders = try store.vault.transaction {

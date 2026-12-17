@@ -158,48 +158,12 @@ internal fun MediaSendPreviewOverlay(
             }
 
             // Top bar: Close/Discard + Recipient pill
-            Row(
-                Modifier.fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)
-                        )
-                    )
-                    .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                IconButton(
-                    enabled = !busy,
-                    onClick = onDiscard,
-                    modifier =
-                        Modifier.size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.42f)),
-                ) {
-                    Icon(
-                        Icons.Outlined.Close,
-                        stringResource(android.R.string.cancel),
-                        tint = Color.White,
-                    )
-                }
-                Surface(
-                    color = Color.Black.copy(alpha = 0.48f),
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Text(
-                        recipientTitle,
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
-            }
+            MediaSendPreviewTopBar(
+                recipientTitle = recipientTitle,
+                busy = busy,
+                onDiscard = onDiscard,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
 
             // Bottom bar: WhatsApp-style caption field + circular Send button
             Column(
@@ -287,6 +251,53 @@ internal fun MediaSendPreviewOverlay(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MediaSendPreviewTopBar(
+    recipientTitle: String,
+    busy: Boolean,
+    onDiscard: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent))
+            )
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        IconButton(
+            enabled = !busy,
+            onClick = onDiscard,
+            modifier =
+                Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.42f)),
+        ) {
+            Icon(
+                Icons.Outlined.Close,
+                stringResource(android.R.string.cancel),
+                tint = Color.White,
+            )
+        }
+        Surface(
+            color = Color.Black.copy(alpha = 0.48f),
+            shape = RoundedCornerShape(999.dp),
+        ) {
+            Text(
+                recipientTitle,
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            )
         }
     }
 }

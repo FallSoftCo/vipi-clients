@@ -1,10 +1,13 @@
 package co.fallsoft.vipi.chat
 
+import android.content.Context
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
+import co.fallsoft.vipi.crypto.RoutedMessage
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.CallEndReason
@@ -242,14 +245,10 @@ private suspend fun ChatSession.handleDirectPacket(
     if (outcome.isReceipt || outcome.droppedBlocked) return
     val received = requireNotNull(outcome.chat)
     received.features.callSignal?.let { signal ->
-        if (!duplicate) {
-            pageCallSignals += outcome.sender to signal
-        }
+        if (!duplicate) pageCallSignals += outcome.sender to signal
         return
     }
-    if (received.features.callMe?.action?.isTerminal == true) {
-        CallMeReminderWorker.cancelPeer(appContext, outcome.sender)
-    }
+    cancelTerminalCallMeReminderIfNeeded(appContext, outcome.sender, received.features)
     if (received.features.isNonTimelineEvent) return
     if (!duplicate) sessionActivity?.remoteTyping(outcome.sender, false)
     if (!duplicate && outcome.sender !in acceptedPeers && outcome.sender !in blockedPeers) {
@@ -421,92 +420,13 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
             establishPeerSession(draft.recipient)
             ensureSenderCertificateFor(activeCore)
             if (draft.recipient in blockedPeers) continue
-            withContext(Dispatchers.IO) {
-                if (draft.features.reaction != null) {
-                    val matches = store.transaction {
-                        val expected = store.get("action-recipient-device", draft.id.toString())
-                        val pinned = store.get("peer-device", draft.recipient.toString())
-                        expected != null && pinned != null && expected.contentEquals(pinned)
-                    }
-                    if (!matches) {
-                        store.transaction {
-                            if (store.get("draft", draft.id.toString()) != null) {
-                                store.put(
-                                    "draft",
-                                    draft.id.toString(),
-                                    draft.copy(state = "cancelled").encode(),
-                                )
-                            }
-                        }
-                        return@withContext
-                    }
-                }
-                val stillQueued = store.transaction {
-                    store.get("draft", draft.id.toString())?.let(DraftChat::parse)?.state ==
-                        "queued"
-                }
-                if (!stillQueued) return@withContext
-                activeCore.queue(
-                    draft.id,
-                    draft.recipient,
-                    draft.text,
-                    draft.createdAt,
-                    System.currentTimeMillis(),
-                    draft.attachments,
-                    draft.features,
-                    silent = draft.silent,
-                )
-            }
+            withContext(Dispatchers.IO) { queuePreparedDraftInVault(store, activeCore, draft) }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Authentication.SignInRequired) {
             throw error
         } catch (error: Exception) {
-            if (error is ServiceFailure && isSessionFatalSendFailure(error)) throw error
-            if (error is PeerIdentityChanged) markPeerRecoveryNeeded(error.peer)
-            val terminalDraftState =
-                when {
-                    error is ServiceFailure && terminalSendState(error) != null ->
-                        terminalSendState(error)
-                    error is ServiceFailure &&
-                        error.code in
-                            setOf(
-                                "recipient_unavailable",
-                                "person_not_found",
-                                "recipient_media_unsupported",
-                                "media_not_enabled",
-                                "media_unavailable",
-                            ) -> "failed"
-                    error is FileNotFoundException || error is NoSuchFileException -> "failed"
-                    else -> null
-                }
-            if (terminalDraftState != null) {
-                withContext(Dispatchers.IO) {
-                    store.transaction {
-                        if (store.get("draft", draft.id.toString()) != null) {
-                            store.put(
-                                "draft",
-                                draft.id.toString(),
-                                draft.copy(state = terminalDraftState).encode(),
-                            )
-                        }
-                    }
-                }
-                if (
-                    error is ServiceFailure &&
-                        error.code == "call_conversation_required" &&
-                        draft.features.callSignal != null
-                ) {
-                    VoiceCallController.failOutgoingCallIfInitialized(
-                        draft.recipient,
-                        draft.features.callSignal.callId,
-                        CallEndReason.FAILED,
-                    )
-                }
-            } else {
-                completed = false
-            }
-            notice = ChatSession.explanation(appContext, error)
+            if (!handleDraftEncryptError(this, store, draft, error)) completed = false
         }
     }
     return completed
@@ -527,29 +447,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                 continue
             val routed =
                 withContext(Dispatchers.IO) {
-                    if (activeCore.journal.outgoing(envelope.id) == null) return@withContext null
-                    if (saved.features.reaction != null) {
-                        val bound = store.transaction {
-                            store.get("action-recipient-device", envelope.id.toString())
-                        }
-                        val pinned = store.transaction {
-                            store.get("peer-device", envelope.recipient.toString())
-                        }
-                        if (bound == null || pinned == null || !bound.contentEquals(pinned)) {
-                            activeCore.journal.applyStatus(envelope.id, "failed")
-                            return@withContext null
-                        }
-                    }
-                    activeCore.queue(
-                        envelope.id,
-                        envelope.recipient,
-                        saved.text,
-                        envelope.createdAt,
-                        System.currentTimeMillis(),
-                        saved.attachments,
-                        saved.features,
-                        silent = saved.silent,
-                    )
+                    prepareRoutedEnvelopeInVault(store, activeCore, envelope, saved)
                 } ?: continue
             val state =
                 sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
@@ -579,19 +477,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             val state = terminalSendState(error)
             if (state != null) {
                 withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, state) }
-                if (error.code == "call_conversation_required") {
-                    val failedCall =
-                        withContext(Dispatchers.IO) {
-                            activeCore.journal.outgoing(envelope.id)?.features?.callSignal
-                        }
-                    if (failedCall != null) {
-                        VoiceCallController.failOutgoingCallIfInitialized(
-                            envelope.recipient,
-                            failedCall.callId,
-                            CallEndReason.FAILED,
-                        )
-                    }
-                }
+                failEnvelopeCallIfNeeded(activeCore, envelope, error)
             } else {
                 completed = false
             }
@@ -640,4 +526,165 @@ private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: Messagi
                 }
             }
         }
+}
+
+private fun queuePreparedDraftInVault(
+    store: VaultStore,
+    activeCore: MessagingCore,
+    draft: DraftChat,
+) {
+    if (draft.features.reaction != null) {
+        val matches = store.transaction {
+            val expected = store.get("action-recipient-device", draft.id.toString())
+            val pinned = store.get("peer-device", draft.recipient.toString())
+            expected != null && pinned != null && expected.contentEquals(pinned)
+        }
+        if (!matches) {
+            store.transaction {
+                if (store.get("draft", draft.id.toString()) != null) {
+                    store.put(
+                        "draft",
+                        draft.id.toString(),
+                        draft.copy(state = "cancelled").encode(),
+                    )
+                }
+            }
+            return
+        }
+    }
+    val stillQueued = store.transaction {
+        store.get("draft", draft.id.toString())?.let(DraftChat::parse)?.state == "queued"
+    }
+    if (!stillQueued) return
+    activeCore.queue(
+        draft.id,
+        draft.recipient,
+        draft.text,
+        draft.createdAt,
+        System.currentTimeMillis(),
+        draft.attachments,
+        draft.features,
+        silent = draft.silent,
+    )
+}
+
+private suspend fun handleDraftEncryptError(
+    session: ChatSession,
+    store: VaultStore,
+    draft: DraftChat,
+    error: Exception,
+): Boolean {
+    if (error is ServiceFailure && isSessionFatalSendFailure(error)) throw error
+    if (error is PeerIdentityChanged) session.markPeerRecoveryNeeded(error.peer)
+    val terminalDraftState = classifyTerminalDraftFailure(error)
+    val handledTerminally = terminalDraftState != null
+    if (terminalDraftState != null) {
+        persistTerminalDraftFailure(store, draft, terminalDraftState, error)
+    }
+    session.notice = ChatSession.explanation(session.appContext, error)
+    return handledTerminally
+}
+
+private fun prepareRoutedEnvelopeInVault(
+    store: VaultStore,
+    activeCore: MessagingCore,
+    envelope: ChatEnvelope,
+    saved: StoredChat,
+): RoutedMessage? {
+    if (activeCore.journal.outgoing(envelope.id) == null) return null
+    if (saved.features.reaction != null) {
+        val bound = store.transaction {
+            store.get("action-recipient-device", envelope.id.toString())
+        }
+        val pinned = store.transaction {
+            store.get("peer-device", envelope.recipient.toString())
+        }
+        if (bound == null || pinned == null || !bound.contentEquals(pinned)) {
+            activeCore.journal.applyStatus(envelope.id, "failed")
+            return null
+        }
+    }
+    return activeCore.queue(
+        envelope.id,
+        envelope.recipient,
+        saved.text,
+        envelope.createdAt,
+        System.currentTimeMillis(),
+        saved.attachments,
+        saved.features,
+        silent = saved.silent,
+    )
+}
+
+private fun cancelTerminalCallMeReminderIfNeeded(
+    context: Context,
+    sender: UUID,
+    features: ChatFeatures,
+) {
+    if (features.callMe?.action?.isTerminal == true) {
+        CallMeReminderWorker.cancelPeer(context, sender)
+    }
+}
+
+private fun classifyTerminalDraftFailure(error: Exception): String? =
+    when {
+        error is ServiceFailure && terminalSendState(error) != null -> terminalSendState(error)
+        error is ServiceFailure &&
+            error.code in
+                setOf(
+                    "recipient_unavailable",
+                    "person_not_found",
+                    "recipient_media_unsupported",
+                    "media_not_enabled",
+                    "media_unavailable",
+                ) -> "failed"
+        error is FileNotFoundException || error is NoSuchFileException -> "failed"
+        else -> null
+    }
+
+private suspend fun persistTerminalDraftFailure(
+    store: VaultStore,
+    draft: DraftChat,
+    terminalDraftState: String,
+    error: Exception,
+) {
+    withContext(Dispatchers.IO) {
+        store.transaction {
+            if (store.get("draft", draft.id.toString()) != null) {
+                store.put(
+                    "draft",
+                    draft.id.toString(),
+                    draft.copy(state = terminalDraftState).encode(),
+                )
+            }
+        }
+    }
+    if (
+        error is ServiceFailure &&
+            error.code == "call_conversation_required" &&
+            draft.features.callSignal != null
+    ) {
+        VoiceCallController.failOutgoingCallIfInitialized(
+            draft.recipient,
+            draft.features.callSignal.callId,
+            CallEndReason.FAILED,
+        )
+    }
+}
+
+private suspend fun failEnvelopeCallIfNeeded(
+    activeCore: MessagingCore,
+    envelope: ChatEnvelope,
+    error: ServiceFailure,
+) {
+    if (error.code != "call_conversation_required") return
+    val failedCall =
+        withContext(Dispatchers.IO) {
+            activeCore.journal.outgoing(envelope.id)?.features?.callSignal
+        } ?: return
+    VoiceCallController.failOutgoingCallIfInitialized(
+        envelope.recipient,
+        failedCall.callId,
+        CallEndReason.FAILED,
+    )
 }

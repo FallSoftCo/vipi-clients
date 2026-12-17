@@ -220,6 +220,19 @@ final class GroupsControlCrypto {
             }
         }
     }
+    private static func parseCreatedTimestampMs(_ raw: String) throws -> Int64 {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var date = parser.date(from: raw)
+        if date == nil {
+            parser.formatOptions = [.withInternetDateTime]
+            date = parser.date(from: raw)
+        }
+        guard let date, date.timeIntervalSince1970 >= 0, date.timeIntervalSince1970 < 10_000_000_000 else {
+            throw GroupsFailure.invalidMessage
+        }
+        return Int64((date.timeIntervalSince1970 * 1000).rounded())
+    }
     func receive(_ item: GroupIncoming, now: Int64) throws {
         try vault.transaction {
             guard item.group_kind == "control", item.recipient_device_id == core.device.id,
@@ -227,17 +240,7 @@ final class GroupsControlCrypto {
                 item.group_epoch > 0, [2, 3].contains(item.cipher_type), (32...65536).contains(item.ciphertext.count),
                 try vault.get("blocked", item.sender_id.uuidString.lowercased()) == nil
             else { throw GroupsFailure.identityChanged }
-            let parser = ISO8601DateFormatter()
-            parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            var date = parser.date(from: item.created_at)
-            if date == nil {
-                parser.formatOptions = [.withInternetDateTime]
-                date = parser.date(from: item.created_at)
-            }
-            guard let date, date.timeIntervalSince1970 >= 0, date.timeIntervalSince1970 < 10_000_000_000 else {
-                throw GroupsFailure.invalidMessage
-            }
-            let created = Int64((date.timeIntervalSince1970 * 1000).rounded())
+            let created = try Self.parseCreatedTimestampMs(item.created_at)
             let envelope = ChatEnvelope(
                 id: item.id, sender: item.sender_id, recipient: vault.account, createdAt: created,
                 type: item.cipher_type, ciphertext: item.ciphertext)

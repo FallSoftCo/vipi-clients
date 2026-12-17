@@ -519,37 +519,15 @@ public enum PhotoVisionPipelineCore {
             }
 
             // Guardrail 4: Scoped Core -> Zoom-In Hierarchy.
-            var triggeredPacks: [PhotoVisionPackMatrix] = []
-            for packName in packs.subPacks.keys.sorted() {
-                guard let pack = packs.subPacks[packName] else { continue }
-                let coreTriggered = chosenPack == "core" && pack.triggerCore.contains(chosenLabel)
-                let hybridPetTriggered =
-                    packName == "animals_nature"
-                    && (rawDFine == "dog" || rawDFine == "cat")
-                    && proposal.score >= hybridPetDFineFloor
-                if coreTriggered || hybridPetTriggered {
-                    triggeredPacks.append(pack)
-                }
-            }
-
-            var bestUpgrade: (pack: String, label: String, score: Float)?
-            for subPack in triggeredPacks {
-                let topSub = topMatches(
-                    embedding: unitEmbedding, matrix: subPack.embeddings,
-                    labels: subPack.labels, dim: dim, topK: 2)
-                guard let first = topSub.first else { continue }
-                let secondScore = topSub.count >= 2 ? topSub[1].score : 0
-                let qualifies =
-                    first.score >= baseSim + subPackUpgradeMargin
-                    && first.score >= subPackMinSim
-                    && (first.score - secondScore) >= subPackSecondBestMargin
-                if qualifies {
-                    if bestUpgrade == nil || first.score > bestUpgrade!.score {
-                        bestUpgrade = (subPack.name, first.label.lowercased(), first.score)
-                    }
-                }
-            }
-            if let upgrade = bestUpgrade {
+            if let upgrade = bestSubPackUpgrade(
+                unitEmbedding: unitEmbedding,
+                rawDFine: rawDFine,
+                proposalScore: proposal.score,
+                chosenLabel: chosenLabel,
+                chosenPack: chosenPack,
+                baseSim: baseSim,
+                packs: packs)
+            {
                 chosenLabel = upgrade.label
                 chosenPack = upgrade.pack
                 baseSim = upgrade.score
@@ -563,6 +541,49 @@ public enum PhotoVisionPipelineCore {
         return PhotoVisionTag(
             id: tagID, kind: .object, label: chosenLabel, score: scorePercent,
             bbox: proposal.rect.toPhotoVisionBox(), pack: chosenPack)
+    }
+
+    private static func bestSubPackUpgrade(
+        unitEmbedding: [Float],
+        rawDFine: String,
+        proposalScore: Float,
+        chosenLabel: String,
+        chosenPack: String,
+        baseSim: Float,
+        packs: PhotoVisionWordPacks
+    ) -> (pack: String, label: String, score: Float)? {
+        let dim = packs.embeddingDim
+        var triggeredPacks: [PhotoVisionPackMatrix] = []
+        for packName in packs.subPacks.keys.sorted() {
+            guard let pack = packs.subPacks[packName] else { continue }
+            let coreTriggered = chosenPack == "core" && pack.triggerCore.contains(chosenLabel)
+            let hybridPetTriggered =
+                packName == "animals_nature"
+                && (rawDFine == "dog" || rawDFine == "cat")
+                && proposalScore >= hybridPetDFineFloor
+            if coreTriggered || hybridPetTriggered {
+                triggeredPacks.append(pack)
+            }
+        }
+
+        var bestUpgrade: (pack: String, label: String, score: Float)?
+        for subPack in triggeredPacks {
+            let topSub = topMatches(
+                embedding: unitEmbedding, matrix: subPack.embeddings,
+                labels: subPack.labels, dim: dim, topK: 2)
+            guard let first = topSub.first else { continue }
+            let secondScore = topSub.count >= 2 ? topSub[1].score : 0
+            let qualifies =
+                first.score >= baseSim + subPackUpgradeMargin
+                && first.score >= subPackMinSim
+                && (first.score - secondScore) >= subPackSecondBestMargin
+            if qualifies {
+                if bestUpgrade == nil || first.score > bestUpgrade!.score {
+                    bestUpgrade = (subPack.name, first.label.lowercased(), first.score)
+                }
+            }
+        }
+        return bestUpgrade
     }
 
     /// Deduplicates tags, demotes background fillers behind concrete objects,

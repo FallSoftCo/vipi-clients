@@ -101,6 +101,15 @@ internal class GroupsV2Coordinator(
      * Persists per-`(groupId, userId, deviceId)` skip/backoff metadata so blocked or offline peers
      * never trigger repeated key-claim or re-encrypt storms. All crypto runs on [workDispatcher].
      */
+    private data class SkdmDistributionRequest(
+        val blockedPeers: Set<UUID>,
+        val onlyTargets: Set<UUID>?,
+        val bootstrapTargets: Set<UUID>,
+        val forceRotate: Boolean,
+        val forceReason: String?,
+        val nowMs: Long,
+    )
+
     suspend fun distributeMissingSkdms(
         group: GroupSnapshot,
         blockedPeers: Set<UUID> = emptySet(),
@@ -112,75 +121,221 @@ internal class GroupsV2Coordinator(
     ): SkdmDistributionSummary =
         distributeMissingSkdmsInternal(
             group = group,
-            blockedPeers = blockedPeers,
-            onlyTargets = onlyTargets,
-            bootstrapTargets = bootstrapTargets,
-            forceRotate = forceRotate,
-            forceReason = forceReason,
-            nowMs = nowMs,
+            request =
+                SkdmDistributionRequest(
+                    blockedPeers = blockedPeers,
+                    onlyTargets = onlyTargets,
+                    bootstrapTargets = bootstrapTargets,
+                    forceRotate = forceRotate,
+                    forceReason = forceReason,
+                    nowMs = nowMs,
+                ),
             allowEpochRetry = true,
         )
 
     private suspend fun distributeMissingSkdmsInternal(
         group: GroupSnapshot,
-        blockedPeers: Set<UUID>,
-        onlyTargets: Set<UUID>?,
-        bootstrapTargets: Set<UUID>,
-        forceRotate: Boolean,
-        forceReason: String?,
-        nowMs: Long,
+        request: SkdmDistributionRequest,
         allowEpochRetry: Boolean,
     ): SkdmDistributionSummary {
         val full = ensureFullRoster(group)
-        val (prepared, missing, needKeyClaim) =
-            withContext(workDispatcher) {
-                val prep =
-                    senderKeys.ensureLocalSenderKey(
-                        groupId = full.id,
-                        nowMs = nowMs,
-                        forceRotate = forceRotate,
-                        forceReason = forceReason,
-                    )
-                val targets =
-                    senderKeys.missingDistributionTargets(
-                        groupId = full.id,
-                        rosterMembers = full.members,
-                        blockedPeers = blockedPeers,
-                        onlyTargets = onlyTargets,
-                        nowMs = nowMs,
-                    )
-                val claimsNeeded =
-                    if (targets.isEmpty()) {
-                        emptyList()
-                    } else {
-                        store.vault.transaction {
-                            targets.filter { member ->
-                                val targetDevice = member.device?.toString()
-                                !senderKeys.backend.containsPeerSessionInTransaction(member.id) ||
-                                    store.vault
-                                        .get("peer-device", member.id.toString())
-                                        ?.toString(Charsets.UTF_8) != targetDevice
-                            }
-                        }
-                    }
-                Triple(prep, targets, claimsNeeded)
-            }
-        if (missing.isEmpty()) {
-            return SkdmDistributionSummary(prepared.rotated, 0, 0, 0, 0)
-        }
+        val (prepared, missing, needKeyClaim) = prepareDistributionPlan(full, request)
+        if (missing.isEmpty()) return SkdmDistributionSummary(prepared.rotated, 0, 0, 0, 0)
 
-        val largeGroupAutoAccept = full.largeRoomBehavior.isLargeGroup
         val deviceByMember = full.members.mapNotNull { m -> m.device?.let { m.id to it } }.toMap()
-        var localFailures = 0
         val blockedSkips = mutableListOf<Triple<UUID, UUID, String>>()
         val backoffSkips = mutableListOf<Triple<UUID, UUID, String>>()
         val claimSkippedIds = HashSet<UUID>()
+        var localFailures =
+            claimMissingGroupSessions(
+                groupId = full.id,
+                needKeyClaim = needKeyClaim,
+                deviceByMember = deviceByMember,
+                largeGroupAutoAccept = full.largeRoomBehavior.isLargeGroup,
+                blockedSkips = blockedSkips,
+                backoffSkips = backoffSkips,
+                claimSkippedIds = claimSkippedIds,
+            )
 
+        val (sealedPairs, sealFailures) =
+            sealMissingSkdmEnvelopes(
+                full = full,
+                prepared = prepared,
+                missing = missing,
+                bootstrapTargets = request.bootstrapTargets,
+                claimSkippedIds = claimSkippedIds,
+                backoffSkips = backoffSkips,
+                nowMs = request.nowMs,
+            )
+        localFailures += sealFailures
+
+        var deliveredCount = 0
+        var skippedBlockedCount = 0
+        var skippedStaleCount = 0
+        for (batch in sealedPairs.chunked(GroupsV2Api.MAX_SKDM_BATCH)) {
+            val result =
+                try {
+                    v2Api.sendSkdmBatch(
+                        groupId = full.id,
+                        epoch = full.epoch,
+                        envelopes = batch.map { it.second },
+                        createdAtMs = request.nowMs,
+                    )
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (failure: ServiceFailure) {
+                    if (
+                        failure.code == "stale_group_epoch" || failure.code == "group_epoch_changed"
+                    ) {
+                        flushPendingPeerSkips(full.id, blockedSkips, backoffSkips, request.nowMs)
+                        val prior =
+                            SkdmDistributionSummary(
+                                prepared.rotated,
+                                deliveredCount,
+                                skippedBlockedCount,
+                                skippedStaleCount,
+                                localFailures,
+                            )
+                        val retried =
+                            if (allowEpochRetry) {
+                                retryDistributionAfterStaleEpoch(full, request, prior)
+                            } else null
+                        if (retried != null) return retried
+                        // Never poison per-peer exponential backoff on stale_group_epoch!
+                        localFailures += batch.size
+                        break
+                    }
+                    localFailures += recordBatchUploadFailure(batch, backoffSkips)
+                    continue
+                } catch (_: Exception) {
+                    localFailures += recordBatchUploadFailure(batch, backoffSkips)
+                    continue
+                }
+            recordSkdmBatchOutcome(full.id, result, deviceByMember, blockedSkips, backoffSkips)
+            deliveredCount += result.delivered.size
+            skippedBlockedCount += result.skippedBlocked.size
+            skippedStaleCount += result.skippedStaleDevice.size
+        }
+
+        flushPendingPeerSkips(full.id, blockedSkips, backoffSkips, request.nowMs)
+
+        return SkdmDistributionSummary(
+            rotated = prepared.rotated,
+            deliveredCount = deliveredCount,
+            skippedBlockedCount = skippedBlockedCount,
+            skippedStaleCount = skippedStaleCount,
+            failedLocalCount = localFailures,
+        )
+    }
+
+    private fun recordBatchUploadFailure(
+        batch: List<Pair<GroupMember, JSONObject>>,
+        backoffSkips: MutableList<Triple<UUID, UUID, String>>,
+    ): Int {
+        batch.forEach { (m, _) ->
+            m.device?.let { backoffSkips += Triple(m.id, it, "skdm_upload_error") }
+        }
+        return batch.size
+    }
+
+    private suspend fun retryDistributionAfterStaleEpoch(
+        full: GroupSnapshot,
+        request: SkdmDistributionRequest,
+        prior: SkdmDistributionSummary,
+    ): SkdmDistributionSummary? {
+        val refreshed = suspendRunCatching { syncRosterDelta(full) }.getOrNull() ?: return null
+        val retry =
+            distributeMissingSkdmsInternal(
+                group = refreshed,
+                request = request.copy(forceRotate = false, forceReason = null),
+                allowEpochRetry = false,
+            )
+        return SkdmDistributionSummary(
+            rotated = prior.rotated || retry.rotated,
+            deliveredCount = prior.deliveredCount + retry.deliveredCount,
+            skippedBlockedCount = prior.skippedBlockedCount + retry.skippedBlockedCount,
+            skippedStaleCount = prior.skippedStaleCount + retry.skippedStaleCount,
+            failedLocalCount = prior.failedLocalCount + retry.failedLocalCount,
+        )
+    }
+
+    private suspend fun prepareDistributionPlan(
+        full: GroupSnapshot,
+        request: SkdmDistributionRequest,
+    ): Triple<LocalSenderKeyPrepared, List<GroupMember>, List<GroupMember>> =
+        withContext(workDispatcher) {
+            val prep =
+                senderKeys.ensureLocalSenderKey(
+                    groupId = full.id,
+                    nowMs = request.nowMs,
+                    forceRotate = request.forceRotate,
+                    forceReason = request.forceReason,
+                )
+            val targets =
+                senderKeys.missingDistributionTargets(
+                    groupId = full.id,
+                    rosterMembers = full.members,
+                    blockedPeers = request.blockedPeers,
+                    onlyTargets = request.onlyTargets,
+                    nowMs = request.nowMs,
+                )
+            val claimsNeeded =
+                if (targets.isEmpty()) {
+                    emptyList()
+                } else {
+                    store.vault.transaction {
+                        targets.filter { member ->
+                            val targetDevice = member.device?.toString()
+                            !senderKeys.backend.containsPeerSessionInTransaction(member.id) ||
+                                store.vault
+                                    .get("peer-device", member.id.toString())
+                                    ?.toString(Charsets.UTF_8) != targetDevice
+                        }
+                    }
+                }
+            Triple(prep, targets, claimsNeeded)
+        }
+
+    private suspend fun recordSkdmBatchOutcome(
+        groupId: UUID,
+        result: SkdmBatchResult,
+        deviceByMember: Map<UUID, UUID>,
+        blockedSkips: MutableList<Triple<UUID, UUID, String>>,
+        backoffSkips: MutableList<Triple<UUID, UUID, String>>,
+    ) {
+        val deliveredMap = LinkedHashMap<UUID, UUID>(result.delivered.size)
+        for (uid in result.delivered) {
+            val dev = deviceByMember[uid] ?: continue
+            deliveredMap[uid] = dev
+        }
+        for (uid in result.skippedBlocked) {
+            deviceByMember[uid]?.let {
+                blockedSkips += Triple(uid, it, SkdmPeerSkipState.REASON_BLOCKED)
+            }
+        }
+        for (uid in result.skippedStaleDevice) {
+            deviceByMember[uid]?.let {
+                backoffSkips += Triple(uid, it, SkdmPeerSkipState.REASON_STALE_DEVICE)
+            }
+        }
+        withContext(workDispatcher) { senderKeys.recordDelivered(groupId, deliveredMap) }
+    }
+
+    private suspend fun claimMissingGroupSessions(
+        groupId: UUID,
+        needKeyClaim: List<GroupMember>,
+        deviceByMember: Map<UUID, UUID>,
+        largeGroupAutoAccept: Boolean,
+        blockedSkips: MutableList<Triple<UUID, UUID, String>>,
+        backoffSkips: MutableList<Triple<UUID, UUID, String>>,
+        claimSkippedIds: MutableSet<UUID>,
+    ): Int {
+        var localFailures = 0
         for (chunk in needKeyClaim.chunked(GroupsV2Api.MAX_KEY_CLAIM_BATCH)) {
             val claims = chunk.map { it.id to UUID.randomUUID() }
             val claimed =
                 try {
-                    v2Api.claimGroupKeys(full.id, claims)
+                    v2Api.claimGroupKeys(groupId, claims)
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
@@ -191,7 +346,7 @@ internal class GroupsV2Coordinator(
                     continue
                 }
             val requestByUser = claims.toMap()
-            val chunkFailures =
+            localFailures +=
                 withContext(workDispatcher) {
                     var failed = 0
                     for (bundle in claimed.bundles) {
@@ -216,7 +371,6 @@ internal class GroupsV2Coordinator(
                     }
                     failed
                 }
-            localFailures += chunkFailures
             for (skipped in claimed.skipped) {
                 localFailures++
                 claimSkippedIds += skipped.userId
@@ -228,162 +382,73 @@ internal class GroupsV2Coordinator(
                 }
             }
         }
+        return localFailures
+    }
 
-        val (sealedPairs, sealFailures) =
-            withContext(workDispatcher) {
-                val bootstrapZlib: ByteArray? =
-                    if (bootstrapTargets.isNotEmpty()) {
-                        buildBootstrapZlib(full, prepared.meta.keyGeneration)
-                    } else null
-                val sealed = ArrayList<Pair<GroupMember, JSONObject>>(missing.size)
-                var failed = 0
-                for (member in missing) {
-                    if (member.id in claimSkippedIds) continue
-                    val deviceId = member.device ?: continue
-                    if (!senderKeys.backend.hasPeerSession(member.id)) {
-                        failed++
-                        backoffSkips +=
-                            Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
-                        continue
-                    }
-                    val env = suspendRunCatching {
-                        senderKeys.sealSkdmEnvelope(
-                            groupId = full.id,
-                            epoch = full.epoch,
-                            recipientUserId = member.id,
-                            recipientDeviceId = deviceId,
-                            skdmBytes = prepared.skdmBytes,
-                            bootstrapPacketZlib =
-                                if (member.id in bootstrapTargets) bootstrapZlib else null,
-                            nowMs = nowMs,
-                            keyGeneration = prepared.meta.keyGeneration,
-                        )
-                    }
-                        .getOrNull()
-                    if (env != null) {
-                        sealed += member to env
-                    } else {
-                        failed++
-                        backoffSkips +=
-                            Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
-                    }
+    private suspend fun sealMissingSkdmEnvelopes(
+        full: GroupSnapshot,
+        prepared: LocalSenderKeyPrepared,
+        missing: List<GroupMember>,
+        bootstrapTargets: Set<UUID>,
+        claimSkippedIds: Set<UUID>,
+        backoffSkips: MutableList<Triple<UUID, UUID, String>>,
+        nowMs: Long,
+    ): Pair<List<Pair<GroupMember, JSONObject>>, Int> =
+        withContext(workDispatcher) {
+            val bootstrapZlib: ByteArray? =
+                if (bootstrapTargets.isNotEmpty()) {
+                    buildBootstrapZlib(full, prepared.meta.keyGeneration)
+                } else null
+            val sealed = ArrayList<Pair<GroupMember, JSONObject>>(missing.size)
+            var failed = 0
+            for (member in missing) {
+                if (member.id in claimSkippedIds) continue
+                val deviceId = member.device ?: continue
+                if (!senderKeys.backend.hasPeerSession(member.id)) {
+                    failed++
+                    backoffSkips +=
+                        Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
+                    continue
                 }
-                sealed to failed
-            }
-        localFailures += sealFailures
-
-        var deliveredCount = 0
-        var skippedBlockedCount = 0
-        var skippedStaleCount = 0
-        for (batch in sealedPairs.chunked(GroupsV2Api.MAX_SKDM_BATCH)) {
-            val result =
-                try {
-                    v2Api.sendSkdmBatch(
+                val env = suspendRunCatching {
+                    senderKeys.sealSkdmEnvelope(
                         groupId = full.id,
                         epoch = full.epoch,
-                        envelopes = batch.map { it.second },
-                        createdAtMs = nowMs,
+                        recipientUserId = member.id,
+                        recipientDeviceId = deviceId,
+                        skdmBytes = prepared.skdmBytes,
+                        bootstrapPacketZlib =
+                            if (member.id in bootstrapTargets) bootstrapZlib else null,
+                        nowMs = nowMs,
+                        keyGeneration = prepared.meta.keyGeneration,
                     )
-                } catch (cancel: CancellationException) {
-                    throw cancel
-                } catch (failure: ServiceFailure) {
-                    if (
-                        failure.code == "stale_group_epoch" || failure.code == "group_epoch_changed"
-                    ) {
-                        if (blockedSkips.isNotEmpty() || backoffSkips.isNotEmpty()) {
-                            withContext(workDispatcher) {
-                                senderKeys.recordPeerSkips(
-                                    full.id,
-                                    backoffSkips,
-                                    blocked = false,
-                                    nowMs = nowMs,
-                                )
-                                senderKeys.recordPeerSkips(
-                                    full.id,
-                                    blockedSkips,
-                                    blocked = true,
-                                    nowMs = nowMs,
-                                )
-                            }
-                            blockedSkips.clear()
-                            backoffSkips.clear()
-                        }
-                        if (allowEpochRetry) {
-                            val refreshed = suspendRunCatching { syncRosterDelta(full) }.getOrNull()
-                            if (refreshed != null) {
-                                val retry =
-                                    distributeMissingSkdmsInternal(
-                                        group = refreshed,
-                                        blockedPeers = blockedPeers,
-                                        onlyTargets = onlyTargets,
-                                        bootstrapTargets = bootstrapTargets,
-                                        forceRotate = false,
-                                        forceReason = null,
-                                        nowMs = nowMs,
-                                        allowEpochRetry = false,
-                                    )
-                                return SkdmDistributionSummary(
-                                    rotated = prepared.rotated || retry.rotated,
-                                    deliveredCount = deliveredCount + retry.deliveredCount,
-                                    skippedBlockedCount =
-                                        skippedBlockedCount + retry.skippedBlockedCount,
-                                    skippedStaleCount = skippedStaleCount + retry.skippedStaleCount,
-                                    failedLocalCount = localFailures + retry.failedLocalCount,
-                                )
-                            }
-                        }
-                        // Never poison per-peer exponential backoff on stale_group_epoch!
-                        localFailures += batch.size
-                        break
-                    }
-                    localFailures += batch.size
-                    batch.forEach { (m, _) ->
-                        m.device?.let { backoffSkips += Triple(m.id, it, "skdm_upload_error") }
-                    }
-                    continue
-                } catch (_: Exception) {
-                    localFailures += batch.size
-                    batch.forEach { (m, _) ->
-                        m.device?.let { backoffSkips += Triple(m.id, it, "skdm_upload_error") }
-                    }
-                    continue
                 }
-            val deliveredMap = LinkedHashMap<UUID, UUID>(result.delivered.size)
-            for (uid in result.delivered) {
-                val dev = deviceByMember[uid] ?: continue
-                deliveredMap[uid] = dev
-            }
-            for (uid in result.skippedBlocked) {
-                deviceByMember[uid]?.let {
-                    blockedSkips += Triple(uid, it, SkdmPeerSkipState.REASON_BLOCKED)
+                    .getOrNull()
+                if (env != null) {
+                    sealed += member to env
+                } else {
+                    failed++
+                    backoffSkips +=
+                        Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
                 }
             }
-            for (uid in result.skippedStaleDevice) {
-                deviceByMember[uid]?.let {
-                    backoffSkips += Triple(uid, it, SkdmPeerSkipState.REASON_STALE_DEVICE)
-                }
-            }
-            withContext(workDispatcher) { senderKeys.recordDelivered(full.id, deliveredMap) }
-            deliveredCount += result.delivered.size
-            skippedBlockedCount += result.skippedBlocked.size
-            skippedStaleCount += result.skippedStaleDevice.size
+            sealed to failed
         }
 
-        if (blockedSkips.isNotEmpty() || backoffSkips.isNotEmpty()) {
-            withContext(workDispatcher) {
-                // Record transient backoffs first so terminal blocked skips always take precedence.
-                senderKeys.recordPeerSkips(full.id, backoffSkips, blocked = false, nowMs = nowMs)
-                senderKeys.recordPeerSkips(full.id, blockedSkips, blocked = true, nowMs = nowMs)
-            }
+    private suspend fun flushPendingPeerSkips(
+        groupId: UUID,
+        blockedSkips: MutableList<Triple<UUID, UUID, String>>,
+        backoffSkips: MutableList<Triple<UUID, UUID, String>>,
+        nowMs: Long,
+    ) {
+        if (blockedSkips.isEmpty() && backoffSkips.isEmpty()) return
+        withContext(workDispatcher) {
+            // Record transient backoffs first so terminal blocked skips always take precedence.
+            senderKeys.recordPeerSkips(groupId, backoffSkips, blocked = false, nowMs = nowMs)
+            senderKeys.recordPeerSkips(groupId, blockedSkips, blocked = true, nowMs = nowMs)
         }
-
-        return SkdmDistributionSummary(
-            rotated = prepared.rotated,
-            deliveredCount = deliveredCount,
-            skippedBlockedCount = skippedBlockedCount,
-            skippedStaleCount = skippedStaleCount,
-            failedLocalCount = localFailures,
-        )
+        blockedSkips.clear()
+        backoffSkips.clear()
     }
 
     /**
@@ -612,12 +677,29 @@ internal class GroupsV2Coordinator(
             if (!page.hasMore || page.messages.isEmpty()) break
         }
 
+        advanceAndAckBroadcastCursor(current.id, cursor, blockedPeers, nowMs)
+
+        if (missingKeySenders.isNotEmpty()) {
+            for (chunk in
+                missingKeySenders.toList().chunked(GroupsV2Api.MAX_SKDM_REQUEST_SENDERS)) {
+                suspendRunCatching { v2Api.requestSkdm(current.id, chunk) }
+            }
+        }
+        return newlyReceived
+    }
+
+    private suspend fun advanceAndAckBroadcastCursor(
+        groupId: UUID,
+        cursor: Long,
+        blockedPeers: Set<UUID>,
+        nowMs: Long,
+    ) {
         val (safeCursor, shouldAck) =
             withContext(workDispatcher) {
                 store.vault.transaction {
                     val minControlSeq =
                         senderKeys.minUnresolvedControlSeqInTransaction(
-                            current.id,
+                            groupId,
                             blockedPeers,
                             nowMs,
                         )
@@ -627,30 +709,22 @@ internal class GroupsV2Coordinator(
                         } else {
                             cursor
                         }
-                    val saved = senderKeys.broadcastCursorOrNullInTransaction(current.id)
+                    val saved = senderKeys.broadcastCursorOrNullInTransaction(groupId)
                     if (saved == null || safe > saved) {
-                        senderKeys.saveBroadcastCursorInTransaction(current.id, safe)
+                        senderKeys.saveBroadcastCursorInTransaction(groupId, safe)
                     }
-                    val lastAcked = senderKeys.ackedBroadcastCursorOrNullInTransaction(current.id)
+                    val lastAcked = senderKeys.ackedBroadcastCursorOrNullInTransaction(groupId)
                     safe to (safe > 0L && (lastAcked == null || safe > lastAcked))
                 }
             }
         if (shouldAck) {
-            suspendRunCatching { v2Api.ackBroadcast(current.id, safeCursor) }
+            suspendRunCatching { v2Api.ackBroadcast(groupId, safeCursor) }
                 .onSuccess {
                     withContext(workDispatcher) {
-                        senderKeys.saveAckedBroadcastCursor(current.id, safeCursor)
+                        senderKeys.saveAckedBroadcastCursor(groupId, safeCursor)
                     }
                 }
         }
-
-        if (missingKeySenders.isNotEmpty()) {
-            for (chunk in
-                missingKeySenders.toList().chunked(GroupsV2Api.MAX_SKDM_REQUEST_SENDERS)) {
-                suspendRunCatching { v2Api.requestSkdm(current.id, chunk) }
-            }
-        }
-        return newlyReceived
     }
 
     private fun loadSyncAuthState(groupId: UUID): BroadcastSyncAuthState =

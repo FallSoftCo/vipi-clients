@@ -644,6 +644,7 @@ internal suspend fun ChatSession.blockAndDeleteMessageRequest(
     // Always enforce the block first so a report error (e.g. 429 report_limit_reached or a
     // captionless media message) can never leave a spammer unblocked.
     setBlocked(true, peer)
+    var reportError: Exception? = null
     if (!reportReason.isNullOrBlank()) {
         try {
             if (reportItem != null && reportItem.text.isNotBlank()) {
@@ -659,9 +660,13 @@ internal suspend fun ChatSession.blockAndDeleteMessageRequest(
             }
         } catch (cancel: CancellationException) {
             throw cancel
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             // Best-effort report; never abort deletion after the peer is blocked.
+            reportError = error
         }
     }
     deleteConversationAsync(peer)
+    if (reportError != null && notice == null) {
+        notice = ChatSession.explanation(appContext, reportError)
+    }
 }

@@ -356,46 +356,15 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                 let code = connection?.failureCode ?? (error as? ServiceFailure)?.status ?? 0
                 let retryAfter = connection?.retryAfterSeconds ?? (error as? ServiceFailure)?.retryAfterSeconds
                 let elapsed = began.duration(to: clock())
-                let accepted = connection?.hasAcceptedConnection == true || elapsed >= .seconds(5)
-                if accepted { refreshed = false }
-                connection?.close()
-                socket = nil
-                if code == 4403 || code == 403 {
-                    if let verifyAuthorizationEnded {
-                        let revoked = await verifyAuthorizationEnded()
-                        guard generation == id, !Task.isCancelled else { return }
-                        if revoked {
-                            blocked = true
-                            authorizationEnded()
-                            return
-                        }
-                    } else {
-                        blocked = true
-                        authorizationEnded()
-                        return
-                    }
-                }
-                if code == 4401 || code == 401 {
-                    guard !refreshed, let connection else {
-                        blocked = true
-                        authorizationEnded()
-                        return
-                    }
-                    do {
-                        try await connection.refreshAuthorization()
-                        refreshed = true
-                    } catch {
-                        if Self.isPermanentAuthFailure(error) {
-                            blocked = true
-                            authorizationEnded()
-                            return
-                        }
-                    }
-                } else if Self.isPermanentAuthFailure(error) {
-                    blocked = true
-                    authorizationEnded()
-                    return
-                }
+                let shouldContinue = await handleDisconnectFailure(
+                    error: error,
+                    connection: connection,
+                    id: id,
+                    code: code,
+                    elapsed: elapsed,
+                    refreshed: &refreshed
+                )
+                guard shouldContinue else { return }
                 if elapsed >= .seconds(30) { failures = 0 }
                 let delay = Self.reconnectDelay(
                     failures: failures,
@@ -407,6 +376,57 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                 do { try await sleep(delay) } catch { return }
             }
         }
+    }
+
+    private func handleDisconnectFailure(
+        error: Error,
+        connection: (any ForegroundEventSocket)?,
+        id: UUID,
+        code: Int,
+        elapsed: Duration,
+        refreshed: inout Bool
+    ) async -> Bool {
+        let accepted = connection?.hasAcceptedConnection == true || elapsed >= .seconds(5)
+        if accepted { refreshed = false }
+        connection?.close()
+        socket = nil
+        if code == 4403 || code == 403 {
+            if let verifyAuthorizationEnded {
+                let revoked = await verifyAuthorizationEnded()
+                guard generation == id, !Task.isCancelled else { return false }
+                if revoked {
+                    blocked = true
+                    authorizationEnded()
+                    return false
+                }
+            } else {
+                blocked = true
+                authorizationEnded()
+                return false
+            }
+        }
+        if code == 4401 || code == 401 {
+            guard !refreshed, let connection else {
+                blocked = true
+                authorizationEnded()
+                return false
+            }
+            do {
+                try await connection.refreshAuthorization()
+                refreshed = true
+            } catch {
+                if Self.isPermanentAuthFailure(error) {
+                    blocked = true
+                    authorizationEnded()
+                    return false
+                }
+            }
+        } else if Self.isPermanentAuthFailure(error) {
+            blocked = true
+            authorizationEnded()
+            return false
+        }
+        return true
     }
 
     private static func isPermanentAuthFailure(_ error: Error) -> Bool {

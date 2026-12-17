@@ -267,7 +267,8 @@ internal object TabSplitDispatcher {
         // Auto-dispatch 1:1 E2EE Payment Request DM cards to each non-creditor debtor.
         for ((participantStr, shareMinor) in sharesMinor) {
             if (shareMinor <= 0L || participantStr == selfId.toString()) continue
-            val debtorId = runCatching { UUID.fromString(participantStr) }.getOrNull() ?: continue
+            val debtorId =
+                suspendRunCatching { UUID.fromString(participantStr) }.getOrNull() ?: continue
             if (debtorId in chat.blockedPeers || debtorId in chat.peersNeedingRecovery) continue
             val hasUnverifiedIdentity =
                 chat.sessionVault?.let {

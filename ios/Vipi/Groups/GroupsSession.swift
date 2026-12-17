@@ -238,6 +238,74 @@ import VipiCore
         }
     }
 
+    private func reconcileListedGroup(_ raw: GroupSnapshot, previousDepartedIDs: Set<UUID>) throws -> GroupSnapshot {
+        var group = raw
+        if previousDepartedIDs.contains(group.id) {
+            // Re-invited/rejoined after prior departure or kick: clear stale active authorization
+            // while preserving local message history (`R4-P0-5`).
+            try? store.vault.transaction {
+                try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                    vault: store.vault, core: crypto.messagingCore, groupID: group.id)
+            }
+        }
+        if group.isCompactSummary {
+            // Preserve compact GET /v1/groups summaries without eagerly firing N sequential api.detail()
+            // calls on @MainActor; full details lazy-load on room entry or send.
+            if let cached = snapshot(group.id), !cached.isCompactSummary, cached.epoch == group.epoch {
+                group.members = cached.members
+                group.invitations = cached.invitations
+                group.join_requests = cached.join_requests
+            }
+        } else if let cached = snapshot(group.id), !cached.members.isEmpty {
+            let departed = Set(cached.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
+            for uid in departed {
+                try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
+            }
+        } else if group.isV2, let approved = try? membership.current(group.id) {
+            let departed = Set(approved.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
+            for uid in departed {
+                try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
+            }
+        }
+        GroupTitleCrypto.resolve(&group, in: store.vault)
+        if group.title.isEmpty, let cached = snapshot(group.id)?.title, !cached.isEmpty {
+            group.title = cached
+        } else if group.title.isEmpty {
+            group.title = String(localized: "Encrypted group")
+        }
+        try store.save(group)
+        return group
+    }
+
+    private func resolveListedInvitation(_ raw: GroupInvitation, nowMs: Int64) -> GroupInvitation {
+        var inv = raw
+        if let enc = inv.encrypted_title {
+            do {
+                let clear = try crypto.messagingCore.decryptOpaqueSealed(
+                    enc, expectedSender: inv.invited_by,
+                    cacheKey: inv.id.uuidString.lowercased(), now: nowMs,
+                    stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs)
+                let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
+                if pkg.group_id == inv.group_id {
+                    try GroupTitleCrypto.saveKey(
+                        pkg.title_key, epoch: max(pkg.epoch, inv.epoch), for: inv.group_id, in: store.vault)
+                    if let groupEnc = inv.group_encrypted_title,
+                        let latestTitle = GroupTitleCrypto.decrypt(groupEnc, keyData: pkg.title_key)
+                    {
+                        inv.title = latestTitle
+                    } else {
+                        inv.title = pkg.title
+                    }
+                }
+            } catch {
+                if inv.title.isEmpty { inv.title = String(localized: "Group invitation") }
+            }
+        } else if inv.title.isEmpty {
+            inv.title = String(localized: "Group invitation")
+        }
+        return inv
+    }
+
     func refresh() async {
         guard !closed else { return }
         if busy {
@@ -252,73 +320,11 @@ import VipiCore
             let result = try await api.list()
             try Task.checkCancellation()
             guard !closed else { return }
-            var resolvedGroups: [GroupSnapshot] = []
-            for var group in result.groups {
-                if previousDepartedIDs.contains(group.id) {
-                    // Re-invited/rejoined after prior departure or kick: clear stale active authorization
-                    // while preserving local message history (`R4-P0-5`).
-                    try? store.vault.transaction {
-                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
-                            vault: store.vault, core: crypto.messagingCore, groupID: group.id)
-                    }
-                }
-                if group.isCompactSummary {
-                    // Preserve compact GET /v1/groups summaries without eagerly firing N sequential api.detail()
-                    // calls on @MainActor; full details lazy-load on room entry or send.
-                    if let cached = snapshot(group.id), !cached.isCompactSummary, cached.epoch == group.epoch {
-                        group.members = cached.members
-                        group.invitations = cached.invitations
-                        group.join_requests = cached.join_requests
-                    }
-                } else if let cached = snapshot(group.id), !cached.members.isEmpty {
-                    let departed = Set(cached.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
-                    for uid in departed {
-                        try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
-                    }
-                } else if group.isV2, let approved = try? membership.current(group.id) {
-                    let departed = Set(approved.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
-                    for uid in departed {
-                        try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
-                    }
-                }
-                GroupTitleCrypto.resolve(&group, in: store.vault)
-                if group.title.isEmpty, let cached = snapshot(group.id)?.title, !cached.isEmpty {
-                    group.title = cached
-                } else if group.title.isEmpty {
-                    group.title = String(localized: "Encrypted group")
-                }
-                try store.save(group)
-                resolvedGroups.append(group)
+            let resolvedGroups = try result.groups.map {
+                try reconcileListedGroup($0, previousDepartedIDs: previousDepartedIDs)
             }
-            var resolvedInvitations: [GroupInvitation] = []
             let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-            for var inv in result.invitations {
-                if let enc = inv.encrypted_title {
-                    do {
-                        let clear = try crypto.messagingCore.decryptOpaqueSealed(
-                            enc, expectedSender: inv.invited_by,
-                            cacheKey: inv.id.uuidString.lowercased(), now: nowMs,
-                            stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs)
-                        let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
-                        if pkg.group_id == inv.group_id {
-                            try GroupTitleCrypto.saveKey(
-                                pkg.title_key, epoch: max(pkg.epoch, inv.epoch), for: inv.group_id, in: store.vault)
-                            if let groupEnc = inv.group_encrypted_title,
-                                let latestTitle = GroupTitleCrypto.decrypt(groupEnc, keyData: pkg.title_key)
-                            {
-                                inv.title = latestTitle
-                            } else {
-                                inv.title = pkg.title
-                            }
-                        }
-                    } catch {
-                        if inv.title.isEmpty { inv.title = String(localized: "Group invitation") }
-                    }
-                } else if inv.title.isEmpty {
-                    inv.title = String(localized: "Group invitation")
-                }
-                resolvedInvitations.append(inv)
-            }
+            let resolvedInvitations = result.invitations.map { resolveListedInvitation($0, nowMs: nowMs) }
             // Retain departed histories locally, but stop presenting cached stale
             // membership as an active conversation after authoritative refresh.
             let activeIDs = Set(resolvedGroups.map(\.id))
@@ -338,7 +344,11 @@ import VipiCore
             loaded = true
             notice = nil
             revision += 1
-        } catch is CancellationError {} catch { notice = Self.explanation(error) }
+        } catch is CancellationError {
+            return
+        } catch {
+            notice = Self.explanation(error)
+        }
     }
     func put(_ raw: GroupSnapshot) throws {
         var value = raw

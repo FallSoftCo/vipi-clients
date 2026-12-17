@@ -433,36 +433,88 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         }
     }
 
+    private struct IncomingOfferGlareResolution {
+        let proceed: Bool
+        let autoAnswer: Bool
+        let preservedMute: Bool
+    }
+
+    private func resolveIncomingOfferGlare(
+        callID: UUID, from peer: UUID, nowMs: Int64
+    ) -> IncomingOfferGlareResolution {
+        guard let existing = activeCall else {
+            return IncomingOfferGlareResolution(proceed: true, autoAnswer: false, preservedMute: false)
+        }
+        if existing.callID == callID {
+            return IncomingOfferGlareResolution(proceed: false, autoAnswer: false, preservedMute: false)
+        }
+        if existing.state == .outgoingDialing && existing.peer == peer {
+            let isPolite: Bool
+            if let localUserID = chat?.profile?.id ?? chat?.vault?.account {
+                isPolite = CallSessionStateMachine.isPolitePeer(localUserID: localUserID, peerUserID: peer)
+            } else {
+                isPolite = true
+            }
+            if !isPolite {
+                // Impolite peer wins glare: ignore colliding offer silently without sending BUSY.
+                return IncomingOfferGlareResolution(proceed: false, autoAnswer: false, preservedMute: false)
+            }
+            // Polite peer yields its outgoing offer silently and auto-answers the peer's offer.
+            let preservedMute = existing.isMuted
+            teardownCall(reason: .completed, notifyPeer: false, callKitAction: .requestLocalEnd)
+            return IncomingOfferGlareResolution(proceed: true, autoAnswer: true, preservedMute: preservedMute)
+        }
+        try? dispatchSignal(.makeBusy(callID: callID, sentAtMs: nowMs), to: peer)
+        return IncomingOfferGlareResolution(proceed: false, autoAnswer: false, preservedMute: false)
+    }
+
+    private func startPreRingWarmUp(
+        callID: UUID, peer: UUID, sdp: String, chat: ChatSession, device: DeviceCredential
+    ) {
+        preRingWarmTask?.cancel()
+        preRingWarmTask = Task { @MainActor [weak self] in
+            guard let self, self.activeCall?.callID == callID else { return }
+            let turn = await chat.api.fetchTurnCredentialsResult(device: device)
+            self.recordTurnFetch(turn, nowMs: self.clockMs())
+            guard !Task.isCancelled, self.activeCall?.callID == callID else {
+                self.closeStaleEngineIfOwned(callID: callID)
+                return
+            }
+            do {
+                self.activeEngineCallID = callID
+                try await self.engine.prepareIncomingOffer(
+                    sdp: sdp, iceServers: turn.iceServers, forceRelay: false)
+                guard !Task.isCancelled, self.activeCall?.callID == callID else {
+                    self.closeStaleEngineIfOwned(callID: callID)
+                    return
+                }
+                self.remoteOfferReady = true
+                await self.flushPendingRemoteIce()
+                guard !Task.isCancelled, self.activeCall?.callID == callID else {
+                    self.closeStaleEngineIfOwned(callID: callID)
+                    return
+                }
+                try? self.dispatchSignal(
+                    .makeRinging(callID: callID, sentAtMs: self.clockMs(), preRingWarm: true), to: peer
+                )
+            } catch {
+                guard self.activeCall?.callID == callID else {
+                    self.closeStaleEngineIfOwned(callID: callID)
+                    return
+                }
+                self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+            }
+        }
+    }
+
     private func handleIncomingOffer(
         _ signal: CallSignalPayload, callID: UUID, from peer: UUID, nowMs: Int64
     ) {
         guard !signal.isOfferStale(nowMs: nowMs), !recentlyEndedCallIDs.contains(callID), let sdp = signal.sdp,
             Self.hasValidAudioOfferSdp(sdp)
         else { return }
-        var autoAnswerAfterGlare = false
-        var preservedMuteAfterGlare = false
-        if let existing = activeCall {
-            if existing.callID == callID { return }
-            if existing.state == .outgoingDialing && existing.peer == peer {
-                let isPolite: Bool
-                if let localUserID = chat?.profile?.id ?? chat?.vault?.account {
-                    isPolite = CallSessionStateMachine.isPolitePeer(localUserID: localUserID, peerUserID: peer)
-                } else {
-                    isPolite = true
-                }
-                if !isPolite {
-                    // Impolite peer wins glare: ignore colliding offer silently without sending BUSY.
-                    return
-                }
-                // Polite peer yields its outgoing offer silently and auto-answers the peer's offer.
-                preservedMuteAfterGlare = existing.isMuted
-                autoAnswerAfterGlare = true
-                teardownCall(reason: .completed, notifyPeer: false, callKitAction: .requestLocalEnd)
-            } else {
-                try? dispatchSignal(.makeBusy(callID: callID, sentAtMs: nowMs), to: peer)
-                return
-            }
-        }
+        let glare = resolveIncomingOfferGlare(callID: callID, from: peer, nowMs: nowMs)
+        guard glare.proceed else { return }
         guard let chat, let device = chat.core?.device else { return }
 
         lastError = nil
@@ -499,7 +551,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             isOutgoing: false, state: .incomingRinging, preRingWarm: true,
             fingerprint: SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
         )
-        initialCall.isMuted = adoptedPending?.pendingMuted ?? preservedMuteAfterGlare
+        initialCall.isMuted = adoptedPending?.pendingMuted ?? glare.preservedMute
         activeCall = initialCall
 
         if adoptedPending?.pendingEnd == true {
@@ -508,46 +560,12 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         }
 
         scheduleRingTimeout(for: callID, isOutgoing: false)
-
-        preRingWarmTask?.cancel()
-        preRingWarmTask = Task { @MainActor [weak self] in
-            guard let self, self.activeCall?.callID == callID else { return }
-            let turn = await chat.api.fetchTurnCredentialsResult(device: device)
-            self.recordTurnFetch(turn, nowMs: self.clockMs())
-            guard !Task.isCancelled, self.activeCall?.callID == callID else {
-                self.closeStaleEngineIfOwned(callID: callID)
-                return
-            }
-            do {
-                self.activeEngineCallID = callID
-                try await self.engine.prepareIncomingOffer(
-                    sdp: sdp, iceServers: turn.iceServers, forceRelay: false)
-                guard !Task.isCancelled, self.activeCall?.callID == callID else {
-                    self.closeStaleEngineIfOwned(callID: callID)
-                    return
-                }
-                self.remoteOfferReady = true
-                await self.flushPendingRemoteIce()
-                guard !Task.isCancelled, self.activeCall?.callID == callID else {
-                    self.closeStaleEngineIfOwned(callID: callID)
-                    return
-                }
-                try? self.dispatchSignal(
-                    .makeRinging(callID: callID, sentAtMs: self.clockMs(), preRingWarm: true), to: peer
-                )
-            } catch {
-                guard self.activeCall?.callID == callID else {
-                    self.closeStaleEngineIfOwned(callID: callID)
-                    return
-                }
-                self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
-            }
-        }
+        startPreRingWarmUp(callID: callID, peer: peer, sdp: sdp, chat: chat, device: device)
         if adoptedPending?.pendingAnswer == true {
             Task { @MainActor [weak self] in
                 await self?.answerIncomingCallAsync()
             }
-        } else if autoAnswerAfterGlare {
+        } else if glare.autoAnswer {
             answerIncomingCall()
         }
     }

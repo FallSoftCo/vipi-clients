@@ -149,6 +149,15 @@ internal object HistoryBackupCodec {
             return (value as Number).toLong().also { require(it in 0..max) }
         }
 
+        private fun normalizeBlankToNull(row: JSONObject, field: String): Any {
+            val raw = row.get(field)
+            if (raw is String && raw.isBlank()) {
+                row.put(field, JSONObject.NULL)
+                return JSONObject.NULL
+            }
+            return raw
+        }
+
         fun accept(row: JSONObject) {
             require(!ended && count < MAX_RECORDS)
             when (row.getString("type")) {
@@ -164,22 +173,8 @@ internal object HistoryBackupCodec {
                     schema(row, "type", "id", "username", "display_name")
                     val peer = uuid(row, "id")
                     require(peer != account && peers.add(peer))
-                    val rawUsername = row.get("username")
-                    val username =
-                        if (rawUsername is String && rawUsername.isBlank()) {
-                            row.put("username", JSONObject.NULL)
-                            JSONObject.NULL
-                        } else {
-                            rawUsername
-                        }
-                    val rawName = row.get("display_name")
-                    val name =
-                        if (rawName is String && rawName.isBlank()) {
-                            row.put("display_name", JSONObject.NULL)
-                            JSONObject.NULL
-                        } else {
-                            rawName
-                        }
+                    val username = normalizeBlankToNull(row, "username")
+                    val name = normalizeBlankToNull(row, "display_name")
                     if (username != JSONObject.NULL) {
                         require(
                             username is String && username.matches(Regex("[a-z][a-z0-9_]{2,23}"))

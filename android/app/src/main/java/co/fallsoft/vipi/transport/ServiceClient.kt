@@ -277,17 +277,7 @@ internal class ServiceClient(
                             if (source.buffer.size > 12_000_000)
                                 throw IOException("Response too large")
                             val raw = if (response.code == 204) "" else source.readUtf8()
-                            val json =
-                                when {
-                                    response.code == 204 -> JSONObject()
-                                    response.isSuccessful -> JSONObject(raw)
-                                    else ->
-                                        try {
-                                            if (raw.isBlank()) JSONObject() else JSONObject(raw)
-                                        } catch (_: Exception) {
-                                            JSONObject()
-                                        }
-                                }
+                            val json = parseResponseJson(response.code, response.isSuccessful, raw)
                             val retryAfter =
                                 RetryAfterHeader.parseDelayMs(
                                     response.header("Retry-After"),
@@ -316,18 +306,7 @@ internal class ServiceClient(
             if (result.first in 200..299) return result.second
             val retryAfterMs = result.third
             val error = result.second.optString("error", "service_unavailable")
-            if (
-                result.first in setOf(429, 503) &&
-                    retryAfterMs != null &&
-                    retryAfterMs > 0L &&
-                    error !in QUOTA_CAP_429_ERRORS
-            ) {
-                val jitter = Random.nextLong(0L, 500L)
-                val target = clockMs() + (retryAfterMs + jitter).coerceAtMost(MAX_COOLDOWN_WAIT_MS)
-                retryNotBeforeByScope
-                    .computeIfAbsent(scope) { AtomicLong(0L) }
-                    .accumulateAndGet(target, ::maxOf)
-            }
+            recordCooldownIfNeeded(scope, result.first, error, retryAfterMs)
             // An older FastAPI deployment has no invitation route. A structured 404 from the
             // invitation handler (for example profile_required) retains its account semantics.
             if (
@@ -357,6 +336,38 @@ internal class ServiceClient(
             else throw ServiceFailure(result.first, error, nextChangeAt, retryAfterMs)
         }
         throw Authentication.SignInRequired()
+    }
+
+    private fun parseResponseJson(code: Int, isSuccessful: Boolean, raw: String): JSONObject =
+        when {
+            code == 204 -> JSONObject()
+            isSuccessful -> JSONObject(raw)
+            else ->
+                try {
+                    if (raw.isBlank()) JSONObject() else JSONObject(raw)
+                } catch (_: Exception) {
+                    JSONObject()
+                }
+        }
+
+    private fun recordCooldownIfNeeded(
+        scope: String,
+        statusCode: Int,
+        error: String,
+        retryAfterMs: Long?,
+    ) {
+        if (
+            statusCode in setOf(429, 503) &&
+                retryAfterMs != null &&
+                retryAfterMs > 0L &&
+                error !in QUOTA_CAP_429_ERRORS
+        ) {
+            val jitter = Random.nextLong(0L, 500L)
+            val target = clockMs() + (retryAfterMs + jitter).coerceAtMost(MAX_COOLDOWN_WAIT_MS)
+            retryNotBeforeByScope
+                .computeIfAbsent(scope) { AtomicLong(0L) }
+                .accumulateAndGet(target, ::maxOf)
+        }
     }
 
     private companion object {

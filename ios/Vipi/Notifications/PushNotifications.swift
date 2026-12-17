@@ -260,7 +260,6 @@ import UserNotifications
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             PushKitBridge.shared.start()
             AttachmentRepository.sweepCachesOnLaunch()
-            HistoryBackupStore.sweepStagedBackupsOnLaunch()
         }
         return true
     }

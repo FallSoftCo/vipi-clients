@@ -44,6 +44,28 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         check: () -> Unit = {},
     ): HistoryBackupCodec.Summary = exportWithLimit(file, password, DEFAULT_INLINE_ROW_LIMIT, check)
 
+    private inline fun forEachPortableRecord(
+        kinds: List<String>,
+        check: () -> Unit,
+        crossinline onRecord: (JSONObject) -> Unit,
+    ) {
+        for (kind in kinds) {
+            var before: String? = null
+            while (true) {
+                val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
+                if (page.isEmpty()) break
+                for (id in page) {
+                    check()
+                    val bytes = vault.get(kind, id) ?: continue
+                    val row = portable(kind, bytes) ?: continue
+                    onRecord(row)
+                }
+                if (page.size < EXPORT_PAGE_SIZE) break
+                before = page.last()
+            }
+        }
+    }
+
     internal fun exportWithLimit(
         file: File,
         password: String,
@@ -60,30 +82,18 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                 // stream in bounded 100-row pages without JVM OOM.
                 var inlineRows: ArrayList<JSONObject>? =
                     if (inlineRowLimit > 0) ArrayList(minOf(inlineRowLimit, 64)) else null
-                for (kind in kinds) {
-                    var before: String? = null
-                    while (true) {
-                        val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
-                        if (page.isEmpty()) break
-                        for (id in page) {
-                            check()
-                            val bytes = vault.get(kind, id) ?: continue
-                            val row = portable(kind, bytes) ?: continue
-                            val msgId = UUID.fromString(row.getString("id"))
-                            require(ids.add(msgId)) { "Conflicting history IDs" }
-                            peers.add(UUID.fromString(row.getString("peer_id")))
-                            require(ids.size + peers.size + 2 <= 200_000)
-                            val buf = inlineRows
-                            if (buf != null) {
-                                if (buf.size < inlineRowLimit) {
-                                    buf.add(row)
-                                } else {
-                                    inlineRows = null
-                                }
-                            }
+                forEachPortableRecord(kinds, check) { row ->
+                    val msgId = UUID.fromString(row.getString("id"))
+                    require(ids.add(msgId)) { "Conflicting history IDs" }
+                    peers.add(UUID.fromString(row.getString("peer_id")))
+                    require(ids.size + peers.size + 2 <= 200_000)
+                    val buf = inlineRows
+                    if (buf != null) {
+                        if (buf.size < inlineRowLimit) {
+                            buf.add(row)
+                        } else {
+                            inlineRows = null
                         }
-                        if (page.size < EXPORT_PAGE_SIZE) break
-                        before = page.last()
                     }
                 }
                 for (peer in peers) {
@@ -117,21 +127,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                     }
                 } else {
                     // Large history: stream directly in bounded 100-row pages into the archive.
-                    for (kind in kinds) {
-                        var before: String? = null
-                        while (true) {
-                            val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
-                            if (page.isEmpty()) break
-                            for (id in page) {
-                                check()
-                                val bytes = vault.get(kind, id) ?: continue
-                                val row = portable(kind, bytes) ?: continue
-                                emit(row)
-                            }
-                            if (page.size < EXPORT_PAGE_SIZE) break
-                            before = page.last()
-                        }
-                    }
+                    forEachPortableRecord(kinds, check) { row -> emit(row) }
                 }
             }
         }

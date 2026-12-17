@@ -562,65 +562,13 @@ object VipiCollabCore {
                 else -> if (local.title >= remote.title) local.title else remote.title
             }
 
-        val mergedFields = LinkedHashMap<String, CollabLwwRegister>()
-        for (k in (local.fields.keys + remote.fields.keys).sorted()) {
-            val a = local.fields[k]
-            val b = remote.fields[k]
-            mergedFields[k] =
-                when {
-                    a == null -> b!!
-                    b == null -> a
-                    else -> mergeRegisters(a, b)
-                }
-        }
-        if (mergedFields.size > CollabWireObject.MAX_FIELDS_COUNT) return null
-
-        val mergedItems = LinkedHashMap<String, CollabItem>()
-        for (id in (local.items.keys + remote.items.keys).sorted()) {
-            val a = local.items[id]
-            val b = remote.items[id]
-            mergedItems[id] =
-                when {
-                    a == null -> b!!
-                    b == null -> a
-                    else -> mergeItems(a, b)
-                }
-        }
-        if (mergedItems.size > CollabWireObject.MAX_ITEMS_COUNT) return null
-
-        val rawActors = LinkedHashMap<String, Map<String, CollabLwwRegister>>()
-        for (actor in (local.actorState.keys + remote.actorState.keys).sorted()) {
-            val aMap = local.actorState[actor].orEmpty()
-            val bMap = remote.actorState[actor].orEmpty()
-            val combined = LinkedHashMap<String, CollabLwwRegister>()
-            for (k in (aMap.keys + bMap.keys).sorted()) {
-                val a = aMap[k]
-                val b = bMap[k]
-                combined[k] =
-                    when {
-                        a == null -> b!!
-                        b == null -> a
-                        else -> mergeRegisters(a, b)
-                    }
-            }
-            if (combined.size > CollabWireObject.MAX_ACTOR_ENTRIES_COUNT) return null
-            if (combined.isNotEmpty()) rawActors[actor] = combined
-        }
+        val mergedFields =
+            mergeRegisterMap(local.fields, remote.fields, CollabWireObject.MAX_FIELDS_COUNT)
+                ?: return null
+        val mergedItems =
+            mergeItemMap(local.items, remote.items, CollabWireObject.MAX_ITEMS_COUNT) ?: return null
         val mergedActors =
-            if (maxActors != null && rawActors.size > maxActors) {
-                rawActors.entries
-                    .sortedWith(
-                        compareByDescending<Map.Entry<String, Map<String, CollabLwwRegister>>> { e
-                                ->
-                                e.value.values.maxOfOrNull { it.hlc }
-                            }
-                            .thenBy { it.key }
-                    )
-                    .take(maxActors)
-                    .associateTo(LinkedHashMap(maxActors)) { it.key to it.value }
-            } else {
-                rawActors
-            }
+            mergeActorStates(local.actorState, remote.actorState, maxActors) ?: return null
 
         val merged =
             CollabWireObject(
@@ -642,6 +590,71 @@ object VipiCollabCore {
             return null
         }
         return merged
+    }
+
+    private fun mergeRegisterMap(
+        local: Map<String, CollabLwwRegister>,
+        remote: Map<String, CollabLwwRegister>,
+        maxEntries: Int,
+    ): LinkedHashMap<String, CollabLwwRegister>? {
+        val merged = LinkedHashMap<String, CollabLwwRegister>()
+        for (k in (local.keys + remote.keys).sorted()) {
+            val a = local[k]
+            val b = remote[k]
+            merged[k] =
+                when {
+                    a == null -> b!!
+                    b == null -> a
+                    else -> mergeRegisters(a, b)
+                }
+        }
+        return if (merged.size > maxEntries) null else merged
+    }
+
+    private fun mergeItemMap(
+        local: Map<String, CollabItem>,
+        remote: Map<String, CollabItem>,
+        maxEntries: Int,
+    ): LinkedHashMap<String, CollabItem>? {
+        val merged = LinkedHashMap<String, CollabItem>()
+        for (id in (local.keys + remote.keys).sorted()) {
+            val a = local[id]
+            val b = remote[id]
+            merged[id] =
+                when {
+                    a == null -> b!!
+                    b == null -> a
+                    else -> mergeItems(a, b)
+                }
+        }
+        return if (merged.size > maxEntries) null else merged
+    }
+
+    private fun mergeActorStates(
+        local: Map<String, Map<String, CollabLwwRegister>>,
+        remote: Map<String, Map<String, CollabLwwRegister>>,
+        maxActors: Int?,
+    ): Map<String, Map<String, CollabLwwRegister>>? {
+        val rawActors = LinkedHashMap<String, Map<String, CollabLwwRegister>>()
+        for (actor in (local.keys + remote.keys).sorted()) {
+            val combined =
+                mergeRegisterMap(
+                    local[actor].orEmpty(),
+                    remote[actor].orEmpty(),
+                    CollabWireObject.MAX_ACTOR_ENTRIES_COUNT,
+                ) ?: return null
+            if (combined.isNotEmpty()) rawActors[actor] = combined
+        }
+        if (maxActors == null || rawActors.size <= maxActors) return rawActors
+        return rawActors.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, Map<String, CollabLwwRegister>>> { e ->
+                        e.value.values.maxOfOrNull { it.hlc }
+                    }
+                    .thenBy { it.key }
+            )
+            .take(maxActors)
+            .associateTo(LinkedHashMap(maxActors)) { it.key to it.value }
     }
 
     /**

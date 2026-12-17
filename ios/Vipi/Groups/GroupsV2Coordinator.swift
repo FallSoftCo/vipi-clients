@@ -115,34 +115,12 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             })
 
         // 1. Batch-claim missing pairwise sessions in chunks of 50; never abort remaining chunks on 1 failure.
-        for chunkStart in stride(from: 0, to: prepared.needSession.count, by: GroupsAPI.maxGroupKeyClaimBatch) {
-            try Task.checkCancellation()
-            let chunkEnd = min(chunkStart + GroupsAPI.maxGroupKeyClaimBatch, prepared.needSession.count)
-            let chunk = Array(prepared.needSession[chunkStart..<chunkEnd])
-            let claims = chunk.map { (userID: $0.user_id, requestID: UUID()) }
-            do {
-                let claimed = try await api.claimGroupKeys(groupID: group.id, claims: claims)
-                _ = await Task.detached(priority: .userInitiated) {
-                    worker.establishClaimedBundles(
-                        groupID: group.id,
-                        claimed: claimed,
-                        deviceByUser: deviceByUser,
-                        largeGroupAutoAccept: largeGroupAutoAccept,
-                        nowMs: now)
-                }.value
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                let reason = Self.backoffReason(for: error)
-                let entries = chunk.compactMap { m -> (UUID, UUID, GroupSKDMSkipState.Reason)? in
-                    m.device_id.map { (m.user_id, $0, reason) }
-                }
-                await Task.detached(priority: .userInitiated) {
-                    try? worker.senderKeys.recordSkipBackoff(groupID: group.id, entries: entries, nowMs: now)
-                }.value
-                continue
-            }
-        }
+        try await claimMissingSessions(
+            groupID: group.id,
+            needSession: prepared.needSession,
+            deviceByUser: deviceByUser,
+            largeGroupAutoAccept: largeGroupAutoAccept,
+            nowMs: now)
 
         // 2. Seal SKDMs off @MainActor and send in batches of <= 100.
         let sealed = try await Task.detached(priority: .userInitiated) {
@@ -214,6 +192,43 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         }
         return GroupSKDMDistributionSummary(
             rotated: prepared.rotated, delivered: deliveredAll, skipped: skippedAll)
+    }
+
+    private func claimMissingSessions(
+        groupID: UUID,
+        needSession: [GroupMember],
+        deviceByUser: [UUID: UUID],
+        largeGroupAutoAccept: Bool,
+        nowMs: Int64
+    ) async throws {
+        let worker = self.worker
+        for chunkStart in stride(from: 0, to: needSession.count, by: GroupsAPI.maxGroupKeyClaimBatch) {
+            try Task.checkCancellation()
+            let chunkEnd = min(chunkStart + GroupsAPI.maxGroupKeyClaimBatch, needSession.count)
+            let chunk = Array(needSession[chunkStart..<chunkEnd])
+            let claims = chunk.map { (userID: $0.user_id, requestID: UUID()) }
+            do {
+                let claimed = try await api.claimGroupKeys(groupID: groupID, claims: claims)
+                _ = await Task.detached(priority: .userInitiated) {
+                    worker.establishClaimedBundles(
+                        groupID: groupID,
+                        claimed: claimed,
+                        deviceByUser: deviceByUser,
+                        largeGroupAutoAccept: largeGroupAutoAccept,
+                        nowMs: nowMs)
+                }.value
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let reason = Self.backoffReason(for: error)
+                let entries = chunk.compactMap { m -> (UUID, UUID, GroupSKDMSkipState.Reason)? in
+                    m.device_id.map { (m.user_id, $0, reason) }
+                }
+                await Task.detached(priority: .userInitiated) {
+                    try? worker.senderKeys.recordSkipBackoff(groupID: groupID, entries: entries, nowMs: nowMs)
+                }.value
+            }
+        }
     }
 
     private static func backoffReason(for error: Error) -> GroupSKDMSkipState.Reason {

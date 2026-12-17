@@ -198,7 +198,6 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     var usernameBlurred by rememberSaveable { mutableStateOf(false) }
     var submittedUsername by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
     val serverCode = chat.lastProfileErrorCode
@@ -481,23 +480,8 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             }
         }
     }
-    if (chat.needsReauthentication) {
-        ReauthenticationCard(
-            chat = chat,
-            busy = model.authentication.busy,
-            error = model.authentication.error,
-        ) { expected ->
-            model.authentication.signIn(context, expectedUser = expected)
-        }
-        TextButton(
-            onClick = { model.signOutFromOnboarding() },
-            enabled = !chat.busy && !model.authentication.busy,
-            modifier = Modifier.testTag("profile-sign-out"),
-        ) {
-            Text(stringResource(R.string.auth_sign_out_action))
-        }
-    }
-    val submitEnabled = !chat.busy && !chat.needsReauthentication && formValid
+    ProfileSetupReauthSection(model = model, chat = chat)
+    val submitEnabled = canSubmitProfileSetup(chat, formValid)
     val submitInteraction = remember { MutableInteractionSource() }
     Button(
         onClick = {
@@ -506,9 +490,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             submittedUsername = username.trim().lowercase()
             scope.launch {
                 chat.createProfile(username, name)
-                if (chat.ready) {
-                    model.navigate(Screen.HOME)
-                }
+                if (chat.ready) model.navigate(Screen.HOME)
             }
         },
         enabled = submitEnabled,
@@ -529,5 +511,31 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     }
     TextButton(onClick = { model.navigate(Screen.DELETE_ACCOUNT) }, enabled = !chat.busy) {
         Text(stringResource(R.string.deletion_action), color = MaterialTheme.colorScheme.error)
+    }
+}
+
+private fun canSubmitProfileSetup(chat: ChatSession, formValid: Boolean): Boolean =
+    !chat.busy && !chat.needsReauthentication && formValid
+
+@Composable
+private fun ProfileSetupReauthSection(
+    model: VipiModel,
+    chat: ChatSession,
+) {
+    if (!chat.needsReauthentication) return
+    val context = LocalContext.current
+    ReauthenticationCard(
+        chat = chat,
+        busy = model.authentication.busy,
+        error = model.authentication.error,
+    ) { expected ->
+        model.authentication.signIn(context, expectedUser = expected)
+    }
+    TextButton(
+        onClick = { model.signOutFromOnboarding() },
+        enabled = !chat.busy && !model.authentication.busy,
+        modifier = Modifier.testTag("profile-sign-out"),
+    ) {
+        Text(stringResource(R.string.auth_sign_out_action))
     }
 }

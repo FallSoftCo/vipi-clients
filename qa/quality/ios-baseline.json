@@ -18,7 +18,7 @@
     "ios/Vipi/Chat/ChatSession+Sync.swift::synchronize": {
       "cc": 124,
       "kind": "logic",
-      "loc": 324
+      "loc": 310
     },
     "ios/Vipi/Chat/FriendConversationComposer.swift::composer": {
       "cc": 36,
@@ -96,9 +96,9 @@
       "loc": 489
     },
     "ios/Vipi/Groups/GroupsControlCrypto.swift::receive": {
-      "cc": 22,
+      "cc": 20,
       "kind": "logic",
-      "loc": 131
+      "loc": 122
     },
     "ios/Vipi/Groups/GroupsCrypto.swift::prepare": {
       "cc": 26,
@@ -106,9 +106,9 @@
       "loc": 134
     },
     "ios/Vipi/Groups/GroupsCrypto.swift::receive": {
-      "cc": 39,
+      "cc": 37,
       "kind": "logic",
-      "loc": 164
+      "loc": 160
     },
     "ios/Vipi/Groups/GroupsStore.swift::markRead": {
       "cc": 37,
@@ -170,11 +170,6 @@
       "kind": "logic",
       "loc": 179
     },
-    "ios/Vipi/Media/AttachmentRepository.swift::prepare": {
-      "cc": 24,
-      "kind": "logic",
-      "loc": 123
-    },
     "ios/Vipi/Pronunciation/HumanSpeechStitcher.swift::renderSpan": {
       "cc": 33,
       "kind": "logic",
@@ -234,11 +229,6 @@
       "cc": 40,
       "kind": "logic",
       "loc": 140
-    },
-    "ios/Vipi/Transport/ForegroundEvents.swift::run": {
-      "cc": 29,
-      "kind": "logic",
-      "loc": 74
     },
     "ios/VipiCore/Sources/VipiCore/CallHealthClassifier.swift::evaluate": {
       "cc": 60,
@@ -305,11 +295,6 @@
       "kind": "logic",
       "loc": 118
     },
-    "ios/VipiCore/Sources/VipiCore/PhotoVisionPipelineCore.swift::resolveObjectTag": {
-      "cc": 37,
-      "kind": "logic",
-      "loc": 111
-    },
     "ios/VipiCore/Sources/VipiCore/PronunciationCatalogParser.swift::parseLanguageEntry": {
       "cc": 27,
       "kind": "logic",
@@ -344,11 +329,6 @@
       "cc": 41,
       "kind": "logic",
       "loc": 45
-    },
-    "ios/VipiCore/Sources/VipiCore/VipiCollabCore.swift::merge": {
-      "cc": 31,
-      "kind": "logic",
-      "loc": 120
     }
   },
   "dag_all_edges": {
@@ -571,13 +551,12 @@
     "ios/Vipi/Chat/ChatActivityEvents.swift": 3,
     "ios/Vipi/Chat/ChatSession+Lifecycle.swift": 3,
     "ios/Vipi/Chat/ChatSession+PreviewsAndFeedback.swift": 1,
-    "ios/Vipi/Chat/ChatSession+Sync.swift": 4,
+    "ios/Vipi/Chat/ChatSession+Sync.swift": 3,
     "ios/Vipi/Chat/ConversationStreak.swift": 2,
     "ios/Vipi/Chat/FriendConversationView.swift": 1,
     "ios/Vipi/DebugQualification/NativeReadQualification.swift": 1,
     "ios/Vipi/Groups/GroupSafetyControls.swift": 1,
-    "ios/Vipi/Groups/GroupsSession+V2.swift": 3,
-    "ios/Vipi/Groups/GroupsSession.swift": 1,
+    "ios/Vipi/Groups/GroupsSession+V2.swift": 2,
     "ios/Vipi/Groups/GroupsV2Coordinator.swift": 1,
     "ios/Vipi/Media/CallAudioRouter.swift": 2,
     "ios/Vipi/Media/FullScreenPhotoViewer.swift": 1,

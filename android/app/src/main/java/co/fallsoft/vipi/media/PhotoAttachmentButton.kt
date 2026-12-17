@@ -138,53 +138,24 @@ internal fun MediaComposer(
 ) {
     val context = LocalContext.current
     val fallbackScope = rememberCoroutineScope()
-    val host = LocalMediaComposerHost.current
-    val effectiveScope = host?.scope ?: fallbackScope
-    var localCameraOpen by remember { mutableStateOf(false) }
-    var localChosen by remember { mutableStateOf<AttachmentManifest?>(null) }
-    var localBusy by remember { mutableStateOf(false) }
+    val providedHost = LocalMediaComposerHost.current
+    val fallbackHost = remember(fallbackScope) { MediaComposerHost(fallbackScope) }
+    val host = providedHost ?: fallbackHost
     val sendLatest by rememberUpdatedState(send)
     val checkPeerLatest by rememberUpdatedState(checkPeer)
     val errorLatest by rememberUpdatedState(onError)
-    val staging =
-        remember(host, repository, recipient) {
-            host?.bind(repository, recipient) ?: repository.newPreview()
-        }
-
-    fun getCameraOpen(): Boolean = host?.cameraOpen ?: localCameraOpen
-    fun setCameraOpen(value: Boolean) {
-        if (host != null) host.cameraOpen = value else localCameraOpen = value
-    }
-
-    fun getChosen(): AttachmentManifest? = host?.chosen ?: localChosen
-    fun setChosen(value: AttachmentManifest?) {
-        if (host != null) host.chosen = value else localChosen = value
-    }
-
-    fun getBusy(): Boolean = host?.busy ?: localBusy
-    fun setBusy(value: Boolean) {
-        if (host != null) host.busy = value else localBusy = value
-    }
-
-    fun discard() {
-        if (host != null) {
-            host.discard()
-        } else {
-            localChosen?.let(staging::discard)
-            localChosen = null
-        }
-    }
+    val staging = remember(host, repository, recipient) { host.bind(repository, recipient) }
 
     fun stageMedia(uri: Uri, kind: AttachmentKind, owned: File? = null) {
-        if (getBusy() || getChosen() != null) {
+        if (host.busy || host.chosen != null) {
             owned?.delete()
             return
         }
-        setBusy(true)
-        effectiveScope.launch {
+        host.busy = true
+        host.scope.launch {
             try {
                 checkPeerLatest()
-                setChosen(staging.prepare(uri, kind))
+                host.chosen = staging.prepare(uri, kind)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
@@ -195,7 +166,7 @@ internal fun MediaComposer(
                 )
             } finally {
                 owned?.delete()
-                setBusy(false)
+                host.busy = false
             }
         }
     }
@@ -204,12 +175,7 @@ internal fun MediaComposer(
         onDispose {
             val changingConfig = context.findActivityOrNull()?.isChangingConfigurations == true
             if (!changingConfig) {
-                if (host != null) {
-                    host.discardAndClose()
-                } else {
-                    discard()
-                    staging.closePreview()
-                }
+                host.discardAndClose()
             }
         }
     }
@@ -225,13 +191,13 @@ internal fun MediaComposer(
             }
         }
 
-    val busy = getBusy()
-    val chosen = getChosen()
-    val cameraOpen = getCameraOpen()
+    val busy = host.busy
+    val chosen = host.chosen
+    val cameraOpen = host.cameraOpen
     val available = enabled && !busy && chosen == null
     IconButton(
         enabled = available,
-        onClick = { setCameraOpen(true) },
+        onClick = { host.cameraOpen = true },
         modifier = Modifier.testTag("chat-camera-button"),
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -242,11 +208,11 @@ internal fun MediaComposer(
         CameraCaptureOverlay(
             account = repository.account,
             onCaptured = { uri, kind, file ->
-                setCameraOpen(false)
+                host.cameraOpen = false
                 stageMedia(uri, kind, file)
             },
             onOpenGallery = {
-                setCameraOpen(false)
+                host.cameraOpen = false
                 try {
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
                 } catch (failure: Exception) {
@@ -254,10 +220,10 @@ internal fun MediaComposer(
                 }
             },
             onError = { failure ->
-                setCameraOpen(false)
+                host.cameraOpen = false
                 errorLatest(failure)
             },
-            onDismiss = { setCameraOpen(false) },
+            onDismiss = { host.cameraOpen = false },
         )
     }
 
@@ -269,18 +235,18 @@ internal fun MediaComposer(
             initialCaption = caption,
             enabled = enabled,
             busy = busy,
-            onDiscard = ::discard,
+            onDiscard = host::discard,
             captionInput = captionInput,
             onSend = { editedCaption ->
-                if (getBusy() || getChosen() !== item) return@MediaSendPreviewOverlay
-                setBusy(true)
-                effectiveScope.launch {
+                if (host.busy || host.chosen !== item) return@MediaSendPreviewOverlay
+                host.busy = true
+                host.scope.launch {
                     try {
                         checkPeerLatest()
                         repository.adopt(staging, item) { committed ->
                             sendLatest(item, editedCaption) {
                                 committed()
-                                discard()
+                                host.discard()
                             }
                         }
                     } catch (cancel: CancellationException) {
@@ -288,7 +254,7 @@ internal fun MediaComposer(
                     } catch (failure: Exception) {
                         errorLatest(failure)
                     } finally {
-                        setBusy(false)
+                        host.busy = false
                     }
                 }
             },

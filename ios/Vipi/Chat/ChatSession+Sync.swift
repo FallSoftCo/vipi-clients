@@ -266,26 +266,7 @@ extension ChatSession {
                                         "A message couldn’t be opened securely. Your existing conversations are saved.")
                             }
                         }
-                        if !batchCallSignals.isEmpty {
-                            // Pre-scan the decrypted batch for matching `(sender, call_id, HANGUP)` so a
-                            // cancelled call arriving in the same inbox page never flashes CallKit ringing.
-                            let cancelledKeys = Set(
-                                batchCallSignals.compactMap { entry -> SyncCallBatchKey? in
-                                    guard entry.signal.type == .hangup else { return nil }
-                                    return SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
-                                }
-                            )
-                            for entry in batchCallSignals {
-                                let batchKey = SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
-                                if cancelledKeys.contains(batchKey),
-                                    entry.signal.type == .offer || entry.signal.type == .ringing
-                                        || entry.signal.type == .ice
-                                {
-                                    continue
-                                }
-                                ensureVoiceCalls().handleIncomingSignal(entry.signal, from: entry.sender, nowMs: now)
-                            }
-                        }
+                        dispatchBatchCallSignals(batchCallSignals, nowMs: now)
                         guard let next = inbox.next_cursor else { break }
                         guard seenCursors.insert(next).inserted else {
                             throw ServiceFailure(status: 0, code: "invalid_inbox_cursor")
@@ -302,37 +283,7 @@ extension ChatSession {
                     }
                 }
                 // Isolate receipt-ack failures so sends, groups, and key checks are never starved.
-                for id in try core.journal.pendingReceipts() {
-                    do {
-                        let status: Status = try await request(
-                            "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
-                        if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
-                            try core.journal.receiptAccepted(id)
-                        }
-                    } catch is CancellationError {
-                        throw CancellationError()
-                    } catch let error as ServiceFailure {
-                        if needsReauthentication || needsDeviceReplacement || closed {
-                            throw error
-                        }
-                        if [400, 403, 404, 410].contains(error.status) {
-                            // The plaintext was committed before this receipt was queued;
-                            // prune terminal server errors so the ack queue never wedges sync.
-                            try core.journal.receiptAccepted(id)
-                        } else {
-                            passHadNotice = true
-                            notice = Self.explanation(error)
-                            break
-                        }
-                    } catch {
-                        if needsReauthentication || needsDeviceReplacement || closed {
-                            throw error
-                        }
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                        break
-                    }
-                }
+                try await drainPendingDirectReceipts(core: core, passHadNotice: &passHadNotice)
                 if !needsReauthentication, !needsDeviceReplacement, !closed {
                     await checkKeyInventoryIfNeeded()
                 }
@@ -464,31 +415,7 @@ extension ChatSession {
                 }
                 if let groups, !needsReauthentication, !needsDeviceReplacement, !closed {
                     await groups.synchronize()
-                    for id in try groups.pendingReceipts() {
-                        do {
-                            let status: Status = try await request(
-                                "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
-                            if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
-                                try groups.receiptAccepted(id)
-                            }
-                        } catch is CancellationError {
-                            throw CancellationError()
-                        } catch let failure as ServiceFailure {
-                            if needsReauthentication || needsDeviceReplacement || closed {
-                                throw failure
-                            }
-                            if [400, 403, 404, 410].contains(failure.status) {
-                                try groups.receiptAccepted(id)
-                            } else {
-                                break
-                            }
-                        } catch {
-                            if needsReauthentication || needsDeviceReplacement || closed {
-                                throw error
-                            }
-                            break
-                        }
-                    }
+                    try await drainGroupPendingReceipts(groups: groups, core: core)
                 }
                 if !passHadNotice && changedIdentities.isEmpty { notice = nil }
                 do {
@@ -510,6 +437,92 @@ extension ChatSession {
         resumeSyncWaiters()
         if !closed && ready && !needsReauthentication && !isInBackground && !Task.isCancelled {
             try? await resolveUnknownNames()
+        }
+    }
+
+    private func dispatchBatchCallSignals(
+        _ batchCallSignals: [(sender: UUID, signal: CallSignalPayload)], nowMs: Int64
+    ) {
+        guard !batchCallSignals.isEmpty else { return }
+        // Pre-scan the decrypted batch for matching `(sender, call_id, HANGUP)` so a
+        // cancelled call arriving in the same inbox page never flashes CallKit ringing.
+        let cancelledKeys = Set(
+            batchCallSignals.compactMap { entry -> SyncCallBatchKey? in
+                guard entry.signal.type == .hangup else { return nil }
+                return SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
+            }
+        )
+        for entry in batchCallSignals {
+            let batchKey = SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
+            if cancelledKeys.contains(batchKey),
+                entry.signal.type == .offer || entry.signal.type == .ringing
+                    || entry.signal.type == .ice
+            {
+                continue
+            }
+            ensureVoiceCalls().handleIncomingSignal(entry.signal, from: entry.sender, nowMs: nowMs)
+        }
+    }
+
+    private func drainPendingDirectReceipts(core: MessagingCore, passHadNotice: inout Bool) async throws {
+        for id in try core.journal.pendingReceipts() {
+            do {
+                let status: Status = try await request(
+                    "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
+                if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
+                    try core.journal.receiptAccepted(id)
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let error as ServiceFailure {
+                if needsReauthentication || needsDeviceReplacement || closed {
+                    throw error
+                }
+                if [400, 403, 404, 410].contains(error.status) {
+                    // The plaintext was committed before this receipt was queued;
+                    // prune terminal server errors so the ack queue never wedges sync.
+                    try core.journal.receiptAccepted(id)
+                } else {
+                    passHadNotice = true
+                    notice = Self.explanation(error)
+                    break
+                }
+            } catch {
+                if needsReauthentication || needsDeviceReplacement || closed {
+                    throw error
+                }
+                passHadNotice = true
+                notice = Self.explanation(error)
+                break
+            }
+        }
+    }
+
+    private func drainGroupPendingReceipts(groups: GroupsSession, core: MessagingCore) async throws {
+        for id in try groups.pendingReceipts() {
+            do {
+                let status: Status = try await request(
+                    "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
+                if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
+                    try groups.receiptAccepted(id)
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let failure as ServiceFailure {
+                if needsReauthentication || needsDeviceReplacement || closed {
+                    throw failure
+                }
+                if [400, 403, 404, 410].contains(failure.status) {
+                    try groups.receiptAccepted(id)
+                } else {
+                    break
+                }
+            } catch {
+                if needsReauthentication || needsDeviceReplacement || closed {
+                    throw error
+                }
+                break
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import co.fallsoft.vipi.chat.ContactAvatarCache
 import co.fallsoft.vipi.chat.DrawerThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.Wave6BChatHooks
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.NativePronunciationStore
@@ -120,7 +121,7 @@ internal class AccountDeletionService(private val authentication: Authentication
     override suspend fun probeAccount(record: DeletionRecord): DeletionProbeResult =
         try {
             val response = ServiceClient(authentication, record.userID).request("GET", "/v1/me")
-            val id = runCatching { UUID.fromString(response.getString("id")) }.getOrNull()
+            val id = suspendRunCatching { UUID.fromString(response.getString("id")) }.getOrNull()
             if (id == record.account) DeletionProbeResult.ACCOUNT_ACTIVE
             else DeletionProbeResult.ACCOUNT_GONE
         } catch (cancel: CancellationException) {

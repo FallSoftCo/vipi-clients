@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.core.suspendRunCatching
 
 /**
  * Coordinates revocable zero-knowledge group invite links on [GroupsSession]: admin
@@ -22,7 +23,7 @@ internal suspend fun GroupsSession.createOrResetInviteLink(
     val claim = GroupInviteLinkCrypto.claimToken(linkToken)
     val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
     val titleKey = GroupTitleCrypto.loadRecord(group.id, store.vault)?.key
-    val encryptedPreview = runCatching {
+    val encryptedPreview = suspendRunCatching {
         GroupInviteLinkCrypto.encryptPreview(
             groupId = group.id,
             epoch = group.epoch,

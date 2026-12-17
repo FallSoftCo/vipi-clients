@@ -537,14 +537,7 @@ object PhotoVisionPipelineCore {
             }
         }
 
-        val rawScore =
-            if (finalSource == "dfine") {
-                proposal.score * 100f
-            } else {
-                val simNorm = if (finalSim.isFinite()) (finalSim / 0.20f).coerceIn(0f, 1f) else 0f
-                (0.55f * proposal.score + 0.45f * simNorm) * 100f
-            }
-        val scoreInt = if (rawScore.isFinite()) rawScore.roundToInt().coerceIn(1, 100) else 1
+        val scoreInt = computeFinalProposalScore(finalSource, proposal.score, finalSim)
 
         return ClassifiedProposal(
             label = finalLabel,
@@ -554,5 +547,20 @@ object PhotoVisionPipelineCore {
             similarity = finalSim,
             proposal = proposal,
         )
+    }
+
+    private fun computeFinalProposalScore(
+        finalSource: String,
+        proposalScore: Float,
+        finalSim: Float,
+    ): Int {
+        val rawScore =
+            if (finalSource == "dfine") {
+                proposalScore * 100f
+            } else {
+                val simNorm = if (finalSim.isFinite()) (finalSim / 0.20f).coerceIn(0f, 1f) else 0f
+                (0.55f * proposalScore + 0.45f * simNorm) * 100f
+            }
+        return if (rawScore.isFinite()) rawScore.roundToInt().coerceIn(1, 100) else 1
     }
 }

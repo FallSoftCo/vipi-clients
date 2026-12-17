@@ -264,23 +264,15 @@ internal fun CameraCaptureOverlay(
     DisposableEffect(Unit) {
         onDispose {
             val changingConfig = context.findActivityOrNull()?.isChangingConfigurations == true
-            val rec = activeRecording
-            if (rec != null) {
-                if (changingConfig) {
-                    // Gracefully finalize the active recording on configuration change so the
-                    // recorded MP4 is preserved and staged via VipiModel-hosted MediaComposerHost.
-                    rec.stop()
-                } else {
-                    disposedForDismiss = true
-                    rec.stop()
-                    activeRecording = null
-                    recordingFile?.delete()
-                    recordingFile = null
-                }
-            } else if (!changingConfig) {
-                recordingFile?.delete()
-                recordingFile = null
-            }
+            val clearFile =
+                disposeCameraOverlayRecording(
+                    changingConfig = changingConfig,
+                    activeRecording = activeRecording,
+                    recordingFile = recordingFile,
+                    onMarkDismissed = { disposedForDismiss = true },
+                    onClearActive = { activeRecording = null },
+                )
+            if (clearFile) recordingFile = null
             runCatching { cameraProvider?.unbindAll() }
         }
     }
@@ -344,28 +336,13 @@ internal fun CameraCaptureOverlay(
                     boundCamera?.cameraControl?.enableTorch(false)
                     val finalized = recordingFile
                     recordingFile = null
-                    val recoverableRotationStop =
-                        !disposedForDismiss &&
-                            event.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
-                            finalized != null &&
-                            finalized.length() > 0L
-                    if (
-                        disposedForDismiss ||
-                            (event.hasError() && !recoverableRotationStop) ||
-                            finalized == null ||
-                            finalized.length() == 0L
-                    ) {
-                        finalized?.delete()
-                        if (
-                            !disposedForDismiss &&
-                                event.error != VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
-                                event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
-                        ) {
-                            onError(MediaActionFailure(R.string.media_camera_error))
-                        }
-                    } else {
-                        onCaptured(Uri.fromFile(finalized), AttachmentKind.VIDEO, finalized)
-                    }
+                    handleVideoFinalizeEvent(
+                        event = event,
+                        finalized = finalized,
+                        disposedForDismiss = disposedForDismiss,
+                        onCaptured = onCaptured,
+                        onError = onError,
+                    )
                 }
             }
     }
@@ -502,14 +479,7 @@ internal fun CameraCaptureOverlay(
                         if (mode != nextMode) {
                             mode = nextMode
                             if (nextMode == CameraCaptureMode.VIDEO) {
-                                val hasAudio =
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO,
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                if (!hasAudio) {
-                                    audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                }
+                                requestAudioPermissionIfMissing(context, audioPermissionLauncher)
                             }
                         }
                     },
@@ -517,6 +487,74 @@ internal fun CameraCaptureOverlay(
                 )
             }
         }
+    }
+}
+
+private fun requestAudioPermissionIfMissing(
+    context: Context,
+    launcher: androidx.activity.result.ActivityResultLauncher<String>,
+) {
+    val granted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    if (!granted) launcher.launch(Manifest.permission.RECORD_AUDIO)
+}
+
+private fun disposeCameraOverlayRecording(
+    changingConfig: Boolean,
+    activeRecording: Recording?,
+    recordingFile: File?,
+    onMarkDismissed: () -> Unit,
+    onClearActive: () -> Unit,
+): Boolean {
+    if (activeRecording != null) {
+        if (changingConfig) {
+            // Gracefully finalize the active recording on configuration change so the
+            // recorded MP4 is preserved and staged via VipiModel-hosted MediaComposerHost.
+            activeRecording.stop()
+            return false
+        }
+        onMarkDismissed()
+        activeRecording.stop()
+        onClearActive()
+        recordingFile?.delete()
+        return true
+    }
+    if (!changingConfig) {
+        recordingFile?.delete()
+        return true
+    }
+    return false
+}
+
+private fun handleVideoFinalizeEvent(
+    event: VideoRecordEvent.Finalize,
+    finalized: File?,
+    disposedForDismiss: Boolean,
+    onCaptured: (Uri, AttachmentKind, File) -> Unit,
+    onError: (Exception) -> Unit,
+) {
+    val recoverableRotationStop =
+        !disposedForDismiss &&
+            event.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
+            finalized != null &&
+            finalized.length() > 0L
+    if (
+        disposedForDismiss ||
+            (event.hasError() && !recoverableRotationStop) ||
+            finalized == null ||
+            finalized.length() == 0L
+    ) {
+        finalized?.delete()
+        if (
+            !disposedForDismiss &&
+                event.error != VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE &&
+                event.error != VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA
+        ) {
+            onError(MediaActionFailure(R.string.media_camera_error))
+        }
+    } else {
+        onCaptured(Uri.fromFile(finalized), AttachmentKind.VIDEO, finalized)
     }
 }
 

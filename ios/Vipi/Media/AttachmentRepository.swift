@@ -326,6 +326,73 @@ final class AttachmentRepository: Sendable {
             }
         }
     }
+    private struct PreparedPhotoResult {
+        let width: Int
+        let height: Int
+        let contentType: String
+        let filename: String
+        let sealSource: URL
+        let thumbnailImage: CGImage
+    }
+    private func preparePhoto(clear: URL, stripped: URL, skipPhotoReencode: Bool) throws -> PreparedPhotoResult {
+        guard let decoder = CGImageSourceCreateWithURL(clear as CFURL, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(decoder, 0, nil) as? [CFString: Any],
+            let w = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+            let h = properties[kCGImagePropertyPixelHeight] as? NSNumber,
+            (1...16384).contains(w.intValue), (1...16384).contains(h.intValue),
+            let type = CGImageSourceGetType(decoder), let utType = UTType(type as String),
+            let mime = utType.preferredMIMEType, mime.hasPrefix("image/")
+        else { throw MediaCryptography.Failure.invalidFile }
+        try Self.checkPhotoDimensions(width: w.intValue, height: h.intValue)
+        let sourceMaxSide = max(w.intValue, h.intValue)
+        let width: Int
+        let height: Int
+        let contentType: String
+        let filename: String
+        let sealSource: URL
+        if skipPhotoReencode, utType == .jpeg, sourceMaxSide <= Self.maxPhotoSidePixels,
+            Self.isAlreadyStrippedUprightJPEG(properties: properties)
+        {
+            // Single-pass stripped camera JPEG already upright, bounded <= 4096px, and metadata-free.
+            width = w.intValue
+            height = h.intValue
+            contentType = "image/jpeg"
+            filename = "photo.jpg"
+            sealSource = clear
+        } else {
+            // Re-encode an upright bitmap capped at 4096px with zero EXIF/GPS/XMP/IPTC/TIFF metadata
+            // before sealing (prevents 48 MP HEIC Jetsam OOM).
+            let maxSide = min(sourceMaxSide, Self.maxPhotoSidePixels)
+            guard
+                let upright = CGImageSourceCreateThumbnailAtIndex(
+                    decoder, 0,
+                    [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceThumbnailMaxPixelSize: maxSide
+                    ] as CFDictionary)
+            else { throw MediaCryptography.Failure.invalidFile }
+            try Self.checkPhotoDimensions(width: upright.width, height: upright.height)
+            let encoded = try writeStrippedPhoto(upright, preferPNG: utType == .png, destination: stripped)
+            width = upright.width
+            height = upright.height
+            contentType = encoded.contentType
+            filename = encoded.filename
+            sealSource = stripped
+        }
+        guard
+            let image = CGImageSourceCreateThumbnailAtIndex(
+                decoder, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 256
+                ] as CFDictionary)
+        else { throw MediaCryptography.Failure.invalidFile }
+        return PreparedPhotoResult(
+            width: width, height: height, contentType: contentType,
+            filename: filename, sealSource: sealSource, thumbnailImage: image)
+    }
     func prepare(source: URL, kind: AttachmentKind, skipPhotoReencode: Bool = false) async throws -> AttachmentManifest
     {
         guard [.photo, .video, .voice].contains(kind) else { throw MediaCryptography.Failure.invalidManifest }
@@ -355,54 +422,13 @@ final class AttachmentRepository: Sendable {
             let sealSource: URL
             var image: CGImage?
             if kind == .photo {
-                guard let decoder = CGImageSourceCreateWithURL(clear as CFURL, nil),
-                    let properties = CGImageSourceCopyPropertiesAtIndex(decoder, 0, nil) as? [CFString: Any],
-                    let w = properties[kCGImagePropertyPixelWidth] as? NSNumber,
-                    let h = properties[kCGImagePropertyPixelHeight] as? NSNumber,
-                    (1...16384).contains(w.intValue), (1...16384).contains(h.intValue),
-                    let type = CGImageSourceGetType(decoder), let utType = UTType(type as String),
-                    let mime = utType.preferredMIMEType, mime.hasPrefix("image/")
-                else { throw MediaCryptography.Failure.invalidFile }
-                try Self.checkPhotoDimensions(width: w.intValue, height: h.intValue)
-                let sourceMaxSide = max(w.intValue, h.intValue)
-                if skipPhotoReencode, utType == .jpeg, sourceMaxSide <= Self.maxPhotoSidePixels,
-                    Self.isAlreadyStrippedUprightJPEG(properties: properties)
-                {
-                    // Single-pass stripped camera JPEG already upright, bounded <= 4096px, and metadata-free.
-                    width = w.intValue
-                    height = h.intValue
-                    contentType = "image/jpeg"
-                    filename = "photo.jpg"
-                    sealSource = clear
-                } else {
-                    // Re-encode an upright bitmap capped at 4096px with zero EXIF/GPS/XMP/IPTC/TIFF metadata
-                    // before sealing (prevents 48 MP HEIC Jetsam OOM).
-                    let maxSide = min(sourceMaxSide, Self.maxPhotoSidePixels)
-                    guard
-                        let upright = CGImageSourceCreateThumbnailAtIndex(
-                            decoder, 0,
-                            [
-                                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                kCGImageSourceCreateThumbnailWithTransform: true,
-                                kCGImageSourceThumbnailMaxPixelSize: maxSide
-                            ] as CFDictionary)
-                    else { throw MediaCryptography.Failure.invalidFile }
-                    try Self.checkPhotoDimensions(width: upright.width, height: upright.height)
-                    let encoded = try writeStrippedPhoto(upright, preferPNG: utType == .png, destination: stripped)
-                    width = upright.width
-                    height = upright.height
-                    contentType = encoded.contentType
-                    filename = encoded.filename
-                    sealSource = stripped
-                }
-                image = CGImageSourceCreateThumbnailAtIndex(
-                    decoder, 0,
-                    [
-                        kCGImageSourceCreateThumbnailFromImageAlways: true,
-                        kCGImageSourceCreateThumbnailWithTransform: true,
-                        kCGImageSourceThumbnailMaxPixelSize: 256
-                    ] as CFDictionary)
-                guard image != nil else { throw MediaCryptography.Failure.invalidFile }
+                let prepared = try preparePhoto(clear: clear, stripped: stripped, skipPhotoReencode: skipPhotoReencode)
+                width = prepared.width
+                height = prepared.height
+                contentType = prepared.contentType
+                filename = prepared.filename
+                sealSource = prepared.sealSource
+                image = prepared.thumbnailImage
             } else {
                 let asset = AVURLAsset(url: clear)
                 let length = try await asset.load(.duration).seconds

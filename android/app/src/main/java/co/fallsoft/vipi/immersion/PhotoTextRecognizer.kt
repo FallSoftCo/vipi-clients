@@ -337,7 +337,7 @@ internal object PhotoTextRecognizer {
             return ModuleInstallOutcome.INSTALL_FAILED
         }
         if (!urgentInstall) {
-            runCatching { client.deferredInstall(recognizer).await() }
+            suspendRunCatching { client.deferredInstall(recognizer).await() }
             return ModuleInstallOutcome.PENDING_BACKGROUND
         }
 
@@ -388,7 +388,7 @@ internal object PhotoTextRecognizer {
         } catch (_: Throwable) {
             ModuleInstallOutcome.INSTALL_FAILED
         } finally {
-            runCatching { client.unregisterListener(listener) }
+            suspendRunCatching { client.unregisterListener(listener) }
         }
     }
 

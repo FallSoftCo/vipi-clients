@@ -218,8 +218,9 @@ internal object NativePronunciationStore {
         coordinator(context).removeCorePack(language)
     }
 
-    suspend fun deleteCorePack(context: Context, language: String) =
+    suspend fun deleteCorePack(context: Context, language: String) {
         removeCorePack(context, language)
+    }
 
     /**
      * Atomically wipes Stage 2 transient LRU buckets on sign-out while preserving account-

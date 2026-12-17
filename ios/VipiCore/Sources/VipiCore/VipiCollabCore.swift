@@ -892,31 +892,48 @@ public enum VipiCollabReducer: Sendable {
             }
         }
 
-        // 1. LWW scalar registers (`fields`) with strict post-merge cap (`<= 128`).
+        // 1. LWW scalar registers (`fields`) & 2. Fractional-indexed tombstone items (`items`).
         if !nonCreditorTabSplitMutation {
-            for key in incoming.fields.keys.sorted(by: scalarSort) {
-                guard let candidate = incoming.fields[key] else { continue }
-                if let existing = merged.fields[key] {
-                    merged.fields[key] = mergeRegister(existing, candidate)
-                } else if merged.fields.count < VipiCollabPayload.maxFieldsCount {
-                    merged.fields[key] = candidate
-                }
-            }
-        }
-
-        // 2. Fractional-indexed tombstone item map (`items`) with strict post-merge cap (`<= 256`).
-        if !nonCreditorTabSplitMutation {
-            for itemID in incoming.items.keys.sorted(by: scalarSort) {
-                guard let candidate = incoming.items[itemID] else { continue }
-                if let existing = merged.items[itemID] {
-                    merged.items[itemID] = mergeItem(existing, candidate)
-                } else if merged.items.count < VipiCollabPayload.maxItemsCount {
-                    merged.items[itemID] = candidate
-                }
-            }
+            mergeFieldsAndItems(from: incoming, into: &merged)
         }
 
         // 3. Conflict-free per-actor registers (`actor_state`) with strict ownership & per-kind cap.
+        mergeActorStates(from: incoming, into: &merged, normalizedAuthSender: normalizedAuthSender)
+
+        merged.updatedAtMs = max(merged.updatedAtMs, nowMs)
+        merged.digest = computeDigest(for: merged)
+        guard let encoded = try? JSONEncoder().encode(merged),
+            encoded.count <= VipiCollabPayload.maxSerializedBytes
+        else {
+            return local
+        }
+        return merged
+    }
+
+    private static func mergeFieldsAndItems(from incoming: VipiCollabPayload, into merged: inout VipiCollabObject) {
+        for key in incoming.fields.keys.sorted(by: scalarSort) {
+            guard let candidate = incoming.fields[key] else { continue }
+            if let existing = merged.fields[key] {
+                merged.fields[key] = mergeRegister(existing, candidate)
+            } else if merged.fields.count < VipiCollabPayload.maxFieldsCount {
+                merged.fields[key] = candidate
+            }
+        }
+        for itemID in incoming.items.keys.sorted(by: scalarSort) {
+            guard let candidate = incoming.items[itemID] else { continue }
+            if let existing = merged.items[itemID] {
+                merged.items[itemID] = mergeItem(existing, candidate)
+            } else if merged.items.count < VipiCollabPayload.maxItemsCount {
+                merged.items[itemID] = candidate
+            }
+        }
+    }
+
+    private static func mergeActorStates(
+        from incoming: VipiCollabPayload,
+        into merged: inout VipiCollabObject,
+        normalizedAuthSender: String?
+    ) {
         let maxActors = VipiCollabPayload.maxActorsCount(for: incoming.kind)
         for actorID in incoming.actorState.keys.sorted(by: scalarSort) {
             guard let incomingEntries = incoming.actorState[actorID] else { continue }
@@ -938,15 +955,6 @@ public enum VipiCollabReducer: Sendable {
             }
             merged.actorState[normalizedActor] = actorMap
         }
-
-        merged.updatedAtMs = max(merged.updatedAtMs, nowMs)
-        merged.digest = computeDigest(for: merged)
-        guard let encoded = try? JSONEncoder().encode(merged),
-            encoded.count <= VipiCollabPayload.maxSerializedBytes
-        else {
-            return local
-        }
-        return merged
     }
 
     public static func mergeRegister(_ lhs: CollabRegister, _ rhs: CollabRegister) -> CollabRegister {

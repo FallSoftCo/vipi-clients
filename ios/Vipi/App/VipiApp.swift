@@ -20,6 +20,9 @@ import VipiCore
         _authentication = State(initialValue: bootstrap.authentication)
         _deletion = State(initialValue: bootstrap.deletion)
         SessionKeepAlive.shared.bind(authentication: bootstrap.authentication)
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            HistoryBackupStore.sweepStagedBackupsOnLaunch()
+        }
     }
 
     private func recoverInvitation() {

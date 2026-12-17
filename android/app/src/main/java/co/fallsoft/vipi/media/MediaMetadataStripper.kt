@@ -232,6 +232,72 @@ internal object MediaMetadataStripper {
             else -> 0
         }
 
+    private data class SelectedMuxTracks(
+        val trackMap: Map<Int, Int>,
+        val maxBufferSize: Int,
+    )
+
+    private fun selectMuxTracks(
+        extractor: MediaExtractor,
+        mux: MediaMuxer,
+        allowVideo: Boolean,
+        allowAudio: Boolean,
+    ): SelectedMuxTracks {
+        val trackMap = LinkedHashMap<Int, Int>()
+        var hasVideoTrack = false
+        var hasAudioTrack = false
+        var maxBufferSize = INITIAL_MUX_BUFFER_BYTES
+        for (i in 0 until extractor.trackCount) {
+            val format = extractor.getTrackFormat(i)
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+            val isVideo = allowVideo && !hasVideoTrack && isMp4CompatibleVideoMime(mime)
+            val isAudio = allowAudio && !hasAudioTrack && isMp4CompatibleAudioMime(mime)
+            if (!isVideo && !isAudio) continue
+            val dstTrack = runCatching { mux.addTrack(format) }.getOrNull() ?: continue
+            trackMap[i] = dstTrack
+            extractor.selectTrack(i)
+            if (isVideo) hasVideoTrack = true
+            if (isAudio) hasAudioTrack = true
+            if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                val trackMax = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+                if (trackMax in (maxBufferSize + 1)..MAX_MUX_BUFFER_BYTES) {
+                    maxBufferSize = trackMax
+                }
+            }
+        }
+        require(
+            trackMap.isNotEmpty() && (!allowVideo || hasVideoTrack) && (allowVideo || hasAudioTrack)
+        ) {
+            if (allowVideo) "Choose a supported MP4 video" else "Choose a supported voice recording"
+        }
+        return SelectedMuxTracks(trackMap = trackMap, maxBufferSize = maxBufferSize)
+    }
+
+    private fun readSampleWithResizableBuffer(
+        extractor: MediaExtractor,
+        initialBuffer: ByteBuffer,
+    ): Pair<Int, ByteBuffer> {
+        var buffer = initialBuffer
+        val expectedSize = extractor.sampleSize
+        if (expectedSize > MAX_MUX_BUFFER_BYTES.toLong()) {
+            throw IllegalArgumentException("Media frame exceeds maximum allowed size")
+        }
+        if (expectedSize > buffer.capacity().toLong()) {
+            buffer = ByteBuffer.allocate(expectedSize.toInt())
+        }
+        while (true) {
+            try {
+                return extractor.readSampleData(buffer, 0) to buffer
+            } catch (tooSmall: IllegalArgumentException) {
+                // Some extractors report sampleSize == -1 and throw IllegalArgumentException
+                // when the current buffer is smaller than the keyframe; grow up to cap.
+                val currentCap = buffer.capacity()
+                if (currentCap >= MAX_MUX_BUFFER_BYTES) throw tooSmall
+                buffer = ByteBuffer.allocate(minOf(MAX_MUX_BUFFER_BYTES, currentCap * 2))
+            }
+        }
+    }
+
     private fun remuxMediaTracks(
         sourceFile: File,
         outputFile: File,
@@ -245,76 +311,27 @@ internal object MediaMetadataStripper {
         var muxerStarted = false
         try {
             extractor.setDataSource(sourceFile.path)
-            val trackMap = LinkedHashMap<Int, Int>()
-            var hasVideoTrack = false
-            var hasAudioTrack = false
-            var maxBufferSize = INITIAL_MUX_BUFFER_BYTES
             val mux = MediaMuxer(outputFile.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxer = mux
             if (allowVideo && rotationDegrees != 0) {
                 mux.setOrientationHint(rotationDegrees)
             }
-            for (i in 0 until extractor.trackCount) {
-                val format = extractor.getTrackFormat(i)
-                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
-                val isVideo = allowVideo && !hasVideoTrack && isMp4CompatibleVideoMime(mime)
-                val isAudio = allowAudio && !hasAudioTrack && isMp4CompatibleAudioMime(mime)
-                if (!isVideo && !isAudio) continue
-                val dstTrack = runCatching { mux.addTrack(format) }.getOrNull() ?: continue
-                trackMap[i] = dstTrack
-                extractor.selectTrack(i)
-                if (isVideo) hasVideoTrack = true
-                if (isAudio) hasAudioTrack = true
-                if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
-                    val trackMax = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
-                    if (trackMax in (maxBufferSize + 1)..MAX_MUX_BUFFER_BYTES) {
-                        maxBufferSize = trackMax
-                    }
-                }
-            }
-            require(
-                trackMap.isNotEmpty() &&
-                    (!allowVideo || hasVideoTrack) &&
-                    (allowVideo || hasAudioTrack)
-            ) {
-                if (allowVideo) "Choose a supported MP4 video"
-                else "Choose a supported voice recording"
-            }
+            val selected = selectMuxTracks(extractor, mux, allowVideo, allowAudio)
             mux.start()
             muxerStarted = true
-            var buffer = ByteBuffer.allocate(maxBufferSize)
+            var buffer = ByteBuffer.allocate(selected.maxBufferSize)
             val info = MediaCodec.BufferInfo()
             while (true) {
                 checkCancelled()
                 val srcTrack = extractor.sampleTrackIndex
                 if (srcTrack < 0) break
-                val dstTrack = trackMap[srcTrack]
+                val dstTrack = selected.trackMap[srcTrack]
                 if (dstTrack == null) {
                     extractor.advance()
                     continue
                 }
-                val expectedSize = extractor.sampleSize
-                if (expectedSize > MAX_MUX_BUFFER_BYTES.toLong()) {
-                    throw IllegalArgumentException("Media frame exceeds maximum allowed size")
-                }
-                if (expectedSize > buffer.capacity().toLong()) {
-                    buffer = ByteBuffer.allocate(expectedSize.toInt())
-                }
-                var sampleSize: Int
-                while (true) {
-                    try {
-                        sampleSize = extractor.readSampleData(buffer, 0)
-                        break
-                    } catch (tooSmall: IllegalArgumentException) {
-                        // Some extractors report sampleSize == -1 and throw
-                        // IllegalArgumentException
-                        // when the current buffer is smaller than the keyframe; grow up to cap.
-                        val currentCap = buffer.capacity()
-                        if (currentCap >= MAX_MUX_BUFFER_BYTES) throw tooSmall
-                        val nextCap = minOf(MAX_MUX_BUFFER_BYTES, currentCap * 2)
-                        buffer = ByteBuffer.allocate(nextCap)
-                    }
-                }
+                val (sampleSize, nextBuffer) = readSampleWithResizableBuffer(extractor, buffer)
+                buffer = nextBuffer
                 if (sampleSize < 0) break
                 info.offset = 0
                 info.size = sampleSize

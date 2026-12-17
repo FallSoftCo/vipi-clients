@@ -372,14 +372,8 @@ internal fun MessageRequestDialogs(
         )
     }
     if (state.confirmBlockRequest) {
-        val reportable =
-            remember(messages) {
-                messages.lastOrNull {
-                    !it.outgoing && it.state != "imported" && it.text.isNotBlank()
-                }
-            }
-        val hasIncomingMessage =
-            remember(messages) { messages.any { !it.outgoing && it.state != "imported" } }
+        val (reportable, hasIncomingMessage) =
+            remember(messages) { resolveMessageRequestReportTarget(messages) }
         val savedReason =
             remember(reportable?.id, state.confirmBlockRequest) {
                 reportable?.let(chat::reportReason)
@@ -432,23 +426,7 @@ internal fun MessageRequestDialogs(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (reportable != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color =
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        reportable.text,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier =
-                                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    )
-                                }
-                            }
+                            MessageRequestReportPreviewCard(reportable)
                             listOf(
                                     "spam" to R.string.report_spam,
                                     "harassment" to R.string.report_harassment,
@@ -540,6 +518,32 @@ internal fun MessageRequestDialogs(
                     }
                 }
             },
+        )
+    }
+}
+
+private fun resolveMessageRequestReportTarget(messages: List<ChatItem>): Pair<ChatItem?, Boolean> {
+    val reportable = messages.lastOrNull {
+        !it.outgoing && it.state != "imported" && it.text.isNotBlank()
+    }
+    val hasIncoming = messages.any { !it.outgoing && it.state != "imported" }
+    return reportable to hasIncoming
+}
+
+@Composable
+private fun MessageRequestReportPreviewCard(reportable: ChatItem?) {
+    if (reportable == null) return
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            reportable.text,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         )
     }
 }

@@ -224,47 +224,11 @@ internal class AttachmentRepository(
                             ) {
                                 "Choose a supported video"
                             }
-                            val parsedWidth =
-                                reader
-                                    .extractMetadata(
-                                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
-                                    )
-                                    ?.toIntOrNull()
-                            val parsedHeight =
-                                reader
-                                    .extractMetadata(
-                                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
-                                    )
-                                    ?.toIntOrNull()
-                            require(
-                                parsedWidth != null &&
-                                    parsedHeight != null &&
-                                    parsedWidth in 1..16384 &&
-                                    parsedHeight in 1..16384
-                            )
-                            rotationDegrees =
-                                reader
-                                    .extractMetadata(
-                                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
-                                    )
-                                    ?.toIntOrNull() ?: 0
-                            val (displayW, displayH) =
-                                MediaMetadataStripper.displayDimensions(
-                                    parsedWidth,
-                                    parsedHeight,
-                                    rotationDegrees,
-                                )
-                            width = displayW
-                            height = displayH
-                            val ratio = minOf(1.0, 256.0 / displayW, 256.0 / displayH)
-                            image =
-                                reader.getScaledFrameAtTime(
-                                    0,
-                                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                                    maxOf(1, (displayW * ratio).toInt()),
-                                    maxOf(1, (displayH * ratio).toInt()),
-                                )
-                            require(image != null) { "Video preview is unavailable" }
+                            val videoMeta = extractVideoPreviewMetadata(reader)
+                            rotationDegrees = videoMeta.rotationDegrees
+                            width = videoMeta.displayWidth
+                            height = videoMeta.displayHeight
+                            image = videoMeta.previewFrame
                         } else {
                             require(
                                 reader.extractMetadata(
@@ -727,7 +691,7 @@ internal class AttachmentRepository(
                 source.isFile && source.length() == part.ciphertextBytes
             }
         if (cachedHit) {
-            runCatching { source.setLastModified(System.currentTimeMillis()) }
+            suspendRunCatching { source.setLastModified(System.currentTimeMillis()) }
             try {
                 // MediaCryptography verifies GCM tag + SHA-256 in one streaming pass — avoiding a
                 // redundant full-blob SHA-256 pre-read before decryption.
@@ -756,6 +720,47 @@ internal class AttachmentRepository(
             }
         }
         return consume(downloaded)
+    }
+
+    private data class VideoPreviewMetadata(
+        val rotationDegrees: Int,
+        val displayWidth: Int,
+        val displayHeight: Int,
+        val previewFrame: Bitmap,
+    )
+
+    private fun extractVideoPreviewMetadata(reader: MediaMetadataRetriever): VideoPreviewMetadata {
+        val parsedWidth =
+            reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
+        val parsedHeight =
+            reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
+        require(
+            parsedWidth != null &&
+                parsedHeight != null &&
+                parsedWidth in 1..16384 &&
+                parsedHeight in 1..16384
+        )
+        val rotationDegrees =
+            reader
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
+        val (displayW, displayH) =
+            MediaMetadataStripper.displayDimensions(parsedWidth, parsedHeight, rotationDegrees)
+        val ratio = minOf(1.0, 256.0 / displayW, 256.0 / displayH)
+        val frame =
+            reader.getScaledFrameAtTime(
+                0,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                maxOf(1, (displayW * ratio).toInt()),
+                maxOf(1, (displayH * ratio).toInt()),
+            )
+        require(frame != null) { "Video preview is unavailable" }
+        return VideoPreviewMetadata(
+            rotationDegrees = rotationDegrees,
+            displayWidth = displayW,
+            displayHeight = displayH,
+            previewFrame = frame,
+        )
     }
 
     suspend fun cancelUnsent(

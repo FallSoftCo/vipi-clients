@@ -3,6 +3,7 @@ package co.fallsoft.vipi.chat
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.Html
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.VipiHttpClients
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -74,7 +75,7 @@ internal object SenderLinkPreview {
                     }
 
                     override fun onResponse(call: Call, response: Response) {
-                        val parsed = runCatching {
+                        val parsed = suspendRunCatching {
                             response.use { result ->
                                 if (!continuation.isActive) return@use null
                                 if (result.code in setOf(301, 302, 303, 307, 308))
