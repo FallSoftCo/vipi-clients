@@ -24,7 +24,7 @@ Mandarin pronunciation data in Vipi’s compiled eSpeak NG dictionary incorporat
 Historical CC-CEDICT notice: https://cc-cedict.org/wiki/start?rev=1324464519
 License: https://creativecommons.org/licenses/by-sa/3.0/
 
-Swahili translation and Romanized script identification use Google ML Kit's on-device iOS SDKs, pinned by
+On-device translation for languages not supported by Apple Translation (including Swahili) and Romanized script identification use Google ML Kit's on-device iOS SDKs, pinned by
 Podfile.lock (GoogleMLKit/Translate 8.0.0 and GoogleMLKit/LanguageID 8.0.0). Their vendor license and privacy
 manifests remain applicable; this notice does not relicense those SDKs.
 

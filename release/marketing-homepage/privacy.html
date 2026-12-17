@@ -8,13 +8,13 @@
       content="light dark" /><title>Vipi Privacy Notice · Vipi</title
     ><meta
       name="description"
-      content="How Vipi protects your end-to-end encrypted chats, handles account details, and keeps translation and speech on your device." /><link
+      content="How Vipi protects your end-to-end encrypted chats and voice calls, handles account and relay details, and keeps translation, pronunciations and browsing private on your device." /><link
       rel="canonical"
       href="https://mambovipi.app/privacy.html" /><meta
       property="og:site_name"
       content="Vipi" /><meta property="og:title" content="Vipi Privacy Notice · Vipi" /><meta
       property="og:description"
-      content="How Vipi protects your end-to-end encrypted chats, handles account details, and keeps translation and speech on your device." /><meta
+      content="How Vipi protects your end-to-end encrypted chats and voice calls, handles account and relay details, and keeps translation, pronunciations and browsing private on your device." /><meta
       property="og:type"
       content="website" /><meta
       property="og:url"
@@ -34,7 +34,7 @@
       name="twitter:title"
       content="Vipi Privacy Notice · Vipi" /><meta
       name="twitter:description"
-      content="How Vipi protects your end-to-end encrypted chats, handles account details, and keeps translation and speech on your device." /><meta
+      content="How Vipi protects your end-to-end encrypted chats and voice calls, handles account and relay details, and keeps translation, pronunciations and browsing private on your device." /><meta
       name="twitter:image"
       content="https://mambovipi.app/assets/og-preview.jpg?v=b80e70ce78f5" /><meta
       name="twitter:image:alt"
@@ -125,74 +125,121 @@
       ><header class="intro"
         ><h1>Vipi Privacy Notice</h1
         ><p class="deck"
-          >Your phone holds the words you exchange. Here’s what Vipi handles to deliver them, what
-          stays on your device and what you can delete.</p
-        ><p class="updated">Updated <time datetime="2026-12-10">December 10, 2026</time></p></header
+          >Your phone holds the words you exchange. Here’s what Vipi handles to deliver your
+          messages, groups and calls, what stays on your device, and what you can delete.</p
+        ><p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time></p></header
       ><div class="reading"
         ><aside
           ><nav aria-label="On this page"
-            ><p>On this page</p><a href="#messages">What happens to a message</a
+            ><p>On this page</p><a href="#messages">Messages, groups, media and plans</a
+            ><a href="#calls">End-to-end encrypted voice calls</a
             ><a href="#account">Sign-in, usernames and invitations</a
-            ><a href="#practice">Language practice on your device</a
-            ><a href="#notifications">Notifications and previews</a
-            ><a href="#choices">Optional feedback and earlier purchases</a
-            ><a href="#safety">What you share when you report someone</a
+            ><a href="#practice">Language practice, pronunciations and downloads</a
+            ><a href="#browser">In-app Immersion Browser</a
+            ><a href="#notifications">Notifications, VoIP wakeups and previews</a
+            ><a href="#choices">Pricing, optional feedback and earlier purchases</a
+            ><a href="#safety">Blocking and what you share when you report someone</a
             ><a href="#retention">How long records are kept</a
             ><a href="#history">Your backups and deletion choices</a
             ><a href="#operator">Who handles your data and how to reach us</a></nav
           ></aside
         ><article
           ><section aria-labelledby="messages"
-            ><h2 id="messages">What happens to a message</h2
+            ><h2 id="messages">Messages, groups, media and plans</h2
             ><p
-              >Your phone encrypts a direct message with the Signal Protocol before sending it.
-              Vipi’s relay delivers encrypted data. Your friend’s phone decrypts it locally. The
-              relay has no key to read your conversation. Each participant can keep or share their
-              own copy.</p
+              >Your phone encrypts direct messages end-to-end with the Signal Protocol (PQXDH with
+              post-quantum Kyber-1024 prekeys, Double Ratchet and Sealed Sender) before sending
+              them. Vipi’s relay delivers encrypted data. Your friend’s phone decrypts it locally.
+              The relay has no key to read your conversation. Each participant can keep or share
+              their own copy.</p
             >
             <p
-              >To deliver messages, Vipi handles account, device and message identifiers, public
-              encryption keys, recipients, times and delivery status. A typing indicator shares a
-              temporary start or stop signal. A read receipt tells the sender a message appeared on
-              your screen. Your draft stays on your phone.</p
+              >Group chats (including Universal Groups v2 supporting up to 250 members by default)
+              encrypt messages end-to-end using Signal Sender Keys, with Sender Key Distribution
+              Messages exchanged pairwise via the Signal Protocol and cryptographically hash-chained
+              membership transitions. Group titles and member messages stay encrypted end-to-end. To
+              route direct and group chats, Vipi handles account, device, group and message
+              identifiers, public encryption keys, group membership rosters and roles, invitations
+              and invite-link token hashes, delivery cursors, synced group notification preferences,
+              timing and delivery status. A typing indicator shares a temporary start or stop
+              signal, and read receipts (delivered through Sealed Sender where supported) tell the
+              sender when a message was viewed. Unsent drafts stay on your phone.</p
             >
             <p
-              >Drafting a group on your phone alone does not send an invitation. Where group
-              messaging is available, the service also handles the group name, membership,
-              invitations and delivery to each member. Where private photo sharing is available, the
-              service transfers encrypted media for the intended recipient.</p
+              >Before encrypting photos, videos or voice notes, Vipi strips EXIF, GPS location,
+              camera and container metadata on your device. Attachments are then encrypted on your
+              phone with a unique per-attachment AES-256-GCM key and uploaded as unreadable
+              ciphertext to off-host encrypted blob storage (Bunny Storage) for the intended
+              recipients. In Groups v2, per-member join-epoch grants prevent new members from
+              decrypting media shared before they joined. Optional HTTPS link previews are fetched
+              directly by the sender’s device before encryption.</p
             >
             <p
-              >Both native mobile apps (iOS and Android) are open source under AGPL-3.0 at
+              >Interactive chat tools—including Tab Split, Trip Plans, Checklists, Availability,
+              Call Me pings, optional payment handles (such as Venmo, Cash App, PayPal, Zelle,
+              Revolut, Monzo, Wise, Apple Cash, UPI, Pix or SEPA IBAN), and optional 1:1 local
+              timezone hints—travel strictly inside your end-to-end encrypted messages. Vipi’s
+              servers cannot read your plans, splits, payment handles or timezone hints. If you tap
+              to pay someone through a third-party payment app or link, that transfer happens
+              entirely outside Vipi under that payment provider’s own terms and privacy policy. Vipi
+              never processes, holds, transmits or verifies funds.</p
+            >
+            <p
+              >On your phone, Vipi stores chat state in a local SQLite database whose values are
+              encrypted with AES-256-GCM under a per-account key protected by Android Keystore or
+              the iOS Keychain (with iOS complete-until-first-user-authentication file protection
+              and backup exclusion on both platforms). Both native mobile apps (iOS and Android) are
+              open source under AGPL-3.0-only at
               <a
                 href="https://github.com/FallSoftCo/vipi-clients"
                 target="_blank"
                 rel="noopener noreferrer"
                 >github.com/FallSoftCo/vipi-clients</a
               >
-              so anyone can verify Vipi’s Signal Protocol encryption and on-device processing. The
+              so anyone can inspect Vipi’s Signal Protocol encryption and on-device processing. The
               ciphertext relay backend operates privately.</p
+            ></section
+          >
+          <section aria-labelledby="calls"
+            ><h2 id="calls">End-to-end encrypted voice calls</h2
+            ><p
+              >One-to-one voice calls use WebRTC with peer-to-peer DTLS-SRTP encryption. Call
+              signaling—including session offers, answers, ICE network candidates and DTLS
+              certificate fingerprints—is encrypted end-to-end inside pairwise Signal messages.
+              Neither Vipi nor any network relay can decrypt your voice audio or call data channels,
+              and Vipi never records or stores call audio on its servers.</p
+            >
+            <p
+              >To connect a call across routers and mobile networks, your device requests
+              short-lived TURN relay credentials from Vipi and may contact public STUN servers
+              (Cloudflare and Google STUN) and encrypted TURN media relays (Cloudflare Realtime
+              TURN, with optional self-hosted Coturn fallback). Direct peer-to-peer calling exposes
+              your IP address to your call peer. When a call relays media through STUN or TURN,
+              those relay services see your IP address and temporary session routing metadata to
+              forward encrypted DTLS-SRTP packets.</p
             ></section
           >
           <section aria-labelledby="account"
             ><h2 id="account">Sign-in, usernames and invitations</h2
             ><p
-              >WorkOS handles sign-in for Fallible Software, including your email address and
-              authentication records. Vipi uses an account identifier, profile creation date, chosen
-              username and display name, and device registration to run your account. Someone with
-              your exact username can find your Vipi profile. Older invitation links include that
-              username. Username lookup does not expose your sign-in email.</p
+              >WorkOS handles sign-in for Fallible Software—including email Magic Auth codes, Sign
+              in with Apple and optional Google OAuth—along with your email address (including Apple
+              Hide My Email / Private Relay addresses) and authentication records. Vipi uses an
+              account identifier, profile creation date, chosen username and display name, and
+              device registration to run your account. Someone with your exact username can find
+              your Vipi profile. Older invitation links include that username. Username lookup does
+              not expose your sign-in email.</p
             >
             <p
-              >A new invitation link contains a random code. Vipi uses it to open the right chat
-              after you sign in. Vipi stores a fingerprint of the code, the inviter’s account ID
-              and, if claimed, the claiming account ID. An account invitation expires after 30 days.
-              If you share before signing up, your phone stores a separate key that attaches the
-              invitation to your account after signup. Vipi stores a fingerprint of that key. An
-              unactivated invitation shared before signup expires after seven days, and extends to
-              30 days once attached to your account. Vipi removes expired records during scheduled
-              cleanup. If you install through Google Play from the invitation page, Google Play
-              carries the code to Vipi on your phone.</p
+              >Friend and group invitation links contain a random code. Vipi uses it to open the
+              right chat or group join flow after you sign in. Vipi stores a fingerprint of the
+              code, the inviter’s account ID and, if claimed, the claiming account ID. An account
+              invitation expires after 30 days. If you share before signing up, your phone stores a
+              separate key that attaches the invitation to your account after signup. Vipi stores a
+              fingerprint of that key. An unactivated invitation shared before signup expires after
+              seven days, and extends to 30 days once attached to your account. Vipi removes expired
+              records during scheduled cleanup. If you install through Google Play from the
+              invitation page, Google Play carries the code to Vipi on your phone.</p
             >
             <p
               >You can enter a username or share your own link without giving Vipi access to your
@@ -208,22 +255,73 @@
             ></section
           >
           <section aria-labelledby="practice"
-            ><h2 id="practice">Language practice on your device</h2
+            ><h2 id="practice">Language practice, pronunciations and downloads</h2
             ><p
-              >After a message opens, Vipi prepares translations and reading guides on your phone.
-              Shallow introduces practice words. Deep shows whole messages. Your phone keeps the
-              original wording and can save translations, reading guides and learned words in
-              encrypted local storage. Speech uses local voices or speech engines.</p
+              >After a message opens, Vipi prepares translations, reading guides, Romanized script
+              normalizations, photo object/text labels, optional offline voice-note captions (using
+              on-device Apple SpeechTranscriber on supported iOS versions or opt-in on-device
+              Android SpeechRecognizer) and speech playback locally on your phone. Shallow
+              introduces practice words; Deep shows whole messages. Your phone keeps the original
+              wording and saves translations, reading guides and learned-word familiarity records in
+              your encrypted local vault (with keyed HMAC identifiers and no message text in
+              vocabulary counters). Plaintext messages, photos and voice audio are never sent to
+              Vipi or to any remote translation, OCR or speech server.</p
             >
             <p
-              >Downloading a language model or voice requires a connection. On Android, Vipi also
-              delivers open-source Mozilla Bergamot language packs on demand through Google Play
-              Asset Delivery so translations run locally without contacting a cloud translator.
-              Apple and Google may receive download or operational data. Language and notification
-              software may send installation or device identifiers, app and operating-system
-              versions, language or model selections, detected language tags, performance and
-              errors. On-device translation does not send the text being translated or its
-              translation to Vipi or to Google.</p
+              >Vipi’s native human pronunciation packs across 65 languages are hosted on Vipi’s
+              static CDN at <code>voices.mambovipi.app</code> (fronted by BunnyCDN). Downloads are
+              unauthenticated and cookie-free (no Vipi account identifiers, cookies or authorization
+              headers are sent, and redirects are disabled). Core packs run completely offline on
+              your device after SHA-256 and CRC32C verification. When you tap an uncommon word not
+              in a core pack, Vipi checks a local Bloom filter first and—if a match is
+              likely—fetches an anonymous privacy bucket containing roughly 100 words grouped by
+              SHA-256 hash prefix rather than requesting the word itself, so neither Vipi nor the
+              CDN learns which word you tapped. Standard HTTPS network metadata (such as your IP
+              address) reaches BunnyCDN edge nodes to deliver static files; Vipi’s CDN configuration
+              does not link requests to your Vipi account. Human pronunciation packs incorporate
+              openly licensed third-party recordings (such as CC0, CC-BY 4.0 and CC-BY-SA 3.0/4.0);
+              full speaker credits and license notices appear in Settings → Audio Credits and at
+              <a
+                href="https://voices.mambovipi.app/v1/THIRD_PARTY_AUDIO_NOTICES.json"
+                target="_blank"
+                rel="noopener noreferrer"
+                >voices.mambovipi.app/v1/THIRD_PARTY_AUDIO_NOTICES.json</a
+              >.</p
+            >
+            <p
+              >Downloading optional on-device models or language packs requires an internet
+              connection and sends standard HTTPS download metadata (such as your IP address and the
+              public file path) to the hosting provider—never your message text, photos or Vipi
+              account:</p
+            >
+            <dl
+              ><dt>Mozilla Bergamot translation packs (Android)</dt
+              ><dd
+                >56 open-source (MPL-2.0) neural language packs are delivered on demand through
+                Google Play Asset Delivery so translations run locally without contacting a cloud
+                translator.</dd
+              ><dt>Optional Piper neural voices (Android and iOS)</dt
+              ><dd
+                >SHA-256-verified on-device Piper VITS voice models across 52 languages download on
+                demand from HuggingFace (<code>huggingface.co/rhasspy/piper-voices</code>) and
+                GitHub Releases
+                (<code>github.com/FallSoftCo/vipi-clients/releases/tag/neural-voices-v1</code>).</dd
+              ><dt>Optional Photo Vision models (Android)</dt
+              ><dd
+                >SHA-256-verified on-device object detection and visual tagging models (D-FINE-S and
+                SigLIP2) download on demand from HuggingFace
+                (<code>huggingface.co/onnx-community</code>). On iOS, Photo Vision uses Apple’s
+                built-in Vision framework and bundled text embeddings.</dd
+              ><dt>Platform language and notification SDKs</dt
+              ><dd
+                >Apple Translation, Apple NaturalLanguage, Apple Vision and—where bundled on your
+                platform or version—Google ML Kit (Translate, Language Identification, GenAI Prompt
+                via system AICore and Text Recognition OCR) and Firebase Cloud Messaging may receive
+                download or operational data such as installation or device identifiers, app and OS
+                versions, language or model selections, detected language tags, performance and
+                error diagnostics. On-device translation and OCR do not send your message text,
+                translations or photos to Vipi or Google.</dd
+              ></dl
             >
             <p
               >Read
@@ -232,55 +330,89 @@
               >,
               <a href="https://developers.google.com/ml-kit/ios-data-disclosure"
                 >its Apple-platform disclosures</a
-              >
-              and
+              >,
               <a href="https://firebase.google.com/support/privacy"
                 >Firebase’s privacy information</a
+              >,
+              <a href="https://huggingface.co/privacy">HuggingFace’s privacy policy</a>
+              and
+              <a
+                href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+                >GitHub’s privacy statement</a
               >.</p
             ></section
           >
-          <section aria-labelledby="notifications"
-            ><h2 id="notifications">Notifications and previews</h2
+          <section aria-labelledby="browser"
+            ><h2 id="browser">In-app Immersion Browser</h2
             ><p
-              >Vipi stores an encrypted push token to reach your device through Apple Push
-              Notification service or Google’s Firebase Cloud Messaging. A push carries a generic
-              alert or inbox-change signal. Your friend’s name and message text are not in the push
-              request. Android can register for background delivery even with visible alerts off. On
-              iPhone, registration follows your notification permission and Vipi settings.</p
+              >Vipi’s optional Immersion Browser uses Apple <code>WKWebView</code> on iOS and
+              Android <code>WebView</code> (Chromium) so you can read web articles with on-device
+              translation, reading guides and pronunciation playback. When you open a link or enter
+              a web address, your device connects directly over HTTPS to that third-party website.
+              Vipi blocks cleartext HTTP and private or local-network addresses, and does not proxy
+              your browsing through Vipi servers.</p
             >
             <p
-              >If your version and settings support message previews, your device can show the
-              sender and decrypted text, including on a lock screen. A generic alert may appear if
-              previews are hidden or the message is unavailable. Existing installations keep
-              previous privacy choices. On iPhone, banners inside Vipi have a separate setting.
-              Check Vipi’s notification settings and your phone’s lock-screen settings.</p
+              >The third-party websites you visit receive your IP address, standard browser headers
+              and any information you submit on their pages, and are governed by their own privacy
+              policies and terms. Vipi isolates browsing from your encrypted chats: iOS uses a
+              non-persistent website data store (no cookies or cache persist across sessions), and
+              Android disables third-party cookies and clears WebView cookies, cache and storage
+              when sessions close and on sign-out or account deletion. Translation and pronunciation
+              run locally on your phone, and live web pages never receive access to your Vipi
+              account, chat history or encrypted vocabulary vault (personalized known-word
+              highlighting runs only inside Vipi’s native Reader Mode).</p
+            ></section
+          >
+          <section aria-labelledby="notifications"
+            ><h2 id="notifications">Notifications, VoIP wakeups and previews</h2
+            ><p
+              >Vipi stores encrypted push tokens to reach your device through Apple Push
+              Notification service (APNs), Apple PushKit VoIP (for incoming iOS voice calls via
+              CallKit) or Google’s Firebase Cloud Messaging (FCM). A push carries only a generic
+              alert, inbox-change signal or incoming-call wakeup. Your friend’s name and message
+              text are never sent to push servers. Android can register for background FCM wakeups
+              even with visible alerts off. On iPhone, alert registration follows your notification
+              permission and Vipi settings.</p
+            >
+            <p
+              >If your settings enable message previews, your device decrypts the pending message
+              locally (using the on-device iOS Notification Service Extension or Android background
+              worker) to show the sender and decrypted text, including on a lock screen. If previews
+              are turned off or unavailable, a generic alert appears and iOS CallKit redacts caller
+              names. Existing installations keep previous privacy choices. On iPhone, banners inside
+              Vipi have a separate setting. Check Vipi’s notification settings and your phone’s
+              lock-screen settings.</p
             ></section
           >
           <section aria-labelledby="choices"
-            ><h2 id="choices">Optional feedback and earlier purchases</h2
+            ><h2 id="choices">Pricing, optional feedback and earlier purchases</h2
             ><p
-              >The public service had not enabled the funding question as of this update. If your
-              app and service offer it, you can answer Yes, Not sure or No, or choose Skip. The
-              service saves an accepted choice with your account and the question identifier to
-              avoid asking again. The app uses local activity to decide when to show it. Your
-              message text, activity counts and gesture history are not submitted with the choice.
-              Deleting your Vipi account removes the response. Answering never purchases anything.
-              Apple and Google handle store ratings separately.</p
+              >Messaging, groups, voice calls and language practice in Vipi are free without
+              requiring payment details. The public service had not enabled the optional funding
+              question as of this update. If your app and service offer it, you can answer Yes, Not
+              sure or No, or choose Skip. The service saves an accepted choice with your account and
+              the question identifier to avoid asking again. The app uses local activity to decide
+              when to show it. Your message text, activity counts and gesture history are not
+              submitted with the choice. Deleting your Vipi account removes the response. Answering
+              never purchases anything. Apple and Google handle store ratings separately.</p
             >
             <p
-              >The launch version offers free one-to-one chat. If you previously bought a
-              subscription, the store handles payment. Vipi may receive a product identifier, a
-              purchase or transaction reference, expiration and revocation status to reconcile that
-              purchase. Vipi does not receive your payment card details.</p
+              >If you previously bought a subscription in an earlier build, the app store handles
+              payment. Vipi may receive a product identifier, a purchase or transaction reference,
+              expiration and revocation status to reconcile that purchase. Vipi does not receive
+              your payment card details.</p
             ></section
           >
           <section aria-labelledby="safety"
-            ><h2 id="safety">What you share when you report someone</h2
+            ><h2 id="safety">Blocking and what you share when you report someone</h2
             ><p
-              >You can block a person to stop new direct messages between the two accounts. If you
-              report a message, you can review the original text you choose to send. Vipi receives
-              the selected content, account and message identifiers, reason and timing for review.
-              Other messages in the conversation stay private.</p
+              >You can block a person to stop new direct messages between the two accounts and hide
+              or filter their messages in groups (or leave legacy v1 groups). If you report a direct
+              or group message—or report an account—you can review the original text you choose to
+              send before submitting. Vipi receives only the selected content, account and message
+              identifiers, reason and timing for review. Other messages in the conversation stay
+              private.</p
             >
             <p
               >Reported text is encrypted in service storage. Authorized reviewers can read the
@@ -292,12 +424,26 @@
           <section aria-labelledby="retention"
             ><h2 id="retention">How long records are kept</h2
             ><dl
-              ><dt>Message delivery</dt
+              ><dt>Direct and legacy group message delivery</dt
               ><dd
-                >Undelivered direct-message ciphertext has a 72-hour window from message creation.
+                >Undelivered pairwise ciphertext has a 72-hour window from message creation.
                 Delivery acknowledgement, cancellation or expiry clears the ciphertext. Routing,
                 delivery and read records are removed seven days after the delivery window ends. The
                 expiry job normally runs about once a minute. An outage can delay cleanup.</dd
+              ><dt>Groups v2 broadcasts</dt
+              ><dd
+                >Single-ciphertext group broadcast messages expire after seven days, when ciphertext
+                is cleared. Broadcast tombstones are deleted seven days after expiry.</dd
+              ><dt>Encrypted media attachments</dt
+              ><dd
+                >Encrypted media blobs expire with their delivery window (72 hours for direct chats
+                and up to seven days for Groups v2) and are deleted from Bunny Storage by automated
+                cleanup. Expired media metadata rows are removed seven days later.</dd
+              ><dt>Voice calling and TURN relays</dt
+              ><dd
+                >Ephemeral TURN relay credentials expire automatically (typically within one hour),
+                and incoming-call push wakeups expire within 45 seconds. Zero call audio is recorded
+                or retained on Vipi servers.</dd
               ><dt>Safety reports</dt
               ><dd
                 >Submitted reports expire after 30 days. Account deletion also removes reports
@@ -315,37 +461,47 @@
               ></dl
             >
             <p
-              >Encrypted service backups can contain account, device-registration, prior purchase,
-              usage and safety records. They exclude relayed messages, push tokens, public
-              messaging-key records, submitted report text and personal invitation records. The
-              backup policy retains up to three verified generations as new backups succeed. A
-              generation has no fixed duration. Restoring service must respect completed
-              deletions.</p
+              >Encrypted service disaster-recovery backups (daily encrypted PostgreSQL database
+              dumps and continuous encrypted write-ahead logs, encrypted with an off-host key and
+              stored on Hetzner Storage Box) are retained for up to 30 days before automated
+              pruning. Restoring service from a backup must reconcile and re-apply completed account
+              deletions before reopening.</p
             >
             <p
-              >The public Vipi website logs IP addresses, requested URLs, browser details and
-              referrers for security. Website logs rotate daily with up to 14 archived rotations.
-              Read the
+              >Origin server access logs for <code>mambovipi.app</code> omit visitor IP addresses
+              (recording requested paths, status codes, browser details and referrers, rotated daily
+              with up to 14 archived rotations), while BunnyCDN and request rate-limiters process IP
+              addresses in transit for delivery and security. Read the
               <a href="https://mambovipi.app/website-privacy.html">website privacy notice</a> for
-              that site.</p
+              more about visits and launch-email sign-ups on this site.</p
             ></section
           >
           <section aria-labelledby="history"
             ><h2 id="history">Your backups and deletion choices</h2
             ><p
-              >You can export completed direct-message history to a password-encrypted file and
-              choose where to save it. Your storage provider receives that file. Vipi cannot recover
-              its password. A history export excludes sign-in credentials, live encryption keys,
-              unsent messages, learned words and phone contacts. Restore it under the same Vipi
-              account.</p
+              >You can export completed direct-message history to a password-encrypted file
+              (AES-256-GCM with PBKDF2-HMAC-SHA256) and choose where to save it. Your storage
+              provider receives that file. Vipi cannot recover its password. A history export
+              excludes sign-in credentials, live encryption keys, unsent messages, learned-word
+              counters and phone contacts. Restore it under the same Vipi account.</p
             >
             <p
               >Use Settings in the app or
               <a href="https://api.mambovipi.app/delete-account">delete your Vipi account online</a
-              >. Deletion removes your Vipi profile, registered device and keys, pending messages,
-              account usage and access records, and associated reports and survey responses where
-              present. A web request cannot erase history on a phone. Manage local app data, backups
-              you exported, and any store renewal separately. Your friend keeps their own copies.</p
+              >. Deletion removes your Vipi profile, registered device and public encryption keys,
+              push and VoIP tokens, pending direct messages, non-control group messages, encrypted
+              media uploads and grants, invitations, blocks, reports, survey responses and active
+              group memberships (and revokes group invite links you created). If you authored signed
+              Groups v2 membership-control events, those minimal encrypted control records are
+              retained until their normal bounded seven-day broadcast expiry (plus seven-day
+              tombstone cleanup) so offline group members can verify the group’s cryptographic
+              membership chain without breaking the group; your account profile, username, keys and
+              messages are deleted immediately.</p
+            >
+            <p
+              >A web deletion request cannot erase history already stored on a phone. Manage local
+              app data, backups you exported, and any earlier store subscription separately. Your
+              friends keep their own copies of conversations.</p
             >
             <p
               >For earlier linked sign-ins, trial eligibility or purchases, keyed identifiers and,
@@ -359,13 +515,17 @@
           <section aria-labelledby="operator"
             ><h2 id="operator">Who handles your data and how to reach us</h2
             ><p
-              >Fallible Software, Co. operates Vipi. We use Hetzner for service hosting, WorkOS for
-              sign-in, and Apple and Google for notifications and applicable language or store
-              services. Processing may take place outside your country. We use information to
-              provide and secure Vipi, respond to requests and meet legal obligations. If you
-              contact support, we receive the details you choose to send. We may share information
-              when legally required, as described in the company policy. We do not sell personal
-              information or use advertising trackers.</p
+              >Fallible Software, Co. operates Vipi. Key service providers include Hetzner (service
+              hosting and encrypted disaster-recovery storage), WorkOS (sign-in), BunnyCDN / Bunny
+              Storage (encrypted media blob relay, static pronunciation CDN and website delivery),
+              Cloudflare (encrypted TURN voice relay and STUN), Apple and Google (push
+              notifications, PushKit VoIP, app distribution and applicable platform language or
+              asset-delivery services), and HuggingFace and GitHub (optional public on-device model
+              and voice downloads). Processing may take place outside your country. We use
+              information to provide and secure Vipi, respond to requests and meet legal
+              obligations. If you contact support, we receive the details you choose to send. We may
+              share information when legally required, as described in the company policy. We do not
+              sell personal information or use advertising trackers.</p
             >
             <p
               >For access, correction, deletion or a privacy concern, email

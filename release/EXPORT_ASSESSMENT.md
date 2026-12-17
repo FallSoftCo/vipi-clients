@@ -1,9 +1,9 @@
 # Encryption export assessment
 
-Reviewed December 15, 2026 for the v1.1.0 release candidate (updating the
-November 10, 2026 baseline review). This records the technical basis for the
-Vipi client release; it is not a government classification, a filing receipt or
-a claim that the stores have accepted the application.
+Reviewed December 17, 2026 for the v1.1.1 release candidate (updating the
+December 15, 2026 and November 10, 2026 reviews). This records the technical
+basis for the Vipi client release; it is not a government classification, a
+filing receipt or a claim that the stores have accepted the application.
 
 The fixed-function consumer clients use libsignal 0.105.0 (`org.signal:libsignal-android:0.105.0`
 on Android and pinned `LibSignalClient` 0.105.0 on iOS) and its published
@@ -22,21 +22,37 @@ protocols:
   `io.getstream:stream-webrtc-android:1.3.10`; iOS links `stasel/WebRTC 159.0.0`
   (upstream Chromium WebRTC using BoringSSL). Call signaling (SDP offers,
   answers, ICE candidates, and DTLS certificate fingerprints) is end-to-end
-  encrypted inside pairwise Signal messages. Real-time Opus voice media and
-  auxiliary SCTP DataChannels (`vipi-health`, `vipi-clips`) use published
-  standard DTLS 1.2/1.3 key agreement and SRTP (AES-GCM / AES-CM + HMAC-SHA1)
-  peer-to-peer; ephemeral TURN relays (Cloudflare Realtime TURN / Coturn) route
-  only encrypted DTLS-SRTP packets and never access call plaintext.
-- **Local storage, media attachments & history backups**: Encrypted local vaults
-  use platform-backed keys (Android KeyStore / iOS Keychain) with SQLCipher and
-  AES-GCM. Media attachments (photos, videos, voice notes) are encrypted
-  client-side with per-attachment 256-bit keys (AES-256-GCM) before upload.
-  User-directed history backups use AES-256-GCM and PBKDF2-HMAC-SHA256 with
-  600,000 iterations (`qa/backup/format-v1.json`). Local keyed vocabulary and
-  media-drawer indexes use HMAC-SHA256 with per-account random keys; static CDN
-  asset downloads (pronunciation packs, neural voices, on-device vision/translation
-  models) use SHA-256 and Castagnoli CRC32C for integrity verification only (no
-  confidentiality encryption).
+  encrypted inside pairwise Signal messages (woken via APNs / PushKit VoIP on
+  iOS and FCM on Android with zero plaintext in push payloads). Real-time Opus
+  voice media and auxiliary SCTP DataChannels (`vipi-health`, `vipi-clips`) use
+  published standard DTLS 1.2/1.3 key agreement and SRTP (AES-GCM / AES-CM +
+  HMAC-SHA1) peer-to-peer; ephemeral TURN relays (Cloudflare Realtime TURN, with
+  optional self-hosted Coturn fallback) route only encrypted DTLS-SRTP packets
+  and never access call plaintext.
+- **Local storage, media attachments & history backups**: Neither client links
+  SQLCipher. Instead, both clients use the platform SQLite engine in WAL mode
+  with application-layer **AES-256-GCM** value encryption keyed from platform
+  key storage:
+  - **Android (`MessageVault.kt`)**: Standard Android `SQLiteDatabase` under
+    `noBackupFilesDir` (excluded from OS backup) encrypting every value blob
+    with a random 256-bit per-vault DEK envelope-wrapped by a hardware-backed
+    `AndroidKeyStore` AES-256-GCM KEK.
+  - **iOS (`MessageVault.swift`)**: System `SQLite3` in the backup-excluded App
+    Group container, opened with
+    `SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION`
+    (`NSFileProtectionCompleteUntilFirstUserAuthentication`), encrypting every
+    value blob with CryptoKit AES-256-GCM under a 256-bit account key resident
+    in the iOS Keychain.
+  - **Media attachments & backups**: Photos, videos, and voice notes have
+    EXIF/GPS/camera/container metadata stripped on device and are encrypted
+    client-side with per-attachment 256-bit keys (AES-256-GCM) before upload.
+    User-directed history backups use AES-256-GCM and PBKDF2-HMAC-SHA256 with
+    600,000 iterations (`qa/backup/format-v1.json`). Local keyed vocabulary and
+    media-drawer lookup keys are blinded with HMAC-SHA256 (`opaqueID` /
+    per-account random key); static CDN and on-demand model downloads
+    (pronunciation `.vpack` files on `voices.mambovipi.app`, Piper neural
+    voices, on-device vision/translation models) use SHA-256 and Castagnoli
+    CRC32C for integrity verification only (no confidentiality encryption).
 
 There is no user-selectable cipher, cryptographic toolkit,
 network-infrastructure product, forensic capability or government-specific
@@ -64,10 +80,9 @@ For mass-market treatment, retain the final retail facts: public store
 distribution, published features and prices, installation by the customer, and
 fixed installed cryptographic functionality. The relevant criteria are in
 [Note 3](https://www.bis.gov/media/documents/resources-note-3-c5p2.pdf).
-The restricted test service is not already a public retail launch. Reconcile
-the final dependency inventory and distribution choices before completing
-the store declarations; no prior CCATS or 30-day wait has been identified for
-this client configuration.
+Reconcile the final dependency inventory, store availability, and distribution
+choices before completing each release's store declarations; no prior CCATS or
+30-day wait has been identified for this client configuration.
 
 The earlier blanket source-notification and annual-report assumptions are
 superseded. Current [742.15(b)(2)](https://www.ecfr.gov/current/title-15/subtitle-B/chapter-VII/subchapter-C/part-742/section-742.15)
@@ -91,7 +106,7 @@ when distributing in France. Do not answer that Vipi uses only OS encryption:
 both libsignal (Signal Protocol + Sender Keys) and WebRTC/BoringSSL (DTLS-SRTP)
 are external dependencies, and `ios/Vipi/Info.plist` intentionally omits
 `ITSAppUsesNonExemptEncryption=false`. Final storefront choices and declarations
-have not been saved.
+must be verified for every store submission.
 
 This export assessment does not establish software-license compatibility.
 Google ML Kit's exact linked terms remain a separate dependency review; neither
