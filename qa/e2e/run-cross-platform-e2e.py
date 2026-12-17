@@ -452,12 +452,21 @@ def stage_and_build_ios(
     log(f"Staging iOS sources to {mac_host}:{mac_stage_dir} (never touching vipi-invitations-ios-20261129)")
     ssh_cmd(mac_host, f"mkdir -p {mac_stage_dir}", timeout=30)
 
-    # Rsync only the directories needed for iOS build & test (zero Android speech assets required).
+    # Rsync only the directories needed for iOS build & test (including Bergamot C++ sources
+    # required by ios/prepare-bergamot.py --build; zero Android speech/translation assets required).
     rsync_cmd = [
         "rsync",
         "-az",
         "--delete",
-        "--exclude=/android/",
+        "--include=/android/",
+        "--include=/android/vendor/",
+        "--include=/android/vendor/bergamot/***",
+        "--include=/android/app/",
+        "--include=/android/app/src/",
+        "--include=/android/app/src/main/",
+        "--include=/android/app/src/main/cpp/",
+        "--include=/android/app/src/main/cpp/bergamot_ssplit.cpp",
+        "--exclude=/android/**",
         "--exclude=.git/",
         "--exclude=ios/Pods/",
         "--exclude=ios/Vipi.xcodeproj/",
