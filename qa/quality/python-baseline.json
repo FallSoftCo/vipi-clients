@@ -1,0 +1,70 @@
+{
+  "c901_complexity": {
+    "ops/pronunciation_ingest/audio_dsp.py::analyze_wav_48k": 19,
+    "ops/pronunciation_ingest/audio_vad.py::compute_acoustic_studio_score": 21,
+    "ops/pronunciation_ingest/catalog_merge.py::merge_catalog": 36,
+    "ops/pronunciation_ingest/catalog_validation.py::_verify_language_files_on_disk": 24,
+    "ops/pronunciation_ingest/catalog_validation.py::validate_catalog_manifest_parity": 27,
+    "ops/pronunciation_ingest/downloader.py::download_candidates_concurrent": 27,
+    "ops/pronunciation_ingest/orchestrator.py::collect_and_preselect_language": 16,
+    "ops/pronunciation_ingest/preselector.py::preselect_candidates": 28,
+    "ops/pronunciation_ingest/selector.py::select_pack_terms": 32,
+    "ops/pronunciation_ingest/sources/common_voice.py::fetch_common_voice_hf": 21,
+    "ops/pronunciation_ingest/sources/commons_studio.py::_stage4_download_audio": 23,
+    "ops/pronunciation_ingest/sources/commons_studio_stages.py::_verify_targets": 21,
+    "ops/pronunciation_ingest/sources/commons_studio_stages.py::stage1_scan_titles": 24,
+    "ops/pronunciation_ingest/sources/commons_studio_stages.py::stage3_verify_metadata": 44,
+    "ops/pronunciation_ingest/sources/cv_extracted.py::load_cv_extracted_candidates": 17,
+    "ops/pronunciation_ingest/sources/kaikki.py::load_kaikki_jsonl": 24,
+    "ops/pronunciation_ingest/sources/ll_title_parser.py::_split_speaker_and_term": 20,
+    "ops/pronunciation_ingest/sources/tatoeba.py::load_tatoeba_audio": 19,
+    "ops/pronunciation_ingest/sources/zipf_head_fill.py::fetch_zipf_head_gap_candidates": 20,
+    "ops/pronunciation_ingest/tests/test_65_languages_and_catalog.py::test_merge_catalog_android_ios_parity_and_bunny_atomic_upload": 21,
+    "ops/pronunciation_ingest/vpack_serializer.py::serialize_vpack": 25
+  },
+  "hardcoded_paths": {
+    "ops/pronunciation_ingest/bunny_upload.py": 2,
+    "ops/pronunciation_ingest/cli_parser.py": 1,
+    "ops/pronunciation_ingest/sources/commons_studio_catalog.py": 2
+  },
+  "private_cross_imports": {
+    "ops/pronunciation_ingest/catalog_merge.py::ops.pronunciation_ingest.catalog_validation::_LANG_CODE_RE": 1,
+    "ops/pronunciation_ingest/catalog_merge.py::ops.pronunciation_ingest.catalog_validation::_is_power_of_two": 1,
+    "ops/pronunciation_ingest/sources/common_voice.py::ops.pronunciation_ingest.sources.fleurs::_download_and_extract_tar_with_retry": 1,
+    "ops/pronunciation_ingest/sources/commons_az.py::ops.pronunciation_ingest.sources.wiktionary_commons::_KNOWN_STUDIO_PREFIXES": 1,
+    "ops/pronunciation_ingest/sources/commons_az.py::ops.pronunciation_ingest.sources.wiktionary_commons::_candidate_from_commons_page": 1,
+    "ops/pronunciation_ingest/sources/commons_studio_catalog.py::ops.pronunciation_ingest.sources.wiktionary_commons::_KNOWN_STUDIO_PREFIXES": 1,
+    "ops/pronunciation_ingest/sources/commons_studio_stages.py::ops.pronunciation_ingest.sources.commons_az::_chunk_titles_url_safe": 1,
+    "ops/pronunciation_ingest/sources/commons_studio_stages.py::ops.pronunciation_ingest.sources.wiktionary_commons::_candidate_from_commons_page": 1,
+    "ops/pronunciation_ingest/sources/kaikki.py::ops.pronunciation_ingest.sources.wiktionary_commons::_KNOWN_STUDIO_PREFIXES": 1,
+    "ops/pronunciation_ingest/sources/kaikki.py::ops.pronunciation_ingest.sources.wiktionary_commons::_commons_file_url": 1,
+    "ops/pronunciation_ingest/vpack_reader.py::ops.pronunciation_ingest.license_policy::_URL_SCHEME_RE": 1,
+    "ops/pronunciation_ingest/vpack_serializer.py::ops.pronunciation_ingest.license_policy::_URL_SCHEME_RE": 1
+  },
+  "ruff_diagnostics": {
+    "ops/pronunciation_ingest/audio_dsp.py::S603": 1,
+    "ops/pronunciation_ingest/bloom.py::S101": 1,
+    "ops/pronunciation_ingest/bunny_upload.py::S310": 2,
+    "ops/pronunciation_ingest/catalog_validation.py::S101": 3,
+    "ops/pronunciation_ingest/cli.py::S101": 1,
+    "ops/pronunciation_ingest/dsp_cache.py::S101": 3,
+    "ops/pronunciation_ingest/sources/http_client.py::S310": 2,
+    "ops/pronunciation_ingest/sources/kaikki.py::PLW2901": 1,
+    "ops/pronunciation_ingest/tests/test_acoustic_studio_score.py::S603": 1,
+    "ops/pronunciation_ingest/tests/test_acoustic_studio_score.py::S607": 1,
+    "ops/pronunciation_ingest/tests/test_audio_dsp.py::S603": 4,
+    "ops/pronunciation_ingest/tests/test_audio_dsp.py::S607": 4,
+    "ops/pronunciation_ingest/tests/test_audit_fixes.py::S106": 2,
+    "ops/pronunciation_ingest/tests/test_audit_fixes.py::S603": 1,
+    "ops/pronunciation_ingest/tests/test_audit_fixes.py::S607": 1,
+    "ops/pronunciation_ingest/tests/test_v112_parity_and_hardening.py::S106": 1,
+    "ops/pronunciation_ingest/tests/test_wikipa_and_resilience.py::S603": 1,
+    "ops/pronunciation_ingest/vpack_reader.py::S101": 4
+  },
+  "schema_version": 1,
+  "thresholds": {
+    "hard_max_loc": 1800,
+    "max_mccabe_complexity": 15,
+    "soft_warn_loc": 1200
+  }
+}
