@@ -37,7 +37,9 @@ class InboxNotificationJourneyDeviceTest : InboxJourneyBase() {
                             text: String,
                             source: String,
                             target: String,
-                        ) = if (text == "New reply after consent") "Nueva respuesta" else "palabra"
+                        ) =
+                            if (text == "New reply after consent") "Nueva respuesta"
+                            else "respuesta"
 
                         override fun close() = Unit
                     }
@@ -113,10 +115,10 @@ class InboxNotificationJourneyDeviceTest : InboxJourneyBase() {
                     compose.waitUntil(15_000) { service.friendReplyReceipts.get() == 1 }
                     // The encrypted arrival uses the same new-word selection as its chat bubble.
                     compose.waitUntil(15_000) {
-                        body(notification(true)).contains("palabra")
+                        body(notification(true)).contains("respuesta")
                     }
                     val shallow = body(notification(true))
-                    assertNotEquals("palabra", shallow)
+                    assertNotEquals("respuesta", shallow)
                     compose.runOnIdle { f.model.selectImmersionMode(ImmersionMode.FULL_MESSAGES) }
                     compose.waitUntil(15_000) { body(notification(true)) == "Nueva respuesta" }
                     compose.runOnIdle {

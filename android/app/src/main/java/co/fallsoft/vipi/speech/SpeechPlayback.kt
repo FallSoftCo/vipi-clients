@@ -116,7 +116,9 @@ internal class SpeechPlayback(
     }
 
     private var ready = false
-    private var hasNeuralTts = false
+    internal var hasNeuralTts = false
+        private set
+
     private var closed = false
     private var epoch = 0
     private var preparation: Job? = null

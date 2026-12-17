@@ -1546,8 +1546,12 @@ class NativePronunciationHardwareDeviceTest {
                 }
             }
 
-            // P1-6: AudioTrack 0.78x PlaybackParams failure MUST fall back cleanly to Neural Slow!
+            // P1-6: AudioTrack 0.78x PlaybackParams failure MUST fall back cleanly:
+            // to "Neural · Slow" when offline TTS is available, or honest 1.0x human otherwise.
             val slowFailMsg = "hw-slow-fallback-${UUID.randomUUID()}"
+            val expectedEsFallback =
+                if (withContext(Dispatchers.Main) { player.hasNeuralTts }) "Neural · Slow"
+                else "Human · es-ES"
             withContext(Dispatchers.Main) {
                 player.playbackParamsApplierForTest = { _, params ->
                     if (params.speed < 0.99f) {
@@ -1564,20 +1568,94 @@ class NativePronunciationHardwareDeviceTest {
             withContext(Dispatchers.Main) {
                 controller.manual(slowFailMsg, deepFace.original, deepFace)
             }
-            // Wait until PlaybackSpeedUnsupportedException triggers fallback to "Neural · Slow"!
-            val fallbackLabel =
+            val esFallbackLabel =
                 withTimeout(15_000L) {
                     var current: String? = null
-                    while (current != "Neural · Slow") {
+                    while (current != expectedEsFallback) {
                         current = withContext(Dispatchers.Main) { player.activePronunciationLabel }
-                        if (current != "Neural · Slow") delay(25L)
+                        if (current != expectedEsFallback) delay(25L)
                     }
                     current
                 }
-            assertEquals("Neural · Slow", fallbackLabel)
+            assertEquals(expectedEsFallback, esFallbackLabel)
+
+            // Unconditionally verify the "Neural · Slow" fallback path using a language with a
+            // real offline system TTS voice on the device ("en").
+            val enCorePack =
+                PronunciationHardwareTestFixtures.buildVpack(
+                    language = "en",
+                    packKind = VpackPackKind.CORE,
+                    terms = listOf("hello"),
+                    audioBytes = realOpusClip,
+                    accent = "en-US",
+                    speakerName = "EnCoreSpeaker",
+                )
+            sharedStore.installCorePackBytes("en", enCorePack)
+            val enPlayer =
+                withContext(Dispatchers.Main) {
+                    SpeechPlayback(context, "en", mainScope).also {
+                        it.prepare(mapOf("en" to "Hello"))
+                    }
+                }
+            val fallbackLabel: String
+            try {
+                withTimeout(30_000L) {
+                    while (
+                        withContext(Dispatchers.Main) { enPlayer.state == SpeechState.PREPARING }
+                    ) {
+                        delay(40L)
+                    }
+                }
+                assertTrue(
+                    "Expected real offline English TTS voice on device",
+                    withContext(Dispatchers.Main) { enPlayer.hasNeuralTts },
+                )
+                val enSlowFailMsg = "hw-en-slow-fallback-${UUID.randomUUID()}"
+                withContext(Dispatchers.Main) {
+                    enPlayer.playbackParamsApplierForTest = { _, params ->
+                        if (params.speed < 0.99f) {
+                            throw IllegalArgumentException("Simulated OEM unsupported 0.78x speed")
+                        }
+                    }
+                    enPlayer.toggle(enSlowFailMsg, listOf(SpeechSpan("Hello", "en")))
+                }
+                val enLabel1 =
+                    withTimeout(10_000L) {
+                        var current: String? = null
+                        while (current == null) {
+                            current =
+                                withContext(Dispatchers.Main) { enPlayer.activePronunciationLabel }
+                            if (current == null) delay(20L)
+                        }
+                        current
+                    }
+                assertEquals("Human · en-US", enLabel1)
+                withTimeout(10_000L) {
+                    while (withContext(Dispatchers.Main) { enPlayer.activeMessage != null }) {
+                        delay(20L)
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    enPlayer.toggle(enSlowFailMsg, listOf(SpeechSpan("Hello", "en")))
+                }
+                fallbackLabel =
+                    withTimeout(15_000L) {
+                        var current: String? = null
+                        while (current != "Neural · Slow") {
+                            current =
+                                withContext(Dispatchers.Main) { enPlayer.activePronunciationLabel }
+                            if (current != "Neural · Slow") delay(25L)
+                        }
+                        current
+                    }
+                assertEquals("Neural · Slow", fallbackLabel)
+            } finally {
+                withContext(Dispatchers.Main) { enPlayer.close() }
+                sharedStore.deleteCorePack("en")
+            }
             Log.i(
                 TAG,
-                "HW_DEEP_FIXES PASSED | zeroDel=OK | stage2Upgrade=3/3 | lazyBloom=OK | midTapCycle=$label1->$label2->$label3 | slowFallback=$fallbackLabel",
+                "HW_DEEP_FIXES PASSED | zeroDel=OK | stage2Upgrade=3/3 | lazyBloom=OK | midTapCycle=$label1->$label2->$label3 | esFallback=$esFallbackLabel | slowFallback=$fallbackLabel",
             )
         } finally {
             withContext(Dispatchers.Main) {

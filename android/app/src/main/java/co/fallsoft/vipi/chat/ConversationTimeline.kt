@@ -278,17 +278,11 @@ internal fun DirectTimelineScrollObservers(
                         latestMessages.isNotEmpty()
                 ) {
                     val heightChanged = before.height != current.height
-                    if (heightChanged) {
-                        latestReveal(false)
-                    } else {
-                        withFrameNanos {}
-                        if (
-                            latestFollowing &&
-                                !list.isScrollInProgress &&
-                                latestMessages.isNotEmpty()
-                        ) {
-                            latestReveal(true)
-                        }
+                    withFrameNanos {}
+                    if (
+                        latestFollowing && !list.isScrollInProgress && latestMessages.isNotEmpty()
+                    ) {
+                        latestReveal(!heightChanged)
                     }
                 } else if (
                     sharedSizeChanged &&
