@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import plistlib
 import shutil
 import tarfile
 import tempfile
@@ -20,6 +21,11 @@ import urllib.request
 import zipfile
 
 VERSION = "1.20.0"
+MIN_IOS_VERSION = "18.0"
+SLICE_PLATFORMS = (
+    ("ios-arm64", "iPhoneOS"),
+    ("ios-arm64_x86_64-simulator", "iPhoneSimulator"),
+)
 
 NUGET_URL = (
     "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/"
@@ -150,6 +156,33 @@ def download_verified(url: str, dest: Path, expected_sha256: str) -> None:
         )
 
 
+def patch_framework_plists(xcframework_root: Path) -> None:
+    """Ensure iOS slices declare MinimumOSVersion and CFBundleSupportedPlatforms.
+
+    Microsoft's NuGet onnxruntime.xcframework ships framework Info.plists without
+    MinimumOSVersion, which App Store Connect rejects (ITMS-90530 / 90208 / 90360)
+    when Xcode embeds the converted framework in Vipi.app/Frameworks.
+    """
+    for slice_name, platform in SLICE_PLATFORMS:
+        plist_path = xcframework_root / slice_name / "onnxruntime.framework/Info.plist"
+        if not plist_path.is_file():
+            continue
+        info = plistlib.loads(plist_path.read_bytes())
+        changed = False
+        defaults = {
+            "CFBundleDevelopmentRegion": "en",
+            "CFBundleInfoDictionaryVersion": "6.0",
+            "CFBundleSupportedPlatforms": [platform],
+            "MinimumOSVersion": MIN_IOS_VERSION,
+        }
+        for key, value in defaults.items():
+            if info.get(key) != value:
+                info[key] = value
+                changed = True
+        if changed:
+            plist_path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML))
+
+
 def is_staged(root: Path) -> bool:
     src_dir = root / "Sources/onnxruntime_objc"
     return (
@@ -181,6 +214,7 @@ def main() -> int:
         pkg_path = root / "Package.swift"
         if pkg_path.read_text(encoding="utf-8") != PACKAGE_SWIFT:
             pkg_path.write_text(PACKAGE_SWIFT, encoding="utf-8")
+        patch_framework_plists(root / "onnxruntime.xcframework")
         print(json.dumps({"verified": True, "version": VERSION, "root": str(root)}))
         return 0
     if not args.fetch:
@@ -211,6 +245,7 @@ def main() -> int:
             tmp_path / "runtimes/ios/native/onnxruntime.xcframework.zip"
         ) as xzf:
             xzf.extractall(pkg_stage)
+        patch_framework_plists(pkg_stage / "onnxruntime.xcframework")
 
         for header in (
             pkg_stage
