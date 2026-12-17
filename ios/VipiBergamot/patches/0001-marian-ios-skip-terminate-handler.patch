@@ -1,0 +1,20 @@
+--- a/marian-fork/src/common/logging.cpp
++++ b/marian-fork/src/common/logging.cpp
+@@ -109,7 +109,7 @@
+   return loggers;
+ }
+ 
+-#ifndef __ANDROID__
++#if !defined(__ANDROID__) && !defined(__APPLE__)
+ static void unhandledException() {
+   if(std::current_exception()) {
+     try {
+@@ -126,7 +126,7 @@
+ #endif
+ 
+ static void setErrorHandlers() {
+-#ifndef __ANDROID__
++#if !defined(__ANDROID__) && !defined(__APPLE__)
+   // call stack for unhandled exceptions
+   std::set_terminate(unhandledException);
+ #ifdef __unix__

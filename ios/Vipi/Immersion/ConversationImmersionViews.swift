@@ -19,7 +19,7 @@ private struct TranslationDirectionTask: View {
     @State private var sessionGeneration = 0
     var body: some View {
         Group {
-            if provider == .mlKit {
+            if provider == .bergamot {
                 Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
                     .task(id: "\(pair.source)->\(pair.target)->\(sessionGeneration)") {
                         while !Task.isCancelled, let active = immersion.activeRequest(for: pair) {

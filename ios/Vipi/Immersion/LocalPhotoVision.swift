@@ -271,6 +271,7 @@ actor LocalPhotoVision {
         case .bengali: return "bengali"
         case .gujarati: return "gujarati"
         case .kannada: return "kannada"
+        case .malayalam: return "malayalam"
         case .tamil: return "tamil"
         case .telugu: return "telugu"
         case .greek: return "greek"

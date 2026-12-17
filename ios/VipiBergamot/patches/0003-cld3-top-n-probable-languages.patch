@@ -1,0 +1,108 @@
+--- a/src/nnet_language_identifier.h
++++ b/src/nnet_language_identifier.h
+@@ -94,6 +94,11 @@
+   // kMaxNumInputBytesToConsider bytes are processed.
+   std::vector<Result> FindTopNMostFreqLangs(const string &text, int num_langs);
+ 
++  // Predicts the top `num_langs` most probable languages across the full softmax
++  // output for the input text (sorted by descending probability), preserving
++  // BCP-47 `-Latn` tags and runner-up hypotheses for short messages.
++  std::vector<Result> FindTopNProbableLanguages(const string &text, int num_langs);
++
+   // String returned when a language is unknown or prediction cannot be made.
+   static const char kUnknown[];
+ 
+--- a/src/nnet_language_identifier.cc
++++ b/src/nnet_language_identifier.cc
+@@ -345,6 +345,91 @@
+   return results;
+ }
+ 
++std::vector<NNetLanguageIdentifier::Result>
++NNetLanguageIdentifier::FindTopNProbableLanguages(const string &text,
++                                                  int num_langs) {
++  std::vector<Result> results;
++  if (num_langs <= 0) {
++    return results;
++  }
++
++  const int num_valid_bytes = FindNumValidBytesToProcess(text);
++  if (num_valid_bytes <= 0) {
++    return results;
++  }
++
++  CLD2::ScriptScanner ss(text.c_str(), num_valid_bytes, /*is_plain_text=*/true);
++  CLD2::LangSpan script_span;
++  string cleaned;
++  while (ss.GetOneScriptSpanLower(&script_span)) {
++    cleaned.append(script_span.text, script_span.text_bytes);
++  }
++  if (cleaned.empty() || static_cast<int>(cleaned.size()) < min_num_bytes_) {
++    return results;
++  }
++
++  std::vector<char> text_to_process(cleaned.begin(), cleaned.end());
++  text_to_process.push_back('\0');
++  const int chunk_size = 0;
++  char *text_begin = &text_to_process[0];
++  const int new_length = CLD2::CheapSqueezeInplace(
++      text_begin, static_cast<int>(text_to_process.size()) - 1, chunk_size);
++  if (new_length <= 0 || new_length < min_num_bytes_) {
++    return results;
++  }
++
++  const string squeezed = SelectTextGivenBeginAndSize(text_begin, new_length);
++  Sentence sentence;
++  sentence.set_text(squeezed);
++
++  std::vector<FeatureVector> features(feature_extractor_.NumEmbeddings());
++  GetFeatures(&sentence, &features);
++
++  EmbeddingNetwork::Vector scores;
++  network_.ComputeFinalScores(features, &scores);
++  if (scores.empty()) {
++    return results;
++  }
++
++  float max_val = -std::numeric_limits<float>::infinity();
++  for (size_t i = 0; i < scores.size(); ++i) {
++    if (scores[i] > max_val) {
++      max_val = scores[i];
++    }
++  }
++
++  float diff_sum = 0.0f;
++  for (size_t i = 0; i < scores.size(); ++i) {
++    diff_sum += expf(scores[i] - max_val);
++  }
++  const float log_sum_exp = max_val + logf(diff_sum);
++
++  std::vector<std::pair<float, int>> ranked;
++  ranked.reserve(scores.size());
++  for (size_t i = 0; i < scores.size(); ++i) {
++    ranked.emplace_back(expf(scores[i] - log_sum_exp), static_cast<int>(i));
++  }
++  const size_t k = std::min(static_cast<size_t>(num_langs), ranked.size());
++  std::partial_sort(
++      ranked.begin(), ranked.begin() + static_cast<std::ptrdiff_t>(k),
++      ranked.end(),
++      [](const std::pair<float, int> &a, const std::pair<float, int> &b) {
++        if (a.first == b.first) return a.second < b.second;
++        return a.first > b.first;
++      });
++
++  results.reserve(k);
++  for (size_t i = 0; i < k; ++i) {
++    Result r;
++    r.language = GetLanguageName(ranked[i].second);
++    r.probability = ranked[i].first;
++    r.is_reliable = ResultIsReliable(r.language, r.probability);
++    r.proportion = 1.0f;
++    results.push_back(std::move(r));
++  }
++  return results;
++}
++
+ string NNetLanguageIdentifier::SelectTextGivenScriptSpan(
+     const CLD2::LangSpan &script_span) {
+   return SelectTextGivenBeginAndSize(script_span.text, script_span.text_bytes);

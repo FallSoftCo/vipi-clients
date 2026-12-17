@@ -98,7 +98,7 @@ if [[ "$SKIP_PREPARE" -eq 0 ]]; then
 fi
 
 ARGS=(
-  -workspace "$IOS_DIR/Vipi.xcworkspace"
+  -project "$IOS_DIR/Vipi.xcodeproj"
   -scheme "$SCHEME"
   -configuration "$CONFIGURATION"
   -destination "$DESTINATION"

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Language identifiers exposed by the already bundled ML Kit translation API.
+/// Language identifiers supported across Vipi's on-device translation (Apple Translation +
+/// 64 verified Bergamot languages including Swahili), reading guides, and speech catalogs.
 /// This catalog is independent of installed translation models and TTS voices.
 /// Greetings are known-language UI input, never practice-language output.
 enum LocalLanguageCatalog {
@@ -17,9 +18,11 @@ enum LocalLanguageCatalog {
         .init(id: "ar", name: "Arabic", localName: "العربية", exampleGreeting: "مرحبًا! كيف حالك؟"),
         .init(id: "sw", name: "Swahili", localName: "Kiswahili", exampleGreeting: "Habari! Unaendeleaje?"),
         .init(id: "af", name: "Afrikaans", localName: "Afrikaans", exampleGreeting: "Hallo!"),
+        .init(id: "az", name: "Azerbaijani", localName: "Azərbaycan", exampleGreeting: "Salam!"),
         .init(id: "be", name: "Belarusian", localName: "Беларуская", exampleGreeting: "Прывітанне!"),
         .init(id: "bg", name: "Bulgarian", localName: "Български", exampleGreeting: "Здравей!"),
         .init(id: "bn", name: "Bengali", localName: "বাংলা", exampleGreeting: "নমস্কার!"),
+        .init(id: "bs", name: "Bosnian", localName: "Bosanski", exampleGreeting: "Zdravo!"),
         .init(id: "ca", name: "Catalan", localName: "Català", exampleGreeting: "Hola!"),
         .init(id: "cs", name: "Czech", localName: "Čeština", exampleGreeting: "Ahoj!"),
         .init(id: "cy", name: "Welsh", localName: "Cymraeg", exampleGreeting: "Helo!"),
@@ -27,6 +30,7 @@ enum LocalLanguageCatalog {
         .init(id: "el", name: "Greek", localName: "Ελληνικά", exampleGreeting: "Γεια σου!"),
         .init(id: "eo", name: "Esperanto", localName: "Esperanto", exampleGreeting: "Saluton!"),
         .init(id: "et", name: "Estonian", localName: "Eesti", exampleGreeting: "Tere!"),
+        .init(id: "eu", name: "Basque", localName: "Euskara", exampleGreeting: "Kaixo!"),
         .init(id: "fa", name: "Persian", localName: "فارسی", exampleGreeting: "سلام!"),
         .init(id: "fi", name: "Finnish", localName: "Suomi", exampleGreeting: "Hei!"),
         .init(id: "ga", name: "Irish", localName: "Gaeilge", exampleGreeting: "Dia duit!"),
@@ -44,6 +48,7 @@ enum LocalLanguageCatalog {
         .init(id: "lt", name: "Lithuanian", localName: "Lietuvių", exampleGreeting: "Labas!"),
         .init(id: "lv", name: "Latvian", localName: "Latviešu", exampleGreeting: "Sveiki!"),
         .init(id: "mk", name: "Macedonian", localName: "Македонски", exampleGreeting: "Здраво!"),
+        .init(id: "ml", name: "Malayalam", localName: "മലയാളം", exampleGreeting: "നമസ്കാരം!"),
         .init(id: "mr", name: "Marathi", localName: "मराठी", exampleGreeting: "नमस्कार!"),
         .init(id: "ms", name: "Malay", localName: "Bahasa Melayu", exampleGreeting: "Apa khabar?"),
         .init(id: "mt", name: "Maltese", localName: "Malti", exampleGreeting: "Bongu!"),
@@ -55,12 +60,14 @@ enum LocalLanguageCatalog {
         .init(id: "sk", name: "Slovak", localName: "Slovenčina", exampleGreeting: "Ahoj!"),
         .init(id: "sl", name: "Slovenian", localName: "Slovenščina", exampleGreeting: "Živjo!"),
         .init(id: "sq", name: "Albanian", localName: "Shqip", exampleGreeting: "Përshëndetje!"),
+        .init(id: "sr", name: "Serbian", localName: "Српски", exampleGreeting: "Здраво!"),
         .init(id: "sv", name: "Swedish", localName: "Svenska", exampleGreeting: "Hej!"),
         .init(id: "ta", name: "Tamil", localName: "தமிழ்", exampleGreeting: "வணக்கம்!"),
         .init(id: "te", name: "Telugu", localName: "తెలుగు", exampleGreeting: "నమస్కారం!"),
         .init(id: "th", name: "Thai", localName: "ไทย", exampleGreeting: "สวัสดี!"),
         .init(id: "tl", name: "Tagalog", localName: "Tagalog", exampleGreeting: "Kumusta!"),
         .init(id: "tr", name: "Turkish", localName: "Türkçe", exampleGreeting: "Merhaba!"),
+        .init(id: "ug", name: "Uyghur", localName: "ئۇيغۇرچە", exampleGreeting: "ياخشىمۇسىز!"),
         .init(id: "uk", name: "Ukrainian", localName: "Українська", exampleGreeting: "Привіт!"),
         .init(id: "ur", name: "Urdu", localName: "اردو", exampleGreeting: "سلام!"),
         .init(id: "vi", name: "Vietnamese", localName: "Tiếng Việt", exampleGreeting: "Xin chào!")

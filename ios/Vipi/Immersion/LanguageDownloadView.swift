@@ -78,7 +78,7 @@ struct LanguageDownloadView: View {
             HumanPronunciationSettingsSection(target: pair.target)
             NeuralVoiceSettingsSection(target: pair.target)
             Section {
-                if preparation.provider == .mlKit {
+                if preparation.provider == .bergamot {
                     if preparation.availability == .installed {
                         Button(role: .destructive) {
                             confirmRemoval = true
@@ -301,7 +301,7 @@ struct LanguagePreparationTask: View {
     var body: some View {
         if !preparation.usesNativePresenter {
             Color.clear.frame(height: 0).accessibilityHidden(true)
-        } else if request.provider == .mlKit {
+        } else if request.provider == .bergamot {
             Color.clear.frame(height: 0).accessibilityHidden(true).task {
                 guard !submitted else { return }
                 submitted = true

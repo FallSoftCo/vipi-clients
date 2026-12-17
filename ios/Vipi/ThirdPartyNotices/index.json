@@ -1197,102 +1197,11 @@
     "origin": "libsignal and Rust dependencies"
   },
   {
-    "id": "172",
-    "title": "GTMSessionFetcher",
-    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "173",
-    "title": "GoogleDataTransport",
-    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "174",
-    "title": "GoogleMLKit",
-    "file": "license-d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6.txt",
-    "sha256": "d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "175",
-    "title": "GoogleToolboxForMac",
-    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "176",
-    "title": "GoogleUtilities",
-    "file": "license-ad6d036b9a78f0e1700d68039c06058033fea063172ce2dc68e382a24b4d1928.txt",
-    "sha256": "ad6d036b9a78f0e1700d68039c06058033fea063172ce2dc68e382a24b4d1928",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "177",
-    "title": "MLKitCommon",
-    "file": "license-d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6.txt",
-    "sha256": "d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "178",
-    "title": "MLKitLanguageID",
-    "file": "license-d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6.txt",
-    "sha256": "d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "179",
-    "title": "MLKitNaturalLanguage",
-    "file": "license-d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6.txt",
-    "sha256": "d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "180",
-    "title": "MLKitTranslate",
-    "file": "license-d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6.txt",
-    "sha256": "d88ebb1b69c30795e2d08e0f625a6265cabb484a2154fd174bfcee9e819a28f6",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "181",
-    "title": "PromisesObjC",
-    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
-    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "182",
-    "title": "SSZipArchive",
-    "file": "license-d02a57f131864af6c4c29de50f26d01098bed336277bbf1ae7b5d3d3c56d9f2d.txt",
-    "sha256": "d02a57f131864af6c4c29de50f26d01098bed336277bbf1ae7b5d3d3c56d9f2d",
-    "origin": "Native SDK dependencies"
-  },
-  {
-    "id": "183",
-    "title": "nanopb",
-    "file": "license-e2f2fc8fe3faa7dcb09dbe995db48c6ec5c1f72705db915101e4a83fed44f66d.txt",
-    "sha256": "e2f2fc8fe3faa7dcb09dbe995db48c6ec5c1f72705db915101e4a83fed44f66d",
-    "origin": "Native SDK dependencies"
-  },
-  {
     "id": "185",
     "title": "workos-ios/LICENSE",
     "file": "license-c33f799eb6e0a36c1d683f2814daf0a107a505830f107a0f8dfd20a9870c2f51.txt",
     "sha256": "c33f799eb6e0a36c1d683f2814daf0a107a505830f107a0f8dfd20a9870c2f51",
     "origin": "workos-ios/LICENSE"
-  },
-  {
-    "id": "194",
-    "title": "Google ML Kit \u2014 complete bundled notices",
-    "file": "license-0686eda9b9ffb5b3908a855fb179b9ba6509d50003d76f1b46315a078dc28ee0.txt",
-    "sha256": "0686eda9b9ffb5b3908a855fb179b9ba6509d50003d76f1b46315a078dc28ee0",
-    "origin": "Google ML Kit 8.0.0 installed NOTICES, identical in its five SDK components"
   },
   {
     "id": "195",
@@ -1331,7 +1240,7 @@
   },
   {
     "id": "microsoft-onnxruntime",
-    "title": "Microsoft ONNX Runtime \u2014 onnxruntime-objc (MIT License)",
+    "title": "Microsoft ONNX Runtime 1.20.0 (MIT License)",
     "file": "license-2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c.txt",
     "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
     "origin": "https://github.com/microsoft/onnxruntime/blob/main/LICENSE"
@@ -1349,5 +1258,75 @@
     "file": "license-843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d.txt",
     "sha256": "843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d",
     "origin": "https://github.com/stasel/WebRTC/blob/159.0.0/LICENSE.md"
+  },
+  {
+    "id": "mozilla-bergamot-translator",
+    "title": "Mozilla Bergamot Translator v0.6.0 (MPL-2.0)",
+    "file": "license-1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5.txt",
+    "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+    "origin": "https://github.com/browsermt/bergamot-translator (android/vendor/bergamot)"
+  },
+  {
+    "id": "marian-nmt-fork",
+    "title": "Marian NMT (browsermt fork, MIT License)",
+    "file": "license-fb3e48be2f3c9c85f3acf32d4ff115a803208e51ecab694000415c8bf1dd712b.txt",
+    "sha256": "fb3e48be2f3c9c85f3acf32d4ff115a803208e51ecab694000415c8bf1dd712b",
+    "origin": "https://github.com/browsermt/marian-dev (android/vendor/bergamot/marian-fork)"
+  },
+  {
+    "id": "google-cld3",
+    "title": "Google CLD3 \u2014 Compact Language Detector v3 (Apache License 2.0)",
+    "file": "license-c2d13ec3b431617beb314705c0f42d17ca579eed00032ed8a13dbcd23fc9bdd5.txt",
+    "sha256": "c2d13ec3b431617beb314705c0f42d17ca579eed00032ed8a13dbcd23fc9bdd5",
+    "origin": "https://github.com/google/cld3 (commit b48dc46512566f5a2d41118c8c1116c4f96dc661)"
+  },
+  {
+    "id": "facebook-zstd",
+    "title": "Zstandard \u2014 single-file decoder zstddeclib.c v1.5.7 (BSD 3-Clause License)",
+    "file": "license-7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8.txt",
+    "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+    "origin": "https://github.com/facebook/zstd (tag v1.5.7; BSD-3-Clause selected)"
+  },
+  {
+    "id": "google-ruy",
+    "title": "Google Ruy \u2014 Matrix Multiplication Library (Apache License 2.0)",
+    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "origin": "https://github.com/google/ruy (vendored via Bergamot/Marian)"
+  },
+  {
+    "id": "pytorch-cpuinfo",
+    "title": "pytorch/cpuinfo (BSD 2-Clause License)",
+    "file": "license-8e7e60636c3aa0cb03571a1a841ce5697f9551ff92b3c426c2561613d15ade70.txt",
+    "sha256": "8e7e60636c3aa0cb03571a1a841ce5697f9551ff92b3c426c2561613d15ade70",
+    "origin": "https://github.com/pytorch/cpuinfo (vendored via Ruy)"
+  },
+  {
+    "id": "google-sentencepiece",
+    "title": "Google SentencePiece 0.1.94 & Protobuf-Lite 3.6.1 (Apache-2.0 / BSD-3-Clause)",
+    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "origin": "https://github.com/google/sentencepiece (vendored via Marian)"
+  },
+  {
+    "id": "yaml-cpp",
+    "title": "yaml-cpp (MIT License)",
+    "file": "license-aa6fcc27be034e41e21dd832f9175bfe694a48491d9e14ff0fa278e19ad14f1b.txt",
+    "sha256": "aa6fcc27be034e41e21dd832f9175bfe694a48491d9e14ff0fa278e19ad14f1b",
+    "origin": "https://github.com/jbeder/yaml-cpp (vendored via Marian)"
+  },
+  {
+    "id": "pathie-cpp",
+    "title": "pathie-cpp (BSD 2-Clause License)",
+    "file": "license-8515fc938185ff3edb2c38b60b3a2f4a92b93644502de2b73fc32d54077e2a61.txt",
+    "sha256": "8515fc938185ff3edb2c38b60b3a2f4a92b93644502de2b73fc32d54077e2a61",
+    "origin": "https://github.com/Quintus/pathie-cpp (vendored via Marian)"
+  },
+  {
+    "id": "helsinki-nlp-opus-mt",
+    "title": "Helsinki-NLP OPUS-MT / Tatoeba-MT On-Demand Translation Packs (sw, cy, eo, ga, ht, mk, mt \u2014 CC-BY-4.0)",
+    "file": "license-945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9.txt",
+    "sha256": "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9",
+    "origin": "https://github.com/Helsinki-NLP/Opus-MT & https://github.com/Helsinki-NLP/Tatoeba-Challenge"
   }
 ]

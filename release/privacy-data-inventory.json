@@ -9,7 +9,7 @@
     "processing": "Language identification runs on device without a provider request or model download. Protected technical literals are masked in the classification copy; the original message is preserved.",
     "telemetry": "No network or telemetry code in the two CLD2 bridges or MessageLanguage adapters. This does not describe other installed SDKs.",
     "limits": "A classifier reliability flag is not a semantic translation confidence score. Classification can be wrong or abstain.",
-    "other_sdks": "Google ML Kit translation SDKs remain linked for explicit full translation. Their operational-data declarations below remain relevant. No claim that all SDK operational traffic was removed.",
+    "other_sdks": "Android retains Google ML Kit SDKs for fallback translation, language ID, GenAI Prompt, and OCR. iOS has completely removed Google ML Kit and CocoaPods in favor of vendored MPL-2.0 Bergamot, Apache-2.0 CLD3, BSD-3-Clause zstd, and cookie-free HTTPS on-demand language packs from voices.mambovipi.app/models/bergamot/v1/.",
     "qualification": "Both native debug/simulator integrations qualified. Existing signed Android and unsigned Apple release artifacts predate this change; final release inspection remains required."
   },
   "policy_url": "https://api.mambovipi.app/privacy",
@@ -542,20 +542,19 @@
         "App interactions",
         "Other app performance data"
       ],
-      "apple_linkage": "Pinned ML Kit manifests declare their SDK data unlinked and not used for tracking. App account/device identifiers are separately linked; final console aggregation must preserve these distinct purposes.",
-      "current_sdk_scope": "Android links com.google.mlkit:translate:17.0.3, com.google.mlkit:language-id:17.0.6, com.google.mlkit:genai-prompt:1.0.0 (on-device AICore/Gemini Nano where supported), and com.google.android.gms:play-services-mlkit-text-recognition* (Latin, Chinese, Japanese, Korean, Devanagari OCR for Photo Vision). iOS links GoogleMLKit/Translate 8.0.0 and GoogleMLKit/LanguageID 8.0.0 for device Debug/Release builds only.",
+      "apple_linkage": "No Google ML Kit SDKs are linked on iOS; iOS uses Apple Translation, Apple NaturalLanguage, vendored Apache-2.0 CLD3, and vendored MPL-2.0 Bergamot with cookie-free HTTPS model downloads from voices.mambovipi.app/models/bergamot/v1/.",
+      "current_sdk_scope": "Android links com.google.mlkit:translate:17.0.3, com.google.mlkit:language-id:17.0.6, com.google.mlkit:genai-prompt:1.0.0 (on-device AICore/Gemini Nano where supported), and com.google.android.gms:play-services-mlkit-text-recognition* (Latin, Chinese, Japanese, Korean, Devanagari OCR for Photo Vision). iOS links zero Google ML Kit or CocoaPods dependencies.",
       "evidence": [
-        "ios/Podfile",
-        "ios/Podfile.lock",
+        "ios/project.yml",
+        "ios/Vipi/Immersion/BergamotPackStore.swift",
+        "data/translation/bergamot-ios-catalog-v1.json",
         "android/app/build.gradle.kts",
         "android/app/src/main/java/co/fallsoft/vipi/immersion/GenAiTranslationEngine.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoTextRecognizer.kt",
-        "pinned_dependency_privacy"
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoTextRecognizer.kt"
       ],
       "open": [
         "Map exact Android dependency versions (including ML Kit Text Recognition v2 and GenAI Prompt) and final release configuration to current SDK disclosures.",
-        "Confirm manifests are included in the actual signed Apple archive. Simulator excludes the ML Kit binary adapters.",
-        "Do not equate disabled Firebase Analytics with absence of ML Kit operational analytics."
+        "Do not equate disabled Firebase Analytics with absence of Android ML Kit operational analytics."
       ]
     },
     {
@@ -924,11 +923,11 @@
       "io.getstream:stream-webrtc-android:1.3.10 (WebRTC DTLS-SRTP peer-to-peer voice calling)"
     ],
     "ios_dependencies": [
-      "GoogleMLKit/Translate 8.0.0 (Debug/Release device builds only)",
-      "GoogleMLKit/LanguageID 8.0.0 (Debug/Release device builds only)",
+      "VipiBergamot.xcframework (local SPM: Mozilla Bergamot MPL-2.0, Marian MIT, Ruy Apache-2.0, CLD3 Apache-2.0, zstddeclib BSD-3-Clause; on-demand SHA-256-verified packs from https://voices.mambovipi.app/models/bergamot/v1/)",
+      "Microsoft ONNX Runtime 1.20.0 (local SPM onnxruntime_objc for optional Piper VITS neural speech)",
       "WorkOS 0.8.0",
       "LibSignalClient",
-      "Apple AuthenticationServices (Sign in with Apple), Vision, CoreML, and StoreKit (requestReview and App Clip SKOverlay only; no in-app purchases)",
+      "Apple AuthenticationServices (Sign in with Apple), Translation, NaturalLanguage, Vision, CoreML, and StoreKit (requestReview and App Clip SKOverlay only; no in-app purchases)",
       "stasel/WebRTC 159.0.0 (WebRTC DTLS-SRTP peer-to-peer voice calling)"
     ],
     "caveat": "These are source-manifest flags and declarations reconciled for v1.1.0 (f6dba297), not the final merged release manifest or proof that runtime never changes a setting. Both platforms declare optional contacts (local invitations), camera (photo/video attachments), and microphone (voice notes, video, and E2EE voice calls) permissions, with no location permission; captured media attachments are encrypted end-to-end before upload. Obsolete NSPrivacyCollectedDataTypePurchaseHistory has been removed from ios/Vipi/PrivacyInfo.xcprivacy. Ensure VipiNotificationService ships its own PrivacyInfo.xcprivacy (SystemBootTime 35F9.1, FileTimestamp C617.1) and complete Google Play FOREGROUND_SERVICE_MICROPHONE declaration for CallForegroundService. Apple APNs integration does not use Firebase Messaging.",

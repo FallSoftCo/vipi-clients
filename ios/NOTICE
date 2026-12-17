@@ -11,11 +11,23 @@ This client uses Signal Messenger LLC’s libsignal, version 0.105.0,
 under AGPL-3.0-only: https://github.com/signalapp/libsignal/tree/v0.105.0
 Vipi is an independent application and is not affiliated with Signal.
 
-Local language identification uses Apple's NaturalLanguage framework.
+Local language identification uses Apple's NaturalLanguage framework alongside
+Apache-2.0 Google CLD3 (Compact Language Detector v3, https://github.com/google/cld3,
+commit b48dc46512566f5a2d41118c8c1116c4f96dc661).
 
-On-device translation for languages not supported by Apple Translation (including Swahili) and Romanized script identification use Google ML Kit's on-device iOS SDKs, pinned by
-Podfile.lock (GoogleMLKit/Translate 8.0.0 and GoogleMLKit/LanguageID 8.0.0). Their vendor license and privacy
-manifests remain applicable; this notice does not relicense those SDKs.
+On-device neural translation for languages not supported by Apple Translation
+(64 verified languages including Swahili) incorporates:
+- Mozilla Bergamot Translator v0.6.0 (https://github.com/browsermt/bergamot-translator,
+  MPL-2.0) and Marian NMT fork (MIT), Google Ruy (Apache-2.0), pytorch/cpuinfo
+  (BSD-2-Clause), Google SentencePiece 0.1.94 (Apache-2.0), Protobuf-Lite 3.6.1
+  (BSD-3-Clause), yaml-cpp (MIT), pathie-cpp (BSD-2-Clause), and Vipi's zero-PCRE2
+  sentence splitter.
+- Facebook Zstandard single-file decoder zstddeclib.c v1.5.7
+  (https://github.com/facebook/zstd, BSD-3-Clause selected).
+- On-demand SHA-256-verified neural language packs delivered over cookie-free HTTPS
+  from https://voices.mambovipi.app/models/bergamot/v1/: 56 Mozilla Firefox
+  Translations v3.0 packs (MPL-2.0) and 7 Helsinki-NLP OPUS-MT / Tatoeba-MT packs
+  (Swahili, Welsh, Esperanto, Irish, Haitian Creole, Macedonian, Maltese; CC-BY-4.0).
 
 Offline Romanized (-Latn) script normalization incorporates:
 - AI4Bharat IndicXlit v1.0 (https://github.com/AI4Bharat/IndicXlit), MIT License, Copyright (c) 2022 AI4Bharat,

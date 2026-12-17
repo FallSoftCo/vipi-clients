@@ -177,7 +177,7 @@ private struct LanguageSwitchStepTask: View {
     let coordinator: LanguageSwitchDownloadCoordinator
     @State private var submitted = false
     var body: some View {
-        if request.provider == .mlKit {
+        if request.provider == .bergamot {
             Color.clear.frame(height: 0).accessibilityHidden(true).task {
                 guard !submitted else { return }
                 submitted = true

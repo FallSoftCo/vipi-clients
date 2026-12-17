@@ -1,15 +1,14 @@
 # Native Apple Source and Dependencies
 
-Build on a native macOS host with Xcode 26+, Swift 6, XcodeGen 2.46+, and
-CocoaPods 1.17+. Use a clean worktree and keep at least 1 GiB disk headroom in
-addition to build/dependency staging.
+Build on a native macOS host with Xcode 26+, Swift 6, and XcodeGen 2.46+ (zero
+CocoaPods required). Use a clean worktree and keep at least 1 GiB disk headroom
+in addition to build/dependency staging.
 
-The qualified project uses Xcode 26.6, Swift 6, iOS deployment target 18.0,
-XcodeGen 2.46.0, and CocoaPods 1.17.0. Keep `Podfile.lock` and
-`Package.resolved` pinned; never update them as part of a routine build. The
-`Simulator` configuration excludes the arm64-incompatible ML Kit binary
-adapters. It does not establish Apple Translation or ML Kit device inference
-capability.
+The qualified project uses Xcode 26.6, Swift 6, iOS deployment target 18.0, and
+XcodeGen 2.46.0. Keep `Package.resolved` pinned; never update it as part of a
+routine build. Both `ios-arm64` and `ios-arm64-simulator` link Vipi's vendored
+`VipiBergamot.xcframework` (MPL-2.0 Bergamot + Apache-2.0 CLD3 + BSD-3-Clause
+zstd) and Microsoft ONNX Runtime 1.20.0 via local Swift packages.
 
 ## libsignal source and native archive preparation
 
@@ -65,17 +64,19 @@ across Xcode toolchains is not claimed.
 
 WorkOS 0.8.0 is pinned at `388a4bf903f53747887eeba55a79a7d2fdf64ee2`.
 The local VipiCore package and all Vipi Swift files are app source.
-Offline neural speech uses Microsoft `onnxruntime-objc` with on-demand Piper
-VITS voices pinned in `data/speech/neural-voices.json` and Vipi's clean-room
-`PermissiveIpaPhonemizer` (zero bundled eSpeak NG / GPLv3 dependency).
+Offline neural speech uses Microsoft ONNX Runtime 1.20.0 (`vendor/onnxruntime`
+local Swift package prepared via `python3 ios/prepare-onnxruntime.py --fetch`)
+with on-demand Piper VITS voices pinned in `data/speech/neural-voices.json` and
+Vipi's clean-room `PermissiveIpaPhonemizer` (zero bundled eSpeak NG / GPLv3
+dependency).
 
 `Vipi/ThirdPartyNotices/index.json` maps each bundled complete notice text to its
 SHA-256 and upstream component. It includes libsignal's complete iOS Rust
-dependency acknowledgments, WorkOS license texts, pinned CocoaPods
-acknowledgments and Google's complete installed ML Kit notices. They are visible
-under Settings → Licenses and notices. `Podfile.lock` remains the exact binary
-SDK version/spec inventory. The Google SDK retains its separate vendor terms;
-listing its notices does not relicense it.
+dependency acknowledgments, WorkOS license texts, Mozilla Bergamot (MPL-2.0),
+Marian/Ruy/cpuinfo/SentencePiece/protobuf-lite/yaml-cpp/pathie-cpp, Google CLD3
+(Apache-2.0), Facebook zstd (BSD-3-Clause), Helsinki-NLP OPUS-MT (CC-BY-4.0),
+and Microsoft ONNX Runtime (MIT). They are visible under Settings → Licenses and
+notices. Zero Google ML Kit or CocoaPods dependencies are linked on iOS.
 
 The public release closure must include this app's complete source and build
 inputs, the exact corresponding upstream sources and transitive dependency
@@ -83,22 +84,15 @@ locks/notices. A dependency URL alone is not the retained source closure. Public
 publication and final licensing compatibility remain release gates owned by the
 integrating release session.
 
-After vendor preparation, run `scripts/prepare-ios-project.sh` on the native Mac and
-build the generated workspace with `-jobs 2 -disableAutomaticPackageResolution
+After vendor preparation (`prepare-libsignal.py`, `prepare-onnxruntime.py`, and
+`prepare-bergamot.py`), run `scripts/prepare-ios-project.sh` on the native Mac
+and build `ios/Vipi.xcodeproj` with `-jobs 2 -disableAutomaticPackageResolution
 -onlyUsePackageVersionsFromResolvedFile`. The preparation script copies the
-source-controlled `ios/Package.resolved` into the generated workspace. StoreKit/provider credentials,
-production WorkOS configuration and signing are separate release configuration.
-Inspect the migrated signing wrapper and native Xcode account readiness before
-signed exports; a guest wrapper receipt does not qualify its native replacement.
-Never upload the old qualification build 63.
-
-The app's post-build phase preserves the four pinned ML Kit privacy manifests
-from its static frameworks in separate resource bundles before signing.
-`package-mlkit-privacy.py` checks every upstream manifest before copying any;
-an SDK update requires reviewing its new declarations and updating the hashes
-and `release/privacy-data-inventory.json`. The Simulator configuration skips
-this phase because it does not link ML Kit. Device Release packaging is qualified
-in `qa/release/mlkit-privacy-packaging-r01`; inspect the final signed export too.
+source-controlled `ios/Package.resolved` into the generated Xcode project.
+StoreKit/provider credentials, production WorkOS configuration and signing are
+separate release configuration. Inspect the migrated signing wrapper and native
+Xcode account readiness before signed exports; a guest wrapper receipt does not
+qualify its native replacement. Never upload the old qualification build 63.
 
 
 ## Free edition tests
@@ -113,7 +107,7 @@ sentence request with controlled local SDK responses. To evaluate the frozen
 AfriWOZ corpus on an owned physical iPad, place the output of
 `qa/immersion/prepare_afriwoz_probe.py` in the test host's Documents directory
 as `afriwoz-probe-001.json`. Prepare the ten local language pairs first.
-`scripts/test-ios.sh --scheme Vipi --destination "platform=iOS,id=<UDID>" --swahili-download --only-testing VipiCryptoTests/SwahiliTranslationTests --only-testing VipiCryptoTests/SwahiliSpeechTests` explicitly enables ML Kit model downloads.
+`scripts/test-ios.sh --scheme Vipi --destination "platform=iOS,id=<UDID>" --swahili-download --only-testing VipiCryptoTests/SwahiliTranslationTests --only-testing VipiCryptoTests/SwahiliSpeechTests` explicitly enables Bergamot model downloads.
 `scripts/test-ios.sh --scheme Vipi --destination "platform=iOS,id=<UDID>" --swahili-corpus --only-testing VipiCryptoTests/SwahiliConversationCoverageTests` enables the corpus test, which uses
 the app's installed provider and records the actual practice and authored text
 for both modes. Archive the existing receipt before reusing the same container.

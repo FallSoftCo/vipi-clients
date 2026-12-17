@@ -5,17 +5,12 @@ configs:
   Release: release
 options:
   bundleIdPrefix: co.fallsoft
-  # CocoaPods requires opening Vipi.xcworkspace.
-  schemePathPrefix: ../
   deploymentTarget:
     iOS: '18.0'
 settings:
   configs:
     Simulator:
       'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
-      # No ML Kit simulator-arm64 binary exists. This UI-only configuration
-      # compiles the explicit unavailable adapter, not a substitute translator.
-      OTHER_LDFLAGS: '-lsqlite3 -lc++'
   base:
     SWIFT_VERSION: '6.0'
     SWIFT_STRICT_CONCURRENCY: complete
@@ -24,9 +19,7 @@ settings:
     MARKETING_VERSION: '1.1.1'
     CURRENT_PROJECT_VERSION: '27'
     CODE_SIGN_STYLE: Automatic
-    # CocoaPods copies its pinned SDK resource bundles using rsync staging files.
-    # This affects build scripts only, not the installed application's sandbox.
-    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
   VipiCore:
     path: VipiCore
@@ -38,6 +31,10 @@ packages:
     exactVersion: 159.0.0
   LibSignalClient:
     path: ../vendor/libsignal/source/swift
+  VipiBergamot:
+    path: ../vendor/bergamot
+  OnnxRuntime:
+    path: ../vendor/onnxruntime
 targets:
   Vipi:
     type: application
@@ -52,6 +49,8 @@ targets:
       - path: ../data/readings/chinese-ordinary.json
         buildPhase: resources
       - path: ../data/speech/neural-voices.json
+        buildPhase: resources
+      - path: ../data/translation/bergamot-ios-catalog-v1.json
         buildPhase: resources
       - path: ../data/tutorial/coffee-lesson.json
         buildPhase: resources
@@ -80,6 +79,10 @@ targets:
       - package: WebRTC
         product: WebRTC
       - package: LibSignalClient
+      - package: VipiBergamot
+        product: VipiBergamot
+      - package: OnnxRuntime
+        product: onnxruntime_objc
     preBuildScripts:
       - name: Verify production configuration
         basedOnDependencyAnalysis: false
@@ -112,12 +115,6 @@ targets:
               echo "error: Vipi Release requires VIPI_PUSH_ENVIRONMENT=production." >&2
               exit 1
           fi
-    postBuildScripts:
-      - name: Preserve static ML Kit privacy manifests
-        basedOnDependencyAnalysis: false
-        showEnvVars: false
-        script: |
-          python3 "${SRCROOT}/package-mlkit-privacy.py"
     info:
       path: Vipi/Info.plist
       properties:
@@ -152,13 +149,13 @@ targets:
         SUPPORTS_MACCATALYST: NO
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
         'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
+        OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++ -liconv -ObjC -weak_framework CoreML
       configs:
         Debug:
           WORKOS_CLIENT_ID: client_01M5S2CDSQ8F7FEX26G3CY9VS1
         Simulator:
           WORKOS_CLIENT_ID: client_01M5S2CDSQ8F7FEX26G3CY9VS1
           'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
-          OTHER_LDFLAGS: '-lsqlite3 -lc++ -ObjC -framework onnxruntime -framework onnxruntime_objc -weak_framework CoreML'
         Release:
           WORKOS_CLIENT_ID: ''
           VIPI_PUSH_ENVIRONMENT: production
@@ -301,9 +298,9 @@ targets:
       configs:
         Simulator:
           'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
-          OTHER_LDFLAGS: '-lsqlite3 -lc++'
       base:
         GENERATE_INFOPLIST_FILE: YES
+        OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
         'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
   VipiUITests:

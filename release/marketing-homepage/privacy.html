@@ -295,11 +295,14 @@
               account:</p
             >
             <dl
-              ><dt>Mozilla Bergamot translation packs (Android)</dt
+              ><dt>Open-source Bergamot translation packs (Android and iOS)</dt
               ><dd
-                >56 open-source (MPL-2.0) neural language packs are delivered on demand through
-                Google Play Asset Delivery so translations run locally without contacting a cloud
-                translator.</dd
+                >On Android, 56 open-source (MPL-2.0) Mozilla Firefox Translations v3.0 neural
+                language packs are delivered on demand through Google Play Asset Delivery. On iOS,
+                63 SHA-256-verified bidirectional packs (56 Mozilla MPL-2.0 and 7 Helsinki-NLP
+                OPUS-MT CC-BY-4.0 packs including Swahili, covering 64 languages) download on demand
+                over cookie-free HTTPS from <code>voices.mambovipi.app/models/bergamot/v1/</code> so
+                translations run locally without contacting a cloud translator or Google ML Kit.</dd
               ><dt>Optional Piper neural voices (Android and iOS)</dt
               ><dd
                 >SHA-256-verified on-device Piper VITS voice models across 52 languages download on
@@ -314,12 +317,13 @@
                 built-in Vision framework and bundled text embeddings.</dd
               ><dt>Platform language and notification SDKs</dt
               ><dd
-                >Apple Translation, Apple NaturalLanguage, Apple Vision and—where bundled on your
-                platform or version—Google ML Kit (Translate, Language Identification, GenAI Prompt
-                via system AICore and Text Recognition OCR) and Firebase Cloud Messaging may receive
-                download or operational data such as installation or device identifiers, app and OS
-                versions, language or model selections, detected language tags, performance and
-                error diagnostics. On-device translation and OCR do not send your message text,
+                >On iOS, Vipi uses Apple Translation, Apple NaturalLanguage, Apple Vision, and
+                bundled open-source Bergamot and CLD3 (zero Google ML Kit SDKs). On Android, Google
+                ML Kit (Translate fallback, Language Identification, GenAI Prompt via system AICore
+                and Text Recognition OCR) and Firebase Cloud Messaging may receive download or
+                operational data such as installation or device identifiers, app and OS versions,
+                language or model selections, detected language tags, performance and error
+                diagnostics. On-device translation and OCR do not send your message text,
                 translations or photos to Vipi or Google.</dd
               ></dl
             >

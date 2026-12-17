@@ -1,98 +1,66 @@
 import Foundation
 import VipiCore
-#if !targetEnvironment(simulator)
-@preconcurrency import MLKitTranslate
-@preconcurrency import MLKitCommon
 
-/// The existing ML Kit adapter also serves languages that Apple Translation
-/// does not support. Downloading remains an explicit preparation action.
-/// Translating never downloads or sends message text to a remote translator.
+/// On-device neural translation adapter backed by Vipi's vendored MPL-2.0 Bergamot engine
+/// (`VipiBergamot.xcframework`) and on-demand SHA-256-verified packs from
+/// `https://voices.mambovipi.app/models/bergamot/v1/` (64 verified languages including Swahili).
+/// Downloading remains an explicit preparation action; translating is 100% offline and never
+/// triggers network requests or sends message text off-device.
 @MainActor final class SwahiliTranslation {
     enum Failure: Error { case invalidPair, modelsMissing, emptyResult }
     let pair: TranslationPair
-    private let translator: Translator
+    private let store: BergamotPackStore
+    private let engine: BergamotTranslationEngine
 
-    init(pair: TranslationPair) throws {
-        guard Self.supports(pair) else { throw Failure.invalidPair }
+    init(
+        pair: TranslationPair,
+        store: BergamotPackStore = .shared,
+        engine: BergamotTranslationEngine = .shared
+    ) throws {
+        guard Self.supports(pair, store: store) else { throw Failure.invalidPair }
         self.pair = pair
-        translator = Translator.translator(
-            options: TranslatorOptions(
-                sourceLanguage: TranslateLanguage(rawValue: pair.source),
-                targetLanguage: TranslateLanguage(rawValue: pair.target)))
+        self.store = store
+        self.engine = engine
     }
 
-    static func supports(_ pair: TranslationPair) -> Bool {
-        pair.valid && TranslateLanguage.allLanguages().contains(TranslateLanguage(rawValue: pair.source))
-            && TranslateLanguage.allLanguages().contains(TranslateLanguage(rawValue: pair.target))
+    static func supports(_ pair: TranslationPair, store: BergamotPackStore = .shared) -> Bool {
+        BergamotNative.isSupported && store.supportsPair(pair)
     }
 
-    static func installed(_ pair: TranslationPair) -> Bool {
-        guard supports(pair) else { return false }
-        return [pair.source, pair.target].allSatisfy { code in
-            code == "en"
-                || ModelManager.modelManager().isModelDownloaded(
-                    TranslateRemoteModel.translateRemoteModel(language: TranslateLanguage(rawValue: code)))
-        }
+    static func installed(_ pair: TranslationPair, store: BergamotPackStore = .shared) -> Bool {
+        guard supports(pair, store: store) else { return false }
+        return store.isPairInstalled(pair)
     }
 
     func prepare() async throws {
         try Task.checkCancellation()
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            translator.downloadModelIfNeeded(
-                with: ModelDownloadConditions(
-                    allowsCellularAccess: true, allowsBackgroundDownloading: false)
-            ) { error in
-                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
-            }
-        }
+        try await store.ensurePairInstalled(pair)
         try Task.checkCancellation()
-        guard Self.installed(pair) else { throw Failure.modelsMissing }
+        guard Self.installed(pair, store: store) else { throw Failure.modelsMissing }
     }
 
     func translate(_ text: String) async throws -> String {
         try Task.checkCancellation()
-        guard Self.installed(pair) else { throw Failure.modelsMissing }
+        guard Self.installed(pair, store: store) else { throw Failure.modelsMissing }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= FullMessageBudget.sourceBytes
         else { throw Failure.emptyResult }
-        let result: String = try await withCheckedThrowingContinuation { continuation in
-            translator.translate(text) { result, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else if let result, !result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    continuation.resume(returning: result)
-                } else {
-                    continuation.resume(throwing: Failure.emptyResult)
-                }
-            }
-        }
+        let result = try await engine.translate(text, source: pair.source, target: pair.target)
         try Task.checkCancellation()
+        guard !result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw Failure.emptyResult
+        }
         return result
     }
 
-    static func removeDownloads(_ pair: TranslationPair) async throws {
-        guard supports(pair) else { throw Failure.invalidPair }
-        for code in Set([pair.source, pair.target]) where code != "en" {
-            let model = TranslateRemoteModel.translateRemoteModel(language: TranslateLanguage(rawValue: code))
-            guard ModelManager.modelManager().isModelDownloaded(model) else { continue }
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                ModelManager.modelManager().deleteDownloadedModel(model) { error in
-                    if let error { continuation.resume(throwing: error) } else { continuation.resume() }
-                }
-            }
+    static func removeDownloads(
+        _ pair: TranslationPair,
+        store: BergamotPackStore = .shared,
+        engine: BergamotTranslationEngine = .shared
+    ) async throws {
+        guard supports(pair, store: store) else { throw Failure.invalidPair }
+        for code in BergamotCatalogParser.requiredPacks(source: pair.source, target: pair.target) {
+            try await engine.removeLanguageAndFiles(code)
         }
     }
 }
-#else
-/// The pinned ML Kit binary has no arm64-simulator slice. Simulator UI and
-/// bundled-reference tests remain useful; they must not fake model execution.
-@MainActor final class SwahiliTranslation {
-    enum Failure: Error { case requiresPhysicalDevice }
-    init(pair: TranslationPair) throws { throw Failure.requiresPhysicalDevice }
-    static func supports(_ pair: TranslationPair) -> Bool { false }
-    static func installed(_ pair: TranslationPair) -> Bool { false }
-    func prepare() async throws { throw Failure.requiresPhysicalDevice }
-    func translate(_ text: String) async throws -> String { throw Failure.requiresPhysicalDevice }
-    static func removeDownloads(_ pair: TranslationPair) async throws { throw Failure.requiresPhysicalDevice }
-}
-#endif

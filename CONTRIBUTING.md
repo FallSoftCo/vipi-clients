@@ -56,8 +56,10 @@ make check
 # 1. Fast pure-Swift core tests (<1s)
 swift test --package-path ios/VipiCore --jobs 2
 
-# 2. Prepare libsignal + generate Vipi.xcworkspace
+# 2. Prepare libsignal, onnxruntime, and VipiBergamot + generate Vipi.xcodeproj
 python3 ios/prepare-libsignal.py --fetch
+python3 ios/prepare-onnxruntime.py --fetch
+python3 ios/prepare-bergamot.py --build
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 scripts/prepare-ios-project.sh
 
 # 3. Build and run simulator unit tests

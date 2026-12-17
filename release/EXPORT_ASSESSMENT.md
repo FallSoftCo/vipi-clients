@@ -109,6 +109,10 @@ are external dependencies, and `ios/Vipi/Info.plist` intentionally omits
 must be verified for every store submission.
 
 This export assessment does not establish software-license compatibility.
-Google ML Kit's exact linked terms remain a separate dependency review; neither
+On iOS, Vipi has removed Google ML Kit and CocoaPods completely in favor of
+vendored MPL-2.0 Bergamot, Apache-2.0 CLD3, BSD-3-Clause zstd, and on-demand
+SHA-256-verified packs from `voices.mambovipi.app/models/bergamot/v1/` (56
+Mozilla MPL-2.0 + 7 Helsinki-NLP OPUS-MT CC-BY-4.0 packs). On Android, Google
+ML Kit's exact linked terms remain a separate dependency review; neither
 Signal's App Store availability nor its Firebase usage grants Vipi a new
-permission for ML Kit.
+permission for Android ML Kit.

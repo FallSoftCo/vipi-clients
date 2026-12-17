@@ -119,6 +119,7 @@ import VipiCore
                 NativePronunciationStore.shared.evictInMemoryBucketReaders()
                 ConversationImmersion.evictActiveMemoryCaches()
                 Task {
+                    await BergamotTranslationEngine.shared.evictAll()
                     await LocalPhotoVision.shared.handleMemoryWarning()
                     await ChatMediaDrawerThumbnailCache.shared.reset()
                 }

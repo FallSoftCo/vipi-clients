@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Verify or fetch pinned official Microsoft ONNX Runtime 1.20.0 Apple pods.
+"""Verify or fetch pinned official Microsoft ONNX Runtime 1.20.0 as a local Swift Package.
 
-Microsoft's download.onnxruntime.ai CDN has had TLS certificate mismatches
-(microsoft/onnxruntime#34408) that break CocoaPods trunk downloads. This helper
-stages the exact SHA-256-verified Microsoft 1.20.0 XCFramework (from official
-nuget.org) and Objective-C wrapper sources (from official github.com tag v1.20.0)
-into vendor/onnxruntime/ so `pod install` runs deterministically with strict TLS.
+Stages the exact SHA-256-verified Microsoft 1.20.0 `onnxruntime.xcframework` (from official
+nuget.org) and Objective-C++ inference wrapper sources (from official github.com tag v1.20.0)
+into `vendor/onnxruntime/` with a local `Package.swift` exposing `onnxruntime_objc` for Xcode
+SwiftPM integration (zero CocoaPods required).
 """
 
 from __future__ import annotations
@@ -33,104 +32,98 @@ GITHUB_TAR_URL = (
 )
 GITHUB_TAR_SHA256 = "5d0aaced52921b86f3f2b2eaac18cbfc96184d73e83baf2553c94d9d306c4de9"
 
-C_PODSPEC = {
-    "name": "onnxruntime-c",
-    "version": VERSION,
-    "authors": {"ONNX Runtime": "onnxruntime@microsoft.com"},
-    "license": {"type": "MIT", "file": "LICENSE"},
-    "homepage": "https://github.com/microsoft/onnxruntime",
-    "source": {"http": "file:///dev/null"},
-    "summary": "ONNX Runtime C/C++ Pod",
-    "platforms": {"ios": "13.0", "osx": "11.0"},
-    "vendored_frameworks": "onnxruntime.xcframework",
-    "static_framework": True,
-    "weak_frameworks": ["CoreML"],
-    "ios": {
-        "frameworks": [
-            "CoreFoundation",
-            "Foundation",
-            "Network",
-            "Security",
-            "SystemConfiguration",
-            "UIKit",
-        ]
-    },
-    "osx": {"frameworks": ["CoreFoundation", "Foundation", "Security"]},
-    "libraries": ["c++"],
-    "preserve_paths": ["LICENSE"],
-    "source_files": "Headers/*.h",
-    "public_header_files": "Headers/*.h",
-    "header_dir": "onnxruntime",
-}
+PUBLIC_HEADERS = (
+    "onnxruntime.h",
+    "ort_coreml_execution_provider.h",
+    "ort_custom_op_registration.h",
+    "ort_enums.h",
+    "ort_env.h",
+    "ort_session.h",
+    "ort_value.h",
+    "ort_xnnpack_execution_provider.h",
+)
 
-OBJC_PODSPEC = {
-    "name": "onnxruntime-objc",
-    "version": VERSION,
-    "summary": "ONNX Runtime Objective-C Pod",
-    "description": "A pod for the ONNX Runtime Objective-C API.",
-    "homepage": "https://github.com/microsoft/onnxruntime",
-    "license": {"type": "MIT", "file": "LICENSE"},
-    "authors": {"ONNX Runtime": "onnxruntime@microsoft.com"},
-    "source": {"http": "file:///dev/null"},
-    "platforms": {"ios": "13.0", "osx": "11.0"},
-    "preserve_paths": ["LICENSE"],
-    "default_subspecs": "Core",
-    "static_framework": True,
-    "subspecs": [
-        {
-            "name": "Core",
-            "dependencies": {"onnxruntime-c": [VERSION]},
-            "requires_arc": True,
-            "compiler_flags": [
-                "-std=c++17",
-                "-fobjc-arc-exceptions",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-            ],
-            "pod_target_xcconfig": {
-                "HEADER_SEARCH_PATHS": '"${PODS_TARGET_SRCROOT}/objectivec"',
-                "OTHER_CPLUSPLUSFLAGS": "-fvisibility=hidden -fvisibility-inlines-hidden",
-            },
-            "public_header_files": [
-                "objectivec/include/ort_coreml_execution_provider.h",
-                "objectivec/include/ort_custom_op_registration.h",
-                "objectivec/include/ort_session.h",
-                "objectivec/include/ort_env.h",
-                "objectivec/include/onnxruntime.h",
-                "objectivec/include/ort_enums.h",
-                "objectivec/include/ort_value.h",
-                "objectivec/include/ort_xnnpack_execution_provider.h",
-            ],
-            "source_files": [
-                "objectivec/include/ort_env.h",
-                "objectivec/error_utils.mm",
-                "objectivec/ort_session.mm",
-                "objectivec/include/ort_custom_op_registration.h",
-                "objectivec/include/ort_session.h",
-                "objectivec/ort_coreml_execution_provider.mm",
-                "objectivec/ort_env.mm",
-                "objectivec/cxx_utils.mm",
-                "objectivec/ort_env_internal.h",
-                "objectivec/include/ort_xnnpack_execution_provider.h",
-                "objectivec/include/ort_coreml_execution_provider.h",
-                "objectivec/ort_enums_internal.h",
-                "objectivec/ort_value_internal.h",
-                "objectivec/include/onnxruntime.h",
-                "objectivec/cxx_utils.h",
-                "objectivec/include/ort_enums.h",
-                "objectivec/ort_session_internal.h",
-                "objectivec/assert_arc_enabled.mm",
-                "objectivec/cxx_api.h",
-                "objectivec/ort_xnnpack_execution_provider.mm",
-                "objectivec/ort_value.mm",
-                "objectivec/error_utils.h",
-                "objectivec/ort_enums.mm",
-                "objectivec/include/ort_value.h",
-            ],
-        }
-    ],
+INTERNAL_HEADERS = (
+    "cxx_api.h",
+    "cxx_utils.h",
+    "error_utils.h",
+    "ort_enums_internal.h",
+    "ort_env_internal.h",
+    "ort_session_internal.h",
+    "ort_value_internal.h",
+)
+
+OBJC_SOURCES = (
+    "assert_arc_enabled.mm",
+    "cxx_utils.mm",
+    "error_utils.mm",
+    "ort_coreml_execution_provider.mm",
+    "ort_enums.mm",
+    "ort_env.mm",
+    "ort_session.mm",
+    "ort_value.mm",
+    "ort_xnnpack_execution_provider.mm",
+)
+
+MODULE_MAP = """\
+module onnxruntime_objc {
+    umbrella header "onnxruntime.h"
+    export *
 }
+"""
+
+PACKAGE_SWIFT = """\
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "OnnxRuntime",
+    platforms: [.iOS(.v18)],
+    products: [
+        .library(name: "onnxruntime_objc", targets: ["onnxruntime_objc"])
+    ],
+    targets: [
+        .binaryTarget(
+            name: "onnxruntime",
+            path: "onnxruntime.xcframework"
+        ),
+        .target(
+            name: "onnxruntime_objc",
+            dependencies: ["onnxruntime"],
+            path: "Sources/onnxruntime_objc",
+            sources: [
+                "assert_arc_enabled.mm",
+                "cxx_utils.mm",
+                "error_utils.mm",
+                "ort_coreml_execution_provider.mm",
+                "ort_enums.mm",
+                "ort_env.mm",
+                "ort_session.mm",
+                "ort_value.mm",
+                "ort_xnnpack_execution_provider.mm",
+            ],
+            publicHeadersPath: "include",
+            cxxSettings: [
+                .headerSearchPath("."),
+                .headerSearchPath("c_headers"),
+                .unsafeFlags([
+                    "-fobjc-arc-exceptions",
+                ]),
+            ],
+            linkerSettings: [
+                .linkedFramework("CoreFoundation"),
+                .linkedFramework("Foundation"),
+                .linkedFramework("Network"),
+                .linkedFramework("Security"),
+                .linkedFramework("SystemConfiguration"),
+                .linkedFramework("UIKit"),
+                .linkedLibrary("c++"),
+            ]
+        ),
+    ],
+    cxxLanguageStandard: .cxx17
+)
+"""
 
 
 def sha256_file(path: Path) -> str:
@@ -145,7 +138,7 @@ def download_verified(url: str, dest: Path, expected_sha256: str) -> None:
     if not url.startswith("https://"):
         raise RuntimeError(f"Refusing non-HTTPS URL: {url}")
     req = urllib.request.Request(
-        url, headers={"User-Agent": "vipi-prepare-onnxruntime/1"}
+        url, headers={"User-Agent": "vipi-prepare-onnxruntime/2"}
     )
     with urllib.request.urlopen(req, timeout=120) as resp, dest.open("wb") as out:
         shutil.copyfileobj(resp, out, length=1024 * 1024)
@@ -158,14 +151,14 @@ def download_verified(url: str, dest: Path, expected_sha256: str) -> None:
 
 
 def is_staged(root: Path) -> bool:
-    c_dir = root / "onnxruntime-c"
-    objc_dir = root / "onnxruntime-objc"
+    src_dir = root / "Sources/onnxruntime_objc"
     return (
-        (c_dir / "onnxruntime.xcframework/Info.plist").is_file()
-        and (c_dir / "Headers/onnxruntime_c_api.h").is_file()
-        and (c_dir / "onnxruntime-c.podspec.json").is_file()
-        and (objc_dir / "objectivec/ort_session.mm").is_file()
-        and (objc_dir / "onnxruntime-objc.podspec.json").is_file()
+        (root / "Package.swift").is_file()
+        and (root / "onnxruntime.xcframework/Info.plist").is_file()
+        and (src_dir / "c_headers/onnxruntime_c_api.h").is_file()
+        and (src_dir / "include/onnxruntime.h").is_file()
+        and (src_dir / "include/module.modulemap").is_file()
+        and all((src_dir / name).is_file() for name in OBJC_SOURCES)
     )
 
 
@@ -182,14 +175,18 @@ def main() -> int:
         default=Path(__file__).resolve().parent.parent / "vendor/onnxruntime",
     )
     args = parser.parse_args()
-    root = args.vendor_root
+    root = args.vendor_root.resolve()
 
     if is_staged(root):
+        pkg_path = root / "Package.swift"
+        if pkg_path.read_text(encoding="utf-8") != PACKAGE_SWIFT:
+            pkg_path.write_text(PACKAGE_SWIFT, encoding="utf-8")
         print(json.dumps({"verified": True, "version": VERSION, "root": str(root)}))
         return 0
     if not args.fetch:
         raise RuntimeError(
-            f"ONNX Runtime pods not staged at {root}; pass --fetch to download verified Microsoft {VERSION} artifacts."
+            f"ONNX Runtime Swift package not staged at {root}; "
+            f"pass --fetch to download verified Microsoft {VERSION} artifacts."
         )
 
     root.mkdir(parents=True, exist_ok=True)
@@ -200,58 +197,72 @@ def main() -> int:
         download_verified(NUGET_URL, nupkg, NUGET_SHA256)
         download_verified(GITHUB_TAR_URL, tarball, GITHUB_TAR_SHA256)
 
-        c_stage = tmp_path / "onnxruntime-c"
-        (c_stage / "Headers").mkdir(parents=True)
+        pkg_stage = tmp_path / "pkg"
+        src_stage = pkg_stage / "Sources/onnxruntime_objc"
+        inc_stage = src_stage / "include"
+        chdr_stage = src_stage / "c_headers"
+        inc_stage.mkdir(parents=True)
+        chdr_stage.mkdir(parents=True)
+
         with zipfile.ZipFile(nupkg) as zf:
             zf.extract("runtimes/ios/native/onnxruntime.xcframework.zip", tmp_path)
-            zf.extract("LICENSE", c_stage)
+            zf.extract("LICENSE", pkg_stage)
         with zipfile.ZipFile(
             tmp_path / "runtimes/ios/native/onnxruntime.xcframework.zip"
         ) as xzf:
-            xzf.extractall(c_stage)
-        for header in (
-            c_stage / "onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers"
-        ).glob("*.h"):
-            shutil.copy2(header, c_stage / "Headers" / header.name)
-        (c_stage / "onnxruntime-c.podspec.json").write_text(
-            json.dumps(C_PODSPEC, indent=2) + "\n", encoding="utf-8"
-        )
+            xzf.extractall(pkg_stage)
 
-        objc_stage = tmp_path / "onnxruntime-objc"
-        objc_stage.mkdir(parents=True)
-        prefix = f"onnxruntime-{VERSION}/"
+        for header in (
+            pkg_stage
+            / "onnxruntime.xcframework/ios-arm64/onnxruntime.framework/Headers"
+        ).glob("*.h"):
+            shutil.copy2(header, chdr_stage / header.name)
+
+        prefix = f"onnxruntime-{VERSION}/objectivec/"
+        wanted_root = set(OBJC_SOURCES) | set(INTERNAL_HEADERS)
+        wanted_include = set(PUBLIC_HEADERS)
+
         with tarfile.open(tarball, "r:gz") as tf:
-            members = [
-                m
-                for m in tf.getmembers()
-                if m.name == prefix + "LICENSE"
-                or m.name.startswith(prefix + "objectivec/")
-            ]
-            for member in members:
+            for member in tf.getmembers():
+                if not member.isfile() or not member.name.startswith(prefix):
+                    continue
                 rel = Path(member.name[len(prefix) :])
                 if rel.is_absolute() or ".." in rel.parts:
                     raise RuntimeError(f"Unsafe tar entry: {member.name}")
-                dest = objc_stage / rel
-                if member.isdir():
-                    dest.mkdir(parents=True, exist_ok=True)
-                elif member.isfile():
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    with tf.extractfile(member) as src, dest.open("wb") as dst:
-                        shutil.copyfileobj(src, dst)
-        (objc_stage / "onnxruntime-objc.podspec.json").write_text(
-            json.dumps(OBJC_PODSPEC, indent=2) + "\n", encoding="utf-8"
-        )
+                if len(rel.parts) == 1 and rel.name in wanted_root:
+                    dest = src_stage / rel.name
+                elif (
+                    len(rel.parts) == 2
+                    and rel.parts[0] == "include"
+                    and rel.parts[1] in wanted_include
+                ):
+                    dest = inc_stage / rel.parts[1]
+                else:
+                    continue
+                with tf.extractfile(member) as src, dest.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
 
-        for name, staged in (
-            ("onnxruntime-c", c_stage),
-            ("onnxruntime-objc", objc_stage),
+        (inc_stage / "module.modulemap").write_text(MODULE_MAP, encoding="utf-8")
+        (pkg_stage / "Package.swift").write_text(PACKAGE_SWIFT, encoding="utf-8")
+
+        for old_name in (
+            "onnxruntime-c",
+            "onnxruntime-objc",
+            "onnxruntime.xcframework",
+            "Sources",
+            "Package.swift",
+            "LICENSE",
         ):
-            target = root / name
-            if target.exists():
+            target = root / old_name
+            if target.is_dir():
                 shutil.rmtree(target)
-            shutil.move(str(staged), str(target))
+            elif target.exists():
+                target.unlink()
 
-    assert is_staged(root), "Staged ONNX Runtime pods failed verification"
+        for child in pkg_stage.iterdir():
+            shutil.move(str(child), str(root / child.name))
+
+    assert is_staged(root), "Staged ONNX Runtime Swift package failed verification"
     print(
         json.dumps(
             {"verified": True, "fetched": True, "version": VERSION, "root": str(root)}

@@ -1,0 +1,7 @@
+framework module VipiBergamot {
+    umbrella header "vipi_bergamot_c_api.h"
+    export *
+    module * { export * }
+    link "c++"
+    link "iconv"
+}

@@ -13,10 +13,10 @@ struct TranslationPair: Hashable, Sendable {
 }
 
 enum LocalLanguageAvailability: Equatable { case checking, downloadable, installed, unsupported }
-enum LocalTranslationProvider: Equatable { case apple, mlKit, unsupported }
+enum LocalTranslationProvider: Equatable { case apple, bergamot, unsupported }
 
 /// A provider is chosen from actual pair support, never from a fixed shortlist.
-/// Missing Apple models remain on Apple; only unsupported pairs use ML Kit.
+/// Missing Apple models remain on Apple; unsupported pairs use Vipi's on-device Bergamot engine.
 @MainActor enum LocalTranslationCapability {
     struct Resolution {
         let provider: LocalTranslationProvider
@@ -34,7 +34,7 @@ enum LocalTranslationProvider: Equatable { case apple, mlKit, unsupported }
         guard SwahiliTranslation.supports(pair) else {
             return .init(provider: .unsupported, availability: .unsupported)
         }
-        return .init(provider: .mlKit, availability: SwahiliTranslation.installed(pair) ? .installed : .downloadable)
+        return .init(provider: .bergamot, availability: SwahiliTranslation.installed(pair) ? .installed : .downloadable)
     }
 }
 
@@ -60,7 +60,9 @@ enum LocalTranslationProvider: Equatable { case apple, mlKit, unsupported }
 
     private let remove: @MainActor (TranslationPair) async throws -> Void
     init(
-        remove: @escaping @MainActor (TranslationPair) async throws -> Void = SwahiliTranslation.removeDownloads,
+        remove: @escaping @MainActor (TranslationPair) async throws -> Void = { pair in
+            try await SwahiliTranslation.removeDownloads(pair)
+        },
         status: @escaping @MainActor (TranslationPair) async -> LocalLanguageAvailability = LanguagePreparation
             .nativeStatus,
         resolveProvider: @escaping @MainActor (TranslationPair) async -> LocalTranslationProvider = {
@@ -158,7 +160,7 @@ enum LocalTranslationProvider: Equatable { case apple, mlKit, unsupported }
         message = nil
     }
     func removeDownloads() async {
-        guard !busy, let pair, pair.valid, provider == .mlKit else { return }
+        guard !busy, let pair, pair.valid, provider == .bergamot else { return }
         invalidate()
         busy = true
         let active = revision

@@ -1,8 +1,6 @@
 import XCTest
 @preconcurrency import Translation
-#if !targetEnvironment(simulator)
-@preconcurrency import MLKitTranslate
-#endif
+import VipiCore
 @testable import Vipi
 
 @MainActor final class LanguagePreparationTests: XCTestCase {
@@ -11,7 +9,7 @@ import XCTest
     func testPracticePickerSeparatesDeviceOptionsFromSavedLanguageValidity() {
         let common: Set<String> = ["en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh", "ar", "sw"]
         XCTAssertEqual(LocalLanguageCatalog.commonPractice, common)
-        XCTAssertEqual(LocalLanguageCatalog.codes.count, 59)
+        XCTAssertEqual(LocalLanguageCatalog.codes.count, 65)
         XCTAssertTrue(LocalLanguageCatalog.offersPractice("sw", source: "en", saved: "es", deviceOptions: []))
         XCTAssertFalse(LocalLanguageCatalog.offersPractice("nl", source: "en", saved: "es", deviceOptions: []))
         XCTAssertTrue(LocalLanguageCatalog.offersPractice("nl", source: "en", saved: "es", deviceOptions: ["nl"]))
@@ -21,17 +19,21 @@ import XCTest
         XCTAssertFalse(LocalLanguageCatalog.offersPractice("en", source: "en", saved: "en", deviceOptions: ["en"]))
         XCTAssertTrue(TranslationPair(source: "hi", target: "ur").valid)
     }
-    func testInstalledSDKCatalogMatchesInternalTranslationCandidates() throws {
-        #if !targetEnvironment(simulator)
-        XCTAssertEqual(Set(TranslateLanguage.allLanguages().map(\.rawValue)), LocalLanguageCatalog.codes)
-        #else
-        throw XCTSkip("Pinned ML Kit has no arm64 Simulator slice; real SDK inventory needs the iOS-on-Mac host")
-        #endif
+    func testInstalledBergamotCatalogMatchesInternalTranslationCandidates() throws {
+        XCTAssertEqual(BergamotCatalogParser.supportedLanguages.count, 64)
+        XCTAssertTrue(BergamotCatalogParser.supportedLanguages.isSubset(of: LocalLanguageCatalog.codes))
+        XCTAssertTrue(SwahiliTranslation.supports(TranslationPair(source: "en", target: "sw")))
+        XCTAssertTrue(SwahiliTranslation.supports(TranslationPair(source: "es", target: "sw")))
+        XCTAssertFalse(SwahiliTranslation.supports(TranslationPair(source: "en", target: "ka")))
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "bergamot-ios-catalog-v1", withExtension: "json"))
+        let catalog = try BergamotCatalogParser.parse(try Data(contentsOf: url))
+        XCTAssertEqual(catalog.languageCount, 64)
+        XCTAssertEqual(catalog.packCount, 63)
     }
     func testSelectingDownloadsUsesTheResolvedProviderAndOnlyTheCurrentPair() async throws {
         for (pair, provider) in [
             (TranslationPair(source: "en", target: "hi"), LocalTranslationProvider.apple),
-            (TranslationPair(source: "en", target: "el"), LocalTranslationProvider.mlKit)
+            (TranslationPair(source: "en", target: "el"), LocalTranslationProvider.bergamot)
         ] {
             let model = LanguagePreparation(status: { _ in .downloadable }, resolveProvider: { _ in provider })
             await model.downloadSelectedPair(pair)
@@ -57,7 +59,7 @@ import XCTest
         while pending == nil && Date() < deadline { await Task.yield() }
         let completion = try XCTUnwrap(pending)
         await model.refresh(japanese)
-        completion.resume(returning: .mlKit)
+        completion.resume(returning: .bergamot)
         await old.value
         XCTAssertEqual(model.pair, japanese)
         XCTAssertEqual(model.provider, .apple)
@@ -169,7 +171,7 @@ import XCTest
         let model = LanguagePreparation(
             remove: { _ in
                 await withCheckedContinuation { pending = $0 }
-            }, status: { pair in pair.target == "sw" ? .installed : .unsupported }, resolveProvider: { _ in .mlKit })
+            }, status: { pair in pair.target == "sw" ? .installed : .unsupported }, resolveProvider: { _ in .bergamot })
         await model.refresh(.init(source: "en", target: "sw"))
         let removal = Task { await model.removeDownloads() }
         let deadline = Date().addingTimeInterval(5)

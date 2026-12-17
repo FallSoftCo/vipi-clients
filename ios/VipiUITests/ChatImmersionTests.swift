@@ -51,7 +51,7 @@ final class ChatImmersionTests: XCTestCase {
 
     @MainActor func testOldestAndNewestMetadataActuallyGrowAndRemainReadable() throws {
         #if targetEnvironment(simulator)
-        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        throw XCTSkip("Live on-device Bergamot Swahili translation requires preinstalled language packs.")
         #endif
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -118,7 +118,7 @@ final class ChatImmersionTests: XCTestCase {
 
     @MainActor func testLongImmersedHistoryPreservesReadingAcrossAppendAndEarlierPage() throws {
         #if targetEnvironment(simulator)
-        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        throw XCTSkip("Live on-device Bergamot Swahili translation requires preinstalled language packs.")
         #endif
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -183,7 +183,7 @@ final class ChatImmersionTests: XCTestCase {
 
     @MainActor func testVisibleImmersedRowAndPreparationNoticeAccessibility() throws {
         #if targetEnvironment(simulator)
-        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        throw XCTSkip("Live on-device Bergamot Swahili translation requires preinstalled language packs.")
         #endif
         continueAfterFailure = true
         let app = XCUIApplication()
@@ -209,7 +209,7 @@ final class ChatImmersionTests: XCTestCase {
 
     @MainActor func testLanguagePreparationReturnResumesImmersionWithoutLosingDraft() throws {
         #if targetEnvironment(simulator)
-        throw XCTSkip("Live on-device Apple/MLKit translation requires physical arm64 hardware.")
+        throw XCTSkip("Live on-device Apple/Bergamot translation requires preinstalled language packs.")
         #endif
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -248,7 +248,7 @@ final class ChatImmersionTests: XCTestCase {
 
     @MainActor func testImmersedConversationAccessibilityAndLargestType() throws {
         #if targetEnvironment(simulator)
-        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        throw XCTSkip("Live on-device Bergamot Swahili translation requires preinstalled language packs.")
         #endif
         continueAfterFailure = true
         let app = XCUIApplication()

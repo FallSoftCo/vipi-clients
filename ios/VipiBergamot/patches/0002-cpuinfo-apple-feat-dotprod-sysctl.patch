@@ -1,0 +1,28 @@
+--- a/marian-fork/src/3rd_party/ruy/third_party/cpuinfo/src/arm/mach/init.c
++++ b/marian-fork/src/3rd_party/ruy/third_party/cpuinfo/src/arm/mach/init.c
+@@ -356,14 +356,18 @@
+ 	}
+ 
+ 	/*
+-	 * There does not yet seem to exist an OS mechanism to detect support for
+-	 * ARMv8.2 optional dot-product instructions, so we currently whitelist CPUs
+-	 * known to support these instruction.
++	 * Detect ARMv8.2 optional dot-product instructions via sysctlbyname first
++	 * (available on iOS 15+ / macOS 12+, covering A15+/A16/A17/A18/M2-M4),
++	 * with fallback to the historical CPUFAMILY whitelist.
+ 	 */
+-	switch (cpu_family) {
+-		case CPUFAMILY_ARM_LIGHTNING_THUNDER:
+-		case CPUFAMILY_ARM_FIRESTORM_ICESTORM:
+-			cpuinfo_isa.dot = true;
++	if (get_sys_info_by_name("hw.optional.arm.FEAT_DotProd") != 0) {
++		cpuinfo_isa.dot = true;
++	} else {
++		switch (cpu_family) {
++			case CPUFAMILY_ARM_LIGHTNING_THUNDER:
++			case CPUFAMILY_ARM_FIRESTORM_ICESTORM:
++				cpuinfo_isa.dot = true;
++		}
+ 	}
+ 
+ 	uint32_t num_clusters = 1;

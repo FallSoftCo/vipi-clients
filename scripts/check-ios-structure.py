@@ -53,6 +53,7 @@ ALLOWED_URLSESSION_CONFIG_FILES = frozenset(
         "ios/Vipi/Auth/AuthenticationManager.swift",
         "ios/Vipi/Notifications/NotificationServiceProcessor.swift",
         "ios/Vipi/Pronunciation/PronunciationCdnClient.swift",
+        "ios/Vipi/Immersion/BergamotPackStore.swift",
         "ios/Vipi/Speech/NeuralVoiceDownloader.swift",
         "ios/Vipi/DebugQualification/NativeReadQualification.swift",
     }
@@ -61,6 +62,8 @@ ALLOWED_URLSESSION_CONFIG_FILES = frozenset(
 GENERATED_OR_FETCHED_YML_PATHS = frozenset(
     {
         "../vendor/libsignal/source/swift",
+        "../vendor/bergamot",
+        "../vendor/onnxruntime",
         "Vipi/Info.plist",
         "VipiNotificationService/Info.plist",
     }
@@ -458,7 +461,15 @@ def check_third_party_notices(vipi_dir: Path, errors: list[str]) -> int:
                 f"ThirdPartyNotices/index.json entry {entry_id!r} has a blank title"
             )
         combined = f"{entry_id} {title} {filename} {origin}".lower()
-        for retired in ("cld2", "immersion-starter-data", "immersion-starter"):
+        for retired in (
+            "cld2",
+            "immersion-starter-data",
+            "immersion-starter",
+            "googlemlkit",
+            "mlkit",
+            "googledatatransport",
+            "gtmsessionfetcher",
+        ):
             if retired in combined:
                 errors.append(
                     f"ThirdPartyNotices/index.json entry {entry_id!r} references retired component {retired!r}"

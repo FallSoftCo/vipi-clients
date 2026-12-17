@@ -35,17 +35,23 @@ Play Asset Delivery, and Google ML Kit Translate (`17.0.3`) fallback for
 non-Bergamot languages (such as Swahili, Welsh, Esperanto, Irish, Haitian
 Creole, Georgian, Macedonian, and Maltese), 32-bit devices, and sideloaded
 builds. On iOS, Vipi uses Apple Translation where supported on the device, with
-the on-device Google ML Kit Translate (`8.0.0`) adapter
-(`ios/Vipi/Immersion/SwahiliTranslation.swift`) covering all ML Kit languages
-(`TranslateLanguage.allLanguages()`, 59 languages) not supported by Apple
-Translation on physical-device builds. The repository pins upstream model URLs
-and SHA-256 checksums without committing large binary model weights or custom
-dictionary catalogs.
+Vipi's vendored MPL-2.0 Bergamot XCFramework (`VipiBergamot.xcframework`, built
+from `android/vendor/bergamot/` + `ios/VipiBergamot/`) and 63 on-demand
+SHA-256-verified bidirectional packs (56 Mozilla MPL-2.0 + 7 Helsinki-NLP
+OPUS-MT CC-BY-4.0 incl. Swahili = 64 verified languages with `en` pivot)
+delivered over cookie-free HTTPS from
+`https://voices.mambovipi.app/models/bergamot/v1/` (pinned in
+`data/translation/bergamot-ios-catalog-v1.json`). The repository pins upstream
+model URLs and SHA-256 checksums without committing large binary model weights
+or custom dictionary catalogs.
 
 - `data/translation/bergamot-v3-manifest.json` pins the 56 Mozilla Bergamot v3.0
   packs (`bergamot_af`..`bergamot_zh`). `scripts/fetch-bergamot-packs.py` fetches
   and SHA-256-verifies those packs into Play Asset Delivery modules when
   assembling an Android release bundle.
+- `data/translation/bergamot-ios-catalog-v1.json` pins all 63 bidirectional iOS
+  Bergamot CDN packs (`af`..`zh` incl. `sw, cy, eo, ga, ht, mk, mt`, 64 languages
+  with `en` pivot) served at `https://voices.mambovipi.app/models/bergamot/v1/`.
 - `data/speech/neural-voices.json` pins 20 optional eSpeak-free Piper VITS
   neural voice packs downloaded on demand from HuggingFace and GitHub Releases
   (`neural-voices-v1`), phonemized on device by Vipi's clean-room permissive
@@ -71,9 +77,9 @@ dictionary catalogs.
 
 Source-language detection uses Google ML Kit Language Identification (`17.0.6`)
 on Android, and Apple `NaturalLanguage` (`NLLanguageRecognizer`) alongside
-Google ML Kit Language Identification (`8.0.0`, used for Romanized script and
-fallback detection on physical-device builds) on iOS. Detection is advisory and
-is not a translation-quality score.
+vendored Apache-2.0 Google CLD3 (compiled inside `VipiBergamot.xcframework`) on
+iOS (zero Google ML Kit SDKs on iOS). Detection is advisory and is not a
+translation-quality score.
 
 Do not update dependency lockfiles during an ordinary reproduction.
 
@@ -114,34 +120,36 @@ python3 scripts/build-android-release.py --with-bergamot-packs
 ## Apple
 
 The recorded toolchain is Xcode 26.6, Swift 6 (`SWIFT_STRICT_CONCURRENCY:
-complete`), XcodeGen 2.46.0, and CocoaPods 1.17.0, with iOS deployment target
-18.0. The workspace includes the main `Vipi` app, the `VipiNotificationService`
-Notification Service Extension, the `VipiClip` App Clip, and the local
-`VipiCore` Swift package. Preserve `ios/Podfile.lock` and
-`ios/Package.resolved`. Prepare the pinned `libsignal` source and official
-native archives, then generate the workspace:
+complete`), and XcodeGen 2.46.0, with iOS deployment target 18.0 (zero CocoaPods
+dependency). The project includes the main `Vipi` app, the
+`VipiNotificationService` Notification Service Extension, the `VipiClip` App
+Clip, and the local `VipiCore`, `VipiBergamot`, and `OnnxRuntime` Swift
+packages. Preserve `ios/Package.resolved`. Prepare the pinned `libsignal`,
+`onnxruntime`, and `VipiBergamot` local Swift packages, then generate the Xcode
+project:
 
 ```sh
 python3 ios/prepare-libsignal.py --fetch
+python3 ios/prepare-onnxruntime.py --fetch
+python3 ios/prepare-bergamot.py --build
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 scripts/prepare-ios-project.sh
 ```
 
 `--fetch` downloads only missing pinned public inputs and refuses to overwrite
-conflicting source or artifacts. Open `ios/Vipi.xcworkspace` rather than the
-generated `.xcodeproj`.
+conflicting source or artifacts. Open `ios/Vipi.xcodeproj` directly.
 
 Build for iOS Simulator (arm64):
 
 ```sh
-xcodebuild -workspace ios/Vipi.xcworkspace -scheme VipiSimulator \
+xcodebuild -project ios/Vipi.xcodeproj -scheme VipiSimulator \
   -configuration Simulator -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' -jobs 2 \
   ARCHS=arm64 EXCLUDED_ARCHS= CODE_SIGNING_ALLOWED=NO build
 ```
 
-The `Simulator` configuration excludes the incompatible ML Kit arm64-simulator
-slice. Use your own signing team/profiles and provider configuration for
-physical device builds.
+Both `ios-arm64` and `ios-arm64-simulator` slices link `VipiBergamot` and
+`onnxruntime` natively. Use your own signing team/profiles and provider
+configuration for physical device builds.
 
 ### Rebuilding `libsignal`
 

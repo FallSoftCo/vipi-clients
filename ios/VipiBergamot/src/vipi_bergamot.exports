@@ -1,0 +1,8 @@
+_vipi_bergamot_is_supported
+_vipi_bergamot_has_dotprod
+_vipi_bergamot_create_model
+_vipi_bergamot_translate
+_vipi_bergamot_free_string
+_vipi_bergamot_destroy_model
+_vipi_zstd_decompress_file
+_vipi_cld3_identify

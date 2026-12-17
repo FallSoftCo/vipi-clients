@@ -1,0 +1,4 @@
+repo: https://github.com/facebook/zstd
+tag: v1.5.7
+commit: f8745da6ff1ad1e7bab384bd1f9d742439278e99
+license: BSD-3-Clause (dual-licensed BSD-3-Clause / GPLv2; selected BSD-3-Clause)

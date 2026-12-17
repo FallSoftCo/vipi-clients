@@ -474,7 +474,6 @@ def stage_and_build_ios(
     run_checked(rsync_cmd, timeout=300)
 
     # Copy read-only vendor/libsignal via APFS copy-on-write from reference tree (NEVER modifying reference tree!).
-    # Do NOT copy ios/Pods from the older reference tree; let pod install --deployment match current Podfile.lock.
     copy_vendor = (
         f"if [ ! -d {mac_stage_dir}/vendor/libsignal/target/aarch64-apple-ios ]; then "
         f"mkdir -p {mac_stage_dir}/vendor && "
@@ -486,13 +485,16 @@ def stage_and_build_ios(
     log("Preparing Xcode project and running build-for-testing for physical iPhone SE via Aqua tmux")
     build_cmd = (
         f"cd {mac_stage_dir} && "
-        "if [ ! -d vendor/onnxruntime/onnxruntime-c ] || [ ! -d vendor/onnxruntime/onnxruntime-objc ]; then "
+        "if [ ! -f vendor/onnxruntime/Package.swift ]; then "
         "for attempt in 1 2 3; do "
         "python3 ios/prepare-onnxruntime.py --fetch && break || { echo \"onnxruntime fetch retry $attempt\"; sleep 3; }; "
         "done; "
         "fi && "
+        "if [ ! -f vendor/bergamot/Package.swift ]; then "
+        "python3 ios/prepare-bergamot.py --build; "
+        "fi && "
         "scripts/prepare-ios-project.sh && "
-        "xcodebuild -workspace ios/Vipi.xcworkspace -scheme Vipi -configuration Debug "
+        "xcodebuild -project ios/Vipi.xcodeproj -scheme Vipi -configuration Debug "
         "-destination 'generic/platform=iOS' "
         f"-derivedDataPath {mac_derived_data} "
         "-allowProvisioningUpdates -jobs 4 build-for-testing"
@@ -2224,7 +2226,7 @@ def main() -> int:
                 f"cd {args.mac_stage_dir} && "
                 f"TEST_RUNNER_VIPI_E2E_CONFIG_B64={shlex.quote(config_b64)} "
                 "xcodebuild test-without-building "
-                "-workspace ios/Vipi.xcworkspace -scheme Vipi -configuration Debug "
+                "-project ios/Vipi.xcodeproj -scheme Vipi -configuration Debug "
                 f"-destination 'id={args.ios_udid}' "
                 f"-derivedDataPath {args.mac_derived_data} "
                 "-parallel-testing-enabled NO -collect-test-diagnostics never "

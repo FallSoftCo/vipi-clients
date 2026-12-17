@@ -1,14 +1,10 @@
 import Foundation
 import NaturalLanguage
 import VipiCore
-#if !targetEnvironment(simulator) && !VIPI_NOTIFICATION_EXTENSION
-@preconcurrency import MLKitLanguageID
-#endif
 
 enum ScriptKind: Hashable {
-    case latin, arabic, cyrillic, devanagari, bengali, gujarati, kannada, tamil, telugu, greek, hebrew, georgian,
-        hangul,
-        kana, han, thai, other
+    case latin, arabic, cyrillic, devanagari, bengali, gujarati, kannada, malayalam, tamil, telugu, greek, hebrew,
+        georgian, hangul, kana, han, thai, other
 
     static func of(_ scalar: Unicode.Scalar) -> ScriptKind? {
         guard CharacterSet.letters.contains(scalar) else { return nil }
@@ -35,6 +31,8 @@ enum ScriptKind: Hashable {
             return .telugu
         case 0x0C80...0x0CFF:
             return .kannada
+        case 0x0D00...0x0D7F:
+            return .malayalam
         case 0x0E00...0x0E7F:
             return .thai
         case 0x10A0...0x10FF, 0x2D00...0x2D2F:
@@ -52,12 +50,13 @@ enum ScriptKind: Hashable {
 
     static func primary(for language: String) -> ScriptKind {
         switch LocalLanguageCatalog.canonicalCode(language) {
-        case "ar", "fa", "ur": return .arabic
-        case "ru", "uk", "bg", "be", "mk": return .cyrillic
+        case "ar", "fa", "ur", "ug": return .arabic
+        case "ru", "uk", "bg", "be", "mk", "sr": return .cyrillic
         case "hi", "mr": return .devanagari
         case "bn": return .bengali
         case "gu": return .gujarati
         case "kn": return .kannada
+        case "ml": return .malayalam
         case "ta": return .tamil
         case "te": return .telugu
         case "el": return .greek
@@ -110,34 +109,31 @@ struct SentenceSpan {
 /// Native classification is advisory: the caller falls back to the configured
 /// source whenever this device cannot identify short or ambiguous text.
 @MainActor final class MessageLanguage {
+    /// Languages absent from Apple's `NLLanguageRecognizer` where Apache-2.0 CLD3 prevents
+    /// high-confidence cross-linguistic misrouting (e.g., `sw -> id`, `tl -> id`, `af -> nl`).
+    private static let nlBlindCodes: Set<String> = [
+        "af", "az", "be", "bs", "cy", "eo", "et", "eu", "ga", "gl",
+        "ht", "lt", "lv", "mk", "mt", "sl", "sq", "sr", "sw", "tl"
+    ]
+
+    /// Unique Uyghur Arabic-script vowels/consonants (`ۆ`, `ۈ`, `ې`, `ڭ`, `ھ`, `ۇ`, `ە`)
+    /// distinguishing Uyghur (`ug`) from Arabic/Persian/Urdu without extra CLD3 weights.
+    private static let uyghurDistinctScalars: Set<UInt32> = [
+        0x06C6, 0x06C7, 0x06C8, 0x06CB, 0x06D0, 0x06D5, 0x06AD
+    ]
+
     /// Returns raw BCP-47 language hypotheses (including `-Latn` Romanized tags such as `hi-Latn`,
-    /// `ru-Latn`, `ar-Latn`) from on-device ML Kit LanguageID before any base-code stripping.
+    /// `ru-Latn`, `el-Latn`, `bg-Latn`, `ja-Latn`, `zh-Latn`) from on-device Apache-2.0 CLD3
+    /// before any base-code stripping.
     func identifyRawHypotheses(_ text: String) async -> [(String, Double)] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.utf8.count <= 32_768 else { return [] }
-        #if !targetEnvironment(simulator) && !VIPI_NOTIFICATION_EXTENSION
-        let options = LanguageIdentificationOptions(confidenceThreshold: 0.01)
-        let client = LanguageIdentification.languageIdentification(options: options)
-        return await withCheckedContinuation { continuation in
-            client.identifyPossibleLanguages(for: trimmed) { identified, error in
-                guard error == nil, let identified else {
-                    continuation.resume(returning: [])
-                    return
-                }
-                let mapped: [(String, Double)] =
-                    identified
-                    .filter { $0.languageTag != "und" }
-                    .map { ($0.languageTag, Double($0.confidence)) }
-                    .sorted { $0.1 > $1.1 }
-                continuation.resume(returning: mapped)
-            }
-        }
-        #else
-        return []
-        #endif
+        return BergamotNative.identifyCLD3(trimmed, maxResults: 5)
+            .filter { $0.probability >= 0.01 }
+            .map { ($0.language, $0.probability) }
     }
 
-    /// Evaluates whether `text` is Romanized (`-Latn`) using both on-device ML Kit LanguageID
+    /// Evaluates whether `text` is Romanized (`-Latn`) using both on-device Apache-2.0 CLD3
     /// raw tags and the deterministic `RomanizedScriptShield`.
     func assessRomanized(_ text: String, source: String, target: String) async -> RomanizedAssessment? {
         let raw = await identifyRawHypotheses(text)
@@ -146,18 +142,48 @@ struct SentenceSpan {
 
     func identify(_ text: String, automatic: Bool = false) async throws -> String? {
         try Task.checkCancellation()
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.utf8.count <= 32_768 else {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, text.utf8.count <= 32_768 else {
             return nil
         }
-        let raw = await identifyRawHypotheses(text)
+        let cld3 = BergamotNative.identifyCLD3(trimmed, maxResults: 5)
+        let raw = cld3.filter { $0.probability >= 0.01 }.map { ($0.language, $0.probability) }
         if RomanizedScriptShield.assess(text, rawHypotheses: raw) != nil {
             return nil
+        }
+        if Self.looksLikeUyghur(trimmed) {
+            return "ug"
+        }
+        if let top = cld3.first, top.isReliable, top.probability >= 0.80, !top.language.contains("-Latn") {
+            let canonical = LocalLanguageCatalog.canonicalCode(top.language)
+            if Self.nlBlindCodes.contains(canonical) {
+                return canonical
+            }
         }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
         try Task.checkCancellation()
-        guard let code = recognizer.dominantLanguage?.rawValue else { return nil }
-        return LocalLanguageCatalog.canonicalCode(code)
+        if let code = recognizer.dominantLanguage?.rawValue {
+            return LocalLanguageCatalog.canonicalCode(code)
+        }
+        if let top = cld3.first, top.isReliable, !top.language.contains("-Latn") {
+            return LocalLanguageCatalog.canonicalCode(top.language)
+        }
+        return nil
+    }
+
+    private static func looksLikeUyghur(_ text: String) -> Bool {
+        var arabicLetters = 0
+        var uyghurMarkers = 0
+        for scalar in text.unicodeScalars {
+            if ScriptKind.of(scalar) == .arabic {
+                arabicLetters += 1
+                if uyghurDistinctScalars.contains(scalar.value) {
+                    uyghurMarkers += 1
+                }
+            }
+        }
+        return arabicLetters >= 3 && uyghurMarkers >= 2
     }
 
     func matchesShortTarget(_ text: String, target: String, source: String? = nil) -> Bool {

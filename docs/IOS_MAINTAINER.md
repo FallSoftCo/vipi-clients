@@ -7,20 +7,22 @@ and [CLIENT_SOURCE.md](../CLIENT_SOURCE.md) for pinned dependency hashes.
 ## Set up a development checkout
 
 Vipi uses Swift 6 (`SWIFT_STRICT_CONCURRENCY = complete`), Xcode 26+, iOS/iPadOS
-18.0 deployment target, XcodeGen 2.46+, and CocoaPods 1.17+. Use
-`xcode-select -p`, `xcodebuild -version`, `swift --version`, `xcodegen --version`,
-and `pod --version` to verify your toolchain.
+18.0 deployment target, and XcodeGen 2.46+ (zero CocoaPods required). Use
+`xcode-select -p`, `xcodebuild -version`, `swift --version`, and
+`xcodegen --version` to verify your toolchain.
 
 From the repository root, check `df -h .` and `git status --short`. Keep source, DerivedData, the package cache, archives and results on disk with room for staging as well as final products. The two libsignal libraries alone occupy about 446 MB. Use two compiler jobs on the shared Mac. Treat a full disk as a recoverable disk-space issue. Inventory prior signed exports, active builds and retained test evidence before moving any generated output.
 
 ```zsh
 export PATH="/opt/homebrew/bin:$PATH"
 python3 ios/prepare-libsignal.py
+python3 ios/prepare-onnxruntime.py
+python3 ios/prepare-bergamot.py
 zsh scripts/prepare-ios-project.sh
-open ios/Vipi.xcworkspace
+open ios/Vipi.xcodeproj
 ```
 
-On a fresh checkout with missing pinned inputs, `python3 ios/prepare-libsignal.py --fetch` obtains and authenticates the existing public libsignal release. Then run preparation again. A hash or Git revision mismatch needs inspection before replacement. The preparation step verifies the shared reading data, generates the `.xcodeproj` from `ios/project.yml`, installs Pods using `--deployment` and copies the committed Swift package resolution into the workspace. Keep `ios/Podfile.lock` and `ios/Package.resolved`. The generated Pods workspace supplies the device ML Kit and ONNX Runtime dependencies. To change a build setting, entitlement, test scheme or target membership, edit the source declaration and regenerate. Check the generated files before staging a commit. [Dependency hashes, notices and rebuild recipes](../ios/BUILDING.md) · [Project declaration](../ios/project.yml)
+On a fresh checkout with missing pinned inputs, `python3 ios/prepare-libsignal.py --fetch`, `python3 ios/prepare-onnxruntime.py --fetch`, and `python3 ios/prepare-bergamot.py --build` obtain/build and authenticate the pinned local Swift packages. Then run preparation again. A hash or Git revision mismatch needs inspection before replacement. The preparation step verifies the shared reading data, generates `ios/Vipi.xcodeproj` from `ios/project.yml`, and copies the committed Swift package resolution (`ios/Package.resolved`) into the generated project. To change a build setting, entitlement, test scheme or target membership, edit the source declaration and regenerate. Check the generated files before staging a commit. [Dependency hashes, notices and rebuild recipes](../ios/BUILDING.md) · [Project declaration](../ios/project.yml)
 
 ## Find the code and its regression tests
 
@@ -64,7 +66,7 @@ For a reusable build and separate `.xcresult` files, choose an available simulat
 mkdir -p build
 OUT=$(mktemp -d "$PWD/build/ios-qa.XXXXXX")
 DEST="platform=iOS Simulator,id=$SIM_ID"
-xcodebuild -workspace ios/Vipi.xcworkspace -scheme VipiSimulator \
+xcodebuild -project ios/Vipi.xcodeproj -scheme VipiSimulator \
   -destination "$DEST" -derivedDataPath "$OUT/DerivedData" -jobs 2 \
   -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
   build-for-testing -resultBundlePath "$OUT/build.xcresult" ARCHS=arm64 EXCLUDED_ARCHS=
@@ -103,7 +105,7 @@ PY
 mkdir -p build
 OUT=$(mktemp -d "$PWD/build/free-deletion.XXXXXX")
 DEST="platform=iOS Simulator,id=$SIM_ID"
-xcodebuild -workspace ios/Vipi.xcworkspace -scheme VipiSimulator -configuration Simulator \
+xcodebuild -project ios/Vipi.xcodeproj -scheme VipiSimulator -configuration Simulator \
   -sdk iphonesimulator -destination "$DEST" -derivedDataPath "$OUT/DerivedData" -jobs 2 \
   -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
   build-for-testing -resultBundlePath "$OUT/build.xcresult" ARCHS=arm64 EXCLUDED_ARCHS=
@@ -171,7 +173,7 @@ mkdir -p build
 umask 077
 OUT=$(mktemp -d "$PWD/build/ios-release.XXXXXX")
 git rev-parse HEAD HEAD:ios > "$OUT/source-revisions.txt"
-xcodebuild -workspace ios/Vipi.xcworkspace -scheme Vipi -configuration Release \
+xcodebuild -project ios/Vipi.xcodeproj -scheme Vipi -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -jobs 2 \
   -derivedDataPath "$OUT/DerivedData" -disableAutomaticPackageResolution \
   -onlyUsePackageVersionsFromResolvedFile -skipPackageUpdates \
@@ -254,7 +256,7 @@ On **November 27, 2026**, the authenticated company console showed app **Vipi: I
 
 | Symptom | Next observation and recovery |
 | --- | --- |
-| Xcode cannot find libsignal, ML Kit or a package | Run the pinned verifier, inspect workspace/lockfiles and free disk. Open the generated workspace and select the intended scheme. Simulator-only ML Kit absence is expected. Retain an existing signed package while repairing a fresh checkout. |
+| Xcode cannot find libsignal, VipiBergamot, onnxruntime, or a package | Run `prepare-libsignal.py`, `prepare-onnxruntime.py`, and `prepare-bergamot.py`, inspect `ios/Package.resolved`, and free disk. Open `ios/Vipi.xcodeproj` and select the intended scheme. Retain an existing signed package while repairing a fresh checkout. |
 | Auth browser cancelled, stale login, unexpected profile or device replacement | Record the stage and expected QA subject without the bearer. Check callback and the production public client setting. Return via normal sign-in for the same identity. Reconcile the original registration before a second attempt. Preserve the existing device vault. |
 | Message missing, repeated or undecryptable | Save sanitized sender/receiver build, time, event/receipt references and lifecycle. Distinguish queued, accepted, delivered, read and expired. Check membership, account binding and per-device key state. Recover original durable work before issuing a distinct operation. |
 | Push arrives generic, is absent or opens a wrong thread | Compare package APS, registration environment, consent, OS delivery settings, app/extension team and shared groups. Test a foreground fetch, then background and locked delivery separately. Identify server acceptance and provider response with the authorized service owner. A valid entitlement or simulator injection alone gives no evidence of provider delivery. |

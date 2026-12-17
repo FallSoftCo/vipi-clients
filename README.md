@@ -23,7 +23,7 @@ Vipi ships **two independent, 100% native clients** — **Swift 6 / SwiftUI** fo
 | **Direct Chat** | `Chat/` (`MessageVault`, `MessageJournal`, `ChatSession`) | `chat/` (`MessageJournal`, `ChatSession`, screens) |
 | **Group Chat** | `Groups/` (authenticated roster + pairwise/sender-key E2EE) | `groups/` (authenticated roster + pairwise/sender-key E2EE) |
 | **Encrypted Media** | `Media/` (photos, video, inline voice notes) | `media/` (photos, video, inline voice notes) |
-| **Immersion** | `Immersion/` (Apple Translation, ML Kit Swahili, Vision photo labels) | `immersion/` (3-tier offline: ML Kit GenAI Prompt API, 56 Mozilla Bergamot v3.0 PAD packs, ML Kit Translate; Vision photo labels) |
+| **Immersion** | `Immersion/` (Apple Translation + 64-language vendored MPL-2.0 Bergamot + Apache-2.0 CLD3, Vision photo labels) | `immersion/` (3-tier offline: ML Kit GenAI Prompt API, 56 Mozilla Bergamot v3.0 PAD packs, ML Kit Translate; Vision photo labels) |
 | **Readings** | `Readings/` (Pinyin, Romaji, Korean, Arabic, Hindi, Russian) | `readings/` (Pinyin, Kuromoji Romaji, Korean, etc.) |
 | **Speech** | `Speech/` (`AVSpeech` + Piper VITS neural + Native Human packs) | `speech/` (Android TTS + Piper VITS neural + Native Human packs) |
 | **Backups** | `Backup/` (`.vipihistory` encrypted local archives) | `backup/` (`.vipihistory` encrypted local archives) |
@@ -39,7 +39,7 @@ Vipi ships **two independent, 100% native clients** — **Swift 6 / SwiftUI** fo
 
 ### Prerequisites
 - **Common checks:** Python 3.12+, Node 22 (`npm`), `uv` / `uvx`, Bash, zsh, GNU Make.
-- **iOS:** macOS with Xcode 26+, Swift 6, XcodeGen 2.46+, CocoaPods 1.17+.
+- **iOS:** macOS with Xcode 26+, Swift 6, XcodeGen 2.46+ (zero CocoaPods).
 - **Android:** JDK 21 (17+), Android SDK (`compileSdk 37`, NDK `29.0.14206865`, CMake `3.22.1`).
 
 ### Verify Hygiene, Architecture & Pure-Core Tests

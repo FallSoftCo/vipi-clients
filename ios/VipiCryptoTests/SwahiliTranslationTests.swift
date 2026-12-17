@@ -6,7 +6,7 @@ final class SwahiliTranslationTests: XCTestCase {
     @MainActor func testExplicitDownloadAndLocalTranslationInTwentyDirections() async throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["VIPI_SWAHILI_MODEL_DOWNLOAD"] == "1",
-            "Run scripts/test-ios.sh --scheme Vipi --swahili-download to explicitly prepare physical-device ML Kit models"
+            "Run scripts/test-ios.sh --scheme Vipi --swahili-download to explicitly prepare physical-device Bergamot models"
         )
         let texts = [
             "en": "I am drinking water now.", "es": "Estoy bebiendo agua ahora.",
@@ -40,7 +40,7 @@ final class SwahiliTranslationTests: XCTestCase {
         try JSONSerialization.data(
             withJSONObject: [
                 "schema": "vipi-swahili-translation-1",
-                "provider": "Google ML Kit local iOS", "semantic_acceptance": false,
+                "provider": "Vipi Bergamot on-device iOS", "semantic_acceptance": false,
                 "network_disabled": false, "rows": rows
             ], options: [.prettyPrinted, .sortedKeys]
         )
