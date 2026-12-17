@@ -140,6 +140,7 @@ struct NotificationEnvelope: Decodable {
         let sender: String
         let peerHandle: String
         let signal: CallSignalPayload
+        let previewsAllowed: Bool
     }
 
     /// Decrypts a VoIP call offer directly inside the main app using the main app's own vault
@@ -222,15 +223,23 @@ struct NotificationEnvelope: Decodable {
                 try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
                 !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer))
             else { return nil }
-            let displaySender = try resolveDisplaySender(vault: vault, peerKey: peerKey)
-            struct ContactHandle: Decodable { let username: String? }
-            let peerHandle =
-                (try vault.get("contact", peerKey).flatMap {
-                    try? JSONDecoder().decode(ContactHandle.self, from: $0).username
-                }) ?? peerKey
+            let previewsAllowed = (try vault.notificationConsent()) != nil
+            let displaySender: String
+            let peerHandle: String
+            if previewsAllowed {
+                displaySender = try resolveDisplaySender(vault: vault, peerKey: peerKey)
+                struct ContactHandle: Decodable { let username: String? }
+                peerHandle =
+                    (try vault.get("contact", peerKey).flatMap {
+                        try? JSONDecoder().decode(ContactHandle.self, from: $0).username
+                    }) ?? peerKey
+            } else {
+                displaySender = String(localized: "Incoming Vipi Call")
+                peerHandle = callID.uuidString.lowercased()
+            }
             return DecryptedCallOfferResult(
                 callID: callID, peer: targetPeer, sender: displaySender,
-                peerHandle: peerHandle, signal: callSignal)
+                peerHandle: peerHandle, signal: callSignal, previewsAllowed: previewsAllowed)
         }
     }
     #endif

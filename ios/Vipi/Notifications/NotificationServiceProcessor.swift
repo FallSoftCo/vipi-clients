@@ -2,6 +2,7 @@ import Foundation
 import LibSignalClient
 import UserNotifications
 import VipiCore
+import os
 
 /// Refuses HTTP redirects for notification envelope fetches so device credentials never follow redirects.
 final class NotificationServiceRefuseRedirects: NSObject, URLSessionTaskDelegate, Sendable {
@@ -19,6 +20,7 @@ final class NotificationServiceRefuseRedirects: NSObject, URLSessionTaskDelegate
 final class NotificationServiceProcessor: @unchecked Sendable {
     static let maxEnvelopeBytes = 800_000
     static let defaultEndpoint = URL(string: "https://api.mambovipi.app/v1/notifications/envelope")!
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "nse")
 
     private struct Display: Sendable {
         let account: UUID, peer: UUID, message: UUID
@@ -100,10 +102,12 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         _ request: UNNotificationRequest,
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
-        guard request.content.userInfo["kind"] as? String == "inbox_changed",
-            let ticket = request.content.userInfo["preview"] as? String,
-            (80...1024).contains(ticket.utf8.count)
-        else {
+        let isInbox = request.content.userInfo["kind"] as? String == "inbox_changed"
+        let candidateTicket = request.content.userInfo["preview"] as? String
+        let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }
+        Self.logger.notice(
+            "nse_did_receive inbox=\(isInbox, privacy: .public) hasTicket=\(validTicket != nil, privacy: .public)")
+        guard isInbox, let ticket = validTicket else {
             contentHandler(request.content)
             return
         }
@@ -229,6 +233,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             ]
             result = display
         }
+        Self.logger.notice(
+            "nse_finish decrypted=\(card != nil, privacy: .public) repeated=\(card?.repeated == true, privacy: .public)"
+        )
         pending.delivery(result)
     }
 
@@ -237,6 +244,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let pending = Array(activeRequests.values)
         activeRequests.removeAll()
         lock.unlock()
+        Self.logger.notice("nse_time_will_expire pending=\(pending.count, privacy: .public)")
         for item in pending {
             item.operation?.cancel()
             item.delivery(item.original)

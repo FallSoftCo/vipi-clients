@@ -301,13 +301,67 @@ final class Round4RedTeamRuntimeTests: XCTestCase {
             id: sent.envelope.id, peer: alice, display_name: "Alice",
             accepted_at: Double(now) / 1000.0, messages: [received], accepted_at_ms: now)
 
-        // Main-app headless decrypt MUST succeed even with previews OFF (never requires NotificationAccess.grant()).
+        // Main-app headless decrypt MUST succeed even with previews OFF (never requires NotificationAccess.grant()),
+        // AND MUST redact caller name/handle to generic copy so CallKit never leaks caller identity on Lock Screen.
         let rawDecrypted = try envelope.decryptCallOfferForMainApp(
             account: bob, vault: bobVault, device: bobCore.device, nowMs: now + 500)
         let decrypted = try XCTUnwrap(rawDecrypted)
         XCTAssertEqual(decrypted.callID, callID)
-        XCTAssertEqual(decrypted.sender, "Alice")
-        XCTAssertEqual(decrypted.peerHandle, "alice")
+        XCTAssertEqual(decrypted.peer, alice)
+        XCTAssertFalse(decrypted.previewsAllowed)
+        XCTAssertEqual(decrypted.sender, String(localized: "Incoming Vipi Call"))
+        XCTAssertEqual(decrypted.peerHandle, callID.uuidString.lowercased())
+        XCTAssertNotEqual(decrypted.sender, "Alice")
+        XCTAssertNotEqual(decrypted.peerHandle, "alice")
+
+        // When outside-previews consent IS enabled, headless decrypt reveals the contact's display name & handle.
+        try bobVault.transaction {
+            try bobVault.put("local", "outside-previews", JSONEncoder().encode(NotificationConsent()))
+        }
+        let callID2 = UUID()
+        let offer2 = CallSignalPayload.makeOffer(callID: callID2, sdp: validSDP, sentAtMs: now + 1_000)
+        let sent2 = try aliceCore.queue(
+            id: UUID(), peer: bob, text: "Incoming call", createdAt: now + 1_000, now: now + 1_000, silent: true,
+            callSignal: offer2)
+        let received2 = RoutedMessage.Received(
+            id: sent2.envelope.id, sender_id: alice, sender_device_id: aliceCore.device.id,
+            recipient_device_id: bobCore.device.id, created_at: iso(now + 1_000),
+            cipher_type: sent2.envelope.type, ciphertext: sent2.envelope.ciphertext,
+            group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil, accepted_at_ms: now + 1_000)
+        let envelope2 = NotificationEnvelope(
+            id: sent2.envelope.id, peer: alice, display_name: "Alice",
+            accepted_at: Double(now + 1_000) / 1000.0, messages: [received2], accepted_at_ms: now + 1_000)
+        let revealed = try XCTUnwrap(
+            try envelope2.decryptCallOfferForMainApp(
+                account: bob, vault: bobVault, device: bobCore.device, nowMs: now + 1_500))
+        XCTAssertEqual(revealed.callID, callID2)
+        XCTAssertTrue(revealed.previewsAllowed)
+        XCTAssertEqual(revealed.sender, "Alice")
+        XCTAssertEqual(revealed.peerHandle, "alice")
+    }
+
+    func testPushKitPreviewsOffKeepsGenericCallKitLabelWithoutUpdatingCallerName() async throws {
+        let validTicket = String(repeating: "p", count: 100)
+        let callID = UUID()
+        let spyKit = SpyCallKit()
+        let bridge = PushKitBridge(
+            callKit: spyKit,
+            headlessOfferFetcher: { _ in
+                PushKitBridge.HeadlessVoipOffer(
+                    callID: callID,
+                    peerName: String(localized: "Incoming Vipi Call"),
+                    peerHandle: callID.uuidString.lowercased(),
+                    previewsAllowed: false
+                )
+            })
+        let done = expectation(description: "previews-off push completion")
+        let uuid = try XCTUnwrap(
+            bridge.handleIncomingVoipPush(
+                payloadDictionary: ["vipi": ["t": validTicket]], type: .voIP, completion: { done.fulfill() }))
+        await fulfillment(of: [done], timeout: 2.0)
+        XCTAssertEqual(spyKit.reportedIncomingUUIDs, [uuid])
+        XCTAssertTrue(spyKit.updatedCalls.isEmpty)
+        XCTAssertTrue(spyKit.endedCalls.isEmpty)
     }
 
     // MARK: - R4-P0-3 + R4-P0-4 + R4-P0-5 + QA1: Groups v2 Outbox, Quarantine TTL, Re-Bootstrap & Erasure

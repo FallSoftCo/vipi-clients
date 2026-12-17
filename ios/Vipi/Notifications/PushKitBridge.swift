@@ -3,6 +3,7 @@ import Foundation
 import PushKit
 import UIKit
 import VipiCore
+import os
 
 /// Bridges Apple PushKit (`PKPushRegistry`, `.voIP`) with `CallKitBridge` and `ChatSession`.
 ///
@@ -21,19 +22,22 @@ import VipiCore
         let peerHandle: String
         let peer: UUID?
         let signal: CallSignalPayload?
+        let previewsAllowed: Bool
 
         init(
             callID: UUID,
             peerName: String,
             peerHandle: String,
             peer: UUID? = nil,
-            signal: CallSignalPayload? = nil
+            signal: CallSignalPayload? = nil,
+            previewsAllowed: Bool = true
         ) {
             self.callID = callID
             self.peerName = peerName
             self.peerHandle = peerHandle
             self.peer = peer
             self.signal = signal
+            self.previewsAllowed = previewsAllowed
         }
     }
 
@@ -64,6 +68,7 @@ import VipiCore
     }
 
     static let shared = PushKitBridge()
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "pushkit")
 
     private let callKit: any CallKitManaging
     private let headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)?
@@ -200,9 +205,10 @@ import VipiCore
             }
         }
         do {
+            let env = configured == "production" ? "production" : "sandbox"
             try await chat.registerVoipPush(
                 token: token,
-                environment: configured == "production" ? "production" : "sandbox"
+                environment: env
             )
             guard self.chat === chat, self.voipToken == token, self.voipRegistrationAllowed else {
                 if self.chat === chat && !self.voipRegistrationAllowed {
@@ -211,6 +217,7 @@ import VipiCore
                 return
             }
             registeredToken = token
+            Self.logger.notice("pushkit_voip_token_registered environment=\(env, privacy: .public)")
         } catch {}
     }
 
@@ -221,6 +228,9 @@ import VipiCore
             await PushNotifications.shared.inboxChanged()
         }
     ) async -> UIBackgroundFetchResult {
+        Self.logger.notice(
+            "pushkit_call_cancel_received chatAttached=\(self.chat != nil, privacy: .public) pendingCold=\(self.pendingColdLaunchCalls.count, privacy: .public)"
+        )
         if let liveChat = self.chat, !liveChat.closed {
             return await backgroundInboxSync()
         }
@@ -277,10 +287,12 @@ import VipiCore
         // Strict Apple iOS 13+ PushKit invariant: ALWAYS report synchronously before returning.
         callKit.reportIncomingVoipCall(
             callUUID: provisionalUUID,
-            placeholderName: String(localized: "Incoming voice call")
+            placeholderName: String(localized: "Incoming Vipi Call")
         ) { _ in }
-
         let attachedChat = self.chat
+        Self.logger.notice(
+            "pushkit_voip_reported_sync hasTicket=\(ticket != nil, privacy: .public) chatAttached=\(attachedChat != nil, privacy: .public)"
+        )
         if let attachedChat, !attachedChat.closed {
             attachedChat.ensureVoiceCalls().stageProvisionalPushKitCall(uuid: provisionalUUID)
         } else {
@@ -349,7 +361,10 @@ import VipiCore
                 if let resolved {
                     entry.resolvedOffer = resolved
                     self.pendingColdLaunchCalls[provisionalUUID] = entry
-                    if !entry.pendingEnd {
+                    Self.logger.notice(
+                        "pushkit_headless_resolved previewsAllowed=\(resolved.previewsAllowed, privacy: .public) pendingEnd=\(entry.pendingEnd, privacy: .public)"
+                    )
+                    if !entry.pendingEnd, resolved.previewsAllowed {
                         self.callKit.updateIncomingCall(
                             callUUID: provisionalUUID,
                             peerDisplayName: resolved.peerName,
@@ -357,10 +372,12 @@ import VipiCore
                         )
                     }
                 } else {
+                    Self.logger.notice("pushkit_headless_rejected")
                     self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
                     self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
                 }
             } else {
+                Self.logger.notice("pushkit_missing_ticket_ended")
                 self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
                 self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
             }
@@ -383,7 +400,8 @@ import VipiCore
             peerName: result.sender,
             peerHandle: result.peerHandle,
             peer: result.peer,
-            signal: result.signal
+            signal: result.signal,
+            previewsAllowed: result.previewsAllowed
         )
     }
 

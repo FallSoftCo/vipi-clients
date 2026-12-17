@@ -2,9 +2,11 @@ import Observation
 import SwiftUI
 import UIKit
 import UserNotifications
+import os
 
 @MainActor @Observable final class PushNotifications {
     static let shared = PushNotifications()
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "push")
     private weak var chat: ChatSession?
     private var token: String?
     private var registered: String?
@@ -134,8 +136,8 @@ import UserNotifications
             }
         }
         do {
-            try await chat.registerPush(
-                token: token, environment: configured == "production" ? "production" : "sandbox")
+            let env = configured == "production" ? "production" : "sandbox"
+            try await chat.registerPush(token: token, environment: env)
             guard self.chat === chat, self.token == token, enabled else {
                 // A PUT that finishes after opt-out must not undo the DELETE.
                 if self.chat === chat && !enabled { try? await chat.removePushRegistration() }
@@ -143,6 +145,7 @@ import UserNotifications
             }
             registered = token
             notice = nil
+            Self.logger.notice("apns_alert_token_registered environment=\(env, privacy: .public)")
         } catch {
             if self.chat === chat {
                 notice = String(localized: "Notifications couldn’t connect. Open Vipi to check for new messages.")

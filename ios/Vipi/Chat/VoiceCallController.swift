@@ -525,18 +525,22 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         // Pre-Ring ICE Warm-Up invariant: mic & remote playout stay strictly OFF until Answer.
         _ = stateMachine.apply(.receiveOffer(callID: callID, preRingWarm: true))
         let peerName = chat.name(peer)
-        let peerHandle = chat.contacts[peer]?.username ?? peer.uuidString.lowercased()
+        let callKitName = chat.previewsOutsideApp ? peerName : String(localized: "Incoming Vipi Call")
+        let callKitHandle =
+            chat.previewsOutsideApp
+            ? (chat.contacts[peer]?.username ?? peer.uuidString.lowercased())
+            : callID.uuidString.lowercased()
 
         // Synchronous CallKit incoming call report BEFORE any async work (or adopt provisional PushKit UUID).
         let adoptedPending = claimPendingPushKitCall(for: callID)
         if let adoptedPending {
             activeCallKitUUID = adoptedPending.provisionalUUID
             callKit.updateIncomingCall(
-                callUUID: adoptedPending.provisionalUUID, peerDisplayName: peerName, peerHandle: peerHandle)
+                callUUID: adoptedPending.provisionalUUID, peerDisplayName: callKitName, peerHandle: callKitHandle)
         } else {
             activeCallKitUUID = callID
             callKit.reportIncomingCallSynchronously(
-                callUUID: callID, peerDisplayName: peerName, peerHandle: peerHandle
+                callUUID: callID, peerDisplayName: callKitName, peerHandle: callKitHandle
             ) { [weak self] error in
                 guard error != nil else { return }
                 Task { @MainActor [weak self] in
