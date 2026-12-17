@@ -20,6 +20,7 @@ import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -454,6 +455,7 @@ internal class AccountDeletion(
             PushDelivery.clearPushRegistered(context)
             LocalPhotoVision.evictAsync()
             PrivateSpeechCache.erase(context)
+            LegacyUpgradeCleanup.sweepOrphanedEspeakData(context)
             NativePronunciationStore.clearForAccountDeletion(context)
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)

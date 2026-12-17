@@ -40,6 +40,7 @@ import co.fallsoft.vipi.media.MediaComposerHost
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
+import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.transport.DeliverySessions
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.ui.Appearance
@@ -48,6 +49,8 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 private const val ONBOARDING_VERSION = 3
 
@@ -222,6 +225,9 @@ internal constructor(
             prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
         }
         HistoryTransferFiles.sweepStranded(application.applicationContext)
+        viewModelScope.launch(Dispatchers.IO) {
+            LegacyUpgradeCleanup.sweepOrphanedEspeakData(application.applicationContext)
+        }
     }
 
     fun selectImmersionMode(value: ImmersionMode) {

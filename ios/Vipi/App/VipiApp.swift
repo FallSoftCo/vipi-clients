@@ -22,6 +22,7 @@ import VipiCore
         SessionKeepAlive.shared.bind(authentication: bootstrap.authentication)
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             HistoryBackupStore.sweepStagedBackupsOnLaunch()
+            LegacyUpgradeCleanup.scheduleLaunchCleanup()
         }
     }
 
