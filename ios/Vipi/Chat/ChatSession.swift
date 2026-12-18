@@ -103,11 +103,55 @@ struct AuthenticatedChatProfile: Decodable {
     var core: MessagingCore?
     var history: ConversationHistory?
     struct IncomingPreview: Identifiable {
+        enum Destination: Equatable {
+            case direct(UUID)
+            case group(UUID)
+        }
         let id: UUID
+        let destination: Destination
         let peer: UUID
+        let titleOverride: String?
         let text: String
         let originalForImmersion: String?
         var isMessageRequest = false
+        var isRedacted = false
+
+        init(
+            id: UUID,
+            peer: UUID,
+            text: String,
+            originalForImmersion: String?,
+            isMessageRequest: Bool = false,
+            isRedacted: Bool = false
+        ) {
+            self.id = id
+            self.destination = .direct(peer)
+            self.peer = peer
+            self.titleOverride = nil
+            self.text = text
+            self.originalForImmersion = originalForImmersion
+            self.isMessageRequest = isMessageRequest
+            self.isRedacted = isRedacted
+        }
+
+        init(
+            id: UUID,
+            groupID: UUID,
+            sender: UUID,
+            title: String,
+            text: String,
+            originalForImmersion: String?,
+            isRedacted: Bool = false
+        ) {
+            self.id = id
+            self.destination = .group(groupID)
+            self.peer = sender
+            self.titleOverride = title
+            self.text = text
+            self.originalForImmersion = originalForImmersion
+            self.isMessageRequest = false
+            self.isRedacted = isRedacted
+        }
     }
     var previewsWhileOpen = false
     var previewsOutsideApp = false

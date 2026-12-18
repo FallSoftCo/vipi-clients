@@ -102,6 +102,14 @@ struct FriendConversationView: View {
     @State var rejectedDraftEdit = false
     @State var headerViewport: CGFloat = 0
     @State var composing = false
+    struct ActiveDirectPhoto: Identifiable {
+        let id: String
+        let photo: AttachmentManifest
+        let senderName: String
+        let timestamp: Date
+        let caption: String?
+    }
+    @State private var activePhoto: ActiveDirectPhoto?
     @State var composerLens = LiveComposerLensController()
     @Namespace var photoZoomNamespace
     init(chat: ChatSession, peer: UUID, immersion: ConversationImmersion? = nil) {
@@ -115,8 +123,8 @@ struct FriendConversationView: View {
     var canReportVisible: Bool {
         conversationActive && scenePhase == .active && !isMessageRequest && !copyOriginal.presented
             && !showSecurityNumber && !showVoiceHelp && !showTranslationHelp && !showMessageStatus
-            && !showMediaDrawer && !choosingReport && reporting == nil && !confirmBlock && !confirmDeleteChat
-            && !confirmDeleteRequest && !confirmBlockRequest
+            && !showMediaDrawer && activePhoto == nil && !choosingReport && reporting == nil && !confirmBlock
+            && !confirmDeleteChat && !confirmDeleteRequest && !confirmBlockRequest
     }
     func acceptMessageRequest() {
         do {
@@ -275,6 +283,25 @@ struct FriendConversationView: View {
                 gesturesGuideDismissed = true
                 ChatGesturesGuideStore.dismiss(chat.feedbackVault)
                 showGesturesGuide = false
+            }
+        }
+        .fullScreenCover(item: $activePhoto) { selected in
+            ImmersionFullScreenPhotoViewer(
+                photo: selected.photo,
+                senderName: selected.senderName,
+                timestamp: selected.timestamp,
+                caption: selected.caption,
+                vault: chat.vault,
+                immersion: immersion,
+                speech: speech,
+                knownLanguage: state.knownLanguage,
+                targetLanguage: languageSelection.target,
+                onSplitReceipt: { receipt in
+                    collab.receiptSplitSeed = receipt
+                    collab.showTabSplitSheet = true
+                }
+            ) {
+                try await chat.viewPhoto(selected.photo, peer: peer)
             }
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -466,7 +493,7 @@ struct FriendConversationView: View {
             }
             .task(
                 id:
-                    "\(state.knownLanguage)-\(state.targetLanguage)-\(chat.translationGeneration)-\(state.immersionMode.rawValue)-\(chat.translationOwner.map{String(describing:ObjectIdentifier($0))} ?? "local")"
+                    "\(state.knownLanguage)-\(state.targetLanguage)-\(languageSelection.target)-\(chat.translationGeneration)-\(state.immersionMode.rawValue)-\(chat.translationOwner.map{String(describing:ObjectIdentifier($0))} ?? "local")"
             ) {
                 copyOriginal.abandon()
                 speech.close()
@@ -525,11 +552,13 @@ struct FriendConversationView: View {
                 }
             }
             .onChange(of: immersion.missingPairs) { _, missing in
-                let fresh = missing.filter { !autoRequestedPairs.contains($0) }
+                let configured = LanguageSwitchDownloadCoordinator.filterConfiguredPairs(
+                    missing, source: state.knownLanguage, target: languageSelection.target)
+                let fresh = configured.filter { !autoRequestedPairs.contains($0) }
                 guard !fresh.isEmpty else { return }
                 autoRequestedPairs.formUnion(fresh)
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-                downloadCoordinator.request(pairs: missing)
+                downloadCoordinator.request(pairs: configured)
             }
             .onChange(of: immersion.revision) { _, _ in
                 immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
@@ -605,6 +634,8 @@ struct FriendConversationView: View {
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         autoplay.sceneActive = phase == .active
         if phase != .active {
+            activePhoto = nil
+            immersion.pauseForBackground()
             foregroundResumeTask?.cancel()
             foregroundResumeTask = nil
             clearConversationActivity()
@@ -624,6 +655,7 @@ struct FriendConversationView: View {
                 await PushNotifications.shared.refresh()
                 guard !Task.isCancelled, conversationActive else { return }
                 if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
+                immersion.resumeForegroundTranslations()
                 await immersion.refreshAvailability()
                 guard !Task.isCancelled, conversationActive else { return }
                 immersion.retryTransientTimeouts()
@@ -664,6 +696,14 @@ struct FriendConversationView: View {
             snapshot: messages.map { .init(id: $0.id.uuidString, text: $0.text) },
             immersion: immersion, speech: speech)
     }
+    func openDirectPhoto(
+        id: String, photo: AttachmentManifest, senderName: String, timestamp: Date, caption: String?
+    ) {
+        guard chat.canViewPhoto(peer: peer) else { return }
+        activePhoto = ActiveDirectPhoto(
+            id: id, photo: photo, senderName: senderName, timestamp: timestamp, caption: caption)
+    }
+
     func prepareVoices() {
         let language = languageSelection.target
         speech.prepare(source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])

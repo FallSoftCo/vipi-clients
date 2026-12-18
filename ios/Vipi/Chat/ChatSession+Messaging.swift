@@ -216,6 +216,31 @@ extension ChatSession {
         guard canViewPhoto(peer: peer), profile?.id == account, core?.device.id == device.id else {
             throw CancellationError()
         }
+        if await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) == nil {
+            await ChatMediaDrawerThumbnailCache.shared.store(image, account: account, attachmentID: manifest.id)
+        }
+        return image
+    }
+    func loadPhotoThumbnail(_ manifest: AttachmentManifest, peer: UUID) async -> CGImage? {
+        guard manifest.kind == .photo, canViewPhoto(peer: peer), let account = profile?.id else { return nil }
+        if let cached = await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) {
+            return cached
+        }
+        guard let repository = try? AttachmentRepository(account: account) else { return nil }
+        if let local = await repository.cachedThumbnailImage(manifest, maxPixelSize: 512) {
+            await ChatMediaDrawerThumbnailCache.shared.store(local, account: account, attachmentID: manifest.id)
+            return local
+        }
+        guard let device = core?.device, let bytes = mediaTransport else { return nil }
+        guard
+            let image = try? await repository.loadThumbnailImage(
+                manifest, bytes: bytes, device: device, maxPixelSize: 512),
+            !Task.isCancelled,
+            canViewPhoto(peer: peer),
+            profile?.id == account,
+            core?.device.id == device.id
+        else { return nil }
+        await ChatMediaDrawerThumbnailCache.shared.store(image, account: account, attachmentID: manifest.id)
         return image
     }
     func enqueue(

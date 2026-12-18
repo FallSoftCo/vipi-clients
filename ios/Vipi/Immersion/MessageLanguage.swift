@@ -265,6 +265,52 @@ struct SentenceSpan {
         return spans.isEmpty ? [SentenceSpan(range: text.startIndex..<text.endIndex, text: text)] : spans
     }
 
+    private func corroboratedThirdLanguage(
+        _ trimmed: String, best: String, bestScore: Double, competingScore: Double, words: Int
+    ) -> String? {
+        // Require long text + overwhelming NL confidence + reliable CLD3 agreement before ever
+        // classifying Latin text into an unsolicited third language (prevents hr/id/fi/it prompts).
+        guard words >= 6, bestScore >= 0.90, bestScore > competingScore + 0.45 else { return nil }
+        let cld3 = BergamotNative.identifyCLD3(trimmed, maxResults: 3)
+        guard let top = cld3.first, top.isReliable, top.probability >= 0.90,
+            !top.language.contains("-Latn"),
+            LocalLanguageCatalog.canonicalCode(top.language) == best
+        else { return nil }
+        return best
+    }
+
+    private func cld3PairMatch(_ trimmed: String, sourceCode: String, targetCode: String) -> String? {
+        guard Self.nlBlindCodes.contains(sourceCode) || Self.nlBlindCodes.contains(targetCode) else { return nil }
+        let cld3 = BergamotNative.identifyCLD3(trimmed, maxResults: 5)
+        guard let top = cld3.first, !top.language.contains("-Latn") else { return nil }
+        let topCode = LocalLanguageCatalog.canonicalCode(top.language)
+        if (topCode == targetCode || topCode == sourceCode) && top.isReliable && top.probability >= 0.70 {
+            return topCode
+        }
+        return cld3.first {
+            !$0.language.contains("-Latn") && $0.isReliable && $0.probability >= 0.65
+                && [sourceCode, targetCode].contains(LocalLanguageCatalog.canonicalCode($0.language))
+        }.map { LocalLanguageCatalog.canonicalCode($0.language) }
+    }
+
+    private func nlStrongThirdLanguage(
+        _ trimmed: String, excluded: Set<String>, competingCodes: [String], words: Int
+    ) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        let hyps = recognizer.languageHypotheses(withMaximum: 4)
+        guard let best = recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) }),
+            !excluded.contains(best), LocalLanguageCatalog.codes.contains(best)
+        else { return nil }
+        let bestScore = hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best }?.value ?? 0
+        let competing =
+            competingCodes.map { code in
+                hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == code }?.value ?? 0
+            }.max() ?? 0
+        return corroboratedThirdLanguage(
+            trimmed, best: best, bestScore: bestScore, competingScore: competing, words: words)
+    }
+
     func classifySegment(
         _ segment: String, source: String, target: String,
         customIdentify: ((String) async throws -> String?)? = nil
@@ -287,7 +333,7 @@ struct SentenceSpan {
                 if trimmed[range].unicodeScalars.contains(where: CharacterSet.letters.contains) {
                     count += 1
                 }
-                return count < 3
+                return count < 8
             }
             return count
         }
@@ -297,9 +343,10 @@ struct SentenceSpan {
             if hasTargetScript && !hasSourceScript {
                 let targetTokens = tokenCount(language: targetCode)
                 if customIdentify == nil {
-                    if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) {
-                        return targetCode
+                    if let matched = cld3PairMatch(trimmed, sourceCode: sourceCode, targetCode: targetCode) {
+                        return matched
                     }
+                    if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) { return targetCode }
                     if !hasNonLatin && targetTokens < 3 {
                         let recognizer = NLLanguageRecognizer()
                         recognizer.processString(trimmed)
@@ -309,25 +356,14 @@ struct SentenceSpan {
                         if dominant == nil || dominant == targetCode { return targetCode }
                     }
                     if targetTokens >= 3, !hasNonLatin {
+                        if let confirmed = nlStrongThirdLanguage(
+                            trimmed, excluded: [sourceCode, targetCode], competingCodes: [targetCode],
+                            words: targetTokens)
+                        {
+                            return confirmed
+                        }
                         let recognizer = NLLanguageRecognizer()
                         recognizer.processString(trimmed)
-                        let hyps = recognizer.languageHypotheses(withMaximum: 4)
-                        if let best = recognizer.dominantLanguage.map({
-                            LocalLanguageCatalog.canonicalCode($0.rawValue)
-                        }),
-                            best != sourceCode, best != targetCode,
-                            LocalLanguageCatalog.codes.contains(best)
-                        {
-                            let bestScore =
-                                hyps.first {
-                                    LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best
-                                }?.value ?? 0
-                            let tScore =
-                                hyps.first {
-                                    LocalLanguageCatalog.canonicalCode($0.key.rawValue) == targetCode
-                                }?.value ?? 0
-                            if bestScore >= 0.75 && bestScore > tScore + 0.25 { return best }
-                        }
                         if recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) })
                             == targetCode
                         {
@@ -345,13 +381,12 @@ struct SentenceSpan {
                 }
             }
             if !hasSourceScript && !hasTargetScript {
-                // Third non-Latin script message in a distinct pair (e.g. Arabic in en->ja)
-                let cand: String?
-                if let customIdentify {
-                    cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
-                } else {
-                    cand = try? await identify(trimmed)
-                }
+                let cand: String? =
+                    if let customIdentify {
+                        (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+                    } else {
+                        try? await identify(trimmed)
+                    }
                 if let cand, cand != sourceCode, LocalLanguageCatalog.codes.contains(cand),
                     hasNonLatin || tokenCount(language: sourceCode) >= 3
                 {
@@ -359,81 +394,53 @@ struct SentenceSpan {
                 }
                 return sourceCode
             }
-            // hasSourceScript && !hasTargetScript
-            if tokenCount(language: sourceCode) >= 3 {
+            let sourceTokens = tokenCount(language: sourceCode)
+            if sourceTokens >= 3 {
                 if let customIdentify {
                     let cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
                     if let cand, cand != sourceCode, cand != targetCode, LocalLanguageCatalog.codes.contains(cand) {
                         return cand
                     }
-                } else {
-                    let recognizer = NLLanguageRecognizer()
-                    recognizer.processString(trimmed)
-                    let hyps = recognizer.languageHypotheses(withMaximum: 4)
-                    if let best = recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) }),
-                        best != sourceCode, best != targetCode, LocalLanguageCatalog.codes.contains(best)
-                    {
-                        let bestScore =
-                            hyps.first {
-                                LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best
-                            }?.value ?? 0
-                        let sScore =
-                            hyps.first {
-                                LocalLanguageCatalog.canonicalCode($0.key.rawValue) == sourceCode
-                            }?.value ?? 0
-                        if bestScore >= 0.75 && bestScore > sScore + 0.25 { return best }
-                    }
+                } else if let confirmed = nlStrongThirdLanguage(
+                    trimmed, excluded: [sourceCode, targetCode], competingCodes: [sourceCode], words: sourceTokens)
+                {
+                    return confirmed
                 }
             }
             return sourceCode
         }
 
-        // Same script pair (typically Latin<->Latin, or zh<->ja).
         if hasNonLatin {
-            let cand: String?
-            if let customIdentify {
-                cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
-            } else {
-                cand = try? await identify(trimmed)
-            }
-            if let cand, LocalLanguageCatalog.codes.contains(cand) {
-                return cand
-            }
-            return sourceCode
+            let cand: String? =
+                if let customIdentify {
+                    (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+                } else {
+                    try? await identify(trimmed)
+                }
+            return (cand.flatMap { LocalLanguageCatalog.codes.contains($0) ? $0 : nil }) ?? sourceCode
         }
 
         let count = tokenCount(language: sourceCode)
         if let customIdentify {
             let cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
             if cand == targetCode { return targetCode }
-            if let cand, cand != sourceCode, LocalLanguageCatalog.codes.contains(cand), count >= 3 {
-                return cand
-            }
+            if let cand, cand != sourceCode, LocalLanguageCatalog.codes.contains(cand), count >= 3 { return cand }
             return sourceCode
         }
 
-        if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) {
-            return targetCode
-        }
+        if let matched = cld3PairMatch(trimmed, sourceCode: sourceCode, targetCode: targetCode) { return matched }
+        if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) { return targetCode }
         if count >= 3 {
             let recognizer = NLLanguageRecognizer()
             recognizer.processString(trimmed)
             let hyps = recognizer.languageHypotheses(withMaximum: 4)
             let sScore = hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == sourceCode }?.value ?? 0
             let tScore = hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == targetCode }?.value ?? 0
-            if tScore >= 0.50 && sScore < 0.20 && tScore > sScore + 0.15 {
-                return targetCode
-            }
-            if let best = recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) }),
-                best != sourceCode, best != targetCode, LocalLanguageCatalog.codes.contains(best)
+            if tScore >= 0.50 && sScore < 0.20 && tScore > sScore + 0.15 { return targetCode }
+            if let confirmed = nlStrongThirdLanguage(
+                trimmed, excluded: [sourceCode, targetCode], competingCodes: [sourceCode, targetCode], words: count)
             {
-                let bestScore =
-                    hyps.first {
-                        LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best
-                    }?.value ?? 0
-                if bestScore >= 0.75 && bestScore > sScore + 0.25 && bestScore > tScore + 0.25 {
-                    return best
-                }
+                return confirmed
             }
         }
         return sourceCode

@@ -4,9 +4,18 @@ import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
 // The chooser owns immutable raw message values, never translated/revealed text.
-struct CopyOriginalChoice: Identifiable {
+struct CopyOriginalChoice: Identifiable, Equatable {
     let id: String
     let original: String
+
+    /// Orders chronological conversation messages newest-first for the Copy Original picker.
+    static func newestFirst<T>(
+        _ items: [T],
+        id: (T) -> String,
+        original: (T) -> String
+    ) -> [CopyOriginalChoice] {
+        items.reversed().map { CopyOriginalChoice(id: id($0), original: original($0)) }
+    }
 }
 struct CopyOriginalPicker: View {
     let choices: [CopyOriginalChoice]

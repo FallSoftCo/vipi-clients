@@ -212,29 +212,7 @@ extension FriendConversationView {
                                         if isMessageRequest {
                                             MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
                                         } else {
-                                            ImmersionPhotoButton(
-                                                photo: photo,
-                                                available: chat.canViewPhoto(peer: peer),
-                                                senderName: item.outgoing
-                                                    ? String(localized: "You") : chat.name(peer),
-                                                timestamp: messageDate(item),
-                                                caption: item.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                                                    .isEmpty
-                                                    ? nil : item.text,
-                                                vault: chat.vault,
-                                                immersion: immersion,
-                                                speech: speech,
-                                                knownLanguage: state.knownLanguage,
-                                                targetLanguage: languageSelection.target,
-                                                zoomSourceID: "\(item.id.uuidString)-\(photo.id)",
-                                                zoomNamespace: photoZoomNamespace,
-                                                onSplitReceipt: { receipt in
-                                                    collab.receiptSplitSeed = receipt
-                                                    collab.showTabSplitSheet = true
-                                                }
-                                            ) {
-                                                try await chat.viewPhoto(photo, peer: peer)
-                                            }
+                                            photoAttachmentButton(item: item, photo: photo)
                                         }
                                     }
                                     ForEach(
@@ -681,6 +659,43 @@ extension FriendConversationView {
             ) { rowMetadata(item) }
         } else {
             rowMetadata(item)
+        }
+    }
+
+    @ViewBuilder func photoAttachmentButton(item: ChatItem, photo: AttachmentManifest) -> some View {
+        let senderLabel = item.outgoing ? String(localized: "You") : chat.name(peer)
+        let photoTimestamp = messageDate(item)
+        let photoCaption = item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : item.text
+        ImmersionPhotoButton(
+            photo: photo,
+            available: chat.canViewPhoto(peer: peer),
+            senderName: senderLabel,
+            timestamp: photoTimestamp,
+            caption: photoCaption,
+            vault: chat.vault,
+            immersion: immersion,
+            speech: speech,
+            knownLanguage: state.knownLanguage,
+            targetLanguage: languageSelection.target,
+            zoomSourceID: "\(item.id.uuidString)-\(photo.id)",
+            zoomNamespace: photoZoomNamespace,
+            onOpen: {
+                openDirectPhoto(
+                    id: "\(item.id.uuidString)-\(photo.id)",
+                    photo: photo,
+                    senderName: senderLabel,
+                    timestamp: photoTimestamp,
+                    caption: photoCaption)
+            },
+            loadThumbnail: {
+                await chat.loadPhotoThumbnail(photo, peer: peer)
+            },
+            onSplitReceipt: { receipt in
+                collab.receiptSplitSeed = receipt
+                collab.showTabSplitSheet = true
+            }
+        ) {
+            try await chat.viewPhoto(photo, peer: peer)
         }
     }
 }

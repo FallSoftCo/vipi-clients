@@ -52,7 +52,19 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private var pair: (any PreparedSpeechPair)?
     var activeSpeechPair: (any PreparedSpeechPair)? { pair }
     private var hasPreparedTTSVoice = false
+    @ObservationIgnored private var preparedLanguages: Set<String> = []
     var hasNeuralTtsVoice: Bool { hasPreparedTTSVoice && pair != nil }
+    func supportsTTSVoice(for spans: [(text: String, language: String)]) -> Bool {
+        guard hasPreparedTTSVoice, let pair else { return false }
+        return spans.allSatisfy { pair.supports(language: $0.language) }
+    }
+    func hasAvailableTTSVoice(for spans: [(text: String, language: String)]) -> Bool {
+        if supportsTTSVoice(for: spans) { return true }
+        guard NeuralSpeech.isRuntimeAvailable, !spans.isEmpty else { return false }
+        return spans.allSatisfy {
+            NeuralVoiceStore.shared.isInstalled(LocalLanguageCatalog.canonicalCode($0.language))
+        }
+    }
     @ObservationIgnored private var activeCycleTargetID: String?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
@@ -253,7 +265,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     }
 
     func prepare(source: String, target: String, warmups: [String: String]) {
-        guard !ready, preparation == nil else { return }
+        let requested = Set([
+            LocalLanguageCatalog.canonicalCode(source),
+            LocalLanguageCatalog.canonicalCode(target)
+        ])
+        if ready || preparation != nil {
+            if preparedLanguages == requested { return }
+            close()
+        }
+        preparedLanguages = requested
         state = .preparing
         error = nil
         if observers.isEmpty {
@@ -338,6 +358,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private func finishPreparationFailure(target: String, missingVoiceLanguage: String?) {
         pair = nil
         hasPreparedTTSVoice = false
+        preparedLanguages.removeAll()
         let targetCode = PronunciationTextNormalizer.canonicalizeLanguage(target)
         needsBetterVoice = true
         maybeStartVoiceAutoDownloads(target: targetCode, includeNeural: true)
@@ -447,7 +468,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         pauseBetweenSpans: Bool, face: ImmersionTextFace?, wordID: Int?
     ) {
         guard AudioSessionCoordinator.canStartNonCallAudio() else { return }
-        guard ready, (pair != nil || hasHumanPackForAnySpan(spans)) else { return }
+        guard ready, (pair != nil || hasHumanPackForAnySpan(spans) || hasAvailableTTSVoice(for: spans)) else {
+            return
+        }
         LiveImmersionQualification.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
@@ -534,40 +557,10 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 }
                 guard !Task.isCancelled, request == self.epoch else { return }
                 if !renderedAny {
-                    guard let pair = self.pair else { throw LocalSpeechError.unavailable }
-                    if activeDecision.mode.isHuman {
-                        activeDecision = self.neuralFallbackDecision(for: activeDecision)
-                        self.activePronunciationDecision = activeDecision
-                        self.activeRate = activeDecision.playbackRate
-                        if !autoplay {
-                            self.presentTransientMode(decision: activeDecision, messageID: message)
-                        }
-                    }
-                    let chunks: [[(text: String, language: String)]] =
-                        pauseBetweenSpans
-                        ? try spans.flatMap {
-                            try SpeechChunks.plan([$0], checkCancellation: { try Task.checkCancellation() })
-                        } : SpeechChunks.sentencePlan(spans)
-                    try Task.checkCancellation()
-                    guard !chunks.isEmpty else { throw LocalSpeechError.unavailable }
-                    for chunk in chunks {
-                        guard chunk.contains(where: { SpeechChunks.hasSpokenContent($0.text) }) else {
-                            textOffset += chunk.reduce(0) { $0 + $1.text.utf16.count }
-                            continue
-                        }
-                        renderedAny = true
-                        while self.scheduled.count >= 3 { try await Task.sleep(for: .milliseconds(20)) }
-                        let audio = try await pair.render(chunk)
-                        try Task.checkCancellation()
-                        guard request == self.epoch else { return }
-                        let chunkLength = chunk.reduce(0) { $0 + $1.text.utf16.count }
-                        try self.scheduleAudioChunk(
-                            audio: audio, chunkLength: chunkLength, textOffset: textOffset,
-                            spokenText: spokenText, pauseBetweenSpans: pauseBetweenSpans,
-                            pauseOffsets: pauseOffsets, selectedRate: activeDecision.playbackRate,
-                            message: message, request: request)
-                        textOffset += chunkLength
-                    }
+                    renderedAny = try await self.renderAndScheduleTTS(
+                        spans: spans, decision: &activeDecision, autoplay: autoplay,
+                        pauseBetweenSpans: pauseBetweenSpans, pauseOffsets: pauseOffsets,
+                        spokenText: spokenText, textOffset: &textOffset, message: message, request: request)
                 }
                 guard renderedAny else { throw LocalSpeechError.invalidAudio }
                 self.schedulingFinished = true
@@ -636,9 +629,115 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         pair?.stop()
         pair = nil
         hasPreparedTTSVoice = false
+        preparedLanguages.removeAll()
         ready = false
         needsBetterVoice = false
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()
+    }
+
+    private func renderAndScheduleTTS(
+        spans: [(text: String, language: String)],
+        decision: inout PronunciationCycleDecision,
+        autoplay: Bool,
+        pauseBetweenSpans: Bool,
+        pauseOffsets: Set<Int>,
+        spokenText: NSString,
+        textOffset: inout Int,
+        message: String,
+        request: Int
+    ) async throws -> Bool {
+        let activePair = try await resolveSpeechPair(for: spans)
+        if decision.mode.isHuman {
+            decision = neuralFallbackDecision(for: decision)
+            activePronunciationDecision = decision
+            activeRate = decision.playbackRate
+            if !autoplay { presentTransientMode(decision: decision, messageID: message) }
+        }
+        let chunks: [[(text: String, language: String)]] =
+            pauseBetweenSpans
+            ? try spans.flatMap {
+                try SpeechChunks.plan([$0], checkCancellation: { try Task.checkCancellation() })
+            } : SpeechChunks.sentencePlan(spans)
+        try Task.checkCancellation()
+        guard !chunks.isEmpty else { throw LocalSpeechError.unavailable }
+        var rendered = false
+        for chunk in chunks {
+            guard chunk.contains(where: { SpeechChunks.hasSpokenContent($0.text) }) else {
+                textOffset += chunk.reduce(0) { $0 + $1.text.utf16.count }
+                continue
+            }
+            rendered = true
+            while scheduled.count >= 3 { try await Task.sleep(for: .milliseconds(20)) }
+            let audio =
+                if let activePair {
+                    try await activePair.render(chunk)
+                } else {
+                    try await renderDirectNeuralChunk(chunk)
+                }
+            try Task.checkCancellation()
+            guard request == epoch else { return rendered }
+            let chunkLength = chunk.reduce(0) { $0 + $1.text.utf16.count }
+            try scheduleAudioChunk(
+                audio: audio, chunkLength: chunkLength, textOffset: textOffset,
+                spokenText: spokenText, pauseBetweenSpans: pauseBetweenSpans,
+                pauseOffsets: pauseOffsets, selectedRate: decision.playbackRate,
+                message: message, request: request)
+            textOffset += chunkLength
+        }
+        return rendered
+    }
+
+    private func resolveSpeechPair(for spans: [(text: String, language: String)]) async throws
+        -> (any PreparedSpeechPair)?
+    {
+        if let pair, spans.allSatisfy({ pair.supports(language: $0.language) }) {
+            return pair
+        }
+        let languages = Array(Set(spans.map { LocalLanguageCatalog.canonicalCode($0.language) })).sorted()
+        guard let first = languages.first else { throw LocalSpeechError.unavailable }
+        let second = languages.count > 1 ? languages[1] : first
+        var warmups: [String: String] = [:]
+        for code in [first, second] {
+            warmups[code] = VipiLanguage.named(code).localName
+        }
+        do {
+            let refreshed = try pairFactory(first, second, MessageSpeechCache.directory)
+            try await refreshed.prepare(warmups: warmups)
+            try Task.checkCancellation()
+            if spans.allSatisfy({ refreshed.supports(language: $0.language) }) {
+                self.pair = refreshed
+                self.hasPreparedTTSVoice = true
+                self.preparedLanguages = Set([first, second])
+                self.needsBetterVoice = refreshed.needsBetterVoice
+                return refreshed
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            if NeuralSpeech.isRuntimeAvailable,
+                spans.allSatisfy({
+                    NeuralVoiceStore.shared.isInstalled(LocalLanguageCatalog.canonicalCode($0.language))
+                })
+            {
+                return nil
+            }
+            throw error
+        }
+        if NeuralSpeech.isRuntimeAvailable,
+            spans.allSatisfy({
+                NeuralVoiceStore.shared.isInstalled(LocalLanguageCatalog.canonicalCode($0.language))
+            })
+        {
+            return nil
+        }
+        throw LocalSpeechError.unavailable
+    }
+
+    private func renderDirectNeuralChunk(_ chunk: [(text: String, language: String)]) async throws -> RenderedSpeech {
+        guard let first = chunk.first else { throw LocalSpeechError.unavailable }
+        let code = LocalLanguageCatalog.canonicalCode(first.language)
+        let combined = chunk.map(\.text).joined()
+        return try await NeuralSpeech.shared.render(combined, language: code, to: nil)
     }
 }

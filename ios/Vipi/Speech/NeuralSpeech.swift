@@ -75,14 +75,15 @@ final class NeuralSpeech: @unchecked Sendable {
     }
 
     func evict(voiceID: String) async {
-        await withCheckedContinuation { continuation in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let once = OnceContinuation(continuation)
             queue.async {
                 #if canImport(onnxruntime_objc)
                 if self.loaded?.id == voiceID {
                     self.loaded = nil
                 }
                 #endif
-                continuation.resume()
+                once.resume()
             }
         }
     }
@@ -101,16 +102,17 @@ final class NeuralSpeech: @unchecked Sendable {
             throw NeuralSpeechError.voiceNotInstalled(language)
         }
         return try await withCheckedThrowingContinuation { continuation in
+            let once = OnceThrowingContinuation(continuation)
             queue.async {
                 do {
                     #if canImport(onnxruntime_objc)
                     _ = try self.ensureLoadedLocked(installed: installed)
-                    continuation.resume(returning: Self.identifier(for: installed.spec))
+                    once.resume(returning: Self.identifier(for: installed.spec))
                     #else
                     throw NeuralSpeechError.runtimeUnavailable
                     #endif
                 } catch {
-                    continuation.resume(throwing: error)
+                    once.resume(throwing: error)
                 }
             }
         }
@@ -138,17 +140,18 @@ final class NeuralSpeech: @unchecked Sendable {
 
         let configSnapshot: PiperVoiceConfig = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                let once = OnceThrowingContinuation(continuation)
                 queue.async {
                     do {
                         if job.isCancelled { throw CancellationError() }
                         #if canImport(onnxruntime_objc)
                         let model = try self.ensureLoadedLocked(installed: installed)
-                        continuation.resume(returning: model.config)
+                        once.resume(returning: model.config)
                         #else
                         throw NeuralSpeechError.runtimeUnavailable
                         #endif
                     } catch {
-                        continuation.resume(throwing: error)
+                        once.resume(throwing: error)
                     }
                 }
             }
@@ -191,6 +194,7 @@ final class NeuralSpeech: @unchecked Sendable {
 
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                let once = OnceThrowingContinuation(continuation)
                 queue.async {
                     do {
                         #if canImport(onnxruntime_objc)
@@ -200,13 +204,13 @@ final class NeuralSpeech: @unchecked Sendable {
                             installed: installed,
                             destinationURL: url,
                             job: job)
-                        continuation.resume(returning: rendered)
+                        once.resume(returning: rendered)
                         #else
                         throw NeuralSpeechError.runtimeUnavailable
                         #endif
                     } catch {
                         if let url { try? FileManager.default.removeItem(at: url) }
-                        continuation.resume(throwing: error)
+                        once.resume(throwing: error)
                     }
                 }
             }

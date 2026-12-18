@@ -731,6 +731,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         isAnsweringCall = false
 
         let endedCallID = activeCall?.callID
+        let endedCallKitUUID = activeCallKitUUID ?? activeCall?.callID
         if let call = activeCall {
             recordRecentlyEndedCallID(call.callID)
             if notifyPeer {
@@ -740,13 +741,14 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             let ckUUID = activeCallKitUUID ?? call.callID
             switch callKitAction {
             case .none:
-                break
+                callKit.discardQueuedActions(for: ckUUID)
             case .requestLocalEnd:
                 callKit.requestEndCall(callUUID: ckUUID)
             case .reportRemoteOrFailure:
                 callKit.reportCallEnded(callUUID: ckUUID, reason: reason)
             }
         }
+        clearStaleCallTracking(callID: endedCallID, callKitUUID: endedCallKitUUID)
 
         _ = stateMachine.apply(.end(reason))
         activeEngineCallID = nil
@@ -765,7 +767,32 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         if let endedCallID {
             _ = try? chat?.core?.journal.pruneCallSignals(forCallID: endedCallID)
         }
+        PushKitBridge.shared.clearCallState(callID: endedCallID, provisionalUUID: endedCallKitUUID)
         chat?.scheduleBackgroundSuspensionIfIdle()
+    }
+
+    private func clearStaleCallTracking(callID: UUID?, callKitUUID: UUID?) {
+        let targets = Set([callID, callKitUUID].compactMap { $0 })
+        guard !targets.isEmpty else { return }
+        for uuid in targets {
+            callKit.discardQueuedActions(for: uuid)
+            pendingPushKitCalls.removeValue(forKey: uuid)
+            orphanPendingCallKitAnswers.remove(uuid)
+            orphanPendingCallKitEnds.remove(uuid)
+            orphanPendingCallKitMutes.removeValue(forKey: uuid)
+        }
+        if let callID {
+            let linked = pendingPushKitCalls.values
+                .filter { $0.callID == callID }
+                .map(\.provisionalUUID)
+            for uuid in linked {
+                pendingPushKitCalls.removeValue(forKey: uuid)
+                orphanPendingCallKitAnswers.remove(uuid)
+                orphanPendingCallKitEnds.remove(uuid)
+                orphanPendingCallKitMutes.removeValue(forKey: uuid)
+                callKit.discardQueuedActions(for: uuid)
+            }
+        }
     }
 
     func closeStaleEngineIfOwned(callID: UUID) {

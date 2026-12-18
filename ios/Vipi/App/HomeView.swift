@@ -30,6 +30,7 @@ struct HomeView: View {
     @State private var searchMatchedDestinations: Set<HomeDestination>?
     @State private var inboxWidth: CGFloat = 0
     @State private var languageLabelWidth: CGFloat = 0
+    @State private var bannerBridge = ForegroundBannerBridge()
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var languageName: String {
@@ -483,25 +484,10 @@ struct HomeView: View {
                 await LocalVoice.warmDefault(language: state.targetLanguage)
             }
         }
-        .overlay(alignment: .top) {
-            let preview = visibleForegroundPreview
-            ZStack(alignment: .top) {
-                if let chat, let preview {
-                    ForegroundMessageBanner(
-                        title: preview.isMessageRequest ? String(localized: "Vipi") : chat.name(preview.peer),
-                        message: chat.previewText(preview)
-                    ) {
-                        chat.clearPreview()
-                        choosingLanguage = false
-                        showingSettings = false
-                        showingInvite = false
-                        path = [.friend(preview.peer)]
-                    }
-                    .id(preview.id)
-                }
-            }
-            .vipiBannerAnimation(isPresented: preview != nil, value: preview?.id)
-        }
+        .environment(bannerBridge)
+        .overlay(alignment: .top) { foregroundBannerOverlay }
+        .onChange(of: visibleForegroundPreview?.id, initial: true) { _, _ in syncBannerBridge() }
+        .onChange(of: chat?.revision) { _, _ in syncBannerBridge() }
         .onChange(of: path) { old, new in
             if !new.isEmpty { chat?.dismissFundingCard() }
             returnedToChats = !old.isEmpty && new.isEmpty
@@ -542,7 +528,7 @@ struct HomeView: View {
         }
         .task(id: chat?.incomingPreview?.id) {
             guard let chat, let preview = chat.incomingPreview else { return }
-            if path.last == .friend(preview.peer) {
+            if isCurrentlyViewingDestination(preview.destination) {
                 chat.clearPreview()
                 return
             }
@@ -550,11 +536,75 @@ struct HomeView: View {
             if !Task.isCancelled, chat.incomingPreview?.id == preview.id { chat.clearPreview() }
         }
     }
+    @ViewBuilder private var foregroundBannerOverlay: some View {
+        let preview = visibleForegroundPreview
+        ZStack(alignment: .top) {
+            if let chat, let preview {
+                ForegroundMessageBanner(
+                    title: chat.previewTitle(preview),
+                    message: chat.previewText(preview)
+                ) {
+                    openPreviewDestination(preview, chat: chat)
+                }
+                .id(preview.id)
+            }
+        }
+        .vipiBannerAnimation(isPresented: preview != nil, value: preview?.id)
+    }
+    private func isCurrentlyViewingDestination(_ destination: ChatSession.IncomingPreview.Destination) -> Bool {
+        guard !showingSettings && !bannerBridge.isModalOverlayOpen else { return false }
+        switch destination {
+        case .direct(let peer): return path.last == .friend(peer)
+        case .group(let groupID): return path.last == .group(groupID)
+        }
+    }
+    private var isOnSecondaryScreen: Bool {
+        !path.isEmpty || showingSettings || showingInvite || showingFriendInvite
+            || showingMessageRequests || bannerBridge.isModalOverlayOpen
+    }
+    private func openPreviewDestination(_ preview: ChatSession.IncomingPreview, chat: ChatSession) {
+        chat.clearPreview()
+        choosingLanguage = false
+        showingSettings = false
+        showingInvite = false
+        showingFriendInvite = false
+        showingMessageRequests = false
+        bannerBridge.activeBanner = nil
+        bannerBridge.dismissOverlayRequestID = UUID()
+        switch preview.destination {
+        case .direct(let peer):
+            path = [.friend(peer)]
+        case .group(let groupID):
+            path = [.group(groupID)]
+        }
+    }
+    private func syncBannerBridge() {
+        guard let chat, let preview = visibleForegroundPreview else {
+            bannerBridge.activeBanner = nil
+            bannerBridge.onTapBanner = nil
+            return
+        }
+        bannerBridge.activeBanner = .init(
+            id: preview.id, title: chat.previewTitle(preview), message: chat.previewText(preview))
+        bannerBridge.onTapBanner = { [weak chat] in
+            guard let chat else { return }
+            openPreviewDestination(preview, chat: chat)
+        }
+    }
     private var visibleForegroundPreview: ChatSession.IncomingPreview? {
         guard scenePhase == .active, let chat, let preview = chat.incomingPreview,
-            chat.ready, !chat.needsReauthentication, !chat.changedIdentities.contains(preview.peer),
-            !chat.blockedPeers.contains(preview.peer), path.last != .friend(preview.peer)
+            chat.ready, !chat.needsReauthentication, chat.voiceCalls?.activeCall == nil,
+            !isCurrentlyViewingDestination(preview.destination)
         else { return nil }
+        if preview.isRedacted && !chat.previewsWhileOpen && !isOnSecondaryScreen {
+            return nil
+        }
+        switch preview.destination {
+        case .direct(let peer):
+            guard !chat.changedIdentities.contains(peer), !chat.blockedPeers.contains(peer) else { return nil }
+        case .group(let groupID):
+            guard groupSession?.isActive(groupID) == true, !chat.blockedPeers.contains(preview.peer) else { return nil }
+        }
         return preview
     }
 

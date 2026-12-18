@@ -16,8 +16,10 @@ struct GroupInfoView: View {
     var onOpenSearch: (() -> Void)? = nil
     var onMemberBlocked: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var name = ""
     @State private var adding = false
+    @State private var shareInviteDraft: InviteDraft?
     @State private var showGesturesGuide = false
     @State private var confirmation: GroupConfirmation?
     @State private var bootstrap: GroupPendingControl?
@@ -404,7 +406,9 @@ struct GroupInfoView: View {
                     }
                 }
                 if groups.isActive(groupID) && group.canManage(groups.account) {
-                    GroupInviteLinkSection(groups: groups, group: group)
+                    GroupInviteLinkSection(groups: groups, group: group) { draft in
+                        shareInviteDraft = draft
+                    }
                 }
                 if !group.invitations.isEmpty {
                     Section("Pending invitations") {
@@ -455,8 +459,17 @@ struct GroupInfoView: View {
         }
         .task {
             name = group?.title ?? ""
-            if group?.isCompactSummary == true {
-                await groups.syncGroupDelta(groupID)
+            await groups.refreshGroupDetail(groupID)
+            name = group?.title ?? name
+        }
+        .refreshable {
+            await groups.refreshGroupDetail(groupID)
+            name = group?.title ?? name
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                await groups.refreshGroupDetail(groupID)
                 name = group?.title ?? name
             }
         }
@@ -495,6 +508,7 @@ struct GroupInfoView: View {
         .sheet(isPresented: $showGesturesGuide) {
             ChatGesturesGuideSheet { showGesturesGuide = false }
         }
+        .sheet(item: $shareInviteDraft) { SystemInviteComposer(draft: $0) }
         .alert(
             confirmation?.title ?? "",
             isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
@@ -618,6 +632,15 @@ private struct GroupConfirmation: Identifiable {
             fields: [:])
     }
 }
+enum GroupInviteFormatting {
+    static func inviteButtonTitle(count: Int) -> String {
+        if count == 1 {
+            return String(localized: "Invite 1 person")
+        }
+        return String(localized: "Invite \(count) people")
+    }
+}
+
 private struct GroupInviteView: View {
     let groups: GroupsSession
     let groupID: UUID
@@ -625,13 +648,16 @@ private struct GroupInviteView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selected = Set<UUID>()
     @State private var notice: String?
+    @State private var shareInviteDraft: InviteDraft?
     var body: some View {
         let activeNotice = notice ?? groups.notice
         List {
             Text("People choose whether to join. They’ll only receive messages sent after they accept.").font(.body)
             if let group = groups.snapshot(groupID) {
                 if groups.isActive(groupID) && group.canManage(groups.account) {
-                    GroupInviteLinkSection(groups: groups, group: group)
+                    GroupInviteLinkSection(groups: groups, group: group) { draft in
+                        shareInviteDraft = draft
+                    }
                 }
                 GroupPeoplePicker(
                     people: people, account: groups.account,
@@ -643,7 +669,7 @@ private struct GroupInviteView: View {
                     Text(message).font(.body).foregroundStyle(VipiDesign.destructive)
                         .vipiValidationErrorTransition()
                 }
-                Button("Invite \(selected.count) people") {
+                Button {
                     Task {
                         for id in selected.sorted(by: { $0.uuidString < $1.uuidString }) {
                             guard let current = groups.snapshot(groupID), await groups.invite(current, person: id)
@@ -652,12 +678,17 @@ private struct GroupInviteView: View {
                         }
                         dismiss()
                     }
+                } label: {
+                    Text(GroupInviteFormatting.inviteButtonTitle(count: selected.count))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-                .font(.headline)
                 .buttonStyle(VipiPressStyle(scale: 0.97))
                 .disabled(groups.busy || selected.isEmpty)
             }
         }
+        .sheet(item: $shareInviteDraft) { SystemInviteComposer(draft: $0) }
         .vipiValidationErrorAnimation(hasError: activeNotice != nil, value: activeNotice)
         .vipiValidationErrorFeedback(trigger: activeNotice) { $0 != nil }
         .navigationTitle("Invite people").toolbar {

@@ -47,6 +47,7 @@ struct ImmersionBrowserHostModifier: ViewModifier {
     let initialMode: ImmersionMode
 
     @Environment(\.openURL) private var openURL
+    @Environment(ForegroundBannerBridge.self) private var bannerBridge: ForegroundBannerBridge?
     @State private var activeDestination: ActiveBrowserDestination?
 
     func body(content: Content) -> some View {
@@ -63,6 +64,14 @@ struct ImmersionBrowserHostModifier: ViewModifier {
                     }
                 }
             )
+            .onChange(of: bannerBridge?.dismissOverlayRequestID) { _, _ in
+                if activeDestination != nil {
+                    activeDestination = nil
+                }
+            }
+            .onChange(of: activeDestination != nil) { _, open in
+                bannerBridge?.isModalOverlayOpen = open
+            }
             .fullScreenCover(item: $activeDestination) { destination in
                 ImmersionBrowserView(
                     initialURL: destination.url,
@@ -73,6 +82,15 @@ struct ImmersionBrowserHostModifier: ViewModifier {
                     initialMode: initialMode
                 ) {
                     activeDestination = nil
+                }
+                .overlay(alignment: .top) {
+                    if let bridge = bannerBridge, let banner = bridge.activeBanner {
+                        ForegroundMessageBanner(title: banner.title, message: banner.message) {
+                            activeDestination = nil
+                            bridge.onTapBanner?()
+                        }
+                        .id(banner.id)
+                    }
                 }
             }
     }

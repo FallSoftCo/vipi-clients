@@ -33,14 +33,15 @@ extension SpeechPlayback {
         spans: [(text: String, language: String)],
         autoplay: Bool
     ) -> PronunciationCycleDecision? {
-        let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasNeuralTtsVoice)
+        let ttsAvailable = hasAvailableTTSVoice(for: spans)
+        let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: ttsAvailable)
         if autoplay {
             resetCyclePolicy()
         }
         if let decision = nextCycleDecision(targetID: targetID, capabilities: caps, nowMs: currentClockMs()) {
             return decision
         }
-        guard hasNeuralTtsVoice else { return nil }
+        guard ttsAvailable else { return nil }
         return PronunciationCycleDecision(
             mode: .neuralTtsNormal,
             stepIndex: 0,
@@ -114,7 +115,7 @@ extension SpeechPlayback {
         await pronunciationStore.prefetchStage2Buckets(for: spans)
         guard !Task.isCancelled else { return initialDecision }
         let upgraded = PronunciationPlaybackCyclePolicy.availableDecisions(
-            for: pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasNeuralTtsVoice))
+            for: pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasAvailableTTSVoice(for: spans)))
         if let first = upgraded.first, first.mode.isHuman {
             return first
         }

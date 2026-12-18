@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Network
+import VipiCore
 
 /// Observes network path state via `NWPathMonitor` to gate background auto-downloads on Wi-Fi.
 final class NeuralVoiceNetworkMonitor: @unchecked Sendable {
@@ -9,7 +10,7 @@ final class NeuralVoiceNetworkMonitor: @unchecked Sendable {
     private let queue = DispatchQueue(label: "co.fallsoft.vipi.neural-voice-network", qos: .utility)
     private var latestPath: NWPath?
     private var started = false
-    private var waiters: [UUID: CheckedContinuation<NWPath?, Never>] = [:]
+    private var waiters: [UUID: OnceContinuation<NWPath?>] = [:]
 
     func startIfNeeded() {
         lock.lock()
@@ -59,18 +60,19 @@ final class NeuralVoiceNetworkMonitor: @unchecked Sendable {
                 let waiterID = UUID()
                 return await withTaskCancellationHandler {
                     await withCheckedContinuation { continuation in
+                        let once = OnceContinuation(continuation)
                         self.lock.lock()
                         if let existing = self.latestPath {
                             self.lock.unlock()
-                            continuation.resume(returning: existing)
+                            once.resume(returning: existing)
                             return
                         }
                         if Task.isCancelled {
                             self.lock.unlock()
-                            continuation.resume(returning: nil)
+                            once.resume(returning: nil)
                             return
                         }
-                        self.waiters[waiterID] = continuation
+                        self.waiters[waiterID] = once
                         self.lock.unlock()
                     }
                 } onCancel: {
@@ -159,14 +161,14 @@ final class VerifiedVoiceDownloader: @unchecked Sendable {
         var lastReportedPercent = -1
         var fileHandle: FileHandle?
         var failure: Error?
-        var continuation: CheckedContinuation<Void, Error>?
+        var continuation: OnceThrowingContinuation<Void>?
 
         init(
             expectedBytes: Int64,
             expectedSha256: String,
             tempURL: URL,
             onProgress: @escaping @Sendable (Int64) -> Void,
-            continuation: CheckedContinuation<Void, Error>
+            continuation: OnceThrowingContinuation<Void>
         ) {
             self.expectedBytes = expectedBytes
             self.expectedSha256 = expectedSha256.lowercased()
@@ -234,19 +236,24 @@ final class VerifiedVoiceDownloader: @unchecked Sendable {
         let urlSession = activeSession()
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                let once = OnceThrowingContinuation(continuation)
                 let dataTask = urlSession.dataTask(with: request)
                 let transfer = Transfer(
                     expectedBytes: expectedBytes,
                     expectedSha256: expectedSha256,
                     tempURL: tempURL,
                     onProgress: onBytes,
-                    continuation: continuation)
+                    continuation: once)
                 lock.lock()
                 transfers[dataTask.taskIdentifier] = transfer
                 lock.unlock()
                 taskBox.set(dataTask)
                 if Task.isCancelled {
+                    lock.lock()
+                    transfers.removeValue(forKey: dataTask.taskIdentifier)
+                    lock.unlock()
                     dataTask.cancel()
+                    once.resume(throwing: CancellationError())
                     return
                 }
                 dataTask.resume()

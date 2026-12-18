@@ -243,11 +243,13 @@ struct GroupConversationView: View {
                 immersion.warm(messages.map { (id: $0.renderID, text: $0.text) })
             }
             .onChange(of: immersion.missingPairs) { _, missing in
-                let fresh = missing.filter { !autoRequestedPairs.contains($0) }
+                let configured = LanguageSwitchDownloadCoordinator.filterConfiguredPairs(
+                    missing, source: state.knownLanguage, target: languageSelection.target)
+                let fresh = configured.filter { !autoRequestedPairs.contains($0) }
                 guard !fresh.isEmpty else { return }
                 autoRequestedPairs.formUnion(fresh)
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-                downloadCoordinator.request(pairs: missing)
+                downloadCoordinator.request(pairs: configured)
             }
             .onAppear {
                 autoplay.sceneActive = scenePhase == .active
@@ -288,6 +290,7 @@ struct GroupConversationView: View {
             .onChange(of: scenePhase) { _, phase in
                 autoplay.sceneActive = phase == .active
                 if phase != .active {
+                    immersion.pauseForBackground()
                     foregroundResumeTask?.cancel()
                     foregroundResumeTask = nil
                     autoplay.stop(speech: speech)
@@ -303,6 +306,10 @@ struct GroupConversationView: View {
                         await PushNotifications.shared.refresh()
                         guard !Task.isCancelled, conversationActive else { return }
                         if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
+                        immersion.resumeForegroundTranslations()
+                        await immersion.refreshAvailability()
+                        guard !Task.isCancelled, conversationActive else { return }
+                        immersion.retryTransientTimeouts()
                     }
                 }
             }

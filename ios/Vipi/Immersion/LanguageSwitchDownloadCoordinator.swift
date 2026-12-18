@@ -26,7 +26,43 @@ import SwiftUI
         errorMessage = nil
     }
 
+    /// Computes only the configured forward/reverse pairs for an explicit language switch.
+    /// Never scans free-form chat history with CLD3/NL to auto-queue unsolicited third-party languages.
+    static func pairsForConfiguredSwitch(
+        languages: Set<String>, source: String, target: String
+    ) -> [TranslationPair] {
+        var candidates: [TranslationPair] = []
+        let canonicalSource = LocalLanguageCatalog.canonicalCode(source)
+        let canonicalTarget = LocalLanguageCatalog.canonicalCode(target)
+        let direct = TranslationPair(source: canonicalSource, target: canonicalTarget)
+        if direct.valid { candidates.append(direct) }
+        let allowed = Set([canonicalSource]).union(languages.map(LocalLanguageCatalog.canonicalCode)).sorted()
+        for lang in allowed where lang != canonicalTarget {
+            let forward = TranslationPair(source: lang, target: canonicalTarget)
+            if forward.valid && !candidates.contains(forward) { candidates.append(forward) }
+            let reverse = TranslationPair(source: canonicalTarget, target: lang)
+            if reverse.valid && !candidates.contains(reverse) { candidates.append(reverse) }
+        }
+        return candidates
+    }
+
+    /// Gates automatic missing-pair downloads strictly to the conversation's configured known/target pair.
+    static func filterConfiguredPairs(
+        _ pairs: [TranslationPair], source: String, target: String
+    ) -> [TranslationPair] {
+        let configured = Set([
+            LocalLanguageCatalog.canonicalCode(source),
+            LocalLanguageCatalog.canonicalCode(target)
+        ])
+        return pairs.filter { pair in
+            pair.valid
+                && configured.contains(LocalLanguageCatalog.canonicalCode(pair.source))
+                && configured.contains(LocalLanguageCatalog.canonicalCode(pair.target))
+        }
+    }
+
     func request(languages: Set<String>, source: String, target: String, sampleTexts: [String] = []) {
+        _ = sampleTexts
         _ = pronunciationStore.startCorePackDownload(for: target, allowCellular: false)
         prepareTask?.cancel()
         let run = UUID()
@@ -35,34 +71,10 @@ import SwiftUI
         queue.removeAll()
         active = nil
         downloadingNames = nil
+        let candidates = Self.pairsForConfiguredSwitch(languages: languages, source: source, target: target)
         prepareTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            var detected: Set<String> = []
-            if !sampleTexts.isEmpty {
-                let detector = MessageLanguage()
-                for text in sampleTexts.suffix(24) {
-                    guard !Task.isCancelled, self.revision == run else { return }
-                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !trimmed.isEmpty else { continue }
-                    if let code = try? await detector.identify(trimmed) {
-                        let canonical = LocalLanguageCatalog.canonicalCode(code)
-                        if LocalLanguageCatalog.codes.contains(canonical) {
-                            detected.insert(canonical)
-                        }
-                    }
-                }
-            }
             guard !Task.isCancelled, self.revision == run else { return }
-            var candidates: [TranslationPair] = []
-            let direct = TranslationPair(source: source, target: target)
-            if direct.valid { candidates.append(direct) }
-            let allSources = Set([source]).union(languages).union(detected).sorted()
-            for lang in allSources where lang != target {
-                let forward = TranslationPair(source: lang, target: target)
-                if forward.valid && !candidates.contains(forward) { candidates.append(forward) }
-                let reverse = TranslationPair(source: target, target: lang)
-                if reverse.valid && !candidates.contains(reverse) { candidates.append(reverse) }
-            }
             await self.enqueuePairs(candidates, run: run)
         }
     }

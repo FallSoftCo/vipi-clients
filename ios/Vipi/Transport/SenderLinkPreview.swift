@@ -3,6 +3,7 @@ import Network
 import Security
 import UIKit
 import ImageIO
+import VipiCore
 
 /// Sender-only HTTPS reader. Resolve once, connect to those validated bytes, and
 /// authenticate TLS for the original hostname. The destination gets no cookies,
@@ -205,7 +206,7 @@ enum SenderLinkPreview {
     private final class PinnedRead: @unchecked Sendable {
         private let queue = DispatchQueue(label: "vipi.link-preview")
         private let connection: NWConnection
-        private var continuation: CheckedContinuation<Data, Error>?
+        private var continuation: OnceThrowingContinuation<Data>?
         private var buffer = Data()
         private var cancelled = false
         init(address: String, host: String) {
@@ -231,12 +232,13 @@ enum SenderLinkPreview {
             try await withTaskCancellationHandler {
                 try Task.checkCancellation()
                 return try await withCheckedThrowingContinuation { c in
+                    let once = OnceThrowingContinuation(c)
                     queue.async {
                         guard !self.cancelled else {
-                            c.resume(throwing: CancellationError())
+                            once.resume(throwing: CancellationError())
                             return
                         }
-                        self.continuation = c
+                        self.continuation = once
                         self.connection.stateUpdateHandler = { [weak self] state in
                             guard let self else { return }
                             switch state {

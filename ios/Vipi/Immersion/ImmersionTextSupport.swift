@@ -26,10 +26,56 @@ enum ImmersionBidi {
         return rtlPrimaryLanguages.contains(primary)
     }
 
+    static func hasStrongRTLScript(_ text: String) -> Bool {
+        for scalar in text.unicodeScalars {
+            let v = scalar.value
+            if (0x0590...0x05FF).contains(v)
+                || (0x0600...0x06FF).contains(v)
+                || (0x0700...0x074F).contains(v)
+                || (0x0750...0x077F).contains(v)
+                || (0x0780...0x07BF).contains(v)
+                || (0x08A0...0x08FF).contains(v)
+                || (0xFB50...0xFDFF).contains(v)
+                || (0xFE70...0xFEFF).contains(v)
+            {
+                return true
+            }
+        }
+        return false
+    }
+
+    static func hasStrongLTRScript(_ text: String) -> Bool {
+        for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
+            let v = scalar.value
+            let isRTL =
+                (0x0590...0x05FF).contains(v)
+                || (0x0600...0x06FF).contains(v)
+                || (0x0700...0x074F).contains(v)
+                || (0x0750...0x077F).contains(v)
+                || (0x0780...0x07BF).contains(v)
+                || (0x08A0...0x08FF).contains(v)
+                || (0xFB50...0xFDFF).contains(v)
+                || (0xFE70...0xFEFF).contains(v)
+            if !isRTL { return true }
+        }
+        return false
+    }
+
     static func baseWritingDirection(for language: String?) -> NSWritingDirection {
         guard let language, !language.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .natural
         }
+        return isRTL(language: language) ? .rightToLeft : .leftToRight
+    }
+
+    /// Resolves explicit paragraph writing direction from actual script scalars first so LTR text
+    /// (e.g. English/Spanish outgoing group bubbles in Shallow mode) never renders RTL punctuation
+    /// even if language detection returned an RTL code or `nil`.
+    static func baseWritingDirection(for language: String?, text: String) -> NSWritingDirection {
+        let hasRTL = hasStrongRTLScript(text)
+        let hasLTR = hasStrongLTRScript(text)
+        if hasRTL && !hasLTR { return .rightToLeft }
+        if hasLTR && !hasRTL { return .leftToRight }
         return isRTL(language: language) ? .rightToLeft : .leftToRight
     }
 

@@ -1,9 +1,22 @@
 import UIKit
 
 extension ChatSession {
+    func previewTitle(_ preview: IncomingPreview) -> String {
+        if preview.isMessageRequest { return String(localized: "Vipi") }
+        if let title = preview.titleOverride, !title.isEmpty { return title }
+        return name(preview.peer)
+    }
     func previewText(_ preview: IncomingPreview) -> String {
-        guard let original = preview.originalForImmersion, let owner = translationFor(.direct(preview.peer)),
-            owner.mode == translationMode, owner.pair == pair(for: .direct(preview.peer))
+        guard !preview.isRedacted, !preview.isMessageRequest, let original = preview.originalForImmersion else {
+            return preview.text
+        }
+        let ref: ConversationRef
+        switch preview.destination {
+        case .direct(let peer): ref = .direct(peer)
+        case .group(let groupID): ref = .group(groupID)
+        }
+        guard let owner = translationFor(ref),
+            owner.mode == translationMode, owner.pair == pair(for: ref)
         else { return preview.text }
         _ = owner.revision
         let key = owner.identity(messageID: preview.id.uuidString, text: original)
@@ -59,22 +72,54 @@ extension ChatSession {
         if !enabled { incomingPreview = nil }
     }
     func clearPreview() { incomingPreview = nil }
-    func offerPreview(id: UUID, peer: UUID, text: String) {
-        guard previewsWhileOpen, ready, !closed, !needsReauthentication,
+    func offerPreview(id: UUID, peer: UUID, text: String, applicationActive: Bool? = nil) {
+        let isActive =
+            applicationActive
+            ?? (UIApplication.shared.applicationState == .active && UIApplication.shared.isProtectedDataAvailable)
+        guard ready, !closed, !needsReauthentication,
             !blockedPeers.contains(peer), !changedIdentities.contains(peer),
-            UIApplication.shared.applicationState == .active,
-            UIApplication.shared.isProtectedDataAvailable
+            voiceCalls?.activeCall == nil, isActive
         else { return }
         if !isTrustedLive(peer) {
             incomingPreview = IncomingPreview(
                 id: id, peer: peer, text: String(localized: "New message request"), originalForImmersion: nil,
-                isMessageRequest: true)
+                isMessageRequest: true, isRedacted: true)
+            return
+        }
+        guard previewsWhileOpen else {
+            incomingPreview = IncomingPreview(
+                id: id, peer: peer, text: String(localized: "You have a new message."),
+                originalForImmersion: nil, isMessageRequest: false, isRedacted: true)
             return
         }
         let line = NotificationAccess.line(text)
         guard !line.isEmpty else { return }
         incomingPreview = IncomingPreview(
             id: id, peer: peer, text: line, originalForImmersion: text.utf8.count <= 512 ? text : nil)
+    }
+    func offerGroupPreview(_ message: GroupMessage, applicationActive: Bool? = nil) {
+        let isActive =
+            applicationActive
+            ?? (UIApplication.shared.applicationState == .active && UIApplication.shared.isProtectedDataAvailable)
+        guard ready, !closed, !needsReauthentication, voiceCalls?.activeCall == nil, isActive,
+            message.delivery == .received, message.features?.reaction == nil,
+            message.sender != profile?.id, !blockedPeers.contains(message.sender),
+            let groups, groups.isActive(message.groupID),
+            let snapshot = groups.snapshot(message.groupID),
+            snapshot.resolvedPushLevel != .muted, !groups.preferences(message.groupID).muted
+        else { return }
+        let title = snapshot.title.isEmpty ? String(localized: "Group") : snapshot.title
+        guard previewsWhileOpen else {
+            incomingPreview = IncomingPreview(
+                id: message.id, groupID: message.groupID, sender: message.sender, title: title,
+                text: String(localized: "You have a new message."), originalForImmersion: nil, isRedacted: true)
+            return
+        }
+        let line = NotificationAccess.line(message.text)
+        let bodyText = line.isEmpty ? String(localized: "You have a new message.") : line
+        incomingPreview = IncomingPreview(
+            id: message.id, groupID: message.groupID, sender: message.sender, title: title,
+            text: bodyText, originalForImmersion: message.text.utf8.count <= 512 ? message.text : nil)
     }
     var groupDraftStore: GroupsStore? {
         guard ready, !needsReauthentication, !closed, let vault else { return nil }

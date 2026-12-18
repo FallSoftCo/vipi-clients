@@ -2,6 +2,7 @@ import Foundation
 import NaturalLanguage
 import Observation
 @preconcurrency import Translation
+import UIKit
 import VipiCore
 
 struct ChatMessageArrival {
@@ -128,6 +129,7 @@ struct ChatMessageArrival {
     let nativeTranslation: ((String, TranslationPair) async throws -> String)?
     let modelStatus: (TranslationPair) async -> LocalLanguageAvailability
     let fullTranslationTimeout: Duration
+    @ObservationIgnored var isForegroundActive: @MainActor () -> Bool
     let readings: FullReadingCache
     var readingRevision = 0
     var readingTasks: [ImmersionRequestIdentity: (UUID, Task<Void, Never>)] = [:]
@@ -168,7 +170,8 @@ struct ChatMessageArrival {
         nativeTranslation: ((String, TranslationPair) async throws -> String)? = nil,
         fullReadingProducer: @escaping FullReadingCache.Producer = {
             FullSentenceReadings.resolveDetailed($0, language: $1)
-        }
+        },
+        isForegroundActive: (@MainActor () -> Bool)? = nil
     ) {
         precondition(fullTranslationTimeout > .zero && fullTranslationTimeout <= .seconds(30))
         precondition(memoryCacheLimit > 0 && memoryCacheByteLimit > 0)
@@ -179,6 +182,7 @@ struct ChatMessageArrival {
         self.customIdentify = identify != nil
         self.identify = identify ?? { try await MessageLanguage().identify($0) }
         self.nativeTranslation = nativeTranslation
+        self.isForegroundActive = isForegroundActive ?? { UIApplication.shared.applicationState == .active }
         readings = FullReadingCache(policy: FullSentenceReadings.policy, producer: fullReadingProducer)
         Self.registerActive(self)
     }
@@ -252,6 +256,26 @@ struct ChatMessageArrival {
         availability = .checking
         revision += 1
     }
+    func pauseForBackground() {
+        guard !closed else { return }
+        for task in deadlines.values { task.cancel() }
+        deadlines.removeAll()
+    }
+
+    func resumeForegroundTranslations() {
+        guard !closed else { return }
+        if let active = request {
+            armDeadline(for: active)
+        }
+        var cleared = false
+        for (identity, phase) in phases where phase == .timedOut {
+            foregroundRetryExhausted.remove(identity)
+            phases.removeValue(forKey: identity)
+            cleared = true
+        }
+        if cleared { revision += 1 }
+    }
+
     func retryTransientTimeouts() {
         guard !closed else { return }
         var cleared = false

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import VipiCore
 
 /// An erased generation is never recreated by a new account or voice pair.
 /// Late synthesis/join callbacks retain their old directory and cannot publish
@@ -96,13 +97,13 @@ final class SpeechFileWriter: @unchecked Sendable {
     private var capturedFormat: AVAudioFormat?
     private var capturedSamples: [Float] = []
     private var frames: AVAudioFramePosition = 0
-    private var continuation: CheckedContinuation<RenderedSpeech, Error>?
+    private var continuation: OnceThrowingContinuation<RenderedSpeech>?
     private let url: URL?
     private var marks: [SpeechMark] = []
 
     init(url: URL?, continuation: CheckedContinuation<RenderedSpeech, Error>) {
         self.url = url
-        self.continuation = continuation
+        self.continuation = OnceThrowingContinuation(continuation)
     }
 
     private func extractFloatSamples(from pcm: AVAudioPCMBuffer) throws -> [Float] {

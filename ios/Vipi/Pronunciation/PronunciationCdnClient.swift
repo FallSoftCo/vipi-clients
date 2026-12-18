@@ -92,7 +92,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
         var receivedBytes: Int64 = 0
         var lastReportedPercent = -1
         var failure: Error?
-        var continuation: CheckedContinuation<Data, Error>?
+        var continuation: OnceThrowingContinuation<Data>?
 
         init(
             maxBytes: Int64,
@@ -100,7 +100,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
             expectedSha256: String?,
             destinationFile: URL?,
             onProgress: (@Sendable (Int64) -> Void)?,
-            continuation: CheckedContinuation<Data, Error>
+            continuation: OnceThrowingContinuation<Data>
         ) {
             self.maxBytes = maxBytes
             self.expectedBytes = expectedBytes
@@ -352,6 +352,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
         let urlSession = activeSession()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                let once = OnceThrowingContinuation(continuation)
                 let dataTask = urlSession.dataTask(with: request)
                 let transfer = StreamTransfer(
                     maxBytes: maxBytes,
@@ -359,14 +360,18 @@ final class PronunciationCdnClient: @unchecked Sendable {
                     expectedSha256: expectedSha256,
                     destinationFile: destinationFile,
                     onProgress: onProgress,
-                    continuation: continuation
+                    continuation: once
                 )
                 lock.lock()
                 transfers[dataTask.taskIdentifier] = transfer
                 lock.unlock()
                 taskBox.set(dataTask)
                 if Task.isCancelled {
+                    lock.lock()
+                    transfers.removeValue(forKey: dataTask.taskIdentifier)
+                    lock.unlock()
                     dataTask.cancel()
+                    once.resume(throwing: CancellationError())
                     return
                 }
                 dataTask.resume()

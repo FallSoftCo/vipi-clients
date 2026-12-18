@@ -24,9 +24,13 @@ private struct NeuralVoiceHotReloadModifier: ViewModifier {
                 let previous = lastChecked
                 lastChecked = (code, installed)
                 let neuralChanged = previous != nil && previous?.code == code && previous?.installed != installed
+                let installedMissingFromSpeech =
+                    installed
+                    && (speech.state == .unavailable
+                        || (speech.state == .ready && !speech.supportsTTSVoice(for: [(text: "a", language: code)])))
                 let humanUnlockedUnavailable =
                     speech.state == .unavailable && pronunciationStore.isCorePackInstalled(for: code)
-                guard neuralChanged || humanUnlockedUnavailable else { return }
+                guard neuralChanged || installedMissingFromSpeech || humanUnlockedUnavailable else { return }
                 speech.reloadVoice(
                     source: target, target: target,
                     warmups: [target: VipiLanguage.named(target).localName])

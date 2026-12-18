@@ -56,8 +56,8 @@ struct DisplayedPracticeAudio {
 
         func isInReactionCorner(_ point: CGPoint, rtl: Bool) -> Bool {
             guard frame.contains(point) else { return false }
-            let cornerWidth = min(76, max(40, frame.width * 0.42))
-            let cornerHeight = min(56, max(44, frame.height * 0.55))
+            let cornerWidth = min(frame.width * 0.35, min(76, max(28, frame.width * 0.32)))
+            let cornerHeight = min(frame.height * 0.42, min(56, max(28, frame.height * 0.38)))
             let outerOnRight = rtl ? outgoing : !outgoing
             let minX = outerOnRight ? (frame.maxX - cornerWidth) : frame.minX
             let maxX = outerOnRight ? frame.maxX : (frame.minX + cornerWidth)

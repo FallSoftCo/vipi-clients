@@ -210,6 +210,32 @@ extension GroupsSession {
         } ?? false
     }
 
+    /// Fetches full group detail (including pending `join_requests`, which do not bump `epoch`)
+    /// so Group Info immediately displays fresh join requests without requiring an unrelated mutation.
+    func refreshGroupDetail(_ groupID: UUID) async {
+        guard !closed, isActive(groupID) else { return }
+        do {
+            let fresh = try await api.detail(groupID)
+            guard !closed else { return }
+            try put(fresh)
+            if fresh.isV2 {
+                let result = try await v2.syncBroadcasts(for: fresh)
+                if !result.receivedMessages.isEmpty || result.appliedControls > 0 {
+                    revision += 1
+                    for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received
+                    {
+                        for callback in Array(arrivals.values) { callback(msg) }
+                    }
+                }
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            // Best-effort detail refresh when opening Group Info; keep cached snapshot on transient failure.
+            _ = error
+        }
+    }
+
     func syncGroupDelta(_ groupID: UUID) async {
         guard !closed, let cached = snapshot(groupID), isActive(groupID) else { return }
         do {
@@ -228,7 +254,10 @@ extension GroupsSession {
             }
         } catch is CancellationError {
             return
-        } catch {}
+        } catch {
+            // Best-effort detail refresh when opening Group Info; keep cached snapshot on transient failure.
+            _ = error
+        }
     }
 
     func handleGroupChangedEvent(groupID: UUID, seq: Int, epoch: Int) async {

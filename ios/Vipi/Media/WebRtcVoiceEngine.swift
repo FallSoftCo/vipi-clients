@@ -259,8 +259,9 @@ private enum WebRtcSSLBootstrap {
             sdpMid: candidate.sdpMid
         )
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let once = OnceContinuation(continuation)
             pc.add(rtcCandidate) { _ in
-                continuation.resume()
+                once.resume()
             }
         }
     }
@@ -437,13 +438,14 @@ private enum WebRtcSSLBootstrap {
         }
         let constraints = RTCMediaConstraints(mandatoryConstraints: mandatory, optionalConstraints: nil)
         let sdpString: String = try await withCheckedThrowingContinuation { continuation in
+            let once = OnceThrowingContinuation(continuation)
             pc.offer(for: constraints) { desc, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    once.resume(throwing: error)
                 } else if let sdp = desc?.sdp {
-                    continuation.resume(returning: sdp)
+                    once.resume(returning: sdp)
                 } else {
-                    continuation.resume(throwing: ServiceFailure(status: 0, code: "sdp_offer_failed"))
+                    once.resume(throwing: ServiceFailure(status: 0, code: "sdp_offer_failed"))
                 }
             }
         }
@@ -459,13 +461,14 @@ private enum WebRtcSSLBootstrap {
             optionalConstraints: nil
         )
         let sdpString: String = try await withCheckedThrowingContinuation { continuation in
+            let once = OnceThrowingContinuation(continuation)
             pc.answer(for: constraints) { desc, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    once.resume(throwing: error)
                 } else if let sdp = desc?.sdp {
-                    continuation.resume(returning: sdp)
+                    once.resume(returning: sdp)
                 } else {
-                    continuation.resume(throwing: ServiceFailure(status: 0, code: "sdp_answer_failed"))
+                    once.resume(throwing: ServiceFailure(status: 0, code: "sdp_answer_failed"))
                 }
             }
         }
@@ -475,11 +478,12 @@ private enum WebRtcSSLBootstrap {
     private func setLocalSdp(on pc: RTCPeerConnection, type: RTCSdpType, sdp: String) async throws {
         let desc = RTCSessionDescription(type: type, sdp: sdp)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let once = OnceThrowingContinuation(continuation)
             pc.setLocalDescription(desc) { error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    once.resume(throwing: error)
                 } else {
-                    continuation.resume()
+                    once.resume()
                 }
             }
         }
@@ -488,11 +492,12 @@ private enum WebRtcSSLBootstrap {
     private func setRemoteSdp(on pc: RTCPeerConnection, type: RTCSdpType, sdp: String) async throws {
         let desc = RTCSessionDescription(type: type, sdp: sdp)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let once = OnceThrowingContinuation(continuation)
             pc.setRemoteDescription(desc) { error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    once.resume(throwing: error)
                 } else {
-                    continuation.resume()
+                    once.resume()
                 }
             }
         }
@@ -501,8 +506,9 @@ private enum WebRtcSSLBootstrap {
     func collectCallStats() async -> WebRtcCallStatsReport {
         guard let pc = peerConnection else { return .empty }
         return await withCheckedContinuation { continuation in
+            let once = OnceContinuation(continuation)
             pc.statistics { report in
-                continuation.resume(returning: Self.parseCallStatsReport(report.statistics))
+                once.resume(returning: Self.parseCallStatsReport(report.statistics))
             }
         }
     }
@@ -592,6 +598,7 @@ private enum WebRtcSSLBootstrap {
 
     private func readRawStats(from pc: RTCPeerConnection) async -> RawStatsCounters {
         await withCheckedContinuation { continuation in
+            let once = OnceContinuation(continuation)
             pc.statistics { report in
                 var pktsRx: UInt64 = 0
                 var pktsLost: Int64 = 0
@@ -635,7 +642,7 @@ private enum WebRtcSSLBootstrap {
                         rttMs = UInt16(ms.rounded())
                     }
                 }
-                continuation.resume(
+                once.resume(
                     returning: RawStatsCounters(
                         packetsReceived: pktsRx,
                         packetsLost: pktsLost,

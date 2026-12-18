@@ -68,6 +68,7 @@ import os
     }
 
     static let shared = PushKitBridge()
+    static let coldLaunchEntryMaxAgeMs: Int64 = 60_000
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "pushkit")
 
     private let callKit: any CallKitManaging
@@ -159,6 +160,55 @@ import os
     func detach() {
         chat = nil
         registeredToken = nil
+        let staleUUIDs = Array(pendingColdLaunchCalls.keys)
+        pendingColdLaunchCalls.removeAll()
+        for uuid in staleUUIDs {
+            callKit.discardQueuedActions(for: uuid)
+            callKit.reportCallEnded(callUUID: uuid, reason: .completed)
+        }
+    }
+
+    /// Removes stale cold-launch provisional entries older than `maxAgeMs` and reports them ended to CallKit.
+    @discardableResult
+    func pruneStaleColdLaunchCalls(
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1_000),
+        maxAgeMs: Int64 = PushKitBridge.coldLaunchEntryMaxAgeMs
+    ) -> Int {
+        let expired = pendingColdLaunchCalls.values
+            .filter { nowMs - $0.createdAtMs >= maxAgeMs }
+            .map(\.provisionalUUID)
+        for uuid in expired {
+            pendingColdLaunchCalls.removeValue(forKey: uuid)
+            callKit.discardQueuedActions(for: uuid)
+            callKit.reportCallEnded(callUUID: uuid, reason: .completed)
+        }
+        return expired.count
+    }
+
+    /// Deterministically removes any pending cold-wake entries matching an ended call or provisional UUID
+    /// right on hangup/teardown so immediate post-hangup cold-wake pushes start from clean state.
+    func clearCallState(callID: UUID?, provisionalUUID: UUID? = nil) {
+        var removed = Set<UUID>()
+        if let provisionalUUID {
+            if pendingColdLaunchCalls.removeValue(forKey: provisionalUUID) != nil {
+                removed.insert(provisionalUUID)
+            }
+            callKit.discardQueuedActions(for: provisionalUUID)
+        }
+        if let callID {
+            let matching = pendingColdLaunchCalls.values
+                .filter { $0.provisionalUUID == callID || $0.resolvedOffer?.callID == callID }
+                .map(\.provisionalUUID)
+            for uuid in matching {
+                pendingColdLaunchCalls.removeValue(forKey: uuid)
+                removed.insert(uuid)
+            }
+            callKit.discardQueuedActions(for: callID)
+        }
+        for uuid in removed {
+            callKit.discardQueuedActions(for: uuid)
+        }
+        _ = pruneStaleColdLaunchCalls()
     }
 
     func clearRegisteredToken() {
@@ -282,6 +332,7 @@ import os
             completion()
             return nil
         }
+        _ = pruneStaleColdLaunchCalls()
         let provisionalUUID = UUID()
 
         // Strict Apple iOS 13+ PushKit invariant: ALWAYS report synchronously before returning.

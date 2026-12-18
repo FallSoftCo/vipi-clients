@@ -23,6 +23,7 @@ private struct TranslationDirectionTask: View {
                 Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
                     .task(id: "\(pair.source)->\(pair.target)->\(sessionGeneration)") {
                         while !Task.isCancelled, let active = immersion.activeRequest(for: pair) {
+                            immersion.armDeadline(for: active)
                             await immersion.translateSwahili(active)
                             await Task.yield()
                         }
@@ -44,6 +45,7 @@ private struct TranslationDirectionTask: View {
                             try await session.prepareTranslation()
                             prepared = true
                             while !Task.isCancelled, let active = immersion.activeRequest(for: pair) {
+                                immersion.armDeadline(for: active)
                                 let result = try await session.translate(active.text)
                                 await immersion.finish(active, translation: result.targetText)
                                 await Task.yield()

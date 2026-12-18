@@ -1,26 +1,28 @@
 import BackgroundTasks
 import Foundation
 import UIKit
+import VipiCore
 
 /// Awaits an unstructured single-flight `Task` while allowing the individual
 /// caller to exit promptly on cancellation without aborting or clearing the
 /// underlying token-rotation task.
 final class SingleFlightWaiter: @unchecked Sendable {
     private let lock = NSLock()
-    private var continuation: CheckedContinuation<String, Error>?
+    private var continuation: OnceThrowingContinuation<String>?
     private var settled = false
 
     func wait(on task: Task<String, Error>) async throws -> String {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                let once = OnceThrowingContinuation(continuation)
                 lock.lock()
                 if settled {
                     lock.unlock()
-                    continuation.resume(throwing: CancellationError())
+                    once.resume(throwing: CancellationError())
                     return
                 }
-                self.continuation = continuation
+                self.continuation = once
                 lock.unlock()
 
                 Task {

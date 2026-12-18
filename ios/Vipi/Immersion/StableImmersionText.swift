@@ -468,21 +468,7 @@ struct StableImmersionText: UIViewRepresentable {
             view.lastShowingMeaning = showingMeaning
             view.lastShowingNativeScript = showingNativeScript
             view.lastFaceFontSize = font.pointSize
-            view.attributedText = current
-            LiveImmersionQualification.recordNativeFace(
-                showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
-                original: originalForCopy ?? result.original, displayed: view.visibleText())
-            view.currentFaceVariants =
-                reservedSentences.isEmpty
-                ? [current]
-                : reservedSentences.map { sentence in
-                    let paragraph = NSMutableParagraphStyle()
-                    paragraph.lineSpacing = 5
-                    paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage)
-                    return NSAttributedString(
-                        string: sentence,
-                        attributes: [.font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph])
-                }
+            applyAttributedContent(current, on: view, font: font, bodyInk: bodyInk)
             view.variants = view.currentFaceVariants + view.otherFaceVariants
             view.reserveKey = ""
         }
@@ -566,13 +552,35 @@ struct StableImmersionText: UIViewRepresentable {
             ? container.textView.preferredContentWidth(maximumWidth: width) : width
         return container.textView.reservedSize(width: fitted)
     }
+    private func applyAttributedContent(
+        _ current: NSAttributedString, on view: ImmersionNativeTextView, font: UIFont, bodyInk: UIColor
+    ) {
+        view.attributedText = current
+        let primaryDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage, text: current.string)
+        view.semanticContentAttribute = primaryDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
+        LiveImmersionQualification.recordNativeFace(
+            showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
+            original: originalForCopy ?? result.original, displayed: view.visibleText())
+        view.currentFaceVariants =
+            reservedSentences.isEmpty
+            ? [current]
+            : reservedSentences.map { sentence in
+                let paragraph = NSMutableParagraphStyle()
+                paragraph.lineSpacing = 5
+                paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage, text: sentence)
+                return NSAttributedString(
+                    string: sentence,
+                    attributes: [.font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph])
+            }
+    }
+
     private func render(
         revealed: Set<Int>, script: Bool, font: UIFont, color: UIColor, bodyInk: UIColor, practiceFill: UIColor,
         spokenFill: UIColor, spokenInk: UIColor
     ) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 5
-        paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage)
+        paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage, text: result.original)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph
         ]
@@ -620,7 +628,7 @@ struct StableImmersionText: UIViewRepresentable {
                 measureFont: emphasis, ink: color, trailingWidth: trailing,
                 copySlotID: word.id, copyShowsOriginal: showingOriginalWord, copyRun: copyRun,
                 fill: wordFill, spokenFill: spokenFill, spokenInk: spokenInk,
-                writingDirection: ImmersionBidi.baseWritingDirection(for: wordLanguage))
+                writingDirection: ImmersionBidi.baseWritingDirection(for: wordLanguage, text: value))
             if playingWordID == word.id {
                 attachment.playingRange = playingWordRange ?? NSRange(location: 0, length: value.utf16.count)
             }

@@ -13,6 +13,7 @@ import VipiCore
 /// forward through a pair in their own directory without altering user audio.
 @MainActor protocol PreparedSpeechPair: AnyObject {
     var needsBetterVoice: Bool { get }
+    func supports(language: String) -> Bool
     func prepare(warmups: [String: String]) async throws
     func render(_ spans: [(text: String, language: String)]) async throws -> RenderedSpeech
     func stop()
@@ -22,6 +23,7 @@ import VipiCore
 
 extension PreparedSpeechPair {
     var needsBetterVoice: Bool { false }
+    func supports(language: String) -> Bool { true }
     func isCached(_ spans: [(text: String, language: String)]) -> Bool { false }
     func prewarm(_ spans: [(text: String, language: String)]) async {}
 }
@@ -44,8 +46,19 @@ extension PreparedSpeechPair {
 
     init(source: String, target: String, root: URL) throws {
         self.root = root
-        languages = source == target ? [source] : [source, target]
+        let src = LocalLanguageCatalog.canonicalCode(source)
+        let dst = LocalLanguageCatalog.canonicalCode(target)
+        languages = src == dst ? [src] : [src, dst]
         try MessageSpeechCache.ensureProtectedDirectory(at: root)
+    }
+
+    func supports(language: String) -> Bool {
+        let code = LocalLanguageCatalog.canonicalCode(language)
+        return voices[language] != nil || voices[code] != nil
+    }
+
+    private func voice(for language: String) -> LocalVoice? {
+        voices[language] ?? voices[LocalLanguageCatalog.canonicalCode(language)]
     }
 
     private func cacheIdentity(for spans: [(text: String, language: String)]) -> (
@@ -53,11 +66,12 @@ extension PreparedSpeechPair {
     )? {
         let normalized = SpeechChunks.coalesced(spans)
         guard !normalized.isEmpty else { return nil }
-        for span in normalized where voices[span.language] == nil { return nil }
+        for span in normalized where voice(for: span.language) == nil { return nil }
         let identity =
             "native-phrase-pcm-4\0guided\0"
-            + normalized.map { $0.language + "\0" + voices[$0.language]!.identifier + "\0" + $0.text }.joined(
-                separator: "\0")
+            + normalized.map {
+                $0.language + "\0" + voice(for: $0.language)!.identifier + "\0" + $0.text
+            }.joined(separator: "\0")
         let hash = SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
         let output = root.appendingPathComponent(hash + ".caf")
         let metadata = output.appendingPathExtension("words.json")
@@ -115,7 +129,10 @@ extension PreparedSpeechPair {
         for language in languages { selected[language] = try LocalVoice(language: language, available: installed) }
         voices = selected
         for (language, voice) in voices {
-            guard let text = warmups[language] else { throw LocalSpeechError.unavailable }
+            let text =
+                warmups[language]
+                ?? warmups.first { LocalLanguageCatalog.canonicalCode($0.key) == language }?.value
+            guard let text else { throw LocalSpeechError.unavailable }
             #if DEBUG
             let forceWarmup = voice.qualificationStallTimeout != nil
             #else
@@ -137,12 +154,13 @@ extension PreparedSpeechPair {
         busy = true
         defer { busy = false }
         for span in spans {
-            guard voices[span.language] != nil else { throw LocalSpeechError.missingVoice(span.language) }
+            guard voice(for: span.language) != nil else { throw LocalSpeechError.missingVoice(span.language) }
         }
         guard let key = cacheIdentity(for: spans) else { throw LocalSpeechError.unavailable }
         let normalized = key.normalized, hash = key.hash, output = key.output, metadata = key.metadata
         if !FileManager.default.fileExists(atPath: root.path) {
             clearMemoryCache()
+            try MessageSpeechCache.ensureProtectedDirectory(at: root)
         } else if let cached = memoryCache[hash], FileManager.default.fileExists(atPath: output.path) {
             memoryOrder.removeAll { $0 == hash }
             memoryOrder.append(hash)
@@ -169,7 +187,7 @@ extension PreparedSpeechPair {
         for span in normalized {
             let fallback = root.appendingPathComponent("span-\(UUID()).caf")
             temporary.append(fallback)
-            var native = try await voices[span.language]!.renderToMemory(span.text, fallbackURL: fallback)
+            var native = try await voice(for: span.language)!.renderToMemory(span.text, fallbackURL: fallback)
             let nativeBytesPerFrame: Int
             let nativeFrames: Int
             if let pcm = native.pcm {

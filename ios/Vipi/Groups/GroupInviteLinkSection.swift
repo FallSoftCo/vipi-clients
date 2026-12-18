@@ -4,6 +4,7 @@ import UIKit
 struct GroupInviteLinkSection: View {
     let groups: GroupsSession
     let group: GroupSnapshot
+    var onShareInvite: ((InviteDraft) -> Void)? = nil
     @State private var copied = false
     @State private var draft: InviteDraft?
     @State private var confirmReset = false
@@ -12,6 +13,15 @@ struct GroupInviteLinkSection: View {
 
     private var summary: GroupInviteLinkSummary? { group.invite_link }
     private var localURL: URL? { groups.localInviteLinkURL(for: group) }
+
+    private func presentShare(url: URL) {
+        let next = InviteDraft.make(channel: .share, body: shareMessage(for: url))
+        if let onShareInvite {
+            onShareInvite(next)
+        } else {
+            draft = next
+        }
+    }
 
     private func shareMessage(for url: URL) -> String {
         String(
@@ -35,7 +45,7 @@ struct GroupInviteLinkSection: View {
                         .truncationMode(.middle)
                         .foregroundStyle(.secondary)
                     Button("Share link", systemImage: "square.and.arrow.up") {
-                        draft = .make(channel: .share, body: shareMessage(for: localURL))
+                        presentShare(url: localURL)
                     }
                     .disabled(groups.busy)
                     Button(copied ? "Link copied" : "Copy link", systemImage: copied ? "checkmark" : "doc.on.doc") {
@@ -62,7 +72,7 @@ struct GroupInviteLinkSection: View {
                             group, instantJoin: group.isV2 && instantJoin)
                         {
                             copied = false
-                            draft = .make(channel: .share, body: shareMessage(for: url))
+                            presentShare(url: url)
                         }
                     }
                 }
@@ -86,7 +96,7 @@ struct GroupInviteLinkSection: View {
                 copied = false
                 Task {
                     if let url = await groups.createOrResetInviteLink(group, instantJoin: group.isV2 && instantJoin) {
-                        draft = .make(channel: .share, body: shareMessage(for: url))
+                        presentShare(url: url)
                     }
                 }
             }

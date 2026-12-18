@@ -193,8 +193,8 @@ enum VoiceQualityTier: Equatable, Sendable {
             return try await NeuralSpeech.shared.render(text, language: spec.language, to: url, job: job)
         } catch let error {
             guard !(error is CancellationError), !Task.isCancelled else { throw error }
-            Self.failedNeuralIdentifiers.insert(NeuralSpeech.identifier(for: spec))
             if let systemFallback {
+                Self.failedNeuralIdentifiers.insert(NeuralSpeech.identifier(for: spec))
                 provider = .system(systemFallback)
                 return try await renderSystem(text, voice: systemFallback, to: url)
             }

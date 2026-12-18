@@ -101,6 +101,18 @@ import Observation
         savedPosition = seconds
     }
 
+    func seek(to seconds: Double, duration expectedDuration: Double = 0) {
+        let total = max(duration, expectedDuration)
+        guard seconds.isFinite, total > 0 else { return }
+        let clamped = min(max(0, seconds), total)
+        objectWillChange.send()
+        savedPosition = clamped
+        if let player {
+            player.currentTime = clamped
+        }
+        onPositionSnapshot?(clamped, total)
+    }
+
     func startAutoPlay(rate: Float = 1.0, load: @escaping @MainActor () async throws -> URL) {
         guard state != .playing, state != .loading else { return }
         if Self.speedOptions.contains(where: { abs($0 - rate) < 0.01 }) {
@@ -355,6 +367,7 @@ struct InlineVoiceNote: View {
         }
         .onDisappear {
             appeared = false
+            SwipeExclusionRegistry.shared.unregister(id: "voice-scrub-\(manifest.id)")
             VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
             playback.clear()
         }
@@ -380,10 +393,42 @@ struct InlineVoiceNote: View {
     }
 
     private func track(elapsed: Double, duration: Double) -> some View {
-        ProgressView(value: duration > 0 ? elapsed / duration : 0)
-            .progressViewStyle(.linear)
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .accessibilityHidden(true)
+        let progress = duration > 0 ? min(max(elapsed / duration, 0), 1) : 0
+        return GeometryReader { geo in
+            let width = max(1, geo.size.width)
+            let fillWidth = width * progress
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(VipiDesign.secondary.opacity(0.24))
+                    .frame(height: 4)
+                Capsule()
+                    .fill(VipiDesign.highlight)
+                    .frame(width: fillWidth, height: 4)
+                if duration > 0 {
+                    Circle()
+                        .fill(VipiDesign.highlight)
+                        .frame(width: 12, height: 12)
+                        .offset(x: min(max(0, fillWidth - 6), max(0, width - 12)))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard available, duration > 0 else { return }
+                        let fraction = min(max(value.location.x / width, 0), 1)
+                        playback.seek(to: Double(fraction) * duration, duration: duration)
+                    }
+            )
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 28, maxHeight: 28)
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: { frame in
+            SwipeExclusionRegistry.shared.register(id: "voice-scrub-\(manifest.id)", frame: frame)
+        }
+        .accessibilityHidden(true)
     }
 
     private func footerRow(elapsed: Double, duration: Double, compact: Bool) -> some View {

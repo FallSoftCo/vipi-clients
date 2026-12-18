@@ -39,9 +39,13 @@ import VipiCore
     func requestEndCall(callUUID: UUID)
     func requestSetMuted(callUUID: UUID, muted: Bool)
     func reportCallEnded(callUUID: UUID, reason: CallHangupReason)
+    func discardQueuedActions(for callUUID: UUID)
 }
 
 extension CallKitManaging {
+    func discardQueuedActions(for callUUID: UUID) {
+        _ = callUUID
+    }
     func reportIncomingVoipCall(
         callUUID: UUID,
         placeholderName: String,
@@ -260,6 +264,7 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     }
 
     func requestEndCall(callUUID: UUID) {
+        discardQueuedActions(for: callUUID)
         let action = CXEndCallAction(call: callUUID)
         controller.request(CXTransaction(action: action)) { _ in }
     }

@@ -492,8 +492,34 @@ extension ConversationImmersion {
         } catch ProviderError.preparation {
             return fail(.failed, calls: 0)
         } catch ProviderError.timedOut {
-            return fail(.timedOut, calls: providerCalls)
+            return handleTimeoutInFullMessage(identity: identity, calls: providerCalls)
         } catch { return fail(.failed, calls: providerCalls) }
+    }
+    private func handleTimeoutInFullMessage(
+        identity: ImmersionRequestIdentity, calls: Int
+    ) -> FullMessageTranslation? {
+        guard isForegroundActive() else {
+            phases.removeValue(forKey: identity)
+            return nil
+        }
+        phases[identity] = .timedOut
+        touchResident(identity)
+        lastOutcome = .init(localTranslationCalls: calls)
+        return nil
+    }
+    private func handleShallowError(_ error: Error, identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
+        let isTimeout = (error as? ProviderError) == .timedOut
+        guard !isTimeout || isForegroundActive() else {
+            phases.removeValue(forKey: identity)
+            return nil
+        }
+        let phase: Phase = isTimeout ? .timedOut : .failed
+        phases[identity] = phase
+        touchResident(identity)
+        if phase == .failed {
+            saveFailure(phase, identity: identity)
+        }
+        return nil
     }
     func translateMessage(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
         if mode == .fullMessages { return await translateFullMessage(identity) }
@@ -637,13 +663,7 @@ extension ConversationImmersion {
             return nil
         } catch {
             guard valid() else { return nil }
-            let phase: Phase = (error as? ProviderError) == .timedOut ? .timedOut : .failed
-            phases[identity] = phase
-            touchResident(identity)
-            // A failed first translation commits nothing. A completed plan is
-            // never reselected, including when a damaged cache/plan is retried.
-            saveFailure(phase, identity: identity)
-            return nil
+            return handleShallowError(error, identity: identity)
         }
     }
     /// Newly loaded/sent/received messages translate even when their rows are

@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 import VipiCore
 
@@ -154,6 +155,47 @@ struct InboxUnreadBadge: View {
         } else {
             label
         }
+    }
+}
+
+/// Lightweight cross-surface bridge allowing full-screen overlays (such as the Immersion Browser)
+/// to render active in-app message banners and dismiss cleanly when the user jumps to another thread.
+@MainActor @Observable final class ForegroundBannerBridge {
+    struct Banner: Identifiable, Equatable {
+        let id: UUID
+        let title: String
+        let message: String
+    }
+    var activeBanner: Banner?
+    var isModalOverlayOpen = false
+    var dismissOverlayRequestID = UUID()
+    @ObservationIgnored var onTapBanner: (() -> Void)?
+}
+
+/// Global window-coordinate exclusion registry for interactive horizontal controls inside message
+/// bubbles (e.g. voice-note scrubbers) so scrubbing never hijacks swipe-to-reply or artifact paging.
+@MainActor final class SwipeExclusionRegistry {
+    static let shared = SwipeExclusionRegistry()
+    private var regions: [String: CGRect] = [:]
+
+    func register(id: String, frame: CGRect) {
+        if frame.isNull || frame.isEmpty {
+            regions.removeValue(forKey: id)
+        } else {
+            regions[id] = frame
+        }
+    }
+
+    func unregister(id: String) {
+        regions.removeValue(forKey: id)
+    }
+
+    func contains(_ windowPoint: CGPoint, padding: CGFloat = 8) -> Bool {
+        regions.values.contains { $0.insetBy(dx: -padding, dy: -padding).contains(windowPoint) }
+    }
+
+    func clearAll() {
+        regions.removeAll()
     }
 }
 

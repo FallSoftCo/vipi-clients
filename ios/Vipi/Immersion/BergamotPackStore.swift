@@ -101,14 +101,14 @@ final class BergamotPackStore: @unchecked Sendable {
         var hasher = SHA256()
         var receivedBytes: Int64 = 0
         var failure: Error?
-        var continuation: CheckedContinuation<Data, Error>?
+        var continuation: OnceThrowingContinuation<Data>?
 
         init(
             maxBytes: Int64,
             expectedBytes: Int64?,
             expectedSha256: String?,
             destinationFile: URL?,
-            continuation: CheckedContinuation<Data, Error>
+            continuation: OnceThrowingContinuation<Data>
         ) {
             self.maxBytes = maxBytes
             self.expectedBytes = expectedBytes
@@ -545,18 +545,21 @@ final class BergamotPackStore: @unchecked Sendable {
         let session = activeSession()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                let once = OnceThrowingContinuation(continuation)
                 let dataTask = session.dataTask(with: request)
                 let transfer = StreamTransfer(
                     maxBytes: maxBytes,
                     expectedBytes: expectedBytes,
                     expectedSha256: expectedSha256,
                     destinationFile: destinationFile,
-                    continuation: continuation
+                    continuation: once
                 )
                 lock.withLock { transfers[dataTask.taskIdentifier] = transfer }
                 taskBox.set(dataTask)
                 if Task.isCancelled {
+                    lock.withLock { _ = transfers.removeValue(forKey: dataTask.taskIdentifier) }
                     dataTask.cancel()
+                    once.resume(throwing: CancellationError())
                     return
                 }
                 dataTask.resume()

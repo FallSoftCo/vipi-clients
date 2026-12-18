@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 /// Bounded, redirect-refusing chunked HTTP reader built on `URLSessionDataDelegate`.
 /// Streams OS-level data chunks off `@MainActor` with strict byte limits enforced
@@ -75,7 +76,7 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
     private let overflowError: Error
     private let invalidResponseError: Error
     private weak var task: URLSessionDataTask?
-    private var continuation: CheckedContinuation<(Data, HTTPURLResponse), Error>?
+    private var continuation: OnceThrowingContinuation<(Data, HTTPURLResponse)>?
     private var response: HTTPURLResponse?
     private var buffer = Data()
     private var terminalError: Error?
@@ -91,22 +92,23 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
         task: URLSessionDataTask,
         continuation: CheckedContinuation<(Data, HTTPURLResponse), Error>
     ) {
+        let once = OnceThrowingContinuation(continuation)
         let shouldCancel: Bool = lock.withLock {
             self.task = task
             if cancelled { return true }
-            self.continuation = continuation
+            self.continuation = once
             return false
         }
         if shouldCancel {
             task.cancel()
-            continuation.resume(throwing: CancellationError())
+            once.resume(throwing: CancellationError())
             return
         }
         task.resume()
     }
 
     func cancel() {
-        let (activeTask, cont): (URLSessionDataTask?, CheckedContinuation<(Data, HTTPURLResponse), Error>?) =
+        let (activeTask, cont): (URLSessionDataTask?, OnceThrowingContinuation<(Data, HTTPURLResponse)>?) =
             lock.withLock {
                 cancelled = true
                 let t = task
@@ -119,7 +121,7 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
     }
 
     private func fail(_ error: Error, cancelTask: URLSessionTask? = nil) {
-        let cont: CheckedContinuation<(Data, HTTPURLResponse), Error>? = lock.withLock {
+        let cont: OnceThrowingContinuation<(Data, HTTPURLResponse)>? = lock.withLock {
             terminalError = terminalError ?? error
             let c = continuation
             continuation = nil
@@ -181,7 +183,7 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let outcome:
             (
-                cont: CheckedContinuation<(Data, HTTPURLResponse), Error>?,
+                cont: OnceThrowingContinuation<(Data, HTTPURLResponse)>?,
                 result: Result<(Data, HTTPURLResponse), Error>
             ) = lock.withLock {
                 let c = continuation
@@ -216,7 +218,7 @@ private final class ChunkedStreamDelegate: NSObject, URLSessionDataDelegate, @un
     private let onChunk: @Sendable (Data) throws -> Void
 
     private weak var task: URLSessionDataTask?
-    private var continuation: CheckedContinuation<StreamResult, Error>?
+    private var continuation: OnceThrowingContinuation<StreamResult>?
     private var response: HTTPURLResponse?
     private var streaming = false
     private var receivedBytes = 0
@@ -244,22 +246,23 @@ private final class ChunkedStreamDelegate: NSObject, URLSessionDataDelegate, @un
         task: URLSessionDataTask,
         continuation: CheckedContinuation<StreamResult, Error>
     ) {
+        let once = OnceThrowingContinuation(continuation)
         let shouldCancel: Bool = lock.withLock {
             self.task = task
             if cancelled { return true }
-            self.continuation = continuation
+            self.continuation = once
             return false
         }
         if shouldCancel {
             task.cancel()
-            continuation.resume(throwing: CancellationError())
+            once.resume(throwing: CancellationError())
             return
         }
         task.resume()
     }
 
     func cancel() {
-        let (activeTask, cont): (URLSessionDataTask?, CheckedContinuation<StreamResult, Error>?) = lock.withLock {
+        let (activeTask, cont): (URLSessionDataTask?, OnceThrowingContinuation<StreamResult>?) = lock.withLock {
             cancelled = true
             let t = task
             let c = continuation
@@ -271,7 +274,7 @@ private final class ChunkedStreamDelegate: NSObject, URLSessionDataDelegate, @un
     }
 
     private func fail(_ error: Error, cancelTask: URLSessionTask? = nil) {
-        let cont: CheckedContinuation<StreamResult, Error>? = lock.withLock {
+        let cont: OnceThrowingContinuation<StreamResult>? = lock.withLock {
             terminalError = terminalError ?? error
             let c = continuation
             continuation = nil
@@ -357,7 +360,7 @@ private final class ChunkedStreamDelegate: NSObject, URLSessionDataDelegate, @un
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        let outcome: (cont: CheckedContinuation<StreamResult, Error>?, result: Result<StreamResult, Error>) =
+        let outcome: (cont: OnceThrowingContinuation<StreamResult>?, result: Result<StreamResult, Error>) =
             lock.withLock {
                 let c = continuation
                 continuation = nil

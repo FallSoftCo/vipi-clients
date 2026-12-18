@@ -20,6 +20,7 @@ extension ChatSession {
                 self.translationFor(.group(message.groupID))?.warmStored(id: message.renderID) { [weak self] in
                     self?.groups?.messageOriginal(message.id, group: message.groupID)
                 }
+                self.offerGroupPreview(message)
             },
             blockedPeersProvider: { [weak self] in self?.blockedPeers ?? [] },
             uploadGroupAttachments: { [weak self] manifests in

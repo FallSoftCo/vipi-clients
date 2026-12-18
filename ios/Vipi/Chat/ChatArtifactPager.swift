@@ -169,13 +169,19 @@ struct ConversationArtifactSwipeGesture: UIGestureRecognizerRepresentable {
             startedInsideHorizontalScrollView = false
             if let touch = touches.first {
                 if let window = view?.window {
-                    startWindowX = touch.location(in: window).x
+                    let point = touch.location(in: window)
+                    startWindowX = point.x
                     windowWidth = window.bounds.width
+                    if SwipeExclusionRegistry.shared.contains(point) {
+                        startedInsideHorizontalScrollView = true
+                    }
                 } else {
                     startWindowX = .greatestFiniteMagnitude
                     windowWidth = 0
                 }
-                if let hostView = view, let hit = hostView.hitTest(touch.location(in: hostView), with: event) {
+                if !startedInsideHorizontalScrollView,
+                    let hostView = view, let hit = hostView.hitTest(touch.location(in: hostView), with: event)
+                {
                     startedInsideHorizontalScrollView = Self.hasHorizontallyScrollableAncestor(
                         hit, stoppingAt: hostView)
                 }

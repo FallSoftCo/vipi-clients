@@ -19,6 +19,8 @@ struct ImmersionPhotoButton: View {
     let targetLanguage: String
     var zoomSourceID: String? = nil
     var zoomNamespace: Namespace.ID? = nil
+    var onOpen: (() -> Void)? = nil
+    var loadThumbnail: (() async -> CGImage?)? = nil
     var onSplitReceipt: ((ReceiptParseResult) -> Void)? = nil
     let load: () async throws -> CGImage
 
@@ -27,6 +29,11 @@ struct ImmersionPhotoButton: View {
     @State private var model: PhotoVisionOverlayModel?
     @State private var textController: PhotoTextOverlayController?
     @State private var pendingReceiptForSplit: ReceiptParseResult?
+
+    private var thumbnailAspectRatio: CGFloat? {
+        guard let w = photo.width, let h = photo.height, w > 0, h > 0 else { return nil }
+        return CGFloat(w) / CGFloat(h)
+    }
 
     private var displayedLabelCount: Int {
         guard labelsVisible, let tags = model?.tags, !tags.isEmpty else { return 0 }
@@ -47,8 +54,10 @@ struct ImmersionPhotoButton: View {
             senderName: senderName,
             timestamp: timestamp,
             caption: caption,
+            thumbnailAspectRatio: thumbnailAspectRatio,
             zoomSourceID: zoomSourceID,
             zoomNamespace: zoomNamespace,
+            onOpen: onOpen,
             onDismiss: {
                 model?.teardown()
                 model = nil
@@ -61,6 +70,7 @@ struct ImmersionPhotoButton: View {
                     onSplitReceipt?(pending)
                 }
             },
+            loadThumbnail: loadThumbnail,
             load: load
         ) {
             HStack(spacing: 6) {
@@ -95,6 +105,95 @@ struct ImmersionPhotoButton: View {
                 onRequestSplitReceipt: onSplitReceipt != nil
                     ? { receipt in pendingReceiptForSplit = receipt }
                     : nil)
+        }
+    }
+}
+
+/// Top-level full-screen photo viewer wrapper hosting `FullScreenPhotoViewer` + OCR/Labels/Receipt
+/// overlays outside `LazyVStack` rows so async photo loads never suffer row-recycled cover dismissal.
+struct ImmersionFullScreenPhotoViewer: View {
+    let photo: AttachmentManifest
+    let senderName: String
+    let timestamp: Date
+    let caption: String?
+    let vault: MessageVault?
+    let immersion: ConversationImmersion
+    let speech: SpeechPlayback
+    let knownLanguage: String
+    let targetLanguage: String
+    var onSplitReceipt: ((ReceiptParseResult) -> Void)? = nil
+    let load: () async throws -> CGImage
+
+    @State private var labelsVisible = false
+    @State private var textReadingActive = false
+    @State private var model: PhotoVisionOverlayModel?
+    @State private var textController: PhotoTextOverlayController?
+    @State private var pendingReceiptForSplit: ReceiptParseResult?
+
+    private var displayedLabelCount: Int {
+        guard labelsVisible, let tags = model?.tags, !tags.isEmpty else { return 0 }
+        return tags.count
+    }
+
+    private var scriptCanRunOcr: Bool {
+        if let textController { return textController.scriptSupport.canRunOcr }
+        return PhotoTextOverlayLayout.assessScriptSupport(
+            practiceLanguage: targetLanguage,
+            nativeLanguage: knownLanguage
+        ).canRunOcr
+    }
+
+    var body: some View {
+        FullScreenPhotoViewer(
+            load: load,
+            senderName: senderName,
+            timestamp: timestamp,
+            caption: caption
+        ) {
+            HStack(spacing: 6) {
+                PhotoTextReadToggleButton(
+                    isActive: textReadingActive,
+                    isLoading: textController?.isLoading ?? false,
+                    blockCount: textController?.resolvedBlocks.count ?? 0,
+                    canRunOcr: scriptCanRunOcr
+                ) {
+                    textReadingActive.toggle()
+                }
+
+                PhotoVisionLabelsToggleButton(
+                    labelsVisible: $labelsVisible,
+                    isAnalyzing: model?.isAnalyzing ?? false,
+                    tagCount: displayedLabelCount)
+            }
+        } viewportOverlay: { image, viewport in
+            PhotoVisionOverlayHost(
+                image: image,
+                viewport: viewport,
+                attachmentID: photo.id,
+                vault: vault,
+                immersion: immersion,
+                speech: speech,
+                knownLanguage: knownLanguage,
+                targetLanguage: targetLanguage,
+                labelsVisible: labelsVisible,
+                textReadingActive: textReadingActive,
+                model: $model,
+                textController: $textController,
+                onRequestSplitReceipt: onSplitReceipt != nil
+                    ? { receipt in pendingReceiptForSplit = receipt }
+                    : nil)
+        }
+        .onDisappear {
+            model?.teardown()
+            model = nil
+            textController?.teardown()
+            textController = nil
+            labelsVisible = false
+            textReadingActive = false
+            if let pending = pendingReceiptForSplit {
+                pendingReceiptForSplit = nil
+                onSplitReceipt?(pending)
+            }
         }
     }
 }

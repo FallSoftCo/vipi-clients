@@ -90,16 +90,26 @@ extension ConversationImmersion {
         guard !closed, let active = request, active.pair == pair, active.epoch == epoch else { return nil }
         return active
     }
+    func armDeadline(for active: Request) {
+        guard !closed, request?.id == active.id, deadlines[active.id] == nil,
+            isForegroundActive(),
+            let timeout = requestTimeouts[active.id]
+        else { return }
+        deadlines[active.id] = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: timeout) } catch { return }
+            guard let self, !self.closed else { return }
+            guard self.isForegroundActive() else {
+                self.deadlines.removeValue(forKey: active.id)
+                return
+            }
+            self.cancel(active.id, timedOut: true)
+        }
+    }
     func next() {
         guard request == nil, !pending.isEmpty else { return }
         let active = pending.removeFirst()
         request = active
-        if let timeout = requestTimeouts[active.id] {
-            deadlines[active.id] = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: timeout) } catch { return }
-                self?.cancel(active.id, timedOut: true)
-            }
-        }
+        armDeadline(for: active)
     }
     func cancel(_ id: UUID, timedOut: Bool = false) {
         if timedOut { timedOutRequests.insert(id) }

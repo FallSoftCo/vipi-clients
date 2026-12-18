@@ -576,7 +576,7 @@ final class AttachmentRepository: Sendable {
             let height = properties[kCGImagePropertyPixelHeight] as? NSNumber,
             (try? checkPhotoDimensions(width: width.intValue, height: height.intValue)) != nil
         else { return nil }
-        return CGImageSourceCreateThumbnailAtIndex(
+        if let thumb = CGImageSourceCreateThumbnailAtIndex(
             source, 0,
             [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -584,6 +584,11 @@ final class AttachmentRepository: Sendable {
                 kCGImageSourceShouldCacheImmediately: true,
                 kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
             ] as CFDictionary)
+        {
+            return thumb
+        }
+        return CGImageSourceCreateImageAtIndex(
+            source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
     }
     private func obtain(_ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential) async throws -> URL {
         let source = ciphertext(part)
@@ -613,15 +618,17 @@ final class AttachmentRepository: Sendable {
             throw MediaCryptography.Failure.invalidFile
         }
         try Self.checkPhotoDimensions(width: width.intValue, height: height.intValue)
-        guard
-            let image = CGImageSourceCreateThumbnailAtIndex(
+        let image =
+            CGImageSourceCreateThumbnailAtIndex(
                 decoder, 0,
                 [
                     kCGImageSourceCreateThumbnailFromImageAlways: true,
                     kCGImageSourceCreateThumbnailWithTransform: true,
                     kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: 1536
                 ] as CFDictionary)
-        else { throw MediaCryptography.Failure.invalidFile }
+            ?? CGImageSourceCreateImageAtIndex(
+                decoder, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        guard let image else { throw MediaCryptography.Failure.invalidFile }
         try Task.checkCancellation()
         return image
     }
@@ -694,6 +701,40 @@ final class AttachmentRepository: Sendable {
             return image
         }
         return nil
+    }
+
+    /// Loads an inline thumbnail preview for a photo attachment: prefers locally cached ciphertext,
+    /// and lazily fetches the small encrypted thumbnail part (or small original <= 1 MiB when no
+    /// separate thumbnail exists, e.g. compact PNG screenshots from Android).
+    func loadThumbnailImage(
+        _ manifest: AttachmentManifest,
+        bytes: CiphertextTransport,
+        device: DeviceCredential,
+        maxPixelSize: Int = 512
+    ) async throws -> CGImage? {
+        try manifest.validate()
+        guard manifest.kind == .photo else { return nil }
+        if let local = await cachedThumbnailImage(manifest, maxPixelSize: maxPixelSize) {
+            return local
+        }
+        let targetPart: MediaPart?
+        if let thumb = manifest.thumbnail {
+            targetPart = thumb
+        } else if manifest.original.ciphertextBytes <= 1_048_576 {
+            targetPart = manifest.original
+        } else {
+            targetPart = nil
+        }
+        guard let part = targetPart else { return nil }
+        let source = try await obtain(part, bytes: bytes, device: device)
+        let data = try await crypto.authenticatedBytes(
+            source: source, key: manifest.key, attachment: manifest.id, part: part)
+        try Task.checkCancellation()
+        guard
+            let decoder = CGImageSourceCreateWithData(
+                data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { return nil }
+        return Self.decodeSafeThumbnail(source: decoder, maxPixelSize: maxPixelSize)
     }
 }
 

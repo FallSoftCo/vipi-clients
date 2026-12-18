@@ -108,6 +108,14 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                     phase = .opened(image)
                 }
             } catch is CancellationError {
+                guard !Task.isCancelled else { return }
+                withVipiAnimation(
+                    VipiMotion.inkCrossfade,
+                    reduceMotion: reduceMotion,
+                    reduced: VipiMotion.reducedFade
+                ) {
+                    phase = .failed
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 let failurePhase: Phase

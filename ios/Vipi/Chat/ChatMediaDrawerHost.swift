@@ -145,8 +145,8 @@ extension FriendConversationView {
                 textSizeRestore?.cancel()
                 textSizeRestore = nil
                 copyOriginal.open(
-                    messages.map { .init(id: $0.id.uuidString, original: $0.text) }, autoplay: autoplay, speech: speech,
-                    reading: state.chatReading, fromMenu: true)
+                    CopyOriginalChoice.newestFirst(messages, id: { $0.id.uuidString }, original: \.text),
+                    autoplay: autoplay, speech: speech, reading: state.chatReading, fromMenu: true)
             }.disabled(messages.isEmpty).accessibilityIdentifier("copy-original-picker")
             Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
                 .accessibilityIdentifier("conversation-gestures-guide")

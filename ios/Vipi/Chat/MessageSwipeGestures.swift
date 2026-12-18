@@ -10,16 +10,23 @@ struct MessagePan: UIGestureRecognizerRepresentable {
     class Pan: UIPanGestureRecognizer {
         var startedAt: TimeInterval = 0
         var startWindowX: CGFloat = .greatestFiniteMagnitude
+        var startWindowPoint: CGPoint?
         var windowWidth: CGFloat = 0
+        var startedInExcludedRegion = false
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             startedAt = ProcessInfo.processInfo.systemUptime
             VipiHaptics.prepareSwipeThresholdArm()
             if let touch = touches.first, let window = view?.window {
-                startWindowX = touch.location(in: window).x
+                let point = touch.location(in: window)
+                startWindowPoint = point
+                startWindowX = point.x
                 windowWidth = window.bounds.width
+                startedInExcludedRegion = SwipeExclusionRegistry.shared.contains(point)
             } else {
+                startWindowPoint = nil
                 startWindowX = .greatestFiniteMagnitude
                 windowWidth = 0
+                startedInExcludedRegion = false
             }
             super.touchesBegan(touches, with: event)
         }
@@ -46,8 +53,16 @@ struct MessagePan: UIGestureRecognizerRepresentable {
             self.outgoing = outgoing
             self.rtl = rtl
         }
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if let window = touch.window ?? gestureRecognizer.view?.window {
+                let point = touch.location(in: window)
+                if SwipeExclusionRegistry.shared.contains(point) { return false }
+            }
+            return true
+        }
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? Pan, let view = pan.view,
+                !pan.startedInExcludedRegion,
                 ProcessInfo.processInfo.systemUptime - pan.startedAt < 0.35
             else { return false }
             if pan.isInBackEdge(rtl: rtl) { return false }

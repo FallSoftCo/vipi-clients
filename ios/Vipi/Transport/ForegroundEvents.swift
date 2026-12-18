@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 /// A wake-up hint contains no message, sender, ciphertext or translation. The
 /// ordinary authenticated inbox/receipt path remains the only delivery path.
@@ -198,10 +199,8 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                         } catch {}
                     }
                     defer { watchdog.cancel() }
-                    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                        task.sendPing { error in
-                            if let error { continuation.resume(throwing: error) } else { continuation.resume() }
-                        }
+                    try await Self.performOneShotPing { completion in
+                        task.sendPing(pongReceiveHandler: completion)
                     }
                 }
             } catch {
@@ -209,6 +208,56 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                     task.cancel(with: .goingAway, reason: nil)
                 }
             }
+        }
+    }
+
+    private final class PingCancelBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cancelled = false
+        private var continuation: OnceThrowingContinuation<Void>?
+
+        func bind(_ continuation: OnceThrowingContinuation<Void>) -> Bool {
+            lock.withLock {
+                if cancelled { return true }
+                self.continuation = continuation
+                return false
+            }
+        }
+
+        func cancel() {
+            let active: OnceThrowingContinuation<Void>? = lock.withLock {
+                cancelled = true
+                let current = continuation
+                continuation = nil
+                return current
+            }
+            active?.resume(throwing: CancellationError())
+        }
+    }
+
+    /// Wraps callback-based WebSocket ping completion in a lock-guarded one-shot continuation so
+    /// CFNetwork double-invocations on `cancel()` during app backgrounding can never trap (`SIGTRAP`).
+    nonisolated static func performOneShotPing(
+        _ send: @Sendable (@escaping @Sendable (Error?) -> Void) -> Void
+    ) async throws {
+        let cancelBox = PingCancelBox()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                let once = OnceThrowingContinuation(continuation)
+                if cancelBox.bind(once) {
+                    once.resume(throwing: CancellationError())
+                    return
+                }
+                send { error in
+                    if let error {
+                        once.resume(throwing: error)
+                    } else {
+                        once.resume()
+                    }
+                }
+            }
+        } onCancel: {
+            cancelBox.cancel()
         }
     }
     func receiveHint() async throws { _ = try await receiveEvent() }
