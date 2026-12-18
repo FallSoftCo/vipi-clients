@@ -203,6 +203,27 @@
       "asset": "legal/upstream/webrtc-BSD-3-Clause-LICENSE.txt",
       "sha256": "26d490ec1721570560ab77a2ebcbfc94eecb927047eaae081597957d305b6662",
       "bytes": 1525
+    },
+    {
+      "coordinate": "com.microsoft.onnxruntime:onnxruntime-android:1.24.3:MIT",
+      "url": "https://github.com/microsoft/onnxruntime/blob/v1.24.3/LICENSE",
+      "asset": "legal/upstream/microsoft-onnxruntime-1.24.3-MIT-LICENSE.txt",
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+      "bytes": 1073
+    },
+    {
+      "coordinate": "rhasspy:piper-neural-voices:MIT",
+      "url": "https://github.com/rhasspy/piper/blob/master/LICENSE.md",
+      "asset": "legal/upstream/piper-neural-voices-MIT-NOTICE.txt",
+      "sha256": "b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db",
+      "bytes": 2369
+    },
+    {
+      "coordinate": "helsinki-nlp:opus-mt-tatoeba-mt:CC-BY-4.0",
+      "url": "https://huggingface.co/Helsinki-NLP",
+      "asset": "legal/upstream/helsinki-nlp-opus-mt-CC-BY-4.0.txt",
+      "sha256": "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9",
+      "bytes": 18652
     }
   ]
 }

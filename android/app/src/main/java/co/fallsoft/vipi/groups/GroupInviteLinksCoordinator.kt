@@ -86,7 +86,7 @@ internal suspend fun GroupsSession.previewGroupInviteLink(
 internal suspend fun GroupsSession.joinGroupInviteLink(
     linkToken: String,
     preview: GroupInviteLinkPreview?,
-): GroupSnapshot? = perform {
+): GroupInviteLinkJoinResult? = perform {
     val claim = GroupInviteLinkCrypto.claimToken(linkToken)
     val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
     val scope = "join-link/$claimHash"
@@ -94,8 +94,7 @@ internal suspend fun GroupsSession.joinGroupInviteLink(
     when (val result = api.joinInviteLinkV2(claim, requestId)) {
         is GroupInviteLinkJoinResult.PendingApproval -> {
             completed(scope)
-            notice = "Join request sent. An admin will approve your request soon."
-            null
+            result
         }
         is GroupInviteLinkJoinResult.Joined -> {
             val snapshot = result.snapshot
@@ -112,7 +111,7 @@ internal suspend fun GroupsSession.joinGroupInviteLink(
             }
             put(snapshot)
             completed(scope)
-            group(snapshot.id) ?: snapshot
+            GroupInviteLinkJoinResult.Joined(group(snapshot.id) ?: snapshot)
         }
     }
 }

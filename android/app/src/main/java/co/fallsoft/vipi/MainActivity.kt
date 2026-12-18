@@ -13,6 +13,7 @@ import co.fallsoft.vipi.app.VipiApp
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.playInstallReferrer
 import co.fallsoft.vipi.chat.LocalAvatarChat
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.debug.PersistenceProbe
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -86,11 +87,23 @@ class MainActivity : ComponentActivity() {
             model.openNotification(
                 intent.getStringExtra("notification_peer"),
                 intent.getStringExtra("notification_account"),
+                intent.getStringExtra("notification_group"),
             )
         }
         if (intent.action == PushDelivery.ACTION_OPEN_CALL) {
             consumed = true
             PushDelivery.clearIncomingCall(applicationContext)
+        }
+        if (intent.action == PushDelivery.ACTION_ANSWER_CALL) {
+            consumed = true
+            PushDelivery.clearIncomingCall(applicationContext)
+            intent
+                .getStringExtra("notification_call_id")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { callId ->
+                    VoiceCallController.ensureInitialized(applicationContext)
+                        .answerIncomingCallIfMatching(callId)
+                }
         }
         if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER) {
             consumed = true

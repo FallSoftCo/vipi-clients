@@ -217,6 +217,9 @@ internal fun ChatSession.enqueueOutgoingMessage(
         silent = silent,
     )
     onCommitted()
+    pendingRetryAttempts = 0
+    pendingRetryJob?.cancel()
+    pendingRetryJob = null
     if (!features.isNonTimelineEvent) {
         acceptedPeers = acceptedPeers + peer
         pendingRequestPeers = pendingRequestPeers - peer

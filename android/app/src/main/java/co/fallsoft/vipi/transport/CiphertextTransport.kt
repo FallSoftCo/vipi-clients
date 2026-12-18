@@ -134,31 +134,59 @@ internal class CiphertextTransport(
         }
     }
 
-    private suspend fun <T> execute(request: Request, consume: (Response, () -> Unit) -> T): T =
-        suspendCancellableCoroutine { continuation ->
-            val call = http.newCall(request)
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(
-                object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        if (continuation.isActive) continuation.resumeWithException(e)
-                    }
+    private fun isRetryableSocketFailure(error: IOException): Boolean =
+        generateSequence<Throwable>(error) { it.cause }
+            .any {
+                it is java.io.EOFException ||
+                    it is java.net.SocketException ||
+                    it is java.net.SocketTimeoutException ||
+                    it is okhttp3.internal.http2.ConnectionShutdownException ||
+                    it is okhttp3.internal.http2.StreamResetException
+            }
 
-                    override fun onResponse(call: Call, response: Response) {
-                        try {
-                            val value = response.use {
-                                consume(it) {
-                                    if (!continuation.isActive)
-                                        throw CancellationException("Media transfer cancelled")
-                                }
+    private suspend fun <T> execute(
+        request: Request,
+        client: OkHttpClient = http,
+        consume: (Response, () -> Unit) -> T,
+    ): T = suspendCancellableCoroutine { continuation ->
+        val call = client.newCall(request)
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(
+            object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        val value = response.use {
+                            consume(it) {
+                                if (!continuation.isActive)
+                                    throw CancellationException("Media transfer cancelled")
                             }
-                            if (continuation.isActive) continuation.resume(value)
-                        } catch (error: Exception) {
-                            if (continuation.isActive) continuation.resumeWithException(error)
                         }
+                        if (continuation.isActive) continuation.resume(value)
+                    } catch (error: Exception) {
+                        if (continuation.isActive) continuation.resumeWithException(error)
                     }
                 }
-            )
+            }
+        )
+    }
+
+    private suspend fun <T> executeWithFreshReconnect(
+        buildRequest: () -> Request,
+        consume: (Response, () -> Unit) -> T,
+    ): T =
+        try {
+            execute(buildRequest(), http, consume)
+        } catch (error: IOException) {
+            if (error is ServiceFailure || !isRetryableSocketFailure(error)) throw error
+            val freshClient =
+                if (http === VipiHttpClients.mediaClient)
+                    VipiHttpClients.freshConnectionMediaClient()
+                else http
+            execute(buildRequest(), freshClient, consume)
         }
 
     private suspend fun <T> authenticated(operation: suspend (String) -> T): T {
@@ -195,9 +223,10 @@ internal class CiphertextTransport(
         require(source.isFile && source.length() == part.ciphertextBytes) {
             "Encrypted attachment is missing or incomplete"
         }
-        val body = streamingBody(part, source)
         return authenticated { token ->
-            execute(request("PUT", part, device, token, body)) { response, active ->
+            executeWithFreshReconnect({
+                request("PUT", part, device, token, streamingBody(part, source))
+            }) { response, active ->
                 active()
                 checked(response)
                 json(response).also {
@@ -224,13 +253,13 @@ internal class CiphertextTransport(
             "Encrypted attachment is missing or incomplete"
         }
         val target = validatedExternalUrl(rawUrl)
-        val req =
+        executeWithFreshReconnect({
             Request.Builder()
                 .url(target)
                 .method("PUT", streamingBody(part, source))
                 .header("Accept", "application/json")
                 .build()
-        execute(req) { response, active ->
+        }) { response, active ->
             active()
             checked(response)
             Unit

@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
+import co.fallsoft.vipi.media.SwipeExclusionRegistry
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -253,18 +255,29 @@ internal fun Modifier.messageSwipes(
         }
 }
 
+internal fun isSwipeStartExcluded(
+    position: Offset,
+    edgeMarginPx: Float,
+    windowWidth: Float,
+    exclusions: SwipeExclusionRegistry?,
+): Boolean =
+    position.x <= edgeMarginPx ||
+        (windowWidth > 0f && position.x >= windowWidth - edgeMarginPx) ||
+        exclusions?.contains(position) == true
+
 /**
  * Observe unidirectional horizontal swipe-to-reply (swipe right in LTR) on the transcript for both
  * incoming and outgoing messages, freeing swipe-left for Chat <-> Plans <-> Media navigation while
- * leaving edge back swipes and vertical scrolling uncontested.
+ * leaving edge back swipes, voice-note scrubbers, and vertical scrolling uncontested.
  */
 internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = composed {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val view = LocalView.current
     val rootView = view.rootView
+    val exclusions = LocalSwipeExclusionRegistry.current
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     this.onGloballyPositioned { coordinates = it }
-        .pointerInput(targets, rtl) {
+        .pointerInput(targets, rtl, exclusions) {
             val edgeMarginPx = 28.dp.toPx()
             val resistanceStartPx = SWIPE_RESISTANCE_START_DP.dp.toPx()
             val maxTravelPx = SWIPE_MAX_TRAVEL_DP.dp.toPx()
@@ -277,10 +290,7 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                     coordinates?.takeIf { it.isAttached }?.localToWindow(down.position)
                         ?: return@awaitEachGesture
                 val windowWidth = rootView.width.toFloat()
-                if (
-                    position.x <= edgeMarginPx ||
-                        (windowWidth > 0f && position.x >= windowWidth - edgeMarginPx)
-                )
+                if (isSwipeStartExcluded(position, edgeMarginPx, windowWidth, exclusions))
                     return@awaitEachGesture
                 val hit =
                     targets.hits.values.firstOrNull { it.bounds.contains(position) }

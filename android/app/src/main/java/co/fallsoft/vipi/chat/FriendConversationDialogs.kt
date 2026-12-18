@@ -135,7 +135,7 @@ internal fun FriendConversationDialogs(
         SecurityNumberSheet(chat, peer, dismiss = { dialogs.showSecurityNumber = false })
     if (dialogs.chooseCopy)
         MessageOriginalChooser(
-            messages.map { MessageChoice(it.id.toString(), it.text) },
+            messages.asReversed().map { MessageChoice(it.id.toString(), it.text) },
             dismiss = { dialogs.chooseCopy = false },
         )
     if (dialogs.chooseReport)

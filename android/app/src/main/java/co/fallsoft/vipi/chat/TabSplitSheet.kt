@@ -217,10 +217,12 @@ internal fun TabSplitSheet(
         }
     val effectiveTotalMinor = computedShares.values.sum()
     val hasDebtorShare = computedShares.any { (id, amt) -> id != selfId.toString() && amt > 0L }
-    val ownRails =
+    val allOwnRails =
         remember(vault, chat.revision) {
             vault?.let { PeerPaymentProfileStore.railsForOutboundSplit(it) }.orEmpty()
         }
+    val ownRails =
+        remember(allOwnRails, currency) { compatibleOutboundRails(allOwnRails, currency) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -507,6 +509,8 @@ internal fun TabSplitSheet(
 
             TabSplitPaymentHandlesRow(
                 ownRails = ownRails,
+                hasSavedHandles = allOwnRails.isNotEmpty(),
+                currency = currency,
                 onClick = { if (vault != null) showManageHandles = true },
             )
 
@@ -613,15 +617,25 @@ private fun TabSplitSummaryBlock(
     }
 }
 
+internal fun compatibleOutboundRails(
+    rails: List<PaymentRail>,
+    currency: String,
+): List<PaymentRail> = rails.filter { PaymentDeepLinkBuilder.isCurrencyCompatible(it, currency) }
+
 @Composable
 private fun TabSplitPaymentHandlesRow(
     ownRails: List<PaymentRail>,
+    hasSavedHandles: Boolean,
+    currency: String,
     onClick: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(onClick = onClick)
+                .testTag("tab-split-payment-handles-row"),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -629,14 +643,19 @@ private fun TabSplitPaymentHandlesRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (ownRails.isEmpty()) stringResource(R.string.tab_split_no_handle_saved)
-                    else
-                        stringResource(
-                            R.string.tab_split_pay_via,
-                            ownRails.joinToString(", ") { it.kind.displayName },
-                        ),
+                    when {
+                        ownRails.isNotEmpty() ->
+                            stringResource(
+                                R.string.tab_split_pay_via,
+                                ownRails.joinToString(", ") { it.kind.displayName },
+                            )
+                        hasSavedHandles ->
+                            stringResource(R.string.tab_split_no_handle_for_currency, currency)
+                        else -> stringResource(R.string.tab_split_no_handle_saved)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
+                    modifier = Modifier.testTag("tab-split-pay-via-text"),
                 )
                 Text(
                     stringResource(R.string.tab_split_manage_handles_hint),

@@ -7,6 +7,7 @@ import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.auth.friendInviteText
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.groups.GroupInviteLinkJoinResult
 import co.fallsoft.vipi.groups.GroupInviteLinkPreview
 import co.fallsoft.vipi.groups.joinGroupInviteLink
 import co.fallsoft.vipi.groups.previewGroupInviteLink
@@ -230,22 +231,32 @@ internal suspend fun VipiModel.executePendingGroupJoin() {
     if (joiningGroupByLink || active.userID != account || !active.ready) return
     joiningGroupByLink = true
     try {
-        val snapshot = groups.joinGroupInviteLink(pending.token, pending.preview)
-        if (snapshot != null) {
-            pendingGroupJoin = null
-            persistPendingInvitation(null)
-            openGroupFromInbox(snapshot.id)
-        } else {
-            pendingGroupJoin = null
-            val noticeText = groups.notice.orEmpty()
-            val dynamicCap = pending.preview.maxMembers
-            invitationError =
-                when {
-                    noticeText.contains("full", ignoreCase = true) ||
-                        noticeText.contains(dynamicCap.toString()) ->
-                        R.string.group_invite_link_full
-                    else -> R.string.invitation_try_again
-                }
+        when (val result = groups.joinGroupInviteLink(pending.token, pending.preview)) {
+            is GroupInviteLinkJoinResult.Joined -> {
+                pendingGroupJoin = null
+                persistPendingInvitation(null)
+                invitationError = null
+                invitationStatus = null
+                openGroupFromInbox(result.snapshot.id)
+            }
+            is GroupInviteLinkJoinResult.PendingApproval -> {
+                pendingGroupJoin = null
+                persistPendingInvitation(null)
+                invitationError = null
+                invitationStatus = R.string.group_invite_link_pending_approval
+            }
+            null -> {
+                pendingGroupJoin = null
+                val noticeText = groups.notice.orEmpty()
+                val dynamicCap = pending.preview.maxMembers
+                invitationError =
+                    when {
+                        noticeText.contains("full", ignoreCase = true) ||
+                            noticeText.contains(dynamicCap.toString()) ->
+                            R.string.group_invite_link_full
+                        else -> R.string.invitation_try_again
+                    }
+            }
         }
     } catch (cancelled: CancellationException) {
         throw cancelled

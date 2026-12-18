@@ -389,6 +389,15 @@ object SdpAudioPolicy {
         return hasAudio && hasIceUfrag && hasIcePwd && extractDtlsFingerprints(sdp).isNotEmpty()
     }
 
+    /**
+     * First 4 uppercase hex octets (`XX:XX:XX:XX`) of the SDP's DTLS fingerprint for call SAS UI.
+     */
+    fun shortFingerprintPrefix(sdp: String): String? {
+        val first = extractDtlsFingerprints(sdp).firstOrNull() ?: return null
+        val octets = first.value.split(':')
+        return if (octets.size >= 4) octets.take(4).joinToString(":") else null
+    }
+
     fun applyAudioPolicy(
         sdp: String,
         enableRed: Boolean = false,

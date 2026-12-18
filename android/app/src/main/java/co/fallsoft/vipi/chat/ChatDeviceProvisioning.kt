@@ -207,14 +207,12 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
 internal suspend fun ChatSession.ensureKeysProvisionedIfNeeded() {
     if (!ready || isSessionClosed) return
     val active = sessionCore ?: return
-    if (keysProvisionedDevice != active.device.id) {
-        provisionDeviceAndKeys()
-        return
-    }
     val nowWall = System.currentTimeMillis()
     val nowMono = SignalKeys.defaultMonoClockMs()
+    val firstCheck = keysProvisionedDevice != active.device.id
     val due =
-        keyInventoryCheckForced ||
+        firstCheck ||
+            keyInventoryCheckForced ||
             nowMono >= nextKeyInventoryCheckMonoMs ||
             active.keys.signedPreKeyNeedsRotation(nowWall)
     if (!due) return

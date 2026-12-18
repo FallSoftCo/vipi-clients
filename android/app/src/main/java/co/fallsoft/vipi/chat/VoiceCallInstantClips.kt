@@ -224,6 +224,58 @@ internal fun VoiceCallController.acceptIncomingInstantClip(
     togglePlayInstantClip(clipId)
 }
 
+private fun recordDtlsFingerprint(
+    controller: VoiceCallController,
+    sdp: String,
+    onlyIfUnset: Boolean = false,
+) {
+    val prefix = SdpAudioPolicy.shortFingerprintPrefix(sdp) ?: return
+    controller.updateCallState {
+        if (!onlyIfUnset || it.dtlsFingerprintPrefix == null) {
+            it.copy(dtlsFingerprintPrefix = prefix)
+        } else it
+    }
+}
+
+private fun applyRemoteAnswerSignal(controller: VoiceCallController, sdp: String) {
+    controller.cancelRingTimeout()
+    recordDtlsFingerprint(controller, sdp)
+    controller.activeEngine?.applyRemoteAnswer(sdp)
+    controller.transitionSession(CallSessionEvent.RemoteAnswer)
+}
+
+private fun applyRemoteIceRestartSignal(
+    controller: VoiceCallController,
+    peer: UUID,
+    sdp: String,
+) {
+    recordDtlsFingerprint(controller, sdp)
+    val polite =
+        controller.currentAccountId?.let {
+            CallSessionStateMachine.isPolitePeer(it.toString(), peer.toString())
+        } ?: true
+    controller.activeEngine?.applyRemoteIceRestartOffer(sdp, polite = polite)
+}
+
+private fun sendLocalOfferSignal(
+    controller: VoiceCallController,
+    callId: String,
+    peer: UUID,
+    sdp: String,
+    isIceRestart: Boolean,
+) {
+    if (!isIceRestart) recordDtlsFingerprint(controller, sdp, onlyIfUnset = true)
+    controller.sendOrBufferSignal(
+        peer,
+        CallSignalPayload(
+            callId = callId,
+            type = if (isIceRestart) CallSignalType.ICE_RESTART else CallSignalType.OFFER,
+            sentAtMs = controller.wallClockMs(),
+            sdp = sdp,
+        ),
+    )
+}
+
 internal fun VoiceCallController.dispatchActiveCallSignal(
     current: ActiveVoiceCallState,
     signal: CallSignalPayload,
@@ -232,9 +284,7 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
         CallSignalType.ANSWER -> {
             if (!current.sessionState.isActiveSession) return false
             val sdp = signal.sdp?.takeIf(SdpAudioPolicy::hasValidDtlsFingerprint) ?: return false
-            cancelRingTimeout()
-            activeEngine?.applyRemoteAnswer(sdp)
-            transitionSession(CallSessionEvent.RemoteAnswer)
+            applyRemoteAnswerSignal(this, sdp)
             true
         }
         CallSignalType.ICE -> {
@@ -256,11 +306,7 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
                 return false
             }
             val sdp = signal.sdp?.takeIf(SdpAudioPolicy::hasValidDtlsFingerprint) ?: return false
-            val polite =
-                currentAccountId?.let {
-                    CallSessionStateMachine.isPolitePeer(it.toString(), current.peer.toString())
-                } ?: true
-            activeEngine?.applyRemoteIceRestartOffer(sdp, polite = polite)
+            applyRemoteIceRestartSignal(this, current.peer, sdp)
             true
         }
         CallSignalType.RINGING -> {
@@ -319,16 +365,7 @@ internal fun VoiceCallController.buildEngineListener(
                         true
                 )
                     return@launch
-                sendOrBufferSignal(
-                    peer,
-                    CallSignalPayload(
-                        callId = callId,
-                        type =
-                            if (isIceRestart) CallSignalType.ICE_RESTART else CallSignalType.OFFER,
-                        sentAtMs = wallClockMs(),
-                        sdp = sdp,
-                    ),
-                )
+                sendLocalOfferSignal(this@buildEngineListener, callId, peer, sdp, isIceRestart)
             }
         }
 

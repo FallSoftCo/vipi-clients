@@ -1,6 +1,9 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
@@ -98,6 +101,13 @@ internal class ConversationTranslation(
 
     val replayFailure: String?
         get() = uiState.replayFailure
+
+    var downloadingModels by mutableStateOf(false)
+        private set
+
+    internal fun setDownloadingModels(active: Boolean) {
+        downloadingModels = active
+    }
 
     val preparationFailed: Boolean
         get() = uiState.preparationFailed

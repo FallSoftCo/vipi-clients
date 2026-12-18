@@ -34,12 +34,15 @@ internal object VipiHttpClients {
     val mediaClient: OkHttpClient by lazy {
         sharedBase
             .newBuilder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(45, TimeUnit.SECONDS)
             .callTimeout(120, TimeUnit.SECONDS)
             .build()
     }
+
+    fun freshConnectionMediaClient(): OkHttpClient =
+        mediaClient.newBuilder().connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS)).build()
 
     val eventsClient: OkHttpClient by lazy {
         sharedBase

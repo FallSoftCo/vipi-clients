@@ -20,8 +20,9 @@ Android packaging Copyright (c) Stream.io Inc., Apache-2.0):
 https://github.com/GetStream/webrtc-android
 
 On-device language identification and translation use:
-- Mozilla Firefox Translations v3.0 (Bergamot, MPL-2.0) on-demand Play Asset
-  Delivery language packs (56 bidirectional languages, manifest pinned in
+- Mozilla Firefox Translations v3.0 (Bergamot, MPL-2.0) and Helsinki-NLP
+  OPUS-MT / Tatoeba-MT (CC-BY-4.0) on-demand Play Asset Delivery language packs
+  (56 bidirectional languages, manifest pinned in
   data/translation/bergamot-v3-manifest.json) executed locally by the vendored
   mozilla/translations inference engine (commit 69c16b73f5e907466799d79e14b8df2241479c41,
   MPL-2.0) and its retained third-party libraries in android/vendor/bergamot:

@@ -115,10 +115,10 @@ internal class ServiceClient(
         CiphertextTransport(endpoint) { rejected -> authentication.accessToken(userID, rejected) }
     private val base = endpoint.toHttpUrl()
     private val retryNotBeforeByScope = ConcurrentHashMap<String, AtomicLong>()
-    // A peer capability lookup is read-only. Reconnect once on a fresh socket if its transport
-    // breaks.
-    private val capabilityPath =
-        Regex("/v1/media/capability/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+    // Read-only GET requests and idempotent media reservation/completion calls can safely
+    // reconnect once on a fresh socket if a pooled keep-alive socket went stale (e.g. Doze wake).
+    private val mediaCompletePath =
+        Regex("/v1/media/uploads/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/complete")
 
     init {
         require(
@@ -209,6 +209,27 @@ internal class ServiceClient(
         )
     }
 
+    private fun canReconnectOnSocketFailure(
+        method: String,
+        path: String,
+        body: JSONObject?,
+        device: DeviceCredential?,
+    ): Boolean =
+        (method == "GET" && body == null && (device != null || path == "/v1/me")) ||
+            (method == "POST" &&
+                device != null &&
+                (path == "/v1/media/uploads" || mediaCompletePath.matches(path)))
+
+    private fun isRetryableSocketFailure(failure: IOException): Boolean =
+        generateSequence<Throwable>(failure) { it.cause }
+            .any {
+                it is java.io.EOFException ||
+                    it is java.net.SocketException ||
+                    it is java.net.SocketTimeoutException ||
+                    it is okhttp3.internal.http2.ConnectionShutdownException ||
+                    it is okhttp3.internal.http2.StreamResetException
+            }
+
     private suspend fun exchange(
         method: String,
         path: String,
@@ -224,12 +245,7 @@ internal class ServiceClient(
                 !path.contains('?') &&
                 !path.contains('#')
         )
-        var canReconnect =
-            method == "GET" &&
-                body == null &&
-                query.isEmpty() &&
-                device != null &&
-                capabilityPath.matches(path)
+        var canReconnect = canReconnectOnSocketFailure(method, path, body, device)
         var token = if (authenticated) authentication.accessToken(userID) else null
         val scope = cooldownScope(path)
         val scopeRetryNotBefore = retryNotBeforeByScope[scope]?.get() ?: 0L
@@ -288,16 +304,7 @@ internal class ServiceClient(
                     try {
                         read(http)
                     } catch (failure: IOException) {
-                        if (
-                            !canReconnect ||
-                                generateSequence<Throwable>(failure) { it.cause }
-                                    .none {
-                                        it is java.io.EOFException ||
-                                            it is java.net.SocketException ||
-                                            it is java.net.SocketTimeoutException
-                                    }
-                        )
-                            throw failure
+                        if (!canReconnect || !isRetryableSocketFailure(failure)) throw failure
                         currentCoroutineContext().ensureActive()
                         canReconnect = false
                         read(VipiHttpClients.freshConnectionApiClient())

@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -171,10 +172,20 @@ internal fun CallScreen(
                         tint = palette.secondary,
                         modifier = Modifier.size(15.dp),
                     )
+                    val sasCode = call.dtlsFingerprintPrefix
                     Text(
-                        stringResource(R.string.call_encrypted_subtitle),
-                        style = MaterialTheme.typography.labelMedium,
+                        text =
+                            if (sasCode != null) {
+                                "${stringResource(R.string.call_encrypted_subtitle)} · $sasCode"
+                            } else {
+                                stringResource(R.string.call_encrypted_subtitle)
+                            },
+                        style =
+                            MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = if (sasCode != null) FontFamily.Monospace else null
+                            ),
                         color = palette.secondary,
+                        modifier = Modifier.testTag("call-dtls-sas-code"),
                     )
                 }
 

@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.notifications
 
+import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.Dispatchers
@@ -18,13 +19,24 @@ class VipiMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         if (!shouldHandlePushData(message.data)) return
+        val urgency = message.data["urgency"]
         val delivered = runCatching {
             runBlocking(Dispatchers.IO) {
-                syncInboxAndNotify(applicationContext, timeoutMs = 12_000)
+                syncInboxAndNotify(
+                    applicationContext,
+                    timeoutMs = FAST_PATH_TIMEOUT_MS,
+                    urgency = urgency,
+                )
             }
         }
+            .onFailure { failure ->
+                Log.w(TAG, "FCM fast-path exception: ${failure.javaClass.simpleName}")
+            }
             .getOrDefault(false)
-        if (!delivered) PushDelivery.request(this)
+        if (!delivered) {
+            Log.w(TAG, "FCM fast-path incomplete (urgency=${urgency ?: "normal"}); queuing worker")
+            PushDelivery.request(this)
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -33,6 +45,8 @@ class VipiMessagingService : FirebaseMessagingService() {
     }
 
     companion object {
+        private const val TAG = "VipiMessagingService"
+        internal const val FAST_PATH_TIMEOUT_MS = 18_000L
         private val ALLOWED_URGENCIES = setOf("normal", "call", "call_cancel")
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {

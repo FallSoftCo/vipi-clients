@@ -73,6 +73,7 @@ internal data class ActiveVoiceCallState(
     val signalRecoveredInClipsMode: Boolean = false,
     val showLeaveCallMeOffer: Boolean = false,
     val endReason: CallEndReason? = null,
+    val dtlsFingerprintPrefix: String? = null,
 )
 
 internal interface CallSessionHandle {

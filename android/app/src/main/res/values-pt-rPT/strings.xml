@@ -1295,4 +1295,11 @@
     </plurals>
     <string name="group_recovery_no_approval_note" formatted="false">Rever esta lista não aprova novas identidades de encriptação nem a adesão.</string>
     <string name="group_recovery_close_action" formatted="false">Fechar alteração guardada</string>
+    <string name="notification_channel_calls" formatted="false">Chamadas recebidas</string>
+    <string name="notification_channel_calls_description" formatted="false">Chamadas de voz recebidas com encriptação ponto a ponto.</string>
+    <string name="group_invite_link_pending_title" formatted="false">Pedido enviado</string>
+    <string name="group_invite_link_pending_approval" formatted="false">Pedido enviado — a aguardar aprovação de um administrador.</string>
+    <string name="translation_downloading_status" formatted="false">A transferir…</string>
+    <string name="tab_split_no_handle_for_currency">Nenhuma conta de pagamento guardada para %1$s</string>
+    <string name="tab_split_status_claimed_paid" formatted="false">Assinalado como pago</string>
 </resources>

@@ -429,6 +429,7 @@ internal fun PlanTabSplitDetailSheet(
                 scope = scope,
                 groupsSession = groupsSession,
                 group = group,
+                initiallyExpanded = true,
             )
             Spacer(Modifier.height(12.dp))
         }

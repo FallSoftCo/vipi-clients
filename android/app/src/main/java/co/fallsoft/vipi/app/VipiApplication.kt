@@ -88,6 +88,7 @@ class VipiApplication : Application(), Configuration.Provider {
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 }
         )
+        PushDelivery.ensureIncomingCallChannel(this)
         if (
             getSystemService(UserManager::class.java)?.isUserUnlocked != false &&
                 Authentication(this).userID != null

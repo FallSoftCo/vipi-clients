@@ -43,6 +43,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -96,6 +97,7 @@ internal class ChatSession(
         internal set
 
     var visitedConversation = false
+    internal var activeGroupId by mutableStateOf<UUID?>(null)
     internal var checkedSurveySession: String? = null
 
     internal var sessionCore: MessagingCore? = null
@@ -115,6 +117,15 @@ internal class ChatSession(
         get() = sessionTranslations.current
 
     private val newMessageObservers = mutableMapOf<Any, Pair<UUID, (String, String) -> Unit>>()
+    private val incomingBannerObservers = mutableMapOf<Any, (IncomingBannerMessage) -> Unit>()
+
+    internal data class IncomingBannerMessage(
+        val conversation: ConversationRef,
+        val messageId: String,
+        val title: String,
+        val senderName: String?,
+        val preview: String?,
+    )
 
     var notificationPreviews by mutableStateOf(false)
         internal set
@@ -125,6 +136,16 @@ internal class ChatSession(
         val preview: String?,
         internal val originalForImmersion: String? = null,
         val isMessageRequest: Boolean = false,
+    )
+
+    data class GroupNotificationDelivery(
+        val groupId: UUID,
+        val groupTitle: String,
+        val messageId: String,
+        val pending: Boolean,
+        val preview: String?,
+        val senderName: String?,
+        internal val originalForImmersion: String? = null,
     )
 
     var groups by mutableStateOf<GroupsSession?>(null)
@@ -192,6 +213,8 @@ internal class ChatSession(
         internal set
 
     internal var syncDone: CompletableDeferred<Unit>? = null
+    internal var pendingRetryJob: Job? = null
+    internal var pendingRetryAttempts = 0
     @Volatile override var isSessionClosed = false
 
     override val sessionAccountId: UUID?
@@ -289,7 +312,26 @@ internal class ChatSession(
         )
     }
 
-    internal fun notifyNewMessage(peer: UUID, id: String, text: String) {
+    internal fun observeIncomingBannerMessages(
+        owner: Any,
+        action: (IncomingBannerMessage) -> Unit,
+    ) {
+        incomingBannerObservers[owner] = action
+    }
+
+    internal fun removeIncomingBannerObserver(owner: Any) {
+        incomingBannerObservers.remove(owner)
+    }
+
+    internal fun notifyIncomingGroupMessage(message: GroupMessage) {
+        if (incomingBannerObservers.isEmpty()) return
+        val banner = buildIncomingGroupBanner(this, message) ?: return
+        incomingBannerObservers.values.toList().forEach { observer ->
+            runCatching { observer(banner) }
+        }
+    }
+
+    internal fun notifyNewMessage(peer: UUID, id: String, text: String, incoming: Boolean = false) {
         val matches = newMessageObservers.values.toList().filter { it.first == peer }
         MessageAudioQualification.emit("durable_message", id, "observer_matches" to matches.size)
         matches.forEach {
@@ -302,6 +344,13 @@ internal class ChatSession(
                     )
                 }
         }
+        if (incoming && incomingBannerObservers.isNotEmpty()) {
+            buildIncomingDirectBanner(this, peer, id, text)?.let { banner ->
+                incomingBannerObservers.values.toList().forEach { observer ->
+                    runCatching { observer(banner) }
+                }
+            }
+        }
     }
 
     fun changeNotificationPreviews(enabled: Boolean) = updateNotificationPreviews(enabled)
@@ -313,6 +362,19 @@ internal class ChatSession(
 
     fun notificationPosted(deliveries: Map<UUID, String>) {
         sessionHistory?.notificationPosted(deliveries)
+    }
+
+    fun groupNotificationDeliveries(
+        protectedStorageAvailable: Boolean
+    ): List<GroupNotificationDelivery> =
+        buildGroupNotificationDeliveries(this, protectedStorageAvailable)
+
+    fun groupNotificationPosted(deliveries: Map<UUID, String>) {
+        groups?.markNotificationsPosted(deliveries)
+    }
+
+    fun clearGroupNotification(groupId: UUID) {
+        PushDelivery.clearGroup(appContext, userID, groupId)
     }
 
     internal suspend fun checkInboxProtocol() = checkRemoteInboxProtocol()
@@ -637,7 +699,15 @@ internal class ChatSession(
         repository: AttachmentRepository,
     ): Bitmap? = loadPeerPhotoThumbnail(peer, manifest, repository)
 
-    suspend fun synchronize() = runSynchronize()
+    suspend fun synchronize(backgroundPush: Boolean = false) = runSynchronize(backgroundPush)
+
+    fun requestSynchronize() {
+        if (isSessionClosed || !ready || needsReauthentication) return
+        pendingRetryAttempts = 0
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
+        sessionMediaScope.launch { synchronize() }
+    }
 
     suspend fun registerPush(token: String) = registerDevicePushToken(token)
 
@@ -692,6 +762,9 @@ internal class ChatSession(
 
     override fun close() {
         runCatching { VoiceCallController.ensureInitialized(appContext).onSessionClosed(this) }
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
+        pendingRetryAttempts = 0
         sessionMediaScope.cancel()
         keysProvisionedDevice = null
         nextKeyInventoryCheckMonoMs = 0L
@@ -699,6 +772,7 @@ internal class ChatSession(
         sessionActivity?.close()
         sessionActivity = null
         newMessageObservers.clear()
+        incomingBannerObservers.clear()
         sessionTranslations.close()
         isSessionClosed = true
         ready = false

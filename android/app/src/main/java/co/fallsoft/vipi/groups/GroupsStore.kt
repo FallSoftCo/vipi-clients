@@ -97,7 +97,7 @@ internal class GroupsStore(val vault: VaultStore) {
                 "The group changed. Refresh and review the people."
             }
         }
-        val effective =
+        val merged =
             if (
                 group.isCompactSummary &&
                     previous != null &&
@@ -111,6 +111,7 @@ internal class GroupsStore(val vault: VaultStore) {
                     isCompactSummary = false,
                 )
             } else group
+        val effective = GroupNotificationSupport.pruneAdmittedPendingLists(merged)
         val statusIdxMarker = "$GROUP_STATUS_INDEX_PREFIX${effective.id}"
         val hasExistingMessages by lazy {
             vault.pageIDs("group-message", "${effective.id}/", null, 1).isNotEmpty()
@@ -390,6 +391,9 @@ internal class GroupsStore(val vault: VaultStore) {
                     val nextUnread = (index.getInt("unread") - newlyRead.size).coerceAtLeast(0)
                     index.put("unread", nextUnread)
                     vault.put("group-inbox", group.toString(), bytes(index))
+                    if (nextUnread == 0) {
+                        GroupNotificationSupport.clearPostedInTransaction(vault, group)
+                    }
                 }
             }
             true
@@ -767,6 +771,7 @@ internal class GroupsStore(val vault: VaultStore) {
             vault.remove(GROUP_HISTORY_META_KIND, group.toString())
             vault.remove(GROUP_HISTORY_META_KIND, "cursor/$group")
             vault.remove(GROUP_DRAFT_KIND, group.toString())
+            GroupNotificationSupport.clearPostedInTransaction(vault, group)
             GroupsV2SenderKeys.purgeGroupMetadataInTransaction(vault, group)
             vault.remove("metadata", "$GROUP_STATUS_INDEX_PREFIX$group")
         }
@@ -787,6 +792,7 @@ internal class GroupsStore(val vault: VaultStore) {
                         GROUP_QUEUED_KIND,
                         GROUP_QUARANTINE_KIND,
                         GROUP_DRAFT_KIND,
+                        GroupNotificationSupport.POSTED_GROUP_NOTIFICATION_KIND,
                         GroupsMembership.KIND_APPROVED_EPOCH,
                     ) + GroupsV2SenderKeys.ALL_VAULT_KINDS)
                     .distinct()

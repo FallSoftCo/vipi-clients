@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -14,6 +15,7 @@ import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -25,6 +27,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Shared inbox drain + notification poster used by both immediate FCM wakes
@@ -39,6 +42,7 @@ internal suspend fun syncInboxAndNotify(
     preloadedUser: String? = null,
     debugTransport: co.fallsoft.vipi.transport.ChatTransport? = null,
     debugForceFirebaseConfigured: Boolean = false,
+    urgency: String? = null,
 ): Boolean =
     withContext(Dispatchers.IO) {
         val app = context.applicationContext
@@ -57,6 +61,7 @@ internal suspend fun syncInboxAndNotify(
         )
             return@withContext true
         var chat: ChatSession? = null
+        var notified = false
         try {
             withTimeout(timeoutMs) {
                 val active =
@@ -70,30 +75,66 @@ internal suspend fun syncInboxAndNotify(
                     withContext(Dispatchers.Main.immediate) {
                         if (!active.ready) return@withContext false
                         active.checkInboxProtocol()
-                        active.synchronize()
+                        active.synchronize(backgroundPush = true)
                         true
                     }
                 if (!synchronized) return@withTimeout true
                 if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
+                    if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
+                        PushDelivery.clearIncomingCall(app)
+                    }
                     PushDelivery.awaitNotificationImmersion(app, active)
                     if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
                         PushDelivery.notifyAsync(app, active)
+                        notified = true
                     }
                 }
                 withContext(Dispatchers.Main.immediate) { active.lastSyncComplete }
             }
         } catch (cancelled: CancellationException) {
-            if (cancelled is TimeoutCancellationException) false else throw cancelled
-        } catch (_: Exception) {
+            if (cancelled is TimeoutCancellationException) {
+                Log.w("VipiPush", "syncInboxAndNotify timed out after ${timeoutMs}ms")
+                false
+            } else throw cancelled
+        } catch (failure: Exception) {
+            Log.w("VipiPush", "syncInboxAndNotify failed: ${failure.javaClass.simpleName}")
             false
         } finally {
-            chat?.let { leased ->
+            val leased = chat
+            if (leased != null) {
+                if (!notified) {
+                    postPendingNotificationsBestEffort(app, leased, auth, user, urgency)
+                }
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
                     DeliverySessions.release(leased)
                 }
             }
         }
     }
+
+private suspend fun postPendingNotificationsBestEffort(
+    app: Context,
+    leased: ChatSession,
+    auth: Authentication,
+    user: String,
+    urgency: String?,
+) {
+    withContext(NonCancellable) {
+        withTimeoutOrNull(1_500L) {
+            val sessionUsable =
+                withContext(Dispatchers.Main.immediate) { leased.ready && !leased.isSessionClosed }
+            val canNotify =
+                sessionUsable &&
+                    auth.isCurrentAccount(user) &&
+                    suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() == null
+            if (!canNotify) return@withTimeoutOrNull
+            if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
+                PushDelivery.clearIncomingCall(app)
+            }
+            suspendRunCatching { PushDelivery.notifyAsync(app, leased) }
+        }
+    }
+}
 
 /**
  * Durable WorkManager worker that drains encrypted inbox deliveries or refreshes FCM registration.

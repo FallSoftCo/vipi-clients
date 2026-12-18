@@ -512,6 +512,13 @@ internal fun rememberPracticeLanguageSwitcher(
                 )
             }
         }
+    val isDownloading = switcher.busy || switcher.downloadingNames != null
+    LaunchedEffect(translation, isDownloading) {
+        translation?.setDownloadingModels(isDownloading)
+    }
+    DisposableEffect(translation) {
+        onDispose { translation?.setDownloadingModels(false) }
+    }
     switcher.DialogHost()
     return switcher
 }

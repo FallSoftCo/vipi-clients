@@ -216,8 +216,10 @@ internal fun ChatSession.createGroupSession(
         needsIdentityReview = { it in peersNeedingRecovery },
         committed = { message ->
             enqueueDurableTranslation(ConversationRef.Group(message.group), message.renderID)
+            notifyIncomingGroupMessage(message)
         },
         onGroupLeft = { groupId ->
+            PushDelivery.clearGroup(appContext, userID, groupId)
             MessageReminderWorker.cancelConversation(appContext, ConversationRef.Group(groupId))
         },
         blockedPeersProvider = { blockedPeers },
@@ -228,6 +230,7 @@ internal fun ChatSession.createGroupSession(
                         .ensureUploaded(manifest, sessionApi, mediaTransport, currentCore.device)
                 }
             },
+        onGroupRead = { groupId -> PushDelivery.clearGroup(appContext, userID, groupId) },
     )
 }
 

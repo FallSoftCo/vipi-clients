@@ -341,7 +341,7 @@ internal fun FriendConversationScreen(
                 list.stopScroll()
                 withFrameNanos {}
                 revealNewestMessage()
-                chat.synchronize()
+                chat.requestSynchronize()
             }
             fun recordDirectSendCommitted() {
                 if (!blocked && !isMessageRequest)

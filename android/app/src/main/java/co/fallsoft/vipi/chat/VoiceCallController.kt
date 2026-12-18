@@ -72,6 +72,7 @@ internal class VoiceCallController(
     private var resolvedCallMeForActiveCall = false
     private var incomingOfferPrepared = false
     private var pendingAnswer = false
+    private var pendingNotificationAnswerCallId: String? = null
     private var heldByAudioFocusLoss = false
     private var turnExpiresAtMonoMs = 0L
     private var turnFromFallback = false
@@ -286,9 +287,13 @@ internal class VoiceCallController(
         prepareCallResources(bridge)
         CallAudioArbitration.setVoiceCallActive(true)
         val engine = engineFactory().also { activeEngine = it }
+        val answerFromNotification = pendingNotificationAnswerCallId == signal.callId
+        if (answerFromNotification) pendingNotificationAnswerCallId = null
+        val autoAnswerNow = autoAnswerGlare || answerFromNotification
         val initialSessionState =
-            if (autoAnswerGlare) {
+            if (autoAnswerNow) {
                 pendingAnswer = true
+                onClearIncomingCallNotification()
                 activeAudio?.activateForCall(
                     ::onAudioRouteUpdated,
                     ::onAudioFocusLost,
@@ -313,6 +318,7 @@ internal class VoiceCallController(
                 muted = preserveMuted,
                 isPreRingWarm = true,
                 micEnabledOnEngine = false,
+                dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(sdp),
             )
         cachedMuted = preserveMuted
 
@@ -411,6 +417,27 @@ internal class VoiceCallController(
             ),
         )
         finishLocally(CallEndReason.DECLINED, offerLeaveCallMe = false)
+    }
+
+    fun answerIncomingCallIfMatching(callId: String) {
+        onClearIncomingCallNotification()
+        val current = activeCall
+        if (current != null && current.callId == callId) {
+            if (current.sessionState == CallSessionState.INCOMING_RINGING) {
+                answerIncomingCall()
+            }
+            return
+        }
+        pendingNotificationAnswerCallId = callId
+    }
+
+    fun declineIncomingCallIfMatching(callId: String) {
+        onClearIncomingCallNotification()
+        if (pendingNotificationAnswerCallId == callId) pendingNotificationAnswerCallId = null
+        val current = activeCall ?: return
+        if (current.callId == callId && current.sessionState == CallSessionState.INCOMING_RINGING) {
+            declineIncomingCall()
+        }
     }
 
     fun endCall(reason: CallEndReason = CallEndReason.COMPLETED) {
@@ -924,5 +951,28 @@ internal class VoiceCallController(
 
         fun evaluatePeerCallGate(bridge: CallSignalingBridge, peer: UUID): CallTrustGateResult =
             evaluatePeerVoiceCallGate(bridge, peer)
+
+        fun hasRingingCall(): Boolean =
+            sharedInstance?.activeCall?.sessionState == CallSessionState.INCOMING_RINGING
+
+        fun answerIncomingCallFromNotification(callId: String) {
+            val instance = sharedInstance ?: return
+            val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+            if (mainLooper == null || Looper.myLooper() == mainLooper) {
+                instance.answerIncomingCallIfMatching(callId)
+            } else {
+                Handler(mainLooper).post { instance.answerIncomingCallIfMatching(callId) }
+            }
+        }
+
+        fun declineIncomingCallFromNotification(callId: String) {
+            val instance = sharedInstance ?: return
+            val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+            if (mainLooper == null || Looper.myLooper() == mainLooper) {
+                instance.declineIncomingCallIfMatching(callId)
+            } else {
+                Handler(mainLooper).post { instance.declineIncomingCallIfMatching(callId) }
+            }
+        }
     }
 }

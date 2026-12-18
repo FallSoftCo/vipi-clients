@@ -611,7 +611,7 @@ internal fun refreshDirectConversation(
     onMessages: (List<ChatItem>) -> Unit,
     onAddNewBelow: (Int) -> Unit,
     onInitialLoad: (draft: String, earlierAvailable: Boolean) -> Unit,
-    onError: (String) -> Unit,
+    onError: (String?) -> Unit,
 ) {
     try {
         val current = chat.messages(peer)
@@ -636,6 +636,7 @@ internal fun refreshDirectConversation(
             )
         }
         if (followingLatest) chat.markRead(peer)
+        if (chat.lastSyncComplete && chat.notice == null) onError(null)
     } catch (_: Exception) {
         onError(context.getString(R.string.chat_saved_open_failed))
     }

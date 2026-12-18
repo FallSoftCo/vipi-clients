@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.AccountDeletionService
@@ -21,6 +22,7 @@ import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.DownloadPair
@@ -44,6 +46,7 @@ import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.transport.DeliverySessions
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.ui.Appearance
+import com.google.firebase.messaging.FirebaseMessaging
 import java.io.IOException
 import java.util.Locale
 import java.util.UUID
@@ -51,6 +54,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 private const val ONBOARDING_VERSION = 3
 
@@ -120,6 +124,7 @@ internal constructor(
         )
 
     internal var invitationError by mutableStateOf<Int?>(null)
+    internal var invitationStatus by mutableStateOf<Int?>(null)
     internal var pendingGroupJoin by mutableStateOf<PendingGroupJoin?>(null)
     internal var joiningGroupByLink by mutableStateOf(false)
     internal var waitingForInviter by mutableStateOf(false)
@@ -318,6 +323,27 @@ internal constructor(
 
     internal fun openInboxGroup(id: UUID) = openGroupFromInbox(id)
 
+    internal fun openGroupFromBanner(id: UUID) {
+        val active = chat ?: return
+        val groups = active.groups ?: return
+        if (
+            !active.ready ||
+                active.needsReauthentication ||
+                active.userID != authentication.userID ||
+                !groups.isActive(id) ||
+                groups.group(id)?.role(groups.account) == null
+        ) {
+            return
+        }
+        inboxGroup = id
+        createGroupOnEntry = false
+        navigateToScreen(Screen.GROUPS)
+    }
+
+    internal fun dismissInvitationStatus() {
+        invitationStatus = null
+    }
+
     internal fun openGroups(create: Boolean, query: String) = openGroupsFlow(create, query)
 
     internal var languageReturnScreen = Screen.SETTINGS
@@ -482,8 +508,11 @@ internal constructor(
 
     internal fun openConversation(peer: UUID) = openDirectConversation(peer)
 
-    internal fun openNotification(peer: String?, account: String? = null) =
-        queueNotificationNavigation(peer, account)
+    internal fun openNotification(
+        peer: String?,
+        account: String? = null,
+        group: String? = null,
+    ) = queueNotificationNavigation(peer, account, group)
 
     internal fun openReminderNotification(
         conversationType: String?,
@@ -498,8 +527,39 @@ internal constructor(
         if (current.userID != authentication.userID) return
         applyPendingNotificationPreviews(current)
         val device = current.eventDevice()?.id ?: return
-        if (PushDelivery.isPushRegistered(getApplication(), current.userID, device)) return
-        val key = current.userID to device
+        val appContext: Context = getApplication()
+        if (workflow != null) {
+            if (PushDelivery.isPushRegistered(appContext, current.userID, device)) return
+            requestPushIfUnthrottled(current.userID, device)
+            return
+        }
+        if (!BuildConfig.FIREBASE_CONFIGURED) return
+        runCatching { FirebaseMessaging.getInstance().isAutoInitEnabled = true }
+        val user = current.userID
+        viewModelScope.launch(Dispatchers.IO) {
+            val liveToken = suspendRunCatching {
+                FirebaseMessaging.getInstance().token.await()
+            }
+                .getOrNull()
+            val stillCurrent =
+                liveToken != null &&
+                    PushDelivery.isPushRegistrationCurrent(appContext, user, device, liveToken)
+            if (!stillCurrent) {
+                viewModelScope.launch(Dispatchers.Main.immediate) {
+                    if (
+                        !deletion.active &&
+                            chat?.userID == user &&
+                            chat?.eventDevice()?.id == device
+                    ) {
+                        requestPushIfUnthrottled(user, device)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestPushIfUnthrottled(user: String, device: UUID) {
+        val key = user to device
         val nowMono = SystemClock.elapsedRealtime()
         if (lastPushAttemptKey == key && nowMono - lastPushAttemptMonoMs < PUSH_RETRY_THROTTLE_MS) {
             return
@@ -525,6 +585,14 @@ internal constructor(
                 current::eventDevice,
                 {
                     current.synchronize()
+                    val appContext: Context = getApplication()
+                    if (
+                        !PushDelivery.isUiActivelyVisible(appContext) &&
+                            authentication.userID == current.userID &&
+                            !deletion.active
+                    ) {
+                        PushDelivery.notifyAsync(appContext, current)
+                    }
                     if (!current.lastSyncComplete)
                         throw IOException("Inbox synchronization incomplete")
                 },
@@ -548,6 +616,7 @@ internal constructor(
             clearInvitationUsername()
             persistPendingInvitation(null)
             invitationError = null
+            invitationStatus = null
             DeliverySessions.delete(current)
             chat = null
             lastPushAttemptKey = null
@@ -564,6 +633,7 @@ internal constructor(
         chat = null
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L
+        invitationStatus = null
         selectedPeer = null
         inboxGroup = null
         pendingJumpMessageId = null

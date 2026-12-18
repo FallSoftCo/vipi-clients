@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -31,8 +32,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -43,6 +49,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -223,6 +230,16 @@ private class NotePlayback(
         }
     }
 
+    fun seekToFraction(fraction: Float, fallbackDurationMs: Long) {
+        val total = effectiveDuration().takeIf { it > 0L } ?: fallbackDurationMs.coerceAtLeast(0L)
+        if (total <= 0L) return
+        val clamped = fraction.coerceIn(0f, 1f)
+        val targetMs = (total * clamped).toLong().coerceIn(0L, total)
+        position = targetMs
+        runCatching { player?.seekTo(targetMs, MediaPlayer.SEEK_CLOSEST) }
+        onPersistPosition?.invoke(targetMs, total)
+    }
+
     fun activate(open: suspend () -> ParcelFileDescriptor) {
         if (state == NoteState.LOADING) return
         if (CallAudioArbitration.isVoiceCallActive) {
@@ -298,6 +315,23 @@ private class NotePlayback(
         }
     }
 }
+
+internal class SwipeExclusionRegistry {
+    val rects = mutableMapOf<Any, Rect>()
+
+    fun register(key: Any, bounds: Rect) {
+        rects[key] = bounds
+    }
+
+    fun unregister(key: Any) {
+        rects.remove(key)
+    }
+
+    fun contains(windowPoint: Offset): Boolean = rects.values.any { it.contains(windowPoint) }
+}
+
+internal val LocalSwipeExclusionRegistry =
+    staticCompositionLocalOf<SwipeExclusionRegistry?> { null }
 
 internal const val VOICE_PLAYBACK_POLL_MS = 33L
 internal const val VOICE_PLAYBACK_REDUCED_POLL_MS = 200L
@@ -407,12 +441,11 @@ internal fun InlineVoicePlayer(
                     )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LinearProgressIndicator(
-                    progress = {
-                        if (total > 0) (note.position.toFloat() / total).coerceIn(0f, 1f) else 0f
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("voice-playback-track"),
-                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .18f),
+                VoiceNoteScrubTrack(
+                    progress =
+                        if (total > 0) (note.position.toFloat() / total).coerceIn(0f, 1f) else 0f,
+                    enabled = total > 0L,
+                    onSeekFraction = { fraction -> note.seekToFraction(fraction, total) },
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -497,5 +530,55 @@ internal fun InlineVoicePlayer(
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelSmall,
             )
+    }
+}
+
+@Composable
+private fun VoiceNoteScrubTrack(
+    progress: Float,
+    enabled: Boolean,
+    onSeekFraction: (Float) -> Unit,
+) {
+    val exclusions = LocalSwipeExclusionRegistry.current
+    val exclusionKey = remember { Any() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val latestSeek by rememberUpdatedState(onSeekFraction)
+    DisposableEffect(exclusions, exclusionKey) {
+        onDispose { exclusions?.unregister(exclusionKey) }
+    }
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(24.dp)
+                .onGloballyPositioned { coords ->
+                    if (coords.isAttached) {
+                        exclusions?.register(exclusionKey, coords.boundsInWindow())
+                    }
+                }
+                .pointerInput(enabled, rtl) {
+                    if (!enabled) return@pointerInput
+                    detectTapGestures { offset ->
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        val raw = (offset.x / width).coerceIn(0f, 1f)
+                        latestSeek(if (rtl) 1f - raw else raw)
+                    }
+                }
+                .pointerInput(enabled, rtl) {
+                    if (!enabled) return@pointerInput
+                    detectHorizontalDragGestures { change, _ ->
+                        change.consume()
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        val raw = (change.position.x / width).coerceIn(0f, 1f)
+                        latestSeek(if (rtl) 1f - raw else raw)
+                    }
+                }
+                .testTag("voice-playback-track"),
+        contentAlignment = Alignment.Center,
+    ) {
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth(),
+            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .18f),
+        )
     }
 }

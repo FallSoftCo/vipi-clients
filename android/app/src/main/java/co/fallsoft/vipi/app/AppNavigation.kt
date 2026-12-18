@@ -180,12 +180,16 @@ internal fun VipiModel.openGroupsFlow(create: Boolean, query: String) {
     navigateToScreen(Screen.GROUPS)
 }
 
-internal fun VipiModel.queueNotificationNavigation(peer: String?, account: String?) {
+internal fun VipiModel.queueNotificationNavigation(
+    peer: String?,
+    account: String?,
+    group: String? = null,
+) {
     if (deletion.active || (account != null && account != authentication.userID)) return
     notificationRequested = true
     notificationAccount = account
     notificationPeer = peer?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-    notificationGroup = null
+    notificationGroup = group?.let { runCatching { UUID.fromString(it) }.getOrNull() }
     notificationMessageId = null
     clearInvitationUsername()
     if (chat?.ready == true) openQueuedNotification()

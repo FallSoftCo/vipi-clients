@@ -24,7 +24,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -41,10 +43,10 @@ import org.json.JSONObject
  * without committing plaintext or poisoning peer identity state, and durable journal writes
  * always precede receipts.
  */
-internal suspend fun ChatSession.runSynchronize() {
+internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false) {
     val activeCore = sessionCore ?: return
     if (!ready || needsReauthentication) return
-    scheduleChatFeaturesRefresh()
+    if (!backgroundPush) scheduleChatFeaturesRefresh()
     while (historyBusy) {
         historyDone?.await()
         ensureSessionOpen()
@@ -60,25 +62,18 @@ internal suspend fun ChatSession.runSynchronize() {
     val myDone = CompletableDeferred<Unit>()
     syncDone = myDone
     try {
-        ensureKeysProvisionedIfNeeded()
+        if (!backgroundPush) ensureKeysProvisionedIfNeeded()
         do {
             syncAgain = false
-            completed = true
-            currentCoroutineContext().ensureActive()
-            val unknownSenders = linkedSetOf<UUID>()
-            // Flush any previously committed direct receipts before re-fetching the server queue
-            // so already-ratcheted envelopes are dequeued first.
-            if (!acknowledgeDirectReceipts(activeCore)) completed = false
-            if (!drainInboxPages(activeCore, unknownSenders)) completed = false
-            if (keyInventoryCheckForced) ensureKeysProvisionedIfNeeded()
-            resolveUnknownSenders(activeCore, unknownSenders)
-            if (!acknowledgeDirectReceipts(activeCore)) completed = false
-            sendSealedDeliveryReceipts(activeCore)
-            if (!encryptPendingDrafts(activeCore)) completed = false
-            if (!deliverPendingEnvelopes(activeCore)) completed = false
-            synchronizeGroupsAndReceipts(activeCore)
+            completed = runSynchronizeCycle(this, activeCore, backgroundPush)
         } while (syncAgain)
         lastSyncComplete = completed
+        if (completed && !needsDeviceRecovery && !needsReauthentication) {
+            notice = null
+            pendingRetryAttempts = 0
+            pendingRetryJob?.cancel()
+            pendingRetryJob = null
+        }
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
@@ -100,7 +95,88 @@ internal suspend fun ChatSession.runSynchronize() {
             if (syncDone === myDone) syncDone = null
             myDone.complete(Unit)
         }
+        if (
+            !backgroundPush &&
+                !lastSyncComplete &&
+                !isSessionClosed &&
+                ready &&
+                !needsReauthentication &&
+                !needsDeviceRecovery
+        ) {
+            schedulePendingOutboxRetryIfNeeded(this, activeCore)
+        }
     }
+}
+
+private val PENDING_OUTBOX_RETRY_DELAYS_MS = longArrayOf(3_000L, 8_000L, 15_000L, 30_000L)
+
+private suspend fun runSynchronizeCycle(
+    session: ChatSession,
+    activeCore: MessagingCore,
+    backgroundPush: Boolean,
+): Boolean {
+    var completed = true
+    currentCoroutineContext().ensureActive()
+    val unknownSenders = linkedSetOf<UUID>()
+    // Flush any previously committed direct receipts before re-fetching the server queue
+    // so already-ratcheted envelopes are dequeued first.
+    if (!session.acknowledgeDirectReceipts(activeCore)) completed = false
+    var drained = session.drainInboxPages(activeCore, unknownSenders)
+    if (
+        !drained && backgroundPush && !session.needsReauthentication && !session.needsDeviceRecovery
+    ) {
+        delay(400L)
+        drained = session.drainInboxPages(activeCore, unknownSenders)
+    }
+    if (!drained) completed = false
+    session.resolveUnknownSenders(activeCore, unknownSenders)
+    if (!session.acknowledgeDirectReceipts(activeCore)) completed = false
+    if (backgroundPush) {
+        // On cold Doze FCM wakes, sync incoming groups right after direct inbox drain so
+        // notifications can post immediately even if later outbox/key work times out.
+        session.synchronizeGroupsAndReceipts(activeCore)
+        session.sendSealedDeliveryReceipts(activeCore)
+        if (!session.encryptPendingDrafts(activeCore)) completed = false
+        if (!session.deliverPendingEnvelopes(activeCore)) completed = false
+        if (session.keyInventoryCheckForced) session.ensureKeysProvisionedIfNeeded()
+        return completed
+    }
+    if (session.keyInventoryCheckForced) session.ensureKeysProvisionedIfNeeded()
+    session.sendSealedDeliveryReceipts(activeCore)
+    if (!session.encryptPendingDrafts(activeCore)) completed = false
+    if (!session.deliverPendingEnvelopes(activeCore)) completed = false
+    session.synchronizeGroupsAndReceipts(activeCore)
+    return completed
+}
+
+private suspend fun schedulePendingOutboxRetryIfNeeded(
+    session: ChatSession,
+    activeCore: MessagingCore,
+) {
+    if (session.pendingRetryJob?.isActive == true) return
+    val attempt = session.pendingRetryAttempts
+    if (attempt >= PENDING_OUTBOX_RETRY_DELAYS_MS.size) return
+    val nowMs = System.currentTimeMillis()
+    val hasPendingWork =
+        withContext(Dispatchers.IO) {
+            activeCore.journal.pendingDrafts(nowMs).isNotEmpty() ||
+                activeCore.journal.pending(nowMs).isNotEmpty()
+        }
+    if (!hasPendingWork || session.isSessionClosed) return
+    val delayMs = PENDING_OUTBOX_RETRY_DELAYS_MS[attempt]
+    session.pendingRetryAttempts = attempt + 1
+    session.pendingRetryJob =
+        session.sessionMediaScope.launch {
+            delay(delayMs)
+            if (
+                !session.isSessionClosed &&
+                    session.ready &&
+                    !session.needsReauthentication &&
+                    !session.needsDeviceRecovery
+            ) {
+                session.synchronize()
+            }
+        }
 }
 
 private suspend fun ChatSession.drainInboxPages(
@@ -258,12 +334,11 @@ private suspend fun ChatSession.handleDirectPacket(
             pendingRequestPeers = pendingRequestPeers + outcome.sender
         }
     }
-    if (!duplicate)
-        enqueueDurableTranslation(
-            ConversationRef.Direct(outcome.sender),
-            received.envelope.id.toString(),
-        )
-    if (!duplicate) notifyNewMessage(outcome.sender, received.envelope.id.toString(), received.text)
+    if (!duplicate) {
+        val msgIdStr = received.envelope.id.toString()
+        enqueueDurableTranslation(ConversationRef.Direct(outcome.sender), msgIdStr)
+        notifyNewMessage(outcome.sender, msgIdStr, received.text, true)
+    }
     if (outcome.sender !in contacts && unknownSenders.size < 20) unknownSenders.add(outcome.sender)
 }
 
@@ -296,7 +371,15 @@ private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, Call
     for ((peer, signal) in filtered) {
         val accepted = controller.onIncomingSignal(this, peer, signal, nowMs)
         if (accepted && signal.type == CallSignalType.OFFER && signal.isAcceptableAt(nowMs)) {
-            PushDelivery.notifyIncomingCall(appContext, userID, signal.callId)
+            PushDelivery.notifyIncomingCall(
+                context = appContext,
+                account = userID,
+                callId = signal.callId,
+                callerName = name(peer),
+                notificationPreviews = notificationPreviews,
+            )
+        } else if (signal.type == CallSignalType.HANGUP || signal.type == CallSignalType.BUSY) {
+            PushDelivery.clearIncomingCall(appContext)
         }
     }
 }

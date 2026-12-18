@@ -593,39 +593,57 @@ internal class AttachmentRepository(
                         }
                         throw error
                     } catch (error: IOException) {
-                        if (attempt == 0) continue
-                        throw error
-                    }
-                    try {
-                        val completed =
-                            api.request(
-                                "POST",
-                                "/v1/media/uploads/${part.blobId}/complete",
-                                null,
-                                device,
-                            )
-                        require(
-                            completed.getString("id") == part.blobId.toString() &&
-                                completed.getString("state") == "ready" &&
-                                completed.getLong("ciphertext_bytes") == part.ciphertextBytes &&
-                                completed.getString("ciphertext_sha256") == part.ciphertextSHA256
-                        )
-                        return
-                    } catch (error: ServiceFailure) {
-                        if (
-                            attempt == 0 &&
-                                error.status == 409 &&
-                                error.code == "media_upload_incomplete"
-                        ) {
-                            delay(250)
+                        if (attempt == 0) {
+                            delay(400)
                             continue
                         }
                         throw error
                     }
+                    if (pollUploadComplete(part, api, device)) return
+                    if (attempt == 0) {
+                        delay(400)
+                        continue
+                    }
+                    throw ServiceFailure(409, "media_upload_incomplete")
                 }
                 else -> throw ServiceFailure(404, "media_unavailable")
             }
         }
+    }
+
+    private suspend fun pollUploadComplete(
+        part: MediaPart,
+        api: ChatTransport,
+        device: DeviceCredential,
+    ): Boolean {
+        val retryDelaysMs = longArrayOf(300L, 600L, 1_200L, 2_000L)
+        for (pollAttempt in 0..retryDelaysMs.size) {
+            try {
+                val completed =
+                    api.request("POST", "/v1/media/uploads/${part.blobId}/complete", null, device)
+                require(
+                    completed.getString("id") == part.blobId.toString() &&
+                        completed.getString("state") == "ready" &&
+                        completed.getLong("ciphertext_bytes") == part.ciphertextBytes &&
+                        completed.getString("ciphertext_sha256") == part.ciphertextSHA256
+                )
+                return true
+            } catch (error: ServiceFailure) {
+                if (
+                    pollAttempt < retryDelaysMs.size &&
+                        error.status == 409 &&
+                        error.code == "media_upload_incomplete"
+                ) {
+                    delay(retryDelaysMs[pollAttempt])
+                    continue
+                }
+                if (error.status == 409 && error.code == "media_upload_incomplete") {
+                    return false
+                }
+                throw error
+            }
+        }
+        return false
     }
 
     suspend fun open(

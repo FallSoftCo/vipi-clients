@@ -507,23 +507,7 @@ internal fun FullMessageBubble(
             )
 
             if (value == null) {
-                if (state?.phase == MessageTranslationPhase.FAILED) {
-                    Text(
-                        stringResource(
-                            if (translation.mode == ImmersionMode.FULL_MESSAGES)
-                                R.string.full_message_failed
-                            else R.string.full_translation_failed
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    TextButton(
-                        onClick = { translation.enqueue(id, text, retry = true) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.try_again))
-                    }
-                }
+                UnresolvedTranslationStatus(translation, state, id, text)
             }
             if (readingUnavailable) {
                 // Keep this failure-only footprint across held meaning/script so
@@ -592,6 +576,41 @@ internal fun FullMessageBubble(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun UnresolvedTranslationStatus(
+    translation: ConversationTranslation,
+    state: MessageTranslationState?,
+    id: String,
+    text: String,
+) {
+    if (translation.downloadingModels) {
+        Text(
+            text = stringResource(R.string.translation_downloading_status),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("translation-downloading-status"),
+        )
+        return
+    }
+    if (state?.phase == MessageTranslationPhase.FAILED) {
+        Text(
+            stringResource(
+                if (translation.mode == ImmersionMode.FULL_MESSAGES) R.string.full_message_failed
+                else R.string.full_translation_failed
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("translation-failed-status"),
+        )
+        TextButton(
+            onClick = { translation.enqueue(id, text, retry = true) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.try_again))
         }
     }
 }

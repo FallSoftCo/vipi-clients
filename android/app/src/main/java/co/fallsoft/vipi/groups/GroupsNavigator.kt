@@ -84,8 +84,11 @@ internal fun GroupsNavigator(
     var pendingJumpMessageId by remember(session.account, selected) { mutableStateOf<UUID?>(null) }
     val activeJumpMessageId = pendingJumpMessageId ?: initialJumpMessageId
     LaunchedEffect(route, selected) {
-        if (route == "conversation") selected?.let(onVisitConversation)
+        val activeId = if (route == "conversation") selected else null
+        chat.activeGroupId = activeId
+        if (activeId != null) onVisitConversation(activeId)
     }
+    DisposableEffect(chat) { onDispose { chat.activeGroupId = null } }
     val motionEnabled = rememberVipiMotionEnabled()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val destination =

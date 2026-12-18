@@ -21,23 +21,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -72,8 +67,9 @@ import co.fallsoft.vipi.immersion.ImmersionTutorialContent
 import co.fallsoft.vipi.immersion.LocalLanguageDownloadScope
 import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
 import co.fallsoft.vipi.media.LocalMediaComposerHost
+import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
+import co.fallsoft.vipi.media.SwipeExclusionRegistry
 import co.fallsoft.vipi.speech.WarmTtsPool
-import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.ui.PredictiveBackHost
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
@@ -93,10 +89,12 @@ private data class VipiNavDestination(val screen: Screen, val peer: UUID?, val d
  */
 @Composable
 internal fun VipiApp(model: VipiModel) {
+    val swipeExclusions = remember { SwipeExclusionRegistry() }
     CompositionLocalProvider(
         LocalLanguageDownloadScope provides model.downloadScope,
         LocalPracticeLanguageSwitcherHost provides model.practiceLanguageSwitcherHost,
         LocalMediaComposerHost provides model.mediaComposerHost,
+        LocalSwipeExclusionRegistry provides swipeExclusions,
     ) {
         VipiAppContent(model)
     }
@@ -144,83 +142,7 @@ private fun VipiAppContent(model: VipiModel) {
     ) {
         model.continueInvitation()
     }
-    val joinScope = rememberCoroutineScope()
-    model.pendingGroupJoin?.let { pending ->
-        val preview = pending.preview
-        val isFull = preview.memberCount >= preview.maxMembers
-        AlertDialog(
-            onDismissRequest = { if (!model.joiningGroupByLink) model.cancelGroupInviteJoin() },
-            title = { Text(preview.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        stringResource(
-                            R.string.group_invite_link_preview_meta,
-                            preview.inviter.displayName,
-                            preview.inviter.username,
-                            preview.memberCount,
-                            preview.maxMembers,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        stringResource(
-                            if (isFull) R.string.group_invite_link_full
-                            else R.string.group_invite_link_join_detail
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            },
-            confirmButton = {
-                if (isFull) {
-                    TextButton(onClick = { model.cancelGroupInviteJoin() }) {
-                        Text(stringResource(android.R.string.ok))
-                    }
-                } else {
-                    TextButton(
-                        enabled = !model.joiningGroupByLink,
-                        onClick = { joinScope.launch { model.confirmGroupInviteJoin() } },
-                    ) {
-                        Text(stringResource(R.string.group_field_join))
-                    }
-                }
-            },
-            dismissButton = {
-                if (!isFull) {
-                    TextButton(
-                        enabled = !model.joiningGroupByLink,
-                        onClick = { model.cancelGroupInviteJoin() },
-                    ) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                }
-            },
-        )
-    }
-    model.invitationError?.let { error ->
-        val retry = error == R.string.invitation_try_again
-        AlertDialog(
-            onDismissRequest = { model.dismissInvitationError(discard = retry) },
-            title = { Text(stringResource(R.string.nav_invite)) },
-            text = { Text(stringResource(error)) },
-            confirmButton = {
-                TextButton(onClick = { model.dismissInvitationError(discard = false) }) {
-                    Text(
-                        stringResource(
-                            if (retry) R.string.invitation_retry else android.R.string.ok
-                        )
-                    )
-                }
-            },
-            dismissButton = {
-                if (retry)
-                    TextButton(onClick = { model.dismissInvitationError(discard = true) }) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-            },
-        )
-    }
+    VipiInvitationDialogs(model)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val syncScope = rememberCoroutineScope()
     DisposableEffect(model) {
@@ -261,54 +183,7 @@ private fun VipiAppContent(model: VipiModel) {
     }
     val voiceCalls =
         remember(model) { VoiceCallController.ensureInitialized(model.getApplication()) }
-    val activeVoiceCallSession = voiceCalls.activeCall?.sessionState?.isActiveSession == true
-    var activeForegroundEvents by remember { mutableStateOf<ForegroundInboxEvents?>(null) }
-    DisposableEffect(
-        lifecycle,
-        model.chat,
-        model.chat?.ready,
-        model.chat?.needsReauthentication,
-        model.authentication.userID,
-    ) {
-        val chat = model.chat
-        val events =
-            chat
-                ?.takeIf {
-                    it.ready &&
-                        !it.needsReauthentication &&
-                        it.userID == model.authentication.userID
-                }
-                ?.let { model.foregroundEvents(syncScope, it) }
-        activeForegroundEvents = events
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> events?.start()
-                Lifecycle.Event.ON_STOP -> {
-                    if (voiceCalls.activeCall?.sessionState?.isActiveSession != true) {
-                        events?.stop()
-                    }
-                }
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        if (
-            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
-                voiceCalls.activeCall?.sessionState?.isActiveSession == true
-        ) {
-            events?.start()
-        }
-        onDispose {
-            lifecycle.removeObserver(observer)
-            if (activeForegroundEvents === events) activeForegroundEvents = null
-            events?.close()
-        }
-    }
-    LaunchedEffect(activeVoiceCallSession, activeForegroundEvents) {
-        if (!activeVoiceCallSession && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            activeForegroundEvents?.stop()
-        }
-    }
+    VipiForegroundLifecycleBridge(model, lifecycle, syncScope, voiceCalls)
     LaunchedEffect(model.targetLanguage, model.authentication.userID) {
         if (model.authentication.userID != null) {
             WarmTtsPool.prewarm(model.getApplication(), model.targetLanguage)
@@ -526,6 +401,11 @@ private fun VipiAppContent(model: VipiModel) {
                     }
             }
         }
+        InAppMessageBannerHost(
+            model = model,
+            voiceCalls = voiceCalls,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
         VoiceCallOverlayHost(model.chat)
     }
 }

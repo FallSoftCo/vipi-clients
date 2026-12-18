@@ -1373,4 +1373,11 @@
     </plurals>
     <string name="group_recovery_no_approval_note" formatted="false">Reviewing this list does not approve new encryption identities or membership.</string>
     <string name="group_recovery_close_action" formatted="false">Close saved change</string>
+    <string name="notification_channel_calls" formatted="false">Incoming calls</string>
+    <string name="notification_channel_calls_description" formatted="false">Incoming end-to-end encrypted voice calls.</string>
+    <string name="group_invite_link_pending_title" formatted="false">Request sent</string>
+    <string name="group_invite_link_pending_approval" formatted="false">Request sent — waiting for admin approval.</string>
+    <string name="translation_downloading_status" formatted="false">Downloading…</string>
+    <string name="tab_split_no_handle_for_currency">No saved payment handle for %1$s</string>
+    <string name="tab_split_status_claimed_paid" formatted="false">Claimed paid</string>
 </resources>

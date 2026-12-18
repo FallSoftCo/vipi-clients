@@ -38,6 +38,7 @@ internal class GroupsSession(
     internal val onGroupLeft: (UUID) -> Unit = {},
     internal val blockedPeersProvider: () -> Set<UUID> = { emptySet() },
     internal val uploadAttachment: (suspend (AttachmentManifest) -> Unit)? = null,
+    internal val onGroupRead: (UUID) -> Unit = {},
 ) {
     var remoteAvailable by mutableStateOf(false)
         internal set
@@ -122,9 +123,33 @@ internal class GroupsSession(
     fun markRead(id: UUID, visible: Set<UUID>) {
         if (closed || visible.isEmpty()) return
         if (store.markMessagesRead(id, visible, account)) {
+            if (unread(id) == 0) onGroupRead(id)
             revision++
         }
     }
+
+    fun alertCandidates(selfUsername: String?): List<GroupAlertCandidate> {
+        if (closed) return emptyList()
+        val blocked = blockedPeersProvider()
+        return groups.mapNotNull { group ->
+            GroupNotificationSupport.latestAlertableUnread(
+                store = store,
+                group = group,
+                account = account,
+                selfUsername = selfUsername,
+                blockedPeers = blocked,
+            )
+        }
+    }
+
+    fun markNotificationsPosted(deliveries: Map<UUID, String>) {
+        if (closed || deliveries.isEmpty()) return
+        GroupNotificationSupport.markPosted(store, deliveries)
+    }
+
+    fun memberDisplayName(group: GroupSnapshot, userId: UUID): String? =
+        group.members.firstOrNull { it.id == userId }?.name?.takeIf { it.isNotBlank() }
+            ?: store.cachedName(group.id, userId)?.takeIf { it.isNotBlank() }
 
     fun mute(id: UUID, value: Boolean) {
         store.preferences(id) { it.copy(muted = value) }

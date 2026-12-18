@@ -1,17 +1,23 @@
 package co.fallsoft.vipi.notifications
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
+import android.os.PowerManager
 import android.os.UserManager
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -33,6 +39,7 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
 import co.fallsoft.vipi.media.CallSignalPayload
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -43,18 +50,53 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Coordinates WorkManager inbox-sync scheduling and privacy-preserving Android notifications. Never
- * displays plaintext on a locked screen or while the app process is in the foreground.
+ * displays plaintext on a locked screen or while the app UI is actively visible in the foreground.
  */
 internal object PushDelivery {
     const val CHANNEL = "vipi_messages_alerts"
+    const val INCOMING_CALL_CHANNEL = "vipi_incoming_calls"
     const val LEGACY_CHANNEL = "vipi_messages"
     const val ACTION = "co.fallsoft.vipi.OPEN_INBOX"
     const val ACTION_OPEN_CALL = "co.fallsoft.vipi.OPEN_CALL"
+    const val ACTION_ANSWER_CALL = "co.fallsoft.vipi.ANSWER_CALL"
+    const val ACTION_DECLINE_CALL = "co.fallsoft.vipi.DECLINE_CALL"
     private const val INBOX_WORK = "vipi-inbox"
     private const val REGISTER_WORK = "vipi-push-registration"
     private const val GROUP = "vipi-delivery"
     private val enqueueExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "vipi-push-enqueue").apply { isDaemon = true }
+    }
+
+    @Volatile private var activityVisibilityTracked = false
+    @Volatile private var activityVisible = false
+
+    fun setActivityVisible(visible: Boolean) {
+        activityVisibilityTracked = true
+        activityVisible = visible
+    }
+
+    internal fun resetActivityVisibilityForTests() {
+        activityVisibilityTracked = false
+        activityVisible = false
+    }
+
+    internal fun isUiActivelyVisible(context: Context): Boolean {
+        val interactive =
+            runCatching { context.getSystemService(PowerManager::class.java)?.isInteractive }
+                .getOrNull() ?: true
+        if (!interactive) return false
+        val locked =
+            runCatching { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }
+                .getOrNull() ?: false
+        if (locked) return false
+        if (activityVisibilityTracked) return activityVisible
+        return runCatching {
+                ProcessLifecycleOwner.get()
+                    .lifecycle
+                    .currentState
+                    .isAtLeast(Lifecycle.State.STARTED)
+            }
+            .getOrDefault(false)
     }
 
     internal enum class InboxEnqueueAction {
@@ -128,6 +170,30 @@ internal object PushDelivery {
         clearPosted(context)
     }
 
+    fun ensureIncomingCallChannel(context: Context) {
+        val notifications = context.getSystemService(NotificationManager::class.java) ?: return
+        val ringtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        val audioAttributes =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        notifications.createNotificationChannel(
+            NotificationChannel(
+                    INCOMING_CALL_CHANNEL,
+                    context.getString(R.string.notification_channel_calls),
+                    NotificationManager.IMPORTANCE_HIGH,
+                )
+                .apply {
+                    description = context.getString(R.string.notification_channel_calls_description)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    enableVibration(true)
+                    setShowBadge(false)
+                    setSound(ringtone, audioAttributes)
+                }
+        )
+    }
+
     fun permissionGranted(context: Context) =
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -141,23 +207,43 @@ internal object PushDelivery {
                 .getNotificationChannel(CHANNEL)
                 ?.importance != NotificationManager.IMPORTANCE_NONE
 
+    fun incomingCallAllowed(context: Context): Boolean {
+        if (!permissionGranted(context)) return false
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        ensureIncomingCallChannel(context)
+        return context
+            .getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(INCOMING_CALL_CHANNEL)
+            ?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     private const val ALERT_ID = 1
     private const val INCOMING_CALL_ALERT_ID = 4
+    private const val INCOMING_CALL_ANSWER_REQ = 5
+    private const val INCOMING_CALL_DECLINE_REQ = 6
     private const val TAG_PREFIX = "vipi-message-"
+    private const val GROUP_TAG_PREFIX = "vipi-group-"
     private const val INCOMING_CALL_TAG = "vipi-incoming-call"
 
     internal data class Alert(
         val tag: String?,
         val notification: Notification,
-        val deliveries: Map<UUID, String>,
+        val deliveries: Map<UUID, String> = emptyMap(),
+        val groupDeliveries: Map<UUID, String> = emptyMap(),
     )
 
     private fun tag(account: String, peer: UUID): String =
         TAG_PREFIX + UUID.nameUUIDFromBytes("$account/$peer".toByteArray())
 
+    internal fun groupTag(account: String, groupId: UUID): String =
+        GROUP_TAG_PREFIX + UUID.nameUUIDFromBytes("$account/group/$groupId".toByteArray())
+
     private fun posted(context: Context) =
         context.getSystemService(NotificationManager::class.java).activeNotifications.filter {
-            it.id == ALERT_ID && (it.tag == null || it.tag.startsWith(TAG_PREFIX))
+            it.id == ALERT_ID &&
+                (it.tag == null ||
+                    it.tag.startsWith(TAG_PREFIX) ||
+                    it.tag.startsWith(GROUP_TAG_PREFIX))
         }
 
     fun clearPosted(context: Context) {
@@ -170,39 +256,130 @@ internal object PushDelivery {
         NotificationManagerCompat.from(context).cancel(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID)
     }
 
-    fun notifyIncomingCall(context: Context, account: String, callId: String) {
-        if (!allowed(context)) return
-        val foreground = runCatching {
-            ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        }
-            .getOrDefault(false)
-        if (foreground) return
-        val intent =
+    internal fun buildIncomingCallNotification(
+        context: Context,
+        account: String,
+        callId: String,
+        callerName: String? = null,
+        notificationPreviews: Boolean = false,
+        protectedStorageAvailable: Boolean =
+            runCatching { context.getSystemService(UserManager::class.java)?.isUserUnlocked }
+                .getOrNull() ?: true,
+        deviceLocked: Boolean =
+            runCatching { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }
+                .getOrNull() ?: false,
+    ): Notification {
+        ensureIncomingCallChannel(context)
+        val genericCaller = context.getString(R.string.notification_incoming_call_title)
+        val showCaller =
+            notificationPreviews &&
+                protectedStorageAvailable &&
+                !deviceLocked &&
+                !callerName.isNullOrBlank()
+        val displayCaller =
+            if (showCaller) previewLine(callerName) ?: genericCaller else genericCaller
+
+        val openIntent =
             Intent(context, MainActivity::class.java)
                 .setAction(ACTION_OPEN_CALL)
-                .setIdentifier("$INCOMING_CALL_TAG-$callId")
+                .setIdentifier("$INCOMING_CALL_TAG-open-$callId")
                 .putExtra("notification_account", account)
                 .putExtra("notification_call_id", callId)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pending =
+        val openPending =
             PendingIntent.getActivity(
                 context,
                 INCOMING_CALL_ALERT_ID,
-                intent,
+                openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        val notification =
-            NotificationCompat.Builder(context, CHANNEL)
+
+        val answerIntent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_ANSWER_CALL)
+                .setIdentifier("$INCOMING_CALL_TAG-answer-$callId")
+                .putExtra("notification_account", account)
+                .putExtra("notification_call_id", callId)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val answerPending =
+            PendingIntent.getActivity(
+                context,
+                INCOMING_CALL_ANSWER_REQ,
+                answerIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        val declineIntent =
+            Intent(context, IncomingCallActionReceiver::class.java)
+                .setAction(ACTION_DECLINE_CALL)
+                .setIdentifier("$INCOMING_CALL_TAG-decline-$callId")
+                .putExtra("notification_account", account)
+                .putExtra("notification_call_id", callId)
+        val declinePending =
+            PendingIntent.getBroadcast(
+                context,
+                INCOMING_CALL_DECLINE_REQ,
+                declineIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        val callerPerson = Person.Builder().setName(displayCaller).setImportant(true).build()
+        val publicPerson = Person.Builder().setName(genericCaller).setImportant(true).build()
+        val publicVersion =
+            NotificationCompat.Builder(context, INCOMING_CALL_CHANNEL)
                 .setSmallIcon(R.drawable.vipi_notification)
-                .setContentTitle(context.getString(R.string.notification_incoming_call_title))
-                .setContentText(context.getString(R.string.notification_incoming_call_body))
-                .setContentIntent(pending)
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setStyle(
+                    NotificationCompat.CallStyle.forIncomingCall(
+                        publicPerson,
+                        declinePending,
+                        answerPending,
+                    )
+                )
+                .setContentIntent(openPending)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setTimeoutAfter(CallSignalPayload.MAX_OFFER_AGE_MS)
                 .build()
+
+        return NotificationCompat.Builder(context, INCOMING_CALL_CHANNEL)
+            .setSmallIcon(R.drawable.vipi_notification)
+            .setStyle(
+                NotificationCompat.CallStyle.forIncomingCall(
+                    callerPerson,
+                    declinePending,
+                    answerPending,
+                )
+            )
+            .setContentIntent(openPending)
+            .setFullScreenIntent(openPending, true)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setTimeoutAfter(CallSignalPayload.MAX_OFFER_AGE_MS)
+            .build()
+    }
+
+    fun notifyIncomingCall(
+        context: Context,
+        account: String,
+        callId: String,
+        callerName: String? = null,
+        notificationPreviews: Boolean = false,
+    ) {
+        if (!incomingCallAllowed(context) || isUiActivelyVisible(context)) return
+        val notification =
+            buildIncomingCallNotification(
+                context = context,
+                account = account,
+                callId = callId,
+                callerName = callerName,
+                notificationPreviews = notificationPreviews,
+            )
         try {
             NotificationManagerCompat.from(context)
                 .notify(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID, notification)
@@ -213,6 +390,10 @@ internal object PushDelivery {
 
     fun clearPeer(context: Context, account: String, peer: UUID) {
         NotificationManagerCompat.from(context).cancel(tag(account, peer), ALERT_ID)
+    }
+
+    fun clearGroup(context: Context, account: String, groupId: UUID) {
+        NotificationManagerCompat.from(context).cancel(groupTag(account, groupId), ALERT_ID)
     }
 
     fun previewLine(text: String): String? {
@@ -234,51 +415,67 @@ internal object PushDelivery {
         if (!allowed(context) || !context.getSystemService(UserManager::class.java).isUserUnlocked)
             return
         withContext(Dispatchers.Main.immediate) {
-            if (
-                !chat.notificationPreviews ||
-                    ProcessLifecycleOwner.get()
-                        .lifecycle
-                        .currentState
-                        .isAtLeast(Lifecycle.State.STARTED)
-            )
-                return@withContext
+            if (!chat.notificationPreviews || isUiActivelyVisible(context)) return@withContext
             withTimeoutOrNull(1500) {
-                for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
-                    if (chat.contacts[thread.peer] == null) continue
-                    val delivery =
-                        suspendRunCatching { chat.notificationDelivery(thread.peer, true) }
-                            .getOrNull() ?: continue
-                    val original = delivery.originalForImmersion ?: continue
-                    if (!delivery.pending) continue
-                    val owner = chat.translationFor(ConversationRef.Direct(thread.peer)) ?: continue
-                    // The receive path has already queued this immutable message for chat. Observe
-                    // that work without starting another lesson or changing its vocabulary order.
-                    owner.retain(delivery.id, original)
-                    try {
-                        snapshotFlow { owner.state(delivery.id, original)?.phase }
-                            .first {
-                                it == MessageTranslationPhase.READY ||
-                                    it == MessageTranslationPhase.FAILED
-                            }
-                    } finally {
-                        owner.release(delivery.id, original)
-                    }
-                }
+                awaitDirectNotificationImmersion(chat)
+                awaitGroupNotificationImmersion(chat)
             }
+        }
+    }
+
+    private suspend fun awaitDirectNotificationImmersion(chat: ChatSession) {
+        for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
+            if (chat.contacts[thread.peer] == null) continue
+            val delivery =
+                suspendRunCatching { chat.notificationDelivery(thread.peer, true) }.getOrNull()
+                    ?: continue
+            val original = delivery.originalForImmersion ?: continue
+            if (!delivery.pending) continue
+            awaitSingleTranslation(chat, ConversationRef.Direct(thread.peer), delivery.id, original)
+        }
+    }
+
+    private suspend fun awaitGroupNotificationImmersion(chat: ChatSession) {
+        val groupDeliveries = suspendRunCatching {
+            chat.groupNotificationDeliveries(true)
+        }
+            .getOrDefault(emptyList())
+        for (delivery in groupDeliveries.asSequence().filter { it.pending }.take(4)) {
+            val original = delivery.originalForImmersion ?: continue
+            awaitSingleTranslation(
+                chat,
+                ConversationRef.Group(delivery.groupId),
+                delivery.messageId,
+                original,
+            )
+        }
+    }
+
+    private suspend fun awaitSingleTranslation(
+        chat: ChatSession,
+        ref: ConversationRef,
+        messageId: String,
+        original: String,
+    ) {
+        val owner = chat.translationFor(ref) ?: return
+        // The receive path has already queued this immutable message for chat. Observe
+        // that work without starting another lesson or changing its vocabulary order.
+        owner.retain(messageId, original)
+        try {
+            snapshotFlow { owner.state(messageId, original)?.phase }
+                .first {
+                    it == MessageTranslationPhase.READY || it == MessageTranslationPhase.FAILED
+                }
+        } finally {
+            owner.release(messageId, original)
         }
     }
 
     internal suspend fun notifyAsync(context: Context, chat: ChatSession) {
         withContext(Dispatchers.IO) {
             if (!allowed(context)) return@withContext
-            val foreground =
-                withContext(Dispatchers.Main.immediate) {
-                    ProcessLifecycleOwner.get()
-                        .lifecycle
-                        .currentState
-                        .isAtLeast(Lifecycle.State.STARTED)
-                }
-            if (foreground) return@withContext
+            val visible = withContext(Dispatchers.Main.immediate) { isUiActivelyVisible(context) }
+            if (visible) return@withContext
             val protectedStorageAvailable =
                 context.getSystemService(UserManager::class.java).isUserUnlocked
             val alerts = buildNotifications(context, chat, protectedStorageAvailable)
@@ -287,14 +484,7 @@ internal object PushDelivery {
     }
 
     fun notify(context: Context, chat: ChatSession) {
-        if (
-            !allowed(context) ||
-                ProcessLifecycleOwner.get()
-                    .lifecycle
-                    .currentState
-                    .isAtLeast(Lifecycle.State.STARTED)
-        )
-            return
+        if (!allowed(context) || isUiActivelyVisible(context)) return
         val protectedStorageAvailable =
             context.getSystemService(UserManager::class.java).isUserUnlocked
         val alerts = buildNotifications(context, chat, protectedStorageAvailable)
@@ -306,11 +496,16 @@ internal object PushDelivery {
         val current = alerts.map { it.tag }.toSet()
         posted(context).filter { it.tag !in current }.forEach { manager.cancel(it.tag, it.id) }
         // Empty deliveries describe the desired shade state but have already
-        // been posted. A duplicate wake or a new peer must respect dismissal.
+        // been posted. A duplicate wake or a new peer/group must respect dismissal.
         try {
-            for (alert in alerts) if (alert.deliveries.isNotEmpty()) {
-                manager.notify(alert.tag, ALERT_ID, alert.notification)
-                chat.notificationPosted(alert.deliveries)
+            for (alert in alerts) {
+                if (alert.deliveries.isNotEmpty() || alert.groupDeliveries.isNotEmpty()) {
+                    manager.notify(alert.tag, ALERT_ID, alert.notification)
+                    if (alert.deliveries.isNotEmpty()) chat.notificationPosted(alert.deliveries)
+                    if (alert.groupDeliveries.isNotEmpty()) {
+                        chat.groupNotificationPosted(alert.groupDeliveries)
+                    }
+                }
             }
         } catch (_: SecurityException) {
             /* permission changed */
@@ -322,64 +517,75 @@ internal object PushDelivery {
         protectedStorageAvailable: Boolean,
     ): Boolean = notificationPreviews && protectedStorageAvailable
 
-    internal fun buildNotifications(
+    private fun buildMessageNotification(
+        context: Context,
+        account: String,
+        peer: UUID? = null,
+        groupId: UUID? = null,
+        title: String? = null,
+        body: String? = null,
+        groupKey: String? = null,
+    ): Notification {
+        val identifier =
+            when {
+                peer != null -> tag(account, peer)
+                groupId != null -> groupTag(account, groupId)
+                else -> "vipi-inbox-" + UUID.nameUUIDFromBytes(account.toByteArray())
+            }
+        val intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION)
+                .setIdentifier(identifier)
+                .putExtra("notification_account", account)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (peer != null) intent.putExtra("notification_peer", peer.toString())
+        if (groupId != null) intent.putExtra("notification_group", groupId.toString())
+        val pending =
+            PendingIntent.getActivity(
+                context,
+                ALERT_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val builder =
+            NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.vipi_notification)
+                .setContentTitle(title ?: context.getString(R.string.app_brand_name))
+                .setContentText(body ?: context.getString(R.string.notification_new_message_body))
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        if (body != null && groupKey != null) {
+            builder
+                .setGroup(groupKey)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPublicVersion(buildMessageNotification(context, account))
+        }
+        return builder.build()
+    }
+
+    private data class HiddenAlertsAccumulator(
+        val peers: MutableList<UUID> = mutableListOf(),
+        val groups: MutableList<UUID> = mutableListOf(),
+        val directDeliveries: MutableMap<UUID, String> = mutableMapOf(),
+        val groupDeliveries: MutableMap<UUID, String> = mutableMapOf(),
+    )
+
+    private fun collectDirectAlerts(
         context: Context,
         chat: ChatSession,
         protectedStorageAvailable: Boolean,
-    ): List<Alert> {
-        if (!chat.ready || chat.needsReauthentication || chat.needsDeviceRecovery)
-            return emptyList()
+        alerts: MutableList<Alert>,
+        hidden: HiddenAlertsAccumulator,
+    ) {
         val unread =
             chat.threads.filter {
                 it.unread > 0 &&
                     it.peer !in chat.blockedPeers &&
                     it.peer !in chat.peersNeedingRecovery
             }
-        if (unread.isEmpty()) return emptyList()
-        fun build(
-            peer: UUID?,
-            sender: String? = null,
-            body: String? = null,
-        ): Notification {
-            val intent =
-                Intent(context, MainActivity::class.java)
-                    .setAction(ACTION)
-                    .setIdentifier(
-                        peer?.let { tag(chat.userID, it) }
-                            ?: "vipi-inbox-" + UUID.nameUUIDFromBytes(chat.userID.toByteArray())
-                    )
-                    .putExtra("notification_account", chat.userID)
-                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            if (peer != null) intent.putExtra("notification_peer", peer.toString())
-            val pending =
-                PendingIntent.getActivity(
-                    context,
-                    ALERT_ID,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
-            val builder =
-                NotificationCompat.Builder(context, CHANNEL)
-                    .setSmallIcon(R.drawable.vipi_notification)
-                    .setContentTitle(sender ?: context.getString(R.string.app_brand_name))
-                    .setContentText(
-                        body ?: context.getString(R.string.notification_new_message_body)
-                    )
-                    .setContentIntent(pending)
-                    .setAutoCancel(true)
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            if (body != null && peer != null)
-                builder
-                    .setGroup(tag(chat.userID, peer))
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                    .setPublicVersion(build(null))
-            return builder.build()
-        }
-        val alerts = mutableListOf<Alert>()
-        val hidden = mutableListOf<UUID>()
-        val hiddenDeliveries = mutableMapOf<UUID, String>()
         for (thread in unread) {
             val peer = thread.peer
             val name =
@@ -395,31 +601,138 @@ internal object PushDelivery {
                         protectedStorageAvailable,
                     )
                 ) {
-                    hidden += peer
-                    hiddenDeliveries.putAll(newDelivery)
+                    hidden.peers += peer
+                    hidden.directDeliveries.putAll(newDelivery)
                 } else {
+                    val peerTag = tag(chat.userID, peer)
                     val requestBody =
                         context.getString(R.string.notification_new_message_request_body)
                     alerts +=
-                        Alert(tag(chat.userID, peer), build(peer, null, requestBody), newDelivery)
+                        Alert(
+                            tag = peerTag,
+                            notification =
+                                buildMessageNotification(
+                                    context = context,
+                                    account = chat.userID,
+                                    peer = peer,
+                                    title = null,
+                                    body = requestBody,
+                                    groupKey = peerTag,
+                                ),
+                            deliveries = newDelivery,
+                        )
                 }
                 continue
             }
             val body = if (name != null) receipt.preview else null
-            if (body != null)
-                alerts += Alert(tag(chat.userID, peer), build(peer, name, body), newDelivery)
-            else {
-                hidden += peer
-                hiddenDeliveries.putAll(newDelivery)
+            if (body != null) {
+                val peerTag = tag(chat.userID, peer)
+                alerts +=
+                    Alert(
+                        tag = peerTag,
+                        notification =
+                            buildMessageNotification(
+                                context = context,
+                                account = chat.userID,
+                                peer = peer,
+                                title = name,
+                                body = body,
+                                groupKey = peerTag,
+                            ),
+                        deliveries = newDelivery,
+                    )
+            } else {
+                hidden.peers += peer
+                hidden.directDeliveries.putAll(newDelivery)
             }
         }
-        if (hidden.isNotEmpty())
-            alerts += Alert(null, build(hidden.singleOrNull()), hiddenDeliveries)
+    }
+
+    private fun collectGroupAlerts(
+        context: Context,
+        chat: ChatSession,
+        groupDeliveries: List<ChatSession.GroupNotificationDelivery>,
+        alerts: MutableList<Alert>,
+        hidden: HiddenAlertsAccumulator,
+    ) {
+        for (delivery in groupDeliveries) {
+            val newGroupDelivery =
+                if (delivery.pending) mapOf(delivery.groupId to delivery.messageId) else emptyMap()
+            val formattedBody =
+                delivery.preview?.let { preview ->
+                    delivery.senderName?.let { "$it: $preview" } ?: preview
+                }
+            if (formattedBody != null) {
+                val gTag = groupTag(chat.userID, delivery.groupId)
+                alerts +=
+                    Alert(
+                        tag = gTag,
+                        notification =
+                            buildMessageNotification(
+                                context = context,
+                                account = chat.userID,
+                                groupId = delivery.groupId,
+                                title = delivery.groupTitle,
+                                body = formattedBody,
+                                groupKey = gTag,
+                            ),
+                        groupDeliveries = newGroupDelivery,
+                    )
+            } else {
+                hidden.groups += delivery.groupId
+                hidden.groupDeliveries.putAll(newGroupDelivery)
+            }
+        }
+    }
+
+    internal fun buildNotifications(
+        context: Context,
+        chat: ChatSession,
+        protectedStorageAvailable: Boolean,
+    ): List<Alert> {
+        if (!chat.ready || chat.needsReauthentication || chat.needsDeviceRecovery)
+            return emptyList()
+        val groupDeliveries = runCatching {
+            chat.groupNotificationDeliveries(protectedStorageAvailable)
+        }
+            .getOrDefault(emptyList())
+        val alerts = mutableListOf<Alert>()
+        val hidden = HiddenAlertsAccumulator()
+        collectDirectAlerts(context, chat, protectedStorageAvailable, alerts, hidden)
+        collectGroupAlerts(context, chat, groupDeliveries, alerts, hidden)
+        val totalHidden = hidden.peers.size + hidden.groups.size
+        if (totalHidden > 0) {
+            val singlePeer = if (totalHidden == 1) hidden.peers.singleOrNull() else null
+            val singleGroup = if (totalHidden == 1) hidden.groups.singleOrNull() else null
+            alerts +=
+                Alert(
+                    tag = null,
+                    notification =
+                        buildMessageNotification(
+                            context = context,
+                            account = chat.userID,
+                            peer = singlePeer,
+                            groupId = singleGroup,
+                        ),
+                    deliveries = hidden.directDeliveries,
+                    groupDeliveries = hidden.groupDeliveries,
+                )
+        }
         return alerts
     }
 
     private const val PUSH_REG_PREFS = "vipi_push_registration"
     private const val KEY_CONFIRMED_WATERMARK = "confirmed_user_device"
+    private const val KEY_CONFIRMED_TOKEN_DIGEST = "confirmed_token_digest"
+    private const val KEY_CONFIRMED_AT_MS = "confirmed_at_ms"
+    internal const val PUSH_RECONFIRM_INTERVAL_MS = 24L * 60L * 60L * 1000L
+
+    internal fun registrationFingerprint(userID: String, deviceId: UUID, token: String): String {
+        val digest =
+            MessageDigest.getInstance("SHA-256")
+                .digest("$userID:$deviceId:$token".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
 
     internal fun isPushRegistered(context: Context, userID: String, deviceId: UUID): Boolean =
         runCatching {
@@ -429,12 +742,53 @@ internal object PushDelivery {
         }
         .getOrDefault(false)
 
-    internal fun markPushRegistered(context: Context, userID: String, deviceId: UUID) {
+    internal fun isPushRegistrationCurrent(
+        context: Context,
+        userID: String,
+        deviceId: UUID,
+        token: String,
+        nowMs: Long = System.currentTimeMillis(),
+        maxAgeMs: Long = PUSH_RECONFIRM_INTERVAL_MS,
+    ): Boolean = runCatching {
+        if (token.isBlank()) return@runCatching false
+        val prefs =
+            context.applicationContext.getSharedPreferences(
+                PUSH_REG_PREFS,
+                Context.MODE_PRIVATE,
+            )
+        val savedDigest = prefs.getString(KEY_CONFIRMED_TOKEN_DIGEST, null)
+        val confirmedAt = prefs.getLong(KEY_CONFIRMED_AT_MS, 0L)
+        savedDigest == registrationFingerprint(userID, deviceId, token) &&
+            confirmedAt > 0L &&
+            nowMs >= confirmedAt &&
+            (nowMs - confirmedAt) < maxAgeMs
+    }
+        .getOrDefault(false)
+
+    internal fun markPushRegistered(
+        context: Context,
+        userID: String,
+        deviceId: UUID,
+        token: String? = null,
+        nowMs: Long = System.currentTimeMillis(),
+    ) {
         runCatching {
             context.applicationContext
                 .getSharedPreferences(PUSH_REG_PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_CONFIRMED_WATERMARK, "$userID:$deviceId")
+                .apply {
+                    if (!token.isNullOrBlank()) {
+                        putString(
+                            KEY_CONFIRMED_TOKEN_DIGEST,
+                            registrationFingerprint(userID, deviceId, token),
+                        )
+                        putLong(KEY_CONFIRMED_AT_MS, nowMs)
+                    } else {
+                        remove(KEY_CONFIRMED_TOKEN_DIGEST)
+                        remove(KEY_CONFIRMED_AT_MS)
+                    }
+                }
                 .apply()
         }
     }
@@ -445,6 +799,8 @@ internal object PushDelivery {
                 .getSharedPreferences(PUSH_REG_PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .remove(KEY_CONFIRMED_WATERMARK)
+                .remove(KEY_CONFIRMED_TOKEN_DIGEST)
+                .remove(KEY_CONFIRMED_AT_MS)
                 .apply()
         }
     }

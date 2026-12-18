@@ -1351,4 +1351,11 @@
     </plurals>
     <string name="group_recovery_no_approval_note" formatted="false">لا تؤدي مراجعة هذه القائمة إلى الموافقة على هويات تشفير أو عضويات جديدة.</string>
     <string name="group_recovery_close_action" formatted="false">إغلاق التغيير المحفوظ</string>
+    <string name="notification_channel_calls" formatted="false">المكالمات الواردة</string>
+    <string name="notification_channel_calls_description" formatted="false">المكالمات الصوتية الواردة المشفّرة من طرف إلى طرف.</string>
+    <string name="group_invite_link_pending_title" formatted="false">تم إرسال الطلب</string>
+    <string name="group_invite_link_pending_approval" formatted="false">تم إرسال الطلب — بانتظار موافقة المشرف.</string>
+    <string name="translation_downloading_status" formatted="false">جارٍ التنزيل…</string>
+    <string name="tab_split_no_handle_for_currency">لا يوجد حساب دفع محفوظ لعملة %1$s</string>
+    <string name="tab_split_status_claimed_paid" formatted="false">تم الإبلاغ عن الدفع</string>
 </resources>

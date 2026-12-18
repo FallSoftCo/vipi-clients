@@ -69,6 +69,7 @@ internal fun TabSplitSummaryCard(
     groupsSession: GroupsSession? = null,
     group: GroupSnapshot? = null,
     modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
 ) {
     if (wireObj.kind != CollabKind.TAB_SPLIT) return
     val vault = chat.streakVault
@@ -82,7 +83,14 @@ internal fun TabSplitSummaryCard(
     val (settled, totalDebtors) = TabSplitCollabCodec.settlementProgress(merged)
     val creditorIdStr = TabSplitCollabCodec.creditorId(merged)
     val isCreditor = selfId != null && creditorIdStr == selfId.toString()
-    var expanded by remember(merged.id) { mutableStateOf(false) }
+    var expanded by remember(merged.id, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+    val shares = TabSplitCollabCodec.sharesMinor(merged)
+    val hasClaimedPaid =
+        shares.keys.any { pidStr ->
+            pidStr != creditorIdStr &&
+                TabSplitCollabCodec.settlementState(merged, pidStr) ==
+                    TabSettlementState.CLAIMED_PAID
+        }
 
     if (wireObj.op == CollabOp.PATCH) {
         Surface(
@@ -157,62 +165,101 @@ internal fun TabSplitSummaryCard(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
+                } else if (!expanded && hasClaimedPaid) {
+                    TabSplitClaimedPaidBadge(
+                        modifier = Modifier.testTag("tab-split-claimed-paid-header-badge")
+                    )
                 }
             }
             if (expanded) {
-                val shares = TabSplitCollabCodec.sharesMinor(merged)
                 shares.forEach { (pidStr, amt) ->
                     if (pidStr == creditorIdStr) return@forEach
                     val pid = runCatching { UUID.fromString(pidStr) }.getOrNull()
                     val name = pid?.let(author) ?: stringResource(R.string.group_role_member)
                     val state = TabSplitCollabCodec.settlementState(merged, pidStr)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
+                    TabSplitDebtorRow(
+                        pidStr = pidStr,
+                        debtorLabel =
                             "$name · ${PaymentDeepLinkBuilder.formatDisplayAmount(amt, currency)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        val badge =
-                            when (state) {
-                                TabSettlementState.CONFIRMED ->
-                                    stringResource(R.string.tab_split_status_paid)
-                                TabSettlementState.CLAIMED_PAID ->
-                                    stringResource(R.string.tab_split_status_marked_sent)
-                                TabSettlementState.OPEN ->
-                                    stringResource(R.string.tab_split_status_open)
-                            }
-                        if (isCreditor && state != TabSettlementState.CONFIRMED && pid != null) {
-                            TextButton(
-                                onClick = {
-                                    sendConfirmPaidUpdate(
-                                        chat = chat,
-                                        existing = merged,
-                                        debtorId = pid,
-                                        groupsSession = groupsSession,
-                                        group = group,
-                                        scope = scope,
-                                    )
-                                }
-                            ) {
-                                Text(
-                                    stringResource(R.string.tab_split_confirm_paid),
-                                    fontSize = 12.sp,
+                        state = state,
+                        canConfirmPaid =
+                            isCreditor && state != TabSettlementState.CONFIRMED && pid != null,
+                        onConfirmPaid = {
+                            if (pid != null) {
+                                sendConfirmPaidUpdate(
+                                    chat = chat,
+                                    existing = merged,
+                                    debtorId = pid,
+                                    groupsSession = groupsSession,
+                                    group = group,
+                                    scope = scope,
                                 )
                             }
-                        } else {
-                            Text(
-                                badge,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
+                        },
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TabSplitClaimedPaidBadge(modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier,
+    ) {
+        Text(
+            text = stringResource(R.string.tab_split_status_claimed_paid),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun TabSplitDebtorRow(
+    pidStr: String,
+    debtorLabel: String,
+    state: TabSettlementState,
+    canConfirmPaid: Boolean,
+    onConfirmPaid: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            debtorLabel,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+        )
+        if (state == TabSettlementState.CLAIMED_PAID) {
+            TabSplitClaimedPaidBadge(
+                modifier = Modifier.testTag("tab-split-claimed-paid-badge-$pidStr")
+            )
+        }
+        if (canConfirmPaid) {
+            TextButton(onClick = onConfirmPaid) {
+                Text(stringResource(R.string.tab_split_confirm_paid), fontSize = 12.sp)
+            }
+        } else if (state != TabSettlementState.CLAIMED_PAID) {
+            val badge =
+                when (state) {
+                    TabSettlementState.CONFIRMED -> stringResource(R.string.tab_split_status_paid)
+                    TabSettlementState.OPEN -> stringResource(R.string.tab_split_status_open)
+                    TabSettlementState.CLAIMED_PAID ->
+                        stringResource(R.string.tab_split_status_claimed_paid)
+                }
+            Text(
+                badge,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

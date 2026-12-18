@@ -1295,4 +1295,11 @@
     </plurals>
     <string name="group_recovery_no_approval_note" formatted="false">Kukagua orodha hii hakuidhinishi utambulisho mpya wa usimbaji fiche wala uanachama.</string>
     <string name="group_recovery_close_action" formatted="false">Funga mabadiliko yaliyohifadhiwa</string>
+    <string name="notification_channel_calls" formatted="false">Simu zinazoingia</string>
+    <string name="notification_channel_calls_description" formatted="false">Simu za sauti zinazoingia zilizosimbwa mwisho hadi mwisho.</string>
+    <string name="group_invite_link_pending_title" formatted="false">Ombi limetumwa</string>
+    <string name="group_invite_link_pending_approval" formatted="false">Ombi limetumwa — linasubiri idhini ya msimamizi.</string>
+    <string name="translation_downloading_status" formatted="false">Inapakua…</string>
+    <string name="tab_split_no_handle_for_currency">Hakuna akaunti ya malipo iliyohifadhiwa kwa %1$s</string>
+    <string name="tab_split_status_claimed_paid" formatted="false">Amedai amelipa</string>
 </resources>

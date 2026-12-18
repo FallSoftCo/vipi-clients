@@ -314,14 +314,18 @@ internal fun GroupInfoScreen(
                                 GroupInviteLinkCard(session, group)
                             }
                         }
-                    if (group.invitations.isNotEmpty())
+                    val activePendingInvitations =
+                        group.invitations.filter { inv ->
+                            inv.state == "pending" && group.members.none { it.id == inv.user }
+                        }
+                    if (activePendingInvitations.isNotEmpty())
                         item(key = "group-pending-invitations-header") {
                             Text(
                                 stringResource(R.string.group_pending_invitations_title),
                                 style = MaterialTheme.typography.titleLarge,
                             )
                         }
-                    items(group.invitations, key = { "pending:${it.id}" }) { invitation ->
+                    items(activePendingInvitations, key = { "pending:${it.id}" }) { invitation ->
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 people.firstOrNull { it.id == invitation.user }?.displayName

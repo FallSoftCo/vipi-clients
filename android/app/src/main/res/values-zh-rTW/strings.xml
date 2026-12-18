@@ -1281,4 +1281,11 @@
     </plurals>
     <string name="group_recovery_no_approval_note" formatted="false">檢視這份名單並不會核准新的加密身分或成員資格。</string>
     <string name="group_recovery_close_action" formatted="false">關閉已儲存的變更</string>
+    <string name="notification_channel_calls" formatted="false">來電</string>
+    <string name="notification_channel_calls_description" formatted="false">端對端加密語音來電。</string>
+    <string name="group_invite_link_pending_title" formatted="false">已送出申請</string>
+    <string name="group_invite_link_pending_approval" formatted="false">已送出申請 — 等待管理員核准。</string>
+    <string name="translation_downloading_status" formatted="false">正在下載…</string>
+    <string name="tab_split_no_handle_for_currency">尚未儲存適用於 %1$s 的收款帳號</string>
+    <string name="tab_split_status_claimed_paid" formatted="false">已回報付款</string>
 </resources>

@@ -1281,4 +1281,11 @@
     </plurals>
     <string name="group_recovery_no_approval_note" formatted="false">このリストを確認しただけでは、新しい暗号化IDやメンバー参加は承認されません。</string>
     <string name="group_recovery_close_action" formatted="false">保存された変更を閉じる</string>
+    <string name="notification_channel_calls" formatted="false">着信</string>
+    <string name="notification_channel_calls_description" formatted="false">エンドツーエンド暗号化された音声通話の着信。</string>
+    <string name="group_invite_link_pending_title" formatted="false">リクエストを送信しました</string>
+    <string name="group_invite_link_pending_approval" formatted="false">リクエストを送信しました — 管理者の承認待ちです。</string>
+    <string name="translation_downloading_status" formatted="false">ダウンロード中…</string>
+    <string name="tab_split_no_handle_for_currency">%1$s 用の支払いアカウントが保存されていません</string>
+    <string name="tab_split_status_claimed_paid" formatted="false">支払い申告済み</string>
 </resources>
