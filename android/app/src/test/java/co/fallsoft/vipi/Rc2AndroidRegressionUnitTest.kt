@@ -94,9 +94,9 @@ class Rc2AndroidRegressionUnitTest {
                 mapOf("kind" to "inbox_changed", "urgency" to "unknown")
             )
         )
-        assertFalse(
+        assertTrue(
             VipiMessagingService.shouldHandlePushData(
-                mapOf("kind" to "inbox_changed", "extra" to "sneaky")
+                mapOf("kind" to "inbox_changed", "extra" to "future_meta")
             )
         )
 

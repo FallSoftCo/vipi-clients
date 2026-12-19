@@ -677,6 +677,23 @@ internal class GroupsV2Coordinator(
             if (!page.hasMore || page.messages.isEmpty()) break
         }
 
+        // Also replay any previously quarantined broadcasts whose Sender Key or bootstrap state
+        // arrived while the group snapshot was not yet cached locally.
+        val replayedPending =
+            withContext(workDispatcher) {
+                if (senderKeys.allQuarantined(current.id).isEmpty()) {
+                    emptyList()
+                } else {
+                    replayQuarantinedItems(current, authState, null, nowMs).first
+                }
+            }
+        for (delivered in replayedPending) {
+            newlyReceived += delivered
+            if (!delivered.features.isNonTimelineEvent) {
+                onCommitted(delivered)
+            }
+        }
+
         advanceAndAckBroadcastCursor(current.id, cursor, blockedPeers, nowMs)
 
         if (missingKeySenders.isNotEmpty()) {

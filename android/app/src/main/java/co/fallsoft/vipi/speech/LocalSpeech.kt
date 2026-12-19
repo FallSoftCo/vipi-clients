@@ -97,6 +97,8 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                 else -> VoiceQualityTier.SYSTEM_OTHER
             }
 
+    internal fun activeVoiceId(): String? = neuralVoiceId ?: selectedName
+
     private val progressListener =
         object : UtteranceProgressListener() {
             override fun onStart(id: String) = Unit
@@ -262,8 +264,38 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         }
     }
 
-    private suspend fun renderNeural(text: String, destination: File): RenderedSpeech =
-        withTimeout(45_000) { NeuralSpeech.render(application, text, destination, language) }
+    private suspend fun recreateEngineAfterError() {
+        val preferred = preferredTtsEngines(installedTtsEnginePackages(application))
+        val targetEngine = currentEngine ?: preferred.first()
+        withContext(Dispatchers.Main.immediate) {
+            if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
+            selectedName = null
+            fallbackEngines.clear()
+            fallbackEngines.addAll(preferred.filter { it != targetEngine })
+            switchToEngine(targetEngine)
+            hadError = false
+        }
+    }
+
+    private suspend fun ensureSelectedVoiceIdLocked(): String {
+        if (hadError && neuralVoiceId == null) {
+            recreateEngineAfterError()
+        }
+        return select()
+    }
+
+    internal suspend fun ensureSelectedVoiceId(): String = mutex.withLock {
+        ensureSelectedVoiceIdLocked()
+    }
+
+    private suspend fun renderNeural(
+        text: String,
+        destination: File,
+        speechRate: Float = 1.0f,
+    ): RenderedSpeech =
+        withTimeout(45_000) {
+            NeuralSpeech.render(application, text, destination, language, speechRate)
+        }
 
     suspend fun render(text: String, destination: File): RenderedSpeech =
         renderWave(text, destination).speech
@@ -274,10 +306,10 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         speechRate: Float = 1.0f,
     ): RenderedWave = mutex.withLock {
         require(text.isNotBlank() && text.length < TextToSpeech.getMaxSpeechInputLength())
-        select()
+        ensureSelectedVoiceIdLocked()
         if (neuralVoiceId != null) {
             try {
-                val speech = renderNeural(text, destination)
+                val speech = renderNeural(text, destination, speechRate)
                 val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
                 return@withLock RenderedWave(speech, wave)
             } catch (error: Exception) {
@@ -301,23 +333,18 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
             withContext(Dispatchers.IO) {
                 val wav = PcmWave.read(destination)
                 val reported = markers[id].orEmpty().toList()
-                // A tested file-synthesis engine/platform returned frame values
-                // as text offsets. Never guess a permutation or use invalid marks.
-                val valid = reported.filter {
-                    it.start >= 0 &&
-                        it.end > it.start &&
-                        it.end <= text.length &&
-                        it.frame >= 0 &&
-                        it.frame < wav.samples.size / (wav.channels * 2)
-                }
+                // Reject the entire mark list on out-of-bounds byte-offset or compressed
+                // UTF-16/millisecond unit corruption so DeepSpeechTiming aligns cleanly onto
+                // real audible runs.
+                val validated = DeepSpeechTiming.validateReportedMarks(text, reported, wav)
                 val speech =
                     RenderedSpeech(
                         destination,
                         wav.durationMs,
                         wav.sampleRate,
                         wav.channels,
-                        valid,
-                        rejectedMarks = reported.size - valid.size,
+                        validated.marks,
+                        rejectedMarks = validated.rejectedCount,
                     )
                 RenderedWave(speech, wav)
             }
@@ -364,6 +391,38 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
     }
 }
 
+internal fun buildSpeechPairCacheKey(
+    spans: List<SpeechSpan>,
+    voiceIdForLanguage: (String) -> String?,
+    speechRate: Float = 1.0f,
+): Pair<List<SpeechSpan>, String>? {
+    if (spans.isEmpty()) return null
+    val normalized = mutableListOf<SpeechSpan>()
+    for (span in spans) {
+        if (voiceIdForLanguage(span.language) == null) return null
+        if (span.text.all { it.isWhitespace() || it in ".,!?;:。！？、؛،" }) {
+            if (normalized.isNotEmpty())
+                normalized[normalized.lastIndex] =
+                    normalized.last().copy(text = normalized.last().text + span.text)
+        } else if (normalized.lastOrNull()?.language == span.language) {
+            normalized[normalized.lastIndex] =
+                normalized.last().copy(text = normalized.last().text + span.text)
+        } else normalized += span
+    }
+    val rateSuffix = if (speechRate == 1.0f) "" else "\u0000rate=%.2f".format(Locale.US, speechRate)
+    val identity =
+        "pcm24-mono-prosody-v3\u0000" +
+            normalized.joinToString("\u0000") {
+                it.language + "\u0000" + voiceIdForLanguage(it.language) + "\u0000" + it.text
+            } +
+            rateSuffix
+    val hash =
+        MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString("") {
+            "%02x".format(it)
+        }
+    return normalized to hash
+}
+
 /**
  * Owns the distinct requested voices; warm-up renders are silent, never played. A practice-only
  * session passes the same language in both positions.
@@ -373,7 +432,6 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
     private val voices = setOf(source, target).associateWith { LocalVoice(context, it) }
     private val mutex = Mutex()
     private var prepared = false
-    private var voiceIDs = emptyMap<String, String>()
     private val memoryCache =
         object : android.util.LruCache<String, RenderedWave>(8 * 1024 * 1024) {
             override fun sizeOf(key: String, value: RenderedWave) =
@@ -393,10 +451,10 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
     suspend fun prepare(warmups: Map<String, String>) = cache.track {
         mutex.withLock {
             if (prepared) return@withLock
-            voiceIDs = voices.mapValues { it.value.select() }
+            val selected = voices.mapValues { it.value.ensureSelectedVoiceId() }
             for ((language, voice) in voices) {
                 val warmupText = requireNotNull(warmups[language])
-                val voiceId = voiceIDs.getValue(language)
+                val voiceId = selected.getValue(language)
                 if (WarmTtsPool.isVoiceWarmed(voiceId)) continue
                 val temp = cache.access { File.createTempFile("warm-", ".wav", it) }
                 try {
@@ -407,8 +465,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
                 }
             }
             // An advertised offline system voice can fail its first actual synthesis.
-            voiceIDs = voices.mapValues { it.value.select() }
-            voiceIDs.values.forEach { WarmTtsPool.markVoiceWarmed(it) }
+            voices.values.forEach { WarmTtsPool.markVoiceWarmed(it.ensureSelectedVoiceId()) }
             prepared = true
         }
     }
@@ -417,32 +474,12 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
         spans: List<SpeechSpan>,
         speechRate: Float = 1.0f,
     ): Pair<List<SpeechSpan>, String>? {
-        if (!prepared || spans.isEmpty()) return null
-        val normalized = mutableListOf<SpeechSpan>()
-        for (span in spans) {
-            if (span.language !in voices) return null
-            if (span.text.all { it.isWhitespace() || it in ".,!?;:。！？、؛،" }) {
-                if (normalized.isNotEmpty())
-                    normalized[normalized.lastIndex] =
-                        normalized.last().copy(text = normalized.last().text + span.text)
-            } else if (normalized.lastOrNull()?.language == span.language) {
-                normalized[normalized.lastIndex] =
-                    normalized.last().copy(text = normalized.last().text + span.text)
-            } else normalized += span
-        }
-        val rateSuffix =
-            if (speechRate == 1.0f) "" else "\u0000rate=%.2f".format(Locale.US, speechRate)
-        val identity =
-            "pcm24-mono-prosody-v3\u0000" +
-                normalized.joinToString("\u0000") {
-                    it.language + "\u0000" + voiceIDs[it.language] + "\u0000" + it.text
-                } +
-                rateSuffix
-        val hash =
-            MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString("") {
-                "%02x".format(it)
-            }
-        return normalized to hash
+        if (!prepared) return null
+        return buildSpeechPairCacheKey(
+            spans = spans,
+            voiceIdForLanguage = { lang -> voices[lang]?.activeVoiceId() },
+            speechRate = speechRate,
+        )
     }
 
     fun isCached(spans: List<SpeechSpan>, speechRate: Float = 1.0f): Boolean {
@@ -469,6 +506,103 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
     /** Render native voices, normalize their PCM formats, then play one joined file. */
     suspend fun render(spans: List<SpeechSpan>): RenderedSpeech = renderWave(spans).speech
 
+    private suspend fun ensureVoicesSelected(spans: List<SpeechSpan>) {
+        val neededLanguages = spans.mapTo(linkedSetOf()) { it.language }
+        for (lang in neededLanguages) {
+            voices.getValue(lang).ensureSelectedVoiceId()
+        }
+    }
+
+    private suspend fun writeSilentPause(result: File, hash: String): RenderedWave {
+        val pause = PcmWave(24_000, 1, ByteArray(4_800))
+        val temporary = cache.access { File.createTempFile("pause-", ".wav", it) }
+        try {
+            withContext(Dispatchers.IO) { pause.write(temporary) }
+            cache.access { check(temporary.renameTo(result)) }
+        } finally {
+            temporary.delete()
+        }
+        val speech = RenderedSpeech(result, 100.0, 24_000, 1)
+        return RenderedWave(speech, pause).also { memoryCache.put(hash, it) }
+    }
+
+    private suspend fun joinAndPersistWaves(
+        normalized: List<SpeechSpan>,
+        rendered: List<RenderedWave>,
+        finalFile: File,
+        finalHash: String,
+    ): RenderedWave =
+        withContext(Dispatchers.IO) {
+            val waves = rendered.map { PcmNormalization.normalize(it.wave) { ensureActive() } }
+            require(waves.isNotEmpty())
+            val bytes: ByteArray
+            val boundaries = mutableListOf<Int>()
+            if (waves.size == 1) {
+                bytes = waves[0].samples
+            } else {
+                val total = waves.sumOf { it.samples.size }
+                require(total <= 32 * 1024 * 1024)
+                bytes = ByteArray(total)
+                var offset = 0
+                for (wave in waves) {
+                    if (offset > 0) boundaries += offset / (wave.channels * 2)
+                    wave.samples.copyInto(bytes, offset)
+                    offset += wave.samples.size
+                }
+            }
+            val marks = mutableListOf<SpeechMark>()
+            var textOffset = 0
+            var frameOffset = 0
+            for ((index, item) in rendered.withIndex()) {
+                val part = item.speech
+                val wave = waves[index]
+                for (mark in part.marks) marks +=
+                    SpeechMark(
+                        textOffset + mark.start,
+                        textOffset + mark.end,
+                        frameOffset +
+                            (mark.frame.toLong() * wave.sampleRate / part.sampleRate).toInt(),
+                        synthetic = mark.synthetic,
+                    )
+                textOffset += normalized[index].text.length
+                frameOffset += wave.samples.size / (wave.channels * 2)
+            }
+            val joined = PcmWave(waves.first().sampleRate, waves.first().channels, bytes, marks)
+            val temporary = cache.access { File.createTempFile("joined-", ".wav", it) }
+            try {
+                joined.write(temporary)
+                cache.access { check(temporary.renameTo(finalFile)) }
+            } finally {
+                temporary.delete()
+            }
+            // Only disposable synthesized audio, never original messages.
+            cache.access { root ->
+                var size = root.listFiles().orEmpty().sumOf { it.length() }
+                for (old in
+                    root
+                        .listFiles()
+                        .orEmpty()
+                        .filter {
+                            it != finalFile && it.name.matches(Regex("[a-f0-9]{64}\\.wav"))
+                        }
+                        .sortedBy { it.lastModified() }) {
+                    if (size <= 64 * 1024 * 1024) break
+                    val length = old.length()
+                    if (old.delete()) size -= length
+                }
+            }
+            val speech =
+                RenderedSpeech(
+                    finalFile,
+                    joined.durationMs,
+                    joined.sampleRate,
+                    joined.channels,
+                    marks,
+                    boundaryFrames = boundaries,
+                )
+            RenderedWave(speech, joined).also { memoryCache.put(finalHash, it) }
+        }
+
     internal suspend fun renderWave(
         spans: List<SpeechSpan>,
         speechRate: Float = 1.0f,
@@ -479,6 +613,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
             for (span in spans) {
                 require(span.language in voices)
             }
+            ensureVoicesSelected(spans)
             val (normalized, hash) = requireNotNull(cacheKey(spans, speechRate))
             memoryCache.get(hash)?.let { cached ->
                 if (cached.speech.file.exists()) return@withLock cached
@@ -500,18 +635,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
             // Chunk boundaries can isolate punctuation between spoken text. It is
             // a separator, not a missing voice/render failure: retain a short PCM
             // pause so streaming continues to the genuine following utterance.
-            if (normalized.isEmpty()) {
-                val pause = PcmWave(24_000, 1, ByteArray(4_800))
-                val temporary = cache.access { File.createTempFile("pause-", ".wav", it) }
-                try {
-                    withContext(Dispatchers.IO) { pause.write(temporary) }
-                    cache.access { check(temporary.renameTo(result)) }
-                } finally {
-                    temporary.delete()
-                }
-                val speech = RenderedSpeech(result, 100.0, 24_000, 1)
-                return@withLock RenderedWave(speech, pause).also { memoryCache.put(hash, it) }
-            }
+            if (normalized.isEmpty()) return@withLock writeSilentPause(result, hash)
             val pieces = mutableListOf<File>()
             val rendered = mutableListOf<RenderedWave>()
             try {
@@ -521,79 +645,9 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
                     rendered +=
                         voices.getValue(span.language).renderWave(span.text, temp, speechRate)
                 }
-                withContext(Dispatchers.IO) {
-                    val waves = rendered.map {
-                        PcmNormalization.normalize(it.wave) { ensureActive() }
-                    }
-                    require(waves.isNotEmpty())
-                    val bytes: ByteArray
-                    val boundaries = mutableListOf<Int>()
-                    if (waves.size == 1) {
-                        bytes = waves[0].samples
-                    } else {
-                        val total = waves.sumOf { it.samples.size }
-                        require(total <= 32 * 1024 * 1024)
-                        bytes = ByteArray(total)
-                        var offset = 0
-                        for (wave in waves) {
-                            if (offset > 0) boundaries += offset / (wave.channels * 2)
-                            wave.samples.copyInto(bytes, offset)
-                            offset += wave.samples.size
-                        }
-                    }
-                    val marks = mutableListOf<SpeechMark>()
-                    var textOffset = 0
-                    var frameOffset = 0
-                    for ((index, item) in rendered.withIndex()) {
-                        val part = item.speech
-                        val wave = waves[index]
-                        for (mark in part.marks) marks +=
-                            SpeechMark(
-                                textOffset + mark.start,
-                                textOffset + mark.end,
-                                frameOffset +
-                                    (mark.frame.toLong() * wave.sampleRate / part.sampleRate)
-                                        .toInt(),
-                            )
-                        textOffset += normalized[index].text.length
-                        frameOffset += wave.samples.size / (wave.channels * 2)
-                    }
-                    val joined =
-                        PcmWave(waves.first().sampleRate, waves.first().channels, bytes, marks)
-                    val temporary = cache.access { File.createTempFile("joined-", ".wav", it) }
-                    try {
-                        joined.write(temporary)
-                        cache.access { check(temporary.renameTo(result)) }
-                    } finally {
-                        temporary.delete()
-                    }
-                    // Only disposable synthesized audio, never original messages.
-                    cache.access { root ->
-                        var size = root.listFiles().orEmpty().sumOf { it.length() }
-                        for (old in
-                            root
-                                .listFiles()
-                                .orEmpty()
-                                .filter {
-                                    it != result && it.name.matches(Regex("[a-f0-9]{64}\\.wav"))
-                                }
-                                .sortedBy { it.lastModified() }) {
-                            if (size <= 64 * 1024 * 1024) break
-                            val length = old.length()
-                            if (old.delete()) size -= length
-                        }
-                    }
-                    val speech =
-                        RenderedSpeech(
-                            result,
-                            joined.durationMs,
-                            joined.sampleRate,
-                            joined.channels,
-                            marks,
-                            boundaryFrames = boundaries,
-                        )
-                    RenderedWave(speech, joined).also { memoryCache.put(hash, it) }
-                }
+                val finalHash = cacheKey(spans, speechRate)?.second ?: hash
+                val finalFile = cache.access { File(it, "$finalHash.wav") }
+                joinAndPersistWaves(normalized, rendered, finalFile, finalHash)
             } finally {
                 pieces.forEach { it.delete() }
             }

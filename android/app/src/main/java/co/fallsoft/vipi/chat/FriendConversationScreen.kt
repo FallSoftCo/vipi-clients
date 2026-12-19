@@ -195,10 +195,7 @@ internal fun FriendConversationScreen(
             peer,
             qol,
             messages,
-            loaded,
-            followingLatest,
-            isMessageRequest,
-            blocked,
+            DirectRefreshFlags(loaded, followingLatest, foreground, isMessageRequest, blocked),
             { messages = it },
             { newMessagesBelow += it },
             { draft, earlier ->
@@ -277,12 +274,14 @@ internal fun FriendConversationScreen(
         withFrameNanos {}
         if (followingLatest && messages.isNotEmpty()) revealNewestMessage()
     }
-    LaunchedEffect(followingLatest) {
-        if (followingLatest) {
-            newMessagesBelow = 0
-            chat.markRead(peer)
-        }
-    }
+    DirectConversationMarkReadEffect(
+        context = context,
+        chat = chat,
+        peer = peer,
+        followingLatest = followingLatest,
+        foreground = foreground,
+        onClearNewBelow = { newMessagesBelow = 0 },
+    )
     val overlayOpen = isDirectOverlayOpen(dialogs, requestDialogs, qol)
     val savedIds =
         remember(chat.revision, peer) {
@@ -338,10 +337,11 @@ internal fun FriendConversationScreen(
                     hasStatus = hasStatus,
                 )
             suspend fun finishDirectSend() {
-                list.stopScroll()
-                withFrameNanos {}
-                revealNewestMessage()
-                chat.requestSynchronize()
+                finishDirectSendOnComposeScope(chat::requestSynchronize, scope) {
+                    list.stopScroll()
+                    withFrameNanos {}
+                    revealNewestMessage()
+                }
             }
             fun recordDirectSendCommitted() {
                 if (!blocked && !isMessageRequest)

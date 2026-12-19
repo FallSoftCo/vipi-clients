@@ -31,6 +31,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner
+import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
@@ -477,6 +478,9 @@ internal fun DirectConversationLifecycleEffects(
     LaunchedEffect(speech.state) { if (speech.state == SpeechState.READY) onVoiceHelpDismiss() }
     DisposableEffect(lifecycle, peer, speech, audio) {
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                onForegroundChange(false)
+            }
             if (event == Lifecycle.Event.ON_STOP) {
                 onForegroundChange(false)
                 chat.composerActivity(peer, false)
@@ -598,16 +602,52 @@ internal fun DirectConversationOpenEffects(
     }
 }
 
+internal fun shouldMarkDirectConversationRead(
+    followingLatest: Boolean,
+    foreground: Boolean,
+    uiActivelyVisible: Boolean,
+): Boolean = followingLatest && foreground && uiActivelyVisible
+
+internal data class DirectRefreshFlags(
+    val loaded: Boolean,
+    val followingLatest: Boolean,
+    val foreground: Boolean,
+    val isMessageRequest: Boolean,
+    val blocked: Boolean,
+)
+
+@Composable
+internal fun DirectConversationMarkReadEffect(
+    context: Context,
+    chat: ChatSession,
+    peer: UUID,
+    followingLatest: Boolean,
+    foreground: Boolean,
+    onClearNewBelow: () -> Unit,
+) {
+    LaunchedEffect(context, chat, peer, followingLatest, foreground, chat.revision) {
+        if (followingLatest) onClearNewBelow()
+        PushDelivery.activityVisibilityChanges.collect {
+            if (
+                shouldMarkDirectConversationRead(
+                    followingLatest = followingLatest,
+                    foreground = foreground,
+                    uiActivelyVisible = PushDelivery.isUiActivelyVisible(context),
+                )
+            ) {
+                chat.markRead(peer)
+            }
+        }
+    }
+}
+
 internal fun refreshDirectConversation(
     context: android.content.Context,
     chat: ChatSession,
     peer: UUID,
     qol: DirectConversationQolState,
     messages: List<ChatItem>,
-    loaded: Boolean,
-    followingLatest: Boolean,
-    isMessageRequest: Boolean,
-    blocked: Boolean,
+    flags: DirectRefreshFlags,
     onMessages: (List<ChatItem>) -> Unit,
     onAddNewBelow: (Int) -> Unit,
     onInitialLoad: (draft: String, earlierAvailable: Boolean) -> Unit,
@@ -616,7 +656,7 @@ internal fun refreshDirectConversation(
     try {
         val current = chat.messages(peer)
         val ids = current.map { it.id }.toSet()
-        if (loaded && !followingLatest) {
+        if (flags.loaded && !flags.followingLatest) {
             onAddNewBelow(
                 current.count { incoming ->
                     !incoming.outgoing && messages.none { it.id == incoming.id }
@@ -625,17 +665,25 @@ internal fun refreshDirectConversation(
         }
         val merged = (current + messages.filter { it.id !in ids }).sortedBy { it.cursor }
         onMessages(merged)
-        if (!loaded) {
+        if (!flags.loaded) {
             onInitialLoad(chat.compose(peer), current.size == 50)
             qol.captureUnreadIfNeeded(
                 merged,
                 chat.threads.firstOrNull { it.peer == peer }?.unread ?: 0,
                 chat.profile?.id,
-                isMessageRequest,
-                blocked,
+                flags.isMessageRequest,
+                flags.blocked,
             )
         }
-        if (followingLatest) chat.markRead(peer)
+        if (
+            shouldMarkDirectConversationRead(
+                followingLatest = flags.followingLatest,
+                foreground = flags.foreground,
+                uiActivelyVisible = PushDelivery.isUiActivelyVisible(context),
+            )
+        ) {
+            chat.markRead(peer)
+        }
         if (chat.lastSyncComplete && chat.notice == null) onError(null)
     } catch (_: Exception) {
         onError(context.getString(R.string.chat_saved_open_failed))

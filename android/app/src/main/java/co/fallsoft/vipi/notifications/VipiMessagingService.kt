@@ -35,13 +35,13 @@ class VipiMessagingService : FirebaseMessagingService() {
             .getOrDefault(false)
         if (!delivered) {
             Log.w(TAG, "FCM fast-path incomplete (urgency=${urgency ?: "normal"}); queuing worker")
-            PushDelivery.request(this)
+            PushDelivery.request(this, immediateFallback = true)
         }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onDeletedMessages() {
-        PushDelivery.request(this)
+        PushDelivery.request(this, immediateFallback = true)
     }
 
     companion object {
@@ -51,7 +51,6 @@ class VipiMessagingService : FirebaseMessagingService() {
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
             if (data["kind"] != "inbox_changed") return false
-            if (data.keys.any { it != "kind" && it != "urgency" }) return false
             val urgency = data["urgency"]
             return urgency == null || urgency in ALLOWED_URGENCIES
         }

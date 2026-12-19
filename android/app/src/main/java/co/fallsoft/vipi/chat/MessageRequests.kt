@@ -5,6 +5,7 @@ import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageTranslationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
+import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
@@ -254,6 +255,7 @@ internal object MessageRequests {
         notificationPreviews: Boolean,
         protectedStorageAvailable: Boolean,
         sanitizePreview: (String) -> String? = PushDelivery::previewLine,
+        attachmentLabel: (AttachmentKind) -> String? = { null },
     ): ChatSession.NotificationDelivery? {
         val key = peer.toString()
         val thread = vault.get("thread", key) ?: return null
@@ -294,19 +296,20 @@ internal object MessageRequests {
             )
         }
         val consent = vault.get("local", "notification-previews")?.toString(Charsets.UTF_8)
-        val preview =
-            if (
-                notificationPreviews &&
-                    consent != null &&
-                    consent == summary.optString("notificationConsent")
-            )
-                sanitizePreview(message.text)
-            else null
+        val previewsAllowed =
+            notificationPreviews &&
+                consent != null &&
+                consent == summary.optString("notificationConsent")
+        val rawPreview =
+            message.text.takeIf { it.isNotBlank() }
+                ?: message.attachments.firstOrNull()?.kind?.let(attachmentLabel)
+        val preview = if (previewsAllowed) rawPreview?.let(sanitizePreview) else null
         return ChatSession.NotificationDelivery(
             id = id,
             pending = pending,
             preview = preview,
-            originalForImmersion = message.text.takeIf { preview != null && it.length <= 512 },
+            originalForImmersion =
+                message.text.takeIf { preview != null && it.isNotBlank() && it.length <= 512 },
             isMessageRequest = false,
         )
     }

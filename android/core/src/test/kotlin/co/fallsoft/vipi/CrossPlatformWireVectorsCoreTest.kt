@@ -740,6 +740,25 @@ class CrossPlatformWireVectorsCoreTest {
             assertEquals(c.str("expected_full_normalized"), "${fp.algorithm} ${fp.value}")
             assertTrue(fp.value.startsWith(c.str("expected_short_prefix")))
         }
+        for (rawSas in sdpSection.arr("symmetric_sas_cases")) {
+            val c = rawSas as CollabJsonValue.Obj
+            val name = c.str("name")
+            val fpA = c.str("fingerprint_a")
+            val fpB = c.str("fingerprint_b")
+            val expected = c.str("expected_symmetric_sas")
+            assertEquals("$name (A,B)", expected, SdpAudioPolicy.symmetricPairSas(fpA, fpB))
+            assertEquals("$name (B,A)", expected, SdpAudioPolicy.symmetricPairSas(fpB, fpA))
+            assertEquals(
+                "$name resolveCallSasPrefix (A,B)",
+                expected,
+                SdpAudioPolicy.resolveCallSasPrefix(fpA, fpB),
+            )
+            assertEquals(
+                "$name resolveCallSasPrefix (B,A)",
+                expected,
+                SdpAudioPolicy.resolveCallSasPrefix(fpB, fpA),
+            )
+        }
     }
 
     @Test

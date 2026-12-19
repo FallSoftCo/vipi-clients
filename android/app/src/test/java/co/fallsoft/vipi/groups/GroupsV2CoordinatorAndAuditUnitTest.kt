@@ -1263,4 +1263,116 @@ class GroupsV2CoordinatorAndAuditUnitTest {
         assertTrue("group-broadcast-quarantine" in GroupsV2SenderKeys.ALL_VAULT_KINDS)
         assertTrue("group-broadcast-cursor" in GroupsV2SenderKeys.ALL_VAULT_KINDS)
     }
+
+    @Test
+    fun undecryptableBroadcastQuarantinedStrictlyBeforeAckAndReplayedAfterColdSkdm() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val now = 1_765_670_400_000L
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay =
+            InMemoryV2Relay(
+                groupId = groupId,
+                epoch = 1,
+                parties = mutableListOf(alice, bob),
+                initialSeq = 0L,
+            )
+        val snap = relay.snapshot()
+        bootstrapParties(groupId, alice, listOf(alice, bob), snap)
+
+        val aliceCoord = newCoordinator(alice, relay)
+
+        // Alice distributes her SKDM (held in relay.pendingSkdms[bob.id]) and sends a broadcast.
+        val sent =
+            GroupMessage(
+                id = UUID.randomUUID(),
+                group = groupId,
+                epoch = 1,
+                membershipRevision = 1,
+                sender = alice.id,
+                text = "Quarantine before ack!",
+                createdAt = now,
+                delivery = GroupDelivery.QUEUED,
+            )
+        aliceCoord.sendBroadcastMessage(snap, sent, nowMs = now)
+        val skdmWire = relay.pendingSkdms[bob.id]?.single()
+        assertNotNull("Alice must have uploaded SKDM for Bob", skdmWire)
+
+        // Wrap Bob's transport so we verify quarantine persistence AT THE EXACT MOMENT POST /ack
+        // is invoked on the wire (proving quarantine ALWAYS happens before ackBroadcast).
+        val baseTransport = relay.transportFor(bob)
+        var quarantinedBeforeAck = false
+        var ackCalls = 0
+        val observingTransport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "POST" && path == "/v1/groups/$groupId/broadcast/ack") {
+                        ackCalls++
+                        quarantinedBeforeAck =
+                            bob.senderKeys.allQuarantined(groupId).any { it.messageId == sent.id }
+                    }
+                    return baseTransport.request(method, path, body, device, query)
+                }
+            }
+        val bobCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(observingTransport, bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+            )
+
+        // Bob syncs broadcasts BEFORE receiving Alice's SKDM -> message cannot decrypt yet.
+        val beforeSkdm = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 100L)
+        assertTrue("Undecryptable message must not commit before SKDM", beforeSkdm.isEmpty())
+        assertEquals(1, ackCalls)
+        assertTrue(
+            "Undecryptable missingSenderKey broadcast MUST be quarantined BEFORE POST /broadcast/ack",
+            quarantinedBeforeAck,
+        )
+        assertTrue(bob.senderKeys.allQuarantined(groupId).any { it.messageId == sent.id })
+        assertTrue(
+            "Bob must request missing SKDM from Alice",
+            relay.skdmRequests.any { (requester, senders) ->
+                requester == bob.id && alice.id in senders
+            },
+        )
+
+        // Simulate cold start: Bob receives Alice's SKDM before group snapshot is cached in store
+        // (remove cached snapshot temporarily, pass group = null). SKDM installs key, returns
+        // empty.
+        bob.vault.transaction { bob.vault.remove("group-roster", groupId.toString()) }
+        val skdmIncoming = GroupIncoming.parse(skdmWire!!, bob.id)
+        val coldRecovered =
+            bobCoord.receiveSkdmEnvelope(skdmIncoming, group = null, nowMs = now + 200L)
+        assertTrue(coldRecovered.isEmpty())
+        assertTrue(
+            "Quarantined item must remain stashed until group snapshot is available",
+            bob.senderKeys.allQuarantined(groupId).any { it.messageId == sent.id },
+        )
+
+        // Once snapshot is cached and syncGroupBroadcasts runs (even though page.messages is EMPTY
+        // because seq 1 was already ACKed), the quarantined broadcast MUST replay & commit!
+        bob.store.save(snap)
+        val committed = mutableListOf<GroupMessage>()
+        val replayed = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 300L) { committed += it }
+        assertEquals(1, replayed.size)
+        assertEquals(sent.id, replayed.single().id)
+        assertEquals("Quarantine before ack!", replayed.single().text)
+        assertEquals(1, committed.size)
+        assertTrue(
+            "Quarantine must be drained after successful replay",
+            bob.senderKeys.allQuarantined(groupId).isEmpty(),
+        )
+        assertEquals("Quarantine before ack!", bob.store.message(groupId, sent.id)?.text)
+    }
 }

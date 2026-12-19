@@ -572,6 +572,7 @@ internal fun sendDirectConversationText(
             preparedTranslation = prepared,
             silent = silent,
         )
+        chat.requestSynchronize()
         draftActions.clear()
         onClearText()
         onCommitted()

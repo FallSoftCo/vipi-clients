@@ -334,7 +334,7 @@ class Audit3AppFixesUnitTest {
                 mapOf("kind" to "inbox_changed", "urgency" to "unknown")
             )
         )
-        assertFalse(
+        assertTrue(
             VipiMessagingService.shouldHandlePushData(
                 mapOf("kind" to "inbox_changed", "extra" to "1")
             )

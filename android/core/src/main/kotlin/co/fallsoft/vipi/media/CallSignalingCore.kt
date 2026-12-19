@@ -390,11 +390,79 @@ object SdpAudioPolicy {
     }
 
     /**
-     * First 4 uppercase hex octets (`XX:XX:XX:XX`) of the SDP's DTLS fingerprint for call SAS UI.
+     * Canonical normalized DTLS fingerprint value (`XX:XX:...` uppercase hex pairs), preferring
+     * `sha-256` when multiple fingerprints are present in the SDP.
+     */
+    fun normalizedDtlsFingerprint(sdp: String): String? {
+        val fingerprints = extractDtlsFingerprints(sdp)
+        val chosen =
+            fingerprints.firstOrNull { it.algorithm == "sha-256" } ?: fingerprints.firstOrNull()
+        return chosen?.value
+    }
+
+    /**
+     * Normalizes a raw colon-separated hex DTLS fingerprint (`32`, `48`, or `64` hex octets) to
+     * uppercase canonical form, or returns `null` if malformed.
+     */
+    fun normalizeFingerprintValue(raw: String): String? {
+        val trimmed = raw.trim().uppercase()
+        if (trimmed.isEmpty()) return null
+        val octets = trimmed.split(':')
+        if (octets.size !in setOf(32, 48, 64)) return null
+        if (!octets.all { HEX_PAIR.matches(it) }) return null
+        return octets.joinToString(":")
+    }
+
+    /**
+     * First 4 uppercase hex octets (`XX:XX:XX:XX`) of the SDP's DTLS fingerprint for pre-answer
+     * call SAS UI.
      */
     fun shortFingerprintPrefix(sdp: String): String? {
-        val first = extractDtlsFingerprints(sdp).firstOrNull() ?: return null
-        val octets = first.value.split(':')
+        val fp = normalizedDtlsFingerprint(sdp) ?: return null
+        val octets = fp.split(':')
+        return if (octets.size >= 4) octets.take(4).joinToString(":") else null
+    }
+
+    /**
+     * Symmetric 4-byte call SAS code (`XX:XX:XX:XX`) derived identically on caller and callee from
+     * both endpoints' normalized DTLS fingerprints: `SHA-256(min(fpA, fpB) + "|" + max(fpA, fpB))`
+     * formatted as the first 4 uppercase hex octets.
+     */
+    fun symmetricPairSas(fingerprintA: String, fingerprintB: String): String? {
+        val normA = normalizeFingerprintValue(fingerprintA) ?: return null
+        val normB = normalizeFingerprintValue(fingerprintB) ?: return null
+        val (first, second) = if (normA <= normB) normA to normB else normB to normA
+        val digest =
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest("$first|$second".toByteArray(Charsets.UTF_8))
+        return (0 until 4).joinToString(":") { idx ->
+            "%02X".format(java.util.Locale.ROOT, digest[idx].toInt() and 0xFF)
+        }
+    }
+
+    /**
+     * Computes [symmetricPairSas] directly from local and remote SDPs when both carry valid DTLS
+     * fingerprints.
+     */
+    fun symmetricPairSasFromSdps(localSdp: String, remoteSdp: String): String? {
+        val localFp = normalizedDtlsFingerprint(localSdp) ?: return null
+        val remoteFp = normalizedDtlsFingerprint(remoteSdp) ?: return null
+        return symmetricPairSas(localFp, remoteFp)
+    }
+
+    /**
+     * Resolves the 4-byte SAS display code for a call: symmetric pair SAS once both local and
+     * remote fingerprints are known, falling back to the 4-byte prefix of whichever fingerprint is
+     * available during pre-answer dialing/ringing.
+     */
+    fun resolveCallSasPrefix(localFingerprint: String?, remoteFingerprint: String?): String? {
+        val localNorm = localFingerprint?.let(::normalizeFingerprintValue)
+        val remoteNorm = remoteFingerprint?.let(::normalizeFingerprintValue)
+        if (localNorm != null && remoteNorm != null) {
+            return symmetricPairSas(localNorm, remoteNorm)
+        }
+        val fallback = remoteNorm ?: localNorm ?: return null
+        val octets = fallback.split(':')
         return if (octets.size >= 4) octets.take(4).joinToString(":") else null
     }
 

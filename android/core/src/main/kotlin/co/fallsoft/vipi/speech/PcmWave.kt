@@ -5,7 +5,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** UTF-16 character range and PCM frame offset emitted by a speech synthesizer. */
-data class SpeechMark(val start: Int, val end: Int, val frame: Int)
+data class SpeechMark(
+    val start: Int,
+    val end: Int,
+    val frame: Int,
+    val synthetic: Boolean = false,
+)
 
 /**
  * Uncompressed PCM16 audio container with optional private `vwr1` word-timing RIFF chunk. Bounded

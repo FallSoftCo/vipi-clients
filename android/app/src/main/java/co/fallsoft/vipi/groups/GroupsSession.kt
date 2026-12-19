@@ -15,6 +15,7 @@ import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
@@ -82,8 +83,10 @@ internal class GroupsSession(
     private val syncStateLock = Any()
     private var syncRunning = false
     private var syncPending = false
+    private var syncDone: CompletableDeferred<Boolean>? = null
     private var refreshRunning = false
     private var refreshPending = false
+    private var refreshDone: CompletableDeferred<Boolean>? = null
 
     fun observe(owner: Any, callback: (GroupMessage) -> Unit) {
         arrivals[owner] = callback
@@ -191,19 +194,26 @@ internal class GroupsSession(
         }
     }
 
-    suspend fun refresh() {
-        if (closed) return
-        synchronized(syncStateLock) {
-            if (refreshRunning) {
-                refreshPending = true
-                return
+    suspend fun refresh(): Boolean {
+        if (closed) return false
+        val waitFor =
+            synchronized(syncStateLock) {
+                if (refreshRunning) {
+                    refreshPending = true
+                    refreshDone
+                } else {
+                    refreshRunning = true
+                    refreshPending = false
+                    refreshDone = CompletableDeferred()
+                    null
+                }
             }
-            refreshRunning = true
-            refreshPending = false
-        }
+        if (waitFor != null) return waitFor.await()
+        var succeeded = false
         try {
             while (!closed) {
-                perform { performRefreshBody() }
+                succeeded = false
+                succeeded = perform { performRefreshBody() } == true
                 val shouldRepeat =
                     synchronized(syncStateLock) {
                         if (refreshPending && !closed) {
@@ -214,13 +224,19 @@ internal class GroupsSession(
                             false
                         }
                     }
-                if (!shouldRepeat) return
+                if (!shouldRepeat) return succeeded && !closed
             }
+            return false
         } finally {
-            synchronized(syncStateLock) {
-                refreshRunning = false
-                refreshPending = false
-            }
+            val done =
+                synchronized(syncStateLock) {
+                    refreshRunning = false
+                    refreshPending = false
+                    val current = refreshDone
+                    refreshDone = null
+                    current
+                }
+            done?.complete(succeeded && !closed)
         }
     }
 
@@ -665,19 +681,26 @@ internal class GroupsSession(
 
     fun receiptAccepted(id: UUID) = crypto.receiptAccepted(id)
 
-    suspend fun synchronize() {
-        if (closed) return
-        synchronized(syncStateLock) {
-            if (syncRunning) {
-                syncPending = true
-                return
+    suspend fun synchronize(): Boolean {
+        if (closed) return false
+        val waitFor =
+            synchronized(syncStateLock) {
+                if (syncRunning) {
+                    syncPending = true
+                    syncDone
+                } else {
+                    syncRunning = true
+                    syncPending = false
+                    syncDone = CompletableDeferred()
+                    null
+                }
             }
-            syncRunning = true
-            syncPending = false
-        }
+        if (waitFor != null) return waitFor.await()
+        var succeeded = false
         try {
             while (!closed) {
-                runSynchronizePass()
+                succeeded = false
+                succeeded = runSynchronizePass()
                 val shouldRepeat =
                     synchronized(syncStateLock) {
                         if (syncPending && !closed) {
@@ -688,41 +711,46 @@ internal class GroupsSession(
                             false
                         }
                     }
-                if (!shouldRepeat) return
+                if (!shouldRepeat) return succeeded && !closed
             }
+            return false
         } finally {
-            synchronized(syncStateLock) {
-                syncRunning = false
-                syncPending = false
-            }
+            val done =
+                synchronized(syncStateLock) {
+                    syncRunning = false
+                    syncPending = false
+                    val current = syncDone
+                    syncDone = null
+                    current
+                }
+            done?.complete(succeeded && !closed)
         }
     }
 
-    private suspend fun runSynchronizePass() {
-        refresh()
-        if (closed) return
-        val blocked = blockedPeersProvider()
-        groups.forEach { g ->
-            retryHeld(g.id)
-            if (g.isV2 && !closed) {
-                suspendRunCatching { flushPendingV2Controls(store, v2, g, blocked) }
-                suspendRunCatching {
-                    val synced =
-                        v2.syncGroupBroadcasts(g, blocked) { msg ->
-                            committed(msg)
-                            arrivals.values.toList().forEach { it(msg) }
-                        }
-                    if (synced.isNotEmpty()) revision++
-                }
-            }
-        }
-        val queued =
-            groups
-                .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
-                .sortedBy { it.createdAt }
-                .take(50)
-        queued.forEach { if (!closed) retry(it) }
-    }
+    private suspend fun runSynchronizePass(): Boolean =
+        executeGroupsSynchronizePass(
+            refresh = ::refresh,
+            groups = { groups },
+            isClosed = { closed },
+            retryHeld = ::retryHeld,
+            flushControls = { g -> flushPendingV2Controls(store, v2, g, blockedPeersProvider()) },
+            syncV2Broadcasts = { g ->
+                val synced =
+                    v2.syncGroupBroadcasts(g, blockedPeersProvider()) { msg ->
+                        committed(msg)
+                        arrivals.values.toList().forEach { it(msg) }
+                    }
+                if (synced.isNotEmpty()) revision++
+            },
+            retryQueued = {
+                val queued =
+                    groups
+                        .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
+                        .sortedBy { it.createdAt }
+                        .take(50)
+                queued.forEach { if (!closed) retry(it) }
+            },
+        )
 
     suspend fun ensureFullRoster(groupId: UUID): GroupSnapshot? =
         group(groupId)?.let { current -> perform { v2.ensureFullRoster(current).also(::put) } }
@@ -891,6 +919,20 @@ internal class GroupsSession(
 
     fun close() {
         closed = true
+        val pendingDone =
+            synchronized(syncStateLock) {
+                val r = refreshDone
+                val s = syncDone
+                refreshDone = null
+                syncDone = null
+                refreshRunning = false
+                refreshPending = false
+                syncRunning = false
+                syncPending = false
+                r to s
+            }
+        pendingDone.first?.complete(false)
+        pendingDone.second?.complete(false)
         recoveryReview = null
         arrivals.clear()
         groups = emptyList()
@@ -931,4 +973,28 @@ internal class GroupsSession(
                 "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online."
         }
     }
+}
+
+internal suspend fun executeGroupsSynchronizePass(
+    refresh: suspend () -> Boolean,
+    groups: () -> List<GroupSnapshot>,
+    isClosed: () -> Boolean,
+    retryHeld: (UUID) -> Unit,
+    flushControls: suspend (GroupSnapshot) -> Unit,
+    syncV2Broadcasts: suspend (GroupSnapshot) -> Unit,
+    retryQueued: suspend () -> Unit,
+): Boolean {
+    var completed = refresh()
+    if (isClosed()) return false
+    groups().forEach { g ->
+        retryHeld(g.id)
+        if (g.isV2 && !isClosed()) {
+            val controlResult = suspendRunCatching { flushControls(g) }
+            if (controlResult.isFailure) completed = false
+            val syncResult = suspendRunCatching { syncV2Broadcasts(g) }
+            if (syncResult.isFailure) completed = false
+        }
+    }
+    retryQueued()
+    return completed && !isClosed()
 }

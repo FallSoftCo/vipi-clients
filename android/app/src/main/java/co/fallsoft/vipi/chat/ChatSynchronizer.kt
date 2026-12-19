@@ -15,6 +15,8 @@ import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.CallSignalType
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.notifications.VipiMessagingService
+import co.fallsoft.vipi.transport.BackgroundPushBudget
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.FileNotFoundException
 import java.nio.file.NoSuchFileException
@@ -65,7 +67,7 @@ internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false)
         if (!backgroundPush) ensureKeysProvisionedIfNeeded()
         do {
             syncAgain = false
-            completed = runSynchronizeCycle(this, activeCore, backgroundPush)
+            completed = runBudgetedSynchronizeCycle(this, activeCore, backgroundPush)
         } while (syncAgain)
         lastSyncComplete = completed
         if (completed && !needsDeviceRecovery && !needsReauthentication) {
@@ -110,6 +112,21 @@ internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false)
 
 private val PENDING_OUTBOX_RETRY_DELAYS_MS = longArrayOf(3_000L, 8_000L, 15_000L, 30_000L)
 
+private suspend fun runBudgetedSynchronizeCycle(
+    session: ChatSession,
+    activeCore: MessagingCore,
+    backgroundPush: Boolean,
+): Boolean {
+    val needsBudget = backgroundPush && currentCoroutineContext()[BackgroundPushBudget] == null
+    return if (needsBudget) {
+        withContext(BackgroundPushBudget.forFastPath(VipiMessagingService.FAST_PATH_TIMEOUT_MS)) {
+            runSynchronizeCycle(session, activeCore, backgroundPush = true)
+        }
+    } else {
+        runSynchronizeCycle(session, activeCore, backgroundPush)
+    }
+}
+
 private suspend fun runSynchronizeCycle(
     session: ChatSession,
     activeCore: MessagingCore,
@@ -134,7 +151,7 @@ private suspend fun runSynchronizeCycle(
     if (backgroundPush) {
         // On cold Doze FCM wakes, sync incoming groups right after direct inbox drain so
         // notifications can post immediately even if later outbox/key work times out.
-        session.synchronizeGroupsAndReceipts(activeCore)
+        if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
         session.sendSealedDeliveryReceipts(activeCore)
         if (!session.encryptPendingDrafts(activeCore)) completed = false
         if (!session.deliverPendingEnvelopes(activeCore)) completed = false
@@ -145,7 +162,7 @@ private suspend fun runSynchronizeCycle(
     session.sendSealedDeliveryReceipts(activeCore)
     if (!session.encryptPendingDrafts(activeCore)) completed = false
     if (!session.deliverPendingEnvelopes(activeCore)) completed = false
-    session.synchronizeGroupsAndReceipts(activeCore)
+    if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
     return completed
 }
 
@@ -575,40 +592,40 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
     return completed
 }
 
-private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: MessagingCore) {
-    groups
-        ?.takeIf { it.remoteAvailable }
-        ?.let { controller ->
-            controller.synchronize()
-            val pending = withContext(Dispatchers.IO) { controller.pendingReceipts() }
-            for (id in pending) {
-                try {
-                    val state =
-                        sessionRequest(
-                                "POST",
-                                "/v1/messages/$id/receipt",
-                                device = activeCore.device,
-                            )
-                            .getString("state")
-                    if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
-                        withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
-                    }
-                } catch (cancel: CancellationException) {
-                    throw cancel
-                } catch (auth: Authentication.SignInRequired) {
-                    throw auth
-                } catch (failure: ServiceFailure) {
-                    if (isSessionFatalSendFailure(failure)) throw failure
-                    if (failure.status in PERMANENT_RECEIPT_HTTP_STATUSES) {
-                        withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
-                        continue
-                    }
-                    break
-                } catch (_: Exception) {
-                    break
-                }
+private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: MessagingCore): Boolean {
+    val controller = groups?.takeIf { it.remoteAvailable } ?: return true
+    var completed = controller.synchronize()
+    val pending = withContext(Dispatchers.IO) { controller.pendingReceipts() }
+    for (id in pending) {
+        try {
+            val state =
+                sessionRequest(
+                        "POST",
+                        "/v1/messages/$id/receipt",
+                        device = activeCore.device,
+                    )
+                    .getString("state")
+            if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
+                withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
             }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (auth: Authentication.SignInRequired) {
+            throw auth
+        } catch (failure: ServiceFailure) {
+            if (isSessionFatalSendFailure(failure)) throw failure
+            if (failure.status in PERMANENT_RECEIPT_HTTP_STATUSES) {
+                withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
+                continue
+            }
+            completed = false
+            break
+        } catch (_: Exception) {
+            completed = false
+            break
         }
+    }
+    return completed
 }
 
 private fun queuePreparedDraftInVault(

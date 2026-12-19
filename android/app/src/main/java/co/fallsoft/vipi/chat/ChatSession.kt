@@ -225,6 +225,8 @@ internal class ChatSession(
     internal var historyBusy = false
     internal var historyDone: CompletableDeferred<Unit>? = null
     internal var groupProtocolChecked = false
+    internal var cachedVaultLoadFailed = false
+    internal var onPushRegistrationRetired: (() -> Unit)? = null
     private var importedNames = emptyMap<UUID, String>()
     internal val blockVersions = mutableMapOf<UUID, Int>()
     internal val changingBlocks = mutableSetOf<UUID>()
@@ -237,9 +239,11 @@ internal class ChatSession(
                     .joinToString("") { "%02x".format(it) }
 
     init {
-        runCatching { sessionRecords.read(profileCacheKey) }
-            .getOrNull()
-            ?.let { openAccountVault(ChatProfile.parse(it)) }
+        try {
+            sessionRecords.read(profileCacheKey)?.let { openAccountVault(ChatProfile.parse(it)) }
+        } catch (_: Exception) {
+            cachedVaultLoadFailed = true
+        }
     }
 
     fun avatar(peer: UUID): ProfileAvatar? =
@@ -288,7 +292,12 @@ internal class ChatSession(
 
     internal fun groupChangedEvent(groupId: UUID, seq: Long, epoch: Int) {
         val controller = groups?.takeIf { it.remoteAvailable } ?: return
-        sessionMediaScope.launch { controller.handleGroupChangedEvent(groupId, seq, epoch) }
+        sessionMediaScope.launch {
+            controller.handleGroupChangedEvent(groupId, seq, epoch)
+            if (!isSessionClosed && ready && !PushDelivery.isUiActivelyVisible(appContext)) {
+                PushDelivery.notifyAsync(appContext, this@ChatSession)
+            }
+        }
     }
 
     internal fun skdmRequestedEvent(groupId: UUID, requesterId: UUID, requesterDeviceId: UUID) {
@@ -377,7 +386,7 @@ internal class ChatSession(
         PushDelivery.clearGroup(appContext, userID, groupId)
     }
 
-    internal suspend fun checkInboxProtocol() = checkRemoteInboxProtocol()
+    internal suspend fun checkInboxProtocol(): Boolean = checkRemoteInboxProtocol()
 
     private data class ReloadedSessionSnapshot(
         val threads: List<ChatThread>,
@@ -773,6 +782,7 @@ internal class ChatSession(
         sessionActivity = null
         newMessageObservers.clear()
         incomingBannerObservers.clear()
+        onPushRegistrationRetired = null
         sessionTranslations.close()
         isSessionClosed = true
         ready = false

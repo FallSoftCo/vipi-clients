@@ -224,22 +224,31 @@ internal fun VoiceCallController.acceptIncomingInstantClip(
     togglePlayInstantClip(clipId)
 }
 
-private fun recordDtlsFingerprint(
-    controller: VoiceCallController,
-    sdp: String,
-    onlyIfUnset: Boolean = false,
-) {
-    val prefix = SdpAudioPolicy.shortFingerprintPrefix(sdp) ?: return
-    controller.updateCallState {
-        if (!onlyIfUnset || it.dtlsFingerprintPrefix == null) {
-            it.copy(dtlsFingerprintPrefix = prefix)
-        } else it
+private fun recordLocalDtlsFingerprint(controller: VoiceCallController, sdp: String) {
+    val fp = SdpAudioPolicy.normalizedDtlsFingerprint(sdp) ?: return
+    controller.updateCallState { current ->
+        current.copy(
+            localDtlsFingerprint = fp,
+            dtlsFingerprintPrefix =
+                SdpAudioPolicy.resolveCallSasPrefix(fp, current.remoteDtlsFingerprint),
+        )
+    }
+}
+
+private fun recordRemoteDtlsFingerprint(controller: VoiceCallController, sdp: String) {
+    val fp = SdpAudioPolicy.normalizedDtlsFingerprint(sdp) ?: return
+    controller.updateCallState { current ->
+        current.copy(
+            remoteDtlsFingerprint = fp,
+            dtlsFingerprintPrefix =
+                SdpAudioPolicy.resolveCallSasPrefix(current.localDtlsFingerprint, fp),
+        )
     }
 }
 
 private fun applyRemoteAnswerSignal(controller: VoiceCallController, sdp: String) {
     controller.cancelRingTimeout()
-    recordDtlsFingerprint(controller, sdp)
+    recordRemoteDtlsFingerprint(controller, sdp)
     controller.activeEngine?.applyRemoteAnswer(sdp)
     controller.transitionSession(CallSessionEvent.RemoteAnswer)
 }
@@ -249,7 +258,7 @@ private fun applyRemoteIceRestartSignal(
     peer: UUID,
     sdp: String,
 ) {
-    recordDtlsFingerprint(controller, sdp)
+    recordRemoteDtlsFingerprint(controller, sdp)
     val polite =
         controller.currentAccountId?.let {
             CallSessionStateMachine.isPolitePeer(it.toString(), peer.toString())
@@ -264,7 +273,7 @@ private fun sendLocalOfferSignal(
     sdp: String,
     isIceRestart: Boolean,
 ) {
-    if (!isIceRestart) recordDtlsFingerprint(controller, sdp, onlyIfUnset = true)
+    recordLocalDtlsFingerprint(controller, sdp)
     controller.sendOrBufferSignal(
         peer,
         CallSignalPayload(
@@ -376,6 +385,7 @@ internal fun VoiceCallController.buildEngineListener(
                         true
                 )
                     return@launch
+                recordLocalDtlsFingerprint(this@buildEngineListener, sdp)
                 sendOrBufferSignal(
                     peer,
                     CallSignalPayload(

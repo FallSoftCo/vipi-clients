@@ -77,27 +77,36 @@ internal object PiperPhonemizer {
         }
     }
 
-    internal fun splitSentences(text: String): List<String> {
-        val out = mutableListOf<String>()
-        val current = StringBuilder()
-        for (ch in text) {
-            if (ch == '\n') {
-                val sentence = current.toString().trim()
-                if (sentence.isNotEmpty()) out.add(sentence)
-                current.clear()
-                continue
-            }
-            current.append(ch)
-            if (ch in sentenceTerminators) {
-                val sentence = current.toString().trim()
-                if (sentence.isNotEmpty()) out.add(sentence)
-                current.clear()
+    internal fun splitSentenceSpans(text: String): List<Pair<IntRange, String>> {
+        val out = mutableListOf<Pair<IntRange, String>>()
+        var start = 0
+        fun emitRange(endExclusive: Int) {
+            var lo = start
+            var hi = endExclusive
+            while (lo < hi && text[lo].isWhitespace()) lo++
+            while (hi > lo && text[hi - 1].isWhitespace()) hi--
+            if (lo < hi) {
+                out.add((lo until hi) to text.substring(lo, hi))
             }
         }
-        val tail = current.toString().trim()
-        if (tail.isNotEmpty()) out.add(tail)
+        for (i in text.indices) {
+            val ch = text[i]
+            if (ch == '\n') {
+                emitRange(i)
+                start = i + 1
+                continue
+            }
+            if (ch in sentenceTerminators) {
+                emitRange(i + 1)
+                start = i + 1
+            }
+        }
+        emitRange(text.length)
         return out
     }
+
+    internal fun splitSentences(text: String): List<String> =
+        splitSentenceSpans(text).map { it.second }
 
     /**
      * Decomposes a tone-marked Mandarin pinyin syllable (e.g. `nǐ`, `lǜ`, `lüè`, `ài`, `ér`) into
@@ -163,13 +172,13 @@ internal object PiperPhonemizer {
         return listOf(initial, finalPart, tone)
     }
 
-    internal fun pinyinSentences(
+    internal fun pinyinSentenceSpans(
         readings: ChineseReadings,
         text: String,
         phonemeIdMap: Map<String, List<Int>>,
-    ): List<List<String>> {
-        val result = mutableListOf<List<String>>()
-        for (sentence in splitSentences(text)) {
+    ): List<Pair<IntRange, List<String>>> {
+        val result = mutableListOf<Pair<IntRange, List<String>>>()
+        for ((range, sentence) in splitSentenceSpans(text)) {
             val expanded = expandMandarinDigits(sentence)
             if (expanded.isBlank()) continue
             val resolved = readings.resolve(expanded, preserveOpaque = false)
@@ -201,9 +210,15 @@ internal object PiperPhonemizer {
                 }
             }
             if (hasSyllable && tokens.isNotEmpty()) {
-                result.add(tokens)
+                result.add(range to tokens)
             }
         }
         return result
     }
+
+    internal fun pinyinSentences(
+        readings: ChineseReadings,
+        text: String,
+        phonemeIdMap: Map<String, List<Int>>,
+    ): List<List<String>> = pinyinSentenceSpans(readings, text, phonemeIdMap).map { it.second }
 }

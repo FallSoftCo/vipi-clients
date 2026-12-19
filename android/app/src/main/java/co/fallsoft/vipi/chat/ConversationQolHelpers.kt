@@ -399,6 +399,27 @@ internal fun jumpBackInDirectConversation(
     }
 }
 
+internal fun finishDirectSendOnComposeScope(
+    requestSync: () -> Unit,
+    composeScope: CoroutineScope,
+    revealOnFrame: suspend () -> Unit,
+) {
+    requestSync()
+    composeScope.launch { revealOnFrame() }
+}
+
+internal suspend fun commitAndSyncDirectMedia(
+    commit: () -> Unit,
+    requestSync: () -> Unit,
+    onCommittedSend: () -> Unit,
+    onFinishSend: suspend () -> Unit,
+) {
+    commit()
+    requestSync()
+    onCommittedSend()
+    onFinishSend()
+}
+
 internal suspend fun sendDirectConversationMedia(
     context: Context,
     chat: ChatSession,
@@ -414,17 +435,22 @@ internal suspend fun sendDirectConversationMedia(
 ) {
     val caption =
         (captionOverride ?: draftText).ifBlank { context.getString(manifest.kind.mediaLabel()) }
-    chat.sendMediaWithFeatures(
-        caption,
-        peer,
-        manifest,
-        draftActions.forSend(caption),
-        onCommitted = {
-            draftActions.clear()
-            closePreview()
-            onClearText()
+    commitAndSyncDirectMedia(
+        commit = {
+            chat.sendMediaWithFeatures(
+                caption,
+                peer,
+                manifest,
+                draftActions.forSend(caption),
+                onCommitted = {
+                    draftActions.clear()
+                    closePreview()
+                    onClearText()
+                },
+            )
         },
+        requestSync = chat::requestSynchronize,
+        onCommittedSend = onCommittedSend,
+        onFinishSend = onFinishSend,
     )
-    onCommittedSend()
-    onFinishSend()
 }

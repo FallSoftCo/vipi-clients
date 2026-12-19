@@ -309,6 +309,7 @@ internal class VoiceCallController(
                 )
             }
         // Pre-Ring ICE Warm-Up: initialize PeerConnection while ringing with mic strictly disabled.
+        val remoteDtlsFingerprint = SdpAudioPolicy.normalizedDtlsFingerprint(sdp)
         activeCall =
             ActiveVoiceCallState(
                 callId = signal.callId,
@@ -318,7 +319,9 @@ internal class VoiceCallController(
                 muted = preserveMuted,
                 isPreRingWarm = true,
                 micEnabledOnEngine = false,
-                dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(sdp),
+                remoteDtlsFingerprint = remoteDtlsFingerprint,
+                dtlsFingerprintPrefix =
+                    SdpAudioPolicy.resolveCallSasPrefix(null, remoteDtlsFingerprint),
             )
         cachedMuted = preserveMuted
 

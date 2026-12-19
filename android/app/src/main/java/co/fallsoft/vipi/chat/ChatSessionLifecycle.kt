@@ -34,9 +34,38 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val LOCAL_GROUP_PROTOCOL_VERSION_KEY = "group-protocol-version"
+
+internal fun isPushRegistrationExplicitlyFalse(response: JSONObject): Boolean =
+    response.has("push_registered") &&
+        !response.isNull("push_registered") &&
+        response.opt("push_registered") == false
+
+internal fun readCachedGroupProtocolVersion(store: co.fallsoft.vipi.crypto.VaultStore): Int? =
+    store.transaction {
+        store
+            .get("local", LOCAL_GROUP_PROTOCOL_VERSION_KEY)
+            ?.toString(Charsets.UTF_8)
+            ?.toIntOrNull()
+    }
+
+internal fun writeCachedGroupProtocolVersion(
+    store: co.fallsoft.vipi.crypto.VaultStore,
+    version: Int,
+) {
+    store.transaction {
+        store.put(
+            "local",
+            LOCAL_GROUP_PROTOCOL_VERSION_KEY,
+            version.toString().toByteArray(Charsets.UTF_8),
+        )
+    }
+}
+
 internal fun ChatSession.openAccountVault(value: ChatProfile) {
     ensureSessionOpen()
     check(profile == null || profile!!.id == value.id) { "Account changed" }
+    cachedVaultLoadFailed = false
     if (sessionVault == null) {
         val store = MessageVault(appContext, value.id)
         sessionVault = store
@@ -46,7 +75,12 @@ internal fun ChatSession.openAccountVault(value: ChatProfile) {
         val newCore = MessagingCore(store)
         sessionCore = newCore
         sessionHistory = ConversationHistory(store)
-        groups = createGroupSession(value.id, store, newCore)
+        val groupSession = createGroupSession(value.id, store, newCore)
+        readCachedGroupProtocolVersion(store)?.let { cachedProtocol ->
+            groupSession.serverProtocolVersion = cachedProtocol
+            groupSession.remoteAvailable = cachedProtocol >= 1
+        }
+        groups = groupSession
         notificationPreviews = store.transaction {
             store.get("local", "notification-previews") != null
         }
@@ -181,6 +215,16 @@ internal fun ChatSession.applyServerProfile(response: JSONObject) {
     val groupSession = requireNotNull(groups)
     groupSession.serverProtocolVersion = protocolInt
     groupSession.remoteAvailable = protocolInt >= 1
+    sessionVault?.let { writeCachedGroupProtocolVersion(it, protocolInt) }
+    if (isPushRegistrationExplicitlyFalse(response)) {
+        PushDelivery.clearPushRegistered(appContext)
+        val callback = onPushRegistrationRetired
+        if (callback != null) {
+            callback()
+        } else if (ready) {
+            PushDelivery.recoverRetiredRegistration(appContext)
+        }
+    }
 }
 
 internal fun ChatSession.createGroupSession(
@@ -234,15 +278,18 @@ internal fun ChatSession.createGroupSession(
     )
 }
 
-internal suspend fun ChatSession.checkRemoteInboxProtocol() {
-    if (groupProtocolChecked || !ready || isSessionClosed) return
-    try {
+internal suspend fun ChatSession.checkRemoteInboxProtocol(): Boolean {
+    if (groupProtocolChecked || !ready || isSessionClosed) return true
+    return try {
         applyServerProfile(sessionRequest("GET", "/v1/me"))
+        true
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: IOException) {
         if (needsReauthentication || needsDeviceRecovery) throw error
-        // An unavailable capability read still permits a direct-only inbox fetch.
+        // An unavailable capability read still permits a direct-only inbox fetch, but returns
+        // false while unverified so background push schedules a durable WorkManager retry.
+        false
     }
 }
 

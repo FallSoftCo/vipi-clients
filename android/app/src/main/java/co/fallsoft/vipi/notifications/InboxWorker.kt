@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.os.UserManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -17,9 +18,9 @@ import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.transport.BackgroundPushBudget
 import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessaging
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -28,6 +29,68 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+
+internal fun shouldRetryWhenSessionNotReady(
+    userUnlocked: Boolean,
+    cachedVaultLoadFailed: Boolean,
+): Boolean = !userUnlocked || cachedVaultLoadFailed
+
+private fun isDeviceUserUnlocked(context: Context): Boolean =
+    runCatching { context.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull()
+        ?: true
+
+private enum class BackgroundSyncOutcome {
+    RAN,
+    RETRY,
+    NOT_READY_TERMINAL,
+}
+
+private suspend fun executePushSessionSync(
+    app: Context,
+    active: ChatSession,
+    auth: Authentication,
+    user: String,
+    userUnlocked: Boolean,
+    urgency: String?,
+    onNotified: () -> Unit,
+): Boolean {
+    // Push must never register a replacement phone or create a profile.
+    var protocolVerified = true
+    val syncOutcome =
+        withContext(Dispatchers.Main.immediate) {
+            if (!active.ready) {
+                return@withContext if (
+                    shouldRetryWhenSessionNotReady(
+                        userUnlocked = userUnlocked,
+                        cachedVaultLoadFailed = active.cachedVaultLoadFailed,
+                    )
+                ) {
+                    BackgroundSyncOutcome.RETRY
+                } else {
+                    BackgroundSyncOutcome.NOT_READY_TERMINAL
+                }
+            }
+            protocolVerified = active.checkInboxProtocol()
+            active.synchronize(backgroundPush = true)
+            BackgroundSyncOutcome.RAN
+        }
+    when (syncOutcome) {
+        BackgroundSyncOutcome.RETRY -> return false
+        BackgroundSyncOutcome.NOT_READY_TERMINAL -> return true
+        BackgroundSyncOutcome.RAN -> Unit
+    }
+    if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
+        if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
+            PushDelivery.clearIncomingCall(app)
+        }
+        PushDelivery.awaitNotificationImmersion(app, active)
+        if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
+            PushDelivery.notifyAsync(app, active)
+            onNotified()
+        }
+    }
+    return withContext(Dispatchers.Main.immediate) { protocolVerified && active.lastSyncComplete }
+}
 
 /**
  * Shared inbox drain + notification poster used by both immediate FCM wakes
@@ -50,6 +113,8 @@ internal suspend fun syncInboxAndNotify(
             BuildConfig.FIREBASE_CONFIGURED || (BuildConfig.DEBUG && debugForceFirebaseConfigured)
         if (!firebaseConfigured) return@withContext true
         check(debugTransport == null || BuildConfig.DEBUG)
+        val userUnlocked = isDeviceUserUnlocked(app)
+        if (preloadedUser == null && !userUnlocked) return@withContext false
         val auth = preloadedAuth ?: Authentication(app)
         val user = preloadedUser ?: auth.userID ?: return@withContext true
         if (
@@ -62,34 +127,24 @@ internal suspend fun syncInboxAndNotify(
             return@withContext true
         var chat: ChatSession? = null
         var notified = false
+        val budgetContext: kotlin.coroutines.CoroutineContext =
+            if (timeoutMs <= VipiMessagingService.FAST_PATH_TIMEOUT_MS) {
+                BackgroundPushBudget.forFastPath(timeoutMs)
+            } else {
+                kotlin.coroutines.EmptyCoroutineContext
+            }
         try {
             withTimeout(timeoutMs) {
-                val active =
-                    withContext(Dispatchers.Main.immediate) {
-                        DeliverySessions.acquire(app, auth, user, transport = debugTransport).also {
-                            chat = it
+                withContext(budgetContext) {
+                    val active =
+                        withContext(Dispatchers.Main.immediate) {
+                            DeliverySessions.acquire(app, auth, user, transport = debugTransport)
+                                .also { chat = it }
                         }
-                    }
-                // Push must never register a replacement phone or create a profile.
-                val synchronized =
-                    withContext(Dispatchers.Main.immediate) {
-                        if (!active.ready) return@withContext false
-                        active.checkInboxProtocol()
-                        active.synchronize(backgroundPush = true)
-                        true
-                    }
-                if (!synchronized) return@withTimeout true
-                if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
-                    if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
-                        PushDelivery.clearIncomingCall(app)
-                    }
-                    PushDelivery.awaitNotificationImmersion(app, active)
-                    if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
-                        PushDelivery.notifyAsync(app, active)
+                    executePushSessionSync(app, active, auth, user, userUnlocked, urgency) {
                         notified = true
                     }
                 }
-                withContext(Dispatchers.Main.immediate) { active.lastSyncComplete }
             }
         } catch (cancelled: CancellationException) {
             if (cancelled is TimeoutCancellationException) {
@@ -154,7 +209,10 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
             val auth =
                 testConfig?.authFactory?.invoke(applicationContext)
                     ?: Authentication(applicationContext)
-            val user = auth.userID ?: return@withContext Result.success()
+            val userUnlocked = isDeviceUserUnlocked(applicationContext)
+            val user =
+                auth.userID
+                    ?: return@withContext if (!userUnlocked) retryOrFail() else Result.success()
             val pendingDeletion = suspendRunCatching {
                 testConfig?.deletionLoader?.invoke(applicationContext)
                     ?: PrivateDeletionStore(applicationContext).load()
@@ -175,57 +233,56 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                             preloadedUser = user,
                         )
                     }
-                return@withContext if (synced) {
-                    Result.success()
-                } else if (runAttemptCount < 3) {
-                    Result.retry()
-                } else {
-                    Result.failure()
-                }
+                return@withContext if (synced) Result.success() else retryOrFail()
             }
-            if (testConfig?.registerExecutor != null) {
-                return@withContext try {
-                    testConfig.registerExecutor.invoke(applicationContext, auth, user)
-                    Result.success()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    if (runAttemptCount < 3) Result.retry() else Result.failure()
-                }
-            }
-            var chat: ChatSession? = null
-            try {
-                withTimeout(90_000) {
-                    val active =
-                        withContext(Dispatchers.Main.immediate) {
-                            DeliverySessions.acquire(applicationContext, auth, user).also {
-                                chat = it
-                            }
-                        }
-                    val ready = withContext(Dispatchers.Main.immediate) { active.ready }
-                    if (!ready) return@withTimeout
-                    val messaging = FirebaseMessaging.getInstance()
-                    messaging.isAutoInitEnabled = true
-                    val token = messaging.token.await()
-                    withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
-                }
+            runRegistrationWork(auth, user, testConfig)
+        }
+
+    private fun retryOrFail(): Result =
+        if (runAttemptCount < 3) Result.retry() else Result.failure()
+
+    private suspend fun runRegistrationWork(
+        auth: Authentication,
+        user: String,
+        testConfig: DebugTestConfig?,
+    ): Result {
+        if (testConfig?.registerExecutor != null) {
+            return try {
+                testConfig.registerExecutor.invoke(applicationContext, auth, user)
                 Result.success()
-            } catch (_: TimeoutCancellationException) {
-                if (runAttemptCount < 3) Result.retry() else Result.failure()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: IOException) {
-                if (runAttemptCount < 3) Result.retry() else Result.failure()
             } catch (_: Exception) {
-                if (runAttemptCount < 3) Result.retry() else Result.failure()
-            } finally {
-                chat?.let { leased ->
-                    withContext(NonCancellable + Dispatchers.Main.immediate) {
-                        DeliverySessions.release(leased)
+                retryOrFail()
+            }
+        }
+        var chat: ChatSession? = null
+        return try {
+            withTimeout(90_000) {
+                val active =
+                    withContext(Dispatchers.Main.immediate) {
+                        DeliverySessions.acquire(applicationContext, auth, user).also { chat = it }
                     }
+                val ready = withContext(Dispatchers.Main.immediate) { active.ready }
+                if (!ready) return@withTimeout
+                val messaging = FirebaseMessaging.getInstance()
+                messaging.isAutoInitEnabled = true
+                val token = messaging.token.await()
+                withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
+            }
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            if (cancelled is TimeoutCancellationException) retryOrFail() else throw cancelled
+        } catch (_: Exception) {
+            retryOrFail()
+        } finally {
+            chat?.let { leased ->
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    DeliverySessions.release(leased)
                 }
             }
         }
+    }
 
     internal data class DebugTestConfig(
         val forceFirebaseConfigured: Boolean = true,

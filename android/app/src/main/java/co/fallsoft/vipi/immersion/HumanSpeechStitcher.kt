@@ -439,13 +439,10 @@ internal class HumanSpeechStitcher(
                 accCode = decodedHuman.accentCode
             } else {
                 val fallback = neuralWordFallback(span.token, plan.language)
-                if (fallback == null || fallback.isEmpty()) {
-                    // NEVER silently omit any word from a stitched sentence: abort cleanly so
-                    // SpeechPlayback falls back to smooth full-sentence Neural TTS.
-                    return null
-                }
-                val conditioned = conditionNeuralBridgeWord(fallback)
-                if (conditioned.isEmpty()) return null
+                // NEVER silently omit any word or stitch a runaway bridged word: abort cleanly so
+                // SpeechPlayback falls back smoothly to full-sentence Neural TTS.
+                val conditioned =
+                    conditionBoundedNeuralBridgeWord(span.token, fallback) ?: return null
                 wordPcm = conditioned
                 val neuralFade = boundedFadeSamples(msToSamples(NEURAL_BRIDGE_PAD_MS))
                 fadeInSamples = neuralFade
@@ -700,6 +697,23 @@ internal class HumanSpeechStitcher(
 
         internal fun conditionNeuralBridgeWord(pcm: ShortArray): ShortArray =
             HumanSpeechDsp.conditionNeuralBridgeWord(pcm)
+
+        internal fun maxNeuralBridgeWordSamples(token: String): Int {
+            val codePoints = token.codePointCount(0, token.length)
+            return msToSamples(maxOf(2_200, codePoints * 350))
+        }
+
+        internal fun conditionBoundedNeuralBridgeWord(
+            token: String,
+            fallback: ShortArray?,
+        ): ShortArray? {
+            if (fallback == null || fallback.isEmpty()) return null
+            val conditioned = conditionNeuralBridgeWord(fallback)
+            if (conditioned.isEmpty() || conditioned.size > maxNeuralBridgeWordSamples(token)) {
+                return null
+            }
+            return conditioned
+        }
 
         private fun seedFor(text: String, mode: PronunciationPlaybackMode): Long {
             var h = 0x56495049524F4F4DL xor mode.ordinal.toLong()

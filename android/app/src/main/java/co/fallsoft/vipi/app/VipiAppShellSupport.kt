@@ -178,6 +178,7 @@ internal fun VipiForegroundLifecycleBridge(
         }
 
         onDispose {
+            PushDelivery.setActivityVisible(false)
             lifecycle.removeObserver(observer)
             runCatching { appContext.unregisterReceiver(screenReceiver) }
             if (activeForegroundEvents === events) activeForegroundEvents = null

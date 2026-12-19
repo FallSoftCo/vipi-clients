@@ -42,6 +42,7 @@ internal fun ChatSession.buildNotificationDelivery(
                 peer = peer,
                 notificationPreviews = notificationPreviews,
                 protectedStorageAvailable = protectedStorageAvailable,
+                attachmentLabel = { kind -> appContext.getString(kind.mediaLabel()) },
             )
         } ?: return null
     val original = delivery.originalForImmersion ?: return delivery

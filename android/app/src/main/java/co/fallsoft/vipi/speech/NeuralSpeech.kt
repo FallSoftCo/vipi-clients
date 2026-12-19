@@ -4,7 +4,6 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
-import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReadings
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -12,6 +11,7 @@ import java.io.IOException
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.text.Normalizer
+import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -100,9 +100,192 @@ private val wordTokenPattern =
         "[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]|[^\\s.,!?;:。！？、؛،।॥\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]+"
     )
 
+internal const val NEURAL_MIN_SPEECH_RATE = 0.5f
+internal const val NEURAL_MAX_SPEECH_RATE = 2.0f
+internal const val NEURAL_RETRY_NOISE_SCALE = 0.333f
+internal const val NEURAL_RETRY_NOISE_W = 0.0f
+
+internal data class NeuralInferenceParams(
+    val noiseScale: Float,
+    val lengthScale: Float,
+    val noiseW: Float,
+)
+
+internal data class SynthesizedSentenceSpan(
+    val charRange: IntRange,
+    val startFrame: Int,
+    val frameCount: Int,
+)
+
+internal fun effectiveNeuralLengthScale(baseLengthScale: Float, speechRate: Float): Float =
+    baseLengthScale / speechRate.coerceIn(NEURAL_MIN_SPEECH_RATE, NEURAL_MAX_SPEECH_RATE)
+
+internal fun estimatePiperPhonemeCount(
+    encodedIdCount: Int,
+    emptyIdsCount: Int,
+    phonemeIdMap: Map<String, List<Int>>,
+): Int {
+    val padSize = (phonemeIdMap["_"] ?: listOf(0)).size
+    val perSymbol = maxOf(1, 1 + padSize)
+    return maxOf(1, (encodedIdCount - emptyIdsCount + perSymbol - 1) / perSymbol)
+}
+
+internal fun maxNeuralSentenceFrames(
+    sampleRate: Int,
+    phonemeCount: Int,
+    effectiveLengthScale: Float = 1.0f,
+): Int {
+    val baseSeconds = maxOf(3.5, phonemeCount.coerceAtLeast(1) * 0.28)
+    val scaledSeconds = (baseSeconds * effectiveLengthScale.coerceIn(0.5f, 2.5f)).coerceAtMost(30.0)
+    return (sampleRate * scaledSeconds).toInt()
+}
+
+internal fun hasAbnormalTrailingRepetition(
+    samples: FloatArray,
+    sampleRate: Int,
+    phonemeCount: Int,
+    effectiveLengthScale: Float = 1.0f,
+): Boolean {
+    if (samples.isEmpty() || sampleRate <= 0) return false
+    val expectedSeconds =
+        maxOf(1.6, phonemeCount.coerceAtLeast(1) * 0.14) * effectiveLengthScale.coerceIn(0.5f, 2.5f)
+    val expectedFrames = (sampleRate * expectedSeconds).toInt()
+    val minTailFrames = (sampleRate * 0.8).toInt()
+    if (samples.size <= expectedFrames + minTailFrames) return false
+
+    val hop = maxOf(1, sampleRate / 50) // 20 ms blocks
+    val totalBlocks = samples.size / hop
+    if (totalBlocks < 10) return false
+    var overallPeakRms = 0f
+    for (block in 0 until totalBlocks) {
+        val base = block * hop
+        var sumSq = 0.0
+        for (i in 0 until hop) {
+            val v = samples[base + i].toDouble()
+            sumSq += v * v
+        }
+        val rms = sqrt(sumSq / hop).toFloat()
+        if (rms > overallPeakRms) overallPeakRms = rms
+    }
+    if (overallPeakRms < 0.02f) return false
+
+    val tailStartBlock = (expectedFrames / hop).coerceAtMost(totalBlocks - 1)
+    val tailCount = totalBlocks - tailStartBlock
+    if (tailCount < 40) return false
+    val tailRms = FloatArray(tailCount)
+    val activeThreshold = maxOf(0.02f, overallPeakRms * 0.15f)
+    var activeBlocks = 0
+    var mean = 0.0
+    for (t in 0 until tailCount) {
+        val base = (tailStartBlock + t) * hop
+        var sumSq = 0.0
+        for (i in 0 until hop) {
+            val v = samples[base + i].toDouble()
+            sumSq += v * v
+        }
+        val rms = sqrt(sumSq / hop).toFloat()
+        tailRms[t] = rms
+        if (rms >= activeThreshold) activeBlocks++
+        mean += rms
+    }
+    val activeFraction = activeBlocks.toDouble() / tailCount
+    if (activeFraction < 0.60) return false
+    mean /= tailCount
+    if (mean <= 1e-6) return false
+
+    var varianceSum = 0.0
+    for (v in tailRms) {
+        val d = v - mean
+        varianceSum += d * d
+    }
+    val stdDev = sqrt(varianceSum / tailCount)
+    // Sustained flat monotone vowel/hum drone past expected duration.
+    if (activeFraction >= 0.75 && stdDev / mean < 0.22) return true
+    if (varianceSum <= 1e-9) return false
+
+    // Periodic stuttering repetition (80 ms .. 400 ms lag on 20 ms envelope).
+    val maxLag = minOf(20, tailCount / 2)
+    for (lag in 4..maxLag) {
+        var dot = 0.0
+        var normA = 0.0
+        var normB = 0.0
+        val limit = tailCount - lag
+        for (i in 0 until limit) {
+            val a = tailRms[i] - mean
+            val b = tailRms[i + lag] - mean
+            dot += a * b
+            normA += a * a
+            normB += b * b
+        }
+        val denom = sqrt(normA * normB)
+        if (denom > 1e-9 && dot / denom >= 0.75) return true
+    }
+    return false
+}
+
+internal fun synthesizeSentenceWithGuard(
+    sampleRate: Int,
+    phonemeCount: Int,
+    baseParams: NeuralInferenceParams,
+    runInference: (NeuralInferenceParams) -> FloatArray,
+): FloatArray {
+    val limit = maxNeuralSentenceFrames(sampleRate, phonemeCount, baseParams.lengthScale)
+    val first = runInference(baseParams)
+    val firstInvalid =
+        first.size > limit ||
+            hasAbnormalTrailingRepetition(first, sampleRate, phonemeCount, baseParams.lengthScale)
+    if (!firstInvalid) return first
+    val retryParams =
+        baseParams.copy(noiseScale = NEURAL_RETRY_NOISE_SCALE, noiseW = NEURAL_RETRY_NOISE_W)
+    val retry = runInference(retryParams)
+    val retryInvalid =
+        retry.size > limit ||
+            hasAbnormalTrailingRepetition(retry, sampleRate, phonemeCount, retryParams.lengthScale)
+    if (retryInvalid) {
+        throw IOException("Neural synthesis exceeded duration bound")
+    }
+    return retry
+}
+
+internal fun splitRuleIpaSentenceSpans(text: String): List<Pair<IntRange, String>> {
+    val out = mutableListOf<Pair<IntRange, String>>()
+    var start = 0
+    fun emit(endExclusive: Int) {
+        var lo = start
+        var hi = endExclusive
+        while (lo < hi && text[lo].isWhitespace()) lo++
+        while (hi > lo && text[hi - 1].isWhitespace()) hi--
+        if (lo < hi) out.add((lo until hi) to text.substring(lo, hi))
+    }
+    var i = 0
+    while (i < text.length) {
+        when (text[i]) {
+            '\n',
+            '\r' -> {
+                emit(i)
+                start = i + 1
+            }
+            '.',
+            '!',
+            '?',
+            '।',
+            '॥' -> {
+                while (i + 1 < text.length && text[i + 1] in setOf('.', '!', '?', '।', '॥')) {
+                    i++
+                }
+                emit(i + 1)
+                start = i + 1
+            }
+        }
+        i++
+    }
+    emit(text.length)
+    return out
+}
+
 /**
- * Computes proportional word-level speech timing marks for neural audio so highlight tracking
- * remains smooth even without per-word engine callbacks.
+ * Computes proportional word-level speech timing marks for neural audio. Marked `synthetic = true`
+ * so naive linear timing never bypasses voiced-run alignment in [DeepSpeechTiming].
  */
 internal fun estimateWordMarks(text: String, totalFrames: Int): List<SpeechMark> {
     if (totalFrames <= 0 || text.isBlank()) return emptyList()
@@ -114,8 +297,63 @@ internal fun estimateWordMarks(text: String, totalFrames: Int): List<SpeechMark>
     return matches.mapIndexed { idx, match ->
         val frame = ((cumulative / totalWeight) * totalFrames).toInt().coerceIn(0, totalFrames - 1)
         cumulative += weights[idx]
-        SpeechMark(match.range.first, match.range.last + 1, frame)
+        SpeechMark(match.range.first, match.range.last + 1, frame, synthetic = true)
     }
+}
+
+/**
+ * Aligns word timing marks independently per synthesized sentence onto each sentence's actual
+ * voiced runs via [DeepSpeechTiming], preserving exact sentence durations and inter-sentence
+ * silences instead of linearly stretching words across `[0 .. totalFrames]`.
+ */
+internal fun alignSentenceWordMarks(
+    text: String,
+    sampleRate: Int,
+    pcmBytes: ByteArray,
+    sentences: List<SynthesizedSentenceSpan>,
+): List<SpeechMark> {
+    val totalFrames = pcmBytes.size / 2
+    if (totalFrames <= 0 || text.isBlank() || sentences.isEmpty()) return emptyList()
+    val result = mutableListOf<SpeechMark>()
+    for (sentence in sentences) {
+        val lo = sentence.charRange.first.coerceIn(0, text.length)
+        val hi = (sentence.charRange.last + 1).coerceIn(lo, text.length)
+        if (hi <= lo || sentence.frameCount <= 0) continue
+        val startFrame = sentence.startFrame.coerceIn(0, totalFrames - 1)
+        val endFrame = (startFrame + sentence.frameCount).coerceAtMost(totalFrames)
+        val frameCount = endFrame - startFrame
+        if (frameCount <= 0) continue
+        val slice = text.substring(lo, hi)
+        val matches = wordTokenPattern.findAll(slice).toList()
+        if (matches.isEmpty()) continue
+        val sentencePcm = pcmBytes.copyOfRange(startFrame * 2, endFrame * 2)
+        val wordCues =
+            DeepSpeechTiming.cues(
+                    slice,
+                    matches.map { it.range },
+                    PcmWave(sampleRate, 1, sentencePcm),
+                )
+                .filter { it.range != null }
+        if (wordCues.size == matches.size) {
+            for (cue in wordCues) {
+                val range = cue.range!!
+                val absFrame = (startFrame + cue.frame).coerceIn(startFrame, endFrame - 1)
+                result += SpeechMark(lo + range.first, lo + range.last + 1, absFrame)
+            }
+        } else {
+            for (fallback in estimateWordMarks(slice, frameCount)) {
+                val absFrame = (startFrame + fallback.frame).coerceIn(startFrame, endFrame - 1)
+                result +=
+                    SpeechMark(
+                        lo + fallback.start,
+                        lo + fallback.end,
+                        absFrame,
+                        synthetic = true,
+                    )
+            }
+        }
+    }
+    return result
 }
 
 /**
@@ -300,13 +538,17 @@ internal object NeuralSpeech {
     }
 
     private sealed interface PhonemizedSentence {
+        val charRange: IntRange
+
         data class Symbols(
+            override val charRange: IntRange,
             val text: String,
             val normalizeForm: Normalizer.Form = Normalizer.Form.NFD,
             val matchMultiChar: Boolean = false,
         ) : PhonemizedSentence
 
-        data class Tokens(val tokens: List<String>) : PhonemizedSentence
+        data class Tokens(override val charRange: IntRange, val tokens: List<String>) :
+            PhonemizedSentence
     }
 
     private suspend fun phonemizeSentences(
@@ -326,21 +568,104 @@ internal object NeuralSpeech {
                 val readings =
                     withContext(Dispatchers.IO) { FullMessageReadings.chineseReadings(context) }
                         ?: throw IOException("Chinese pinyin dictionary unavailable")
-                PiperPhonemizer.pinyinSentences(readings, text, config.phonemeIdMap).map {
-                    PhonemizedSentence.Tokens(it)
+                PiperPhonemizer.pinyinSentenceSpans(readings, text, config.phonemeIdMap).map {
+                    (range, tokens) ->
+                    PhonemizedSentence.Tokens(range, tokens)
                 }
             }
             "text" ->
-                PiperPhonemizer.splitSentences(text).map {
-                    PhonemizedSentence.Symbols(it, Normalizer.Form.NFC)
+                PiperPhonemizer.splitSentenceSpans(text).map { (range, sentence) ->
+                    PhonemizedSentence.Symbols(range, sentence, Normalizer.Form.NFC)
                 }
             else -> {
                 val matchMultiChar = config.phonemeType == "lithuanian"
-                PermissiveIpaPhonemizer.phonemize(text, spec.language).map {
-                    PhonemizedSentence.Symbols(it, Normalizer.Form.NFD, matchMultiChar)
+                buildList {
+                    for ((range, slice) in splitRuleIpaSentenceSpans(text)) {
+                        for (ipa in PermissiveIpaPhonemizer.phonemize(slice, spec.language)) {
+                            add(
+                                PhonemizedSentence.Symbols(
+                                    range,
+                                    ipa,
+                                    Normalizer.Form.NFD,
+                                    matchMultiChar,
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private fun runSentenceInference(
+        env: OrtEnvironment,
+        model: LoadedModel,
+        ids: LongArray,
+        params: NeuralInferenceParams,
+    ): FloatArray {
+        var inputTensor: OnnxTensor? = null
+        var lengthsTensor: OnnxTensor? = null
+        var scalesTensor: OnnxTensor? = null
+        var sidTensor: OnnxTensor? = null
+        try {
+            inputTensor =
+                OnnxTensor.createTensor(
+                    env,
+                    LongBuffer.wrap(ids),
+                    longArrayOf(1L, ids.size.toLong()),
+                )
+            lengthsTensor =
+                OnnxTensor.createTensor(
+                    env,
+                    LongBuffer.wrap(longArrayOf(ids.size.toLong())),
+                    longArrayOf(1L),
+                )
+            scalesTensor =
+                OnnxTensor.createTensor(
+                    env,
+                    FloatBuffer.wrap(
+                        floatArrayOf(params.noiseScale, params.lengthScale, params.noiseW)
+                    ),
+                    longArrayOf(3L),
+                )
+            sidTensor =
+                if ("sid" in model.session.inputNames) {
+                    val speakerId = resolveSpeakerId(model.spec, model.config)
+                    OnnxTensor.createTensor(
+                        env,
+                        LongBuffer.wrap(longArrayOf(speakerId)),
+                        longArrayOf(1L),
+                    )
+                } else null
+            val inputs =
+                buildMap<String, OnnxTensor> {
+                    put("input", inputTensor)
+                    put("input_lengths", lengthsTensor)
+                    put("scales", scalesTensor)
+                    if (sidTensor != null) put("sid", sidTensor)
+                }
+            return model.session.run(inputs).use { result ->
+                val audioTensor = result[0] as OnnxTensor
+                val buf = audioTensor.floatBuffer
+                FloatArray(buf.remaining()).also { buf.get(it) }
+            }
+        } finally {
+            sidTensor?.let { runCatching { it.close() } }
+            scalesTensor?.let { runCatching { it.close() } }
+            lengthsTensor?.let { runCatching { it.close() } }
+            inputTensor?.let { runCatching { it.close() } }
+        }
+    }
+
+    private fun writeFloatPcmChunk(samples: FloatArray, out: ByteArrayOutputStream) {
+        val chunk = ByteArray(samples.size * 2)
+        var outPos = 0
+        for (raw in samples) {
+            val sample = (raw.coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+            chunk[outPos++] = (sample.toInt() and 0xFF).toByte()
+            chunk[outPos++] = ((sample.toInt() shr 8) and 0xFF).toByte()
+        }
+        out.write(chunk)
     }
 
     suspend fun render(
@@ -348,6 +673,7 @@ internal object NeuralSpeech {
         text: String,
         destination: File,
         language: String,
+        speechRate: Float = 1.0f,
     ): RenderedSpeech {
         val spec =
             NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
@@ -368,6 +694,14 @@ internal object NeuralSpeech {
                     var totalFrames = 0
                     val maxFrames = sampleRate * 180
                     val emptyIdsCount = piperEmptyEncodedCount(model.config.phonemeIdMap)
+                    val baseParams =
+                        NeuralInferenceParams(
+                            noiseScale = model.config.noiseScale,
+                            lengthScale =
+                                effectiveNeuralLengthScale(model.config.lengthScale, speechRate),
+                            noiseW = model.config.noiseW,
+                        )
+                    val sentenceSpans = mutableListOf<SynthesizedSentenceSpan>()
 
                     for ((index, sentence) in sentences.withIndex()) {
                         ensureActive()
@@ -384,75 +718,29 @@ internal object NeuralSpeech {
                                     piperTokenIds(sentence.tokens, model.config.phonemeIdMap)
                             }
                         if (ids.size <= emptyIdsCount) continue
-                        var inputTensor: OnnxTensor? = null
-                        var lengthsTensor: OnnxTensor? = null
-                        var scalesTensor: OnnxTensor? = null
-                        var sidTensor: OnnxTensor? = null
-                        try {
-                            inputTensor =
-                                OnnxTensor.createTensor(
-                                    env,
-                                    LongBuffer.wrap(ids),
-                                    longArrayOf(1L, ids.size.toLong()),
-                                )
-                            lengthsTensor =
-                                OnnxTensor.createTensor(
-                                    env,
-                                    LongBuffer.wrap(longArrayOf(ids.size.toLong())),
-                                    longArrayOf(1L),
-                                )
-                            scalesTensor =
-                                OnnxTensor.createTensor(
-                                    env,
-                                    FloatBuffer.wrap(
-                                        floatArrayOf(
-                                            model.config.noiseScale,
-                                            model.config.lengthScale,
-                                            model.config.noiseW,
-                                        )
-                                    ),
-                                    longArrayOf(3L),
-                                )
-                            sidTensor =
-                                if ("sid" in model.session.inputNames) {
-                                    val speakerId = resolveSpeakerId(model.spec, model.config)
-                                    OnnxTensor.createTensor(
-                                        env,
-                                        LongBuffer.wrap(longArrayOf(speakerId)),
-                                        longArrayOf(1L),
-                                    )
-                                } else null
-                            val inputs =
-                                buildMap<String, OnnxTensor> {
-                                    put("input", inputTensor)
-                                    put("input_lengths", lengthsTensor)
-                                    put("scales", scalesTensor)
-                                    if (sidTensor != null) put("sid", sidTensor)
-                                }
-                            model.session.run(inputs).use { result ->
-                                val audioTensor = result[0] as OnnxTensor
-                                val buf = audioTensor.floatBuffer
-                                val count = buf.remaining()
-                                if (totalFrames + count > maxFrames) {
-                                    throw IOException("Neural synthesis exceeded duration limit")
-                                }
-                                val chunk = ByteArray(count * 2)
-                                var outPos = 0
-                                for (i in 0 until count) {
-                                    val sample =
-                                        (buf.get().coerceIn(-1f, 1f) * 32767f).toInt().toShort()
-                                    chunk[outPos++] = (sample.toInt() and 0xFF).toByte()
-                                    chunk[outPos++] = ((sample.toInt() shr 8) and 0xFF).toByte()
-                                }
-                                pcmOut.write(chunk)
-                                totalFrames += count
+                        val phonemeCount =
+                            estimatePiperPhonemeCount(
+                                ids.size,
+                                emptyIdsCount,
+                                model.config.phonemeIdMap,
+                            )
+                        val audio =
+                            synthesizeSentenceWithGuard(sampleRate, phonemeCount, baseParams) {
+                                params ->
+                                runSentenceInference(env, model, ids, params)
                             }
-                        } finally {
-                            sidTensor?.let { suspendRunCatching { it.close() } }
-                            scalesTensor?.let { suspendRunCatching { it.close() } }
-                            lengthsTensor?.let { suspendRunCatching { it.close() } }
-                            inputTensor?.let { suspendRunCatching { it.close() } }
+                        if (totalFrames + audio.size > maxFrames) {
+                            throw IOException("Neural synthesis exceeded duration limit")
                         }
+                        val sentenceStartFrame = totalFrames
+                        writeFloatPcmChunk(audio, pcmOut)
+                        totalFrames += audio.size
+                        sentenceSpans +=
+                            SynthesizedSentenceSpan(
+                                charRange = sentence.charRange,
+                                startFrame = sentenceStartFrame,
+                                frameCount = audio.size,
+                            )
                         if (
                             index < sentences.lastIndex && totalFrames + pauseSamples <= maxFrames
                         ) {
@@ -461,14 +749,17 @@ internal object NeuralSpeech {
                         }
                     }
                     if (totalFrames <= 0) throw IOException("Neural synthesis produced empty audio")
-                    val wave = PcmWave(sampleRate, 1, pcmOut.toByteArray())
+                    val pcmBytes = pcmOut.toByteArray()
+                    val alignedMarks =
+                        alignSentenceWordMarks(text, sampleRate, pcmBytes, sentenceSpans)
+                    val wave = PcmWave(sampleRate, 1, pcmBytes, alignedMarks)
                     wave.write(destination)
                     RenderedSpeech(
                         file = destination,
                         milliseconds = wave.durationMs,
                         sampleRate = sampleRate,
                         channels = 1,
-                        marks = estimateWordMarks(text, totalFrames),
+                        marks = alignedMarks,
                     )
                 }
             }

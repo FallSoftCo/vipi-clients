@@ -5,10 +5,34 @@ import java.net.Proxy
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import okhttp3.ConnectionPool
 import okhttp3.CookieJar
 import okhttp3.Dns
 import okhttp3.OkHttpClient
+
+/**
+ * Coroutine-scoped timeout budget attached to background push fast paths so WorkOS token refresh
+ * and individual REST calls fail fast and reconnect well inside `VipiMessagingService`'s 18s wake
+ * budget instead of stalling for 20-25s on a dead Doze socket.
+ */
+internal data class BackgroundPushBudget(
+    val authTimeoutMs: Long,
+    val apiTimeoutMs: Long,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<BackgroundPushBudget> {
+        const val MAX_AUTH_TIMEOUT_MS = 6_000L
+        const val MAX_API_TIMEOUT_MS = 7_000L
+
+        fun forFastPath(totalTimeoutMs: Long): BackgroundPushBudget {
+            val safeTotal = totalTimeoutMs.coerceAtLeast(1_500L)
+            val authMs = (safeTotal / 3L).coerceIn(500L, MAX_AUTH_TIMEOUT_MS)
+            val apiMs = ((safeTotal * 2L) / 5L).coerceIn(500L, MAX_API_TIMEOUT_MS)
+            return BackgroundPushBudget(authTimeoutMs = authMs, apiTimeoutMs = apiMs)
+        }
+    }
+}
 
 /**
  * Shared pooled OkHttpClient factory so every subsystem reuses one connection pool and dispatcher
@@ -25,6 +49,16 @@ internal object VipiHttpClients {
 
     val apiClient: OkHttpClient by lazy {
         sharedBase.newBuilder().callTimeout(25, TimeUnit.SECONDS).build()
+    }
+
+    val backgroundPushApiClient: OkHttpClient by lazy {
+        sharedBase
+            .newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .writeTimeout(5, TimeUnit.SECONDS)
+            .callTimeout(BackgroundPushBudget.MAX_API_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .build()
     }
 
     val authClient: OkHttpClient by lazy {
@@ -57,6 +91,15 @@ internal object VipiHttpClients {
 
     fun freshConnectionApiClient(): OkHttpClient =
         apiClient.newBuilder().connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS)).build()
+
+    fun freshConnectionBackgroundPushApiClient(
+        timeoutMs: Long = BackgroundPushBudget.MAX_API_TIMEOUT_MS
+    ): OkHttpClient =
+        backgroundPushApiClient
+            .newBuilder()
+            .callTimeout(timeoutMs.coerceAtLeast(500L), TimeUnit.MILLISECONDS)
+            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .build()
 
     fun modelDownloadClient(enforceHttpsNetworkInterceptor: Boolean = false): OkHttpClient =
         sharedBase

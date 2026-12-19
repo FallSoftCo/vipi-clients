@@ -10,6 +10,7 @@ import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
@@ -101,10 +102,12 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         practiceLanguage: String? = null,
     ) {
         rawOriginal = original
-        val resolvedDirection = ImmersionBidiText.resolveBaseTextDirection(dominantLanguage)
+        val resolvedDirection =
+            ImmersionBidiText.resolveBaseTextDirection(dominantLanguage, displayed)
         if (textDirection != resolvedDirection) {
             textDirection = resolvedDirection
             requestLayoutSafely()
+            invalidate()
         }
         val isolated =
             ImmersionBidiText.isolateInsertedRanges(
@@ -225,6 +228,13 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         val maximum =
             faces.maxOfOrNull { value ->
                 StaticLayout.Builder.obtain(value, 0, value.length, paint, contentWidth)
+                    .setTextDirection(
+                        when (textDirection) {
+                            View.TEXT_DIRECTION_LTR -> TextDirectionHeuristics.LTR
+                            View.TEXT_DIRECTION_RTL -> TextDirectionHeuristics.RTL
+                            else -> TextDirectionHeuristics.FIRSTSTRONG_LTR
+                        }
+                    )
                     .setIncludePad(false)
                     .setLineSpacing(lineSpacingExtra, lineSpacingMultiplier)
                     .setUseLineSpacingFromFallbacks(isFallbackLineSpacing)
@@ -479,7 +489,25 @@ internal object ImmersionBidiText {
         return false
     }
 
-    fun resolveBaseTextDirection(dominantLanguage: String?): Int {
+    fun containsLtrScript(text: CharSequence): Boolean {
+        var i = 0
+        while (i < text.length) {
+            val cp = Character.codePointAt(text, i)
+            if (Character.getDirectionality(cp) == Character.DIRECTIONALITY_LEFT_TO_RIGHT) {
+                return true
+            }
+            i += Character.charCount(cp)
+        }
+        return false
+    }
+
+    fun resolveBaseTextDirection(dominantLanguage: String?, text: CharSequence? = null): Int {
+        if (!text.isNullOrEmpty()) {
+            val hasRtl = containsRtlScript(text)
+            val hasLtr = containsLtrScript(text)
+            if (hasLtr && !hasRtl) return View.TEXT_DIRECTION_LTR
+            if (hasRtl && !hasLtr) return View.TEXT_DIRECTION_RTL
+        }
         if (dominantLanguage.isNullOrBlank()) return View.TEXT_DIRECTION_FIRST_STRONG
         return if (isRtlLanguage(dominantLanguage)) View.TEXT_DIRECTION_RTL
         else View.TEXT_DIRECTION_LTR

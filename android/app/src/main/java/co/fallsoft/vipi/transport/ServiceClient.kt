@@ -8,13 +8,16 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -230,6 +233,76 @@ internal class ServiceClient(
                     it is okhttp3.internal.http2.StreamResetException
             }
 
+    private suspend fun resolveAccessToken(
+        rejected: String? = null,
+        budget: BackgroundPushBudget? = null,
+    ): String =
+        if (budget != null) {
+            withTimeout(budget.authTimeoutMs) { authentication.accessToken(userID, rejected) }
+        } else {
+            authentication.accessToken(userID, rejected)
+        }
+
+    private fun clientForExchange(
+        budget: BackgroundPushBudget?,
+        fresh: Boolean,
+    ): OkHttpClient {
+        if (budget == null) {
+            return if (fresh) VipiHttpClients.freshConnectionApiClient() else http
+        }
+        val timeoutMs = budget.apiTimeoutMs.coerceAtLeast(500L)
+        if (fresh) {
+            return if (http === VipiHttpClients.apiClient) {
+                VipiHttpClients.freshConnectionBackgroundPushApiClient(timeoutMs)
+            } else {
+                http
+                    .newBuilder()
+                    .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                    .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+                    .build()
+            }
+        }
+        if (http === VipiHttpClients.apiClient) {
+            return if (timeoutMs == BackgroundPushBudget.MAX_API_TIMEOUT_MS) {
+                VipiHttpClients.backgroundPushApiClient
+            } else {
+                VipiHttpClients.backgroundPushApiClient
+                    .newBuilder()
+                    .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                    .build()
+            }
+        }
+        return http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+    }
+
+    private suspend fun executeCancellable(
+        client: OkHttpClient,
+        request: Request,
+    ): Triple<Int, JSONObject, Long?> {
+        val call = client.newCall(request)
+        val handle =
+            currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+                if (cause != null) call.cancel()
+            }
+        try {
+            return call.execute().use { response ->
+                val source = requireNotNull(response.body).source()
+                source.request(12_000_001)
+                if (source.buffer.size > 12_000_000) throw IOException("Response too large")
+                val raw = if (response.code == 204) "" else source.readUtf8()
+                val json = parseResponseJson(response.code, response.isSuccessful, raw)
+                val retryAfter =
+                    RetryAfterHeader.parseDelayMs(
+                        response.header("Retry-After"),
+                        nowMs = clockMs(),
+                    )
+                Triple(response.code, json, retryAfter)
+            }
+        } finally {
+            handle?.dispose()
+        }
+    }
+
     private suspend fun exchange(
         method: String,
         path: String,
@@ -245,11 +318,14 @@ internal class ServiceClient(
                 !path.contains('?') &&
                 !path.contains('#')
         )
+        val budget = currentCoroutineContext()[BackgroundPushBudget]
         var canReconnect = canReconnectOnSocketFailure(method, path, body, device)
-        var token = if (authenticated) authentication.accessToken(userID) else null
+        var token = if (authenticated) resolveAccessToken(budget = budget) else null
         val scope = cooldownScope(path)
         val scopeRetryNotBefore = retryNotBeforeByScope[scope]?.get() ?: 0L
-        val waitMs = (scopeRetryNotBefore - clockMs()).coerceIn(0L, MAX_COOLDOWN_WAIT_MS)
+        val maxCooldownWait =
+            budget?.apiTimeoutMs?.coerceAtMost(MAX_COOLDOWN_WAIT_MS) ?: MAX_COOLDOWN_WAIT_MS
+        val waitMs = (scopeRetryNotBefore - clockMs()).coerceIn(0L, maxCooldownWait)
         if (waitMs > 0L) {
             currentCoroutineContext().ensureActive()
             retryPause(waitMs)
@@ -286,28 +362,13 @@ internal class ServiceClient(
                             .header("X-Vipi-Device-Secret", it.secret)
                     }
                     val request = builder.build()
-                    fun read(client: OkHttpClient): Triple<Int, JSONObject, Long?> =
-                        client.newCall(request).execute().use { response ->
-                            val source = requireNotNull(response.body).source()
-                            source.request(12_000_001)
-                            if (source.buffer.size > 12_000_000)
-                                throw IOException("Response too large")
-                            val raw = if (response.code == 204) "" else source.readUtf8()
-                            val json = parseResponseJson(response.code, response.isSuccessful, raw)
-                            val retryAfter =
-                                RetryAfterHeader.parseDelayMs(
-                                    response.header("Retry-After"),
-                                    nowMs = clockMs(),
-                                )
-                            Triple(response.code, json, retryAfter)
-                        }
                     try {
-                        read(http)
+                        executeCancellable(clientForExchange(budget, fresh = false), request)
                     } catch (failure: IOException) {
                         if (!canReconnect || !isRetryableSocketFailure(failure)) throw failure
                         currentCoroutineContext().ensureActive()
                         canReconnect = false
-                        read(VipiHttpClients.freshConnectionApiClient())
+                        executeCancellable(clientForExchange(budget, fresh = true), request)
                     }
                 }
             if (result.first in 200..299) return result.second
@@ -339,7 +400,7 @@ internal class ServiceClient(
                     result.first == 401 &&
                     error !in NON_REFRESHABLE_401_ERRORS
             )
-                token = authentication.accessToken(userID, token)
+                token = resolveAccessToken(rejected = token, budget = budget)
             else throw ServiceFailure(result.first, error, nextChangeAt, retryAfterMs)
         }
         throw Authentication.SignInRequired()

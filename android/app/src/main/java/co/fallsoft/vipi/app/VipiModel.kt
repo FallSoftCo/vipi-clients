@@ -415,6 +415,7 @@ internal constructor(
 
     internal suspend fun activateChats() {
         if (deletion.active) {
+            chat?.onPushRegistrationRetired = null
             chat?.let(DeliverySessions::delete)
             chat = null
             lastPushAttemptKey = null
@@ -426,6 +427,7 @@ internal constructor(
         try {
             val openingAccount = chat?.userID != userID
             if (openingAccount) {
+                chat?.onPushRegistrationRetired = null
                 chat?.let(DeliverySessions::release)
                 lastPushAttemptKey = null
                 lastPushAttemptMonoMs = 0L
@@ -437,6 +439,7 @@ internal constructor(
                         workflow?.transport(authentication, userID),
                     )
             }
+            chat?.onPushRegistrationRetired = { ensurePushRegistered() }
             // Preserve SavedStateHandle destination across cold process death for the same account;
             // navigate fresh account openings to HOME.
             val preserveRestored =
@@ -617,6 +620,7 @@ internal constructor(
             persistPendingInvitation(null)
             invitationError = null
             invitationStatus = null
+            current.onPushRegistrationRetired = null
             DeliverySessions.delete(current)
             chat = null
             lastPushAttemptKey = null
@@ -629,6 +633,7 @@ internal constructor(
     }
 
     internal fun signOutFromOnboarding() {
+        chat?.onPushRegistrationRetired = null
         chat?.let(DeliverySessions::release)
         chat = null
         lastPushAttemptKey = null
@@ -747,6 +752,7 @@ internal constructor(
         if (languageDownloadsSetup.isInitialized()) languageDownloads.close()
         if (tourSetup.isInitialized()) tourDownloads.close()
         translator.close()
+        chat?.onPushRegistrationRetired = null
         chat?.let(DeliverySessions::release)
     }
 

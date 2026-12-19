@@ -13,6 +13,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.UserManager
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
@@ -43,7 +44,11 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -69,34 +74,51 @@ internal object PushDelivery {
 
     @Volatile private var activityVisibilityTracked = false
     @Volatile private var activityVisible = false
+    private val _activityVisibilityChanges = MutableStateFlow(0L)
+    internal val activityVisibilityChanges: StateFlow<Long> =
+        _activityVisibilityChanges.asStateFlow()
 
     fun setActivityVisible(visible: Boolean) {
         activityVisibilityTracked = true
         activityVisible = visible
+        _activityVisibilityChanges.value = _activityVisibilityChanges.value + 1L
     }
 
     internal fun resetActivityVisibilityForTests() {
         activityVisibilityTracked = false
         activityVisible = false
+        _activityVisibilityChanges.value = _activityVisibilityChanges.value + 1L
+    }
+
+    internal fun evaluateUiActivelyVisible(
+        interactive: Boolean,
+        keyguardLocked: Boolean,
+        activityVisibilityTracked: Boolean,
+        activityVisible: Boolean,
+        processStarted: Boolean,
+    ): Boolean {
+        if (!interactive || keyguardLocked || !processStarted) return false
+        return !activityVisibilityTracked || activityVisible
     }
 
     internal fun isUiActivelyVisible(context: Context): Boolean {
         val interactive =
             runCatching { context.getSystemService(PowerManager::class.java)?.isInteractive }
                 .getOrNull() ?: true
-        if (!interactive) return false
         val locked =
             runCatching { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }
                 .getOrNull() ?: false
-        if (locked) return false
-        if (activityVisibilityTracked) return activityVisible
-        return runCatching {
-                ProcessLifecycleOwner.get()
-                    .lifecycle
-                    .currentState
-                    .isAtLeast(Lifecycle.State.STARTED)
-            }
+        val processStarted = runCatching {
+            ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
             .getOrDefault(false)
+        return evaluateUiActivelyVisible(
+            interactive = interactive,
+            keyguardLocked = locked,
+            activityVisibilityTracked = activityVisibilityTracked,
+            activityVisible = activityVisible,
+            processStarted = processStarted,
+        )
     }
 
     internal enum class InboxEnqueueAction {
@@ -142,21 +164,42 @@ internal object PushDelivery {
         return action
     }
 
-    fun request(context: Context, registration: Boolean = false) {
-        if (!BuildConfig.FIREBASE_CONFIGURED) return
-        val appContext = context.applicationContext
+    internal fun buildInboxWorkRequest(
+        registration: Boolean = false,
+        immediateFallback: Boolean = false,
+        sdkInt: Int = Build.VERSION.SDK_INT,
+    ): OneTimeWorkRequest {
         val builder =
             OneTimeWorkRequestBuilder<InboxWorker>()
                 .setInputData(workDataOf("registration" to registration))
-                .setConstraints(
-                    Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-                )
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .addTag(GROUP)
-        if (Build.VERSION.SDK_INT >= 31) {
+        // Immediate non-registration fallback wakeups from VipiMessagingService omit
+        // NetworkType.CONNECTED on the first expedited attempt so Doze connectivity gating cannot
+        // stall recovery while Play Services' high-priority network allowlist is active.
+        if (registration || !immediateFallback) {
+            builder.setConstraints(
+                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            )
+        }
+        if (sdkInt >= 31) {
             builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
-        val request = builder.build()
+        return builder.build()
+    }
+
+    fun request(
+        context: Context,
+        registration: Boolean = false,
+        immediateFallback: Boolean = false,
+    ) {
+        if (!BuildConfig.FIREBASE_CONFIGURED) return
+        val appContext = context.applicationContext
+        val request =
+            buildInboxWorkRequest(
+                registration = registration,
+                immediateFallback = immediateFallback,
+            )
         val uniqueName = if (registration) REGISTER_WORK else INBOX_WORK
         enqueueExecutor.execute {
             runCatching {
@@ -792,6 +835,52 @@ internal object PushDelivery {
                 .apply()
         }
     }
+
+    private val lastServerPushRecoveryMonoMs = AtomicLong(0L)
+    internal const val PUSH_RECOVERY_THROTTLE_MS = 60_000L
+
+    internal fun resetPushRecoveryThrottleForTests() {
+        lastServerPushRecoveryMonoMs.set(0L)
+    }
+
+    internal fun shouldTriggerPushRecovery(
+        lastTriggeredMs: Long,
+        nowMs: Long,
+        throttleMs: Long = PUSH_RECOVERY_THROTTLE_MS,
+    ): Boolean =
+        lastTriggeredMs <= 0L || nowMs < lastTriggeredMs || (nowMs - lastTriggeredMs) >= throttleMs
+
+    internal fun recoverRetiredRegistrationInternal(
+        nowMs: Long,
+        notificationsAllowed: Boolean,
+        clearRegistered: () -> Unit,
+        enqueueRegistration: () -> Unit,
+    ): Boolean {
+        clearRegistered()
+        if (!notificationsAllowed) return false
+        while (true) {
+            val prev = lastServerPushRecoveryMonoMs.get()
+            if (!shouldTriggerPushRecovery(prev, nowMs)) return false
+            if (lastServerPushRecoveryMonoMs.compareAndSet(prev, nowMs)) {
+                enqueueRegistration()
+                return true
+            }
+        }
+    }
+
+    internal fun recoverRetiredRegistration(
+        context: Context,
+        nowMs: Long = SystemClock.elapsedRealtime(),
+        notificationsAllowed: Boolean = runCatching { allowed(context) }.getOrDefault(false),
+        clearRegistered: (Context) -> Unit = ::clearPushRegistered,
+        enqueueRegistration: (Context) -> Unit = { ctx -> request(ctx, registration = true) },
+    ): Boolean =
+        recoverRetiredRegistrationInternal(
+            nowMs = nowMs,
+            notificationsAllowed = notificationsAllowed,
+            clearRegistered = { clearRegistered(context) },
+            enqueueRegistration = { enqueueRegistration(context) },
+        )
 
     internal fun clearPushRegistered(context: Context) {
         runCatching {
