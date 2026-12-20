@@ -1,6 +1,40 @@
 import SwiftUI
 import UIKit
 
+/// Height caps for DM and group composers so multi-line drafts and stacked notices
+/// scroll internally instead of pushing the Send button or timeline off 375x667 screens.
+enum ComposerLayoutPolicy {
+    static let compactScreenHeightThreshold: CGFloat = 700
+
+    static func isCompactHeight(_ height: CGFloat) -> Bool {
+        height.isFinite && height > 0 && height < compactScreenHeightThreshold
+    }
+
+    static func maxEditorLines(
+        verticalSizeClass: UserInterfaceSizeClass?,
+        isAccessibilitySize: Bool,
+        containerHeight: CGFloat
+    ) -> Int {
+        if verticalSizeClass == .compact { return 2 }
+        if isAccessibilitySize { return 3 }
+        if isCompactHeight(containerHeight) { return 4 }
+        return 6
+    }
+
+    static func maxNoticeStackHeight(containerHeight: CGFloat) -> CGFloat {
+        isCompactHeight(containerHeight) ? 140 : 220
+    }
+
+    @MainActor static func currentWindowHeight() -> CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeScene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        if let keyHeight = activeScene?.windows.first(where: \.isKeyWindow)?.bounds.height, keyHeight > 0 {
+            return keyHeight
+        }
+        return activeScene?.screen.bounds.height ?? 844
+    }
+}
+
 /// Keep the empty-state prompt in the same SwiftUI layer as the composer.
 struct MessageEditor: View {
     @Binding var text: String
@@ -136,7 +170,14 @@ struct NativeMessageEditor: UIViewRepresentable {
         // Large text and a software keyboard still need room for the native
         // navigation bar and a visible validation message. The draft scrolls
         // inside the editor rather than pushing controls off the screen.
-        let lines: CGFloat = verticalSizeClass == .compact ? 2 : typeSize.isAccessibilitySize ? 3 : 6
+        let containerHeight = uiView.window?.bounds.height ?? uiView.window?.windowScene?.screen.bounds.height ?? 0
+        let resolvedHeight = containerHeight > 0 ? containerHeight : ComposerLayoutPolicy.currentWindowHeight()
+        let lines = CGFloat(
+            ComposerLayoutPolicy.maxEditorLines(
+                verticalSizeClass: verticalSizeClass,
+                isAccessibilitySize: typeSize.isAccessibilitySize,
+                containerHeight: resolvedHeight
+            ))
         let desired = min(max(floorHeight, measured.height), line * lines + vertical)
         // VStack proposes the space left after wrapped validation/recovery
         // copy. Respect it so a longer error cannot push above navigation.

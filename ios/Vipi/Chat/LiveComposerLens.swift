@@ -402,7 +402,11 @@ struct LiveComposerLensInput: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private var maxLines: Int {
-        verticalSizeClass == .compact ? 2 : typeSize.isAccessibilitySize ? 3 : 6
+        ComposerLayoutPolicy.maxEditorLines(
+            verticalSizeClass: verticalSizeClass,
+            isAccessibilitySize: typeSize.isAccessibilitySize,
+            containerHeight: ComposerLayoutPolicy.currentWindowHeight()
+        )
     }
 
     private var showLens: Bool { controller.lensVisible }

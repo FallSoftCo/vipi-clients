@@ -586,82 +586,63 @@ struct CallScreenView: View {
                 }
             }
         } else {
-            HStack(alignment: .top, spacing: 8) {
-                callDockButton(
-                    title: call.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
-                    symbol: call.isMuted ? "mic.slash.fill" : "mic.fill",
-                    background: call.isMuted ? VipiDesign.highlight : VipiDesign.surface,
-                    foreground: call.isMuted ? VipiDesign.onHighlight : VipiDesign.ink,
-                    id: "call-mute-button"
-                ) {
-                    controller.toggleMute()
-                }
-                .frame(maxWidth: .infinity)
+            VStack(spacing: 12) {
+                CallAudioRoutePicker(tintColor: UIColor(VipiDesign.ink))
+                    .frame(width: 44, height: 44)
+                    .background(VipiDesign.surface, in: Circle())
+                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
+                    .accessibilityLabel(String(localized: "Choose audio route"))
+                    .accessibilityIdentifier("call-audio-route-picker")
 
-                VStack(spacing: 6) {
-                    ZStack(alignment: .topTrailing) {
-                        Button {
-                            controller.toggleSpeaker()
-                        } label: {
-                            Image(systemName: call.audioRoute.symbolName)
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(call.isSpeakerOn ? VipiDesign.onHighlight : VipiDesign.ink)
-                                .frame(width: 60, height: 60)
-                                .background(
-                                    call.isSpeakerOn ? VipiDesign.highlight : VipiDesign.surface,
-                                    in: Circle()
-                                )
-                                .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
+                HStack(alignment: .top, spacing: 8) {
+                    callDockButton(
+                        title: call.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
+                        symbol: call.isMuted ? "mic.slash.fill" : "mic.fill",
+                        background: call.isMuted ? VipiDesign.highlight : VipiDesign.surface,
+                        foreground: call.isMuted ? VipiDesign.onHighlight : VipiDesign.ink,
+                        id: "call-mute-button"
+                    ) {
+                        controller.toggleMute()
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    callDockButton(
+                        title: call.audioRoute.displayName,
+                        symbol: call.audioRoute.symbolName,
+                        background: call.isSpeakerOn ? VipiDesign.highlight : VipiDesign.surface,
+                        foreground: call.isSpeakerOn ? VipiDesign.onHighlight : VipiDesign.ink,
+                        id: "call-speaker-button"
+                    ) {
+                        controller.toggleSpeaker()
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    callDockButton(
+                        title: call.state == .instantClips ? String(localized: "Live") : String(localized: "Clips"),
+                        symbol: call.state == .instantClips ? "phone.connection.fill" : "waveform.circle.fill",
+                        background: call.state == .instantClips ? VipiDesign.highlight : VipiDesign.surface,
+                        foreground: call.state == .instantClips ? VipiDesign.onHighlight : VipiDesign.ink,
+                        id: "call-clips-toggle-button"
+                    ) {
+                        if call.state == .instantClips {
+                            controller.resumeLiveCallFromClips()
+                        } else {
+                            controller.switchToInstantClips()
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(call.audioRoute.displayName)
-                        .accessibilityIdentifier("call-speaker-button")
-
-                        CallAudioRoutePicker(tintColor: UIColor(VipiDesign.ink))
-                            .frame(width: 44, height: 44)
-                            .background {
-                                Circle()
-                                    .fill(VipiDesign.surface)
-                                    .frame(width: 28, height: 28)
-                                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
-                            }
-                            .offset(x: 12, y: -12)
-                            .accessibilityLabel(String(localized: "Choose audio route"))
-                            .accessibilityIdentifier("call-audio-route-picker")
                     }
-                    Text(call.audioRoute.displayName)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(VipiDesign.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity)
 
-                callDockButton(
-                    title: call.state == .instantClips ? String(localized: "Live") : String(localized: "Clips"),
-                    symbol: call.state == .instantClips ? "phone.connection.fill" : "waveform.circle.fill",
-                    background: call.state == .instantClips ? VipiDesign.highlight : VipiDesign.surface,
-                    foreground: call.state == .instantClips ? VipiDesign.onHighlight : VipiDesign.ink,
-                    id: "call-clips-toggle-button"
-                ) {
-                    if call.state == .instantClips {
-                        controller.resumeLiveCallFromClips()
-                    } else {
-                        controller.switchToInstantClips()
+                    callDockButton(
+                        title: String(localized: "End"),
+                        symbol: "phone.down.fill",
+                        background: VipiDesign.callEndBackground,
+                        foreground: .white,
+                        id: "call-end-button"
+                    ) {
+                        controller.endActiveCall(reason: .completed)
                     }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-
-                callDockButton(
-                    title: String(localized: "End"),
-                    symbol: "phone.down.fill",
-                    background: VipiDesign.callEndBackground,
-                    foreground: .white,
-                    id: "call-end-button"
-                ) {
-                    controller.endActiveCall(reason: .completed)
-                }
-                .frame(maxWidth: .infinity)
             }
         }
     }

@@ -17,9 +17,21 @@ struct GroupCreateView: View {
     @State private var loaded = false
     private var maxMembers: Int { groups?.defaultMaxMembers ?? GroupsUpgrade.maximumPeopleV2 }
     private var candidates: Set<UUID> { Set(people.map(\.id)).subtracting([drafts.vault.account]) }
+    static func canSubmitCreation(
+        loaded: Bool,
+        submitting: Bool,
+        groupsBusy: Bool,
+        title: String
+    ) -> Bool {
+        loaded && !submitting && !groupsBusy && (try? GroupSelection.name(title)) != nil
+    }
     private var canCreate: Bool {
-        loaded && !submitting && groups?.busy != true && (try? GroupSelection.name(title)) != nil
-            && (groups == nil || !selected.isEmpty)
+        Self.canSubmitCreation(
+            loaded: loaded,
+            submitting: submitting,
+            groupsBusy: groups?.busy == true,
+            title: title
+        )
     }
     private var actionTitle: LocalizedStringKey {
         if groups == nil { return "Save draft" }
@@ -107,7 +119,6 @@ struct GroupCreateView: View {
                 onSaved()
                 return
             }
-            guard !invitees.isEmpty else { return }
             var group = created.flatMap { groups.snapshot($0) }
             if group == nil { group = await groups.create(title: name, invitees: invitees, expected: created) }
             guard var current = group else {
@@ -160,7 +171,8 @@ struct GroupPeoplePicker: View {
             if matches.isEmpty {
                 Text(
                     people.isEmpty
-                        ? "Add a friend before creating a group." : "No matching people. Try another name or username."
+                        ? "No friends yet — you can create a group now and share an invite link."
+                        : "No matching people. Try another name or username."
                 ).font(.body)
             }
             ForEach(matches) { person in

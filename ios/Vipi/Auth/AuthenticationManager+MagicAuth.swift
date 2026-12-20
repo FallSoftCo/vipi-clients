@@ -34,14 +34,12 @@ extension AuthenticationManager {
                 return .fallbackToBrowser
             case "invalid_email":
                 errorMessage = String(localized: "Enter a valid email address.")
-                return .failed
-            case "too_many_requests":
-                errorMessage = String(localized: "Too many attempts. Wait a few minutes and try again.")
-                return .failed
             default:
-                errorMessage = String(localized: "We couldn’t finish signing in. Please try again.")
-                return .failed
+                errorMessage =
+                    VipiErrorCopy.message(for: failure, context: .auth)
+                    ?? String(localized: "We couldn’t finish signing in. Please try again.")
             }
+            return .failed
         } catch {
             errorMessage = String(localized: "We couldn’t finish signing in. Please try again.")
             return .failed
@@ -83,10 +81,10 @@ extension AuthenticationManager {
             switch failure.code {
             case "invalid_magic_code", "invalid_request":
                 errorMessage = String(localized: "That code didn’t work or expired. Try again.")
-            case "too_many_requests":
-                errorMessage = String(localized: "Too many attempts. Wait a few minutes and try again.")
             default:
-                errorMessage = String(localized: "We couldn’t finish signing in. Please try again.")
+                errorMessage =
+                    VipiErrorCopy.message(for: failure, context: .auth)
+                    ?? String(localized: "We couldn’t finish signing in. Please try again.")
             }
             return false
         } catch {

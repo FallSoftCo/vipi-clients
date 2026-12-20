@@ -641,21 +641,35 @@ struct GroupConversationView: View {
     @ViewBuilder private var conversationFooter: some View {
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
             if footerMode == .chat {
-                if let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
-                    !(typeSize.isAccessibilitySize && composing)
-                {
-                    ReplyNotificationInvitation(
-                        previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
-                        busy: PushNotifications.shared.busy, prompt: prompt,
-                        notify: enableGroupNotifications, dismiss: dismissGroupNotifications)
-                }
-                if actionDraft.hasContext(for: text) {
-                    MessageComposerContext(
-                        draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
-                        conversation: conversationRef.storageKey,
-                        vaultWork: groups.vaultWork
-                    )
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                let windowHeight = ComposerLayoutPolicy.currentWindowHeight()
+                let showPrompt =
+                    notificationPrompt != nil && !PushNotifications.shared.canShowAlerts
+                    && !(composing
+                        && (typeSize.isAccessibilitySize || ComposerLayoutPolicy.isCompactHeight(windowHeight)))
+                let showContext = actionDraft.hasContext(for: text)
+                if showPrompt || showContext {
+                    ScrollView(.vertical, showsIndicators: true) {
+                        VStack(spacing: 8) {
+                            if showPrompt, let prompt = notificationPrompt {
+                                ReplyNotificationInvitation(
+                                    previews: chat.previewsOutsideApp,
+                                    denied: PushNotifications.shared.authorization == .denied,
+                                    busy: PushNotifications.shared.busy, prompt: prompt,
+                                    notify: enableGroupNotifications, dismiss: dismissGroupNotifications)
+                            }
+                            if showContext {
+                                MessageComposerContext(
+                                    draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
+                                    conversation: conversationRef.storageKey,
+                                    vaultWork: groups.vaultWork
+                                )
+                                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            }
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: ComposerLayoutPolicy.maxNoticeStackHeight(containerHeight: windowHeight))
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 groupFooterModeBar
                 groupComposer

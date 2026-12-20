@@ -140,8 +140,8 @@ struct OutgoingInvitation: Codable {
         guard pending?.id == id else { return }
         if let failure = error as? ServiceFailure,
             (failure.status == 404
-                && ["invite_unavailable", "group_invite_link_unavailable"].contains(failure.code))
-                || ["own_username", "contact_blocked"].contains(failure.code)
+                && ["invite_unavailable", "group_invite_link_unavailable", "group_unavailable"].contains(failure.code))
+                || ["own_username", "contact_blocked", "invalid_group_invite_link"].contains(failure.code)
         {
             let wasGroup = pending?.kind == .group
             cancel()
@@ -159,6 +159,10 @@ struct OutgoingInvitation: Codable {
             }
         } else if let failure = error as? ServiceFailure, failure.code == "awaiting_inviter" {
             notice = String(localized: "Your invitation is saved. You can open the chat after your friend signs up.")
+        } else if let failure = error as? ServiceFailure,
+            let shared = VipiErrorCopy.message(for: failure, context: .invitation)
+        {
+            notice = shared
         } else {
             notice = String(localized: "Couldn’t open your invitation yet. Your link is saved.")
         }

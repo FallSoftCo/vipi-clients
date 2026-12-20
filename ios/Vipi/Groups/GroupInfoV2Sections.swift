@@ -71,6 +71,11 @@ struct GroupPendingJoinRequestsSection: View {
 
     private var requests: [GroupJoinRequest] { group.join_requests ?? [] }
 
+    /// Wraps `@username` handles in Unicode LTR isolates so RTL layouts render `@maya` instead of `maya@`.
+    static func displayHandleText(_ value: String) -> String {
+        value.hasPrefix("@") ? "\u{2066}\(value)\u{2069}" : value
+    }
+
     var body: some View {
         if !requests.isEmpty && groups.isActive(group.id) && group.canManage(groups.account) {
             Section("Join requests · \(requests.count)") {
@@ -85,13 +90,11 @@ struct GroupPendingJoinRequestsSection: View {
                 }
                 ForEach(requests) { request in
                     let person = people.first { $0.id == request.user_id }
+                    let labels = request.resolvedLabels(contact: person)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(person?.display_name ?? String(localized: "Join request")).font(.headline)
-                        Text(
-                            person.map { "@\($0.username)" }
-                                ?? String(localized: "Requested to join via invite link")
-                        )
-                        .font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                        Text(Self.displayHandleText(labels.primary)).font(.headline)
+                        Text(Self.displayHandleText(labels.secondary))
+                            .font(.subheadline).foregroundStyle(VipiDesign.secondary)
                         HStack(spacing: 12) {
                             Button("Approve") {
                                 Task { _ = await groups.approvePendingJoinRequests(group, requestIDs: [request.id]) }

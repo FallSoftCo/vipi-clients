@@ -40,6 +40,43 @@ struct GroupJoinRequest: Codable, Identifiable, Equatable, Sendable {
     var created_at_ms: Int64? = nil
     let expires_at: String
     let state: String
+    var display_name: String? = nil
+    var username: String? = nil
+
+    func resolvedLabels(contact: ChatProfile?) -> (primary: String, secondary: String) {
+        let trimmedDisplay = [contact?.display_name, display_name]
+            .compactMap { Self.cleanLabel($0) }
+            .first
+        let trimmedHandle = [contact?.username, username]
+            .compactMap { Self.cleanLabel($0) }
+            .map { $0.hasPrefix("@") ? String($0.dropFirst()) : $0 }
+            .first { !$0.isEmpty }
+        let formattedHandle = trimmedHandle.map { "@\($0)" }
+        let primary = trimmedDisplay ?? formattedHandle ?? String(localized: "Join request")
+        let secondary: String
+        if trimmedDisplay != nil, let formattedHandle {
+            secondary = formattedHandle
+        } else {
+            secondary = String(localized: "Requested to join via invite link")
+        }
+        return (primary, secondary)
+    }
+
+    private static func cleanLabel(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let stripped = String(
+            raw.unicodeScalars.filter { scalar in
+                // Preserve ZWJ (U+200D) and ZWNJ (U+200C) for emoji sequences and Indic/Persian scripts,
+                // while stripping bidi overrides/isolates and all other control/format scalars.
+                if scalar.value == 0x200C || scalar.value == 0x200D { return true }
+                switch scalar.properties.generalCategory {
+                case .control, .format, .surrogate, .privateUse, .unassigned: return false
+                default: return true
+                }
+            }
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        return stripped.isEmpty ? nil : stripped
+    }
 }
 struct GroupInvitation: Codable, Identifiable, Equatable, Sendable {
     let id: UUID

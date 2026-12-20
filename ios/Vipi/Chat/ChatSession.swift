@@ -381,37 +381,16 @@ struct AuthenticatedChatProfile: Decodable {
             switch failure.code {
             case "username_unavailable", "username_taken":
                 return String(localized: "That username isn’t available. Try another.")
-            case "username_change_cooldown":
-                return String(localized: "You can change your username once every 30 days.")
-            case "person_not_found":
-                return String(localized: "No one was found with that username. Check the spelling with your friend.")
             case "invalid_username":
                 return String(localized: "Use 3–24 letters, numbers or underscores, starting with a letter.")
             case "invalid_display_name", "display_name_too_long":
                 return String(localized: "Enter a valid name (up to 80 characters).")
             case "own_username":
                 return String(localized: "That’s your username. Enter your friend’s username to start a conversation.")
-            case "service_not_available":
-                return String(localized: "Vipi isn’t available for this account right now. Please try again later.")
-            case "device_replacement_confirmation_required":
-                return String(
-                    localized:
-                        "This account is already active on another device. Moving your account needs a separate confirmation."
-                )
-            case "recent_sign_in_required", "sign_in_required", "device_revoked":
-                return String(
-                    localized:
-                        "Please sign in again to reconnect your account. Your saved conversations are still on this device."
-                )
-            case "chat_features_backlog_full": return String(localized: "Reactions are busy. Try again shortly.")
             case "chat_features_unavailable", "recipient_chat_features_unsupported":
                 return String(localized: "Reactions require an updated app on both devices.")
             case "recipient_media_unsupported", "peer_media_unavailable":
                 return String(localized: "Attachments aren’t available for this chat right now.")
-            case "recipient_keys_unavailable":
-                return String(
-                    localized:
-                        "Your friend needs to open Vipi before this first message can be sent. Your message is saved.")
             case "peer_identity_review_required":
                 return String(localized: "Review this friend’s changed encryption keys before sending another message.")
             case "device_not_ready": return String(localized: "Connect once to finish setting up this device.")
@@ -420,18 +399,11 @@ struct AuthenticatedChatProfile: Decodable {
                 return String(localized: "Accept this conversation first before calling or sending callback pings.")
             case "call_already_active":
                 return String(localized: "End your current call before starting another.")
-            case "call_conversation_required":
-                return String(localized: "Send a message first to start a conversation before calling this friend.")
             case "microphone_permission_denied":
                 return String(localized: "Allow microphone access in Settings to make voice calls.")
-            case "message_expired":
-                return String(localized: "This message expired before delivery. You can send it again.")
-            case "recipient_unavailable", "recipient_identity_changed", "message_id_conflict", "invalid_ciphertext",
-                "invalid_ciphertext_size", "invalid_cipher_type":
-                return String(localized: "A message couldn’t be delivered. Your other conversations can continue.")
             default:
-                if failure.status == 429 {
-                    return String(localized: "Please wait a moment before trying again. Your messages are saved.")
+                if let shared = VipiErrorCopy.message(for: failure, context: .direct) {
+                    return shared
                 }
             }
         }
@@ -469,7 +441,9 @@ struct AuthenticatedChatProfile: Decodable {
         {
             return "failed"
         }
-        if failure.status == 409 && failure.code == "media_id_conflict" {
+        if failure.status == 409
+            && ["media_id_conflict", "media_upload_cancelled", "media_already_sent"].contains(failure.code)
+        {
             return "failed"
         }
         if failure.status == 403 && ["blocked", "recipient_unavailable"].contains(failure.code) {

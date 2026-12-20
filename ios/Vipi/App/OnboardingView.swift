@@ -39,6 +39,10 @@ struct OnboardingView: View {
         current == .preview && previewMode == .fullMessages ? .fullMessages : .incremental
     }
 
+    static func shouldAdvanceOnAccountSheetSkip(pageRawValue: Int) -> Bool {
+        (MamboPage(rawValue: pageRawValue) ?? .name) == .name
+    }
+
     var body: some View {
         ZStack {
             ConversationWaterScene(mode: sceneMode, motionEnabled: state.animateConversationBackground)
@@ -75,7 +79,14 @@ struct OnboardingView: View {
         }
         .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
         .sheet(isPresented: $accountSheet) {
-            OnboardingAccountSheet(continueWithoutAccount: { state.continueWithoutAccount() })
+            OnboardingAccountSheet(continueWithoutAccount: {
+                if Self.shouldAdvanceOnAccountSheetSkip(pageRawValue: page) {
+                    accountSheet = false
+                    advance()
+                } else {
+                    state.continueWithoutAccount()
+                }
+            })
         }
     }
 

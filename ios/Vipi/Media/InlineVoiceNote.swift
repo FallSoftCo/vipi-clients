@@ -569,10 +569,26 @@ struct InlineVoiceNote: View {
     }
 
     static func scrubFraction(locationX: CGFloat, width: CGFloat, isRTL: Bool) -> Double {
+        guard locationX.isFinite, width.isFinite else { return 0.0 }
         let safeWidth = max(1, width)
         let raw = Double(locationX / safeWidth)
+        guard raw.isFinite else { return 0.0 }
         let directed = isRTL ? (1.0 - raw) : raw
         return min(max(directed, 0.0), 1.0)
+    }
+
+    static func thumbLeadingInset(progress: Double, width: CGFloat, thumbDiameter: CGFloat = 12) -> CGFloat {
+        let safeWidth = max(1, width)
+        let clamped = progress.isFinite ? min(max(progress, 0.0), 1.0) : 0.0
+        let fillWidth = safeWidth * clamped
+        return min(max(0, fillWidth - thumbDiameter / 2), max(0, safeWidth - thumbDiameter))
+    }
+
+    static func thumbCenterX(progress: Double, width: CGFloat, thumbDiameter: CGFloat = 12, isRTL: Bool) -> CGFloat {
+        let safeWidth = max(1, width)
+        let inset = thumbLeadingInset(progress: progress, width: safeWidth, thumbDiameter: thumbDiameter)
+        let half = thumbDiameter / 2
+        return isRTL ? (safeWidth - inset - half) : (inset + half)
     }
 
     private func track(elapsed: Double, duration: Double) -> some View {
@@ -581,6 +597,7 @@ struct InlineVoiceNote: View {
         return GeometryReader { geo in
             let width = max(1, geo.size.width)
             let fillWidth = width * progress
+            let thumbLead = Self.thumbLeadingInset(progress: progress, width: width, thumbDiameter: 12)
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(VipiDesign.secondary.opacity(0.24))
@@ -592,7 +609,7 @@ struct InlineVoiceNote: View {
                     Circle()
                         .fill(VipiDesign.highlight)
                         .frame(width: 12, height: 12)
-                        .offset(x: min(max(0, fillWidth - 6), max(0, width - 12)))
+                        .padding(.leading, thumbLead)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

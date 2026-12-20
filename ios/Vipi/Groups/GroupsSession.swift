@@ -830,26 +830,13 @@ import os
             return storageMessage
         }
         if let failure = error as? ServiceFailure {
-            switch failure.code {
-            case "group_epoch_changed", "group_recipients_changed", "stale_group_epoch":
-                return String(
-                    localized: "The group changed. Refresh to review the people, then send your message again."
-                )
-            case "group_full": return String(localized: "This group is full.")
-            case "groups_not_available": return String(localized: "Groups aren’t available on this service yet.")
-            case "recipient_identity_changed", "peer_identity_review_required":
+            if failure.code == "peer_identity_review_required" {
                 return String(
                     localized: "Someone’s encryption identity changed. Review their encryption details before sending."
                 )
-            case "group_member_device_unavailable":
-                return String(
-                    localized:
-                        "Someone needs to reconnect their device before this message can be sent to everyone."
-                )
-            default:
-                if failure.status == 429 {
-                    return String(localized: "Please wait a moment before trying again. Your messages are saved.")
-                }
+            }
+            if let shared = VipiErrorCopy.message(for: failure, context: .group) {
+                return shared
             }
         }
         switch error {

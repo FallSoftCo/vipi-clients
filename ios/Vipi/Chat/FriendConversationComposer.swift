@@ -99,6 +99,88 @@ extension FriendConversationView {
             voice.begin(lock: true)
         }.font(.footnote.weight(.semibold)).frame(minHeight: 44).accessibilityIdentifier("voice-hands-free")
     }
+    private var isCompactScreenHeight: Bool {
+        ComposerLayoutPolicy.isCompactHeight(ComposerLayoutPolicy.currentWindowHeight())
+    }
+    private var shouldShowComposerNotificationPrompt: Bool {
+        !blocked && !isMessageRequest && notificationPrompt != nil && !PushNotifications.shared.canShowAlerts
+            && !(composing && (typeSize.isAccessibilitySize || isCompactScreenHeight))
+    }
+    private var hasComposerNotices: Bool {
+        (!blocked && chat.changedIdentities.contains(peer))
+            || (!blocked && !(error ?? "").isEmpty)
+            || shouldShowComposerNotificationPrompt
+            || rejectedDraftEdit || messageTooLong
+            || autoplay.voiceNotice != nil
+    }
+    @ViewBuilder private var composerNoticeStack: some View {
+        if hasComposerNotices {
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(spacing: 9) {
+                    if !blocked && chat.changedIdentities.contains(peer) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Review this friend’s changed encryption keys before sending another message.")
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button {
+                                showSecurityNumber = true
+                            } label: {
+                                Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(VipiDesign.onHighlight)
+                            .accessibilityIdentifier("composer-peer-identity-review")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
+                        )
+                        .padding(.horizontal, 14)
+                    } else if !blocked, let error, !error.isEmpty {
+                        composerErrorBanner(error)
+                    }
+                    // A large optional card must not consume the transcript while
+                    // an accessibility-size or compact 375x667 keyboard is open.
+                    if shouldShowComposerNotificationPrompt, let prompt = notificationPrompt {
+                        ReplyNotificationInvitation(
+                            previews: chat.previewsOutsideApp,
+                            denied: PushNotifications.shared.authorization == .denied,
+                            busy: PushNotifications.shared.busy, prompt: prompt,
+                            notify: enableReplyNotifications, dismiss: dismissReplyNotifications)
+                    }
+                    if rejectedDraftEdit || messageTooLong {
+                        Text(
+                            LocalizedStringKey(
+                                rejectedDraftEdit
+                                    ? "That text is too long. Your previous draft is still here."
+                                    : "This message is too long. Send a shorter message.")
+                        )
+                        .font(.subheadline).foregroundStyle(VipiDesign.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 14).accessibilityIdentifier("message-length-notice")
+                    }
+                    if let notice = autoplay.voiceNotice {
+                        HStack(alignment: .top) {
+                            Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
+                                horizontal: false, vertical: true)
+                            Button("Retry voices") { prepareVoices() }.frame(minHeight: 44)
+                        }.padding(.horizontal, 14).accessibilityIdentifier("chat-voice-recovery")
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(
+                maxHeight: ComposerLayoutPolicy.maxNoticeStackHeight(
+                    containerHeight: ComposerLayoutPolicy.currentWindowHeight())
+            )
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     var composer: some View {
         VStack(spacing: 9) {
             if !blocked && !isMessageRequest && !voice.active, actionDraft.hasContext(for: text) {
@@ -109,58 +191,7 @@ extension FriendConversationView {
                 )
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            if !blocked && chat.changedIdentities.contains(peer) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Review this friend’s changed encryption keys before sending another message.")
-                        .font(.subheadline)
-                        .foregroundStyle(VipiDesign.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button {
-                        showSecurityNumber = true
-                    } label: {
-                        Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(VipiDesign.onHighlight)
-                    .accessibilityIdentifier("composer-peer-identity-review")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                .padding(.horizontal, 14)
-            } else if !blocked, let error, !error.isEmpty {
-                composerErrorBanner(error)
-            }
-            // A large optional card must not consume the transcript while
-            // an accessibility-size keyboard is open. Keep the invitation
-            // pending in this conversation and show it after focus leaves.
-            if !blocked, !isMessageRequest, let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
-                !(typeSize.isAccessibilitySize && composing)
-            {
-                ReplyNotificationInvitation(
-                    previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
-                    busy: PushNotifications.shared.busy, prompt: prompt,
-                    notify: enableReplyNotifications, dismiss: dismissReplyNotifications)
-            }
-            if rejectedDraftEdit || messageTooLong {
-                Text(
-                    LocalizedStringKey(
-                        rejectedDraftEdit
-                            ? "That text is too long. Your previous draft is still here."
-                            : "This message is too long. Send a shorter message.")
-                )
-                .font(.subheadline).foregroundStyle(VipiDesign.destructive).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14).accessibilityIdentifier("message-length-notice")
-            }
-            if let notice = autoplay.voiceNotice {
-                HStack(alignment: .top) {
-                    Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
-                        horizontal: false, vertical: true)
-                    Button("Retry voices") { prepareVoices() }.frame(minHeight: 44)
-                }.padding(.horizontal, 14).accessibilityIdentifier("chat-voice-recovery")
-            }
+            composerNoticeStack
             if blocked {
                 HStack {
                     Text("You blocked this person.").font(.subheadline)
