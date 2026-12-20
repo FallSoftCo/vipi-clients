@@ -849,10 +849,10 @@ final class Rc3IosRegressionTests: XCTestCase {
 
     func testP1_9NseHttp404LocalVaultFallbackAndP2CaptionlessMediaAndClockSkew() async throws {
         let root = makeTempRoot("nse-404-p2")
-        let aliceID = UUID(), bobID = UUID(), strangerID = UUID()
+        let aliceID = UUID(), bobID = UUID(), strangerID = UUID(), skewID = UUID()
         defer {
             Rc3NSEURLProtocol.state.reset(handler: nil)
-            for id in [aliceID, bobID, strangerID] {
+            for id in [aliceID, bobID, strangerID, skewID] {
                 KeychainStore.delete(account: "messages-" + id.uuidString.lowercased())
             }
             try? FileManager.default.removeItem(at: root)
@@ -861,9 +861,11 @@ final class Rc3IosRegressionTests: XCTestCase {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let aliceVault = try MessageVault(account: aliceID, directory: root)
         let strangerVault = try MessageVault(account: strangerID, directory: root)
+        let skewVault = try MessageVault(account: skewID, directory: root)
         let bobVault = try MessageVault(account: bobID, directory: root)
         let aliceCore = try MessagingCore(vault: aliceVault)
         let strangerCore = try MessagingCore(vault: strangerVault)
+        let skewCore = try MessagingCore(vault: skewVault)
         let bobCore = try MessagingCore(vault: bobVault)
         let bobHistory = try ConversationHistory(vault: bobVault)
         let consent = NotificationConsent(now: Date(timeIntervalSince1970: Double(nowMs) / 1000.0))
@@ -871,8 +873,11 @@ final class Rc3IosRegressionTests: XCTestCase {
             try bobVault.put("local", "registered-device", Data(bobCore.device.id.uuidString.lowercased().utf8))
             try bobVault.put("local", "outside-previews", JSONEncoder().encode(consent))
             try MessageRequests.markAcceptedInTransaction(bobVault, peer: aliceID)
+            try MessageRequests.markAcceptedInTransaction(bobVault, peer: skewID)
             let contactData = try JSONSerialization.data(withJSONObject: ["display_name": "Alice"])
             try bobVault.put("contact", aliceID.uuidString.lowercased(), contactData)
+            let skewContactData = try JSONSerialization.data(withJSONObject: ["display_name": "SkewPeer"])
+            try bobVault.put("contact", skewID.uuidString.lowercased(), skewContactData)
         }
         let grant = NotificationGrant(
             account: bobID,
@@ -880,7 +885,7 @@ final class Rc3IosRegressionTests: XCTestCase {
             key: try XCTUnwrap(KeychainStore.read(account: "messages-" + bobID.uuidString.lowercased())))
 
         let bobPub = try bobCore.keys.publication(now: nowMs, count: 4)
-        for (idx, senderCore) in [aliceCore, strangerCore].enumerated() {
+        for (idx, senderCore) in [aliceCore, strangerCore, skewCore].enumerated() {
             let req = UUID()
             _ = try senderCore.keys.establish(
                 peer: bobID,
@@ -1039,31 +1044,33 @@ final class Rc3IosRegressionTests: XCTestCase {
         XCTAssertEqual(untrustedCard.sender, String(localized: "Vipi"))
         XCTAssertEqual(untrustedCard.body, String(localized: "New message request"))
 
-        // Clock-skew safe consent: 30s behind consent.since succeeds; 180s behind (genuinely pre-consent) fails closed!
+        // Clock-skew safe consent: use a fresh trusted peer thread so `accepted_at = consent.since - 30.0`
+        // is not ordered behind Alice's earlier media DM (`nowMs + 13_000`), verifying 30s skew succeeds
+        // while 180s behind (genuinely pre-consent) fails closed!
         let skewTs = nowMs + 30_000
-        let skewRouted = try aliceCore.queue(
+        let skewRouted = try skewCore.queue(
             id: UUID(), peer: bobID, text: "Modest clock skew OK", createdAt: skewTs, now: skewTs)
         let skewWire = RoutedMessage.Received(
-            id: skewRouted.envelope.id, sender_id: aliceID, sender_device_id: aliceCore.device.id,
+            id: skewRouted.envelope.id, sender_id: skewID, sender_device_id: skewCore.device.id,
             recipient_device_id: bobCore.device.id, created_at: makeISO8601(skewTs),
             cipher_type: skewRouted.envelope.type, ciphertext: skewRouted.envelope.ciphertext,
             group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
         let modestSkewEnv = NotificationEnvelope(
-            id: skewWire.id, peer: aliceID, display_name: "Alice",
+            id: skewWire.id, peer: skewID, display_name: "SkewPeer",
             accepted_at: consent.since - 30.0, messages: [skewWire])
         let skewCard = try modestSkewEnv.preview(grant: grant, vault: extVault, device: bobCore.device) { grant }
         XCTAssertEqual(skewCard.body, "Modest clock skew OK")
 
         let preConsentTs = nowMs + 31_000
-        let preRouted = try aliceCore.queue(
+        let preRouted = try skewCore.queue(
             id: UUID(), peer: bobID, text: "Genuine pre-consent", createdAt: preConsentTs, now: preConsentTs)
         let preWire = RoutedMessage.Received(
-            id: preRouted.envelope.id, sender_id: aliceID, sender_device_id: aliceCore.device.id,
+            id: preRouted.envelope.id, sender_id: skewID, sender_device_id: skewCore.device.id,
             recipient_device_id: bobCore.device.id, created_at: makeISO8601(preConsentTs),
             cipher_type: preRouted.envelope.type, ciphertext: preRouted.envelope.ciphertext,
             group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
         let preConsentEnv = NotificationEnvelope(
-            id: preWire.id, peer: aliceID, display_name: "Alice",
+            id: preWire.id, peer: skewID, display_name: "SkewPeer",
             accepted_at: consent.since - 180.0, messages: [preWire])
         XCTAssertThrowsError(try preConsentEnv.preview(grant: grant, vault: extVault, device: bobCore.device) { grant })
     }

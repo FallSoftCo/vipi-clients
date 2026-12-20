@@ -177,11 +177,16 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         }
     }
     static func eraseLocal(_ record: DeletionRecord) async throws {
-        try await eraseLocal(record, reminderCenter: SystemLocalReminderNotificationCenter())
+        try await eraseLocal(
+            record,
+            reminderCenter: SystemLocalReminderNotificationCenter(),
+            pronunciationStore: NativePronunciationStore.shared
+        )
     }
     static func eraseLocal(
         _ record: DeletionRecord,
-        reminderCenter: any LocalReminderNotificationCenter
+        reminderCenter: any LocalReminderNotificationCenter,
+        pronunciationStore: any PronunciationStorage = NativePronunciationStore.shared
     ) async throws {
         // Bump shared-actor purge epochs, stop playback, and detach push synchronously before awaiting erasure.
         VoiceTranscriptCoordinator.bumpPurgeEpochSync()
@@ -208,8 +213,10 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
         _ = LegacyUpgradeCleanup.sweepRemovedDependencies()
-        NativePronunciationStore.shared.resetForAccountDeletion()
-        UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+        pronunciationStore.resetForAccountDeletion()
+        if pronunciationStore === NativePronunciationStore.shared {
+            UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+        }
         UserDefaults.standard.removeObject(forKey: "voiceNoteCaptionsEnabled")
         UserDefaults.standard.removeObject(forKey: "invitationUsername")
         UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")

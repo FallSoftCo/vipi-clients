@@ -1,7 +1,9 @@
 import Foundation
 import VipiCore
+import os
 
 extension GroupsSession {
+    nonisolated private static let messagingLogger = Logger(subsystem: "co.fallsoft.vipi", category: "groups-msg")
     func send(
         _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil,
         collabObj: VipiCollabPayload? = nil, silent: Bool = false, messageID: UUID = UUID(),
@@ -265,6 +267,33 @@ extension GroupsSession {
         } while syncGroupsAgain && !closed && !Task.isCancelled
     }
 
+    private func handleNonFatalV2SyncError(_ error: Error, logEvent: String) -> Bool {
+        if let kind = MessageVault.classify(error), kind == .storageFull || kind == .corrupt {
+            notice = Self.explanation(error)
+            return false
+        }
+        let errSummary = MessageVault.nonPIILogDescription(error)
+        Self.messagingLogger.warning("\(logEvent, privacy: .public) error=\(errSummary, privacy: .public)")
+        return true
+    }
+
+    private func syncV2BroadcastsAndNotify(for group: GroupSnapshot) async -> Bool {
+        do {
+            let result = try await v2.syncBroadcasts(for: group)
+            if !result.receivedMessages.isEmpty || result.appliedControls > 0 {
+                revision += 1
+                for msg in result.receivedMessages where !msg.isNonTimelineEvent && msg.delivery == .received {
+                    for callback in Array(arrivals.values) { callback(msg) }
+                }
+            }
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            return handleNonFatalV2SyncError(error, logEvent: "groups_v2_broadcast_sync_failed")
+        }
+    }
+
     private func synchronizeSingleGroup(_ group: GroupSnapshot) async {
         if group.isV2 {
             let unbootstrapped = isUnbootstrapped(group.id)
@@ -272,7 +301,13 @@ extension GroupsSession {
                 var detailGroup = group
                 if detailGroup.isCompactSummary, let fresh = try? await v2.syncRosterDelta(cached: detailGroup), !closed
                 {
-                    try? put(fresh)
+                    do {
+                        try put(fresh)
+                    } catch {
+                        if !handleNonFatalV2SyncError(error, logEvent: "groups_v2_roster_cache_put_failed") {
+                            return
+                        }
+                    }
                     detailGroup = snapshot(group.id) ?? fresh
                 }
                 let hadPending = v2.isBootstrapPending(groupID: detailGroup.id)
@@ -288,17 +323,9 @@ extension GroupsSession {
                 try await flushPendingV2Controls(for: group)
                 return true
             }
-            let currentGroup = snapshot(group.id) ?? group
-            if let result = try? await v2.syncBroadcasts(for: currentGroup),
-                !result.receivedMessages.isEmpty || result.appliedControls > 0
-            {
-                revision += 1
-                for msg in result.receivedMessages where !msg.isNonTimelineEvent && msg.delivery == .received {
-                    for callback in Array(arrivals.values) { callback(msg) }
-                }
-            }
+            guard await syncV2BroadcastsAndNotify(for: snapshot(group.id) ?? group) else { return }
             if !unbootstrapped && !isUnbootstrapped(group.id) {
-                _ = await v2.reRequestQuarantinedSenders(for: snapshot(group.id) ?? currentGroup)
+                _ = await v2.reRequestQuarantinedSenders(for: snapshot(group.id) ?? group)
             }
         }
         retryHeld(group.id)

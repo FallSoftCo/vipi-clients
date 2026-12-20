@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import LibSignalClient
 import VipiCore
+import os
 
 /// Ownership: Groups v2 encrypted Notification Service Extension envelope decoder, Sender Key
 /// decryptor, local-vault `already_delivered` fallback, and shared unread badge counter.
@@ -17,6 +18,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
     static let maxClockSkewMs: Int64 = 300_000
     static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000 + 300_000
     static let maxQuarantinedPerGroup = 100
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "nse-group-v2")
 
     struct Item: Decodable, Sendable {
         let id: UUID
@@ -359,12 +361,21 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             SignalError.unrecognizedMessageVersion
         {
             return false
-        } catch is SignalError {
-            try? vault.transaction {
-                try Self.quarantineInTransaction(vault, groupID: group_id, item: item, nowMs: nowMs)
+        } catch let signalError as SignalError {
+            let errSummary = MessageVault.nonPIILogDescription(signalError)
+            Self.logger.notice("nse_group_v2_quarantine error=\(errSummary, privacy: .public)")
+            do {
+                try vault.transaction {
+                    try Self.quarantineInTransaction(vault, groupID: group_id, item: item, nowMs: nowMs)
+                }
+            } catch {
+                let qErr = MessageVault.nonPIILogDescription(error)
+                Self.logger.error("nse_group_v2_quarantine_write_failed error=\(qErr, privacy: .public)")
             }
             return false
         } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.warning("nse_group_v2_item_failed error=\(errSummary, privacy: .public)")
             return false
         }
     }
@@ -594,15 +605,21 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
 
     private static func resolveGroupTitleInTransaction(roster: StoredRoster, vault: MessageVault) -> String {
         let groupKey = roster.id.uuidString.lowercased()
-        if let encrypted = roster.encrypted_title,
-            let keyData = try? vault.get("group-title-key", groupKey),
-            let record = try? JSONDecoder().decode(StoredTitleKey.self, from: keyData),
-            record.key.count == 32, encrypted.count >= 29,
-            let box = try? AES.GCM.SealedBox(combined: encrypted),
-            let clear = try? AES.GCM.open(box, using: SymmetricKey(data: record.key))
-        {
-            let title = NotificationAccess.line(String(decoding: clear, as: UTF8.self), limit: 80)
-            if !title.isEmpty { return title }
+        if let encrypted = roster.encrypted_title {
+            do {
+                if let keyData = try vault.get("group-title-key", groupKey) {
+                    let record = try JSONDecoder().decode(StoredTitleKey.self, from: keyData)
+                    if record.key.count == 32, encrypted.count >= 29 {
+                        let box = try AES.GCM.SealedBox(combined: encrypted)
+                        let clear = try AES.GCM.open(box, using: SymmetricKey(data: record.key))
+                        let title = NotificationAccess.line(String(decoding: clear, as: UTF8.self), limit: 80)
+                        if !title.isEmpty { return title }
+                    }
+                }
+            } catch {
+                let errSummary = MessageVault.nonPIILogDescription(error)
+                Self.logger.warning("nse_group_v2_title_decrypt_failed error=\(errSummary, privacy: .public)")
+            }
         }
         let plain = NotificationAccess.line(roster.title, limit: 80)
         return plain.isEmpty ? String(localized: "Group") : plain

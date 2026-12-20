@@ -48,7 +48,12 @@ extension ChatSession {
         guard due else { return }
         do {
             try await replenish()
-        } catch {}
+        } catch is CancellationError {
+            return
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.syncLogger.warning("key_inventory_replenish_failed error=\(errSummary, privacy: .public)")
+        }
     }
     func ensureSenderCertificate(_ core: MessagingCore) async throws {
         if try await hasCachedSenderCertificateAsync(core: core, certNowMs: certValidationNow) { return }
@@ -227,7 +232,14 @@ extension ChatSession {
         if !closed && ready && !needsReauthentication && !isInBackground && !Task.isCancelled
             && !hitFatalStorageError && !expired
         {
-            try? await resolveUnknownNames()
+            do {
+                try await resolveUnknownNames()
+            } catch is CancellationError {
+                return
+            } catch {
+                let errSummary = MessageVault.nonPIILogDescription(error)
+                Self.syncLogger.debug("resolve_unknown_names_failed error=\(errSummary, privacy: .public)")
+            }
         }
     }
 
@@ -406,12 +418,20 @@ extension ChatSession {
                     }
                 } catch let error as ServiceFailure where error.status == 429 || error.status == 503 {
                     break
+                } catch is CancellationError {
+                    throw CancellationError()
                 } catch {
                     if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    Self.syncLogger.warning("sealed_receipt_send_failed error=\(errSummary, privacy: .public)")
                 }
             }
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.syncLogger.warning("sealed_receipt_drain_failed error=\(errSummary, privacy: .public)")
         }
     }
 
@@ -530,7 +550,15 @@ extension ChatSession {
         } catch {
             if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
             if Self.isTerminalLocalMediaError(error) {
-                try? await applyOutgoingStatusAsync(core: core, id: snapshot.id, state: "failed")
+                do {
+                    try await applyOutgoingStatusAsync(core: core, id: snapshot.id, state: "failed")
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    Self.syncLogger.error("outbox_mark_failed_error error=\(errSummary, privacy: .public)")
+                }
                 passHadNotice = true
                 notice = Self.explanation(error)
             } else if !Self.isTransientSyncError(error) {

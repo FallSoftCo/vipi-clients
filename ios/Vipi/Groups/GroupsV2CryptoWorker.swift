@@ -1,6 +1,7 @@
 import Foundation
 import LibSignalClient
 import VipiCore
+import os
 
 struct PendingV2ControlOutboxRecord: Codable, Equatable, Sendable {
     let id: UUID
@@ -58,6 +59,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     static let failedControlKind = "group-failed-control"
     static let controlOutboxKind = "group-control-outbox"
     static let pendingBroadcastKind = GroupsV2SenderKeys.pendingBroadcastKind
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "groups-v2-crypto")
 
     struct PendingBroadcastRecord: Codable, Equatable, Sendable {
         let message_id: UUID
@@ -92,6 +94,23 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     let store: GroupsStore
     let membership: GroupsMembership
     let senderKeys: GroupsV2SenderKeys
+    #if DEBUG
+    var debugBlockedReadError: (any Error)?
+    #endif
+
+    private static func isFatalStorageError(_ error: Error) -> Bool {
+        guard let kind = MessageVault.classify(error) else { return false }
+        return kind == .storageFull || kind == .corrupt
+    }
+
+    private func isSenderBlockedInVault(_ senderID: UUID) throws -> Bool {
+        try store.vault.readTransaction {
+            #if DEBUG
+            if let debugBlockedReadError { throw debugBlockedReadError }
+            #endif
+            return try store.vault.get("blocked", key(senderID)) != nil
+        }
+    }
 
     init(
         account: UUID,
@@ -229,8 +248,14 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 continue
             } catch DurableSignalStore.Failure.identityChanged {
                 let peerKey = key(bundle.user_id)
-                try? store.vault.transaction {
-                    try store.vault.put("identity-change", peerKey, Data([1]))
+                do {
+                    try store.vault.transaction {
+                        try store.vault.put("identity-change", peerKey, Data([1]))
+                    }
+                } catch {
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    Self.logger.error(
+                        "groups_v2_identity_change_write_failed error=\(errSummary, privacy: .public)")
                 }
                 identityChangedPeers.append(bundle.user_id)
             } catch {
@@ -249,7 +274,13 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             backoffEntries.append((skipped.user_id, devID, reason))
         }
         if !backoffEntries.isEmpty {
-            try? senderKeys.recordSkipBackoff(groupID: groupID, entries: backoffEntries, nowMs: nowMs)
+            do {
+                try senderKeys.recordSkipBackoff(groupID: groupID, entries: backoffEntries, nowMs: nowMs)
+            } catch {
+                let errSummary = MessageVault.nonPIILogDescription(error)
+                Self.logger.warning(
+                    "groups_v2_skip_backoff_write_failed error=\(errSummary, privacy: .public)")
+            }
         }
         return ClaimEstablishOutcome(backoffEntries: backoffEntries, identityChangedPeers: identityChangedPeers)
     }
@@ -279,7 +310,14 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             let entries = sealed.skippedPeers.compactMap { uid -> (UUID, UUID, GroupSKDMSkipState.Reason)? in
                 deviceByUser[uid].map { (uid, $0, .localError) }
             }
-            try? senderKeys.recordSkipBackoff(groupID: groupID, entries: entries, nowMs: nowMs)
+            do {
+                try senderKeys.recordSkipBackoff(groupID: groupID, entries: entries, nowMs: nowMs)
+            } catch {
+                if Self.isFatalStorageError(error) { throw error }
+                let errSummary = MessageVault.nonPIILogDescription(error)
+                Self.logger.warning(
+                    "groups_v2_seal_backoff_write_failed error=\(errSummary, privacy: .public)")
+            }
         }
         return sealed
     }
@@ -382,10 +420,17 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                     store.vault,
                     id: MessageReactions.key(.group, accepted.groupID, accepted.id, accepted.sender))
                 if accepted.sender == account {
-                    try? recordSuccessfulChatSend(
-                        store.vault,
-                        key: "group-message/\(key(accepted.groupID))/\(key(accepted.id))",
-                        authoredAt: accepted.createdAt)
+                    do {
+                        try recordSuccessfulChatSend(
+                            store.vault,
+                            key: "group-message/\(key(accepted.groupID))/\(key(accepted.id))",
+                            authoredAt: accepted.createdAt)
+                    } catch {
+                        if Self.isFatalStorageError(error) { throw error }
+                        let errSummary = MessageVault.nonPIILogDescription(error)
+                        Self.logger.warning(
+                            "groups_v2_record_send_failed error=\(errSummary, privacy: .public)")
+                    }
                 }
             }
             try advanceCursorContiguouslyInTransaction(groupID: rosterID, seq: seq, joinedSeq: joinedSeq)
@@ -564,10 +609,15 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             if let cached = vaultBlockedCache[item.sender_id] {
                 isBlockedInVault = cached
             } else {
-                let checked =
-                    (try? store.vault.readTransaction {
-                        try store.vault.get("blocked", key(item.sender_id)) != nil
-                    }) == true
+                let checked: Bool
+                do {
+                    checked = try isSenderBlockedInVault(item.sender_id)
+                } catch {
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    Self.logger.error(
+                        "groups_v2_block_check_failed error=\(errSummary, privacy: .public)")
+                    throw error
+                }
                 vaultBlockedCache[item.sender_id] = checked
                 isBlockedInVault = checked
             }
@@ -703,16 +753,11 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             return .quarantinedOutOfOrderControl
         } catch let error where item.kind == "control" && Self.isRosterConflictError(error) {
             if let failedControl = decryptedControlIfFailed {
-                try? store.vault.transaction {
-                    try store.vault.put(
-                        "group-membership-conflict", key(group.id), Data(failedControl.toCanonicalJSON().utf8))
-                    if failedControl.action == .remove || failedControl.rotateSenderKey {
-                        try senderKeys.markRotationNeededInTransaction(groupID: group.id, removedUserID: nil)
-                    }
-                }
+                try recordMembershipConflictLogging(groupID: group.id, control: failedControl)
             }
             return .conflictRecorded
         } catch {
+            if Self.isFatalStorageError(error) { throw error }
             if item.kind == "control" {
                 markRotationIfRequired(decryptedControlIfFailed, groupID: group.id)
             }
@@ -720,9 +765,40 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         }
     }
 
+    private func recordMembershipConflictLogging(groupID: UUID, control: CompactGroupControl) throws {
+        do {
+            try store.vault.transaction {
+                try store.vault.put(
+                    "group-membership-conflict", key(groupID), Data(control.toCanonicalJSON().utf8))
+                if control.action == .remove || control.rotateSenderKey {
+                    try senderKeys.markRotationNeededInTransaction(groupID: groupID, removedUserID: nil)
+                }
+            }
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.error("groups_v2_conflict_write_failed error=\(errSummary, privacy: .public)")
+            if Self.isFatalStorageError(error) { throw error }
+        }
+    }
+
     private func markRotationIfRequired(_ control: CompactGroupControl?, groupID: UUID) {
         guard let control, control.action == .remove || control.rotateSenderKey else { return }
-        try? senderKeys.markRotationNeeded(groupID: groupID, removedUserID: nil)
+        do {
+            try senderKeys.markRotationNeeded(groupID: groupID, removedUserID: nil)
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.error("groups_v2_mark_rotation_failed error=\(errSummary, privacy: .public)")
+        }
+    }
+
+    private func removeQuarantinedLogging(groupID: UUID, entry: GroupV2QuarantinedBroadcast) {
+        do {
+            try senderKeys.removeQuarantinedBroadcast(
+                groupID: groupID, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.warning("groups_v2_quarantine_remove_failed error=\(errSummary, privacy: .public)")
+        }
     }
 
     private static func isRosterConflictError(_ error: Error) -> Bool {
@@ -825,7 +901,12 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         guard try senderKeys.hasQuarantinedBroadcasts(groupID: group.id) else {
             return ([], 0)
         }
-        _ = try? senderKeys.pruneExpiredMessageQuarantine(groupID: group.id, nowMs: nowMs)
+        do {
+            _ = try senderKeys.pruneExpiredMessageQuarantine(groupID: group.id, nowMs: nowMs)
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.warning("groups_v2_quarantine_prune_failed error=\(errSummary, privacy: .public)")
+        }
         let stored = try? store.snapshots().first(where: { $0.id == group.id })
         let activeGroup =
             stored.flatMap { (!$0.isCompactSummary && !$0.members.isEmpty && $0.epoch >= group.epoch) ? $0 : nil }
@@ -870,24 +951,26 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
 
             for entry in waiting {
                 if entry.kind != "control", nowMs - entry.quarantined_at_ms >= GroupsV2SenderKeys.quarantineTTLMs {
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                     continue
                 }
                 guard entry.sender_id != account,
                     entry.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
                 else {
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                     continue
                 }
-                let blockedInVault =
-                    (try? store.vault.readTransaction {
-                        try store.vault.get("blocked", key(entry.sender_id)) != nil
-                    }) == true
+                let blockedInVault: Bool
+                do {
+                    blockedInVault = try isSenderBlockedInVault(entry.sender_id)
+                } catch {
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    Self.logger.error(
+                        "groups_v2_replay_block_check_failed error=\(errSummary, privacy: .public)")
+                    throw error
+                }
                 if blockedSnapshot.contains(entry.sender_id) || blockedInVault {
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                     continue
                 }
                 guard approvedIDs?.contains(entry.sender_id) == true,
@@ -904,24 +987,20 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
 
                 switch try processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: false) {
                 case .message(let msg, let inserted):
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                     if inserted { recovered.append(msg) }
                 case .controlApplied(let updated):
                     approvedIDs = Set(updated.members.map(\.user_id))
                     appliedControlInPass = true
                     totalControls += 1
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                 case .quarantinedMissingKey, .quarantinedOutOfOrderControl:
                     continue
                 case .conflictRecorded:
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                     hitConflict = true
                 case .ignored:
-                    try? senderKeys.removeQuarantinedBroadcast(
-                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    removeQuarantinedLogging(groupID: group.id, entry: entry)
                 }
                 if hitConflict { break }
             }

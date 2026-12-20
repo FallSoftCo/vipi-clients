@@ -429,8 +429,8 @@ import os
                 Task { await publishIfReady() }
             }
         }
+        let env = configured == "production" ? "production" : "sandbox"
         do {
-            let env = configured == "production" ? "production" : "sandbox"
             try await chat.registerVoipPush(
                 token: token,
                 environment: env
@@ -439,13 +439,29 @@ import os
                 self.chat === chat, !chat.closed, self.voipToken == token, self.voipRegistrationAllowed
             else {
                 if self.pushEpoch == startEpoch, self.chat === chat, !chat.closed, !self.voipRegistrationAllowed {
-                    try? await chat.removePushRegistration()
+                    do {
+                        try await chat.removePushRegistration()
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        let errSummary = MessageVault.nonPIILogDescription(error)
+                        Self.logger.warning(
+                            "pushkit_voip_optout_cleanup_failed error=\(errSummary, privacy: .public)"
+                        )
+                    }
                 }
                 return
             }
             registeredToken = token
             Self.logger.notice("pushkit_voip_token_registered environment=\(env, privacy: .public)")
-        } catch {}
+        } catch is CancellationError {
+            return
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.warning(
+                "pushkit_voip_token_register_failed environment=\(env, privacy: .public) error=\(errSummary, privacy: .public)"
+            )
+        }
     }
 
     private static func extractCancelCallIDs(from userInfo: [AnyHashable: Any]) -> Set<UUID>? {

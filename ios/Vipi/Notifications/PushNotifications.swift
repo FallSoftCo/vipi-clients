@@ -53,8 +53,8 @@ import os
         self.uptimeProvider = uptimeProvider
     }
 
-    var registeredTokenForTesting: String? { registered }
     #if DEBUG
+    var registeredTokenForTesting: String? { registered }
     var attachedChatForTesting: ChatSession? { chat }
     func setEnabledForTesting(_ value: Bool) { enabled = value }
     #endif
@@ -107,7 +107,7 @@ import os
         removeDeliveredNotificationsHandler()
     }
     func clearOutsidePreviewsIfMatching(_ target: ChatSession) {
-        guard chat == nil || chat === target else { return }
+        guard chat === target else { return }
         clearOutsidePreviews()
     }
     func detach(forcePushKitDetach: Bool = false) {

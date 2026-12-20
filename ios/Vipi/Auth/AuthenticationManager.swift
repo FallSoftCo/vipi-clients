@@ -620,7 +620,7 @@ import WorkOS
         }
         signOutLocally()
     }
-    func signOutLocally() {
+    func signOutLocally(pronunciationStore: any PronunciationStorage = NativePronunciationStore.shared) {
         ServerClock.shared.reset()
         VoiceTranscriptCoordinator.bumpPurgeEpochSync()
         ChatMediaDrawerThumbnailCache.bumpPurgeEpochSync()
@@ -630,7 +630,7 @@ import WorkOS
         PushNotifications.shared.clearOutsidePreviews()
         PushNotifications.shared.clearInboxPresentation()
         SessionKeepAlive.shared.cancel()
-        NativePronunciationStore.shared.clearTransientCache()
+        pronunciationStore.clearTransientCache()
         try? MessageSpeechCache.erase()
         AttachmentRepository.sweepCachesOnLaunch()
         AttachmentRepository.sweepTemporaryFiles()

@@ -67,10 +67,13 @@ import Foundation
 
     /// Marks a new non-call recorder/player audio activation so delayed background deactivations
     /// queued from a previous instance cannot call `setActive(false)` on the newer session.
-    static func markNonCallAudioActivated() {
+    @discardableResult
+    static func markNonCallAudioActivated() -> UInt64 {
         stateLock.lock()
         nonisolatedNonCallGeneration &+= 1
+        let generation = nonisolatedNonCallGeneration
         stateLock.unlock()
+        return generation
     }
 
     #if DEBUG
@@ -91,12 +94,15 @@ import Foundation
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    nonisolated static func deactivateNonCallAudioSessionIfSafeFromAnyThread() {
+    nonisolated static func deactivateNonCallAudioSessionIfSafeFromAnyThread(
+        expectedGeneration: UInt64? = nil
+    ) {
         stateLock.lock()
         let callActive = nonisolatedCallActive
-        let capturedGeneration = nonisolatedNonCallGeneration
+        let currentGeneration = nonisolatedNonCallGeneration
+        let capturedGeneration = expectedGeneration ?? currentGeneration
         stateLock.unlock()
-        guard !callActive else { return }
+        guard !callActive, capturedGeneration == currentGeneration else { return }
         Task { @MainActor in
             deactivateNonCallAudioSessionIfSafe(expectedGeneration: capturedGeneration)
         }

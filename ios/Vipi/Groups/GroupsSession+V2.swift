@@ -1,7 +1,9 @@
 import Foundation
 import VipiCore
+import os
 
 extension GroupsSession {
+    nonisolated private static let v2Logger = Logger(subsystem: "co.fallsoft.vipi", category: "groups-v2")
     var supportsV2: Bool { negotiatedProtocolVersion >= GroupProtocolNegotiation.protocolV2 }
     var defaultMaxMembers: Int {
         supportsV2 ? GroupsV2Policy.maxGroupMembersDefault : GroupsUpgrade.maximumPeople
@@ -307,7 +309,16 @@ extension GroupsSession {
                             for callback in Array(arrivals.values) { callback(msg) }
                         }
                     }
-                } catch {}
+                } catch is CancellationError {
+                    return
+                } catch {
+                    if let kind = MessageVault.classify(error), kind == .storageFull || kind == .corrupt {
+                        notice = Self.explanation(error)
+                        return
+                    }
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    Self.v2Logger.warning("groups_v2_event_sync_failed error=\(errSummary, privacy: .public)")
+                }
             }
         } else {
             await refresh()

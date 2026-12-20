@@ -2,6 +2,7 @@ import AVFoundation
 import CryptoKit
 import Foundation
 import Network
+import UserNotifications
 import VipiCore
 import XCTest
 @testable import Vipi
@@ -719,8 +720,18 @@ import XCTest
 
     // MARK: - 5. Atomic Privacy Erasure (AccountDeletion + SignOut) & Attribution Registry
 
+    private final class IsolatedReminderCenter: LocalReminderNotificationCenter, @unchecked Sendable {
+        func authorizationStatus() async -> UNAuthorizationStatus { .authorized }
+        func requestAlertAndSoundAuthorization() async throws -> Bool { true }
+        func add(_ request: UNNotificationRequest) async throws {}
+        func removePendingRequests(withIdentifiers identifiers: [String]) {}
+        func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {}
+        func pendingRequestIdentifiers(withPrefix prefix: String) async -> [String] { [] }
+    }
+
     func testAtomicPrivacyErasureOnAccountDeletionAndSignOutAndAttributionRegistry() async throws {
-        let shared = NativePronunciationStore.shared
+        let (isolated, isoRoot, isoSuite) = try makeIsolatedStore()
+        let isoDefaults = try XCTUnwrap(UserDefaults(suiteName: isoSuite))
         let (esData, _) = try loadValidFixture(named: "es_core_two_accents")
         let (arData, _) = try loadValidFixture(named: "ar_bucket_single_term")
 
@@ -731,29 +742,24 @@ import XCTest
         let savedDefaultsKeys = [
             "onboardingStep", "knownLanguage", "targetLanguage", "immersionMode", "guestMode",
             "full-message-gestures-v1-seen", "voiceNoteCaptionsEnabled", "invitationUsername",
-            "pendingNotificationPreviews", NativePronunciationStore.offlineOnlyDefaultsKey,
+            "pendingNotificationPreviews",
             AuthenticationManager.ephemeralNextSignInKey
         ]
         let savedDefaults: [(String, Any?)] = savedDefaultsKeys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
-        let savedOfflineOnly = shared.offlineOnly
-        let hadExistingEsCore = shared.storage.loadCorePack(language: "es") != nil
-        let hadExistingArCore = shared.storage.loadCorePack(language: "ar") != nil
-        let savedArBloomURL = try? shared.storage.bloomFilterURL(for: "ar")
-        let savedArBloomData = savedArBloomURL.flatMap { try? Data(contentsOf: $0) }
-        try shared.installCorePackData(esData, language: "es")
+        let savedSharedOfflineOnly = UserDefaults.standard.object(
+            forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+
+        try isolated.installCorePackData(esData, language: "es")
+        let esBloom = VpackBloomFilter.build(
+            language: "es", canonicalKeys: ["cafetería"], bitCount: 2_048, hashCount: 7)
+        try isolated.installBloomFilterData(esBloom.encode(), language: "es", bucketCount: 512)
         let bloom = VpackBloomFilter.build(language: "ar", canonicalKeys: ["نعم"], bitCount: 2_048, hashCount: 7)
-        try shared.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
-        _ = try shared.storage.storeVerifiedBucket(arData, language: "ar", bucketHex: "1b9")
+        try isolated.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
+        _ = try isolated.storage.storeVerifiedBucket(arData, language: "ar", bucketHex: "1b9")
 
         defer {
-            shared.clearTransientCache()
-            shared.offlineOnly = savedOfflineOnly
-            if !hadExistingEsCore {
-                try? shared.storage.removeCorePack(language: "es")
-            }
-            if hadExistingArCore, let savedArBloomData, let savedArBloomURL {
-                try? savedArBloomData.write(to: savedArBloomURL, options: .atomic)
-            }
+            isoDefaults.removePersistentDomain(forName: isoSuite)
+            try? FileManager.default.removeItem(at: isoRoot)
             for (key, data) in savedKeychain {
                 if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
             }
@@ -769,10 +775,16 @@ import XCTest
                     UserDefaults.standard.removeObject(forKey: key)
                 }
             }
+            if let savedSharedOfflineOnly {
+                UserDefaults.standard.set(
+                    savedSharedOfflineOnly, forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
+            }
         }
 
         // Attribution registry must surface speakers & SPDX licenses from both Stage 1 and Stage 2 packs.
-        let credits = shared.loadedAttributionEntries()
+        let credits = isolated.loadedAttributionEntries()
         XCTAssertTrue(
             credits.contains {
                 $0.speakerName == "Marreromarco" && $0.source == "Lingua Libre" && $0.licenseSPDX == "CC-BY-SA-4.0"
@@ -792,14 +804,14 @@ import XCTest
             "Expected Stage 2 Arabic bucket attribution in \(credits)"
         )
 
-        let bucketRoot = try shared.storage.bucketCacheDirectory()
+        let bucketRoot = try isolated.storage.bucketCacheDirectory()
         XCTAssertTrue(FileManager.default.fileExists(atPath: bucketRoot.path))
-        XCTAssertFalse(shared.storage.cachedBucketRelativePaths().isEmpty)
+        XCTAssertFalse(isolated.storage.cachedBucketRelativePaths().isEmpty)
 
         // 1. AccountDeletion.eraseLocal must unconditionally wipe Stage 2 LRU buckets, Bloom filters,
-        //    AND offlineOnly UserDefaults/in-memory state while leaving Stage 1 offline Core Packs intact.
-        shared.offlineOnly = true
-        XCTAssertTrue(UserDefaults.standard.bool(forKey: NativePronunciationStore.offlineOnlyDefaultsKey))
+        //    AND offlineOnly suite/in-memory state while leaving Stage 1 offline Core Packs intact.
+        isolated.offlineOnly = true
+        XCTAssertTrue(isoDefaults.bool(forKey: NativePronunciationStore.offlineOnlyDefaultsKey))
         let record = DeletionRecord(
             account: UUID(),
             userID: "user_pron_erase_\(UUID().uuidString)",
@@ -807,57 +819,58 @@ import XCTest
             createdAt: Date(),
             phase: .requested
         )
-        try await AccountDeletion.eraseLocal(record)
-        XCTAssertFalse(shared.offlineOnly, "AccountDeletion.eraseLocal must reset offlineOnly in memory")
+        try await AccountDeletion.eraseLocal(
+            record,
+            reminderCenter: IsolatedReminderCenter(),
+            pronunciationStore: isolated
+        )
+        XCTAssertFalse(isolated.offlineOnly, "AccountDeletion.eraseLocal must reset offlineOnly in memory")
         XCTAssertNil(
-            UserDefaults.standard.object(forKey: NativePronunciationStore.offlineOnlyDefaultsKey),
-            "AccountDeletion.eraseLocal must remove offlineOnly key from UserDefaults.standard"
+            isoDefaults.object(forKey: NativePronunciationStore.offlineOnlyDefaultsKey),
+            "AccountDeletion.eraseLocal must remove offlineOnly key from the injected store's UserDefaults"
         )
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: bucketRoot.path),
             "AccountDeletion.eraseLocal must wipe Stage 2 PronunciationBuckets cache"
         )
-        XCTAssertNil(shared.storage.loadBloomFilter(language: "ar"))
+        XCTAssertNil(isolated.storage.loadBloomFilter(language: "ar"))
+        XCTAssertNil(isolated.storage.loadBloomFilter(language: "es"))
         XCTAssertNotNil(
-            shared.storage.loadCorePack(language: "es"),
+            isolated.storage.loadCorePack(language: "es"),
             "Stage 1 account-independent offline Core Pack must remain available"
         )
 
         // 2. AuthenticationManager.signOutLocally must wipe Stage 2 LRU buckets and any Bloom filter
         //    whose language has no installed Stage 1 Core Pack (while preserving installed Core Pack Blooms).
-        let installedCoreLanguages = Set(shared.storage.installedCorePackLanguages())
-        let nonInstalledBloomLang = try XCTUnwrap(
-            ["zz", "sw", "th", "vi", "pl", "nl"].first { !installedCoreLanguages.contains($0) },
-            "Expected at least one language without an installed Stage 1 Core Pack"
-        )
+        try isolated.installBloomFilterData(esBloom.encode(), language: "es", bucketCount: 512)
         let orphanBloom = VpackBloomFilter.build(
-            language: nonInstalledBloomLang, canonicalKeys: ["test"], bitCount: 2_048, hashCount: 7)
-        try shared.installBloomFilterData(orphanBloom.encode(), language: nonInstalledBloomLang, bucketCount: 512)
-        try shared.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
-        _ = try shared.storage.storeVerifiedBucket(arData, language: "ar", bucketHex: "1b9")
+            language: "zz", canonicalKeys: ["test"], bitCount: 2_048, hashCount: 7)
+        try isolated.installBloomFilterData(orphanBloom.encode(), language: "zz", bucketCount: 512)
+        try isolated.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
+        _ = try isolated.storage.storeVerifiedBucket(arData, language: "ar", bucketHex: "1b9")
         XCTAssertTrue(FileManager.default.fileExists(atPath: bucketRoot.path))
 
         let auth = AuthenticationManager(
             qualificationKeychainRead: { _ in nil },
             qualificationKeychainSave: { _, _ in }
         )
-        auth.signOutLocally()
+        auth.signOutLocally(pronunciationStore: isolated)
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: bucketRoot.path),
             "AuthenticationManager.signOutLocally must wipe Stage 2 PronunciationBuckets cache"
         )
         XCTAssertNil(
-            shared.storage.loadBloomFilter(language: nonInstalledBloomLang),
+            isolated.storage.loadBloomFilter(language: "zz"),
             "signOutLocally must wipe Bloom filters without an installed Core Pack"
         )
-        if hadExistingArCore {
-            XCTAssertNotNil(
-                shared.storage.loadBloomFilter(language: "ar"),
-                "signOutLocally must preserve Bloom filters for installed Stage 1 Core Packs"
-            )
-        } else {
-            XCTAssertNil(shared.storage.loadBloomFilter(language: "ar"))
-        }
+        XCTAssertNil(
+            isolated.storage.loadBloomFilter(language: "ar"),
+            "signOutLocally must wipe Arabic Bloom filter when no Arabic Core Pack is installed"
+        )
+        XCTAssertNotNil(
+            isolated.storage.loadBloomFilter(language: "es"),
+            "signOutLocally must preserve Bloom filters for installed Stage 1 Core Packs"
+        )
     }
 
     // MARK: - 6. Wave 4B Audit: Zero-Copy openVerified, PackKind Enforcement, Debounced LRU & Off-Main Attribution

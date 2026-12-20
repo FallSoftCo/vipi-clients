@@ -22,7 +22,12 @@ enum CellularDownloadPreference {
 /// Security: Zero auth headers/cookies on CDN fetches; `clearTransientCache()` wipes Stage 2 LRU
 /// buckets while preserving installed-language Blooms, and `resetForAccountDeletion()` wipes all
 /// transient buckets, Blooms, cached catalog, and `offlineOnly` state.
-@MainActor @Observable final class NativePronunciationStore {
+@MainActor protocol PronunciationStorage: AnyObject {
+    func clearTransientCache()
+    func resetForAccountDeletion()
+}
+
+@MainActor @Observable final class NativePronunciationStore: PronunciationStorage {
     static let shared = NativePronunciationStore()
     static let offlineOnlyDefaultsKey = "vipi.pronunciation.offlineOnly"
     static let defaultBucketCount = 64

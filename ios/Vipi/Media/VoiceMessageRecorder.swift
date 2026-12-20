@@ -17,6 +17,7 @@ import AVFoundation
         var recorder: AVAudioRecorder?
         var url: URL?
         var ownsSession = false
+        var sessionGeneration: UInt64?
 
         func teardown() {
             recorder?.delegate = nil
@@ -27,8 +28,10 @@ import AVFoundation
                 self.url = nil
             }
             if ownsSession {
-                AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafeFromAnyThread()
+                AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafeFromAnyThread(
+                    expectedGeneration: sessionGeneration)
                 ownsSession = false
+                sessionGeneration = nil
             }
         }
 
@@ -49,8 +52,19 @@ import AVFoundation
         get { resources.ownsSession }
         set { resources.ownsSession = newValue }
     }
+    private var sessionGeneration: UInt64? {
+        get { resources.sessionGeneration }
+        set { resources.sessionGeneration = newValue }
+    }
     private var generation = UUID()
     @ObservationIgnored private var stopFallbackTask: Task<Void, Never>?
+
+    #if DEBUG
+    func simulateOwnedSessionForTesting(generation: UInt64) {
+        resources.sessionGeneration = generation
+        resources.ownsSession = true
+    }
+    #endif
 
     deinit {
         stopFallbackTask?.cancel()
@@ -81,7 +95,7 @@ import AVFoundation
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
-            AudioSessionCoordinator.markNonCallAudioActivated()
+            sessionGeneration = AudioSessionCoordinator.markNonCallAudioActivated()
             try session.setActive(true)
             ownsSession = true
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -174,8 +188,9 @@ import AVFoundation
     }
     private func deactivate() {
         if ownsSession {
-            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe(expectedGeneration: sessionGeneration)
             ownsSession = false
+            sessionGeneration = nil
         }
     }
     func take() -> ChosenMedia? {
@@ -195,5 +210,6 @@ import AVFoundation
         seconds = 0
         phase = .idle
         deactivate()
+        sessionGeneration = nil
     }
 }

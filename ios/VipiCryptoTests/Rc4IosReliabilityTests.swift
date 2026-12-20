@@ -1622,7 +1622,10 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
             try FileManager.default.copyItem(at: wavURL, to: copy)
             return copy
         }
-        try await Task.sleep(for: .milliseconds(150))
+        let deadline = ContinuousClock.now + .seconds(2)
+        while controller.state != .playing && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(25))
+        }
         XCTAssertEqual(controller.state, .playing)
         XCTAssertTrue(adapter.isProximityMonitoringEnabled, "Proximity monitoring must enable while playing on speaker")
         XCTAssertFalse(controller.shouldShowMiniPlayer, "Mini-player stays hidden while bubble is visible")
