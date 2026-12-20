@@ -204,7 +204,8 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
                                 seenIds,
                                 "read",
                                 peer,
-                                System.currentTimeMillis(),
+                                effectiveServerNowMs,
+                                certNow = certValidationNowMs,
                             )
                         if (routed != null) {
                             sessionRequest(
@@ -541,7 +542,8 @@ internal fun ChatSession.savedMessagesSequence(
         for (peer in direct) {
             if (peer !in cursors) continue
             val page = index.messages(peer, cursors[peer], limit = 16)
-            if (page.size < 16) cursors.remove(peer) else cursors[peer] = page.last().cursor
+            if (page.size < 16) cursors.remove(peer)
+            else cursors[peer] = page.minOfOrNull { it.cursor }
             for (message in page) yield(
                 ConversationTranslation.SavedMessage(message.id.toString(), message.text)
             )
@@ -556,7 +558,7 @@ internal fun ChatSession.savedMessagesSequence(
                 if (groupId !in groupCursors) continue
                 val page = groupSessions.pageMessages(groupId, groupCursors[groupId], limit = 16)
                 if (page.size < 16) groupCursors.remove(groupId)
-                else groupCursors[groupId] = page.last().first
+                else groupCursors[groupId] = page.minOfOrNull { it.first }
                 for ((_, message) in page) {
                     if (!message.features.isNonTimelineEvent) {
                         yield(ConversationTranslation.SavedMessage(message.renderID, message.text))

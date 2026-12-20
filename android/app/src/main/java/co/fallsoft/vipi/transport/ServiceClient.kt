@@ -286,12 +286,25 @@ internal class ServiceClient(
                 if (cause != null) call.cancel()
             }
         try {
+            val startMono = ServerClock.defaultMonotonicNowMs()
             return call.execute().use { response ->
+                val endWall = clockMs()
+                val endMono = ServerClock.defaultMonotonicNowMs()
                 val source = requireNotNull(response.body).source()
                 source.request(12_000_001)
                 if (source.buffer.size > 12_000_000) throw IOException("Response too large")
                 val raw = if (response.code == 204) "" else source.readUtf8()
                 val json = parseResponseJson(response.code, response.isSuccessful, raw)
+                if (response.isSuccessful) {
+                    recordServerClock(
+                        request = request,
+                        response = response,
+                        json = json,
+                        endWall = endWall,
+                        startMono = startMono,
+                        endMono = endMono,
+                    )
+                }
                 val retryAfter =
                     RetryAfterHeader.parseDelayMs(
                         response.header("Retry-After"),
@@ -302,6 +315,34 @@ internal class ServiceClient(
         } finally {
             handle?.dispose()
         }
+    }
+
+    internal fun recordServerClock(
+        request: Request,
+        response: okhttp3.Response,
+        json: JSONObject,
+        endWall: Long,
+        startMono: Long,
+        endMono: Long,
+        clock: ServerClock = ServerClock.shared,
+    ) {
+        val isSenderCertEndpoint = request.url.encodedPath == "/v1/sender-certificate"
+        val hasServerNowField =
+            isSenderCertEndpoint && json.has("server_now_ms") && !json.isNull("server_now_ms")
+        val explicitServerNow =
+            if (hasServerNowField) ServerClock.parsePositiveOptionalLong(json, "server_now_ms")
+            else null
+        val rttMs = ServerClock.subtractChecked(endMono, startMono) ?: -1L
+        clock.recordHttpResponse(
+            response = response,
+            expectedBaseUrl = base,
+            rttMs = rttMs,
+            explicitServerNowMs = explicitServerNow,
+            fromExplicitEndpoint = isSenderCertEndpoint && explicitServerNow != null,
+            hasMalformedExplicitServerNow = hasServerNowField && explicitServerNow == null,
+            localWallMs = endWall,
+            monoMs = endMono,
+        )
     }
 
     private suspend fun exchange(

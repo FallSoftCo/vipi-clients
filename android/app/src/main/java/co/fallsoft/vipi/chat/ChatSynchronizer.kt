@@ -18,6 +18,7 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.VipiMessagingService
 import co.fallsoft.vipi.transport.BackgroundPushBudget
 import co.fallsoft.vipi.transport.MissingCiphertextException
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.FileNotFoundException
 import java.nio.file.NoSuchFileException
@@ -184,7 +185,7 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
 ) {
     if (session.pendingRetryJob?.isActive == true) return
     val attempt = session.pendingRetryAttempts
-    val nowMs = System.currentTimeMillis()
+    val nowMs = session.effectiveServerNowMs
     val hasPendingWork =
         withContext(Dispatchers.IO) {
             activeCore.journal.pendingDrafts(nowMs).isNotEmpty() ||
@@ -323,25 +324,17 @@ private suspend fun ChatSession.handleDirectPacket(
     val cipherType = raw.optInt("cipher_type", 0)
     val (duplicate, establishedNewSession, outcome) =
         withContext(Dispatchers.IO) {
-            val dup = store.transaction {
-                store.get("incoming", msgId.toString()) != null ||
-                    store.get("sealed-receipt-handled", msgId.toString()) != null ||
-                    store.get("sealed-blocked-handled", msgId.toString()) != null
-            }
-            val sessionCountBefore =
-                if (!dup && (cipherType == 3 || cipherType == 4)) {
-                    store.transaction { store.ids("session").size }
-                } else 0
-            val receivedOutcome =
-                activeCore.receiveIncoming(raw, accountId, System.currentTimeMillis()) { sender ->
-                    sender in blockedSnapshot
-                }
-            val newSession =
-                !dup &&
-                    (cipherType == 3 ||
-                        (cipherType == 4 &&
-                            store.transaction { store.ids("session").size } > sessionCountBefore))
-            Triple(dup, newSession, receivedOutcome)
+            receiveDirectPacketInVault(
+                store = store,
+                activeCore = activeCore,
+                raw = raw,
+                accountId = accountId,
+                msgId = msgId,
+                cipherType = cipherType,
+                nowMs = effectiveServerNowMs,
+                certNowMs = certValidationNowMs,
+                blockedSnapshot = blockedSnapshot,
+            )
         }
     if (establishedNewSession) keyInventoryCheckForced = true
     if (outcome.isReceipt || outcome.droppedBlocked) return
@@ -366,6 +359,36 @@ private suspend fun ChatSession.handleDirectPacket(
         notifyNewMessage(outcome.sender, msgIdStr, received.text, true)
     }
     if (outcome.sender !in contacts && unknownSenders.size < 20) unknownSenders.add(outcome.sender)
+}
+
+private fun receiveDirectPacketInVault(
+    store: VaultStore,
+    activeCore: MessagingCore,
+    raw: JSONObject,
+    accountId: UUID,
+    msgId: UUID,
+    cipherType: Int,
+    nowMs: Long,
+    certNowMs: Long,
+    blockedSnapshot: Set<UUID>,
+): Triple<Boolean, Boolean, MessagingCore.ReceivedOutcome> {
+    val dup = store.transaction {
+        store.get("incoming", msgId.toString()) != null ||
+            store.get("sealed-receipt-handled", msgId.toString()) != null ||
+            store.get("sealed-blocked-handled", msgId.toString()) != null
+    }
+    val sessionCountBefore =
+        if (!dup && (cipherType == 3 || cipherType == 4)) {
+            store.transaction { store.ids("session").size }
+        } else 0
+    val receivedOutcome =
+        activeCore.receiveIncoming(raw, accountId, nowMs, certNowMs) { it in blockedSnapshot }
+    val newSession =
+        !dup &&
+            (cipherType == 3 ||
+                (cipherType == 4 &&
+                    store.transaction { store.ids("session").size } > sessionCountBefore))
+    return Triple(dup, newSession, receivedOutcome)
 }
 
 internal fun filterCancelledCallSignals(
@@ -405,7 +428,7 @@ private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, Call
             ?.takeIf { it.sessionState.isActiveSession }
             ?.let { it.peer to it.callId }
     val filtered = filterCancelledCallSignals(signals, activeKey)
-    val nowMs = System.currentTimeMillis()
+    val nowMs = effectiveServerNowMs
     val bridge by lazy(LazyThreadSafetyMode.NONE) { createCallSignalingBridge() }
     for ((peer, signal) in filtered) {
         val accepted = controller.onIncomingSignal(this, peer, signal, nowMs)
@@ -508,7 +531,8 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                             ids,
                             "delivery",
                             peer,
-                            System.currentTimeMillis(),
+                            effectiveServerNowMs,
+                            certNow = certValidationNowMs,
                         )
                     }
                 if (routed != null) {
@@ -537,7 +561,7 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
     val store = requireNotNull(sessionVault)
     val pendingDraftList =
         withContext(Dispatchers.IO) {
-            activeCore.journal.pendingDrafts(System.currentTimeMillis()).sortedBy { it.createdAt }
+            activeCore.journal.pendingDrafts(effectiveServerNowMs).sortedBy { it.createdAt }
         }
     for (draft in pendingDraftList) {
         try {
@@ -563,7 +587,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
     var completed = true
     val store = requireNotNull(sessionVault)
     val pendingEnvelopes =
-        withContext(Dispatchers.IO) { activeCore.journal.pending(System.currentTimeMillis()) }
+        withContext(Dispatchers.IO) { activeCore.journal.pending(effectiveServerNowMs) }
     for (envelope in pendingEnvelopes) {
         if (envelope.recipient in blockedPeers) continue
         try {
@@ -576,14 +600,16 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                 withContext(Dispatchers.IO) {
                     prepareRoutedEnvelopeInVault(store, activeCore, envelope, saved)
                 } ?: continue
-            val state =
+            val response =
                 sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
-                    .getString("state")
+            val state = response.getString("state")
+            val acceptedAtMs = ServerClock.parsePositiveOptionalLong(response, "accepted_at_ms")
             if (state == "identity_changed") markPeerRecoveryNeeded(envelope.recipient)
             withContext(Dispatchers.IO) {
                 activeCore.journal.applyStatus(
                     envelope.id,
                     if (state in setOf("unavailable", "identity_changed")) "failed" else state,
+                    serverAcceptedAtMs = acceptedAtMs,
                 )
             }
             if (
@@ -693,10 +719,11 @@ private fun queuePreparedDraftInVault(
         draft.recipient,
         draft.text,
         draft.createdAt,
-        System.currentTimeMillis(),
+        ServerClock.shared.effectiveServerNowMs(),
         draft.attachments,
         draft.features,
         silent = draft.silent,
+        certNow = ServerClock.shared.sealedCertCheckNowMs(),
     )
 }
 
@@ -743,10 +770,11 @@ private fun prepareRoutedEnvelopeInVault(
         envelope.recipient,
         saved.text,
         envelope.createdAt,
-        System.currentTimeMillis(),
+        ServerClock.shared.effectiveServerNowMs(),
         saved.attachments,
         saved.features,
         silent = saved.silent,
+        certNow = ServerClock.shared.sealedCertCheckNowMs(),
     )
 }
 

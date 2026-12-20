@@ -14,6 +14,7 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -258,7 +259,8 @@ internal class GroupsSession(
     private suspend fun performRefreshBody(): Boolean {
         val listing = api.list()
         if (closed) return false
-        val nowMs = System.currentTimeMillis()
+        val nowMs = ServerClock.shared.effectiveServerNowMs()
+        val certNowMs = ServerClock.shared.sealedCertCheckNowMs()
         val previousActiveIds = groups.map { it.id }.toSet()
         val previousDepartedIds = departedGroups.map { it.id }.toSet()
         val listingIds = listing.groups.map { it.id }.toSet()
@@ -316,6 +318,7 @@ internal class GroupsSession(
                                 inv.invitedBy,
                                 inv.id.toString(),
                                 nowMs,
+                                certNow = certNowMs,
                                 stampedAtMs = inv.createdAtMs,
                             )
                         val pkg = GroupInviteTitlePackage.parse(clear)
@@ -513,7 +516,7 @@ internal class GroupsSession(
                         rev,
                         account,
                         ChatFeatures.EVENT_BODY,
-                        System.currentTimeMillis(),
+                        ServerClock.shared.effectiveServerNowMs(),
                         GroupDelivery.QUEUED,
                         features = ChatFeatures(reaction = change),
                         actionDevice = api.originalDeviceID,
@@ -564,7 +567,7 @@ internal class GroupsSession(
                 approved.revision,
                 account,
                 text,
-                System.currentTimeMillis(),
+                ServerClock.shared.effectiveServerNowMs(),
                 GroupDelivery.QUEUED,
                 features = features,
                 silent = effectiveSilent,
@@ -599,7 +602,7 @@ internal class GroupsSession(
             require(isActive(message.group) && activeGroup?.role(account) != null) {
                 "You’re no longer in this group. Your saved messages remain on this device."
             }
-            val now = System.currentTimeMillis()
+            val now = ServerClock.shared.effectiveServerNowMs()
             if (now >= Math.addExact(message.createdAt, MessageJournal.TTL)) {
                 store.saveMessage(message.copy(delivery = GroupDelivery.EXPIRED))
                 revision++
@@ -812,7 +815,7 @@ internal class GroupsSession(
             )
         if (!closed) {
             val blocked = blockedPeersProvider()
-            val nowMs = System.currentTimeMillis()
+            val nowMs = ServerClock.shared.effectiveServerNowMs()
             suspendRunCatching {
                 v2.bootstrapRecovery.retryAllPendingBootstraps(
                     groupsById = groups.associateBy { it.id },
@@ -1000,7 +1003,7 @@ internal class GroupsSession(
 
     fun receiveControl(item: GroupIncoming) {
         check(!closed)
-        controls.receive(item, System.currentTimeMillis())
+        controls.receive(item, ServerClock.shared.effectiveServerNowMs())
         crypto
             .releaseAuthorized(item.group)
             .filter { !it.features.isNonTimelineEvent }
@@ -1011,7 +1014,7 @@ internal class GroupsSession(
     fun receive(item: GroupIncoming): GroupMessage? {
         check(!closed)
         val duplicate = store.message(item.group, item.message) != null
-        return crypto.receive(item, System.currentTimeMillis()).also { message ->
+        return crypto.receive(item, ServerClock.shared.effectiveServerNowMs()).also { message ->
             revision++
             if (
                 message != null &&

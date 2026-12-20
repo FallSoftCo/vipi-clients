@@ -3,6 +3,7 @@ package co.fallsoft.vipi.groups
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
+import co.fallsoft.vipi.transport.ServerClock
 import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -126,7 +127,12 @@ internal suspend fun GroupsSession.executeGroupChange(
                     preparePeer(it.id)
                 }
             val value =
-                controls.prepare(plan.control, plan.group, change, System.currentTimeMillis())
+                controls.prepare(
+                    plan.control,
+                    plan.group,
+                    change,
+                    ServerClock.shared.effectiveServerNowMs(),
+                )
             fanout = value
         }
         rememberMutation(plan, scope, fanout)
@@ -148,7 +154,8 @@ internal suspend fun GroupsSession.inviteToGroup(group: GroupSnapshot, user: UUI
                     crypto.messagingCore.encryptOpaqueSealed(
                         pkg.encode(),
                         user,
-                        System.currentTimeMillis(),
+                        ServerClock.shared.effectiveServerNowMs(),
+                        certNow = ServerClock.shared.sealedCertCheckNowMs(),
                     )
                 ) {
                     "Sender certificate unavailable for encrypted group invitation."
@@ -278,7 +285,13 @@ internal suspend fun GroupsSession.leaveGroupMutation(group: GroupSnapshot): Boo
                 if (needsIdentityReview(it.id)) throw PeerIdentityChanged(it.id)
                 preparePeer(it.id)
             }
-        val fanout = controls.prepare(plan.control, plan.group, change, System.currentTimeMillis())
+        val fanout =
+            controls.prepare(
+                plan.control,
+                plan.group,
+                change,
+                ServerClock.shared.effectiveServerNowMs(),
+            )
         rememberMutation(plan, scope, fanout)
         val accepted = api.leave(plan.group, plan.request, fanout)
         completeMutation(plan, scope, fanout, null, accepted)
@@ -465,7 +478,13 @@ internal suspend fun GroupsSession.approveGroupJoin(group: GroupSnapshot, person
                 if (needsIdentityReview(it.id)) throw PeerIdentityChanged(it.id)
                 preparePeer(it.id)
             }
-        val fanout = controls.prepare(plan.id, plan.group, plan.change, System.currentTimeMillis())
+        val fanout =
+            controls.prepare(
+                plan.id,
+                plan.group,
+                plan.change,
+                ServerClock.shared.effectiveServerNowMs(),
+            )
         plan.originalDevice?.let {
             recovery.remember(
                 PreparedGroupOperation.capture(
@@ -530,7 +549,13 @@ internal suspend fun GroupsSession.resyncGroupMember(groupId: UUID, targetUserId
                 if (needsIdentityReview(member.id)) throw PeerIdentityChanged(member.id)
                 preparePeer(member.id)
             }
-        val fanout = controls.prepare(UUID.randomUUID(), roster, change, System.currentTimeMillis())
+        val fanout =
+            controls.prepare(
+                UUID.randomUUID(),
+                roster,
+                change,
+                ServerClock.shared.effectiveServerNowMs(),
+            )
         try {
             val accepted = api.sendControl(fanout)
             store.vault.transaction {

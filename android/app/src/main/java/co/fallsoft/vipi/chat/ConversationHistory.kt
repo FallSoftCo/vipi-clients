@@ -20,7 +20,22 @@ internal data class ChatItem(
     val attachments: List<AttachmentManifest> = emptyList(),
     val features: ChatFeatures = ChatFeatures.EMPTY,
     val silent: Boolean = false,
-)
+    val serverAcceptedAtMs: Long? = null,
+) {
+    val displayTimeMs: Long
+        get() = serverAcceptedAtMs ?: createdAt
+
+    companion object {
+        val ascendingComparator: Comparator<ChatItem> =
+            compareBy<ChatItem>(
+                { it.displayTimeMs },
+                { it.createdAt },
+                { it.id.toString().lowercase(Locale.ROOT) },
+            )
+
+        val descendingComparator: Comparator<ChatItem> = ascendingComparator.reversed()
+    }
+}
 
 // Historical wire values inserted by either client when a voice recording had no caption.
 internal val generatedVoiceTitles =
@@ -93,6 +108,7 @@ internal class ConversationHistory(private val vault: VaultStore) {
                                 item.id,
                                 if (kind == "incoming") item.sender else item.recipient,
                                 item.createdAt,
+                                serverAcceptedAtMs = saved.serverAcceptedAtMs,
                             )
                         }
                     }
@@ -136,6 +152,7 @@ internal class ConversationHistory(private val vault: VaultStore) {
             value.attachments,
             value.features,
             silent = value.silent,
+            serverAcceptedAtMs = value.serverAcceptedAtMs,
         )
     }
 
@@ -157,7 +174,10 @@ internal class ConversationHistory(private val vault: VaultStore) {
 
     fun messages(peer: UUID, before: String? = null, limit: Int = 50): List<ChatItem> =
         vault.transaction {
-            vault.pageIDs("history", "$peer/", before, limit).map(::item)
+            vault
+                .pageIDs("history", "$peer/", before, limit)
+                .map(::item)
+                .sortedWith(ChatItem.descendingComparator)
         }
 
     fun threads(): List<ChatThread> = vault.transaction {
@@ -165,9 +185,11 @@ internal class ConversationHistory(private val vault: VaultStore) {
         val conversations = withMessages.map { key ->
             val value =
                 JSONObject(requireNotNull(vault.get("thread", key)).toString(Charsets.UTF_8))
+            val displayPointer =
+                optNonBlankString(value, "latestDisplay") ?: value.getString("latest")
             ChatThread(
                 UUID.fromString(key),
-                item(value.getString("latest")),
+                item(displayPointer),
                 value.getInt("unread"),
             )
         }
@@ -177,8 +199,11 @@ internal class ConversationHistory(private val vault: VaultStore) {
                 ChatThread(UUID.fromString(it), null, 0)
             }
         (conversations + empty).sortedWith(
-            compareByDescending<ChatThread> { it.latest?.createdAt }
-                .thenByDescending { it.latest?.id?.toString() ?: it.peer.toString() }
+            compareByDescending<ChatThread> { it.latest?.displayTimeMs ?: Long.MIN_VALUE }
+                .thenByDescending { it.latest?.createdAt ?: Long.MIN_VALUE }
+                .thenByDescending {
+                    (it.latest?.id ?: it.peer).toString().lowercase(Locale.ROOT)
+                }
         )
     }
 
@@ -223,6 +248,87 @@ internal class ConversationHistory(private val vault: VaultStore) {
         // 128 KiB (well within the vault’s 2 MiB record limit); never truncate.
         const val MAX_DRAFT_BYTES = 128 * 1024
 
+        private fun optNonBlankString(obj: JSONObject, key: String): String? =
+            if (!obj.has(key) || obj.isNull(key)) null
+            else (obj.opt(key) as? String)?.takeIf { it.isNotBlank() }
+
+        private fun cursorIndex(peer: UUID, createdAt: Long, id: UUID): String =
+            "$peer/" + String.format(Locale.ROOT, "%019d", createdAt) + "/$id"
+
+        private fun compareSortTuples(
+            a: Triple<Long, Long, String>,
+            b: Triple<Long, Long, String>,
+        ): Int {
+            val c1 = a.first.compareTo(b.first)
+            if (c1 != 0) return c1
+            val c2 = a.second.compareTo(b.second)
+            if (c2 != 0) return c2
+            return a.third.compareTo(b.third)
+        }
+
+        private fun sortTuple(vault: VaultStore, cursor: String): Triple<Long, Long, String>? {
+            val refRaw = vault.get("history", cursor) ?: return null
+            val ref =
+                runCatching { JSONObject(refRaw.toString(Charsets.UTF_8)) }.getOrNull()
+                    ?: return null
+            val kind = ref.optString("kind").takeIf { it.isNotEmpty() } ?: return null
+            val id = ref.optString("id").takeIf { it.isNotEmpty() } ?: return null
+            val bytes = vault.get(kind, id) ?: return null
+            return runCatching {
+                when (kind) {
+                    "imported" -> {
+                        val row = JSONObject(bytes.toString(Charsets.UTF_8))
+                        val ts = row.getLong("sent_at_ms")
+                        Triple(ts, ts, row.getString("id").lowercase(Locale.ROOT))
+                    }
+                    "draft" -> {
+                        val draft = DraftChat.parse(bytes)
+                        Triple(
+                            draft.createdAt,
+                            draft.createdAt,
+                            draft.id.toString().lowercase(Locale.ROOT),
+                        )
+                    }
+                    else -> {
+                        val stored = StoredChat.parse(bytes)
+                        Triple(
+                            stored.serverAcceptedAtMs ?: stored.envelope.createdAt,
+                            stored.envelope.createdAt,
+                            stored.envelope.id.toString().lowercase(Locale.ROOT),
+                        )
+                    }
+                }
+            }
+                .getOrNull()
+        }
+
+        fun refreshDisplayLatest(
+            vault: VaultStore,
+            peer: UUID,
+            id: UUID,
+            createdAt: Long,
+            serverAcceptedAtMs: Long,
+        ) {
+            val validAccepted = serverAcceptedAtMs.takeIf { it > 0L } ?: return
+            val index = cursorIndex(peer, createdAt, id)
+            if (vault.get("history", index) == null) return
+            val summaryRaw = vault.get("thread", peer.toString()) ?: return
+            val summary = JSONObject(summaryRaw.toString(Charsets.UTF_8))
+            val incomingTuple =
+                Triple(validAccepted, createdAt, id.toString().lowercase(Locale.ROOT))
+            val displayPointer =
+                optNonBlankString(summary, "latestDisplay") ?: summary.getString("latest")
+            val currentTuple = sortTuple(vault, displayPointer)
+            if (currentTuple == null || compareSortTuples(incomingTuple, currentTuple) > 0) {
+                summary.put("latestDisplay", index)
+                vault.put(
+                    "thread",
+                    peer.toString(),
+                    summary.toString().toByteArray(Charsets.UTF_8),
+                )
+            }
+        }
+
         fun record(
             vault: VaultStore,
             kind: String,
@@ -230,8 +336,9 @@ internal class ConversationHistory(private val vault: VaultStore) {
             peer: UUID,
             createdAt: Long,
             unread: Boolean = false,
+            serverAcceptedAtMs: Long? = null,
         ) {
-            val index = "$peer/" + String.format(Locale.ROOT, "%019d", createdAt) + "/$id"
+            val index = cursorIndex(peer, createdAt, id)
             val exists = vault.get("history", index) != null
             val ref = JSONObject().put("kind", kind).put("id", id.toString())
             vault.put("history", index, ref.toString().toByteArray(Charsets.UTF_8))
@@ -252,8 +359,28 @@ internal class ConversationHistory(private val vault: VaultStore) {
             val summary =
                 vault.get("thread", peer.toString())?.let {
                     JSONObject(it.toString(Charsets.UTF_8))
-                } ?: JSONObject().put("peer", peer.toString()).put("latest", index).put("unread", 0)
-            if (index > summary.getString("latest")) summary.put("latest", index)
+                }
+                    ?: JSONObject()
+                        .put("peer", peer.toString())
+                        .put("latest", index)
+                        .put("latestDisplay", index)
+                        .put("unread", 0)
+            // Capture prior pointers BEFORE advancing `latest`, so legacy summaries lacking
+            // `latestDisplay` compare against the previous `latest` instead of the new `index`.
+            val priorLatest = summary.getString("latest")
+            val existingDisplay = optNonBlankString(summary, "latestDisplay")
+            val displayPointer = existingDisplay ?: priorLatest
+            // Keep `latest` strictly cursor-monotonic (`createdAt`-ordered) for backup safety.
+            if (index > priorLatest) summary.put("latest", index)
+            val validAccepted = serverAcceptedAtMs?.takeIf { it > 0L }
+            val incomingTuple =
+                Triple(validAccepted ?: createdAt, createdAt, id.toString().lowercase(Locale.ROOT))
+            val currentTuple = sortTuple(vault, displayPointer)
+            if (currentTuple != null && compareSortTuples(incomingTuple, currentTuple) > 0) {
+                summary.put("latestDisplay", index)
+            } else if (existingDisplay == null) {
+                summary.put("latestDisplay", if (currentTuple == null) index else displayPointer)
+            }
             if (!exists && unread) {
                 summary.put("unread", Math.addExact(summary.getInt("unread"), 1))
                 if (kind == "incoming") {

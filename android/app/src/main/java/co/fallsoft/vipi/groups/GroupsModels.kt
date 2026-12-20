@@ -456,6 +456,20 @@ internal data class GroupMessage(
     val renderID
         get() = "group:$group:$id"
 
+    val isInFlightPendingSend: Boolean
+        get() = broadcastSeq == null && delivery == GroupDelivery.QUEUED
+
+    val isUnsequencedTerminalFailure: Boolean
+        get() =
+            broadcastSeq == null &&
+                delivery in
+                    setOf(
+                        GroupDelivery.FAILED,
+                        GroupDelivery.EXPIRED,
+                        GroupDelivery.MEMBERSHIP_CHANGED,
+                        GroupDelivery.IDENTITY_CHANGED,
+                    )
+
     fun json() =
         JSONObject()
             .put("id", id)
@@ -498,6 +512,99 @@ internal data class GroupMessage(
                     o.getLong("broadcast_seq")
                 } else null,
             )
+
+        private data class SortKey(
+            val bucket: Int,
+            val seq: Long,
+            val subRank: Int,
+            val createdAt: Long,
+            val id: String,
+        ) : Comparable<SortKey> {
+            override fun compareTo(other: SortKey): Int {
+                bucket.compareTo(other.bucket).let { if (it != 0) return it }
+                seq.compareTo(other.seq).let { if (it != 0) return it }
+                subRank.compareTo(other.subRank).let { if (it != 0) return it }
+                createdAt.compareTo(other.createdAt).let { if (it != 0) return it }
+                return id.compareTo(other.id)
+            }
+        }
+
+        fun compareEligibleForInbox(lhs: GroupMessage, rhs: GroupMessage): Int {
+            val lSeq = lhs.broadcastSeq
+            val rSeq = rhs.broadcastSeq
+            if ((lSeq != null) != (rSeq != null)) return if (lSeq != null) 1 else -1
+            if (lSeq != null && rSeq != null && lSeq != rSeq) return lSeq.compareTo(rSeq)
+            val timeCmp = lhs.createdAt.compareTo(rhs.createdAt)
+            if (timeCmp != 0) return timeCmp
+            return lhs.id.toString().lowercase().compareTo(rhs.id.toString().lowercase())
+        }
+
+        private fun computeSortKeys(messages: List<GroupMessage>): List<SortKey> {
+            val sequenced = messages.mapNotNull { msg ->
+                val seq = msg.broadcastSeq ?: return@mapNotNull null
+                msg.createdAt to seq
+            }
+            if (sequenced.isEmpty()) {
+                return messages.map { msg ->
+                    SortKey(0, 0L, 0, msg.createdAt, msg.id.toString().lowercase())
+                }
+            }
+            val sortedByTime =
+                sequenced.sortedWith(compareBy<Pair<Long, Long>>({ it.first }, { it.second }))
+            val prefixMaxSeq = LongArray(sortedByTime.size)
+            var runningMax = Long.MIN_VALUE
+            for (i in sortedByTime.indices) {
+                runningMax = maxOf(runningMax, sortedByTime[i].second)
+                prefixMaxSeq[i] = runningMax
+            }
+            fun anchorSeq(createdAt: Long): Long {
+                var lo = 0
+                var hi = sortedByTime.size
+                while (lo < hi) {
+                    val mid = (lo + hi) ushr 1
+                    if (sortedByTime[mid].first <= createdAt) lo = mid + 1 else hi = mid
+                }
+                return if (lo > 0) prefixMaxSeq[lo - 1] else 0L
+            }
+            return messages.map { msg ->
+                val id = msg.id.toString().lowercase()
+                when {
+                    msg.isInFlightPendingSend -> SortKey(2, 0L, 0, msg.createdAt, id)
+                    msg.broadcastSeq != null -> SortKey(1, msg.broadcastSeq, 0, msg.createdAt, id)
+                    msg.isUnsequencedTerminalFailure ->
+                        SortKey(1, anchorSeq(msg.createdAt), 1, msg.createdAt, id)
+                    else -> SortKey(0, 0L, 0, msg.createdAt, id)
+                }
+            }
+        }
+
+        /**
+         * Strict 5-tuple total order:
+         * - Pure v1 groups (no `broadcastSeq`): chronological `(createdAt, id)`.
+         * - GV2 / upgraded `v1 -> v2` groups: legacy v1 (bucket 0) < sequenced GV2 (`subRank = 0`)
+         *   & terminal `.FAILED`/`.EXPIRED` GV2 sends anchored via prefix-max `seq` where
+         *   `createdAt <= msg.createdAt` (`subRank = 1`) < in-flight `.QUEUED` tail (bucket 2).
+         */
+        fun sorted(messages: List<GroupMessage>): List<GroupMessage> {
+            if (messages.size <= 1) return messages
+            val keys = computeSortKeys(messages)
+            return messages.indices.sortedBy { keys[it] }.map { messages[it] }
+        }
+
+        fun sortedNewestFirst(messages: List<GroupMessage>): List<GroupMessage> =
+            sorted(messages).asReversed()
+
+        fun sortedEntries(
+            entries: List<Pair<String, GroupMessage>>
+        ): List<Pair<String, GroupMessage>> {
+            if (entries.size <= 1) return entries
+            val keys = computeSortKeys(entries.map { it.second })
+            return entries.indices.sortedBy { keys[it] }.map { entries[it] }
+        }
+
+        fun sortedNewestFirstEntries(
+            entries: List<Pair<String, GroupMessage>>
+        ): List<Pair<String, GroupMessage>> = sortedEntries(entries).asReversed()
     }
 }
 

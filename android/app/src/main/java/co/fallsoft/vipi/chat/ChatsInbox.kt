@@ -540,7 +540,7 @@ internal sealed interface InboxEntry {
 
     data class Direct(val thread: ChatThread) : InboxEntry {
         override val time
-            get() = thread.latest?.createdAt
+            get() = thread.latest?.displayTimeMs
 
         override val key
             get() = thread.peer.toString()

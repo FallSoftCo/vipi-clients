@@ -359,17 +359,17 @@ internal suspend fun jumpToQuotedTimelineMessage(
     unreadDigest: UnreadDigest? = null,
 ) {
     var messages = currentMessages()
-    var before = messages.firstOrNull()?.cursor
+    var before = messages.minOfOrNull { it.cursor }
     val older = mutableListOf<ChatItem>()
     while (before != null && before > row.cursor && messages.none { it.id == row.id }) {
         val page = withContext(Dispatchers.IO) { chat.messages(peer, before) }
         if (page.isEmpty()) break
         older.addAll(page)
-        before = page.last().cursor
+        before = page.minOfOrNull { it.cursor }
         onEarlierAvailable(page.size == 50)
     }
     if (older.isNotEmpty()) {
-        messages = (older + messages).distinctBy { it.id }.sortedBy { it.cursor }
+        messages = (older + messages).distinctBy { it.id }.sortedWith(ChatItem.ascendingComparator)
         onMessagesUpdate(messages)
     }
     val entries =
@@ -397,8 +397,9 @@ internal fun loadEarlierTimelineMessages(
     try {
         val existing = messages.map { it.id }.toSet()
         val anchor = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key in existing }
-        val page = chat.messages(peer, messages.firstOrNull()?.cursor)
-        val merged = page.reversed().filter { it.id !in existing } + messages
+        val page = chat.messages(peer, messages.minOfOrNull { it.cursor })
+        val merged =
+            (page.filter { it.id !in existing } + messages).sortedWith(ChatItem.ascendingComparator)
         onMessagesUpdate(merged)
         onEarlierAvailable(page.size == 50)
         if (anchor != null) {
@@ -661,7 +662,8 @@ internal fun refreshDirectConversation(
                 }
             )
         }
-        val merged = (current + messages.filter { it.id !in ids }).sortedBy { it.cursor }
+        val merged =
+            (current + messages.filter { it.id !in ids }).sortedWith(ChatItem.ascendingComparator)
         onMessages(merged)
         if (!flags.loaded) {
             onInitialLoad(chat.compose(peer), current.size == 50)

@@ -32,6 +32,7 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.CiphertextTransport
 import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.Closeable
@@ -528,6 +529,12 @@ internal class ChatSession(
 
     suspend fun start() = startSession()
 
+    internal val effectiveServerNowMs: Long
+        get() = ServerClock.shared.effectiveServerNowMs()
+
+    internal val certValidationNowMs: Long
+        get() = ServerClock.shared.sealedCertCheckNowMs()
+
     internal fun clearProfileNotice() {
         notice = null
         lastProfileErrorCode = null
@@ -871,6 +878,7 @@ internal class ChatSession(
         historyDone = null
         groups?.close()
         groups = null
+        ServerClock.shared.reset()
         feedback = null
         holdEducation = null
         visitedConversation = false

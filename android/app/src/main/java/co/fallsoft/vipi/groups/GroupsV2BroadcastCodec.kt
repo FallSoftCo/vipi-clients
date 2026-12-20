@@ -9,6 +9,7 @@ import co.fallsoft.vipi.chat.PeerPaymentProfile
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
+import co.fallsoft.vipi.transport.ServerClock
 import java.util.Base64
 import java.util.Locale
 import java.util.UUID
@@ -376,7 +377,7 @@ internal object GroupsV2BroadcastCodec {
                 groupId = full.id,
                 control = ctrl,
                 bootstrapTargets = approvedIds,
-                nowMs = System.currentTimeMillis(),
+                nowMs = ServerClock.shared.effectiveServerNowMs(),
             )
         }
         return ctrl

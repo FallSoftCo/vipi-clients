@@ -531,12 +531,12 @@ internal class SignalKeys(
         val idKey = java.util.Base64.getDecoder().decode(o.getString("identity_key"))
         val localIdentity = store.identityKeyPair.publicKey.serialize()
         if (!idKey.contentEquals(localIdentity)) return null
-        val hasServerNow = o.has("server_now_ms") && !o.isNull("server_now_ms")
         val hasMonoAnchor =
             o.has("fetched_mono_ms") &&
                 !o.isNull("fetched_mono_ms") &&
                 o.has("initial_remaining_ms") &&
                 !o.isNull("initial_remaining_ms")
+        val wallRemaining = expiresMs - now
         val remainingMs =
             if (hasMonoAnchor) {
                 val fetchedMono = o.getLong("fetched_mono_ms")
@@ -544,12 +544,12 @@ internal class SignalKeys(
                 val nowMono = monoClockMs()
                 if (nowMono >= fetchedMono) {
                     val monoRemaining = initialRemaining - (nowMono - fetchedMono)
-                    if (hasServerNow) monoRemaining else minOf(monoRemaining, expiresMs - now)
+                    minOf(monoRemaining, wallRemaining)
                 } else {
-                    expiresMs - now
+                    wallRemaining
                 }
             } else {
-                expiresMs - now
+                wallRemaining
             }
         if (remainingMs <= SENDER_CERT_REFRESH_THRESHOLD_MS) return null
         return SenderCertificate(java.util.Base64.getDecoder().decode(o.getString("certificate")))

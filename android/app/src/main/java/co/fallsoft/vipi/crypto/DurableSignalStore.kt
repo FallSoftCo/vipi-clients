@@ -17,7 +17,7 @@ import org.signal.libsignal.protocol.state.*
  * Security/failure invariants: Peer identity key changes fail closed in both send and receive
  * directions until explicit user verification/recovery commits the new identity.
  */
-internal class DurableSignalStore(val vault: MessageVault) : SignalProtocolStore {
+internal class DurableSignalStore(val vault: VaultStore) : SignalProtocolStore {
     init {
         vault.transaction {
             if (vault.get("local", "initialized") == null) {

@@ -544,6 +544,7 @@ internal class GroupsCrypto(
                     vault.remove("group-quarantine-proof", "${it.group}/${it.id}")
                 }
             }
+            .let(GroupMessage::sorted)
     }
 
     fun receipts() = vault.transaction { vault.ids("group-receipt").map(UUID::fromString) }

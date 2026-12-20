@@ -82,10 +82,7 @@ internal data class RoutedMessage(
                 ),
                 UUID.fromString(value.getString("sender_device_id")),
                 UUID.fromString(value.getString("recipient_device_id")),
-                acceptedAtMs =
-                    if (value.has("accepted_at_ms") && !value.isNull("accepted_at_ms")) {
-                        runCatching { value.getLong("accepted_at_ms") }.getOrNull()
-                    } else null,
+                acceptedAtMs = MessagingCore.parsePositiveOptionalLong(value, "accepted_at_ms"),
             )
     }
 }
@@ -158,7 +155,9 @@ internal class MessagingCore(
         features: ChatFeatures = ChatFeatures.EMPTY,
         silent: Boolean = false,
         urgency: String? = null,
+        certNow: Long? = null,
     ): RoutedMessage {
+        val effectiveCertNow = certNow ?: now
         val envelope =
             journal.queue(
                 id,
@@ -178,7 +177,7 @@ internal class MessagingCore(
                 val address = SignalProtocolAddress(peer.toString(), 1)
                 val cipher = SessionCipher(store, local, address).encrypt(clear)
                 vault.put("outgoing-route", id.toString(), target)
-                val cert = keys.cachedSenderCertificateInTransaction(now)
+                val cert = keys.cachedSenderCertificateInTransaction(effectiveCertNow)
                 if (cert != null) {
                     val hint =
                         if (features.isNonTimelineEvent)
@@ -211,11 +210,20 @@ internal class MessagingCore(
         )
     }
 
-    fun queueSealedReceipt(ids: List<UUID>, kind: String, peer: UUID, now: Long): RoutedMessage? {
+    fun queueSealedReceipt(
+        ids: List<UUID>,
+        kind: String,
+        peer: UUID,
+        now: Long,
+        certNow: Long? = null,
+    ): RoutedMessage? {
         if (ids.isEmpty() || kind !in setOf("delivery", "read")) return null
+        val effectiveCertNow = certNow ?: now
         return vault.transaction {
             val address = SignalProtocolAddress(peer.toString(), 1)
-            val cert = keys.cachedSenderCertificateInTransaction(now) ?: return@transaction null
+            val cert =
+                keys.cachedSenderCertificateInTransaction(effectiveCertNow)
+                    ?: return@transaction null
             val targetRaw = vault.get("peer-device", peer.toString()) ?: return@transaction null
             val targetDevice = UUID.fromString(targetRaw.toString(Charsets.UTF_8))
             if (!store.containsSession(address)) return@transaction null
@@ -250,20 +258,25 @@ internal class MessagingCore(
         }
     }
 
-    fun encryptOpaqueSealed(plaintext: ByteArray, peer: UUID, now: Long): ByteArray? =
-        vault.transaction {
-            val cert = keys.cachedSenderCertificateInTransaction(now) ?: return@transaction null
-            val address = SignalProtocolAddress(peer.toString(), 1)
-            val cipher = SessionCipher(store, local, address).encrypt(plaintext)
-            val usmc =
-                UnidentifiedSenderMessageContent(
-                    cipher,
-                    cert,
-                    UnidentifiedSenderMessageContent.CONTENT_HINT_RESENDABLE,
-                    Optional.empty(),
-                )
-            SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
-        }
+    fun encryptOpaqueSealed(
+        plaintext: ByteArray,
+        peer: UUID,
+        now: Long,
+        certNow: Long? = null,
+    ): ByteArray? = vault.transaction {
+        val cert =
+            keys.cachedSenderCertificateInTransaction(certNow ?: now) ?: return@transaction null
+        val address = SignalProtocolAddress(peer.toString(), 1)
+        val cipher = SessionCipher(store, local, address).encrypt(plaintext)
+        val usmc =
+            UnidentifiedSenderMessageContent(
+                cipher,
+                cert,
+                UnidentifiedSenderMessageContent.CONTENT_HINT_RESENDABLE,
+                Optional.empty(),
+            )
+        SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
+    }
 
     private enum class OuterInterceptReason {
         BLOCKED,
@@ -387,11 +400,12 @@ internal class MessagingCore(
         now: Long,
         stampedAtMs: Long? = null,
         maxStampAgeMs: Long = GROUP_INVITE_CERT_MAX_AGE_MS,
+        certNow: Long? = null,
     ): ByteArray = vault.transaction {
         vault.get("sealed-opaque-cache", cacheKey)?.let {
             return@transaction it
         }
-        val validationMs = resolveCertValidationTimeMs(now, stampedAtMs, maxStampAgeMs)
+        val validationMs = resolveCertValidationTimeMs(certNow ?: now, stampedAtMs, maxStampAgeMs)
         val (senderUUID, clear) =
             decryptSealedCheckedInTransaction(
                 sealed = sealed,
@@ -404,35 +418,39 @@ internal class MessagingCore(
         bytes
     }
 
+    private fun receiveNonSealedIncoming(
+        raw: JSONObject,
+        account: UUID,
+        now: Long,
+        isBlocked: (UUID) -> Boolean,
+    ): ReceivedOutcome {
+        val routed = RoutedMessage.received(raw, account)
+        if (isBlockedOutsideOrInVault(routed.envelope.sender, isBlocked)) {
+            return ReceivedOutcome(routed.envelope.sender, null, false, droppedBlocked = true)
+        }
+        return ReceivedOutcome(
+            routed.envelope.sender,
+            receive(routed, now, serverAcceptedAtMs = routed.acceptedAtMs),
+            false,
+        )
+    }
+
     fun receiveIncoming(
         raw: JSONObject,
         account: UUID,
         now: Long,
+        certNow: Long? = null,
         isBlocked: (UUID) -> Boolean = { false },
     ): ReceivedOutcome {
-        val cipherType = raw.getInt("cipher_type")
-        if (cipherType != 4) {
-            val routed = RoutedMessage.received(raw, account)
-            if (isBlockedOutsideOrInVault(routed.envelope.sender, isBlocked)) {
-                return ReceivedOutcome(
-                    routed.envelope.sender,
-                    null,
-                    isReceipt = false,
-                    droppedBlocked = true,
-                )
-            }
-            val saved = receive(routed, now)
-            return ReceivedOutcome(routed.envelope.sender, saved, false)
+        if (raw.getInt("cipher_type") != 4) {
+            return receiveNonSealedIncoming(raw, account, now, isBlocked)
         }
         require(!GroupIncoming.hasContext(raw))
         val msgId = UUID.fromString(raw.getString("id"))
         val recipientDevice = UUID.fromString(raw.getString("recipient_device_id"))
         require(recipientDevice == device.id)
         val createdAt = Instant.parse(raw.getString("created_at")).toEpochMilli()
-        val acceptedAtMs =
-            if (raw.has("accepted_at_ms") && !raw.isNull("accepted_at_ms")) {
-                runCatching { raw.getLong("accepted_at_ms") }.getOrNull()
-            } else null
+        val acceptedAtMs = parsePositiveOptionalLong(raw, "accepted_at_ms")
         val ciphertext = Base64.getDecoder().decode(raw.getString("ciphertext"))
         require(ciphertext.size in 32..65536)
         val ciphertextHash = sha256(ciphertext)
@@ -466,7 +484,7 @@ internal class MessagingCore(
                 )
             }
             val certValidationMs =
-                resolveCertValidationTimeMs(now, acceptedAtMs, PENDING_CERT_MAX_AGE_MS)
+                resolveCertValidationTimeMs(certNow ?: now, acceptedAtMs, PENDING_CERT_MAX_AGE_MS)
             val outerSenderDevice = raw.optString("sender_device_id", "").takeIf { it.isNotEmpty() }
             val (senderUUID, clear) =
                 decryptSealedCheckedInTransaction(
@@ -543,7 +561,10 @@ internal class MessagingCore(
                 return@transaction ReceivedOutcome(senderUUID, null, true)
             }
             val env = ChatEnvelope(msgId, senderUUID, account, createdAt, 4, ciphertext)
-            val saved = journal.receiveInTransaction(env, now) { _, _ -> clear }
+            val saved =
+                journal.receiveInTransaction(env, now, serverAcceptedAtMs = acceptedAtMs) { _, _ ->
+                    clear
+                }
             if (!saved.features.isNonTimelineEvent) {
                 journal.queueSealedDeliveryReceiptInTransaction(msgId, senderUUID)
             }
@@ -551,13 +572,18 @@ internal class MessagingCore(
         }
     }
 
-    fun receive(value: RoutedMessage, now: Long): StoredChat {
+    fun receive(
+        value: RoutedMessage,
+        now: Long,
+        serverAcceptedAtMs: Long? = null,
+    ): StoredChat {
         require(value.recipientDevice == device.id)
         val peer = value.envelope.sender.toString()
         val sender = value.senderDevice.toString().toByteArray()
         return journal.receive(
             value.envelope,
             now,
+            serverAcceptedAtMs = serverAcceptedAtMs,
             validateRoute = {
                 vault.get("incoming-route", value.envelope.id.toString())?.let {
                     require(it.contentEquals(sender)) { "Message route changed" }
@@ -606,6 +632,17 @@ internal class MessagingCore(
 
         private fun sha256(bytes: ByteArray): ByteArray =
             MessageDigest.getInstance("SHA-256").digest(bytes)
+
+        internal fun parsePositiveOptionalLong(obj: JSONObject, key: String): Long? {
+            val value: Any? = obj.opt(key)
+            val parsed =
+                when (value) {
+                    is Long -> value
+                    is Int -> value.toLong()
+                    else -> null
+                }
+            return parsed?.takeIf { it > 0L }
+        }
 
         private fun encodeHandledSealedMarker(ciphertextHash: ByteArray, sender: UUID): ByteArray =
             JSONObject()

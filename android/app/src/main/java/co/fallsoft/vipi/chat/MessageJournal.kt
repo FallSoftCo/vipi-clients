@@ -8,6 +8,7 @@ import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.transport.ServerClock
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
@@ -67,6 +68,7 @@ internal data class StoredChat(
     val attachments: List<AttachmentManifest> = emptyList(),
     val features: ChatFeatures = ChatFeatures.EMPTY,
     val silent: Boolean = false,
+    val serverAcceptedAtMs: Long? = null,
 ) {
     fun encode() =
         JSONObject()
@@ -79,6 +81,11 @@ internal data class StoredChat(
                 if (silent) it.put("silent", true)
                 if (attachments.isNotEmpty())
                     it.put("attachments", MessageAttachments.json(attachments))
+                serverAcceptedAtMs
+                    ?.takeIf { ts -> ts > 0L }
+                    ?.let { ts ->
+                        it.put("server_accepted_at_ms", ts)
+                    }
             }
             .toString()
             .toByteArray(Charsets.UTF_8)
@@ -86,6 +93,7 @@ internal data class StoredChat(
     companion object {
         fun parse(bytes: ByteArray): StoredChat {
             val value = JSONObject(bytes.toString(Charsets.UTF_8))
+            val accepted = ServerClock.parsePositiveOptionalLong(value, "server_accepted_at_ms")
             return StoredChat(
                 ChatEnvelope.parse(value.getJSONObject("envelope")),
                 value.getString("text"),
@@ -94,6 +102,7 @@ internal data class StoredChat(
                 MessageAttachments.parse(value),
                 ChatFeatures.parse(value, value.getString("text")),
                 value.optBoolean("silent", false),
+                serverAcceptedAtMs = accepted,
             )
         }
     }
@@ -433,21 +442,24 @@ internal class MessageJournal(private val vault: VaultStore) {
         envelope: ChatEnvelope,
         now: Long,
         decrypt: (Int, ByteArray) -> ByteArray,
-    ): StoredChat = receive(envelope, now, {}, decrypt)
+    ): StoredChat =
+        receive(envelope, now, serverAcceptedAtMs = null, validateRoute = {}, decrypt = decrypt)
 
     fun receive(
         envelope: ChatEnvelope,
         now: Long,
+        serverAcceptedAtMs: Long? = null,
         validateRoute: () -> Unit,
         decrypt: (Int, ByteArray) -> ByteArray,
     ): StoredChat = vault.transaction {
-        receiveInTransaction(envelope, now, validateRoute, decrypt)
+        receiveInTransaction(envelope, now, validateRoute, serverAcceptedAtMs, decrypt)
     }
 
     fun receiveInTransaction(
         envelope: ChatEnvelope,
         now: Long,
         validateRoute: () -> Unit = {},
+        serverAcceptedAtMs: Long? = null,
         decrypt: (Int, ByteArray) -> ByteArray,
     ): StoredChat {
         require(now >= 0)
@@ -486,12 +498,14 @@ internal class MessageJournal(private val vault: VaultStore) {
         require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 32768)
         val rawFeatures = ChatFeatures.parse(payload, text)
         val sanitizedFeatures = sanitizeIncomingFeaturesInTransaction(envelope, rawFeatures)
+        val validAcceptedAtMs = serverAcceptedAtMs?.takeIf { it > 0L }
         return StoredChat(
                 envelope,
                 text,
                 "delivered",
                 attachments = MessageAttachments.parse(payload),
                 features = sanitizedFeatures,
+                serverAcceptedAtMs = validAcceptedAtMs,
             )
             .also {
                 payload.optJSONObject("profile_avatar")?.let(ProfileAvatar::parse)?.let { update ->
@@ -534,6 +548,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                         envelope.sender,
                         envelope.createdAt,
                         unread = true,
+                        serverAcceptedAtMs = validAcceptedAtMs,
                     )
                     ChatMediaDrawerStore.indexDirectMessageInTransaction(
                         vault = vault,
@@ -637,11 +652,11 @@ internal class MessageJournal(private val vault: VaultStore) {
         }
     }
 
-    fun applyStatus(id: UUID, state: String) = vault.transaction {
-        applyStatusInTransaction(id, state)
+    fun applyStatus(id: UUID, state: String, serverAcceptedAtMs: Long? = null) = vault.transaction {
+        applyStatusInTransaction(id, state, serverAcceptedAtMs)
     }
 
-    fun applyStatusInTransaction(id: UUID, state: String) {
+    fun applyStatusInTransaction(id: UUID, state: String, serverAcceptedAtMs: Long? = null) {
         require(state in setOf("accepted", "delivered", "read", "failed", "expired"))
         val raw =
             vault.get("outgoing", id.toString())
@@ -677,9 +692,26 @@ internal class MessageJournal(private val vault: VaultStore) {
             status = state,
         )
         Wave6BChatHooks.onDirectOutgoingStatusInTransaction(vault, id, state)
-        val updated = saved.copy(state = state)
+        val validAccepted = serverAcceptedAtMs?.takeIf {
+            it > 0L && state in setOf("accepted", "delivered", "read")
+        }
+        val effectiveAccepted = saved.serverAcceptedAtMs ?: validAccepted
+        val updated = saved.copy(state = state, serverAcceptedAtMs = effectiveAccepted)
         ConversationStreaks.outgoing(vault, updated)
         vault.put("outgoing", id.toString(), updated.encode())
+        if (
+            saved.serverAcceptedAtMs == null &&
+                effectiveAccepted != null &&
+                !saved.features.isNonTimelineEvent
+        ) {
+            ConversationHistory.refreshDisplayLatest(
+                vault,
+                saved.envelope.recipient,
+                id,
+                saved.envelope.createdAt,
+                effectiveAccepted,
+            )
+        }
         if (state in setOf("accepted", "delivered", "read")) {
             val reactions = ConversationReactions(vault)
             val ref = ConversationRef.Direct(saved.envelope.recipient)

@@ -247,20 +247,20 @@ internal fun DirectConversationDrawerOverlays(
                     addAll(messages)
                     val history = chat.sessionHistory
                     if (history != null && messages.size < 200) {
-                        var cursor = messages.firstOrNull()?.cursor
+                        var cursor = messages.minOfOrNull { it.cursor }
                         val seen = messages.mapTo(HashSet()) { it.id }
                         var pages = 0
                         while (cursor != null && pages < 4) {
                             val older = history.messages(peer, before = cursor, limit = 50)
                             if (older.isEmpty()) break
                             for (item in older) if (seen.add(item.id)) add(item)
-                            cursor = older.last().cursor
+                            cursor = older.minOfOrNull { it.cursor }
                             if (older.size < 50) break
                             pages++
                         }
                     }
                 }
-                    .sortedBy { it.cursor }
+                    .sortedWith(ChatItem.ascendingComparator)
                 ConversationSearch.searchDirectMessages(
                     vault = chat.streakVault,
                     query = query,

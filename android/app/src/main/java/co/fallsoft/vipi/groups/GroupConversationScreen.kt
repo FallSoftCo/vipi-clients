@@ -167,9 +167,7 @@ internal fun GroupConversationScreen(
                 } else {
                     val newestById = newestChrono.associateBy { it.second.id }
                     val olderKept = pagedEntries.filter { it.second.id !in newestById }
-                    (olderKept + newestChrono).sortedWith(
-                        compareBy({ it.second.createdAt }, { it.second.id.toString() })
-                    )
+                    GroupMessage.sortedEntries(olderKept + newestChrono)
                 }
             pagedEntries = merged
             heldMessagesRaw = loaded.second
@@ -381,7 +379,7 @@ internal fun GroupConversationScreen(
             .distinctUntilChanged()
             .collect { firstIndex ->
                 if (firstIndex <= 3 && hasOlderMessages && !loadingOlder) {
-                    val oldestCursor = pagedEntries.firstOrNull()?.first ?: return@collect
+                    val oldestCursor = pagedEntries.minOfOrNull { it.first } ?: return@collect
                     loadingOlder = true
                     try {
                         val olderDesc =
@@ -401,7 +399,7 @@ internal fun GroupConversationScreen(
                             val seen = pagedEntries.mapTo(HashSet()) { it.second.id }
                             val olderChrono =
                                 olderDesc.asReversed().filter { seen.add(it.second.id) }
-                            pagedEntries = olderChrono + pagedEntries
+                            pagedEntries = GroupMessage.sortedEntries(olderChrono + pagedEntries)
                             hasOlderMessages = olderDesc.size == 50
                         }
                     } finally {

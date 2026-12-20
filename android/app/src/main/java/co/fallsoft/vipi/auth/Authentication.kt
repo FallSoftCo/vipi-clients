@@ -26,6 +26,7 @@ import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.VipiHttpClients
 import com.workos.android.helpers.PublicClient
 import java.io.IOException
@@ -744,6 +745,7 @@ internal constructor(
     }
 
     fun signOutLocally() {
+        ServerClock.shared.reset()
         // Bump generation immediately and cancel in-flight HTTP calls without blocking Main/UI on
         // network I/O; sessionStateLock is never held across network calls and guarantees zero
         // session resurrection against any concurrent refresh commit.

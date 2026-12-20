@@ -157,7 +157,7 @@ internal suspend fun ChatSession.queuePeerReaction(
     require(targetMessage.state in setOf("accepted", "delivered", "read"))
     check(peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer))
     val event = UUID.randomUUID()
-    val now = System.currentTimeMillis()
+    val now = effectiveServerNowMs
     store.transaction {
         check(store.get("peer-device", peer.toString())?.toString(Charsets.UTF_8) == targetDeviceId)
         val next =
@@ -243,7 +243,7 @@ internal fun ChatSession.enqueueOutgoingMessage(
     ensureSessionOpen()
     val activeCore = sessionCore
     if (!ready || activeCore == null) throw ServiceFailure(0, "device_not_ready")
-    val now = System.currentTimeMillis()
+    val now = effectiveServerNowMs
     if (peer in blockedPeers) throw ServiceFailure(0, "contact_blocked")
     if (peer in peersNeedingRecovery) throw PeerIdentityChanged(peer)
     val id = UUID.randomUUID()

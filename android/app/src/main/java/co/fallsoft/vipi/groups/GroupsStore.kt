@@ -413,11 +413,11 @@ internal class GroupsStore(val vault: VaultStore) {
     }
 
     fun messagesInTransaction(group: UUID): List<GroupMessage> =
-        collectPrefixedKeys(vault, "group-message", "$group/")
-            .mapNotNull { key ->
+        GroupMessage.sorted(
+            collectPrefixedKeys(vault, "group-message", "$group/").mapNotNull { key ->
                 vault.get("group-message", key)?.let { GroupMessage.parse(json(it)) }
             }
-            .sortedWith(compareBy({ it.createdAt }, { it.id.toString() }))
+        )
 
     private fun ensureStatusIndexesInTransaction(group: UUID) {
         val marker = "$GROUP_STATUS_INDEX_PREFIX$group"
@@ -460,7 +460,7 @@ internal class GroupsStore(val vault: VaultStore) {
                     null
                 } else msg
             }
-            .sortedBy { it.createdAt }
+            .let(GroupMessage::sorted)
             .take(limit)
     }
 
@@ -508,37 +508,18 @@ internal class GroupsStore(val vault: VaultStore) {
             vault.remove(GROUP_QUARANTINE_KIND, key)
         }
         Wave6BChatHooks.onGroupSaveMessageInTransaction(vault, value)
+        recordTrackedLatestSeqInTransaction(value)
         if (!value.features.isNonTimelineEvent) {
             recordGroupHistoryInTransaction(vault, value.group, value.id, value.createdAt)
             if (value.delivery != GroupDelivery.WITHHELD) {
                 ChatMediaDrawerStore.indexGroupMessageInTransaction(vault, value)
             }
         }
-        if (previous?.delivery != value.delivery && !value.features.isNonTimelineEvent) {
-            if (
-                value.delivery == GroupDelivery.RECEIVED &&
-                    previous?.delivery != GroupDelivery.RECEIVED &&
-                    value.sender != vault.account
-            ) {
-                val prefs = preferencesInTransaction(value.group)
-                if (
-                    prefs.readWatermarkMs != Long.MIN_VALUE &&
-                        value.createdAt <= prefs.readWatermarkMs &&
-                        value.id !in prefs.read &&
-                        value.id !in prefs.explicitUnread
-                ) {
-                    val updatedExplicit =
-                        compactExplicitUnreadInTransaction(
-                            value.group,
-                            prefs.explicitUnread + value.id,
-                            prefs.read,
-                        )
-                    writePreferencesInTransaction(
-                        value.group,
-                        prefs.copy(explicitUnread = updatedExplicit),
-                    )
-                }
-            }
+        if (
+            (previous?.delivery != value.delivery || previous.broadcastSeq != value.broadcastSeq) &&
+                !value.features.isNonTimelineEvent
+        ) {
+            recordExplicitUnreadIfBehindWatermarkInTransaction(value, previous)
             updateInboxInTransaction(value, previous)
         }
         if (value.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)) {
@@ -559,6 +540,55 @@ internal class GroupsStore(val vault: VaultStore) {
         }
     }
 
+    private fun recordExplicitUnreadIfBehindWatermarkInTransaction(
+        value: GroupMessage,
+        previous: GroupMessage?,
+    ) {
+        if (
+            value.delivery != GroupDelivery.RECEIVED ||
+                previous?.delivery == GroupDelivery.RECEIVED ||
+                value.sender == vault.account
+        ) {
+            return
+        }
+        val prefs = preferencesInTransaction(value.group)
+        if (
+            prefs.readWatermarkMs == Long.MIN_VALUE ||
+                value.createdAt > prefs.readWatermarkMs ||
+                value.id in prefs.read ||
+                value.id in prefs.explicitUnread
+        ) {
+            return
+        }
+        val updatedExplicit =
+            compactExplicitUnreadInTransaction(
+                value.group,
+                prefs.explicitUnread + value.id,
+                prefs.read,
+            )
+        writePreferencesInTransaction(value.group, prefs.copy(explicitUnread = updatedExplicit))
+    }
+
+    private fun readTrackedLatestSeqInTransaction(group: UUID): GroupMessage? {
+        val raw =
+            vault.get("metadata", "$GROUP_LATEST_SEQ_PREFIX$group")?.toString(Charsets.UTF_8)
+                ?: return null
+        val id = runCatching { UUID.fromString(raw) }.getOrNull() ?: return null
+        return messageInTransaction(group, id)?.takeIf { eligible(it) && it.broadcastSeq != null }
+    }
+
+    private fun recordTrackedLatestSeqInTransaction(value: GroupMessage) {
+        if (!eligible(value) || value.broadcastSeq == null) return
+        val existing = readTrackedLatestSeqInTransaction(value.group)
+        if (existing == null || GroupMessage.compareEligibleForInbox(value, existing) > 0) {
+            vault.put(
+                "metadata",
+                "$GROUP_LATEST_SEQ_PREFIX${value.group}",
+                value.id.toString().toByteArray(Charsets.UTF_8),
+            )
+        }
+    }
+
     private fun eligible(message: GroupMessage) =
         !message.features.isNonTimelineEvent &&
             message.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)
@@ -571,10 +601,17 @@ internal class GroupsStore(val vault: VaultStore) {
             return
         }
         if (!eligible(value)) return
+        val existingLatest =
+            saved.optString("latest").takeIf(String::isNotEmpty)?.let { id ->
+                runCatching { UUID.fromString(id) }
+                    .getOrNull()
+                    ?.let {
+                        messageInTransaction(value.group, it)
+                    }
+            }
         if (
-            value.createdAt > saved.optLong("time", Long.MIN_VALUE) ||
-                value.createdAt == saved.optLong("time") &&
-                    value.id.toString() > saved.optString("latest")
+            existingLatest == null ||
+                GroupMessage.compareEligibleForInbox(value, existingLatest) > 0
         ) {
             saved.put("latest", value.id).put("time", value.createdAt)
         }
@@ -586,6 +623,22 @@ internal class GroupsStore(val vault: VaultStore) {
             saved.put("unread", saved.getInt("unread") + 1)
         vault.put("group-inbox", group, bytes(saved))
     }
+
+    private fun isUnreadIncoming(msg: GroupMessage, prefs: GroupPreferences): Boolean =
+        eligible(msg) &&
+            msg.delivery == GroupDelivery.RECEIVED &&
+            msg.sender != vault.account &&
+            !prefs.isRead(msg)
+
+    private fun countUnreadExplicitInTransaction(
+        group: UUID,
+        prefs: GroupPreferences,
+        countedExplicit: Set<UUID>,
+    ): Int =
+        prefs.explicitUnread.count { id ->
+            id !in countedExplicit &&
+                messageInTransaction(group, id)?.let { isUnreadIncoming(it, prefs) } == true
+        }
 
     fun inboxSummary(group: UUID): Pair<GroupMessage?, Int> = vault.transaction {
         val key = group.toString()
@@ -599,42 +652,38 @@ internal class GroupsStore(val vault: VaultStore) {
         }
         ensureGroupHistoryBackfilledInTransaction(vault, group)
         val prefs = preferencesInTransaction(group)
-        var latest: GroupMessage? = null
+        val trackedLatest = readTrackedLatestSeqInTransaction(group)
+        var latest: GroupMessage? = trackedLatest
         var unread = 0
         var before: String? = null
         val countedExplicit = HashSet<UUID>()
+        var pastWatermark = false
         loop@ while (true) {
             val page = vault.pageIDs(GROUP_HISTORY_KIND, "$group/", before, 100)
             if (page.isEmpty()) break
             for (cursor in page) {
                 val msg = readGroupHistoryMessageInTransaction(vault, group, cursor) ?: continue
                 if (!eligible(msg)) continue
-                if (latest == null) latest = msg
-                if (msg.createdAt <= prefs.readWatermarkMs) break@loop
-                if (
-                    msg.delivery == GroupDelivery.RECEIVED &&
-                        msg.sender != vault.account &&
-                        !prefs.isRead(msg)
-                ) {
-                    unread++
-                    countedExplicit += msg.id
+                if (latest == null || GroupMessage.compareEligibleForInbox(msg, latest) > 0) {
+                    latest = msg
+                }
+                if (!pastWatermark) {
+                    if (msg.createdAt <= prefs.readWatermarkMs) {
+                        if (trackedLatest != null || latest.broadcastSeq == null) break@loop
+                        pastWatermark = true
+                    } else if (isUnreadIncoming(msg, prefs)) {
+                        unread++
+                        countedExplicit += msg.id
+                    }
                 }
             }
             if (page.size < 100) break
             before = page.last()
         }
-        for (id in prefs.explicitUnread) {
-            if (id in countedExplicit) continue
-            val msg = messageInTransaction(group, id) ?: continue
-            if (
-                eligible(msg) &&
-                    msg.delivery == GroupDelivery.RECEIVED &&
-                    msg.sender != vault.account &&
-                    !prefs.isRead(msg)
-            ) {
-                unread++
-            }
+        if (trackedLatest == null && latest?.broadcastSeq != null) {
+            recordTrackedLatestSeqInTransaction(latest)
         }
+        unread += countUnreadExplicitInTransaction(group, prefs, countedExplicit)
         val summary = JSONObject().put("unread", unread)
         if (latest != null) summary.put("latest", latest.id).put("time", latest.createdAt)
         vault.put("group-inbox", key, bytes(summary))
@@ -665,6 +714,7 @@ internal class GroupsStore(val vault: VaultStore) {
         const val GROUP_DRAFT_KIND = "group-draft"
         const val GROUP_V2_CURSOR_KIND = "group-broadcast-cursor"
         private const val GROUP_STATUS_INDEX_PREFIX = "group-status-idx-"
+        private const val GROUP_LATEST_SEQ_PREFIX = "group-latest-seq-"
         private const val MAX_RETAINED_GAP_READ_IDS = 2048
 
         fun json(bytes: ByteArray) = JSONObject(bytes.toString(Charsets.UTF_8))
@@ -740,10 +790,11 @@ internal class GroupsStore(val vault: VaultStore) {
             limit: Int = 50,
         ): List<Pair<String, GroupMessage>> {
             ensureGroupHistoryBackfilledInTransaction(vault, group)
-            return vault.pageIDs(GROUP_HISTORY_KIND, "$group/", before, limit).mapNotNull { cursor
-                ->
-                readGroupHistoryMessageInTransaction(vault, group, cursor)?.let { cursor to it }
-            }
+            return GroupMessage.sortedNewestFirstEntries(
+                vault.pageIDs(GROUP_HISTORY_KIND, "$group/", before, limit).mapNotNull { cursor ->
+                    readGroupHistoryMessageInTransaction(vault, group, cursor)?.let { cursor to it }
+                }
+            )
         }
 
         private fun collectPrefixedKeys(
@@ -774,6 +825,7 @@ internal class GroupsStore(val vault: VaultStore) {
             GroupNotificationSupport.clearPostedInTransaction(vault, group)
             GroupsV2SenderKeys.purgeGroupMetadataInTransaction(vault, group)
             vault.remove("metadata", "$GROUP_STATUS_INDEX_PREFIX$group")
+            vault.remove("metadata", "$GROUP_LATEST_SEQ_PREFIX$group")
         }
 
         fun purgeGroupDerivedIndexesInTransaction(vault: VaultStore, group: UUID) {
@@ -797,6 +849,10 @@ internal class GroupsStore(val vault: VaultStore) {
                     ) + GroupsV2SenderKeys.ALL_VAULT_KINDS)
                     .distinct()
             for (kind in kinds) vault.ids(kind).forEach { vault.remove(kind, it) }
+            vault
+                .ids("metadata")
+                .filter { it.startsWith(GROUP_LATEST_SEQ_PREFIX) }
+                .forEach { vault.remove("metadata", it) }
         }
     }
 }

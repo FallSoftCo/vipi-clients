@@ -5,6 +5,7 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -38,7 +39,8 @@ internal class GroupsV2Coordinator(
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val onPeerRecoveryNeeded: (UUID) -> Unit = {},
     private val monoClockMs: () -> Long = GroupsV2BootstrapRecovery::defaultMonotonicClockMs,
-    private val wallClockMs: () -> Long = System::currentTimeMillis,
+    private val wallClockMs: () -> Long = { ServerClock.shared.effectiveServerNowMs() },
+    private val certNowMs: () -> Long = { ServerClock.shared.sealedCertCheckNowMs() },
 ) {
     constructor(
         account: UUID,
@@ -50,7 +52,8 @@ internal class GroupsV2Coordinator(
         workDispatcher: CoroutineDispatcher = Dispatchers.Default,
         onPeerRecoveryNeeded: (UUID) -> Unit = {},
         monoClockMs: () -> Long = GroupsV2BootstrapRecovery::defaultMonotonicClockMs,
-        wallClockMs: () -> Long = System::currentTimeMillis,
+        wallClockMs: () -> Long = { ServerClock.shared.effectiveServerNowMs() },
+        certNowMs: () -> Long = { ServerClock.shared.sealedCertCheckNowMs() },
     ) : this(
         account,
         api,
@@ -61,7 +64,13 @@ internal class GroupsV2Coordinator(
         onPeerRecoveryNeeded,
         monoClockMs,
         wallClockMs,
+        certNowMs,
     )
+
+    internal fun clockSnapshot(): Pair<Long, Long> {
+        val now = wallClockMs()
+        return now to maxOf(certNowMs(), now)
+    }
 
     internal val bootstrapRecovery =
         GroupsV2BootstrapRecovery(
@@ -146,7 +155,7 @@ internal class GroupsV2Coordinator(
         bootstrapTargets: Set<UUID> = emptySet(),
         forceRotate: Boolean = false,
         forceReason: String? = null,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
     ): SkdmDistributionSummary =
         distributeMissingSkdmsInternal(
             group = group,
@@ -506,7 +515,7 @@ internal class GroupsV2Coordinator(
         blockedPeers: Set<UUID> = emptySet(),
         mentionUserIds: List<UUID> = emptyList(),
         uploadAttachment: (suspend (AttachmentManifest) -> Unit)? = null,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
     ): BroadcastReceipt {
         require(group.isV2) { "Groups v2 required for single-ciphertext broadcast" }
         val current = ensureFullRoster(group)
@@ -529,11 +538,14 @@ internal class GroupsV2Coordinator(
                         val approvedRevision =
                             membership.currentInTransaction(current.id)?.revision
                                 ?: message.membershipRevision
-                        buildBroadcastPayload(
-                                group = current,
-                                message = message,
-                                approvedRevision = approvedRevision,
-                                nowMs = nowMs,
+                        GroupsV2BroadcastCodec.buildBroadcastPayloadInTransaction(
+                                account,
+                                senderKeys.localDeviceId,
+                                store,
+                                current,
+                                message,
+                                approvedRevision,
+                                nowMs,
                             )
                             .encode()
                     },
@@ -619,7 +631,7 @@ internal class GroupsV2Coordinator(
         control: CompactGroupControl,
         blockedPeers: Set<UUID> = emptySet(),
         newJoinersForBootstrap: Set<UUID> = emptySet(),
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
         messageId: UUID = UUID.randomUUID(),
     ): BroadcastReceipt {
         require(group.isV2)
@@ -703,7 +715,7 @@ internal class GroupsV2Coordinator(
     suspend fun syncGroupBroadcasts(
         group: GroupSnapshot,
         blockedPeers: Set<UUID> = emptySet(),
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
         onCommitted: (GroupMessage) -> Unit = {},
     ): List<GroupMessage> {
         if (!group.isV2) return emptyList()
@@ -866,7 +878,7 @@ internal class GroupsV2Coordinator(
     fun receiveSkdmEnvelope(
         item: GroupIncoming,
         group: GroupSnapshot?,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
         onCommitted: (GroupMessage) -> Unit = {},
     ): List<GroupMessage> {
         val result = receiveSkdmEnvelopeInternal(item, group, nowMs)
@@ -963,7 +975,7 @@ internal class GroupsV2Coordinator(
     suspend fun receiveSkdmEnvelopeAndRefresh(
         item: GroupIncoming,
         group: GroupSnapshot?,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
         onGroupUpdated: (GroupSnapshot) -> Unit = {},
         onCommitted: (GroupMessage) -> Unit = {},
     ): List<GroupMessage> {
@@ -1125,7 +1137,7 @@ internal class GroupsV2Coordinator(
         group: GroupSnapshot,
         joinRequestIds: List<UUID>,
         blockedPeers: Set<UUID> = emptySet(),
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clockSnapshot().first,
     ): GroupSnapshot {
         val batch = joinRequestIds.distinct().take(GroupsV2Api.MAX_JOIN_APPROVAL_BATCH)
         require(batch.isNotEmpty())
@@ -1172,22 +1184,6 @@ internal class GroupsV2Coordinator(
 
     private fun buildBootstrapZlib(group: GroupSnapshot, keyGeneration: Int): ByteArray? =
         GroupsV2BroadcastCodec.buildBootstrapZlib(group, membership, store, keyGeneration)
-
-    private fun buildBroadcastPayload(
-        group: GroupSnapshot,
-        message: GroupMessage,
-        approvedRevision: Int,
-        nowMs: Long,
-    ): GroupV2BroadcastPayload =
-        GroupsV2BroadcastCodec.buildBroadcastPayloadInTransaction(
-            account,
-            senderKeys.localDeviceId,
-            store,
-            group,
-            message,
-            approvedRevision,
-            nowMs,
-        )
 
     private fun resolveTitle(raw: GroupSnapshot, fallbackTitle: String): GroupSnapshot =
         GroupsV2BroadcastCodec.resolveTitle(raw, fallbackTitle, store)

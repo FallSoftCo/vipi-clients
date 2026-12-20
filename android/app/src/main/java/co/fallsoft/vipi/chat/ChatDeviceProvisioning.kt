@@ -9,6 +9,7 @@ import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.Base64
 import java.util.UUID
@@ -309,7 +310,7 @@ internal suspend fun ChatSession.runDeviceReplacement() {
 }
 
 internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: MessagingCore) {
-    if (activeCore.keys.cachedSenderCertificate(System.currentTimeMillis()) != null) return
+    if (activeCore.keys.cachedSenderCertificate(certValidationNowMs) != null) return
     ensureKeysProvisionedIfNeeded()
     val response =
         try {
@@ -325,10 +326,7 @@ internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: Messagin
         }
     val certBytes = Base64.getDecoder().decode(response.getString("certificate"))
     val expiresMs = response.getLong("expires_ms")
-    val serverNowMs =
-        if (response.has("server_now_ms") && !response.isNull("server_now_ms")) {
-            suspendRunCatching { response.getLong("server_now_ms") }.getOrNull()
-        } else null
+    val serverNowMs = ServerClock.parsePositiveOptionalLong(response, "server_now_ms")
     activeCore.keys.saveSenderCertificate(certBytes, expiresMs, serverNowMs = serverNowMs)
 }
 
