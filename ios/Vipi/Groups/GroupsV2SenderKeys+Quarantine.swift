@@ -127,6 +127,18 @@ extension GroupsV2SenderKeys {
         }
     }
 
+    func quarantinedSenders(
+        groupID: UUID,
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) throws -> Set<UUID> {
+        let items = try quarantinedBroadcasts(groupID: groupID, senderID: nil)
+        return Set(
+            items.compactMap { item in
+                let ttl = item.kind == "control" ? Self.controlQuarantineTTLMs : Self.quarantineTTLMs
+                return nowMs - item.quarantined_at_ms < ttl ? item.sender_id : nil
+            })
+    }
+
     /// Prunes quarantined controls that exceeded the 7-day TTL or belong to blocked / permanently
     /// `skippedBlocked` senders so a single undecryptable control never pins `safeSeq` forever.
     @discardableResult

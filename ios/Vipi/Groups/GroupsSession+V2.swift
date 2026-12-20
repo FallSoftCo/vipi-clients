@@ -7,13 +7,34 @@ extension GroupsSession {
         supportsV2 ? GroupsV2Policy.maxGroupMembersDefault : GroupsUpgrade.maximumPeople
     }
 
-    func receivedSKDM(_ item: GroupIncoming) throws {
+    func receivedSKDM(_ item: GroupIncoming) async throws {
         guard !closed else { throw CancellationError() }
-        let recovered = try v2.receiveIncomingSKDM(item, group: snapshot(item.group_id))
+        let recovered = try await v2.receiveIncomingSKDMRefreshing(item, group: snapshot(item.group_id))
+        guard !closed else { throw CancellationError() }
+        if !isUnbootstrapped(item.group_id), v2.isBootstrapPending(groupID: item.group_id) {
+            v2.markBootstrapResolved(groupID: item.group_id)
+        }
         revision += 1
         for msg in recovered where msg.features?.reaction == nil && msg.delivery == .received {
             for callback in Array(arrivals.values) { callback(msg) }
         }
+    }
+
+    func requestBootstrapAndQuarantineIfNeeded(_ groupID: UUID, force: Bool = false) async {
+        guard !closed, isActive(groupID), var group = snapshot(groupID), group.isV2 else { return }
+        if group.isCompactSummary {
+            if let fresh = try? await v2.syncRosterDelta(cached: group), !closed {
+                try? put(fresh)
+                group = snapshot(groupID) ?? fresh
+            }
+        }
+        let hadPending = v2.isBootstrapPending(groupID: groupID)
+        let sentBootstrap = await v2.requestBootstrapIfNeeded(for: group, force: force)
+        if sentBootstrap || hadPending != v2.isBootstrapPending(groupID: groupID) {
+            revision += 1
+        }
+        guard !isUnbootstrapped(groupID) else { return }
+        _ = await v2.reRequestQuarantinedSenders(for: group, force: force)
     }
 
     @discardableResult
@@ -499,6 +520,7 @@ extension GroupsSession {
             if !cancelledReminders.isEmpty {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
+            v2.clearBootstrapState(groupID: activeGroup.id)
             try reloadSavedGroups()
             return true
         } ?? false

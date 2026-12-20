@@ -17,6 +17,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
 /// Sender Key rotation on any removal/departure, and blocks cross-group `SenderKeyMessage` replay.
 @MainActor final class GroupsV2Coordinator {
     static let cursorKind = GroupsV2CryptoWorker.cursorKind
+    static let bootstrapRequestThrottleMs: Int64 = 60_000
+    static let detailRefreshThrottleMs: Int64 = 20_000
 
     let account: UUID
     let api: GroupsAPI
@@ -27,8 +29,13 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     private let blockedPeersProvider: () -> Set<UUID>
     private let uploadAttachments: ([AttachmentManifest]) async throws -> Void
     private let onCommitted: (GroupMessage) -> Void
+    private let nowMsProvider: () -> Int64
     var onRosterRefreshed: ((GroupSnapshot) -> Void)?
     var onPeerIdentityChanged: ((UUID) -> Void)?
+    private var lastBootstrapRequestAtMs: [UUID: Int64] = [:]
+    private var lastSenderRequestAtMs: [UUID: [UUID: Int64]] = [:]
+    private var lastDetailRefreshAttemptAtMs: [UUID: Int64] = [:]
+    private(set) var bootstrapPendingGroupIDs: Set<UUID> = []
 
     init(
         account: UUID,
@@ -39,7 +46,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         blockedPeersProvider: @escaping () -> Set<UUID> = { [] },
         uploadAttachments: @escaping ([AttachmentManifest]) async throws -> Void = { _ in },
         onCommitted: @escaping (GroupMessage) -> Void = { _ in },
-        onRosterRefreshed: ((GroupSnapshot) -> Void)? = nil
+        onRosterRefreshed: ((GroupSnapshot) -> Void)? = nil,
+        nowMsProvider: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) {
         self.account = account
         self.api = api
@@ -57,9 +65,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         self.uploadAttachments = uploadAttachments
         self.onCommitted = onCommitted
         self.onRosterRefreshed = onRosterRefreshed
+        self.nowMsProvider = nowMsProvider
     }
 
-    private var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    private var nowMs: Int64 { nowMsProvider() }
 
     // MARK: - Broadcast Cursor & Durable Control Outbox
 
@@ -372,11 +381,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         var appliedControls = 0
         var missingSenders = Set<UUID>()
         var highestSeq = afterSeq
+        var maxPageEpoch = group.epoch
         let blocked = blockedPeersProvider()
 
         for _ in 0..<25 {
             try Task.checkCancellation()
             let page = try await api.fetchBroadcasts(groupID: group.id, afterSeq: afterSeq, limit: 100)
+            for item in page.messages {
+                maxPageEpoch = max(maxPageEpoch, item.epoch)
+            }
             let now = nowMs
             let pageOutcome = try await Task.detached(priority: .userInitiated) {
                 try worker.processBroadcastPage(
@@ -392,12 +405,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             if !page.has_more || page.messages.isEmpty { break }
         }
 
+        var activeGroup = group
+        if maxPageEpoch > group.epoch, let refreshed = try? await syncRosterDelta(cached: group) {
+            onRosterRefreshed?(refreshed)
+            activeGroup = refreshed
+        }
+
         // Also replay any previously quarantined broadcasts whose Sender Key or bootstrap state
         // arrived out-of-order or during cold start (even when `page.messages` is empty).
         let replayNow = nowMs
+        let replayGroup = activeGroup
         let pendingReplay = try await Task.detached(priority: .userInitiated) {
             try worker.replayPendingQuarantined(
-                group: group, blockedSnapshot: blocked, nowMs: replayNow)
+                group: replayGroup, blockedSnapshot: blocked, nowMs: replayNow)
         }.value
         for msg in pendingReplay.messages where receivedMessageIDs.insert(msg.id).inserted {
             receivedMessages.append(msg)
@@ -439,10 +459,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         }
 
         if !missingSenders.isEmpty {
-            let ordered = Array(missingSenders).sorted { $0.uuidString < $1.uuidString }
+            let requestNow = nowMs
+            let ordered = filterUnthrottledSenders(
+                Array(missingSenders).sorted { $0.uuidString < $1.uuidString },
+                groupID: group.id, now: requestNow, force: false)
             for start in stride(from: 0, to: ordered.count, by: GroupsAPI.maxSKDMRequestSenders) {
                 let end = min(start + GroupsAPI.maxSKDMRequestSenders, ordered.count)
-                _ = try? await api.requestSKDM(groupID: group.id, senderUserIDs: Array(ordered[start..<end]))
+                let batch = Array(ordered[start..<end])
+                recordSenderRequests(batch, groupID: group.id, now: requestNow)
+                _ = try? await api.requestSKDM(groupID: group.id, senderUserIDs: batch)
             }
         }
 
@@ -464,12 +489,103 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     /// membership and block state.
     @discardableResult
     func receiveIncomingSKDM(_ item: GroupIncoming, group: GroupSnapshot?) throws -> [GroupMessage] {
-        let recovered = try worker.receiveIncomingSKDM(
+        let outcome = try worker.receiveIncomingSKDMOutcome(
             item, group: group, blockedSnapshot: blockedPeersProvider(), nowMs: nowMs)
-        for msg in recovered where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
+        let isBootstrapped = (try? membership.current(item.group_id)) != nil
+        if isBootstrapped {
+            bootstrapPendingGroupIDs.remove(item.group_id)
+            lastBootstrapRequestAtMs.removeValue(forKey: item.group_id)
+            if outcome.senderThrottleShouldClear {
+                // Only clear the per-sender throttle when bootstrapped AND the SKDM actually
+                // advanced keyGeneration, replaced sender device, completed bootstrap, or recovered messages.
+                lastSenderRequestAtMs[item.group_id]?.removeValue(forKey: item.sender_id)
+            }
+        }
+        for msg in outcome.messages where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
             onCommitted(msg)
         }
-        return recovered
+        return outcome.messages
+    }
+
+    /// Pre-refreshes a full group snapshot when `group` is missing, compact, or older than `item.group_epoch`
+    /// (and retries once if `bootstrapFromPacketInTransaction` hits `.noPermission` against a stale snapshot)
+    /// so valid pairwise SKDMs are not rolled back alongside bootstrap validation.
+    @discardableResult
+    func receiveIncomingSKDMRefreshing(_ item: GroupIncoming, group: GroupSnapshot?) async throws -> [GroupMessage] {
+        var activeGroup = group
+        var didAttemptRefresh = false
+        let needsPreRefresh =
+            activeGroup == nil || activeGroup!.isCompactSummary || activeGroup!.epoch < item.group_epoch
+        if needsPreRefresh {
+            let now = nowMs
+            if !isDetailRefreshThrottled(groupID: item.group_id, now: now) {
+                didAttemptRefresh = true
+                if let refreshed = try await fetchFullSnapshotForSKDM(
+                    item.group_id, cached: activeGroup, recordThrottle: true)
+                {
+                    activeGroup = refreshed
+                }
+            }
+        }
+        do {
+            return try receiveIncomingSKDM(item, group: activeGroup)
+        } catch GroupsFailure.noPermission {
+            guard !didAttemptRefresh else { throw GroupsFailure.noPermission }
+            let now = nowMs
+            guard !isDetailRefreshThrottled(groupID: item.group_id, now: now),
+                let refreshed = try await fetchFullSnapshotForSKDM(
+                    item.group_id, cached: activeGroup, recordThrottle: true),
+                activeGroup == nil
+                    || activeGroup!.isCompactSummary
+                    || refreshed.epoch > activeGroup!.epoch
+                    || refreshed.members != activeGroup!.members
+            else {
+                throw GroupsFailure.noPermission
+            }
+            return try receiveIncomingSKDM(item, group: refreshed)
+        }
+    }
+
+    private func isDetailRefreshThrottled(groupID: UUID, now: Int64) -> Bool {
+        guard let last = lastDetailRefreshAttemptAtMs[groupID] else { return false }
+        return now >= last && now - last < Self.detailRefreshThrottleMs
+    }
+
+    func fetchFullSnapshotForSKDM(
+        _ groupID: UUID, cached: GroupSnapshot?, recordThrottle: Bool = false
+    ) async throws -> GroupSnapshot? {
+        if recordThrottle {
+            lastDetailRefreshAttemptAtMs[groupID] = nowMs
+        }
+        let fetched: GroupSnapshot
+        do {
+            fetched = try await api.detail(groupID)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return nil
+        }
+        try Task.checkCancellation()
+        guard !fetched.isCompactSummary else { return nil }
+        let worker = self.worker
+        let rotationBaseline: GroupSnapshot?
+        if let cached {
+            rotationBaseline = cached
+        } else if (try? membership.current(fetched.id)) != nil {
+            rotationBaseline = GroupSnapshot(
+                id: fetched.id, title: fetched.title, epoch: fetched.epoch, state: fetched.state,
+                members: [], invitations: [], protocol_version: fetched.protocol_version,
+                member_count: fetched.effectiveMemberCount, max_members: fetched.max_members)
+        } else {
+            rotationBaseline = nil
+        }
+        if let rotationBaseline {
+            try? await Task.detached(priority: .userInitiated) {
+                try worker.detectDeparturesAndMarkRotation(cached: rotationBaseline, fresh: fetched)
+            }.value
+        }
+        onRosterRefreshed?(fetched)
+        return fetched
     }
 
     @discardableResult
@@ -536,6 +652,163 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             bootstrapPacketZlib: bootstrap,
             bootstrapTargets: includeBootstrap ? [requesterID] : [],
             bypassBackoff: true)
+    }
+
+    // MARK: - Self-Healing Bootstrap, Quarantine Re-Request & Durable Request Polling
+
+    func isBootstrapPending(groupID: UUID) -> Bool {
+        bootstrapPendingGroupIDs.contains(groupID)
+    }
+
+    func markBootstrapResolved(groupID: UUID) {
+        bootstrapPendingGroupIDs.remove(groupID)
+    }
+
+    func clearBootstrapState(groupID: UUID) {
+        bootstrapPendingGroupIDs.remove(groupID)
+        lastBootstrapRequestAtMs.removeValue(forKey: groupID)
+        lastSenderRequestAtMs.removeValue(forKey: groupID)
+        lastDetailRefreshAttemptAtMs.removeValue(forKey: groupID)
+    }
+
+    func clearAllBootstrapState() {
+        bootstrapPendingGroupIDs.removeAll()
+        lastBootstrapRequestAtMs.removeAll()
+        lastSenderRequestAtMs.removeAll()
+        lastDetailRefreshAttemptAtMs.removeAll()
+    }
+
+    private func filterUnthrottledSenders(
+        _ senders: [UUID], groupID: UUID, now: Int64, force: Bool
+    ) -> [UUID] {
+        guard !force, let perSender = lastSenderRequestAtMs[groupID] else { return senders }
+        return senders.filter { uid in
+            guard let last = perSender[uid] else { return true }
+            return now < last || now - last >= Self.bootstrapRequestThrottleMs
+        }
+    }
+
+    private func recordSenderRequests(_ senders: [UUID], groupID: UUID, now: Int64) {
+        for uid in senders {
+            lastSenderRequestAtMs[groupID, default: [:]][uid] = now
+        }
+    }
+
+    @discardableResult
+    func requestBootstrapIfNeeded(for group: GroupSnapshot, force: Bool = false) async -> Bool {
+        guard group.isV2 else { return false }
+        let state = try? store.vault.readTransaction {
+            let unbootstrapped = try membership.currentInTransaction(group.id) == nil
+            let conflict = try store.vault.get("group-membership-conflict", group.id.uuidString.lowercased()) != nil
+            return (unbootstrapped, conflict)
+        }
+        guard let state, state.0, !state.1 else {
+            bootstrapPendingGroupIDs.remove(group.id)
+            return false
+        }
+        let now = nowMs
+        if !force, let last = lastBootstrapRequestAtMs[group.id],
+            now >= last, now - last < Self.bootstrapRequestThrottleMs
+        {
+            return false
+        }
+        let blocked = blockedPeersProvider()
+        let candidates = group.members
+            .filter {
+                ($0.role == .owner || $0.role == .admin) && $0.user_id != account && !blocked.contains($0.user_id)
+            }
+            .sorted { lhs, rhs in
+                if lhs.role != rhs.role { return lhs.role == .owner }
+                return lhs.user_id.uuidString < rhs.user_id.uuidString
+            }
+            .map(\.user_id)
+        let admins = filterUnthrottledSenders(candidates, groupID: group.id, now: now, force: force)
+        guard !admins.isEmpty else { return false }
+        lastBootstrapRequestAtMs[group.id] = now
+        var sentAny = false
+        for start in stride(from: 0, to: admins.count, by: GroupsAPI.maxSKDMRequestSenders) {
+            guard !Task.isCancelled else { break }
+            let end = min(start + GroupsAPI.maxSKDMRequestSenders, admins.count)
+            let batch = Array(admins[start..<end])
+            recordSenderRequests(batch, groupID: group.id, now: now)
+            if (try? await api.requestSKDM(groupID: group.id, senderUserIDs: batch)) != nil {
+                sentAny = true
+            }
+        }
+        if sentAny {
+            bootstrapPendingGroupIDs.insert(group.id)
+        }
+        return sentAny
+    }
+
+    @discardableResult
+    func reRequestQuarantinedSenders(
+        for group: GroupSnapshot, force: Bool = false, excluding: Set<UUID> = []
+    ) async -> Bool {
+        guard group.isV2 else { return false }
+        let hasConflict =
+            (try? store.vault.readTransaction {
+                try store.vault.get("group-membership-conflict", group.id.uuidString.lowercased()) != nil
+            }) == true
+        guard !hasConflict else { return false }
+        let now = nowMs
+        guard let senders = try? senderKeys.quarantinedSenders(groupID: group.id, nowMs: now), !senders.isEmpty else {
+            return false
+        }
+        let blocked = blockedPeersProvider()
+        let candidates = senders.subtracting(blocked).subtracting([account]).subtracting(excluding)
+            .sorted { $0.uuidString < $1.uuidString }
+        let ordered = filterUnthrottledSenders(candidates, groupID: group.id, now: now, force: force)
+        guard !ordered.isEmpty else { return false }
+        var sentAny = false
+        for start in stride(from: 0, to: ordered.count, by: GroupsAPI.maxSKDMRequestSenders) {
+            guard !Task.isCancelled else { break }
+            let end = min(start + GroupsAPI.maxSKDMRequestSenders, ordered.count)
+            let batch = Array(ordered[start..<end])
+            recordSenderRequests(batch, groupID: group.id, now: now)
+            if (try? await api.requestSKDM(groupID: group.id, senderUserIDs: batch)) != nil {
+                sentAny = true
+            }
+        }
+        return sentAny
+    }
+
+    func pollSKDMRequests(groups: [GroupSnapshot]) async {
+        let response: GroupSKDMRequestsListResponse
+        do {
+            response = try await api.fetchSKDMRequests()
+        } catch let failure as ServiceFailure where failure.status == 404 {
+            return
+        } catch {
+            return
+        }
+        let blocked = blockedPeersProvider()
+        var groupByID = Dictionary(
+            groups.filter(\.isV2).map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest })
+        var seen = Set<String>()
+        for item in response.requests where item.requester_id != account && !blocked.contains(item.requester_id) {
+            guard !Task.isCancelled else { return }
+            let dedupKey = "\(item.group_id)/\(item.requester_id)/\(item.requester_device_id)"
+            guard seen.insert(dedupKey).inserted else { continue }
+            guard var group = groupByID[item.group_id] else { continue }
+            if group.isCompactSummary {
+                do {
+                    guard let fetched = try await fetchFullSnapshotForSKDM(item.group_id, cached: group) else {
+                        continue
+                    }
+                    group = fetched
+                    groupByID[item.group_id] = fetched
+                } catch is CancellationError {
+                    return
+                } catch {
+                    continue
+                }
+            }
+            guard group.members.contains(where: { $0.user_id == item.requester_id }) else { continue }
+            try? await respondToSKDMRequest(
+                group: group, requesterID: item.requester_id, requesterDeviceID: item.requester_device_id)
+        }
     }
 }
 

@@ -358,7 +358,11 @@ import os
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async
         -> UIBackgroundFetchResult
     {
-        guard userInfo["kind"] as? String == "inbox_changed" else { return .noData }
+        let kind = userInfo["kind"] as? String
+        if kind == "skdm_sync" || (kind == "inbox_changed" && (userInfo["urgency"] as? String) == "skdm_sync") {
+            return await backgroundInboxSync()
+        }
+        guard kind == "inbox_changed" else { return .noData }
         if (userInfo["urgency"] as? String) == "call_cancel" {
             return await PushKitBridge.shared.handleIncomingCallCancelPush(backgroundInboxSync: backgroundInboxSync)
         }

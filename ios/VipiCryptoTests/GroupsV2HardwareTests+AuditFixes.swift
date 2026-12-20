@@ -348,6 +348,16 @@ extension GroupsV2HardwareTests {
                     "group_id": gid, "last_acked_seq": ackSeq, "latest_seq": nextSeq
                 ])
             }
+            if method == "GET", path == "/v1/groups/\(gid)" {
+                let epoch6Snap = GroupSnapshot(
+                    id: groupID, title: "Concurrent Room", epoch: 6, state: "active",
+                    members: [
+                        alice.member(role: .owner), bob.member(role: .admin),
+                        carol.member(role: .member, joinedEpoch: 6)
+                    ],
+                    invitations: [], protocol_version: 2, member_count: 3, max_members: 250)
+                return try JSONEncoder().encode(epoch6Snap)
+            }
             XCTFail("Unexpected relay call: \(method) \(path)")
             throw GroupsFailure.invalidResponse
         }

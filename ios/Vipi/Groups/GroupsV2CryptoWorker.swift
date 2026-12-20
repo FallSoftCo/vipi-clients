@@ -524,9 +524,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     }
 
     func buildBootstrapPacketZlib(for roster: GroupSnapshot) throws -> Data? {
-        guard let approved = try membership.current(roster.id) else { return nil }
-        let v2Roster = approved.toV2Roster(
-            epoch: approved.epoch ?? roster.epoch, maxMembers: roster.effectiveMaxMembers)
+        guard let approved = try membership.current(roster.id), approved.matches(roster) else { return nil }
+        let v2Roster = approved.toV2Roster(epoch: roster.epoch, maxMembers: roster.effectiveMaxMembers)
         return try buildBootstrapPacketZlib(for: v2Roster, groupID: roster.id)
     }
 
@@ -751,37 +750,66 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         blockedSnapshot: Set<UUID>,
         nowMs: Int64
     ) throws -> [GroupMessage] {
+        try receiveIncomingSKDMOutcome(item, group: group, blockedSnapshot: blockedSnapshot, nowMs: nowMs).messages
+    }
+
+    func receiveIncomingSKDMOutcome(
+        _ item: GroupIncoming,
+        group: GroupSnapshot?,
+        blockedSnapshot: Set<UUID>,
+        nowMs: Int64
+    ) throws -> (messages: [GroupMessage], senderThrottleShouldClear: Bool) {
         let largeGroupAutoAccept = group?.largeRoomBehavior.isLargeGroup == true
-        let processed: Bool = try store.vault.transaction {
-            guard
-                let payload = try senderKeys.receivePairwiseSKDMEnvelopeInTransaction(
-                    item, nowMs: nowMs, autoAcceptUnverifiedLargeGroup: largeGroupAutoAccept)
-            else {
-                return false
-            }
-            if let bootstrapBytes = try payload.bootstrapRosterZlibBytes() {
-                // Unconditionally ignore bootstrap_roster_zlib for active members at the current join epoch;
-                // allow verified admin re-bootstrap after kick/leave → re-invite (`R4-P0-5`).
-                if try membership.canAcceptBootstrapInTransaction(groupID: item.group_id, serverGroup: group) {
-                    let packet = try BootstrapRosterPacket.decodeAndVerify(bootstrapBytes)
-                    guard packet.groupID == key(item.group_id) else {
-                        throw GroupsFailure.invalidResponse
-                    }
-                    _ = try membership.bootstrapFromPacketInTransaction(
-                        packet, authenticatedSender: item.sender_id, serverGroup: group)
+        let txResult: (processed: Bool, keyAdvanced: Bool, deviceReplaced: Bool, bootstrapped: Bool) =
+            try store.vault.transaction {
+                let senderKey = key(item.sender_id)
+                let peerGenKey = "\(key(item.group_id))/\(senderKey)"
+                let prevGen = try store.vault.get(GroupsV2SenderKeys.peerKeyGenKind, peerGenKey).flatMap {
+                    Int(String(decoding: $0, as: UTF8.self))
                 }
+                let prevDevice = try store.vault.get("peer-device", senderKey)
+                let incomingDevice = Data(key(item.sender_device_id).utf8)
+                let prevApproved = try membership.currentInTransaction(item.group_id)
+                guard
+                    let payload = try senderKeys.receivePairwiseSKDMEnvelopeInTransaction(
+                        item, nowMs: nowMs, autoAcceptUnverifiedLargeGroup: largeGroupAutoAccept)
+                else {
+                    return (false, false, false, false)
+                }
+                let keyAdvanced = payload.keyGeneration > (prevGen ?? 0)
+                let deviceReplaced = prevDevice != nil && prevDevice != incomingDevice
+                var bootstrapped = false
+                if let bootstrapBytes = try payload.bootstrapRosterZlibBytes() {
+                    // Unconditionally ignore bootstrap_roster_zlib for active members at the current join epoch;
+                    // allow verified admin re-bootstrap after kick/leave → re-invite (`R4-P0-5`).
+                    if try membership.canAcceptBootstrapInTransaction(groupID: item.group_id, serverGroup: group) {
+                        let packet = try BootstrapRosterPacket.decodeAndVerify(bootstrapBytes)
+                        guard packet.groupID == key(item.group_id) else {
+                            throw GroupsFailure.invalidResponse
+                        }
+                        let updated = try membership.bootstrapFromPacketInTransaction(
+                            packet, authenticatedSender: item.sender_id, serverGroup: group)
+                        bootstrapped = (prevApproved == nil) || (updated != prevApproved)
+                    }
+                }
+                return (true, keyAdvanced, deviceReplaced, bootstrapped)
             }
-            return true
-        }
         let activeGroup =
             group.flatMap { (!$0.isCompactSummary && !$0.members.isEmpty) ? $0 : nil }
             ?? (try? store.snapshots().first(where: { $0.id == item.group_id }))
             ?? group
-        guard processed, let activeGroup else { return [] }
+        guard txResult.processed, let activeGroup else {
+            let shouldClear =
+                txResult.processed && (txResult.keyAdvanced || txResult.deviceReplaced || txResult.bootstrapped)
+            return ([], shouldClear)
+        }
         // Replay quarantined broadcasts across ALL senders whose keys are now available
         // (essential after initial bootstrap or when a control unlocks another peer's messages).
-        return try replayQuarantined(
+        let recovered = try replayQuarantined(
             group: activeGroup, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+        let shouldClear =
+            txResult.keyAdvanced || txResult.deviceReplaced || txResult.bootstrapped || !recovered.isEmpty
+        return (recovered, shouldClear)
     }
 
     func replayPendingQuarantined(

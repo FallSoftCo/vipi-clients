@@ -163,6 +163,29 @@ struct GroupSKDMRequestResponse: Decodable, Equatable, Sendable {
     let skipped: [UUID]
 }
 
+struct GroupSKDMRequestItem: Decodable, Equatable, Sendable {
+    let group_id: UUID
+    let requester_id: UUID
+    let requester_device_id: UUID
+    let requested_at: String
+
+    var requestedAtDate: Date? {
+        Self.parseRequestedAt(requested_at)
+    }
+
+    static func parseRequestedAt(_ raw: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let parsed = formatter.date(from: raw) { return parsed }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: raw)
+    }
+}
+
+struct GroupSKDMRequestsListResponse: Decodable, Equatable, Sendable {
+    let requests: [GroupSKDMRequestItem]
+}
+
 struct GroupDeclineJoinResponse: Decodable, Equatable, Sendable {
     let declined: Bool
     let request_id: UUID
@@ -335,6 +358,10 @@ extension GroupsAPI {
             withJSONObject: ["sender_user_ids": unique.map { $0.uuidString.lowercased() }], options: [.sortedKeys])
         return try await transport.request(
             "POST", "/v1/groups/\(groupID.uuidString.lowercased())/skdm-request", body: body, device: device)
+    }
+
+    func fetchSKDMRequests() async throws -> GroupSKDMRequestsListResponse {
+        try await transport.request("GET", "/v1/groups/skdm-requests", device: device)
     }
 
     func upgradeToV2(groupID: UUID) async throws -> GroupSnapshot {

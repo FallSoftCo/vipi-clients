@@ -197,7 +197,7 @@ extension ChatSession {
                                         try recordIdentityChange(senderID)
                                     }
                                     if incoming.group_kind == "skdm" {
-                                        try groups.receivedSKDM(incoming)
+                                        try await groups.receivedSKDM(incoming)
                                         if largeGroupUnverifiedAutoAccept {
                                             changedIdentities.remove(senderID)
                                         }

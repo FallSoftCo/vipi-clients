@@ -36,6 +36,23 @@ import UIKit
         XCTAssertEqual(calls, 0)
     }
 
+    func testSilentSKDMSyncPushTriggersBackgroundInboxSync() async {
+        var calls = 0
+        let delegate = VipiAppDelegate(backgroundInboxSync: {
+            calls += 1
+            return .newData
+        })
+        let payloads: [[String: Any]] = [
+            ["kind": "skdm_sync"],
+            ["kind": "inbox_changed", "urgency": "skdm_sync"]
+        ]
+        for payload in payloads {
+            let actual = await delegate.application(.shared, didReceiveRemoteNotification: payload)
+            XCTAssertEqual(actual, .newData)
+        }
+        XCTAssertEqual(calls, 2)
+    }
+
     func testAPNsLocKeyExistsForAllShippedLocales() throws {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "APNsInboxChanged", withExtension: "json"))
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])

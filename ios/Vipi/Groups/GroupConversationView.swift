@@ -405,6 +405,7 @@ struct GroupConversationView: View {
         }
         if group?.isV2 == true || group?.isCompactSummary == true {
             await groups.syncGroupDelta(groupID)
+            await groups.requestBootstrapAndQuarantineIfNeeded(groupID)
         } else {
             await groups.refresh()
         }

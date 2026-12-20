@@ -452,6 +452,8 @@ final class GroupsMembership: @unchecked Sendable {
         }
         guard let serverGroup,
             !serverGroup.isCompactSummary,
+            packet.epoch >= 1,
+            packet.epoch == serverGroup.epoch,
             roster.matches(serverGroup),
             let serverSenderRole = serverGroup.role(for: authenticatedSender),
             serverSenderRole == .owner || serverSenderRole == .admin,
@@ -474,11 +476,12 @@ final class GroupsMembership: @unchecked Sendable {
             try vault.remove("group-membership-conflict", groupKey)
         }
         try putInTransaction(roster)
-        if try GroupTitleCrypto.loadRecordInTransaction(for: roster.group_id, in: vault) == nil,
-            let tkB64 = packet.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32
-        {
-            try GroupTitleCrypto.saveKeyInTransaction(
-                tkData, epoch: max(packet.epoch, packet.revision), for: roster.group_id, in: vault)
+        if let tkB64 = packet.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
+            let existingTitleRecord = try GroupTitleCrypto.loadRecordInTransaction(for: roster.group_id, in: vault)
+            if existingTitleRecord == nil || existingTitleRecord!.epoch < serverGroup.epoch {
+                try GroupTitleCrypto.saveKeyInTransaction(
+                    tkData, epoch: serverGroup.epoch, for: roster.group_id, in: vault)
+            }
         }
         return roster
     }

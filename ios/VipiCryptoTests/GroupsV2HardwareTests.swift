@@ -1282,9 +1282,11 @@ import XCTest
         }
         XCTAssertNil(try bob.membership.current(groupID))
 
-        // Valid initial bootstrap by owner Alice while Bob already holds a prior title_key ->
-        // membership bootstraps cleanly AND existing title_key is NEVER overwritten!
+        // Valid initial bootstrap by owner Alice while Bob already holds a stale pre-bootstrap title_key ->
+        // membership bootstraps cleanly AND verified matching-epoch title_key replaces the stale key
+        // (supporting re-join after title-key rotation).
         let existingTitleKey = Data(repeating: 0x77, count: 32)
+        let aliceTitleKey = Data(repeating: 0xAA, count: 32)
         try GroupTitleCrypto.saveKey(existingTitleKey, epoch: 1, for: groupID, in: bob.vault)
         let aliceEnsured = try alice.senderKeys.ensureLocalDistributionMessage(groupID: groupID, nowMs: now)
         let aliceSealed = try alice.senderKeys.sealSKDMEnvelopes(
@@ -1299,8 +1301,9 @@ import XCTest
         _ = try bobCoord.receiveIncomingSKDM(aliceIncoming, group: serverGroup)
         XCTAssertEqual(try bob.membership.current(groupID)?.revision, 4)
         XCTAssertEqual(
-            try GroupTitleCrypto.loadRecord(for: groupID, in: bob.vault)?.key, existingTitleKey,
-            "Bootstrap must refuse to overwrite an already-stored title_key")
+            try GroupTitleCrypto.loadRecord(for: groupID, in: bob.vault),
+            GroupTitleKeyRecord(epoch: 4, key: aliceTitleKey),
+            "Verified owner/admin matching-epoch bootstrap updates stale title_key at serverGroup.epoch")
 
         // Attack C (existing != nil): Subsequent SKDM carrying higher-revision bootstrap_roster_zlib
         // MUST be unconditionally ignored (neither roster nor title_key may change)!
@@ -1325,7 +1328,7 @@ import XCTest
         XCTAssertEqual(
             afterExisting.revision, 4, "Existing membership must NOT be overwritten by bootstrap_roster_zlib")
         XCTAssertEqual(afterExisting.members.count, 3)
-        XCTAssertEqual(try GroupTitleCrypto.loadRecord(for: groupID, in: bob.vault)?.key, existingTitleKey)
+        XCTAssertEqual(try GroupTitleCrypto.loadRecord(for: groupID, in: bob.vault)?.key, aliceTitleKey)
     }
 
     // MARK: - 8. Wave 4B Audit: Epoch-Bumping Compact Control, Non-Aborting Control Quarantine & Cross-Group Ratchet-Burn Protection
@@ -1486,6 +1489,16 @@ import XCTest
                 return try JSONSerialization.data(withJSONObject: [
                     "group_id": path.contains(g1) ? g1 : g2, "last_acked_seq": 3, "latest_seq": 3
                 ])
+            }
+            if method == "GET", path == "/v1/groups/\(g1)" {
+                let epoch10Snap = GroupSnapshot(
+                    id: group1ID, title: "Group 1", epoch: 10, state: "active",
+                    members: [
+                        alice.member(role: .owner), bob.member(role: .member),
+                        charlie.member(role: .member, joinedEpoch: 9)
+                    ],
+                    invitations: [], protocol_version: 2, member_count: 3, max_members: 250)
+                return try JSONEncoder().encode(epoch10Snap)
             }
             XCTFail("Unexpected request: \(method) \(path)")
             throw GroupsFailure.invalidResponse

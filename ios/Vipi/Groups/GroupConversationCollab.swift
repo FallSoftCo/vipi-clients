@@ -121,6 +121,14 @@ extension GroupConversationView {
         VStack(spacing: 4) {
             if unbootstrapped {
                 VStack(alignment: .leading, spacing: 8) {
+                    if groups.v2.isBootstrapPending(groupID: groupID) {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Syncing encryption…")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.ink)
+                        }
+                    }
                     Text(
                         "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or open Group info to leave."
                     )

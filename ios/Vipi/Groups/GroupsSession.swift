@@ -344,6 +344,9 @@ import VipiCore
                             vault: store.vault, core: crypto.messagingCore, groupID: departedID)
                     }
                 }
+                for departedID in newlyDeparted {
+                    v2.clearBootstrapState(groupID: departedID)
+                }
             }
             try store.saveActiveIDs(activeIDs)
             departedGroups = try store.snapshots().filter { !activeIDs.contains($0.id) }
@@ -539,6 +542,7 @@ import VipiCore
                         try GroupsMembership.resetAuthorizationForRejoinInTransaction(
                             vault: store.vault, core: crypto.messagingCore, groupID: value.id)
                     }
+                    v2.clearBootstrapState(groupID: value.id)
                 }
                 try put(value)
             }
@@ -624,6 +628,7 @@ import VipiCore
             if !cancelledReminders.isEmpty {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
+            v2.clearBootstrapState(groupID: group.id)
             try reloadSavedGroups()
             return true
         } ?? false
@@ -679,6 +684,7 @@ import VipiCore
         }
         recoveryReview = nil
         arrivals.removeAll()
+        v2.clearAllBootstrapState()
         messageCache.removeAll()
         unreadCache.removeAll()
         groups = []

@@ -207,24 +207,9 @@ extension GroupsSession {
             syncGroupsAgain = false
             await refresh()
             guard !closed else { return }
+            await v2.pollSKDMRequests(groups: groups)
             for group in groups {
-                if group.isV2 {
-                    _ = await perform {
-                        try await flushPendingV2Controls(for: group)
-                        return true
-                    }
-                    let currentGroup = snapshot(group.id) ?? group
-                    if let result = try? await v2.syncBroadcasts(for: currentGroup),
-                        !result.receivedMessages.isEmpty || result.appliedControls > 0
-                    {
-                        revision += 1
-                        for msg in result.receivedMessages
-                        where msg.features?.reaction == nil && msg.delivery == .received {
-                            for callback in Array(arrivals.values) { callback(msg) }
-                        }
-                    }
-                }
-                retryHeld(group.id)
+                await synchronizeSingleGroup(group)
             }
             let activeIDs = Set(groups.map(\.id))
             let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
@@ -233,6 +218,45 @@ extension GroupsSession {
                 await retry(message, suppressTransientNotice: true)
             }
         } while syncGroupsAgain && !closed && !Task.isCancelled
+    }
+
+    private func synchronizeSingleGroup(_ group: GroupSnapshot) async {
+        if group.isV2 {
+            let unbootstrapped = isUnbootstrapped(group.id)
+            if unbootstrapped {
+                var detailGroup = group
+                if detailGroup.isCompactSummary, let fresh = try? await v2.syncRosterDelta(cached: detailGroup), !closed
+                {
+                    try? put(fresh)
+                    detailGroup = snapshot(group.id) ?? fresh
+                }
+                let hadPending = v2.isBootstrapPending(groupID: detailGroup.id)
+                let sent = await v2.requestBootstrapIfNeeded(for: detailGroup)
+                if sent || hadPending != v2.isBootstrapPending(groupID: detailGroup.id) {
+                    revision += 1
+                }
+            } else if v2.isBootstrapPending(groupID: group.id) {
+                v2.markBootstrapResolved(groupID: group.id)
+                revision += 1
+            }
+            _ = await perform {
+                try await flushPendingV2Controls(for: group)
+                return true
+            }
+            let currentGroup = snapshot(group.id) ?? group
+            if let result = try? await v2.syncBroadcasts(for: currentGroup),
+                !result.receivedMessages.isEmpty || result.appliedControls > 0
+            {
+                revision += 1
+                for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received {
+                    for callback in Array(arrivals.values) { callback(msg) }
+                }
+            }
+            if !unbootstrapped && !isUnbootstrapped(group.id) {
+                _ = await v2.reRequestQuarantinedSenders(for: snapshot(group.id) ?? currentGroup)
+            }
+        }
+        retryHeld(group.id)
     }
     func heldMessages(_ group: UUID) -> [GroupIncoming] {
         _ = revision
