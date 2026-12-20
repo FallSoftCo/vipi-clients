@@ -110,13 +110,22 @@ class RomanizedLocalTranslationDeviceTest {
         assertEquals(FullMessageReadingStatus.AVAILABLE, hi.status)
         assertEquals("āp kal ānā", hi.text)
 
+        assertTrue(
+            "Bundled Arabic lexicon must load on device (>= 20k entries)",
+            FullMessageReadings.arabicReadings(context).entryCount >= 20_000,
+        )
+
         val arUnvocalized = FullMessageReadings.read(context, "مرحبا كيف حالك", "ar")
-        assertEquals(FullMessageReadingStatus.UNAVAILABLE, arUnvocalized.status)
-        assertNull(arUnvocalized.text)
+        assertEquals(FullMessageReadingStatus.AVAILABLE, arUnvocalized.status)
+        assertEquals("marḥaban kayfa ḥāluk", arUnvocalized.text)
+
+        val arSentence = FullMessageReadings.read(context, "أين محطة القطار الجديدة؟", "ar")
+        assertEquals(FullMessageReadingStatus.AVAILABLE, arSentence.status)
+        assertEquals("ayna maḥaṭṭa al-qiṭār al-jadīda?", arSentence.text)
 
         val arVocalized = FullMessageReadings.read(context, "غدًا", "ar")
         assertEquals(FullMessageReadingStatus.AVAILABLE, arVocalized.status)
-        assertFalse(arVocalized.text.isNullOrBlank())
+        assertEquals("ghadan", arVocalized.text)
     }
 
     @Test

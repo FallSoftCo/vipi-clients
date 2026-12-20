@@ -224,6 +224,13 @@
       "asset": "legal/upstream/helsinki-nlp-opus-mt-CC-BY-4.0.txt",
       "sha256": "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9",
       "bytes": 18652
+    },
+    {
+      "coordinate": "nyuad-camel-lab:camel-morph-msa:1.0:CC-BY-4.0",
+      "url": "https://github.com/CAMeL-Lab/camel_morph",
+      "asset": "legal/upstream/camel-morph-msa-v1.0-CC-BY-4.0.txt",
+      "sha256": "592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22",
+      "bytes": 19071
     }
   ]
 }

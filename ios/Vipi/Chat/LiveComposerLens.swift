@@ -554,20 +554,43 @@ struct LiveComposerLensInput: View {
             let words = preview.translation.words,
             !words.isEmpty
         {
-            Text(shallowAttributedText(original: preview.translation.original, words: words))
-                .lineLimit(maxLines)
-                .fixedSize(horizontal: false, vertical: true)
+            let baseDirection = ImmersionBidi.baseWritingDirection(
+                for: preview.translation.inputLanguage, text: preview.displayText)
+            Text(
+                Self.shallowAttributedText(
+                    original: preview.translation.original,
+                    words: words,
+                    dominantLanguage: preview.translation.inputLanguage,
+                    practiceLanguage: preview.translation.practiceLanguage
+                )
+            )
+            .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+            .lineLimit(maxLines)
+            .fixedSize(horizontal: false, vertical: true)
         } else {
+            let dominant =
+                preview.isReverseMeaningCheck ? preview.pair.source : preview.translation.practiceLanguage
+            let baseDirection = ImmersionBidi.baseWritingDirection(for: dominant, text: preview.displayText)
             Text(verbatim: preview.displayText)
                 .font(.body)
                 .foregroundStyle(VipiDesign.practiceInk)
+                .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
                 .lineLimit(maxLines)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func shallowAttributedText(original: String, words: [WordReplacement]) -> AttributedString {
+    static func shallowAttributedText(
+        original: String,
+        words: [WordReplacement],
+        dominantLanguage: String,
+        practiceLanguage: String
+    ) -> AttributedString {
         let source = original as NSString
+        let needsIsolation =
+            ImmersionBidi.isRTL(language: dominantLanguage)
+            || ImmersionBidi.isRTL(language: practiceLanguage)
+            || words.contains { ImmersionBidi.hasStrongRTLScript($0.target) }
         var output = AttributedString()
         var cursor = 0
         for word in words {
@@ -578,10 +601,22 @@ struct LiveComposerLensInput: View {
                 part.foregroundColor = VipiDesign.ink
                 output.append(part)
             }
+            if needsIsolation {
+                var open = AttributedString(ImmersionBidi.fsi)
+                open.font = .body
+                open.foregroundColor = VipiDesign.ink
+                output.append(open)
+            }
             var targetPart = AttributedString(word.target)
             targetPart.font = .body.weight(.semibold)
             targetPart.foregroundColor = VipiDesign.practiceInk
             output.append(targetPart)
+            if needsIsolation {
+                var close = AttributedString(ImmersionBidi.pdi)
+                close.font = .body
+                close.foregroundColor = VipiDesign.ink
+                output.append(close)
+            }
             cursor = word.start + word.length
         }
         if cursor < source.length {

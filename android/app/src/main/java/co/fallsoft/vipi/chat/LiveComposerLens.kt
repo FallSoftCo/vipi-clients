@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -67,6 +68,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.ImmersionBidiText
 import co.fallsoft.vipi.immersion.LiveComposerLensPolicy
 import co.fallsoft.vipi.immersion.LiveComposerLensPreview
 import co.fallsoft.vipi.immersion.LiveComposerLensState
@@ -493,7 +495,7 @@ internal fun LiveComposerLensInput(
                                 }
                             Text(
                                 text = styled,
-                                style = textStyle.copy(color = practiceInkColor),
+                                style = lensTextStyle(textStyle, practiceInkColor, previewToShow),
                                 maxLines = maxLines,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier =
@@ -612,15 +614,42 @@ internal fun LiveComposerLensInput(
     )
 }
 
-private fun buildLensAnnotatedText(
+private fun lensTextStyle(
+    baseStyle: TextStyle,
+    inkColor: Color,
+    preview: LiveComposerLensPreview,
+): TextStyle {
+    val direction =
+        when (
+            ImmersionBidiText.resolveBaseTextDirection(
+                preview.dominantLanguage,
+                preview.displayText,
+            )
+        ) {
+            View.TEXT_DIRECTION_RTL -> TextDirection.Rtl
+            View.TEXT_DIRECTION_LTR -> TextDirection.Ltr
+            else -> TextDirection.Content
+        }
+    return baseStyle.copy(color = inkColor, textDirection = direction)
+}
+
+internal fun buildLensAnnotatedText(
     preview: LiveComposerLensPreview,
     inkColor: Color,
     highlightFillColor: Color,
 ): AnnotatedString = buildAnnotatedString {
-    append(preview.displayText)
-    for (range in preview.targetHighlights) {
-        val start = range.first.coerceIn(0, preview.displayText.length)
-        val end = (range.last + 1).coerceIn(start, preview.displayText.length)
+    val isolated =
+        ImmersionBidiText.isolateInsertedRanges(
+            text = preview.displayText,
+            highlights = preview.targetHighlights,
+            spoken = null,
+            dominantLanguage = preview.dominantLanguage,
+            practiceLanguage = preview.spokenLanguage,
+        )
+    append(isolated.text)
+    for (range in isolated.highlights) {
+        val start = range.first.coerceIn(0, isolated.text.length)
+        val end = (range.last + 1).coerceIn(start, isolated.text.length)
         if (end > start) {
             addStyle(
                 SpanStyle(

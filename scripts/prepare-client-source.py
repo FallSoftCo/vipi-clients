@@ -29,6 +29,7 @@ FILES = (
     "scripts/prepare-ios-project.sh",
     "scripts/prepare-client-source.py",
     "scripts/export-marked-chinese-readings.mjs",
+    "scripts/build-arabic-reading-lexicon.py",
     "qa/immersion/chinese-reading-upstream-r01/pinyin-pro-3.29.5.tgz",
     "qa/immersion/chinese-reading-upstream-r01/LICENSE.upstream",
     "qa/immersion/chinese-reading-upstream-r01/provenance.json",

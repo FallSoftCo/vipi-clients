@@ -89,6 +89,7 @@ private suspend fun ConversationTranslation.previewTargetDraftMeaning(
                 spokenLanguage = target,
                 isReverseMeaning = true,
                 targetHighlights = emptyList(),
+                dominantLanguage = source,
             ),
         prepared = prepared,
     )
@@ -125,6 +126,7 @@ private suspend fun ConversationTranslation.previewDeepForward(
                 spokenLanguage = target,
                 isReverseMeaning = false,
                 targetHighlights = emptyList(),
+                dominantLanguage = target,
             ),
         prepared = prepared,
     )
@@ -185,6 +187,7 @@ private suspend fun ConversationTranslation.previewShallowReadOnly(
                             spokenLanguage = target,
                             isReverseMeaning = false,
                             targetHighlights = WordReplacement.ranges(spans, reading = false),
+                            dominantLanguage = prepared.inputLanguage,
                         ),
                     prepared = prepared,
                 )
@@ -213,6 +216,7 @@ private suspend fun ConversationTranslation.previewShallowReadOnly(
                 spokenLanguage = target,
                 isReverseMeaning = false,
                 targetHighlights = emptyList(),
+                dominantLanguage = target,
             ),
         prepared = null,
     )

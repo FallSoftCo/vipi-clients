@@ -1,0 +1,457 @@
+{
+  "schema": "vipi-arabic-immersion-vectors-v1",
+  "lexicon_policy": "ar-readings-2",
+  "lexicon_sha256": "c5dd0e423e4356c58623b07c1adaec58dbbd66d63a36b51a331dcfaffc16bda3",
+  "forbidden_artifacts": ["ạ", "ẗ", "gẖ", "kẖ", "ⁿ", "̊", "◌"],
+  "gate3_arabic_attestation_vectors": [
+    {
+      "name": "proclitic_al_definite_coffee",
+      "isolated": "قهوة",
+      "sentence": "هل نذهب لشرب القهوة غدًا؟",
+      "expected": true
+    },
+    {
+      "name": "proclitic_al_on_isolated_word",
+      "isolated": "القهوة",
+      "sentence": "أريد قهوة ساخنة",
+      "expected": true
+    },
+    {
+      "name": "proclitic_bil_car",
+      "isolated": "سيارة",
+      "sentence": "ذاهب للعمل بالسيارة",
+      "expected": true
+    },
+    {
+      "name": "proclitic_lil_work",
+      "isolated": "عمل",
+      "sentence": "ذاهب للعمل بالسيارة",
+      "expected": true
+    },
+    {
+      "name": "proclitic_wal_bread",
+      "isolated": "خبز",
+      "sentence": "أريد الماء والخبز",
+      "expected": true
+    },
+    {
+      "name": "proclitic_wa_bil_book",
+      "isolated": "كتاب",
+      "sentence": "وجدته وبالكتاب الجديد",
+      "expected": true
+    },
+    {
+      "name": "verb_prefix_want_3ms_to_1s",
+      "isolated": "يريد",
+      "sentence": "أنا أريد قهوة",
+      "expected": true
+    },
+    {
+      "name": "verb_prefix_want_1s_to_3ms",
+      "isolated": "أريد",
+      "sentence": "هو يريد القهوة",
+      "expected": true
+    },
+    {
+      "name": "verb_prefix_go_imp_to_1p",
+      "isolated": "اذهب",
+      "sentence": "هل نذهب غدًا؟",
+      "expected": true
+    },
+    {
+      "name": "verb_prefix_go_1p_to_fut_1s",
+      "isolated": "نذهب",
+      "sentence": "سأذهب إلى العمل",
+      "expected": true
+    },
+    {
+      "name": "verb_prefix_know_3ms_to_1s",
+      "isolated": "يعرف",
+      "sentence": "أنا لا أعرف أين المحطة",
+      "expected": true
+    },
+    {
+      "name": "verb_prefix_know_1s_to_3ms",
+      "isolated": "أعرف",
+      "sentence": "هو يعرف الطريق",
+      "expected": true
+    },
+    {
+      "name": "taa_marbuta_to_taa_possessive_coffee",
+      "isolated": "قهوة",
+      "sentence": "أحب قهوتي في الصباح",
+      "expected": true
+    },
+    {
+      "name": "taa_marbuta_to_taa_possessive_car",
+      "isolated": "سيارة",
+      "sentence": "أين سيارتك الجديدة؟",
+      "expected": true
+    },
+    {
+      "name": "trilateral_stem_possessive_day",
+      "isolated": "يوم",
+      "sentence": "كيف كان يومك؟",
+      "expected": true
+    },
+    {
+      "name": "trilateral_stem_definite_day",
+      "isolated": "يوم",
+      "sentence": "الطقس جميل اليوم",
+      "expected": true
+    },
+    {
+      "name": "trilateral_stem_feminine_good",
+      "isolated": "جيد",
+      "sentence": "هذه فكرة جيدة جدًا",
+      "expected": true
+    },
+    {
+      "name": "trilateral_stem_masculine_from_feminine_good",
+      "isolated": "جيدة",
+      "sentence": "الطقس جيد اليوم",
+      "expected": true
+    },
+    {
+      "name": "trilateral_stem_possessive_house",
+      "isolated": "بيت",
+      "sentence": "أعود إلى بيتي مساءً",
+      "expected": true
+    },
+    {
+      "name": "diacritic_tanween_tomorrow",
+      "isolated": "غدا",
+      "sentence": "قهوة غدًا؟",
+      "expected": true
+    },
+    {
+      "name": "diacritic_tanween_reverse_tomorrow",
+      "isolated": "غدًا",
+      "sentence": "نلتقي غدا صباحا",
+      "expected": true
+    },
+    {
+      "name": "diacritic_shadda_car",
+      "isolated": "سيارة",
+      "sentence": "اشترى سيّارة جديدة",
+      "expected": true
+    },
+    {
+      "name": "orthography_hamza_fold_where",
+      "isolated": "أين",
+      "sentence": "اين محطة القطار؟",
+      "expected": true
+    },
+    {
+      "name": "orthography_alef_maqsura_fold_to",
+      "isolated": "إلى",
+      "sentence": "ذاهب الى العمل",
+      "expected": true
+    },
+    {
+      "name": "orthography_heh_taa_marbuta_coffee",
+      "isolated": "قهوه",
+      "sentence": "أريد قهوة الآن",
+      "expected": true
+    },
+    {
+      "name": "negative_yesterday_vs_tomorrow",
+      "isolated": "أمس",
+      "sentence": "هل نلتقي غدًا؟",
+      "expected": false
+    },
+    {
+      "name": "negative_riverbank_vs_financial_bank",
+      "isolated": "ضفة",
+      "sentence": "أذهب إلى البنك غدًا",
+      "expected": false
+    },
+    {
+      "name": "negative_financial_bank_vs_riverbank",
+      "isolated": "بنك",
+      "sentence": "نجلس قرب ضفة النهر",
+      "expected": false
+    },
+    {
+      "name": "negative_dog_vs_book",
+      "isolated": "كلب",
+      "sentence": "قرأت الكتاب الجديد",
+      "expected": false
+    },
+    {
+      "name": "negative_morning_vs_good_evening",
+      "isolated": "صباح",
+      "sentence": "مساء الخير يا صديقي",
+      "expected": false
+    },
+    {
+      "name": "negative_tin_can_vs_modal_can",
+      "isolated": "علبة",
+      "sentence": "هل يمكننا الذهاب معًا؟",
+      "expected": false
+    },
+    {
+      "name": "negative_library_vs_book",
+      "isolated": "مكتبة",
+      "sentence": "قرأت الكتاب اليوم",
+      "expected": false
+    },
+    {
+      "name": "negative_moon_vs_sun",
+      "isolated": "قمر",
+      "sentence": "الشمس مشرقة اليوم",
+      "expected": false
+    }
+  ],
+  "arabic_reading_vectors": [
+    {
+      "name": "unvocalized_greeting_how_are_you",
+      "input": "مرحبا كيف حالك؟",
+      "expected_reading": "marḥaban kayfa ḥāluk?",
+      "expected_pieces": [
+        { "start": 0, "end": 5, "source": "مرحبا", "rendered": "marḥaban" },
+        { "start": 5, "end": 6, "source": " ", "rendered": " " },
+        { "start": 6, "end": 9, "source": "كيف", "rendered": "kayfa" },
+        { "start": 9, "end": 10, "source": " ", "rendered": " " },
+        { "start": 10, "end": 14, "source": "حالك", "rendered": "ḥāluk" },
+        { "start": 14, "end": 15, "source": "؟", "rendered": "?" }
+      ]
+    },
+    {
+      "name": "unvocalized_coffee_tomorrow_with_trailing_tanween",
+      "input": "قهوة غدًا؟",
+      "expected_reading": "qahwa ghadan?",
+      "expected_pieces": [
+        { "start": 0, "end": 4, "source": "قهوة", "rendered": "qahwa" },
+        { "start": 4, "end": 5, "source": " ", "rendered": " " },
+        { "start": 5, "end": 9, "source": "غدًا", "rendered": "ghadan" },
+        { "start": 9, "end": 10, "source": "؟", "rendered": "?" }
+      ]
+    },
+    {
+      "name": "unvocalized_train_station",
+      "input": "أين محطة القطار الجديدة؟",
+      "expected_reading": "ayna maḥaṭṭa al-qiṭār al-jadīda?",
+      "expected_pieces": [
+        { "start": 0, "end": 3, "source": "أين", "rendered": "ayna" },
+        { "start": 3, "end": 4, "source": " ", "rendered": " " },
+        { "start": 4, "end": 8, "source": "محطة", "rendered": "maḥaṭṭa" },
+        { "start": 8, "end": 9, "source": " ", "rendered": " " },
+        { "start": 9, "end": 15, "source": "القطار", "rendered": "al-qiṭār" },
+        { "start": 15, "end": 16, "source": " ", "rendered": " " },
+        { "start": 16, "end": 23, "source": "الجديدة", "rendered": "al-jadīda" },
+        { "start": 23, "end": 24, "source": "؟", "rendered": "?" }
+      ]
+    },
+    {
+      "name": "unvocalized_water_and_bread",
+      "input": "الماء والخبز",
+      "expected_reading": "al-mā' wal-khubz",
+      "expected_pieces": [
+        { "start": 0, "end": 5, "source": "الماء", "rendered": "al-mā'" },
+        { "start": 5, "end": 6, "source": " ", "rendered": " " },
+        { "start": 6, "end": 12, "source": "والخبز", "rendered": "wal-khubz" }
+      ]
+    },
+    {
+      "name": "unvocalized_sun_letter_peace",
+      "input": "السلام عليكم",
+      "expected_reading": "as-salām ʿalaykum",
+      "expected_pieces": [
+        { "start": 0, "end": 6, "source": "السلام", "rendered": "as-salām" },
+        { "start": 6, "end": 7, "source": " ", "rendered": " " },
+        { "start": 7, "end": 12, "source": "عليكم", "rendered": "ʿalaykum" }
+      ]
+    },
+    {
+      "name": "unvocalized_thank_you",
+      "input": "شكرا جزيلا",
+      "expected_reading": "shukran jazīlan",
+      "expected_pieces": [
+        { "start": 0, "end": 4, "source": "شكرا", "rendered": "shukran" },
+        { "start": 4, "end": 5, "source": " ", "rendered": " " },
+        { "start": 5, "end": 10, "source": "جزيلا", "rendered": "jazīlan" }
+      ]
+    },
+    {
+      "name": "unvocalized_commute_proclitics",
+      "input": "ذاهب للعمل بالسيارة",
+      "expected_reading": "dhāhib lil-ʿamal bis-sayyāra",
+      "expected_pieces": [
+        { "start": 0, "end": 4, "source": "ذاهب", "rendered": "dhāhib" },
+        { "start": 4, "end": 5, "source": " ", "rendered": " " },
+        { "start": 5, "end": 10, "source": "للعمل", "rendered": "lil-ʿamal" },
+        { "start": 10, "end": 11, "source": " ", "rendered": " " },
+        { "start": 11, "end": 19, "source": "بالسيارة", "rendered": "bis-sayyāra" }
+      ]
+    },
+    {
+      "name": "unvocalized_sun_letters_and_oov_proclitic",
+      "input": "الشمس والنهر وبالقطار",
+      "expected_reading": "ash-shams wan-nahr wa-bil-qiṭār",
+      "expected_pieces": [
+        { "start": 0, "end": 5, "source": "الشمس", "rendered": "ash-shams" },
+        { "start": 5, "end": 6, "source": " ", "rendered": " " },
+        { "start": 6, "end": 12, "source": "والنهر", "rendered": "wan-nahr" },
+        { "start": 12, "end": 13, "source": " ", "rendered": " " },
+        { "start": 13, "end": 21, "source": "وبالقطار", "rendered": "wa-bil-qiṭār" }
+      ]
+    },
+    {
+      "name": "unvocalized_evening_tanween_enrichment_and_alternate_order",
+      "input": "مرحباً مساءً بالقهوة",
+      "expected_reading": "marḥaban masā'an bil-qahwa",
+      "expected_pieces": [
+        { "start": 0, "end": 6, "source": "مرحباً", "rendered": "marḥaban" },
+        { "start": 6, "end": 7, "source": " ", "rendered": " " },
+        { "start": 7, "end": 12, "source": "مساءً", "rendered": "masā'an" },
+        { "start": 12, "end": 13, "source": " ", "rendered": " " },
+        { "start": 13, "end": 20, "source": "بالقهوة", "rendered": "bil-qahwa" }
+      ]
+    },
+    {
+      "name": "vocalized_arabic_gemination",
+      "input": "عَرَبِيّ",
+      "expected_reading": "ʿarabiyy",
+      "expected_pieces": [
+        { "start": 0, "end": 8, "source": "عَرَبِيّ", "rendered": "ʿarabiyy" }
+      ]
+    },
+    {
+      "name": "vocalized_water_and_bread",
+      "input": "المَاءُ وَالخُبْزُ",
+      "expected_reading": "al-mā'u wal-khubzu",
+      "expected_pieces": [
+        { "start": 0, "end": 7, "source": "المَاءُ", "rendered": "al-mā'u" },
+        { "start": 7, "end": 8, "source": " ", "rendered": " " },
+        { "start": 8, "end": 18, "source": "وَالخُبْزُ", "rendered": "wal-khubzu" }
+      ]
+    },
+    {
+      "name": "vocalized_train_station_full_case",
+      "input": "أَيْنَ مَحَطَّةُ الْقِطَارِ الْجَدِيدَةُ؟",
+      "expected_reading": "ayna maḥaṭṭatu al-qiṭāri al-jadīdatu?",
+      "expected_pieces": [
+        { "start": 0, "end": 6, "source": "أَيْنَ", "rendered": "ayna" },
+        { "start": 6, "end": 7, "source": " ", "rendered": " " },
+        { "start": 7, "end": 16, "source": "مَحَطَّةُ", "rendered": "maḥaṭṭatu" },
+        { "start": 16, "end": 17, "source": " ", "rendered": " " },
+        { "start": 17, "end": 27, "source": "الْقِطَارِ", "rendered": "al-qiṭāri" },
+        { "start": 27, "end": 28, "source": " ", "rendered": " " },
+        { "start": 28, "end": 40, "source": "الْجَدِيدَةُ", "rendered": "al-jadīdatu" },
+        { "start": 40, "end": 41, "source": "؟", "rendered": "?" }
+      ]
+    },
+    {
+      "name": "oov_neologism_fallback_never_unavailable",
+      "input": "زوربلاكس",
+      "expected_reading": "zūrblāks",
+      "expected_pieces": [
+        { "start": 0, "end": 8, "source": "زوربلاكس", "rendered": "zūrblāks" }
+      ]
+    },
+    {
+      "name": "protected_literals_url_code_email_and_digits",
+      "input": "قابلني الساعة 18:30 https://example.test/ar `code_1` qa@example.test",
+      "expected_reading": "qābilnī as-sāʿa 18:30 https://example.test/ar `code_1` qa@example.test",
+      "expected_pieces": [
+        { "start": 0, "end": 6, "source": "قابلني", "rendered": "qābilnī" },
+        { "start": 6, "end": 7, "source": " ", "rendered": " " },
+        { "start": 7, "end": 13, "source": "الساعة", "rendered": "as-sāʿa" },
+        { "start": 13, "end": 20, "source": " 18:30 ", "rendered": " 18:30 " },
+        { "start": 20, "end": 43, "source": "https://example.test/ar", "rendered": "https://example.test/ar" },
+        { "start": 43, "end": 44, "source": " ", "rendered": " " },
+        { "start": 44, "end": 52, "source": "`code_1`", "rendered": "`code_1`" },
+        { "start": 52, "end": 53, "source": " ", "rendered": " " },
+        { "start": 53, "end": 68, "source": "qa@example.test", "rendered": "qa@example.test" }
+      ]
+    },
+    {
+      "name": "arabic_indic_digits_and_punctuation",
+      "input": "الساعة ١٨:٣٠، نعم؛ ممتاز؟",
+      "expected_reading": "as-sāʿa 18:30, naʿam; mumtāz?",
+      "expected_pieces": [
+        { "start": 0, "end": 6, "source": "الساعة", "rendered": "as-sāʿa" },
+        { "start": 6, "end": 14, "source": " ١٨:٣٠، ", "rendered": " 18:30, " },
+        { "start": 14, "end": 17, "source": "نعم", "rendered": "naʿam" },
+        { "start": 17, "end": 19, "source": "؛ ", "rendered": "; " },
+        { "start": 19, "end": 24, "source": "ممتاز", "rendered": "mumtāz" },
+        { "start": 24, "end": 25, "source": "؟", "rendered": "?" }
+      ]
+    }
+  ],
+  "shallow_arabic_bidi_vectors": [
+    {
+      "name": "adjacent_arabic_words_in_english",
+      "display_text": "I want قهوة غدًا",
+      "highlights": [
+        { "start": 7, "length": 4 },
+        { "start": 12, "length": 4 }
+      ],
+      "dominant_language": "en",
+      "practice_language": "ar",
+      "expected_isolated_text": "I want \u2068قهوة\u2069 \u2068غدًا\u2069",
+      "expected_highlights": [
+        { "start": 8, "length": 4 },
+        { "start": 15, "length": 4 }
+      ],
+      "expected_base_direction": "ltr"
+    },
+    {
+      "name": "leading_arabic_word_in_english",
+      "display_text": "صباح good!",
+      "highlights": [
+        { "start": 0, "length": 4 }
+      ],
+      "dominant_language": "en",
+      "practice_language": "ar",
+      "expected_isolated_text": "\u2068صباح\u2069 good!",
+      "expected_highlights": [
+        { "start": 1, "length": 4 }
+      ],
+      "expected_base_direction": "ltr"
+    },
+    {
+      "name": "trailing_comma_punctuation_in_english",
+      "display_text": "I want قهوة, please!",
+      "highlights": [
+        { "start": 7, "length": 4 }
+      ],
+      "dominant_language": "en",
+      "practice_language": "ar",
+      "expected_isolated_text": "I want \u2068قهوة\u2069, please!",
+      "expected_highlights": [
+        { "start": 8, "length": 4 }
+      ],
+      "expected_base_direction": "ltr"
+    },
+    {
+      "name": "trailing_question_mark_in_english",
+      "display_text": "I want قهوة?",
+      "highlights": [
+        { "start": 7, "length": 4 }
+      ],
+      "dominant_language": "en",
+      "practice_language": "ar",
+      "expected_isolated_text": "I want \u2068قهوة\u2069?",
+      "expected_highlights": [
+        { "start": 8, "length": 4 }
+      ],
+      "expected_base_direction": "ltr"
+    },
+    {
+      "name": "english_word_in_arabic_host",
+      "display_text": "أريد coffee غدًا",
+      "highlights": [
+        { "start": 5, "length": 6 }
+      ],
+      "dominant_language": "ar",
+      "practice_language": "en",
+      "expected_isolated_text": "أريد \u2068coffee\u2069 غدًا",
+      "expected_highlights": [
+        { "start": 6, "length": 6 }
+      ],
+      "expected_base_direction": "rtl"
+    }
+  ]
+}

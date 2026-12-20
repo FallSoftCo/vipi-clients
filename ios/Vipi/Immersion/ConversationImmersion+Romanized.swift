@@ -276,9 +276,7 @@ extension ConversationImmersion {
                     guard valid() else { return nil }
                     let state = FullSentenceReadings.state(
                         text: translated, language: pair.target, reading: resolved.value, failure: resolved.failure)
-                    let allowUnvocalizedArabic =
-                        pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(translated)
-                    guard state.status != .unavailable || allowUnvocalizedArabic else { continue }
+                    guard state.status != .unavailable else { continue }
                     let word = IntroducedWord(
                         source: input, target: pair.target, key: candidate.key,
                         translation: translated, reading: state.status == .available ? resolved.value?.text : nil)
@@ -382,11 +380,8 @@ extension ConversationImmersion {
                 guard valid() else { return .aborted }
                 let state = FullSentenceReadings.state(
                     text: target, language: pair.target, reading: resolved.value, failure: resolved.failure)
-                // A mandatory guide must actually exist before introducing
-                // the word, except unvocalized Arabic where consonant soup is forbidden.
-                let allowUnvocalizedArabic =
-                    pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(target)
-                guard state.status != .unavailable || allowUnvocalizedArabic else {
+                // A mandatory guide must actually exist before introducing the word.
+                guard state.status != .unavailable else {
                     throw ProviderError.unavailable
                 }
                 let word = IntroducedWord(

@@ -16,6 +16,27 @@ import java.util.Locale
 object TranslationIntegrityGuard {
     private val NO_SPACE_SCRIPTS = setOf("zh", "ja", "th")
     private val WORD_TOKEN_REGEX = Regex("[\\p{L}\\p{M}]+")
+    private val ARABIC_PROCLITICS =
+        listOf(
+            "وبال",
+            "وكال",
+            "ولل",
+            "فبال",
+            "فكال",
+            "فلل",
+            "وال",
+            "فال",
+            "بال",
+            "كال",
+            "لل",
+            "ال",
+            "و",
+            "ف",
+            "ب",
+            "ل",
+            "ك",
+        )
+    private val ARABIC_VERB_PREFIXES = listOf("سا", "ست", "سي", "سن", "ا", "ت", "ي", "ن")
 
     /**
      * Returns true when [practiceText] is a valid local translation of a Romanized utterance from
@@ -95,6 +116,10 @@ object TranslationIntegrityGuard {
             return true
         }
 
+        if (targetCode == "ar") {
+            return isArabicContextuallyAttested(normWord, normSentence)
+        }
+
         val wordTokens = extractContentTokens(normWord)
         val sentenceTokens = extractContentTokens(normSentence)
         if (wordTokens.isEmpty() || sentenceTokens.isEmpty()) return false
@@ -112,9 +137,9 @@ object TranslationIntegrityGuard {
             return true
         }
 
-        // For inflected scripts (Latin/Cyrillic/Greek/Indic/Arabic/Malayalam/etc.), accept a
-        // matching content-word stem of at least 4 characters (never truncating a 4-char word down
-        // to 3 chars, e.g. "work" matches "working"/"works" but not "world").
+        // For inflected scripts (Latin/Cyrillic/Greek/Indic/Malayalam/etc.), accept a matching
+        // content-word stem of at least 4 characters (never truncating a 4-char word down to 3
+        // chars, e.g. "work" matches "working"/"works" but not "world").
         if (primary.length >= 4) {
             val stemLen = minOf(primary.length, maxOf(4, (primary.length * 3) / 4))
             val stem = primary.substring(0, stemLen)
@@ -128,6 +153,133 @@ object TranslationIntegrityGuard {
         }
         return false
     }
+
+    /**
+     * Normalizes Arabic text for Gate 3 attestation by stripping harakat/tashkeel and tatweel,
+     * folding alef hamza/madda/wasl variants (`أ/إ/آ/ٱ -> ا`), and folding alef maqsura (`ى -> ي`).
+     */
+    fun normalizeArabicForAttestation(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            val code = ch.code
+            if (
+                code == 0x0640 ||
+                    code in 0x0610..0x061A ||
+                    code in 0x064B..0x065F ||
+                    code == 0x0670 ||
+                    code in 0x06D6..0x06ED
+            ) {
+                continue
+            }
+            sb.append(
+                when (ch) {
+                    '\u0623',
+                    '\u0625',
+                    '\u0622',
+                    '\u0671' -> '\u0627'
+                    '\u0649',
+                    '\u06CC',
+                    '\u06D2' -> '\u064A'
+                    '\u06A9' -> '\u0643'
+                    '\u06C0' -> '\u0629'
+                    '\u06C1' -> '\u0647'
+                    else -> ch
+                }
+            )
+        }
+        return sb.toString()
+    }
+
+    private fun isArabicContextuallyAttested(normWord: String, normSentence: String): Boolean {
+        val arWord = normalizeArabicForAttestation(normWord)
+        val arSentence = normalizeArabicForAttestation(normSentence)
+        if (arWord.isEmpty() || arSentence.isEmpty()) return false
+        if (containsAtWordBoundary(arSentence, arWord)) return true
+
+        val wordTokens = extractContentTokens(arWord)
+        val sentenceTokens = extractContentTokens(arSentence)
+        if (wordTokens.isEmpty() || sentenceTokens.isEmpty()) return false
+
+        val primary = wordTokens.maxByOrNull { it.length } ?: return false
+        if (primary in sentenceTokens) return true
+
+        val wordNounStems = arabicProcliticStems(primary)
+        val wordVerbStems = arabicVerbStems(primary)
+        for (candidate in sentenceTokens) {
+            val sentNounStems = arabicProcliticStems(candidate)
+            for (ws in wordNounStems) {
+                for (ss in sentNounStems) {
+                    if (arabicStemsMatch(ws, ss)) return true
+                }
+            }
+            val sentVerbStems = arabicVerbStems(candidate)
+            for (ws in wordVerbStems) {
+                for (ss in sentVerbStems) {
+                    if (arabicStemsMatch(ws, ss)) return true
+                }
+            }
+        }
+        return false
+    }
+
+    private fun arabicProcliticStems(token: String): List<String> {
+        val out = ArrayList<String>(3)
+        out.add(token)
+        for (prefix in ARABIC_PROCLITICS) {
+            if (token.startsWith(prefix) && token.length - prefix.length >= 3) {
+                out.add(token.substring(prefix.length))
+            }
+        }
+        return out
+    }
+
+    private fun arabicVerbStems(token: String): List<String> {
+        val out = ArrayList<String>(3)
+        out.add(token)
+        if (token.startsWith("ال")) return out
+        for (prefix in ARABIC_VERB_PREFIXES) {
+            if (token.startsWith(prefix) && token.length - prefix.length >= 3) {
+                out.add(token.substring(prefix.length))
+            }
+        }
+        return out
+    }
+
+    private fun arabicStemsMatch(a: String, b: String): Boolean {
+        if (a == b) return true
+        if (canonicalFinalTaa(a) == canonicalFinalTaa(b)) return true
+        val shorter: String
+        val longer: String
+        if (a.length <= b.length) {
+            shorter = a
+            longer = b
+        } else {
+            shorter = b
+            longer = a
+        }
+        if (longer.length - shorter.length > 3) return false
+        if (shorter.length >= 3 && longer.startsWith(shorter)) return true
+        if (shorter.endsWith('\u0629') || shorter.endsWith('\u0647')) {
+            val withTaa = shorter.substring(0, shorter.length - 1) + '\u062A'
+            if (withTaa.length >= 3 && longer.startsWith(withTaa)) return true
+            val stripped = shorter.substring(0, shorter.length - 1)
+            if (
+                stripped.length >= 3 &&
+                    longer.startsWith(stripped) &&
+                    longer.length - stripped.length <= 3
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun canonicalFinalTaa(token: String): String =
+        if (token.endsWith('\u0629') || token.endsWith('\u0647')) {
+            token.substring(0, token.length - 1) + '\u0629'
+        } else {
+            token
+        }
 
     private fun containsAtWordBoundary(haystack: String, needle: String): Boolean {
         var searchFrom = 0

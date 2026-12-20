@@ -8,7 +8,8 @@ struct FullSentenceReadings: Sendable {
     static let policy =
         "live-full-text-2-byte-contract:" + ChineseFullReading.policy + ":" + ChineseFullReading.dataSHA256 + ":"
         + KoreanFullReading.policy + ":" + JapaneseFullReading.policy
-        + ":indo-aryan-schwa-1:ar-harakat-1:cf-language-latin-literals-2"
+        + ":indo-aryan-schwa-1:" + ArabicReadings.policy + ":" + ArabicReadings.dataSHA256
+        + ":cf-language-latin-literals-2"
     static let statePolicy = "reading-status-4:" + policy
     private static let namedTransforms = [
         "be": "Belarusian-Latin/BGN", "bg": "Bulgarian-Latin/BGN", "mk": "Macedonian-Latin/BGN",
@@ -81,10 +82,7 @@ struct FullSentenceReadings: Sendable {
             if !result.issues.isEmpty { return failed(.unresolved) }
             value = result.reading
         case "ar":
-            guard RomanizedScriptShield.isArabicVocalized(text) else { return failed(.unresolved) }
-            value = FullReadingRequirement.transformingReadableText(text) {
-                Self.romanize($0, language: language)
-            }
+            value = ArabicReadings.shared.resolve(text).reading
         case _ where IndoAryanReadings.supports(language):
             value = FullReadingRequirement.transformingReadableText(text) {
                 IndoAryanReadings.resolve($0, language: language).reading
@@ -136,6 +134,12 @@ struct FullSentenceReadings: Sendable {
             else { return [] }
             pieces = result.pieces.map {
                 (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.reading)
+            }
+        case "ar":
+            let result = ArabicReadings.shared.resolve(text)
+            guard result.reading.utf8.elementsEqual(reading.utf8) else { return [] }
+            pieces = result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
             }
         case _ where IndoAryanReadings.supports(language):
             let result = IndoAryanReadings.resolve(text, language: language)

@@ -18,4 +18,11 @@ tasks.named<JacocoReport>("jacocoTestReport") {
     }
 }
 
+tasks.named<Copy>("processTestResources") {
+    from("../../data/readings") {
+        include("arabic-vocalized.tsv.gz")
+        into("readings")
+    }
+}
+
 dependencies { testImplementation("junit:junit:4.13.2") }

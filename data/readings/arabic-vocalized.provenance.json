@@ -1,0 +1,28 @@
+{
+  "schema": "vipi-reading-data-provenance-1",
+  "language": "ar",
+  "policy": "ar-readings-2",
+  "runtime_data": "arabic-vocalized.tsv.gz",
+  "entries": 24003,
+  "bytes": 230975,
+  "uncompressed_bytes": 724312,
+  "sha256": "c5dd0e423e4356c58623b07c1adaec58dbbd66d63a36b51a331dcfaffc16bda3",
+  "source_export": "scripts/build-arabic-reading-lexicon.py",
+  "license": "CC BY 4.0 + MIT",
+  "upstreams": [
+    {
+      "name": "Camel Morph MSA v1.0",
+      "license": "CC BY 4.0",
+      "attribution": "Camel Morph MSA v1.0 © 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024).",
+      "url": "https://github.com/CAMeL-Lab/camel_morph"
+    },
+    {
+      "name": "HermitDave FrequencyWords 2018 (ar_50k.txt)",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2016 Hermit Dave (MIT License).",
+      "url": "https://github.com/hermitdave/FrequencyWords"
+    }
+  ],
+  "reproduce": "python3 scripts/build-arabic-reading-lexicon.py --camel-db <path/to/camel_morph_msa_v1.0.db> --freq-file <path/to/ar_50k.txt>",
+  "semantics": "Frequency-ordered pausal Modern Standard Arabic (MSA) vocalization lexicon built from Camel Morph MSA v1.0 (CC BY 4.0) and FrequencyWords ar_50k (MIT) with curated conversational MSA overrides. Preserves lexical tanween adverbs and canonical sun/moon definite-article tashkeel; zero GPL/LGPL sources."
+}

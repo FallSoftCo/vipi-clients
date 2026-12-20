@@ -72,6 +72,7 @@ struct ChatMessageArrival {
         case unavailable, timedOut, cancelled, modelNotReady, unsupported, preparation
     }
     var request: Request?
+    var activeSessionPair: TranslationPair?
     var availability = LocalLanguageAvailability.checking
     var revision = 0
     var pair = TranslationPair(source: "en", target: "es")
@@ -113,6 +114,8 @@ struct ChatMessageArrival {
     @ObservationIgnored var inFlight: [ImmersionRequestIdentity: (UUID, Task<FullMessageTranslation?, Never>)] = [:]
     @ObservationIgnored var pending: [Request] = []
     @ObservationIgnored var replies: [UUID: CheckedContinuation<String?, Never>] = [:]
+    @ObservationIgnored var requestWaiters:
+        [UUID: (pair: TranslationPair, continuation: CheckedContinuation<Request?, Never>)] = [:]
     @ObservationIgnored var deadlines: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored var requestTimeouts: [UUID: Duration] = [:]
     struct WarmWork {

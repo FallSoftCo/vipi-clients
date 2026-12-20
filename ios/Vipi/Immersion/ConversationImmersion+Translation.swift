@@ -131,8 +131,15 @@ extension ConversationImmersion {
     {
         guard !closed, !Task.isCancelled, identity == self.identity(messageID: identity.messageID, text: identity.text)
         else { return nil }
-        let needsRefresh = stored.words == nil && !hasCurrentReadingState(stored)
-        let saved = needsRefresh ? await refreshReading(stored, for: identity) : stored
+        let saved: FullMessageTranslation
+        let needsRefresh: Bool
+        if stored.words != nil {
+            needsRefresh = stored.readingState?.policy != FullSentenceReadings.statePolicy
+            saved = needsRefresh ? await refreshShallowWordReadings(stored, for: identity) : stored
+        } else {
+            needsRefresh = !hasCurrentReadingState(stored)
+            saved = needsRefresh ? await refreshReading(stored, for: identity) : stored
+        }
         guard !closed, !Task.isCancelled, identity == self.identity(messageID: identity.messageID, text: identity.text)
         else { return nil }
         if needsRefresh { saveTranslation(saved, identity: identity) }
@@ -536,13 +543,17 @@ extension ConversationImmersion {
         let deadline = ContinuousClock.now.advanced(by: fullTranslationTimeout)
         do {
             if let plan = try savedPlan(identity) {
-                let value = try await rebuild(plan, identity: identity)
-                guard valid() else { return nil }
-                try commit(value, plan: plan, introduced: nil, identity: identity)
-                remember(value, for: identity)
-                readingRevision += 1
-                lastOutcome = .init(localTranslationCalls: 0, cacheHit: true)
-                return value
+                if shouldHealEmptyShallowPlan(plan, cached: nil, identity: identity) {
+                    removeStaleEmptyPlan(identity)
+                } else {
+                    let value = try await rebuild(plan, identity: identity)
+                    guard valid() else { return nil }
+                    try commit(value, plan: plan, introduced: nil, identity: identity)
+                    remember(value, for: identity)
+                    readingRevision += 1
+                    lastOutcome = .init(localTranslationCalls: 0, cacheHit: true)
+                    return value
+                }
             }
             let groups = await classifiedGroups(in: identity.text, forcedInput: identity.inputLanguage)
             guard valid() else { return nil }

@@ -90,6 +90,59 @@ extension ConversationImmersion {
         guard !closed, let active = request, active.pair == pair, active.epoch == epoch else { return nil }
         return active
     }
+    /// Suspends cleanly until a request for `pair` becomes active, without tearing down the
+    /// mounted translation session between rapid sequential same-pair probes (e.g. Gate 3).
+    func waitForNextRequest(for pair: TranslationPair) async -> Request? {
+        guard !closed, !Task.isCancelled else { return nil }
+        if let active = activeRequest(for: pair) { return active }
+        if let current = request, current.pair != pair { return nil }
+        let waiterID = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard !closed, !Task.isCancelled else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                if let active = activeRequest(for: pair) {
+                    continuation.resume(returning: active)
+                    return
+                }
+                if let current = request, current.pair != pair {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                requestWaiters[waiterID] = (pair: pair, continuation: continuation)
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.requestWaiters.removeValue(forKey: waiterID)?.continuation.resume(returning: nil)
+            }
+        }
+    }
+    func notifyRequestWaiters() {
+        guard !requestWaiters.isEmpty else { return }
+        guard !closed else {
+            let all = Array(requestWaiters.values)
+            requestWaiters.removeAll()
+            for entry in all { entry.continuation.resume(returning: nil) }
+            return
+        }
+        guard let active = request, active.epoch == epoch else { return }
+        var delivered = false
+        for waiterID in Array(requestWaiters.keys) {
+            guard let entry = requestWaiters[waiterID] else { continue }
+            if entry.pair == active.pair {
+                if !delivered {
+                    delivered = true
+                    requestWaiters.removeValue(forKey: waiterID)
+                    entry.continuation.resume(returning: active)
+                }
+            } else {
+                requestWaiters.removeValue(forKey: waiterID)
+                entry.continuation.resume(returning: nil)
+            }
+        }
+    }
     func armDeadline(for active: Request) {
         guard !closed, request?.id == active.id, deadlines[active.id] == nil,
             isForegroundActive(),
@@ -109,7 +162,11 @@ extension ConversationImmersion {
         guard request == nil, !pending.isEmpty else { return }
         let active = pending.removeFirst()
         request = active
+        if activeSessionPair != active.pair {
+            activeSessionPair = active.pair
+        }
         armDeadline(for: active)
+        notifyRequestWaiters()
     }
     func cancel(_ id: UUID, timedOut: Bool = false) {
         if timedOut { timedOutRequests.insert(id) }
@@ -158,7 +215,11 @@ extension ConversationImmersion {
         readings.removeAll()
         readingRevision += 1
         request = nil
+        activeSessionPair = nil
         pending.removeAll()
+        let waiters = Array(requestWaiters.values)
+        requestWaiters.removeAll()
+        for waiter in waiters { waiter.continuation.resume(returning: nil) }
         let outstanding = Array(replies.values)
         replies.removeAll()
         for reply in outstanding { reply.resume(returning: nil) }

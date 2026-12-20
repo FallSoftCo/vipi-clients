@@ -82,30 +82,27 @@ final class SentenceReadingsTests: XCTestCase {
         XCTAssertTrue(reading.hasPrefix(composed), "Composition must retain the actual native Japanese tokens")
     }
 
-    func testActualArabicNativeGuideAcceptsPhoneticModifierLetters() throws {
-        // Vocalized Arabic (with harakat) produces a valid phonetic reading.
+    func testActualArabicNativeGuideProducesCleanLearnerPhoneticsForVocalizedAndUnvocalized() throws {
+        // Vocalized Arabic (with harakat) produces a clean learner phonetic reading with gemination.
         let vocalized = "عَرَبِيّ"
-        let actualNative = try XCTUnwrap(vocalized.applyingTransform(.toLatin, reverse: false))
         let guide = try XCTUnwrap(FullSentenceReadings.resolve(vocalized, language: "ar"))
-        XCTAssertEqual(guide.text, actualNative)
+        XCTAssertEqual(guide.text, "ʿarabiyy")
         XCTAssertFalse(FullReadingRequirement.needsReading(guide.text))
         let state = FullSentenceReadings.state(text: vocalized, language: "ar", reading: guide)
         XCTAssertEqual(state.status, .available)
         XCTAssertNil(state.failure)
 
-        // Unvocalized Arabic abstains cleanly rather than emitting consonant soup.
-        XCTAssertNil(FullSentenceReadings.resolve("عربي", language: "ar"))
-        XCTAssertNil(FullSentenceReadings.resolve("مرحبا كيف حالك", language: "ar"))
-        let unvocalizedDetailed = FullSentenceReadings.resolveDetailed("مرحبا كيف حالك", language: "ar")
-        XCTAssertEqual(unvocalizedDetailed?.failure, .unresolved)
+        // Unvocalized MSA resolves cleanly via bundled offline MSA vocalization lexicon.
+        let unvocalized = try XCTUnwrap(FullSentenceReadings.resolve("مرحبا كيف حالك؟", language: "ar"))
+        XCTAssertEqual(unvocalized.text, "marḥaban kayfa ḥāluk?")
+        let unvocalizedState = FullSentenceReadings.state(
+            text: "مرحبا كيف حالك؟", language: "ar", reading: unvocalized)
+        XCTAssertEqual(unvocalizedState.status, .available)
+        XCTAssertNil(unvocalizedState.failure)
 
         // Indo-Aryan phonological schwa deletion removes ICU zombie schwas.
         let hindi = try XCTUnwrap(FullSentenceReadings.resolve("आप कल आना", language: "hi"))
         XCTAssertEqual(hindi.text, "āp kal ānā")
-        let record = XCTAttachment(string: actualNative)
-        record.name = "actual-native-Arabic-guide-with-phonetic-modifiers"
-        record.lifetime = .keepAlways
-        add(record)
     }
 
 }

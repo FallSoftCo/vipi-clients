@@ -63,7 +63,7 @@ public struct FullReading: Sendable, Equatable {
     }
     private static let nonLatinReadingLanguages: Set<String> = [
         "ar", "be", "bg", "bn", "el", "fa", "gu", "he", "hi", "ja", "ka",
-        "kn", "ko", "mk", "mr", "ru", "ta", "te", "th", "uk", "ur", "zh"
+        "kn", "ko", "mk", "ml", "mr", "ru", "sr", "ta", "te", "th", "ug", "uk", "ur", "zh"
     ]
     /// Keep the exact completed reason with its caller even if another request
     /// evicts the bounded cache before the caller resumes. No output cap changes.

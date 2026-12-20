@@ -112,9 +112,7 @@ extension ConversationImmersion {
             let resolved = await readings.resolveDetailed(text: word.translation, language: identity.target)
             let state = FullSentenceReadings.state(
                 text: word.translation, language: identity.target, reading: resolved.value, failure: resolved.failure)
-            let allowUnvocalizedArabic =
-                identity.target == "ar" && !RomanizedScriptShield.isArabicVocalized(word.translation)
-            guard state.status != .unavailable || allowUnvocalizedArabic else { throw ProviderError.unavailable }
+            guard state.status != .unavailable else { throw ProviderError.unavailable }
             known[span.key] = IntroducedWord(
                 source: word.source, target: word.target, key: word.key,
                 translation: word.translation, reading: state.status == .available ? resolved.value?.text : nil)
@@ -128,6 +126,55 @@ extension ConversationImmersion {
                 reading: word.reading)
         }
         return compose(words, input: plan.input, identity: identity)
+    }
+    func refreshShallowWordReadings(_ stored: FullMessageTranslation, for identity: ImmersionRequestIdentity) async
+        -> FullMessageTranslation
+    {
+        guard let existingWords = stored.words, !existingWords.isEmpty else {
+            return stored.withReading(
+                nil, state: .init(status: .notNeeded, failure: nil, policy: FullSentenceReadings.statePolicy))
+        }
+        var cache: [String: (String?, FullMessageReadingState)] = [:]
+        var updatedWords: [WordReplacement] = []
+        updatedWords.reserveCapacity(existingWords.count)
+        for word in existingWords {
+            let entry: (String?, FullMessageReadingState)
+            if let hit = cache[word.target] {
+                entry = hit
+            } else {
+                let resolved = await readings.resolveDetailed(text: word.target, language: stored.practiceLanguage)
+                let state = FullSentenceReadings.state(
+                    text: word.target, language: stored.practiceLanguage, reading: resolved.value,
+                    failure: resolved.failure)
+                let computed = (state.status == .available ? resolved.value?.text : nil, state)
+                cache[word.target] = computed
+                entry = computed
+            }
+            updatedWords.append(
+                WordReplacement(
+                    start: word.start, length: word.length, source: word.source,
+                    target: word.target, reading: entry.0))
+        }
+        let recomposed = compose(updatedWords, input: stored.inputLanguage, identity: identity)
+        let firstFailure = cache.values.first { $0.1.status == .unavailable }?.1.failure
+        let hasGuide = updatedWords.contains { $0.reading != nil }
+        let finalState = FullMessageReadingState(
+            status: hasGuide ? .available : (firstFailure != nil ? .unavailable : .notNeeded),
+            failure: hasGuide ? nil : firstFailure,
+            policy: FullSentenceReadings.statePolicy)
+        let updated = FullMessageTranslation(
+            original: stored.original, practiceText: recomposed.practiceText, meaningText: stored.meaningText,
+            inputLanguage: stored.inputLanguage, practiceLanguage: stored.practiceLanguage,
+            meaningLanguage: stored.meaningLanguage,
+            practiceReading: hasGuide ? recomposed.practiceReading : nil,
+            readingState: finalState,
+            words: updatedWords)
+        if finalState.status == .available, encodedTranslation(updated, identity: identity) == nil {
+            return stored.withReading(
+                nil, state: .init(status: .unavailable, failure: .outputLimit, policy: FullSentenceReadings.statePolicy)
+            )
+        }
+        return updated
     }
     struct CachedFailure: Codable {
         let policy: String
@@ -289,7 +336,8 @@ extension ConversationImmersion {
         }
     }
     func savedTranslation(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
-        guard (mode == .fullMessages || (try? savedPlan(identity)) != nil), let vault = cacheVault,
+        let plan: MessagePlan? = mode == .fullMessages ? nil : (try? savedPlan(identity))
+        guard (mode == .fullMessages || plan != nil), let vault = cacheVault,
             let bytes = try? vault.readTransaction({ try vault.get("full-message-translation", durableKey(identity)) }),
             let saved = try? JSONDecoder().decode(MessageTranslationCache.Record.self, from: bytes),
             saved.policy == cachePolicy, saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
@@ -300,7 +348,34 @@ extension ConversationImmersion {
             !saved.value.meaningText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             bytes.count <= FullMessageBudget.recordBytes
         else { return nil }
+        if let plan, shouldHealEmptyShallowPlan(plan, cached: saved.value, identity: identity) {
+            removeStaleEmptyPlan(identity)
+            return nil
+        }
         return saved.value
+    }
+    func shouldHealEmptyShallowPlan(
+        _ plan: MessagePlan, cached: FullMessageTranslation?, identity: ImmersionRequestIdentity
+    ) -> Bool {
+        guard plan.spans.isEmpty, plan.input != identity.target else { return false }
+        if let cached, cached.readingState?.policy == FullSentenceReadings.statePolicy {
+            return false
+        }
+        guard (try? restoredFromHistory(identity)) != true else { return false }
+        guard RomanizedScriptShield.assess(identity.text, source: identity.source, target: identity.target) == nil
+        else { return false }
+        let distinctScripts = ScriptKind.hasDistinctScripts(source: plan.input, target: identity.target)
+        return IncrementalWords.tokens(identity.text, language: plan.input).contains { token in
+            !distinctScripts || !ScriptKind.containsLetters(token.text, matching: identity.target)
+        }
+    }
+    func removeStaleEmptyPlan(_ identity: ImmersionRequestIdentity) {
+        transientPlans.removeValue(forKey: planKey(identity))
+        guard let vault = cacheVault else { return }
+        try? vault.transaction {
+            try vault.remove("message-word-plan", planKey(identity))
+            try vault.remove("full-message-translation", durableKey(identity))
+        }
     }
     func encodedTranslation(_ value: FullMessageTranslation, identity: ImmersionRequestIdentity) -> Data? {
         guard

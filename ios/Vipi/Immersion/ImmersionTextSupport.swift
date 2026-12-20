@@ -12,7 +12,7 @@ enum ImmersionBidi {
     static let fsi = "\u{2068}"
     static let pdi = "\u{2069}"
     private static let rtlPrimaryLanguages: Set<String> = [
-        "ar", "he", "iw", "fa", "ur", "ps", "sd", "yi", "dv"
+        "ar", "he", "iw", "fa", "ur", "ps", "sd", "yi", "ug", "dv", "ku", "ckb"
     ]
 
     static func isRTL(language: String?) -> Bool {
@@ -82,6 +82,62 @@ enum ImmersionBidi {
     static func isolate(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         return fsi + text + pdi
+    }
+
+    struct IsolatedText: Sendable, Equatable {
+        let text: String
+        let highlights: [NSRange]
+    }
+
+    static func isolateInsertedRanges(
+        text: String,
+        highlights: [NSRange],
+        dominantLanguage: String?,
+        practiceLanguage: String?
+    ) -> IsolatedText {
+        guard !highlights.isEmpty else { return IsolatedText(text: text, highlights: highlights) }
+        let needsIsolation =
+            isRTL(language: dominantLanguage) || isRTL(language: practiceLanguage) || hasStrongRTLScript(text)
+        guard needsIsolation else { return IsolatedText(text: text, highlights: highlights) }
+
+        let ns = text as NSString
+        var prevEnd = 0
+        for range in highlights {
+            if range.location < prevEnd || range.length <= 0 || NSMaxRange(range) > ns.length {
+                return IsolatedText(text: text, highlights: highlights)
+            }
+            prevEnd = NSMaxRange(range)
+        }
+
+        var out = ""
+        out.reserveCapacity(text.count + highlights.count * 2)
+        var outUTF16 = 0
+        var cursor = 0
+        var mapped: [NSRange] = []
+        mapped.reserveCapacity(highlights.count)
+
+        for range in highlights {
+            if range.location > cursor {
+                let prefix = ns.substring(with: NSRange(location: cursor, length: range.location - cursor))
+                out += prefix
+                outUTF16 += prefix.utf16.count
+            }
+            out += fsi
+            outUTF16 += 1
+            let word = ns.substring(with: range)
+            let start = outUTF16
+            let len = word.utf16.count
+            out += word
+            outUTF16 += len
+            out += pdi
+            outUTF16 += 1
+            mapped.append(NSRange(location: start, length: len))
+            cursor = NSMaxRange(range)
+        }
+        if cursor < ns.length {
+            out += ns.substring(from: cursor)
+        }
+        return IsolatedText(text: out, highlights: mapped)
     }
 
     static func stripIsolates(_ text: String) -> String {

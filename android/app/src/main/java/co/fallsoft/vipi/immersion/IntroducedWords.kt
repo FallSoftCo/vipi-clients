@@ -25,6 +25,13 @@ internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
         transientPlans.putIfAbsent(key, value)
     }
 
+    fun removeEmptyTransientPlan(key: String) {
+        val existing = transientPlans[key]
+        if (existing != null && existing.words != null && existing.words.isEmpty()) {
+            transientPlans.remove(key)
+        }
+    }
+
     private val indexKeyLazy = lazy {
         vault?.transaction {
             vault.get("word-index", "key-v1")

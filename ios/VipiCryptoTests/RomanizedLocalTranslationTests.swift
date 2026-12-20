@@ -125,7 +125,7 @@ import XCTest
         XCTAssertTrue(ar.words?.isEmpty == true)
     }
 
-    func testUnvocalizedArabicDoesNotFailIncrementalIntroduction() async throws {
+    func testUnvocalizedArabicProducesPhoneticGuideInIncrementalIntroduction() async throws {
         let owner = ConversationImmersion(
             modelStatus: { _ in .installed },
             identify: { _ in "en" },
@@ -135,9 +135,10 @@ import XCTest
         let rawResult = await owner.translatedMessage(for: id)
         let result = try XCTUnwrap(rawResult)
         XCTAssertEqual(result.practiceText, "مرحبا")
-        XCTAssertNil(result.practiceReading)
+        XCTAssertEqual(result.practiceReading, "marḥaban")
+        XCTAssertEqual(result.readingState?.status, .available)
         XCTAssertEqual(result.words?.first?.target, "مرحبا")
-        XCTAssertNil(result.words?.first?.reading)
+        XCTAssertEqual(result.words?.first?.reading, "marḥaban")
     }
 
     private func makeVault() throws -> MessageVault {

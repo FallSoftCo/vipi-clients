@@ -5,9 +5,9 @@ import VipiCore
 struct ConversationTranslationTask: View {
     let immersion: ConversationImmersion
     var body: some View {
-        if let request = immersion.request {
-            TranslationDirectionTask(pair: request.pair, immersion: immersion)
-                .id("\(request.pair.source)->\(request.pair.target)")
+        if let pair = immersion.activeSessionPair {
+            TranslationDirectionTask(pair: pair, immersion: immersion)
+                .id("\(pair.source)->\(pair.target)")
         }
     }
 }
@@ -22,10 +22,9 @@ private struct TranslationDirectionTask: View {
             if provider == .bergamot {
                 Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
                     .task(id: "\(pair.source)->\(pair.target)->\(sessionGeneration)") {
-                        while !Task.isCancelled, let active = immersion.activeRequest(for: pair) {
+                        while !Task.isCancelled, let active = await immersion.waitForNextRequest(for: pair) {
                             immersion.armDeadline(for: active)
                             await immersion.translateSwahili(active)
-                            await Task.yield()
                         }
                     }
             } else if provider == .apple {
@@ -44,11 +43,10 @@ private struct TranslationDirectionTask: View {
                         do {
                             try await session.prepareTranslation()
                             prepared = true
-                            while !Task.isCancelled, let active = immersion.activeRequest(for: pair) {
+                            while !Task.isCancelled, let active = await immersion.waitForNextRequest(for: pair) {
                                 immersion.armDeadline(for: active)
                                 let result = try await session.translate(active.text)
                                 await immersion.finish(active, translation: result.targetText)
-                                await Task.yield()
                             }
                         } catch is CancellationError {
                             if let active = immersion.activeRequest(for: pair) {

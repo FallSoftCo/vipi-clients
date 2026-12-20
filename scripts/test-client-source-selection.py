@@ -59,6 +59,13 @@ class SourceSelectionTest(unittest.TestCase):
             "scripts/prepare-ios-project.sh",
         ):
             self.assertIn(path, selected)
+        for path in (
+            "data/readings/arabic-vocalized.tsv.gz",
+            "data/readings/arabic-vocalized.provenance.json",
+            "scripts/build-arabic-reading-lexicon.py",
+        ):
+            self.assertTrue(MODULE["selected_source"](path), path)
+            self.assertTrue((ROOT / path).is_file(), path)
         self.assertFalse(
             any(
                 name.startswith(
@@ -79,13 +86,25 @@ class SourceSelectionTest(unittest.TestCase):
         expected = READINGS["verify"](directory)
         with tempfile.TemporaryDirectory(prefix="vipi-reading-source-") as temporary:
             isolated = pathlib.Path(temporary)
-            for name in ("chinese-ordinary.json", "chinese-ordinary.provenance.json"):
+            for name in (
+                "chinese-ordinary.json",
+                "chinese-ordinary.provenance.json",
+                "arabic-vocalized.tsv.gz",
+                "arabic-vocalized.provenance.json",
+            ):
                 (isolated / name).write_bytes((directory / name).read_bytes())
             self.assertEqual(READINGS["verify"](isolated), expected)
             raw = (isolated / "chinese-ordinary.json").read_bytes()
             (isolated / "chinese-ordinary.json").write_bytes(b" " + raw[1:])
             self.assertEqual(
                 len(raw), (isolated / "chinese-ordinary.json").stat().st_size
+            )
+            with self.assertRaisesRegex(ValueError, "differs"):
+                READINGS["verify"](isolated)
+            (isolated / "chinese-ordinary.json").write_bytes(raw)
+            ar_raw = (isolated / "arabic-vocalized.tsv.gz").read_bytes()
+            (isolated / "arabic-vocalized.tsv.gz").write_bytes(
+                bytes([ar_raw[0] ^ 0xFF]) + ar_raw[1:]
             )
             with self.assertRaisesRegex(ValueError, "differs"):
                 READINGS["verify"](isolated)

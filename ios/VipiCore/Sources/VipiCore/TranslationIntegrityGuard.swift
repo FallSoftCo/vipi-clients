@@ -103,6 +103,33 @@ public enum TranslationIntegrityGuard {
     }
 
     private static let unspacedLanguages: Set<String> = ["ja", "zh", "th"]
+    private static let arabicProclitics: [String] = [
+        "وبال", "وكال", "ولل", "فبال", "فكال", "فلل", "وال", "فال", "بال", "كال", "لل", "ال", "و", "ف", "ب", "ل", "ك"
+    ]
+    private static let arabicVerbPrefixes: [String] = ["سا", "ست", "سي", "سن", "ا", "ت", "ي", "ن"]
+
+    /// Normalizes Arabic text for Gate 3 attestation by stripping harakat/tashkeel and tatweel,
+    /// folding alef hamza/madda/wasl variants (`أ/إ/آ/ٱ -> ا`), and folding alef maqsura (`ى -> ي`).
+    public static func normalizeArabicForAttestation(_ text: String) -> String {
+        var out: [UInt16] = []
+        out.reserveCapacity(text.utf16.count)
+        for cu in text.utf16 {
+            if cu == 0x0640 || (0x0610...0x061A).contains(cu) || (0x064B...0x065F).contains(cu) || cu == 0x0670
+                || (0x06D6...0x06ED).contains(cu)
+            {
+                continue
+            }
+            switch cu {
+            case 0x0623, 0x0625, 0x0622, 0x0671: out.append(0x0627)
+            case 0x0649, 0x06CC, 0x06D2: out.append(0x064A)
+            case 0x06A9: out.append(0x0643)
+            case 0x06C0: out.append(0x0629)
+            case 0x06C1: out.append(0x0647)
+            default: out.append(cu)
+            }
+        }
+        return String(decoding: out, as: UTF16.self)
+    }
 
     /// Gate 3: verifies that an isolated word translation is contextually attested in the full
     /// sentence translation before allowing `NEW_WORD` vocabulary progression.
@@ -124,6 +151,10 @@ public enum TranslationIntegrityGuard {
             return true
         }
 
+        if targetCode == "ar" {
+            return isArabicContextuallyAttested(normWord: normWord, normSentence: normSentence)
+        }
+
         let wordTokens = extractContentTokens(normWord)
         let sentenceTokens = extractContentTokens(normSentence)
         guard let primary = wordTokens.max(by: { $0.count < $1.count }), !sentenceTokens.isEmpty else { return false }
@@ -143,7 +174,74 @@ public enum TranslationIntegrityGuard {
         return false
     }
 
-    private static let letterRegex = try! NSRegularExpression(pattern: #"\p{L}+"#)
+    private static func isArabicContextuallyAttested(normWord: String, normSentence: String) -> Bool {
+        let arWord = normalizeArabicForAttestation(normWord)
+        let arSentence = normalizeArabicForAttestation(normSentence)
+        guard !arWord.isEmpty, !arSentence.isEmpty else { return false }
+        if containsAtWordBoundary(arWord, in: arSentence) { return true }
+
+        let wordTokens = extractContentTokens(arWord)
+        let sentenceTokens = extractContentTokens(arSentence)
+        guard let primary = wordTokens.max(by: { $0.count < $1.count }), !sentenceTokens.isEmpty else { return false }
+        if sentenceTokens.contains(primary) { return true }
+
+        let wordNounStems = arabicProcliticStems(primary)
+        let wordVerbStems = arabicVerbStems(primary)
+        for candidate in sentenceTokens {
+            let sentNounStems = arabicProcliticStems(candidate)
+            for ws in wordNounStems {
+                for ss in sentNounStems where arabicStemsMatch(ws, ss) { return true }
+            }
+            let sentVerbStems = arabicVerbStems(candidate)
+            for ws in wordVerbStems {
+                for ss in sentVerbStems where arabicStemsMatch(ws, ss) { return true }
+            }
+        }
+        return false
+    }
+
+    private static func arabicProcliticStems(_ token: String) -> [String] {
+        var out = [token]
+        for prefix in arabicProclitics where token.hasPrefix(prefix) && token.count - prefix.count >= 3 {
+            out.append(String(token.dropFirst(prefix.count)))
+        }
+        return out
+    }
+
+    private static func arabicVerbStems(_ token: String) -> [String] {
+        var out = [token]
+        guard !token.hasPrefix("ال") else { return out }
+        for prefix in arabicVerbPrefixes where token.hasPrefix(prefix) && token.count - prefix.count >= 3 {
+            out.append(String(token.dropFirst(prefix.count)))
+        }
+        return out
+    }
+
+    private static func arabicStemsMatch(_ a: String, _ b: String) -> Bool {
+        if a == b { return true }
+        if canonicalFinalTaa(a) == canonicalFinalTaa(b) { return true }
+        let (shorter, longer) = a.count <= b.count ? (a, b) : (b, a)
+        guard longer.count - shorter.count <= 3 else { return false }
+        if shorter.count >= 3 && longer.hasPrefix(shorter) { return true }
+        if shorter.hasSuffix("\u{0629}") || shorter.hasSuffix("\u{0647}") {
+            let stripped = String(shorter.dropLast())
+            let withTaa = stripped + "\u{062A}"
+            if withTaa.count >= 3 && longer.hasPrefix(withTaa) { return true }
+            if stripped.count >= 3 && longer.hasPrefix(stripped) && longer.count - stripped.count <= 3 {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func canonicalFinalTaa(_ token: String) -> String {
+        if token.hasSuffix("\u{0629}") || token.hasSuffix("\u{0647}") {
+            return String(token.dropLast()) + "\u{0629}"
+        }
+        return token
+    }
+
+    private static let letterRegex = try! NSRegularExpression(pattern: #"(?:[\p{L}\p{M}])+"#)
 
     private static func isWordCharacter(_ character: Character) -> Bool {
         character.unicodeScalars.contains {

@@ -195,6 +195,17 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
         }
     }
 
+    fun removeEmptyPlan(key: String, planKey: String) = vault.transaction {
+        val existing =
+            vault.get("word-message-plan", planKey)?.let {
+                WordMessagePlan.parse(JSONObject(it.toString(Charsets.UTF_8)))
+            }
+        if (existing != null && existing.words != null && existing.words.isEmpty()) {
+            vault.remove("word-message-plan", planKey)
+            vault.remove("incremental-message", key)
+        }
+    }
+
     fun commit(
         key: String,
         planKey: String,

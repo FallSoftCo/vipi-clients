@@ -33,7 +33,11 @@ Offline Romanized (-Latn) script normalization incorporates:
 - AI4Bharat IndicXlit v1.0 (https://github.com/AI4Bharat/IndicXlit), MIT License, Copyright (c) 2022 AI4Bharat,
   quantized to INT8 CoreML weights alongside Indic word frequency dictionaries.
 - HermitDave FrequencyWords (https://github.com/hermitdave/FrequencyWords), MIT License, Copyright (c) 2016 Hermit Dave,
-  for Slavic, Greek, and Urdu native frequency lexicons.
+  for Slavic, Greek, Urdu, and Arabic frequency lexicons.
+- Camel Morph MSA v1.0 (https://github.com/CAMeL-Lab/camel_morph), Creative Commons Attribution 4.0 International
+  (CC BY 4.0): Camel Morph MSA v1.0 © 2024 by New York University Abu Dhabi is licensed under CC BY 4.0
+  (LREC-COLING 2024), used to derive Vipi's offline Modern Standard Arabic vocalization reading lexicon
+  (data/readings/arabic-vocalized.tsv.gz).
 
 On-device photo object tagging and OCR incorporate:
 - Google SigLIP2 (google/siglip2-base-patch32-256, Apache License 2.0): bundled

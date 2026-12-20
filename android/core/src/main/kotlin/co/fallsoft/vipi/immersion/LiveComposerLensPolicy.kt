@@ -18,6 +18,7 @@ data class LiveComposerLensPreview(
     val spokenLanguage: String,
     val isReverseMeaning: Boolean = false,
     val targetHighlights: List<IntRange> = emptyList(),
+    val dominantLanguage: String? = null,
 )
 
 /**

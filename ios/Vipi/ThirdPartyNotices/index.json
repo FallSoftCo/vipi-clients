@@ -1328,5 +1328,12 @@
     "file": "license-945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9.txt",
     "sha256": "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9",
     "origin": "https://github.com/Helsinki-NLP/Opus-MT & https://github.com/Helsinki-NLP/Tatoeba-Challenge"
+  },
+  {
+    "id": "nyuad-camel-morph-msa-v1.0",
+    "title": "Camel Morph MSA v1.0 \u2014 NYU Abu Dhabi (CC BY 4.0, Arabic reading lexicon)",
+    "file": "license-592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22.txt",
+    "sha256": "592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22",
+    "origin": "Camel Morph MSA v1.0 \u00a9 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024; https://github.com/CAMeL-Lab/camel_morph)."
   }
 ]

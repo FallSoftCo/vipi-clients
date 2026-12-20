@@ -553,9 +553,7 @@ extension ConversationImmersion {
                 guard valid() else { return nil }
                 let state = FullSentenceReadings.state(
                     text: target, language: activePair.target, reading: resolved.value, failure: resolved.failure)
-                let allowUnvocalizedArabic =
-                    activePair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(target)
-                guard state.status != .unavailable || allowUnvocalizedArabic else { continue }
+                guard state.status != .unavailable else { continue }
                 return IntroducedWord(
                     source: input, target: activePair.target, key: candidate.key,
                     translation: target, reading: state.status == .available ? resolved.value?.text : nil)

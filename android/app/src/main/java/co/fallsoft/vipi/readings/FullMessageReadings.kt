@@ -53,7 +53,6 @@ internal data class FullMessageReading(
 internal object FullMessageReadings {
     internal val scriptTransforms =
         mapOf(
-            "ar" to "Arabic-Latin",
             "be" to "Belarusian-Latin/BGN",
             "bg" to "Bulgarian-Latin/BGN",
             "mk" to "Macedonian-Latin/BGN",
@@ -72,22 +71,26 @@ internal object FullMessageReadings {
             "te" to "Telugu-Latin",
             "ug" to "Arabic-Latin; Latin-ASCII",
         )
-    private val dedicatedReaders = setOf("ja", "ko", "zh")
+    private val dedicatedReaders = setOf("ar", "ja", "ko", "zh")
 
     fun supports(language: String) = language in dedicatedReaders || language in scriptTransforms
 
     fun policy(language: String): String =
         listOf(
-                "full-message-readings-5:indo-aryan-schwa-1:ar-harakat-1:status-1:full-text-65536:kana-65536:ja-native-span-16384:reading-720896",
+                "full-message-readings-5:indo-aryan-schwa-1:${ArabicReadings.POLICY}:status-1:full-text-65536:kana-65536:ja-native-span-16384:reading-720896",
                 language,
-                if (language == "zh") "${ChineseReadings.POLICY}:${ChineseReadings.DATA_SHA256}"
-                else "native-reader-1",
+                when (language) {
+                    "zh" -> "${ChineseReadings.POLICY}:${ChineseReadings.DATA_SHA256}"
+                    "ar" -> "${ArabicReadings.POLICY}:${ArabicReadings.DATA_SHA256}"
+                    else -> "native-reader-1"
+                },
                 android.os.Build.VERSION.SDK_INT.toString(),
                 android.os.Build.VERSION.INCREMENTAL,
             )
             .joinToString(":")
 
     private var chinese: ChineseReadings? = null
+    private var arabic: ArabicReadings? = null
 
     @Synchronized
     private fun chinese(context: Context): ChineseReadings? {
@@ -102,7 +105,32 @@ internal object FullMessageReadings {
         return chinese
     }
 
+    @Synchronized
+    private fun arabic(context: Context): ArabicReadings {
+        if (arabic == null)
+            arabic =
+                runCatching {
+                    // AGP/AAPT2 strips `.gz` and decompresses gzipped assets inside the APK
+                    // (matching `scriptcore/indic-lexicon.tsv`), while Robolectric preserves `.gz`.
+                    context.assets.open("readings/arabic-vocalized.tsv").use {
+                        ArabicReadings.fromTsvStream(it)
+                    }
+                }
+                    .getOrNull()
+                    ?: runCatching {
+                        context.assets.open("readings/arabic-vocalized.tsv.gz").use {
+                            ArabicReadings.fromGzipStream(it)
+                        }
+                    }
+                        .getOrNull()
+                    ?: ArabicReadings.fromClasspath()
+                    ?: ArabicReadings.empty()
+        return arabic!!
+    }
+
     internal fun chineseReadings(context: Context): ChineseReadings? = chinese(context)
+
+    internal fun arabicReadings(context: Context): ArabicReadings = arabic(context)
 
     // Generic literal protection only; these ranges never authorize or prevent
     // translation. Actual @ anchors avoid rescanning long non-email identifiers.
@@ -331,6 +359,10 @@ internal object FullMessageReadings {
                     KoreanReadings.resolve(text).pieces.map {
                         (it.startUTF16 until it.endUTF16) to it.rendered
                     }
+                "ar" ->
+                    arabic(context).resolve(text).pieces.map {
+                        (it.startUTF16 until it.endUTF16) to it.rendered
+                    }
                 "ug" ->
                     UyghurReadings.resolve(text).pieces.map {
                         (it.startUTF16 until it.endUTF16) to it.rendered
@@ -402,10 +434,7 @@ internal object FullMessageReadings {
                         chinese(context)?.resolve(text)?.reading
                             ?: platform(text, "Han-Latin", protected)
                     )
-                "ar" ->
-                    if (!ArabicReadingGuard.isArabicVocalized(text))
-                        FullMessageReading.unavailable(FullMessageReadingFailure.UNRESOLVED)
-                    else complete(platform(text, scriptTransforms.getValue(language), protected))
+                "ar" -> complete(arabic(context).resolve(text).reading)
                 "ug" -> complete(uyghur(text, protected))
                 in IndoAryanReadings.supportedLanguages ->
                     complete(indoAryan(text, language, protected))

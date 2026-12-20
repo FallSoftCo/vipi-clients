@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.immersion
 
-import co.fallsoft.vipi.readings.ArabicReadingGuard
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import kotlinx.coroutines.CancellationException
@@ -53,20 +52,38 @@ internal suspend fun ConversationTranslation.resolveIncrementalMessage(
                 if (marker == null) throw failure else null
             }
     currentCoroutineContext().ensureActive()
-    if (cached != null && marker != null) return cached
+    if (
+        cached != null &&
+            marker != null &&
+            !hasStaleEmptyPlan(marker, cached, target, readingPolicy)
+    ) {
+        return cached
+    }
     return vocabulary.progression.withLock {
         modelExecution.withLock {
             currentCoroutineContext().ensureActive()
             // A cache may disappear; the immutable progression
             // snapshot is authoritative and never allocates twice.
+            val mayIntroduce =
+                store?.let { withContext(Dispatchers.IO) { it.mayIntroduce(id, text) } } ?: true
             val prior =
-                store?.let { withContext(Dispatchers.IO) { it.plan(planKey) } }
-                    ?: vocabulary.transientPlan(planKey)
+                loadOrHealWordPlan(
+                    text = text,
+                    key = key,
+                    planKey = planKey,
+                    cached = cached,
+                    mayIntroduce = mayIntroduce,
+                    store = store,
+                    vocabulary = vocabulary,
+                    source = source,
+                    target = target,
+                    readingPolicy = readingPolicy,
+                )
             if (prior != null) restoreWordPlan(text, prior)
             else {
-                check(cached == null) { "Derived word cache has no authoritative plan" }
-                val mayIntroduce =
-                    store?.let { withContext(Dispatchers.IO) { it.mayIntroduce(id, text) } } ?: true
+                check(cached == null || marker?.words?.isEmpty() == true) {
+                    "Derived word cache has no authoritative plan"
+                }
                 val result =
                     withTimeout(60_000) {
                         incrementalMessage(id, text, key, mayIntroduce, inputOverride)
@@ -118,15 +135,15 @@ internal suspend fun ConversationTranslation.refreshWordReading(
     return value.copy(
         words = words,
         practiceReading =
-            if (failure == null && hasGuide)
-                WordReplacement.compose(value.original, words, reading = true)
-            else null,
+            if (hasGuide) WordReplacement.compose(value.original, words, reading = true) else null,
         readingPolicy = readingPolicy,
         readingStatus =
-            if (failure != null) FullMessageReadingStatus.UNAVAILABLE
-            else if (hasGuide) FullMessageReadingStatus.AVAILABLE
-            else FullMessageReadingStatus.NOT_NEEDED,
-        readingFailure = failure,
+            when {
+                hasGuide -> FullMessageReadingStatus.AVAILABLE
+                failure != null -> FullMessageReadingStatus.UNAVAILABLE
+                else -> FullMessageReadingStatus.NOT_NEEDED
+            },
+        readingFailure = if (hasGuide) null else failure,
     )
 }
 
@@ -448,11 +465,7 @@ private suspend fun ConversationTranslation.incrementalRomanizedMessage(
                     continue
                 }
                 val guide = safeReading(translated)
-                val allowUnvocalizedArabic =
-                    target == "ar" && !ArabicReadingGuard.isArabicVocalized(translated)
-                if (
-                    guide.status == FullMessageReadingStatus.UNAVAILABLE && !allowUnvocalizedArabic
-                ) {
+                if (guide.status == FullMessageReadingStatus.UNAVAILABLE) {
                     continue
                 }
                 val word =
@@ -576,9 +589,7 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
     if (selected != null) {
         val (token, translated) = selected
         val guide = safeReading(translated)
-        val allowUnvocalizedArabic =
-            target == "ar" && !ArabicReadingGuard.isArabicVocalized(translated)
-        check(guide.status != FullMessageReadingStatus.UNAVAILABLE || allowUnvocalizedArabic) {
+        check(guide.status != FullMessageReadingStatus.UNAVAILABLE) {
             "Required word reading unavailable"
         }
         val word = IntroducedWord(input, target, token.key, translated, guide.text, readingPolicy)
@@ -609,16 +620,55 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
     // Only inserted practice text is transliterated; source words and all
     // punctuation remain exactly authored. A policy refresh cannot add words.
     value = refreshWordReading(value)
-    val allUnavailableAreUnvocalizedArabic =
-        target == "ar" &&
-            value.words.orEmpty().all {
-                it.reading != null || !ArabicReadingGuard.isArabicVocalized(it.target)
-            }
-    check(
-        value.readingStatus != FullMessageReadingStatus.UNAVAILABLE ||
-            allUnavailableAreUnvocalizedArabic
-    ) {
+    check(value.readingStatus != FullMessageReadingStatus.UNAVAILABLE) {
         "Required word reading unavailable"
     }
     return value to addition
+}
+
+private fun hasStaleEmptyPlan(
+    plan: WordMessagePlan,
+    cached: FullMessageTranslation?,
+    target: String,
+    readingPolicy: String,
+): Boolean =
+    plan.words != null &&
+        plan.words.isEmpty() &&
+        plan.input != target &&
+        (cached == null || cached.readingPolicy != readingPolicy)
+
+private suspend fun loadOrHealWordPlan(
+    text: String,
+    key: String,
+    planKey: String,
+    cached: FullMessageTranslation?,
+    mayIntroduce: Boolean,
+    store: FullMessageTranslationStore?,
+    vocabulary: IntroducedWords,
+    source: String,
+    target: String,
+    readingPolicy: String,
+): WordMessagePlan? {
+    val prior =
+        store?.let { withContext(Dispatchers.IO) { it.plan(planKey) } }
+            ?: vocabulary.transientPlan(planKey)
+            ?: return null
+    val eligibleToHeal =
+        mayIntroduce &&
+            hasStaleEmptyPlan(prior, cached, target, readingPolicy) &&
+            RomanizedScriptShield.assess(text, emptyList(), source, target) == null &&
+            hasEligibleSourceTokens(text, prior.input, target)
+    if (!eligibleToHeal) return prior
+    withContext(Dispatchers.IO) {
+        if (store != null) store.removeEmptyPlan(key, planKey)
+        else vocabulary.removeEmptyTransientPlan(planKey)
+    }
+    return null
+}
+
+private fun hasEligibleSourceTokens(text: String, input: String, target: String): Boolean {
+    val distinctScripts = MessageSegmentation.hasDistinctScripts(input, target)
+    return IncrementalWords.tokens(text, input).any { token ->
+        !distinctScripts || !MessageSegmentation.containsLetters(token.text, target)
+    }
 }
