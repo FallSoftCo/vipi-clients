@@ -132149,7 +132149,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "会話が更新されています。 しばらくしてからもう一度お試しください。"
+            "value" : "会話が更新されています。しばらくしてからもう一度お試しください。"
           }
         },
         "ko" : {
@@ -132185,13 +132185,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您的对话正在更新。 请稍再试。"
+            "value" : "您的对话正在更新。请稍后再试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您的對話正在更新。 請稍再試。"
+            "value" : "您的對話正在更新。請稍後再試。"
           }
         }
       }
@@ -135586,6 +135586,182 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "您保存的對話仍在此設備上。"
+          }
+        }
+      }
+    },
+    "Your device storage is full. Free up space to keep sending and saving messages." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مساحة تخزين جهازك ممتلئة. حرّر بعض المساحة لمواصلة إرسال الرسائل وحفظها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Speicher deines Geräts ist voll. Gib Speicherplatz frei, um weiter Nachrichten zu senden und zu speichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your device storage is full. Free up space to keep sending and saving messages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El almacenamiento de tu dispositivo está lleno. Libera espacio para seguir enviando y guardando mensajes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage de votre appareil est plein. Libérez de l’espace pour continuer à envoyer et enregistrer des messages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spazio di archiviazione del dispositivo è pieno. Libera spazio per continuare a inviare e salvare i messaggi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスのストレージがいっぱいです。メッセージの送信と保存を続けるには空き容量を確保してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기 저장 공간이 가득 찼습니다. 메시지를 계속 보내고 저장하려면 공간을 확보하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O armazenamento do seu dispositivo está cheio. Libere espaço para continuar enviando e salvando mensagens."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O armazenamento do seu dispositivo está cheio. Libere espaço para continuar enviando e salvando mensagens."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O armazenamento do seu dispositivo está cheio. Liberte espaço para continuar a enviar e guardar mensagens."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hifadhi ya kifaa chako imejaa. Futa baadhi ya faili ili kuendelea kutuma na kuhifadhi ujumbe."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备储存空间已满。请腾出空间以继续发送和保存消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置儲存空間已滿。請騰出空間以繼續傳送和儲存訊息。"
+          }
+        }
+      }
+    },
+    "Your saved messages couldn’t be read right now. Your data hasn’t been deleted — restart Vipi or contact support." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّرت قراءة رسائلك المحفوظة حاليًا. لم تُحذف بياناتك — أعد تشغيل Vipi أو تواصل مع الدعم."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine gespeicherten Nachrichten konnten gerade nicht gelesen werden. Deine Daten wurden nicht gelöscht — starte Vipi neu oder kontaktiere den Support."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your saved messages couldn’t be read right now. Your data hasn’t been deleted — restart Vipi or contact support."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer tus mensajes guardados en este momento. Tus datos no se han eliminado: reinicia Vipi o contacta con soporte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos messages enregistrés n’ont pas pu être lus pour le moment. Vos données n’ont pas été supprimées : redémarrez Vipi ou contactez l’assistance."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al momento non è stato possibile leggere i tuoi messaggi salvati. I tuoi dati non sono stati eliminati: riavvia Vipi o contatta l’assistenza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存されたメッセージを現在読み込めませんでした。データは削除されていません。Vipiを再起動するか、サポートにお問い合わせください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 메시지를 지금 읽을 수 없습니다. 데이터는 삭제되지 않았습니다. Vipi를 다시 시작하거나 지원팀에 문의하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler suas mensagens salvas agora. Seus dados não foram apagados — reinicie o Vipi ou entre em contato com o suporte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler suas mensagens salvas agora. Seus dados não foram apagados — reinicie o Vipi ou entre em contato com o suporte."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler as suas mensagens guardadas neste momento. Os seus dados não foram eliminados — reinicie o Vipi ou contacte o suporte."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ujumbe wako uliohifadhiwa haukuweza kusomwa kwa sasa. Data yako haijafutwa — anzisha upya Vipi au wasiliana na usaidizi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法读取你保存的消息。你的数据未被删除，请重启 Vipi 或联系支持。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法讀取你儲存的訊息。你的資料未被刪除，請重新啟動 Vipi 或聯絡支援。"
           }
         }
       }

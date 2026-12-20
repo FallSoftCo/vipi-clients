@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import CommonCrypto
+import Darwin
 import Security
 
 /// Ownership: Portable encrypted `.vipihistory` archive codec shared by iOS and
@@ -52,10 +53,23 @@ enum HistoryBackupCodec {
         guard value.unicodeScalars.count >= 12, (12...1024).contains(bytes.count) else { throw Failure.passwordLength }
         return bytes
     }
+    static func zeroBytes(_ data: inout Data) {
+        data.withUnsafeMutableBytes { raw in
+            guard let base = raw.baseAddress, raw.count > 0 else { return }
+            _ = memset_s(base, raw.count, 0, raw.count)
+        }
+    }
+    static func withDerivedKey<T>(
+        password: String, salt: Data, _ body: (inout Data) throws -> T
+    ) throws -> T {
+        var derived = try deriveKey(password: password, salt: salt)
+        defer { zeroBytes(&derived) }
+        return try body(&derived)
+    }
     static func deriveKey(password: String, salt: Data) throws -> Data {
         guard salt.count == 16 else { throw Failure.damaged }
         var password = try passwordBytes(password), key = Data(count: 32)
-        defer { password.resetBytes(in: password.startIndex..<password.endIndex) }
+        defer { zeroBytes(&password) }
         let status = key.withUnsafeMutableBytes { output in
             password.withUnsafeBytes { input in
                 salt.withUnsafeBytes { saltBytes in
@@ -68,8 +82,38 @@ enum HistoryBackupCodec {
                 }
             }
         }
-        guard status == kCCSuccess else { throw Failure.damaged }
+        guard status == kCCSuccess else {
+            zeroBytes(&key)
+            throw Failure.damaged
+        }
         return key
+    }
+    static func openNoFollowForReading(url: URL) throws -> FileHandle {
+        guard url.isFileURL else { throw Failure.damaged }
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { throw Failure.damaged }
+        var info = stat()
+        guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+            _ = close(fd)
+            throw Failure.damaged
+        }
+        let flags = fcntl(fd, F_GETFL)
+        if flags >= 0, (flags & O_NONBLOCK) != 0 {
+            _ = fcntl(fd, F_SETFL, flags & ~O_NONBLOCK)
+        }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+    static func verifySameFile(url: URL, handle: FileHandle) -> Bool {
+        guard url.isFileURL else { return false }
+        var fdInfo = stat()
+        var pathInfo = stat()
+        guard fstat(handle.fileDescriptor, &fdInfo) == 0,
+            lstat(url.path, &pathInfo) == 0,
+            (pathInfo.st_mode & S_IFMT) == S_IFREG
+        else { return false }
+        return fdInfo.st_dev == pathInfo.st_dev
+            && fdInfo.st_ino == pathInfo.st_ino
+            && fdInfo.st_size == pathInfo.st_size
     }
     static func random(_ count: Int) throws -> Data {
         var bytes = Data(count: count)
@@ -102,12 +146,16 @@ enum HistoryBackupCodec {
         private var closed = false
         init(
             url: URL, password: String, account: UUID,
-            salt: Data? = nil, noncePrefix: Data? = nil
+            salt: Data? = nil, noncePrefix: Data? = nil,
+            writeHeader: ((FileHandle, Data) throws -> Void)? = nil
         ) throws {
             let salt = try salt ?? random(16), prefix = try noncePrefix ?? random(8)
             guard salt.count == 16, prefix.count == 8 else { throw Failure.damaged }
+            guard !FileManager.default.fileExists(atPath: url.path) else { throw Failure.damaged }
             header = magic + uint32(iterations) + salt + prefix
-            key = SymmetricKey(data: try deriveKey(password: password, salt: salt))
+            key = try HistoryBackupCodec.withDerivedKey(password: password, salt: salt) { derived in
+                SymmetricKey(data: derived)
+            }
             validator = Validator(account: account)
             guard !FileManager.default.fileExists(atPath: url.path),
                 FileManager.default.createFile(
@@ -117,8 +165,26 @@ enum HistoryBackupCodec {
                         .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
                     ])
             else { throw Failure.damaged }
-            file = try FileHandle(forWritingTo: url)
-            try file.write(contentsOf: header)
+            let createdPath = url.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+            do {
+                let handle = try FileHandle(forWritingTo: url)
+                do {
+                    if let writeHeader {
+                        try writeHeader(handle, header)
+                    } else {
+                        try handle.write(contentsOf: header)
+                    }
+                } catch {
+                    try? handle.close()
+                    throw error
+                }
+                file = handle
+            } catch {
+                if url.resolvingSymlinksInPath().standardizedFileURL.pathComponents == createdPath {
+                    try? FileManager.default.removeItem(at: url)
+                }
+                throw error
+            }
         }
         deinit { try? file.close() }
         func append(_ record: HistoryBackupRecord) throws {
@@ -151,18 +217,51 @@ enum HistoryBackupCodec {
     /// Callback execution does not imply acceptance. Only a successful return
     /// verifies footer and EOF. Mutating consumers must wrap the whole read in
     /// a vault transaction so any later failure rolls back all earlier records.
-    static func inspect(
-        url: URL, password: String, account: UUID,
-        consume: (HistoryBackupRecord) throws -> Void = { _ in }
-    ) throws -> Summary {
-        let file = try FileHandle(forReadingFrom: url)
-        defer { try? file.close() }
+    static func deriveKeyForHandle(_ file: FileHandle, password: String) throws -> SymmetricKey {
         let size = try file.seekToEnd()
         try file.seek(toOffset: 0)
         guard (56...UInt64(maxFileBytes)).contains(size) else { throw Failure.damaged }
         let header = try read(file, count: 36)
         guard header.prefix(8) == magic, number(header.subdata(in: 8..<12)) == iterations else { throw Failure.damaged }
-        let key = SymmetricKey(data: try deriveKey(password: password, salt: header.subdata(in: 12..<28)))
+        return try withDerivedKey(password: password, salt: header.subdata(in: 12..<28)) { derived in
+            SymmetricKey(data: derived)
+        }
+    }
+
+    static func deriveKeyForFile(url: URL, password: String) throws -> SymmetricKey {
+        let file = try openNoFollowForReading(url: url)
+        defer { try? file.close() }
+        return try deriveKeyForHandle(file, password: password)
+    }
+
+    static func inspect(
+        url: URL, password: String, account: UUID,
+        consume: (HistoryBackupRecord) throws -> Void = { _ in }
+    ) throws -> Summary {
+        let file = try openNoFollowForReading(url: url)
+        defer { try? file.close() }
+        let key = try deriveKeyForHandle(file, password: password)
+        return try inspect(file: file, key: key, account: account, consume: consume)
+    }
+
+    static func inspect(
+        url: URL, key: SymmetricKey, account: UUID,
+        consume: (HistoryBackupRecord) throws -> Void = { _ in }
+    ) throws -> Summary {
+        let file = try openNoFollowForReading(url: url)
+        defer { try? file.close() }
+        return try inspect(file: file, key: key, account: account, consume: consume)
+    }
+
+    static func inspect(
+        file: FileHandle, key: SymmetricKey, account: UUID,
+        consume: (HistoryBackupRecord) throws -> Void = { _ in }
+    ) throws -> Summary {
+        let size = try file.seekToEnd()
+        try file.seek(toOffset: 0)
+        guard (56...UInt64(maxFileBytes)).contains(size) else { throw Failure.damaged }
+        let header = try read(file, count: 36)
+        guard header.prefix(8) == magic, number(header.subdata(in: 8..<12)) == iterations else { throw Failure.damaged }
         var validator = Validator(account: account), digest = SHA256(), readBytes: UInt64 = 36
         digest.update(data: header)
         while !validator.ended {

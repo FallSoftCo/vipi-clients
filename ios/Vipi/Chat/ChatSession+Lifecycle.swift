@@ -249,13 +249,17 @@ extension ChatSession {
         backgroundSuspendTask = nil
     }
 
-    func scheduleBackgroundSuspensionIfIdle() {
+    func scheduleBackgroundSuspensionIfIdle(skipCheckpoint: Bool = false) {
         guard isInBackground, !closed, !syncing, !historyBusy, !hasActiveVoiceCall,
             let vault, vault.isHandleOpen
         else { return }
         backgroundSuspendTask?.cancel()
-        let lease = BackgroundTaskLease(name: "vipi-vault-background-checkpoint")
+        let leaseExpired = OSAllocatedUnfairLock(initialState: false)
+        let lease =
+            backgroundLeaseFactory?("vipi-vault-background-checkpoint")
+            ?? BackgroundTaskLease(name: "vipi-vault-background-checkpoint")
         let gate = backgroundGate
+        let logger = Logger(subsystem: "co.fallsoft.vipi", category: "vault")
         let created = Task { @MainActor [weak self] in
             defer {
                 lease.end()
@@ -263,15 +267,25 @@ extension ChatSession {
                     self?.backgroundSuspendTask = nil
                 }
             }
-            guard let self, !Task.isCancelled,
+            guard let self, !Task.isCancelled || leaseExpired.withLock({ $0 }),
                 self.isInBackground, !self.closed, !self.syncing, !self.historyBusy,
                 !self.hasActiveVoiceCall
             else { return }
             let checkpointTask = Task.detached(priority: .userInitiated) {
-                guard !Task.isCancelled, gate.isInBackground else { return }
-                try? vault.checkpointAndSuspend(
-                    passive: true,
-                    shouldAbort: { Task.isCancelled || !gate.isInBackground })
+                guard gate.isInBackground else { return }
+                do {
+                    try vault.checkpointAndSuspend(
+                        passive: true,
+                        shouldAbort: { !gate.isInBackground },
+                        skipCheckpoint: {
+                            skipCheckpoint || Task.isCancelled || lease.hasExpired || lease.wasLeaseDenied
+                                || leaseExpired.withLock { $0 }
+                        })
+                } catch {
+                    let errSummary = MessageVault.nonPIILogDescription(error)
+                    logger.error(
+                        "background_suspend_checkpoint_failed error=\(errSummary, privacy: .public)")
+                }
             }
             await withTaskCancellationHandler {
                 await checkpointTask.value
@@ -279,7 +293,10 @@ extension ChatSession {
                 checkpointTask.cancel()
             }
         }
-        lease.setExpirationHandler { created.cancel() }
+        lease.setExpirationHandler {
+            leaseExpired.withLock { $0 = true }
+            created.cancel()
+        }
         backgroundSuspendTask = created
     }
     func start() async {
@@ -796,9 +813,17 @@ extension ChatSession {
     func historyWork<T: Sendable>(_ operation: @escaping @Sendable (MessageVault) throws -> T) async throws -> T {
         try ensureOpen()
         guard !historyBusy, !syncing, !busy, let vault else { throw ServiceFailure(status: 0, code: "history_busy") }
+        let leaseExpired = OSAllocatedUnfairLock(initialState: false)
+        let lease = backgroundLeaseFactory?("vipi-history-work") ?? BackgroundTaskLease(name: "vipi-history-work")
+        if lease.wasLeaseDenied && isInBackground && !hasActiveVoiceCall {
+            lease.end()
+            scheduleBackgroundSuspensionIfIdle(skipCheckpoint: true)
+            throw CancellationError()
+        }
         historyBusy = true
         let task = Task.detached(priority: .userInitiated) { try operation(vault) }
-        let lease = BackgroundTaskLease(name: "vipi-history-work") {
+        lease.setExpirationHandler {
+            leaseExpired.withLock { $0 = true }
             task.cancel()
         }
         cancelHistoryWork = { task.cancel() }
@@ -807,10 +832,10 @@ extension ChatSession {
             cancelHistoryWork = nil
             lease.end()
             resumeSyncWaiters()
-            if syncAgain && !closed {
+            if !leaseExpired.withLock({ $0 }) && syncAgain && !closed {
                 Task { @MainActor [weak self] in await self?.synchronize() }
             } else {
-                scheduleBackgroundSuspensionIfIdle()
+                scheduleBackgroundSuspensionIfIdle(skipCheckpoint: leaseExpired.withLock { $0 })
             }
         }
         let result = try await withTaskCancellationHandler(

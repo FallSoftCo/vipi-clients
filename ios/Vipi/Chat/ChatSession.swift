@@ -116,6 +116,7 @@ struct AuthenticatedChatProfile: Decodable {
     var vault: MessageVault?
     @ObservationIgnored let vaultWork = VaultWorkRunner()
     @ObservationIgnored let backgroundGate = VaultBackgroundGate()
+    @ObservationIgnored var backgroundLeaseFactory: (@MainActor (String) -> BackgroundTaskLease)?
     var core: MessagingCore?
     var history: ConversationHistory?
     struct IncomingPreview: Identifiable {
@@ -353,7 +354,29 @@ struct AuthenticatedChatProfile: Decodable {
             throw error
         }
     }
+    static func storageExplanation(_ error: Error) -> String? {
+        if let failure = error as? ServiceFailure, failure.code == "history_busy" {
+            return String(localized: "Your conversations are updating. Please try again in a moment.")
+        }
+        switch MessageVault.classify(error) {
+        case .storageFull:
+            return String(
+                localized: "Your device storage is full. Free up space to keep sending and saving messages.")
+        case .corrupt:
+            return String(
+                localized:
+                    "Your saved messages couldn’t be read right now. Your data hasn’t been deleted — restart Vipi or contact support."
+            )
+        case .busy:
+            return String(localized: "Your conversations are updating. Please try again in a moment.")
+        case .other, .none:
+            return nil
+        }
+    }
     static func explanation(_ error: Error) -> String {
+        storageExplanation(error) ?? serviceExplanation(error)
+    }
+    private static func serviceExplanation(_ error: Error) -> String {
         if let failure = error as? ServiceFailure {
             switch failure.code {
             case "username_unavailable", "username_taken":
@@ -495,10 +518,15 @@ struct AuthenticatedChatProfile: Decodable {
     }
 
     static func isSQLiteBusyError(_ error: Error) -> Bool {
-        if let vaultError = error as? MessageVault.Failure, case .database(let code) = vaultError {
-            return code == 5 || code == 6  // SQLITE_BUSY / SQLITE_LOCKED
-        }
-        return false
+        MessageVault.classify(error) == .busy
+    }
+
+    static func isStorageFullError(_ error: Error) -> Bool {
+        MessageVault.classify(error) == .storageFull
+    }
+
+    static func isDatabaseCorruptError(_ error: Error) -> Bool {
+        MessageVault.classify(error) == .corrupt
     }
 
     func notice(for peer: UUID) -> String? {

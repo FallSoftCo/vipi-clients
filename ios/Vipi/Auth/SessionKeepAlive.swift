@@ -53,28 +53,97 @@ final class SingleFlightWaiter: @unchecked Sendable {
 final class BackgroundTaskLease: @unchecked Sendable {
     private let lock = NSLock()
     private var identifier: UIBackgroundTaskIdentifier = .invalid
+    private var ended = false
+    private var expired = false
+    private var beginReturnedInvalid = false
     private var expirationCallback: (@Sendable () -> Void)?
+    private let endTask: @MainActor (UIBackgroundTaskIdentifier) -> Void
 
-    @MainActor init(name: String, onExpiration: (@Sendable () -> Void)? = nil) {
+    @MainActor init(
+        name: String,
+        beginTask: @MainActor (String, @escaping @Sendable () -> Void) -> UIBackgroundTaskIdentifier = {
+            taskName, handler in
+            UIApplication.shared.beginBackgroundTask(withName: taskName, expirationHandler: handler)
+        },
+        endTask: @escaping @MainActor (UIBackgroundTaskIdentifier) -> Void = {
+            UIApplication.shared.endBackgroundTask($0)
+        },
+        onExpiration: (@Sendable () -> Void)? = nil
+    ) {
+        self.endTask = endTask
         self.expirationCallback = onExpiration
-        let id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            guard let (stale, callback) = self?.takeIdentifierAndCallback() else { return }
-            callback?()
-            guard stale != .invalid else { return }
-            // UIKit invokes the expiration handler on the main thread and requires
-            // `endBackgroundTask` to run synchronously before returning.
-            MainActor.assumeIsolated {
-                UIApplication.shared.endBackgroundTask(stale)
-            }
+        let id = beginTask(name) { [weak self] in
+            self?.handleExpiration()
         }
+        var shouldEndStale = false
         lock.lock()
-        identifier = id
+        if ended || expired {
+            shouldEndStale = (id != .invalid)
+        } else {
+            identifier = id
+            beginReturnedInvalid = (id == .invalid)
+        }
         lock.unlock()
+        if shouldEndStale {
+            endTask(id)
+        }
     }
 
-    private func takeIdentifierAndCallback() -> (UIBackgroundTaskIdentifier, (@Sendable () -> Void)?) {
+    deinit {
+        let (stale, _) = takeIdentifierAndCallback(markExpired: false)
+        guard stale != .invalid else { return }
+        let endTask = self.endTask
+        Task { @MainActor in
+            endTask(stale)
+        }
+    }
+
+    var hasActiveTask: Bool {
         lock.lock()
         defer { lock.unlock() }
+        return !ended && !expired && identifier != .invalid
+    }
+
+    var hasExpired: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return expired
+    }
+
+    var wasLeaseDenied: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return beginReturnedInvalid
+    }
+
+    private func handleExpiration() {
+        let (stale, callback) = takeIdentifierAndCallback(markExpired: true)
+        callback?()
+        guard stale != .invalid else { return }
+        let endTask = self.endTask
+        // UIKit invokes the expiration handler on the main thread and requires
+        // `endBackgroundTask` to run synchronously before returning.
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                endTask(stale)
+            }
+        } else {
+            Task { @MainActor in
+                endTask(stale)
+            }
+        }
+    }
+
+    private func takeIdentifierAndCallback(markExpired: Bool) -> (UIBackgroundTaskIdentifier, (@Sendable () -> Void)?) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !ended else {
+            return (.invalid, nil)
+        }
+        ended = true
+        if markExpired {
+            expired = true
+        }
         let current = identifier
         let callback = expirationCallback
         identifier = .invalid
@@ -83,21 +152,23 @@ final class BackgroundTaskLease: @unchecked Sendable {
     }
 
     func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) {
+        var invokeNow = false
         lock.lock()
-        let active = identifier != .invalid
-        if active {
+        if expired {
+            invokeNow = true
+        } else if !ended && !beginReturnedInvalid {
             expirationCallback = handler
         }
         lock.unlock()
-        if !active {
+        if invokeNow {
             handler()
         }
     }
 
     @MainActor func end() {
-        let (current, _) = takeIdentifierAndCallback()
+        let (current, _) = takeIdentifierAndCallback(markExpired: false)
         guard current != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(current)
+        endTask(current)
     }
 }
 

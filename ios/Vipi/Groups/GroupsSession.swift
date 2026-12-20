@@ -826,6 +826,9 @@ import os
         notice = nil
     }
     static func explanation(_ error: Error) -> String {
+        if let storageMessage = ChatSession.storageExplanation(error) {
+            return storageMessage
+        }
         if let failure = error as? ServiceFailure {
             switch failure.code {
             case "group_epoch_changed", "group_recipients_changed", "stale_group_epoch":

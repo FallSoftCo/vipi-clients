@@ -223,9 +223,33 @@ enum HistoryBackupStore {
         vault: MessageVault, staged: URL, password: String,
         verified: HistoryBackupCodec.Summary
     ) throws -> ImportResult {
-        try vault.transaction {
+        try merge(
+            vault: vault, staged: staged, password: password, verified: verified,
+            onKeyDerivationStart: nil, beforeImportTransaction: nil)
+    }
+
+    static func merge(
+        vault: MessageVault, staged: URL, password: String,
+        verified: HistoryBackupCodec.Summary,
+        onKeyDerivationStart: (@Sendable () -> Void)?,
+        beforeImportTransaction: (@Sendable () throws -> Void)?
+    ) throws -> ImportResult {
+        // Hold one O_NOFOLLOW file descriptor across PBKDF2, pre-check, and import so
+        // symlink/path swaps fail closed while keeping 600k-iteration PBKDF2 strictly
+        // outside `vault.transaction` and `MessageVault.lock`.
+        let file = try HistoryBackupCodec.openNoFollowForReading(url: staged)
+        defer { try? file.close() }
+        onKeyDerivationStart?()
+        let key = try HistoryBackupCodec.deriveKeyForHandle(file, password: password)
+        let precheck = try HistoryBackupCodec.inspect(file: file, key: key, account: vault.account)
+        guard precheck == verified else { throw HistoryBackupCodec.Failure.damaged }
+        try beforeImportTransaction?()
+        guard HistoryBackupCodec.verifySameFile(url: staged, handle: file) else {
+            throw HistoryBackupCodec.Failure.damaged
+        }
+        return try vault.transaction {
             var added = 0, existing = 0
-            let reread = try HistoryBackupCodec.inspect(url: staged, password: password, account: vault.account) {
+            let reread = try HistoryBackupCodec.inspect(file: file, key: key, account: vault.account) {
                 record in
                 try Task.checkCancellation()
                 switch record {
@@ -255,7 +279,9 @@ enum HistoryBackupStore {
                 default: break
                 }
             }
-            guard reread == verified else { throw HistoryBackupCodec.Failure.damaged }
+            guard reread == verified, HistoryBackupCodec.verifySameFile(url: staged, handle: file) else {
+                throw HistoryBackupCodec.Failure.damaged
+            }
             return ImportResult(added: added, existing: existing)
         }
     }

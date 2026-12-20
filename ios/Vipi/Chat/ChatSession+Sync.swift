@@ -1,13 +1,20 @@
 import Foundation
 import LibSignalClient
 import VipiCore
+import os
 
 private struct SyncCallBatchKey: Hashable {
     let sender: UUID
     let callID: String
 }
 
+private struct SyncTaskOutcome: Sendable {
+    let didCompleteNormally: Bool
+    let hitFatalStorageError: Bool
+}
+
 extension ChatSession {
+    nonisolated private static let syncLogger = Logger(subsystem: "co.fallsoft.vipi", category: "sync")
     func replenish() async throws {
         guard let core, let vault else { return }
         let inventory: Inventory = try await request("GET", "/v1/keys", device: core.device)
@@ -125,197 +132,286 @@ extension ChatSession {
             return
         }
         syncing = true
-        let backgroundLease = BackgroundTaskLease(name: "vipi-vault-sync")
+        let backgroundLease =
+            backgroundLeaseFactory?("vipi-vault-sync") ?? BackgroundTaskLease(name: "vipi-vault-sync")
+        let leaseExpired = OSAllocatedUnfairLock(initialState: false)
         var didCompleteNormally = false
+        var hitFatalStorageError = false
+        let syncTask = Task { @MainActor [weak self] () -> SyncTaskOutcome in
+            guard let self else {
+                return SyncTaskOutcome(didCompleteNormally: false, hitFatalStorageError: false)
+            }
+            if backgroundLease.wasLeaseDenied && self.isInBackground && !self.hasActiveVoiceCall {
+                return SyncTaskOutcome(didCompleteNormally: false, hitFatalStorageError: false)
+            }
+            var fatal = false
+            repeat {
+                guard !Task.isCancelled, !self.closed else { break }
+                self.syncAgain = false
+                var passHadNotice = false
+                self.scheduleCapabilityRegistrationIfNeeded()
+                do {
+                    try await self.runSingleSyncPass(core: core, passHadNotice: &passHadNotice)
+                    if !passHadNotice && self.changedIdentities.isEmpty { self.notice = nil }
+                    try await self.reloadAsyncRetryingBusy()
+                } catch is CancellationError {
+                    break
+                } catch {
+                    if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) {
+                        fatal = true
+                        self.notice = Self.explanation(error)
+                        self.outboxRetryTask?.cancel()
+                        self.outboxRetryTask = nil
+                        break
+                    }
+                    if !Self.isTransientSyncError(error) && !Self.isSQLiteBusyError(error) {
+                        self.notice = Self.explanation(error)
+                    }
+                    break
+                }
+            } while self.syncAgain && !Task.isCancelled
+            return SyncTaskOutcome(didCompleteNormally: !Task.isCancelled && !fatal, hitFatalStorageError: fatal)
+        }
+        backgroundLease.setExpirationHandler { [weak self] in
+            leaseExpired.withLock { $0 = true }
+            syncTask.cancel()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if !self.hasActiveVoiceCall, self.backgroundGate.isInBackground, let vault = self.vault {
+                    let gate = self.backgroundGate
+                    Task.detached(priority: .userInitiated) {
+                        guard gate.isInBackground else { return }
+                        do {
+                            try vault.checkpointAndSuspend(
+                                passive: true,
+                                shouldAbort: { !gate.isInBackground },
+                                skipCheckpoint: { true })
+                        } catch {
+                            let errSummary = MessageVault.nonPIILogDescription(error)
+                            Self.syncLogger.error(
+                                "sync_expiration_suspend_failed error=\(errSummary, privacy: .public)"
+                            )
+                        }
+                    }
+                }
+            }
+        }
         defer {
             syncing = false
             backgroundLease.end()
             resumeSyncWaiters()
-            if didCompleteNormally && syncAgain && !closed && ready && !needsReauthentication && !historyBusy {
+            let expired = leaseExpired.withLock { $0 }
+            if !expired && !hitFatalStorageError && didCompleteNormally && syncAgain && !closed && ready
+                && !needsReauthentication && !historyBusy
+            {
                 Task { @MainActor [weak self] in await self?.synchronize() }
             } else {
-                scheduleBackgroundSuspensionIfIdle()
+                scheduleBackgroundSuspensionIfIdle(skipCheckpoint: hitFatalStorageError)
             }
         }
-        repeat {
-            syncAgain = false
-            var passHadNotice = false
-            scheduleCapabilityRegistrationIfNeeded()
-            do {
-                var cursor: String? = nil
-                var seenCursors = Set<String>()
-                // The server bounds a recipient's queue at 10,000. Start from
-                // the beginning on each sync so failed items can recover.
-                // Isolate transient inbox fetch failures so `groups.synchronize()` is never starved.
-                do {
-                    for _ in 0..<100 {
-                        let inbox: Inbox = try await request(
-                            "GET", "/v1/messages/pending", device: core.device,
-                            query: cursor.map { ["after": $0] } ?? [:])
-                        var batchCallSignals: [(sender: UUID, signal: CallSignalPayload)] = []
-                        for item in inbox.messages {
-                            if item.hasGroupContext {
-                                // Incomplete/unknown metadata can never fall through to direct chat.
-                                guard let groups else { continue }
-                                guard let senderID = item.sender_id, let senderDeviceID = item.sender_device_id else {
-                                    continue
-                                }
-                                do {
-                                    let incoming = try item.groupIncoming()
-                                    guard let vault else { throw CancellationError() }
-                                    let isLargeGroupSKDM =
-                                        incoming.group_kind == "skdm"
-                                        && (groups.snapshot(incoming.group_id)?.largeRoomBehavior.isLargeGroup == true)
-                                    let route = try await checkGroupIncomingRouteAsync(
-                                        vault: vault, senderID: senderID, senderDeviceID: senderDeviceID,
-                                        isLargeGroupSKDM: isLargeGroupSKDM)
-                                    if route.changedRoute && !route.largeGroupUnverifiedAutoAccept {
-                                        try await recordIdentityChangeAsync(senderID)
-                                    }
-                                    if incoming.group_kind == "skdm" {
-                                        try await groups.receivedSKDM(incoming)
-                                        if route.largeGroupUnverifiedAutoAccept {
-                                            changedIdentities.remove(senderID)
-                                        }
-                                    } else if incoming.group_kind == "control" {
-                                        try await groups.receivedControlAsync(incoming)
-                                    } else {
-                                        _ = try await groups.receivedAsync(incoming)
-                                    }
-                                } catch DurableSignalStore.Failure.identityChanged {
-                                    try await recordIdentityChangeAsync(senderID)
-                                    groups.notice = GroupsSession.explanation(GroupsFailure.identityChanged)
-                                } catch { groups.notice = GroupsSession.explanation(error) }
-                                continue
-                            }
-                            if let senderID = item.sender_id, blockedPeers.contains(senderID) { continue }
-                            let result = try await processDirectIncomingAsync(
-                                item, core: core, vault: vault, account: profile!.id, nowMs: now,
-                                certNowMs: certValidationNow, blockedSnapshot: blockedPeers,
-                                acceptedSnapshot: acceptedPeers)
-                            guard !closed else { throw CancellationError() }
-                            switch result {
-                            case .processed(
-                                let sender, let inserted, let notificationArrival, let isReceipt,
-                                let droppedBlocked, let text, let isSilentControl, let callSignal,
-                                let isPendingRequest, let isTrustedPeer):
-                                if !isReceipt && !droppedBlocked, let text {
-                                    guard !blockedPeers.contains(sender), !changedIdentities.contains(sender) else {
-                                        continue
-                                    }
-                                    invalidateAvatar(for: sender)
-                                    if (inserted || notificationArrival), let signal = callSignal {
-                                        batchCallSignals.append((sender: sender, signal: signal))
-                                    }
-                                    if !isSilentControl && (inserted || notificationArrival) {
-                                        peerNotices.removeValue(forKey: sender)
-                                        activity?.event(.typing(sender, false))
-                                        if isPendingRequest {
-                                            pendingRequestPeers.insert(sender)
-                                        } else if isTrustedPeer {
-                                            acceptedPeers.insert(sender)
-                                        }
-                                        messageCommitted(.init(id: item.id.uuidString, text: text, peer: sender))
-                                        offerPreview(id: item.id, peer: sender, text: text)
-                                    }
-                                }
-                            case .retiredDevice, .duplicatedMessage:
-                                continue
-                            case .identityChanged(let senderID):
-                                let message = String(
-                                    localized:
-                                        "A friend’s encryption keys changed. Review their encryption details before continuing."
-                                )
-                                if let senderID {
-                                    try await recordIdentityChangeAsync(senderID)
-                                    peerNotices[senderID] = message
-                                } else {
-                                    passHadNotice = true
-                                    notice = message
-                                }
-                            case .decryptFailed(let senderID):
-                                let decryptMessage = String(
-                                    localized:
-                                        "A message couldn’t be opened securely. Your existing conversations are saved.")
-                                if let senderID {
-                                    peerNotices[senderID] = decryptMessage
-                                } else {
-                                    passHadNotice = true
-                                    notice = decryptMessage
-                                }
-                            }
-                        }
-                        dispatchBatchCallSignals(batchCallSignals, nowMs: now)
-                        guard let next = inbox.next_cursor else { break }
-                        guard seenCursors.insert(next).inserted else {
-                            throw ServiceFailure(status: 0, code: "invalid_inbox_cursor")
-                        }
-                        cursor = next
-                    }
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    if !Self.isTransientSyncError(error) {
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                    }
-                    if needsReauthentication || needsDeviceReplacement || closed {
-                        throw error
-                    }
-                }
-                // Isolate receipt-ack failures so sends, groups, and key checks are never starved.
-                try await drainPendingDirectReceipts(core: core, passHadNotice: &passHadNotice)
-                if !needsReauthentication, !needsDeviceReplacement, !closed {
-                    await checkKeyInventoryIfNeeded()
-                }
-                let pendingSealedReceipts = try await pendingSealedDeliveryReceiptsAsync(core: core)
-                if !pendingSealedReceipts.isEmpty {
-                    do {
-                        try await ensureSenderCertificate(core)
-                        for (peer, ids) in pendingSealedReceipts {
-                            if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
-                                try await removeSealedDeliveryReceiptsAsync(core: core, ids: ids)
-                                continue
-                            }
-                            if !isTrustedLive(peer) { continue }
-                            do {
-                                if let routed = try await queueSealedReceiptAsync(
-                                    core: core, ids: ids, kind: "delivery", peer: peer,
-                                    nowMs: now, certNowMs: certValidationNow)
-                                {
-                                    let _: Status = try await request(
-                                        "POST", "/v1/messages", body: routed.body, device: core.device)
-                                    try await removeSealedDeliveryReceiptsAsync(core: core, ids: ids)
-                                }
-                            } catch let error as ServiceFailure where error.status == 429 || error.status == 503 {
-                                break
-                            } catch {}
-                        }
-                    } catch {}
-                }
-                try await drainPendingDrafts(core: core, passHadNotice: &passHadNotice)
-                try await drainPendingOutbox(core: core, passHadNotice: &passHadNotice)
-                if let groups, !needsReauthentication, !needsDeviceReplacement, !closed {
-                    await groups.synchronize()
-                    try await drainGroupPendingReceipts(groups: groups, core: core)
-                }
-                if !passHadNotice && changedIdentities.isEmpty { notice = nil }
-                try await reloadAsyncRetryingBusy()
-            } catch is CancellationError { break } catch {
-                if !Self.isTransientSyncError(error) && !Self.isSQLiteBusyError(error) {
-                    notice = Self.explanation(error)
-                }
-                break
-            }
-        } while syncAgain && !Task.isCancelled
-        didCompleteNormally = true
+        let outcome = await withTaskCancellationHandler {
+            await syncTask.value
+        } onCancel: {
+            syncTask.cancel()
+        }
+        didCompleteNormally = outcome.didCompleteNormally
+        hitFatalStorageError = outcome.hitFatalStorageError
         // Release `syncing` before running low-priority contact-name HTTP lookups so coalesced
         // sends arriving during name resolution start immediately instead of being abandoned.
         syncing = false
         resumeSyncWaiters()
-        scheduleForegroundOutboxRetryIfNeeded()
-        if !closed && ready && !needsReauthentication && !isInBackground && !Task.isCancelled {
+        let expired = leaseExpired.withLock { $0 }
+        if !hitFatalStorageError && !expired {
+            scheduleForegroundOutboxRetryIfNeeded()
+        }
+        if !closed && ready && !needsReauthentication && !isInBackground && !Task.isCancelled
+            && !hitFatalStorageError && !expired
+        {
             try? await resolveUnknownNames()
+        }
+    }
+
+    private func runSingleSyncPass(core: MessagingCore, passHadNotice: inout Bool) async throws {
+        do {
+            try await syncPendingInboxPages(core: core, passHadNotice: &passHadNotice)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+            if !Self.isTransientSyncError(error) {
+                passHadNotice = true
+                notice = Self.explanation(error)
+            }
+            if needsReauthentication || needsDeviceReplacement || closed {
+                throw error
+            }
+        }
+        // Isolate receipt-ack failures so sends, groups, and key checks are never starved.
+        try await drainPendingDirectReceipts(core: core, passHadNotice: &passHadNotice)
+        if !needsReauthentication, !needsDeviceReplacement, !closed {
+            await checkKeyInventoryIfNeeded()
+        }
+        try await drainPendingSealedReceiptsIfPossible(core: core)
+        try await drainPendingDrafts(core: core, passHadNotice: &passHadNotice)
+        try await drainPendingOutbox(core: core, passHadNotice: &passHadNotice)
+        if let groups, !needsReauthentication, !needsDeviceReplacement, !closed {
+            await groups.synchronize()
+            try await drainGroupPendingReceipts(groups: groups, core: core)
+        }
+    }
+
+    private func syncPendingInboxPages(core: MessagingCore, passHadNotice: inout Bool) async throws {
+        var cursor: String? = nil
+        var seenCursors = Set<String>()
+        // The server bounds a recipient's queue at 10,000. Start from
+        // the beginning on each sync so failed items can recover.
+        for _ in 0..<100 {
+            try Task.checkCancellation()
+            let inbox: Inbox = try await request(
+                "GET", "/v1/messages/pending", device: core.device,
+                query: cursor.map { ["after": $0] } ?? [:])
+            var batchCallSignals: [(sender: UUID, signal: CallSignalPayload)] = []
+            for item in inbox.messages {
+                try Task.checkCancellation()
+                if item.hasGroupContext {
+                    try await processIncomingGroupItem(item)
+                } else {
+                    try await processIncomingDirectItem(
+                        item, core: core, batchCallSignals: &batchCallSignals, passHadNotice: &passHadNotice)
+                }
+            }
+            dispatchBatchCallSignals(batchCallSignals, nowMs: now)
+            guard let next = inbox.next_cursor else { break }
+            guard seenCursors.insert(next).inserted else {
+                throw ServiceFailure(status: 0, code: "invalid_inbox_cursor")
+            }
+            cursor = next
+        }
+    }
+
+    private func processIncomingGroupItem(_ item: RoutedMessage.Received) async throws {
+        // Incomplete/unknown metadata can never fall through to direct chat.
+        guard let groups, let senderID = item.sender_id, let senderDeviceID = item.sender_device_id else { return }
+        do {
+            let incoming = try item.groupIncoming()
+            guard let vault else { throw CancellationError() }
+            let isLargeGroupSKDM =
+                incoming.group_kind == "skdm"
+                && (groups.snapshot(incoming.group_id)?.largeRoomBehavior.isLargeGroup == true)
+            let route = try await checkGroupIncomingRouteAsync(
+                vault: vault, senderID: senderID, senderDeviceID: senderDeviceID,
+                isLargeGroupSKDM: isLargeGroupSKDM)
+            if route.changedRoute && !route.largeGroupUnverifiedAutoAccept {
+                try await recordIdentityChangeAsync(senderID)
+            }
+            if incoming.group_kind == "skdm" {
+                try await groups.receivedSKDM(incoming)
+                if route.largeGroupUnverifiedAutoAccept {
+                    changedIdentities.remove(senderID)
+                }
+            } else if incoming.group_kind == "control" {
+                try await groups.receivedControlAsync(incoming)
+            } else {
+                _ = try await groups.receivedAsync(incoming)
+            }
+        } catch DurableSignalStore.Failure.identityChanged {
+            try await recordIdentityChangeAsync(senderID)
+            groups.notice = GroupsSession.explanation(GroupsFailure.identityChanged)
+        } catch {
+            if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+            groups.notice = GroupsSession.explanation(error)
+        }
+    }
+
+    private func processIncomingDirectItem(
+        _ item: RoutedMessage.Received,
+        core: MessagingCore,
+        batchCallSignals: inout [(sender: UUID, signal: CallSignalPayload)],
+        passHadNotice: inout Bool
+    ) async throws {
+        if let senderID = item.sender_id, blockedPeers.contains(senderID) { return }
+        let result = try await processDirectIncomingAsync(
+            item, core: core, vault: vault, account: profile!.id, nowMs: now,
+            certNowMs: certValidationNow, blockedSnapshot: blockedPeers,
+            acceptedSnapshot: acceptedPeers)
+        guard !closed else { throw CancellationError() }
+        switch result {
+        case .processed(
+            let sender, let inserted, let notificationArrival, let isReceipt,
+            let droppedBlocked, let text, let isSilentControl, let callSignal,
+            let isPendingRequest, let isTrustedPeer):
+            guard !isReceipt, !droppedBlocked, let text,
+                !blockedPeers.contains(sender), !changedIdentities.contains(sender)
+            else { return }
+            invalidateAvatar(for: sender)
+            if (inserted || notificationArrival), let signal = callSignal {
+                batchCallSignals.append((sender: sender, signal: signal))
+            }
+            guard !isSilentControl, inserted || notificationArrival else { return }
+            peerNotices.removeValue(forKey: sender)
+            activity?.event(.typing(sender, false))
+            if isPendingRequest {
+                pendingRequestPeers.insert(sender)
+            } else if isTrustedPeer {
+                acceptedPeers.insert(sender)
+            }
+            messageCommitted(.init(id: item.id.uuidString, text: text, peer: sender))
+            offerPreview(id: item.id, peer: sender, text: text)
+        case .retiredDevice, .duplicatedMessage:
+            return
+        case .identityChanged(let senderID):
+            let message = String(
+                localized:
+                    "A friend’s encryption keys changed. Review their encryption details before continuing."
+            )
+            if let senderID {
+                try await recordIdentityChangeAsync(senderID)
+                peerNotices[senderID] = message
+            } else {
+                passHadNotice = true
+                notice = message
+            }
+        case .decryptFailed(let senderID):
+            let decryptMessage = String(
+                localized:
+                    "A message couldn’t be opened securely. Your existing conversations are saved.")
+            if let senderID {
+                peerNotices[senderID] = decryptMessage
+            } else {
+                passHadNotice = true
+                notice = decryptMessage
+            }
+        }
+    }
+
+    private func drainPendingSealedReceiptsIfPossible(core: MessagingCore) async throws {
+        let pendingSealedReceipts = try await pendingSealedDeliveryReceiptsAsync(core: core)
+        guard !pendingSealedReceipts.isEmpty else { return }
+        do {
+            try await ensureSenderCertificate(core)
+            for (peer, ids) in pendingSealedReceipts {
+                if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+                    try await removeSealedDeliveryReceiptsAsync(core: core, ids: ids)
+                    continue
+                }
+                if !isTrustedLive(peer) { continue }
+                do {
+                    if let routed = try await queueSealedReceiptAsync(
+                        core: core, ids: ids, kind: "delivery", peer: peer,
+                        nowMs: now, certNowMs: certValidationNow)
+                    {
+                        let _: Status = try await request(
+                            "POST", "/v1/messages", body: routed.body, device: core.device)
+                        try await removeSealedDeliveryReceiptsAsync(core: core, ids: ids)
+                    }
+                } catch let error as ServiceFailure where error.status == 429 || error.status == 503 {
+                    break
+                } catch {
+                    if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+                }
+            }
+        } catch {
+            if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
         }
     }
 
@@ -327,6 +423,9 @@ extension ChatSession {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
+                if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) {
+                    throw error
+                }
                 if Self.isSQLiteBusyError(error), attempt < 2 {
                     try? await Task.sleep(for: .milliseconds(60 * (attempt + 1)))
                     continue
@@ -376,6 +475,7 @@ extension ChatSession {
             }
             if needsReauthentication || needsDeviceReplacement || closed { throw error }
         } catch {
+            if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
             if Self.isTerminalLocalMediaError(error) {
                 await applyDraftStatusAsync(core: core, id: draft.id, state: "failed")
                 passHadNotice = true
@@ -428,6 +528,7 @@ extension ChatSession {
             return try await handleOutboxServiceFailure(
                 error, snapshot: snapshot, core: core, passHadNotice: &passHadNotice)
         } catch {
+            if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
             if Self.isTerminalLocalMediaError(error) {
                 try? await applyOutgoingStatusAsync(core: core, id: snapshot.id, state: "failed")
                 passHadNotice = true
@@ -549,6 +650,7 @@ extension ChatSession {
                     break
                 }
             } catch {
+                if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
                 if needsReauthentication || needsDeviceReplacement || closed {
                     throw error
                 }
@@ -581,6 +683,7 @@ extension ChatSession {
                     break
                 }
             } catch {
+                if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
                 if needsReauthentication || needsDeviceReplacement || closed {
                     throw error
                 }

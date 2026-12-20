@@ -296,6 +296,9 @@ extension ChatSession {
         if case MessageVault.Failure.database(let code) = error, code == SQLITE_MISUSE {
             throw CancellationError()
         }
+        if let kind = MessageVault.classify(error), kind == .storageFull || kind == .corrupt || kind == .busy {
+            throw error
+        }
         if case DurableSignalStore.Failure.retiredDevice = error {
             return .retiredDevice
         }

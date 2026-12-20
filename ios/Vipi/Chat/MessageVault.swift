@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import SQLite3
+import os
 
 /// Ownership: Per-account encrypted SQLite key-value store backing Signal ratchet
 /// state, message journals, group rosters, and cached derivative records.
@@ -11,9 +12,92 @@ import SQLite3
 /// Security: Encrypts every value with AES-GCM under a Keychain-resident account key
 /// and blinds low-entropy lookup keys via `HMAC-SHA256` (`opaqueID`).
 final class MessageVault: @unchecked Sendable {
+    enum DatabaseErrorKind: Equatable, Sendable {
+        case storageFull
+        case corrupt
+        case busy
+        case other(Int32)
+    }
+    enum WalCheckpointMode: String, Sendable {
+        case passive = "PASSIVE"
+        case truncate = "TRUNCATE"
+    }
+    struct WalCheckpointResult: Equatable, Sendable {
+        let busy: Int32
+        let log: Int32
+        let checkpointed: Int32
+        var isFullyCheckpointed: Bool {
+            busy == 0 && log >= 0 && checkpointed >= log
+        }
+    }
+    struct WalCheckpointRecord: Equatable, Sendable {
+        let mode: WalCheckpointMode
+        let result: WalCheckpointResult?
+        let errorCode: Int32?
+    }
     enum Failure: Error {
         case database(Int32), missingKey, incompatible, transactionRequired, nestedTransaction, invalidRecord,
             readOnlyTransaction
+
+        var databaseErrorKind: DatabaseErrorKind? {
+            guard case .database(let code) = self else { return nil }
+            return MessageVault.classifyDatabaseCode(code)
+        }
+    }
+    static func classifyDatabaseCode(_ code: Int32) -> DatabaseErrorKind {
+        switch code & 0xFF {
+        case SQLITE_FULL:
+            return .storageFull
+        case SQLITE_CORRUPT, SQLITE_NOTADB:
+            return .corrupt
+        case SQLITE_BUSY, SQLITE_LOCKED:
+            return .busy
+        default:
+            return .other(code)
+        }
+    }
+    static func classify(_ error: Error) -> DatabaseErrorKind? {
+        if let vaultError = error as? Failure, case .database(let code) = vaultError {
+            return classifyDatabaseCode(code)
+        }
+        if let posix = error as? POSIXError, posix.code == .ENOSPC || posix.code == .EDQUOT {
+            return .storageFull
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteOutOfSpaceError {
+            return .storageFull
+        }
+        if nsError.domain == NSPOSIXErrorDomain
+            && (nsError.code == Int(ENOSPC) || nsError.code == Int(EDQUOT))
+        {
+            return .storageFull
+        }
+        return nil
+    }
+    static func nonPIILogDescription(_ error: Error) -> String {
+        if let vaultError = error as? Failure {
+            switch vaultError {
+            case .database(let code):
+                switch classifyDatabaseCode(code) {
+                case .storageFull: return "sqlite_full(\(code))"
+                case .corrupt: return "sqlite_corrupt(\(code))"
+                case .busy: return "sqlite_busy(\(code))"
+                case .other: return "sqlite(\(code))"
+                }
+            case .missingKey: return "vault_missing_key"
+            case .incompatible: return "vault_incompatible"
+            case .transactionRequired: return "vault_tx_required"
+            case .nestedTransaction: return "vault_nested_tx"
+            case .invalidRecord: return "vault_invalid_record"
+            case .readOnlyTransaction: return "vault_read_only"
+            }
+        }
+        if classify(error) == .storageFull {
+            let ns = error as NSError
+            return "storage_full(\(ns.domain):\(ns.code))"
+        }
+        let ns = error as NSError
+        return "\(ns.domain)(\(ns.code))"
     }
     private enum TransactionMode {
         case readOnly, readWrite
@@ -27,6 +111,7 @@ final class MessageVault: @unchecked Sendable {
     private let key: SymmetricKey
     private let isPreviewConnection: Bool
     private var isSuspended = false
+    private var recordedWalCheckpoint: WalCheckpointRecord?
     private let lock = NSRecursiveLock()
     private var transactionThread: Thread?
     private var transactionMode: TransactionMode?
@@ -36,6 +121,7 @@ final class MessageVault: @unchecked Sendable {
     private var writeTransactionCounter = 0
     var debugReadTransactionCount: Int { lock.withLock { readTransactionCounter } }
     var debugWriteTransactionCount: Int { lock.withLock { writeTransactionCounter } }
+    var debugIsInTransaction: Bool { lock.withLock { transactionThread != nil } }
     func debugResetTransactionCounts() {
         lock.withLock {
             readTransactionCounter = 0
@@ -44,6 +130,7 @@ final class MessageVault: @unchecked Sendable {
     }
     #endif
     private static let keyLock = NSLock()
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "vault")
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     /// Low-entropy vocabulary is never exposed as a plain hash in SQLite keys.
@@ -194,18 +281,102 @@ final class MessageVault: @unchecked Sendable {
         }
     }
 
+    /// Executes `PRAGMA wal_checkpoint(<mode>)`, returning `(busy, log, checkpointed)` and
+    /// logging SQLite error codes or incomplete checkpoints instead of silently discarding them.
+    @discardableResult
+    func checkpointWal(_ mode: WalCheckpointMode) throws -> WalCheckpointResult {
+        lock.lock()
+        defer { lock.unlock() }
+        guard transactionThread == nil else { throw Failure.nestedTransaction }
+        return try checkpointWalLocked(mode)
+    }
+
+    var lastWalCheckpoint: WalCheckpointRecord? {
+        lock.lock()
+        defer { lock.unlock() }
+        return recordedWalCheckpoint
+    }
+
+    private func checkpointWalLocked(_ mode: WalCheckpointMode) throws -> WalCheckpointResult {
+        guard let database else {
+            recordedWalCheckpoint = WalCheckpointRecord(mode: mode, result: nil, errorCode: SQLITE_MISUSE)
+            Self.logger.error(
+                "vault_wal_checkpoint_failed mode=\(mode.rawValue, privacy: .public) code=\(SQLITE_MISUSE, privacy: .public)"
+            )
+            throw Failure.database(SQLITE_MISUSE)
+        }
+        var stmt: OpaquePointer?
+        let sql = "PRAGMA wal_checkpoint(\(mode.rawValue))"
+        let prepareCode = sqlite3_prepare_v2(database, sql, -1, &stmt, nil)
+        guard prepareCode == SQLITE_OK, let stmt else {
+            if let stmt { sqlite3_finalize(stmt) }
+            recordedWalCheckpoint = WalCheckpointRecord(mode: mode, result: nil, errorCode: prepareCode)
+            Self.logger.error(
+                "vault_wal_checkpoint_prepare_failed mode=\(mode.rawValue, privacy: .public) code=\(prepareCode, privacy: .public)"
+            )
+            throw Failure.database(prepareCode)
+        }
+        defer { sqlite3_finalize(stmt) }
+        let stepCode = sqlite3_step(stmt)
+        guard stepCode == SQLITE_ROW || stepCode == SQLITE_DONE else {
+            recordedWalCheckpoint = WalCheckpointRecord(mode: mode, result: nil, errorCode: stepCode)
+            Self.logger.error(
+                "vault_wal_checkpoint_failed mode=\(mode.rawValue, privacy: .public) code=\(stepCode, privacy: .public)"
+            )
+            throw Failure.database(stepCode)
+        }
+        let result: WalCheckpointResult
+        if stepCode == SQLITE_ROW {
+            result = WalCheckpointResult(
+                busy: sqlite3_column_int(stmt, 0),
+                log: sqlite3_column_int(stmt, 1),
+                checkpointed: sqlite3_column_int(stmt, 2)
+            )
+        } else {
+            result = WalCheckpointResult(busy: 0, log: 0, checkpointed: 0)
+        }
+        recordedWalCheckpoint = WalCheckpointRecord(mode: mode, result: result, errorCode: nil)
+        if !result.isFullyCheckpointed {
+            Self.logger.notice(
+                "vault_wal_checkpoint_incomplete mode=\(mode.rawValue, privacy: .public) busy=\(result.busy, privacy: .public) log=\(result.log, privacy: .public) checkpointed=\(result.checkpointed, privacy: .public)"
+            )
+        }
+        return result
+    }
+
     /// Runs a WAL checkpoint and closes the SQLite handle cleanly before iOS background
     /// suspension so zero WAL/SHM POSIX locks remain open (`0xdead10cc` prevention).
     /// Pass `passive: true` and `shouldAbort` from foreground-contention-sensitive paths
     /// so returning to foreground aborts cleanly without blocking on `TRUNCATE`.
+    /// Pass `skipCheckpoint` when a background task lease expires while still backgrounded
+    /// so the handle closes immediately without running a slow checkpoint.
     /// Any subsequent transaction transparently reopens the connection.
-    func checkpointAndSuspend(passive: Bool = false, shouldAbort: (() -> Bool)? = nil) throws {
+    func checkpointAndSuspend(
+        passive: Bool = false,
+        shouldAbort: (() -> Bool)? = nil,
+        skipCheckpoint: (() -> Bool)? = nil
+    ) throws {
         lock.lock()
         defer { lock.unlock() }
         guard shouldAbort?() != true else { return }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
         guard let database else { return }
-        _ = try? execute(passive ? "PRAGMA wal_checkpoint(PASSIVE)" : "PRAGMA wal_checkpoint(TRUNCATE)")
+        var fatalCheckpointError: Error?
+        if skipCheckpoint?() != true {
+            let mode: WalCheckpointMode = passive ? .passive : .truncate
+            do {
+                _ = try checkpointWalLocked(mode)
+            } catch {
+                let kind = Self.classify(error)
+                let errSummary = Self.nonPIILogDescription(error)
+                Self.logger.error(
+                    "vault_wal_checkpoint_suspend_failed mode=\(mode.rawValue, privacy: .public) error=\(errSummary, privacy: .public)"
+                )
+                if kind == .storageFull || kind == .corrupt {
+                    fatalCheckpointError = error
+                }
+            }
+        }
         guard shouldAbort?() != true else { return }
         NotificationAccess.applyBackgroundSafeProtection(
             to: url.deletingLastPathComponent(), databaseURL: url)
@@ -214,6 +385,9 @@ final class MessageVault: @unchecked Sendable {
         guard code == SQLITE_OK else { throw Failure.database(code) }
         self.database = nil
         self.isSuspended = true
+        if let fatalCheckpointError {
+            throw fatalCheckpointError
+        }
     }
 
     /// Runs a bounded non-blocking `PRAGMA wal_checkpoint(PASSIVE)` when the `-wal` file
@@ -229,7 +403,11 @@ final class MessageVault: @unchecked Sendable {
             let sizeNumber = attrs[.size] as? NSNumber,
             sizeNumber.int64Value > thresholdBytes
         else { return false }
-        return (try? execute("PRAGMA wal_checkpoint(PASSIVE)")) != nil
+        do {
+            return try checkpointWalLocked(.passive).isFullyCheckpointed
+        } catch {
+            return false
+        }
     }
 
     var isHandleOpen: Bool {

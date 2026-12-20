@@ -306,8 +306,8 @@ struct HistoryBackupView: View {
             default: break
             }
         }
-        if let failure = error as? ServiceFailure, failure.code == "history_busy" {
-            return String(localized: "Your conversations are updating. Please try again in a moment.")
+        if let storageMessage = ChatSession.storageExplanation(error) {
+            return storageMessage
         }
         return restoring
             ? String(localized: "The backup couldn’t be opened or restored. Please try again.")
