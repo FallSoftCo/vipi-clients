@@ -214,4 +214,25 @@ final class TranslationIntegrityGuardTests: XCTestCase {
                 fullSentenceTranslation: "대학교에 가요",
                 targetLanguage: "ko"))
     }
+
+    func testStripEdgeSentencePunctuationForShallowWords() {
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("טוב."), "טוב")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("  טוב.  "), "טוב")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("nzuri,"), "nzuri")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("kesho!"), "kesho")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("kwenda?"), "kwenda")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("نعم؟"), "نعم")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("صباح،"), "صباح")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("مرحبا؛"), "مرحبا")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("明日。"), "明日")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("你好！"), "你好")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("什么？"), "什么")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation(".Good;"), "Good")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation(":coffee:"), "coffee")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("l'eau"), "l'eau")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("don't"), "don't")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("..."), "...")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("   "), "")
+        XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation(""), "")
+    }
 }

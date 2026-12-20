@@ -231,7 +231,7 @@ internal fun ChatGesturesFloatingBanner(
         Row(
             Modifier.heightIn(min = 48.dp)
                 .clickable(onClick = onOpenGuide)
-                .padding(start = 14.dp, end = 2.dp)
+                .padding(start = 14.dp, end = 2.dp, top = 4.dp, bottom = 4.dp)
                 .testTag("chat-gestures-banner"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -246,7 +246,7 @@ internal fun ChatGesturesFloatingBanner(
                 stringResource(R.string.chat_gestures_banner_short),
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )

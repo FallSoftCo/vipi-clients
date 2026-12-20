@@ -493,17 +493,17 @@ class PronunciationAuditFixesUnitTest {
                                 TermSpec(
                                     "bonjour",
                                     0,
-                                    durationMs = 240,
+                                    durationMs = 260,
                                     vadStartMs = 8,
-                                    vadEndMs = 220,
+                                    vadEndMs = 240,
                                     accent = "fr-FR",
                                 ),
                                 TermSpec(
                                     "merci",
                                     0,
-                                    durationMs = 240,
+                                    durationMs = 260,
                                     vadStartMs = 8,
-                                    vadEndMs = 220,
+                                    vadEndMs = 240,
                                     accent = "fr-FR",
                                 ),
                             ),
@@ -511,9 +511,9 @@ class PronunciationAuditFixesUnitTest {
                 store.installCorePackBytes("fr", tightCore)
                 val tightDecoder =
                     StepOnsetDecoder(
-                        durationMs = 240,
+                        durationMs = 260,
                         activeStartMs = 8,
-                        activeEndMs = 220,
+                        activeEndMs = 240,
                         amplitude = amplitude.toShort(),
                     )
                 val tightStitcher = HumanSpeechStitcher(store = store, decoder = tightDecoder)

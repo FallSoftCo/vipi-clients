@@ -157,6 +157,7 @@ class PronunciationShallowDeepFixesUnitTest {
         accent: String = "$language-XX".take(6),
         speakerName: String = "TestSpeaker_$language",
         audioBytes: ByteArray = sampleOggBytes(),
+        vadBoundsByTerm: Map<String, Triple<Int, Int, Int>> = emptyMap(),
     ): ByteArray {
         val stringPool = ByteArrayOutputStream()
         val stringOffsets = HashMap<String, Pair<Int, Int>>()
@@ -202,14 +203,15 @@ class PronunciationShallowDeepFixesUnitTest {
             termBuf.putInt(0)
             termRecords.write(termBuf.array())
 
+            val (durMs, vadStartMs, vadEndMs) = vadBoundsByTerm[entry.key] ?: Triple(320, 10, 300)
             val clipBuf = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN)
             clipBuf.putInt(audioRelOff)
             clipBuf.putInt(audioBytes.size)
             clipBuf.putInt(slugOff)
             clipBuf.putShort(0) // speaker_idx
-            clipBuf.putShort(320) // duration_ms
-            clipBuf.putShort(10) // vad_start_ms
-            clipBuf.putShort(300) // vad_end_ms
+            clipBuf.putShort(durMs.toShort()) // duration_ms
+            clipBuf.putShort(vadStartMs.toShort()) // vad_start_ms
+            clipBuf.putShort(vadEndMs.toShort()) // vad_end_ms
             clipBuf.putShort((-4096).toShort()) // lufs_q8
             clipBuf.putShort(160) // f0
             clipBuf.put(slugLen.toByte())
@@ -1080,4 +1082,86 @@ class PronunciationShallowDeepFixesUnitTest {
         val allPieces = MessageSpeech.pieces(face, focusedWordIndex = null)
         assertEquals(listOf("pan", "agua"), allPieces.map { it.text })
     }
+
+    @Test
+    fun rc5_clipSpeechDurationPlausibilityRejectsTruncatedArabicClipsAndFallsBackCleanly() =
+        runBlocking {
+            // Exact parity assertions matching iOS HumanSpeechStitcher.swift & Python audio_dsp.py.
+            assertFalse(HumanSpeechStitcher.isClipSpeechDurationPlausible("الجديدة", 0, 130))
+            assertFalse(HumanSpeechStitcher.isClipSpeechDurationPlausible("الأزمة", 0, 20))
+            assertFalse(HumanSpeechStitcher.isClipSpeechDurationPlausible("مَسْئُوْلِيَّة", 0, 160))
+            assertFalse(HumanSpeechStitcher.isClipSpeechDurationPlausible("الج\u0640ديدة", 0, 130))
+            assertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible("جديدة", 0, 600))
+            assertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible("أين", 0, 400))
+            assertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible("تقع", 0, 410))
+            assertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible("no", 0, 120))
+            assertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible("الجديدة", 0, 0))
+
+            // Real CRC32C-verified Arabic .vpack with corrupt 'الجديدة' (130ms) + healthy
+            // 'أين'/'تقع'
+            // and healthy 'جديدة' (600ms).
+            val arCore =
+                buildVpack(
+                    language = "ar",
+                    packKind = VpackPackKind.CORE,
+                    terms = listOf("اين", "تقع", "الجديدة", "جديدة", "اين تقع الجديدة"),
+                    accent = "ar-EG",
+                    vadBoundsByTerm =
+                        mapOf(
+                            "اين" to Triple(450, 10, 410),
+                            "تقع" to Triple(460, 10, 420),
+                            "الجديدة" to Triple(310, 0, 130),
+                            "جديدة" to Triple(640, 10, 610),
+                            "اين تقع الجديدة" to Triple(310, 0, 130),
+                        ),
+                )
+            val tmp = Files.createTempDirectory("vipi-rc5-vad-").toFile()
+            try {
+                val store =
+                    PronunciationStoreInstance(
+                        noBackupFilesDir = File(tmp, "noBackup"),
+                        cacheDir = File(tmp, "cache"),
+                        isOfflineOnlyProvider = { true },
+                    )
+                store.installCorePackBytes("ar", arCore)
+                val stitcher =
+                    HumanSpeechStitcher(store = store, decoder = SyntheticToneDecoder(320))
+
+                // 1. Corrupt phrase clip rejected + corrupt word 'الجديدة' treated as missing (2/3
+                // matched) so Neural TTS bridges it cleanly instead of playing a 130 ms dead blip!
+                val plan = stitcher.planUtterance("أين تقع الجديدة", "ar", hasNeuralTts = true)
+                assertFalse(plan.capabilities.hasHumanPhrase)
+                assertEquals(3, plan.capabilities.totalWordCount)
+                assertEquals(2, plan.capabilities.matchedHumanWordCount)
+                val decision =
+                    PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first {
+                        it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL
+                    }
+                val bridgedTerms = CopyOnWriteArrayList<String>()
+                val stitched =
+                    stitcher.synthesize(plan, decision) { word, _ ->
+                        bridgedTerms.add(word)
+                        ShortArray(HumanSpeechStitcher.msToSamples(240)) { i ->
+                            (sin(2.0 * PI * 240.0 * i / HumanSpeechStitcher.SAMPLE_RATE) * 10_000.0)
+                                .roundToInt()
+                                .toShort()
+                        }
+                    }
+                assertNotNull(stitched)
+                assertEquals(listOf("الجديدة"), bridgedTerms)
+                assertEquals(2, stitched!!.humanWordCount)
+                assertEquals(1, stitched.neuralFallbackCount)
+
+                // 2. Single corrupt word falls back cleanly to Neural TTS (0 matched).
+                val singleCorrupt = stitcher.planUtterance("الجديدة", "ar", hasNeuralTts = true)
+                assertEquals(0, singleCorrupt.capabilities.matchedHumanWordCount)
+                assertFalse(singleCorrupt.capabilities.hasHumanPhrase)
+
+                // 3. Healthy 'جديدة' (600ms VAD) still matches and synthesizes.
+                val healthy = stitcher.planUtterance("جديدة", "ar", hasNeuralTts = true)
+                assertEquals(1, healthy.capabilities.matchedHumanWordCount)
+            } finally {
+                tmp.deleteRecursively()
+            }
+        }
 }

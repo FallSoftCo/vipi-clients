@@ -254,6 +254,34 @@ public enum TranslationIntegrityGuard {
         })
     }
 
+    private static let edgeSentencePunctuation: Set<Character> = [
+        ".", ",", "!", "?", ";", ":", "،", "؟", "。", "！", "？", "؛"
+    ]
+
+    /// Strips leading and trailing whitespace and sentence punctuation (e.g. `"טוב."` -> `"טוב"`,
+    /// `"nzuri,"` -> `"nzuri"`) from an isolated Shallow-mode word translation so sentence
+    /// punctuation stays outside the highlighted target pill. Internal punctuation (e.g. `"don't"`,
+    /// `"l'eau"`) is preserved; if stripping would empty the value, the trimmed input is returned.
+    public static func stripEdgeSentencePunctuation(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        var start = trimmed.startIndex
+        var end = trimmed.endIndex
+        while start < end && (trimmed[start].isWhitespace || edgeSentencePunctuation.contains(trimmed[start])) {
+            start = trimmed.index(after: start)
+        }
+        while end > start {
+            let prev = trimmed.index(before: end)
+            if trimmed[prev].isWhitespace || edgeSentencePunctuation.contains(trimmed[prev]) {
+                end = prev
+            } else {
+                break
+            }
+        }
+        guard start < end else { return trimmed }
+        return String(trimmed[start..<end])
+    }
+
     /// Strips a redundant leading definite article when the preceding source token is `"the"`.
     public static func stripRedundantLeadingArticle(
         sourcePrefix: String,

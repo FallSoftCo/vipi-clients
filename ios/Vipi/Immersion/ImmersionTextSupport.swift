@@ -86,6 +86,27 @@ enum ImmersionBidi {
         return isRTL(language: language) ? .rightToLeft : .leftToRight
     }
 
+    static func appendIsolatedToken(
+        _ token: NSAttributedString,
+        to target: NSMutableAttributedString,
+        attributes: [NSAttributedString.Key: Any],
+        baseLanguage: String?,
+        practiceLanguage: String?,
+        value: String
+    ) {
+        if needsIsolation(baseLanguage: baseLanguage, practiceLanguage: practiceLanguage, text: value) {
+            target.append(NSAttributedString(string: fsi, attributes: attributes))
+            target.append(token)
+            target.append(NSAttributedString(string: pdi, attributes: attributes))
+        } else {
+            target.append(token)
+        }
+    }
+
+    static func needsIsolation(baseLanguage: String?, practiceLanguage: String?, text: String) -> Bool {
+        isRTL(language: baseLanguage) || isRTL(language: practiceLanguage) || hasStrongRTLScript(text)
+    }
+
     static func isolate(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         return fsi + text + pdi

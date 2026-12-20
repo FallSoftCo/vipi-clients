@@ -771,24 +771,25 @@ class HistoryBackupAndCoreStoresTest {
             }
         }
         feedback.includeEarlierMessages()
-        assertTrue(feedback.eligible(FeedbackPrompt.SURVEY, "session-1", 200L * dayMs))
-        assertFalse(feedback.eligible(FeedbackPrompt.REVIEW, "session-1", 200L * dayMs))
-        assertTrue(feedback.claim(FeedbackPrompt.SURVEY, "session-1", 200L * dayMs))
-        assertFalse(feedback.claim(FeedbackPrompt.SURVEY, "session-2", 210L * dayMs))
+        assertFalse(LaunchFeedback.SURVEY_ENABLED)
+        assertFalse(feedback.eligible(FeedbackPrompt.SURVEY, "session-1", 200L * dayMs))
+        assertFalse(feedback.claim(FeedbackPrompt.SURVEY, "session-1", 200L * dayMs))
         feedback.queue(FundingChoice.YES)
-        assertEquals("yes", feedback.pending())
-        feedback.submitted("yes")
         assertNull(feedback.pending())
+        assertFalse(feedback.eligible(FeedbackPrompt.REVIEW, "session-1", 200L * dayMs))
 
-        // Reach 40 distinct messages across 14 distinct days -> REVIEW becomes eligible after 7d
-        // cooldown.
+        // Reach 40 distinct messages across 14 distinct days -> SURVEY stays disabled while
+        // REVIEW becomes eligible.
         vault.transaction {
             for (i in 20 until 45) {
                 LaunchFeedback.groupAccepted(vault, "g-$i", (100L + (i % 14)) * dayMs + i)
             }
         }
-        assertFalse(feedback.eligible(FeedbackPrompt.REVIEW, "session-2", 203L * dayMs))
-        assertTrue(feedback.eligible(FeedbackPrompt.REVIEW, "session-2", 208L * dayMs))
+        assertFalse(feedback.eligible(FeedbackPrompt.SURVEY, "session-2", 208L * dayMs))
+        assertFalse(feedback.claim(FeedbackPrompt.SURVEY, "session-2", 208L * dayMs))
+        assertTrue(feedback.eligible(FeedbackPrompt.REVIEW, "session-2", 200L * dayMs))
+        assertTrue(feedback.claim(FeedbackPrompt.REVIEW, "session-2", 200L * dayMs))
+        assertFalse(feedback.eligible(FeedbackPrompt.REVIEW, "session-3", 210L * dayMs))
 
         // Guard against invalid vault kinds (e.g. digits like the retired "group-v2-pending")
         // entering DeviceRecovery or GroupsV2SenderKeys.
@@ -810,7 +811,20 @@ class HistoryBackupAndCoreStoresTest {
         val pendingOut = UUID.randomUUID()
         val queuedDraft = UUID.randomUUID()
         val pendingBroadcastKey = "${UUID.randomUUID()}/${UUID.randomUUID()}"
+        val previewConsent = UUID.randomUUID().toString().toByteArray(Charsets.UTF_8)
+        val preservedFixtures =
+            linkedMapOf(
+                "notification-previews" to previewConsent,
+                "auto-link-preview" to byteArrayOf(1),
+                "timezone-hint-global" to "1".toByteArray(Charsets.UTF_8),
+                "chat-usage-complete" to byteArrayOf(1),
+                "group-protocol-version" to "2".toByteArray(Charsets.UTF_8),
+            )
         vault.transaction {
+            for ((key, value) in preservedFixtures) {
+                vault.put("local", key, value)
+            }
+            vault.put("local", "stale-session-secret", "must-be-wiped".toByteArray(Charsets.UTF_8))
             vault.put("peer-device", peer.toString(), UUID.randomUUID().toString().toByteArray())
             vault.put(
                 GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST,
@@ -852,6 +866,14 @@ class HistoryBackupAndCoreStoresTest {
             assertTrue(vault.ids(GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST).isEmpty())
             assertNotNull(vault.get("peer-device", peer.toString()))
             assertNotNull(vault.get("local", "identity"))
+            assertNull(vault.get("local", "replacement-device"))
+            assertNull(vault.get("local", "stale-session-secret"))
+            for ((key, expected) in preservedFixtures) {
+                assertTrue(
+                    "DeviceRecovery.commit must preserve local UX pref '$key'",
+                    expected.contentEquals(vault.get("local", key)),
+                )
+            }
         }
     }
 }

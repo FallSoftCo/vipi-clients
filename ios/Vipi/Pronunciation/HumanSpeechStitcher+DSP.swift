@@ -6,6 +6,38 @@ import Foundation
 /// bridged TTS word loudness matching (`-18.5 dBFS` RMS matching Broadcast DSP v3 `-16.0 LUFS`),
 /// and 24 kHz mono resampling.
 extension HumanSpeechStitcher {
+    /// Rejects truncated or VAD-corrupt `.vpack` clips whose active speech duration
+    /// (`vadEndMs - vadStartMs`) is implausibly short for the token's base letter count
+    /// (e.g. Arabic `'الجديدة'` with 130 ms speech or `'الأزمة'` with 20 ms speech).
+    /// Missing VAD bounds (`vadEndMs <= vadStartMs`) remain allowed for unannotated packs.
+    nonisolated static func isClipSpeechDurationPlausible(
+        token: String,
+        vadStartMs: Int,
+        vadEndMs: Int
+    ) -> Bool {
+        if vadEndMs <= vadStartMs { return true }
+        var baseLetterCount = 0
+        for scalar in token.unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter:
+                if scalar.value != 0x0640 {
+                    baseLetterCount += 1
+                }
+            default:
+                break
+            }
+        }
+        let minMs: Int
+        if baseLetterCount >= 4 {
+            minMs = min(220, baseLetterCount * 35)
+        } else if baseLetterCount >= 1 {
+            minMs = 60
+        } else {
+            return true
+        }
+        return (vadEndMs - vadStartMs) >= minMs
+    }
+
     nonisolated static func trimDecodedSamples(
         _ samples: [Float],
         vadStartMs: Int,

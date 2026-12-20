@@ -67,43 +67,9 @@ enum HumanSpeechStitcher: Sendable {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         guard !baseLang.isEmpty else { return nil }
 
-        // Whole-phrase recording path (`HUMAN_PHRASE_NORMAL` or `HUMAN_SLOW` with whole-phrase clip).
         if decision.usesWholePhraseClip {
-            let resolved = await store.resolveSpanMatches(
-                text: text,
-                language: baseLang,
-                usesWholePhrase: true,
-                tokens: [],
-                allowNetwork: allowNetwork
-            )
-            try Task.checkCancellation()
-            if let phraseMatch = resolved.phrase,
-                let selected = selectPhraseClip(
-                    in: phraseMatch,
-                    preferAlternateAccent: decision.preferAlternateAccent
-                )
-            {
-                let worker = Task.detached(priority: .userInitiated) {
-                    try Task.checkCancellation()
-                    guard let audioData = try? phraseMatch.reader.readClipAudioVerified(for: selected.clip) else {
-                        return Optional<StitchedHumanSpeech>.none
-                    }
-                    return try buildWholePhraseSpeech(
-                        text: text,
-                        language: baseLang,
-                        audioData: audioData,
-                        clip: selected.clip,
-                        speaker: selected.speaker,
-                        decision: decision
-                    )
-                }
-                return try await withTaskCancellationHandler {
-                    try await worker.value
-                } onCancel: {
-                    worker.cancel()
-                }
-            }
-            return nil
+            return try await renderWholePhraseSpan(
+                text: text, baseLang: baseLang, decision: decision, store: store, allowNetwork: allowNetwork)
         }
 
         // Word-by-word anchor-speaker stitching path (`HUMAN_WORDS_NORMAL` or word-level `HUMAN_SLOW`).
@@ -123,12 +89,8 @@ enum HumanSpeechStitcher: Sendable {
         guard !matchesByIndex.isEmpty || !compoundsByIndex.isEmpty else { return nil }
 
         let worker = Task.detached(priority: .userInitiated) { () -> StitchedHumanSpeech? in
-            var anchorPool = Array(matchesByIndex.values)
-            for parts in compoundsByIndex.values {
-                for entry in parts {
-                    if let match = entry.match { anchorPool.append(match) }
-                }
-            }
+            let anchorPool = buildAnchorPool(
+                spans: spans, matchesByIndex: matchesByIndex, compoundsByIndex: compoundsByIndex)
             let anchor = chooseAnchorSpeaker(matches: anchorPool)
             let slow = decision.mode == .humanSlow
 
@@ -142,7 +104,10 @@ enum HumanSpeechStitcher: Sendable {
                 try Task.checkCancellation()
                 if let match = matchesByIndex[idx],
                     let decoded = decodePreferredHumanWord(
-                        in: match, anchor: anchor, preferAlternateAccent: decision.preferAlternateAccent)
+                        in: match,
+                        token: span.token,
+                        anchor: anchor,
+                        preferAlternateAccent: decision.preferAlternateAccent)
                 {
                     humanCount += 1
                     if usedAccent == nil && !decoded.accentCode.isEmpty { usedAccent = decoded.accentCode }
@@ -174,7 +139,10 @@ enum HumanSpeechStitcher: Sendable {
                         try Task.checkCancellation()
                         if let match = partEntry.match,
                             let decoded = decodePreferredHumanWord(
-                                in: match, anchor: anchor, preferAlternateAccent: decision.preferAlternateAccent)
+                                in: match,
+                                token: partEntry.part,
+                                anchor: anchor,
+                                preferAlternateAccent: decision.preferAlternateAccent)
                         {
                             partBuffers.append(decoded.clip)
                             if firstSpeaker == nil { firstSpeaker = decoded.speakerName }
@@ -261,6 +229,49 @@ enum HumanSpeechStitcher: Sendable {
         }
     }
 
+    nonisolated private static func renderWholePhraseSpan(
+        text: String,
+        baseLang: String,
+        decision: PronunciationCycleDecision,
+        store: NativePronunciationStore,
+        allowNetwork: Bool
+    ) async throws -> StitchedHumanSpeech? {
+        let resolved = await store.resolveSpanMatches(
+            text: text,
+            language: baseLang,
+            usesWholePhrase: true,
+            tokens: [],
+            allowNetwork: allowNetwork
+        )
+        try Task.checkCancellation()
+        guard let phraseMatch = resolved.phrase,
+            let selected = selectPhraseClip(
+                in: phraseMatch,
+                token: text,
+                preferAlternateAccent: decision.preferAlternateAccent
+            )
+        else { return nil }
+        let worker = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            guard let audioData = try? phraseMatch.reader.readClipAudioVerified(for: selected.clip) else {
+                return Optional<StitchedHumanSpeech>.none
+            }
+            return try buildWholePhraseSpeech(
+                text: text,
+                language: baseLang,
+                audioData: audioData,
+                clip: selected.clip,
+                speaker: selected.speaker,
+                decision: decision
+            )
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+
     nonisolated static func maxNeuralBridgeWordSamples(token: String) -> Int {
         let scalarCount = token.unicodeScalars.count
         return max(2_200, scalarCount * 350) * samplesPerMillisecond
@@ -288,12 +299,14 @@ enum HumanSpeechStitcher: Sendable {
 
     nonisolated private static func decodePreferredHumanWord(
         in match: PronunciationTermMatch,
+        token: String,
         anchor: AnchorProfile?,
         preferAlternateAccent: Bool
     ) -> (clip: TrimmedClip, speakerName: String, accentCode: String)? {
         guard
             let picked = pickWordClip(
                 in: match,
+                token: token,
                 anchorKey: anchor?.speakerKey,
                 anchorF0: anchor?.f0MedianHz ?? 0,
                 primaryAccent: anchor?.accentCode,
@@ -301,7 +314,7 @@ enum HumanSpeechStitcher: Sendable {
             ),
             let opusData = try? match.reader.readClipAudioVerified(for: picked.clip),
             let decoded = try? decodeAndTrimClip(
-                opusData, clip: picked.clip, prePadMs: deepPrePadMs, postPadMs: deepPostPadMs),
+                opusData, clip: picked.clip, token: token, prePadMs: deepPrePadMs, postPadMs: deepPostPadMs),
             !decoded.samples.isEmpty
         else {
             return nil
@@ -311,19 +324,40 @@ enum HumanSpeechStitcher: Sendable {
 
     private static func selectPhraseClip(
         in match: PronunciationTermMatch,
+        token: String,
         preferAlternateAccent: Bool
     ) -> (clip: VpackClip, speaker: VpackSpeaker)? {
-        guard let primary = NativePronunciationStore.preferredPrimaryClip(in: match) else { return nil }
+        guard let primary = NativePronunciationStore.preferredPrimaryClip(in: match, token: token) else { return nil }
         if preferAlternateAccent,
             let alternate = NativePronunciationStore.preferredAlternateClip(
-                in: match, excludingAccent: primary.clip.accentCode)
+                in: match, excludingAccent: primary.clip.accentCode, token: token)
         {
             return alternate
         }
         return primary
     }
 
-    private static func chooseAnchorSpeaker(matches: [PronunciationTermMatch]) -> AnchorProfile? {
+    private static func buildAnchorPool(
+        spans: [PronunciationWordSpan],
+        matchesByIndex: [Int: PronunciationTermMatch],
+        compoundsByIndex: [Int: [(part: String, match: PronunciationTermMatch?)]]
+    ) -> [(token: String, match: PronunciationTermMatch)] {
+        var pool: [(token: String, match: PronunciationTermMatch)] = []
+        pool.reserveCapacity(matchesByIndex.count + compoundsByIndex.count)
+        for (idx, match) in matchesByIndex {
+            pool.append((token: spans[idx].token, match: match))
+        }
+        for parts in compoundsByIndex.values {
+            for entry in parts {
+                if let match = entry.match { pool.append((token: entry.part, match: match)) }
+            }
+        }
+        return pool
+    }
+
+    private static func chooseAnchorSpeaker(
+        matches: [(token: String, match: PronunciationTermMatch)]
+    ) -> AnchorProfile? {
         struct Tally {
             var count = 0
             var anchorHits = 0
@@ -334,13 +368,17 @@ enum HumanSpeechStitcher: Sendable {
             var f0: Int
         }
         var tallies: [String: Tally] = [:]
-        for match in matches {
+        for entry in matches {
+            let match = entry.match
             var seenInTerm = Set<String>()
-            for clip in match.term.clips {
+            for clip in match.term.clips
+            where isClipSpeechDurationPlausible(
+                token: entry.token, vadStartMs: Int(clip.vadStartMs), vadEndMs: Int(clip.vadEndMs))
+            {
                 let speaker = match.reader.speaker(for: clip)
                 let key = "\(speaker.source)|\(speaker.name)"
                 guard seenInTerm.insert(key).inserted else { continue }
-                var entry =
+                var tally =
                     tallies[key]
                     ?? Tally(
                         key: key,
@@ -348,12 +386,12 @@ enum HumanSpeechStitcher: Sendable {
                         accent: clip.accentCode,
                         f0: Int(clip.f0MedianHz > 0 ? clip.f0MedianHz : speaker.f0MedianHz)
                     )
-                entry.count += 1
-                if clip.isAnchor { entry.anchorHits += 1 }
-                if clip.isStudio { entry.studioHits += 1 }
-                if entry.accent.isEmpty { entry.accent = clip.accentCode }
-                if entry.f0 == 0 { entry.f0 = Int(clip.f0MedianHz) }
-                tallies[key] = entry
+                tally.count += 1
+                if clip.isAnchor { tally.anchorHits += 1 }
+                if clip.isStudio { tally.studioHits += 1 }
+                if tally.accent.isEmpty { tally.accent = clip.accentCode }
+                if tally.f0 == 0 { tally.f0 = Int(clip.f0MedianHz) }
+                tallies[key] = tally
             }
         }
         guard
@@ -376,26 +414,32 @@ enum HumanSpeechStitcher: Sendable {
 
     private static func pickWordClip(
         in match: PronunciationTermMatch,
+        token: String,
         anchorKey: String?,
         anchorF0: Int,
         primaryAccent: String?,
         preferAlternateAccent: Bool
     ) -> (clip: VpackClip, speaker: VpackSpeaker)? {
-        guard !match.term.clips.isEmpty else { return nil }
+        let plausibleClips = match.term.clips.filter { clip in
+            isClipSpeechDurationPlausible(
+                token: token, vadStartMs: Int(clip.vadStartMs), vadEndMs: Int(clip.vadEndMs))
+        }
+        guard !plausibleClips.isEmpty else { return nil }
         if preferAlternateAccent, let primaryAccent, !primaryAccent.isEmpty,
-            let alt = NativePronunciationStore.preferredAlternateClip(in: match, excludingAccent: primaryAccent)
+            let alt = NativePronunciationStore.preferredAlternateClip(
+                in: match, excludingAccent: primaryAccent, token: token)
         {
             return alt
         }
         if let anchorKey {
-            if let anchorClip = match.term.clips.first(where: { clip in
+            if let anchorClip = plausibleClips.first(where: { clip in
                 let spk = match.reader.speaker(for: clip)
                 return "\(spk.source)|\(spk.name)" == anchorKey
             }) {
                 return (anchorClip, match.reader.speaker(for: anchorClip))
             }
         }
-        let sorted = match.term.clips.sorted { lhs, rhs in
+        let sorted = plausibleClips.sorted { lhs, rhs in
             let lSpk = match.reader.speaker(for: lhs)
             let rSpk = match.reader.speaker(for: rhs)
             let lAccentBonus =
@@ -423,9 +467,11 @@ enum HumanSpeechStitcher: Sendable {
         speaker: VpackSpeaker,
         decision: PronunciationCycleDecision
     ) throws -> StitchedHumanSpeech? {
-        let trimmed = try decodeAndTrimClip(
-            audioData, clip: clip, prePadMs: wholePhrasePrePadMs, postPadMs: wholePhrasePostPadMs)
-        guard !trimmed.samples.isEmpty else { return nil }
+        guard
+            let trimmed = try decodeAndTrimClip(
+                audioData, clip: clip, token: text, prePadMs: wholePhrasePrePadMs, postPadMs: wholePhrasePostPadMs),
+            !trimmed.samples.isEmpty
+        else { return nil }
 
         let padFrames = 12 * samplesPerMillisecond  // 12 ms leading/trailing room-tone cushion
         let totalFrames = padFrames + trimmed.samples.count + padFrames
@@ -507,9 +553,19 @@ enum HumanSpeechStitcher: Sendable {
     nonisolated private static func decodeAndTrimClip(
         _ opusData: Data,
         clip: VpackClip,
+        token: String,
         prePadMs: Int,
         postPadMs: Int
-    ) throws -> TrimmedClip {
+    ) throws -> TrimmedClip? {
+        guard
+            isClipSpeechDurationPlausible(
+                token: token,
+                vadStartMs: Int(clip.vadStartMs),
+                vadEndMs: Int(clip.vadEndMs)
+            )
+        else {
+            return nil
+        }
         let decoded = try OggOpusDecoder.decode(opusData)
         return trimDecodedSamples(
             decoded.samples,

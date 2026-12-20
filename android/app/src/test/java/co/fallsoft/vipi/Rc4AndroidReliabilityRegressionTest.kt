@@ -1389,9 +1389,9 @@ class Rc4AndroidReliabilityRegressionTest {
                     .putInt(audioBytes.size)
                     .putInt(slugOff)
                     .putShort(0)
-                    .putShort(220)
+                    .putShort(320)
                     .putShort(10)
-                    .putShort(210)
+                    .putShort(310)
                     .putShort((-4096).toShort())
                     .putShort(160)
                     .put(slugLen.toByte())
@@ -1516,7 +1516,7 @@ class Rc4AndroidReliabilityRegressionTest {
             File(coreDir, "ar-core-v1.vpack")
                 .writeBytes(buildRealVpack("ar", listOf("أين", "تقع", "محطة", "القطار")))
             val store = PronunciationStoreInstance(noBackupFilesDir = dir, cacheDir = cacheDir)
-            val stitcher = HumanSpeechStitcher(store, decoder = ToneOpusDecoder(durationMs = 220))
+            val stitcher = HumanSpeechStitcher(store, decoder = ToneOpusDecoder(durationMs = 320))
             val humanWordsDecision =
                 PronunciationCycleDecision(
                     mode = PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,

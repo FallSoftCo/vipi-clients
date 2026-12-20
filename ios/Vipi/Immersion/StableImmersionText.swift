@@ -661,9 +661,9 @@ struct StableImmersionText: UIViewRepresentable {
             }
             let token = NSMutableAttributedString(attachment: attachment)
             token.addAttributes(style, range: NSRange(location: 0, length: token.length))
-            text.append(NSAttributedString(string: ImmersionBidi.fsi, attributes: attributes))
-            text.append(token)
-            text.append(NSAttributedString(string: ImmersionBidi.pdi, attributes: attributes))
+            ImmersionBidi.appendIsolatedToken(
+                token, to: text, attributes: attributes,
+                baseLanguage: baseLanguage, practiceLanguage: practiceLanguage, value: value)
             cursor = NSMaxRange(word.range)
         }
         if cursor < original.length { appendOriginal(NSRange(location: cursor, length: original.length - cursor)) }

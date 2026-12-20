@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct GroupInfoView: View {
     let groups: GroupsSession
@@ -331,6 +332,10 @@ struct GroupInfoView: View {
             }
         }.navigationTitle("Group info").toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
+        .onAppear {
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
         .task {
             name = group?.title ?? ""

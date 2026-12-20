@@ -161,9 +161,14 @@ import VipiCore
             let text = spans.map(\.text).joined()
             requests.append(text)
             if failText == text {
-                // Real native file I/O failure in an exclusively test-owned root.
+                // Real native file I/O failure (ENOTDIR) in an exclusively test-owned root without
+                // disabling LocalSpeechPair's directory self-healing when root is deleted.
                 try FileManager.default.removeItem(at: root)
-                defer { try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true) }
+                try Data().write(to: root)
+                defer {
+                    try? FileManager.default.removeItem(at: root)
+                    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                }
                 do { return try await native.render(spans) } catch {
                     failed.append(text)
                     throw error

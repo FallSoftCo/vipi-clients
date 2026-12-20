@@ -555,9 +555,8 @@ internal fun GroupConversationComposer(
             }
             ActionComposer(draftActions, text, session.store.vault.autoLinks(), author, shown)
         }
-        if (
-            session.isActive(groupID) && !isUnbootstrapped && group?.role(session.account) != null
-        ) {
+        val isMember = session.isActive(groupID) && group?.role(session.account) != null
+        if (isMember && !isUnbootstrapped) {
             val groupDensity = LocalDensity.current
             val largeText = groupDensity.fontScale >= 1.5f
             if (notificationPrompts != null && !(largeText && composerFocused)) {
@@ -669,7 +668,7 @@ internal fun GroupConversationComposer(
                     Text(stringResource(R.string.media_send))
                 }
             }
-        } else
+        } else if (!isMember)
             Text(
                 stringResource(R.string.group_no_longer_in_group_composer),
                 style = MaterialTheme.typography.bodyLarge,

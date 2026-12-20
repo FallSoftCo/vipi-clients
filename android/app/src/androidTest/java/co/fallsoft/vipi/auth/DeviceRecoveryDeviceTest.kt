@@ -242,7 +242,24 @@ class DeviceRecoveryDeviceTest {
                     old.journal.queue(id, peer, "Preserved old outgoing history", now, now) {
                         3 to ByteArray(64) { 1 }
                     }
+                val preservedLocalPrefs =
+                    linkedMapOf(
+                        "notification-previews" to
+                            UUID.randomUUID().toString().toByteArray(Charsets.UTF_8),
+                        "auto-link-preview" to byteArrayOf(1),
+                        "timezone-hint-global" to "1".toByteArray(Charsets.UTF_8),
+                        "chat-usage-complete" to byteArrayOf(1),
+                        "group-protocol-version" to "2".toByteArray(Charsets.UTF_8),
+                    )
                 vault.transaction {
+                    for ((key, value) in preservedLocalPrefs) {
+                        vault.put("local", key, value)
+                    }
+                    vault.put(
+                        "local",
+                        "stale-session-secret",
+                        "must-be-wiped".toByteArray(Charsets.UTF_8),
+                    )
                     vault.put("outgoing-route", id.toString(), peer.toString().toByteArray())
                     vault.put("key-claim", "retained-replay", byteArrayOf(4, 5))
                     vault.put(
@@ -295,6 +312,14 @@ class DeviceRecoveryDeviceTest {
                         vault.get("outgoing-route", id.toString())!!.toString(Charsets.UTF_8),
                     )
                     assertNull(vault.get("local", "replacement-device"))
+                    assertNull(vault.get("local", "stale-session-secret"))
+                    for ((key, expected) in preservedLocalPrefs) {
+                        assertArrayEquals(
+                            "DeviceRecovery.commit must preserve local UX pref '$key'",
+                            expected,
+                            vault.get("local", key),
+                        )
+                    }
                 }
             }
         } finally {

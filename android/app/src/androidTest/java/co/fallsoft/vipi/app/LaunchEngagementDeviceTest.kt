@@ -67,25 +67,20 @@ class LaunchEngagementDeviceTest {
                 }
             }
             ledger.includeEarlierMessages()
+            assertFalse(LaunchFeedback.SURVEY_ENABLED)
             assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "a", now))
             journal.applyStatus(ids[19], "accepted")
             repeat(3) { journal.applyStatus(ids[19], "accepted") }
-            assertTrue(ledger.eligible(FeedbackPrompt.SURVEY, "a", now))
+            assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "a", now))
+            assertFalse(ledger.claim(FeedbackPrompt.SURVEY, "a", now))
             assertFalse(ledger.eligible(FeedbackPrompt.REVIEW, "a", now))
             for (id in ids.drop(20)) journal.applyStatus(id, "accepted")
+            assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "a", now))
             assertTrue(ledger.eligible(FeedbackPrompt.REVIEW, "a", now))
-            assertTrue(ledger.claim(FeedbackPrompt.SURVEY, "a", now))
+            assertTrue(ledger.claim(FeedbackPrompt.REVIEW, "a", now))
             assertFalse(ledger.eligible(FeedbackPrompt.REVIEW, "a", now + 8 * day))
-            assertFalse(ledger.eligible(FeedbackPrompt.REVIEW, "b", now + 7 * day - 1))
-            assertTrue(ledger.claim(FeedbackPrompt.REVIEW, "b", now + 7 * day))
             assertFalse(ledger.claim(FeedbackPrompt.REVIEW, "c", now + 30 * day))
             ledger.queue(FundingChoice.NO)
-            ledger.queue(FundingChoice.YES)
-        }
-        MessageVault(context, who).use { v ->
-            val ledger = LaunchFeedback(v)
-            assertEquals("no", ledger.pending())
-            ledger.submitted("no")
             assertNull(ledger.pending())
         }
         MessageVault(context, UUID.randomUUID()).use {
@@ -97,12 +92,13 @@ class LaunchEngagementDeviceTest {
             assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "first", now))
             for (offset in 1..13) {
                 v.transaction { LaunchFeedback.groupAccepted(v, "day-$offset", now - offset * day) }
-                assertEquals(offset >= 6, ledger.eligible(FeedbackPrompt.SURVEY, "first", now))
+                assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "first", now))
                 assertEquals(offset >= 13, ledger.eligible(FeedbackPrompt.REVIEW, "first", now))
             }
             assertTrue(ledger.claim(FeedbackPrompt.REVIEW, "first", now))
             assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "other", now + 6 * day))
-            assertTrue(ledger.eligible(FeedbackPrompt.SURVEY, "other", now + 7 * day))
+            assertFalse(ledger.eligible(FeedbackPrompt.SURVEY, "other", now + 7 * day))
+            assertFalse(ledger.claim(FeedbackPrompt.SURVEY, "other", now + 7 * day))
         }
     }
 
@@ -440,33 +436,55 @@ class LaunchEngagementDeviceTest {
                     }
                     compose.onNodeWithTag("conversation-timeline").performTouchInput { swipeDown() }
                     f.device.pressBack()
-                    compose.waitUntil(15_000) {
+                    if (LaunchFeedback.SURVEY_ENABLED) {
+                        compose.waitUntil(15_000) {
+                            compose
+                                .onAllNodesWithText(context.getString(R.string.funding_question))
+                                .fetchSemanticsNodes()
+                                .isNotEmpty()
+                        }
+                        capture("03-survey")
+                        val label = if (deep) R.string.funding_skip else R.string.funding_maybe
+                        compose.onNodeWithText(context.getString(label)).performClick()
+                        compose.waitUntil(5_000) { calls.contains("PUT") }
+                        assertEquals(choice.wire, f.model.chat?.feedback?.pending())
+                        offline = false
+                        compose.onNodeWithText("Maya").performClick()
+                        compose.waitUntil(12_000) { translated() != null }
+                        compose.onNodeWithTag("full-message-gesture-cue").assertDoesNotExist()
+                        val ax = requireNotNull(translated())
+                        check(ax.performAction(0x02010001))
+                        compose.waitUntil(3_000) {
+                            originalNode(inst.uiAutomation.rootInActiveWindow, "Hello") != null
+                        }
+                        f.device.pressBack()
+                        compose.waitUntil(8_000) { !available }
+                        assertNull(f.model.chat?.feedback?.pending())
                         compose
-                            .onAllNodesWithText(context.getString(R.string.funding_question))
-                            .fetchSemanticsNodes()
-                            .isNotEmpty()
+                            .onNodeWithText(context.getString(R.string.funding_question))
+                            .assertDoesNotExist()
+                        assertEquals(listOf("GET", "PUT", "PUT"), calls)
+                    } else {
+                        compose.waitForIdle()
+                        compose
+                            .onNodeWithText(context.getString(R.string.funding_question))
+                            .assertDoesNotExist()
+                        assertTrue("Disabled survey must never call GET or PUT", calls.isEmpty())
+                        compose.onNodeWithText("Maya").performClick()
+                        compose.waitUntil(12_000) { translated() != null }
+                        compose.onNodeWithTag("full-message-gesture-cue").assertDoesNotExist()
+                        val ax = requireNotNull(translated())
+                        check(ax.performAction(0x02010001))
+                        compose.waitUntil(3_000) {
+                            originalNode(inst.uiAutomation.rootInActiveWindow, "Hello") != null
+                        }
+                        f.device.pressBack()
+                        compose.waitForIdle()
+                        compose
+                            .onNodeWithText(context.getString(R.string.funding_question))
+                            .assertDoesNotExist()
+                        assertTrue("Disabled survey must never call GET or PUT", calls.isEmpty())
                     }
-                    capture("03-survey")
-                    val label = if (deep) R.string.funding_skip else R.string.funding_maybe
-                    compose.onNodeWithText(context.getString(label)).performClick()
-                    compose.waitUntil(5_000) { calls.contains("PUT") }
-                    assertEquals(choice.wire, f.model.chat?.feedback?.pending())
-                    offline = false
-                    compose.onNodeWithText("Maya").performClick()
-                    compose.waitUntil(12_000) { translated() != null }
-                    compose.onNodeWithTag("full-message-gesture-cue").assertDoesNotExist()
-                    val ax = requireNotNull(translated())
-                    check(ax.performAction(0x02010001))
-                    compose.waitUntil(3_000) {
-                        originalNode(inst.uiAutomation.rootInActiveWindow, "Hello") != null
-                    }
-                    f.device.pressBack()
-                    compose.waitUntil(8_000) { !available }
-                    assertNull(f.model.chat?.feedback?.pending())
-                    compose
-                        .onNodeWithText(context.getString(R.string.funding_question))
-                        .assertDoesNotExist()
-                    assertEquals(listOf("GET", "PUT", "PUT"), calls)
                     var probes = 0
                     service.fundingRequest = { method, _, _ ->
                         check(method == "GET")

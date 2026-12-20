@@ -20,12 +20,14 @@ extension NativePronunciationStore {
 
         if nonEmpty.count == 1, let single = nonEmpty.first {
             if let match = cachedLookupTerm(rawText: single.text, language: single.language),
-                let primary = Self.preferredPrimaryClip(in: match)
+                let primary = Self.preferredPrimaryClip(in: match, token: single.text)
             {
                 hasHumanPhrase = true
                 phraseAccent = primary.clip.accentCode
                 phraseSpeaker = primary.speaker.name
-                if let alt = Self.preferredAlternateClip(in: match, excludingAccent: primary.clip.accentCode) {
+                if let alt = Self.preferredAlternateClip(
+                    in: match, excludingAccent: primary.clip.accentCode, token: single.text)
+                {
                     altPhraseAccent = alt.clip.accentCode
                     altPhraseSpeaker = alt.speaker.name
                 }
@@ -34,30 +36,36 @@ extension NativePronunciationStore {
 
         var totalWords = 0
         var matchedWords = 0
-        var wordMatches: [PronunciationTermMatch] = []
+        var wordMatches: [(token: String, match: PronunciationTermMatch)] = []
         for span in nonEmpty {
             let tokens = PronunciationTokenizer.tokenize(span.text, language: span.language)
             totalWords += tokens.count
             for token in tokens {
                 if let match = cachedLookupTerm(rawText: token.token, language: span.language),
-                    !match.term.clips.isEmpty
+                    match.term.clips.contains(where: {
+                        HumanSpeechStitcher.isClipSpeechDurationPlausible(
+                            token: token.token, vadStartMs: Int($0.vadStartMs), vadEndMs: Int($0.vadEndMs))
+                    })
                 {
                     matchedWords += 1
-                    wordMatches.append(match)
+                    wordMatches.append((token: token.token, match: match))
                     continue
                 }
                 let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: span.language)
                 guard !parts.isEmpty else { continue }
-                var partMatches: [PronunciationTermMatch] = []
+                var partMatches: [(token: String, match: PronunciationTermMatch)] = []
                 partMatches.reserveCapacity(parts.count)
                 for part in parts {
                     guard let partMatch = cachedLookupTerm(rawText: part, language: span.language),
-                        !partMatch.term.clips.isEmpty
+                        partMatch.term.clips.contains(where: {
+                            HumanSpeechStitcher.isClipSpeechDurationPlausible(
+                                token: part, vadStartMs: Int($0.vadStartMs), vadEndMs: Int($0.vadEndMs))
+                        })
                     else {
                         partMatches.removeAll()
                         break
                     }
-                    partMatches.append(partMatch)
+                    partMatches.append((token: part, match: partMatch))
                 }
                 if partMatches.count == parts.count {
                     matchedWords += 1
@@ -83,11 +91,19 @@ extension NativePronunciationStore {
         )
     }
 
-    nonisolated static func preferredPrimaryClip(in match: PronunciationTermMatch) -> (
+    nonisolated static func preferredPrimaryClip(
+        in match: PronunciationTermMatch,
+        token: String? = nil
+    ) -> (
         clip: VpackClip, speaker: VpackSpeaker
     )? {
-        guard !match.term.clips.isEmpty else { return nil }
-        let sorted = match.term.clips.sorted { lhs, rhs in
+        let candidates = match.term.clips.filter { clip in
+            guard let token else { return true }
+            return HumanSpeechStitcher.isClipSpeechDurationPlausible(
+                token: token, vadStartMs: Int(clip.vadStartMs), vadEndMs: Int(clip.vadEndMs))
+        }
+        guard !candidates.isEmpty else { return nil }
+        let sorted = candidates.sorted { lhs, rhs in
             let lScore = (lhs.isAnchor ? 4 : 0) + (lhs.isStudio ? 2 : 0) + (lhs.isPhrase ? 1 : 0)
             let rScore = (rhs.isAnchor ? 4 : 0) + (rhs.isStudio ? 2 : 0) + (rhs.isPhrase ? 1 : 0)
             if lScore != rScore { return lScore > rScore }
@@ -99,10 +115,16 @@ extension NativePronunciationStore {
 
     nonisolated static func preferredAlternateClip(
         in match: PronunciationTermMatch,
-        excludingAccent primaryAccent: String
+        excludingAccent primaryAccent: String,
+        token: String? = nil
     ) -> (clip: VpackClip, speaker: VpackSpeaker)? {
         let candidates = match.term.clips.filter { clip in
-            !clip.accentCode.isEmpty && clip.accentCode.caseInsensitiveCompare(primaryAccent) != .orderedSame
+            guard !clip.accentCode.isEmpty,
+                clip.accentCode.caseInsensitiveCompare(primaryAccent) != .orderedSame
+            else { return false }
+            guard let token else { return true }
+            return HumanSpeechStitcher.isClipSpeechDurationPlausible(
+                token: token, vadStartMs: Int(clip.vadStartMs), vadEndMs: Int(clip.vadEndMs))
         }.sorted { lhs, rhs in
             let lScore = (lhs.isStudio ? 2 : 0) + (lhs.isAnchor ? 1 : 0)
             let rScore = (rhs.isStudio ? 2 : 0) + (rhs.isAnchor ? 1 : 0)
@@ -120,7 +142,9 @@ extension NativePronunciationStore {
         var alternateSpeaker: String?
     }
 
-    private static func selectAnchorMetadata(across matches: [PronunciationTermMatch]) -> AnchorSummary {
+    private static func selectAnchorMetadata(
+        across matches: [(token: String, match: PronunciationTermMatch)]
+    ) -> AnchorSummary {
         guard !matches.isEmpty else { return AnchorSummary() }
         struct SpeakerTally {
             var count = 0
@@ -130,18 +154,22 @@ extension NativePronunciationStore {
             var accent: String
         }
         var tallies: [String: SpeakerTally] = [:]
-        for match in matches {
+        for entry in matches {
+            let match = entry.match
             var countedInWord = Set<String>()
-            for clip in match.term.clips {
+            for clip in match.term.clips
+            where HumanSpeechStitcher.isClipSpeechDurationPlausible(
+                token: entry.token, vadStartMs: Int(clip.vadStartMs), vadEndMs: Int(clip.vadEndMs))
+            {
                 let speaker = match.reader.speaker(for: clip)
                 let key = "\(speaker.source)|\(speaker.name)"
                 guard countedInWord.insert(key).inserted else { continue }
-                var entry = tallies[key] ?? SpeakerTally(name: speaker.name, accent: clip.accentCode)
-                entry.count += 1
-                if clip.isAnchor { entry.anchorCount += 1 }
-                if clip.isStudio { entry.studioCount += 1 }
-                if entry.accent.isEmpty { entry.accent = clip.accentCode }
-                tallies[key] = entry
+                var tally = tallies[key] ?? SpeakerTally(name: speaker.name, accent: clip.accentCode)
+                tally.count += 1
+                if clip.isAnchor { tally.anchorCount += 1 }
+                if clip.isStudio { tally.studioCount += 1 }
+                if tally.accent.isEmpty { tally.accent = clip.accentCode }
+                tallies[key] = tally
             }
         }
         let best = tallies.values.max { lhs, rhs in
@@ -154,8 +182,10 @@ extension NativePronunciationStore {
         var altAccent: String?
         var altSpeaker: String?
         if let primaryAccent, !primaryAccent.isEmpty {
-            for match in matches {
-                if let alt = preferredAlternateClip(in: match, excludingAccent: primaryAccent) {
+            for entry in matches {
+                if let alt = preferredAlternateClip(
+                    in: entry.match, excludingAccent: primaryAccent, token: entry.token)
+                {
                     altAccent = alt.clip.accentCode
                     altSpeaker = alt.speaker.name
                     break

@@ -104,7 +104,7 @@ import XCTest
         XCTAssertEqual(try session.messages(peer).count, 1)
         XCTAssertNil(try session.voiceDraft(peer: peer))
 
-        // Offline capability lookup runs only after local capture finishes.
+        // A previously verified peer can still queue offline using cached `peer-media-device`.
         transport.capabilityOffline = true
         let before = transport.capabilityChecks
         try capture.supplyAudio()
@@ -112,17 +112,32 @@ import XCTest
         try await waitFor { voice.phase == .holding }
         XCTAssertEqual(transport.capabilityChecks, before)
         voice.release(held: 1.3)
-        try await waitFor { voice.phase == .preview && voice.notice != nil }
-        let draft = try XCTUnwrap(session.voiceDraft(peer: peer))
-        XCTAssertEqual(commits, 1)
+        try await waitFor { commits == 2 }
+        XCTAssertEqual(try session.messages(peer).count, 2)
+        XCTAssertNil(try session.voiceDraft(peer: peer))
+
+        // Offline capability lookup for an uncached peer keeps the voice draft recoverable.
+        let uncachedPeer = UUID()
+        try session.acceptMessageRequest(uncachedPeer)
+        let uncachedVoice = InlineVoiceComposer(recorder: capture)
+        uncachedVoice.bind(session, peer: uncachedPeer) { commits += 1 }
+        let beforeUncached = transport.capabilityChecks
+        try capture.supplyAudio()
+        uncachedVoice.begin()
+        try await waitFor { uncachedVoice.phase == .holding }
+        XCTAssertEqual(transport.capabilityChecks, beforeUncached)
+        uncachedVoice.release(held: 1.3)
+        try await waitFor { uncachedVoice.phase == .preview && uncachedVoice.notice != nil }
+        let draft = try XCTUnwrap(session.voiceDraft(peer: uncachedPeer))
+        XCTAssertEqual(commits, 2)
         let reopened = InlineVoiceComposer(recorder: Capture())
-        reopened.bind(session, peer: peer) { commits += 1 }
+        reopened.bind(session, peer: uncachedPeer) { commits += 1 }
         XCTAssertEqual(reopened.draft?.id, draft.id)
         transport.capabilityOffline = false
         reopened.submit()
         reopened.submit()
-        try await waitFor { commits == 2 }
-        XCTAssertEqual(try session.messages(peer).count, 2)
+        try await waitFor { commits == 3 }
+        XCTAssertEqual(try session.messages(uncachedPeer).count, 1)
 
         try capture.supplyAudio()
         let handsFree = InlineVoiceComposer(recorder: capture)
@@ -134,7 +149,7 @@ import XCTest
         XCTAssertNotNil(try session.voiceDraft(peer: peer))
         handsFree.discard()
         XCTAssertNil(try session.voiceDraft(peer: peer))
-        XCTAssertEqual(commits, 2)
+        XCTAssertEqual(commits, 3)
     }
 
     func testDragProgressUpdatesLiveAndResetsOnCancelOrLock() async throws {

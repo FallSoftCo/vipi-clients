@@ -16,6 +16,7 @@ enum ChatIntervention { case survey, review }
 
 /// One encrypted record per account. No message IDs, text, contacts, or usage counters leave the device.
 struct ChatFeedback: Codable {
+    static let surveyEnabled = false
     static let route = "/v1/me/surveys/private-chat-usd1-v1"
     static let minimumGap: TimeInterval = 7 * 86_400
     private(set) var sendDays = Set<Int>()
@@ -100,7 +101,7 @@ struct ChatFeedback: Codable {
             return false
         }
         switch kind {
-        case .survey: return !surveyOffered && sends >= 20 && sendDays.count >= 7
+        case .survey: return Self.surveyEnabled && !surveyOffered && sends >= 20 && sendDays.count >= 7
         case .review: return !reviewed && sends >= 40 && sendDays.count >= 14
         }
     }

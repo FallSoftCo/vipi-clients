@@ -105,6 +105,9 @@ struct HomeView: View {
         .accessibilityValue(Text(verbatim: languageName))
         .accessibilityIdentifier("inbox-practice-language")
     }
+    private var showsFundingBanner: Bool {
+        ChatFeedback.surveyEnabled && chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
+    }
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
@@ -119,7 +122,7 @@ struct HomeView: View {
                     let showsReauth = chat?.needsReauthentication == true && reauthenticate != nil
                     let showsInvitationNotice = state.invitations.notice != nil
                     let showsChatNotice = chat?.notice != nil
-                    let showsFunding = chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
+                    let showsFunding = showsFundingBanner
                     let showsRequests = chat != nil && !requests.isEmpty && !isSearchingInbox
                     let showsPopulatedNotification =
                         chat != nil && !baseInbox.isEmpty && !isSearchingInbox && !showsFunding && requests.isEmpty

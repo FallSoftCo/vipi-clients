@@ -139,6 +139,8 @@ struct ConversationStreakLabel: View {
                     .font(.caption2)
                     .foregroundStyle(VipiDesign.secondary)
                     .lineLimit(1)
+                    .allowsTightening(true)
+                    .minimumScaleFactor(0.82)
             }
         } else if tightened {
             title(name).allowsTightening(true).minimumScaleFactor(0.85)
@@ -224,13 +226,23 @@ struct ConversationStreakLabel: View {
                                 .minimumScaleFactor(0.75)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             } else {
-                                HStack(spacing: 4) {
-                                    identityText(
-                                        name, subtitle: compactHeaderSubtitle ?? headerSubtitle, tightened: true)
-                                    Text(verbatim: number).font(.caption.weight(.semibold))
-                                        .monospacedDigit()
-                                        .contentTransition(.numericText(value: Double(count)))
-                                        .foregroundStyle(VipiDesign.accent).fixedSize()
+                                let subtitle = compactHeaderSubtitle ?? headerSubtitle
+                                VStack(alignment: .leading, spacing: 1) {
+                                    HStack(spacing: 3) {
+                                        title(name).allowsTightening(true).minimumScaleFactor(0.85)
+                                        Text(verbatim: number).font(.caption.weight(.semibold))
+                                            .monospacedDigit()
+                                            .contentTransition(.numericText(value: Double(count)))
+                                            .foregroundStyle(VipiDesign.accent).fixedSize()
+                                    }
+                                    if let subtitle, !subtitle.isEmpty {
+                                        Text(verbatim: subtitle)
+                                            .font(.caption2)
+                                            .foregroundStyle(VipiDesign.secondary)
+                                            .lineLimit(1)
+                                            .allowsTightening(true)
+                                            .minimumScaleFactor(0.82)
+                                    }
                                 }
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             }

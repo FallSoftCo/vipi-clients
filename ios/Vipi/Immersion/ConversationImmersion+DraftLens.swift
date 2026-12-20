@@ -534,9 +534,10 @@ extension ConversationImmersion {
         for candidate in orderedCandidates {
             guard valid() else { return nil }
             do {
-                let target = try await enqueue(
+                let rawTarget = try await enqueue(
                     candidate.text, pair: direction, epoch: activeEpoch, timeout: timeout, priority: true
-                ).trimmingCharacters(in: .whitespacesAndNewlines)
+                )
+                let target = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
                 guard valid(), !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else { continue }
                 guard
                     target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(

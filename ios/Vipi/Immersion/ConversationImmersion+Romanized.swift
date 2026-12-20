@@ -251,10 +251,11 @@ extension ConversationImmersion {
                     let remaining = ContinuousClock.now.duration(to: deadline)
                     guard remaining > .zero else { throw ProviderError.timedOut }
                     providerCalls += 1
-                    let translated = try await enqueue(
+                    let rawTranslated = try await enqueue(
                         candidate.text, pair: direction, epoch: active, timeout: remaining,
                         priority: visibleTranslations[identity] != nil
-                    ).trimmingCharacters(in: .whitespacesAndNewlines)
+                    )
+                    let translated = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTranslated)
                     guard valid() else { return nil }
                     guard !translated.isEmpty, translated.utf8.count <= FullMessageBudget.recordBytes else {
                         continue
@@ -358,11 +359,11 @@ extension ConversationImmersion {
                 candidate.text, pair: direction, epoch: active, timeout: remaining,
                 priority: visibleTranslations[identity] != nil
             )
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
             guard valid() else { return .aborted }
             let sourcePrefix = (identity.text as NSString).substring(to: candidate.range.location)
             let target = TranslationIntegrityGuard.stripRedundantLeadingArticle(
-                sourcePrefix: sourcePrefix, translation: rawTarget, targetLanguage: pair.target)
+                sourcePrefix: sourcePrefix, translation: cleanedTarget, targetLanguage: pair.target)
             guard !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else {
                 continue
             }

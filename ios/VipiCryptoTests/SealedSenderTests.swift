@@ -90,9 +90,21 @@ final class SealedSenderTests: XCTestCase {
         XCTAssertEqual(preview.body, "Hello via sealed sender")
         XCTAssertEqual(preview.peer, alice)
 
-        // Wrong trust root must reject
+        // Wrong trust root must reject an unseen sealed message without writing it or advancing the ratchet.
+        let unseenMsgID = UUID()
+        let unseenOutgoing = try aliceCore.queue(
+            id: unseenMsgID, peer: bob, text: "Unseen sealed message", createdAt: now, now: now,
+            senderName: "Alice Display")
+        let unseenWire = RoutedMessage.Received(
+            id: unseenMsgID, sender_id: nil, sender_device_id: nil, recipient_device_id: bobCore.device.id,
+            created_at: date.string(from: Date(timeIntervalSince1970: Double(now) / 1000)),
+            cipher_type: 4, ciphertext: unseenOutgoing.envelope.ciphertext,
+            group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
         let wrongBobCore = try MessagingCore(vault: bobVault, trustRoots: [PrivateKey.generate().publicKey])
-        XCTAssertThrowsError(try wrongBobCore.receiveIncoming(wire, account: bob, now: now))
+        XCTAssertThrowsError(try wrongBobCore.receiveIncoming(unseenWire, account: bob, now: now))
+        XCTAssertNil(try bobVault.readTransaction { try bobVault.get("incoming", unseenMsgID.uuidString.lowercased()) })
+        let acceptedUnseen = try bobCore.receiveIncoming(unseenWire, account: bob, now: now)
+        XCTAssertEqual(acceptedUnseen.chat?.text, "Unseen sealed message")
 
         // Bob sends sealed delivery & read receipts back to Alice
         let deliveryReceipt = try XCTUnwrap(

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -82,6 +85,11 @@ internal fun InboxSearchField(
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(60L)
+        co.fallsoft.vipi.core.suspendRunCatching { focusRequester.requestFocus() }
+    }
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -98,6 +106,7 @@ internal fun InboxSearchField(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
+                .focusRequester(focusRequester)
                 .testTag("inbox-search-input"),
     )
 }
@@ -110,20 +119,24 @@ internal fun InboxHeaderWithSearch(
     searchQuery: String,
     motionEnabled: Boolean,
     onSearchQueryChange: (String) -> Unit,
+    searchOpen: Boolean = false,
+    onSearchOpenChange: ((Boolean) -> Unit)? = null,
 ) {
-    var searchOpen by
+    var localSearchOpen by
         rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
-    val showSearchToggle = canCompose && (hasRows || searchQuery.isNotEmpty() || searchOpen)
+    val effectiveOpen = if (onSearchOpenChange != null) searchOpen else localSearchOpen
+    val setOpen: (Boolean) -> Unit = onSearchOpenChange ?: { localSearchOpen = it }
+    val showSearchToggle = canCompose && (hasRows || searchQuery.isNotEmpty() || effectiveOpen)
     ChatsHeader(model, showSearchButton = showSearchToggle) {
-        if (searchOpen) onSearchQueryChange("")
-        searchOpen = !searchOpen
+        if (effectiveOpen) onSearchQueryChange("")
+        setOpen(!effectiveOpen)
     }
     AnimatedVisibility(
-        visible = showSearchToggle && searchOpen,
+        visible = showSearchToggle && effectiveOpen,
         enter = VipiMotion.bannerEnter(motionEnabled),
         exit = VipiMotion.bannerExit(motionEnabled),
     ) {
-        InboxSearchField(searchQuery, onSearchQueryChange) { searchOpen = false }
+        InboxSearchField(searchQuery, onSearchQueryChange) { setOpen(false) }
     }
 }
 

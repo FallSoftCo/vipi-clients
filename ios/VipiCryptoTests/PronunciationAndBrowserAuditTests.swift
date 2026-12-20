@@ -160,6 +160,13 @@ import XCTest
 
     // MARK: - Fixture & .vpack Builder Helpers
 
+    private func loadRealOpus456ms() throws -> Data {
+        // Real 456.5 ms mono 48 kHz RFC 7845 libopus Ogg Opus fixture (ffmpeg 220 Hz sine, 12 kbps voip).
+        let b64 =
+            "T2dnUwACAAAAAAAAAAAcVtB3AAAAAChGHEQBE09wdXNIZWFkAQE4AYC7AAAAAABPZ2dTAAAAAAAAAAAAABxW0HcBAAAA7twvwgE+T3B1c1RhZ3MNAAAATGF2ZjYwLjE2LjEwMAEAAAAdAAAAZW5jb2Rlcj1MYXZjNjAuMzEuMTAyIGxpYm9wdXNPZ2dTAASYVQAAAAAAABxW0HcCAAAAWirngRc3IyMeHxwhIx8jGh0fGRcTEhgcFBISJ0iBfOgQ7NGaBIBUDw0EnRQ2BPEdSQ5sJZs+R0r+gn5+zcZE9J9i+jG3VwAQsFmmKgTJpkfzJ+BIpxkEIHrS6G/3UrnxDf9HNG77ukE5u9/FtOO7sTjTMJ4QOEibowOrRcG4pY5RNpbZf9fgkIbWxTH/Eu+Z/unMlM+IK9SgSJujA6tFvMqUVrGbPeWJxAk/zfi+UTZHtACKwymjSJujCzI33skzs4gxpnokSsD9JJxv3ZWXO42GVbj8wEibowsXYoy73HvKvExpFJAfYWZV6w7oy7FkWoBIm6MLJ2pV3mhkpFP+UgW5ILvix6PQVbm4BGuvbnWEGIBIm59nJqsq4a1S5g/18tmDK0uK+iuQ7zQDMi2bdVwyAJDxGkibowOskthGbUye0P+xVf26AbkEC8Z+Bsd/vT8G5klIm6MLMjeG+qWSiAQlti1wNIoVyn7mU9h5dk5Cbs0agxXrtEibowsXYozt+pXBDjtq7IJ7JwfqdnKXlFzPSJujCxdijO2q4BgyvB6/FhM8PO/5mwUi0Pq+g9hIm6MDa7+a4vj42TlfcI+EUmekoiIU7thwHrjq9jjwSJujA6tFvMqrIx+FyGDcb9m2XH9Soh9KskibowsyN4uwcK7FCMoZBXENoew6n6s8SJujCxdiJNsut3Fjkm+zq32ZeUibowsXYozsOPSHKeF8oIhZgEibowOrRcG4pYBF+RO3ffGwN2jfglYhkEibowOrRbzEURBzibx2YCLPdAtdd2YAkkczAvBIm6MLMjeG+qRFr/FdhnAK1KptUkibowsXYiP6AyINWI+JEBrxlEibowsXYpBc+gxG6gWwGsu/9EicMeIRa5rEaDNblmVYDdisQArTRrO1Allj8myov5S95m+6vmHsaA=="
+        return try XCTUnwrap(Data(base64Encoded: b64))
+    }
+
     private func loadFixtureOpusSample(termKey: String = "cómo") throws -> Data {
         let bundle = Bundle(for: Self.self)
         let url = try XCTUnwrap(bundle.url(forResource: "pronunciation-vectors-v1", withExtension: "json"))
@@ -433,12 +440,12 @@ import XCTest
             2 * sr)
 
         // D. End-to-end whole-phrase single-word SpeechMark anchored to [rebasedVadStart, rebasedVadEnd] over real Opus!
-        let opus = try loadFixtureOpusSample(termKey: "cómo estás")
+        let opus = try loadRealOpus456ms()
         let decodedFixture = try OggOpusDecoder.decode(opus)
         let totalFixtureMs = decodedFixture.samples.count / sr
-        XCTAssertGreaterThanOrEqual(totalFixtureMs, 75)
-        let vadStartMs = UInt16(30)
-        let vadEndMs = UInt16(55)
+        XCTAssertGreaterThanOrEqual(totalFixtureMs, 420)
+        let vadStartMs = UInt16(100)
+        let vadEndMs = UInt16(360)  // 260 ms >= 140 ms plausible minimum for "hola"
         let pack = try buildCustomVpack(
             language: "es",
             kind: .core,
@@ -480,6 +487,39 @@ import XCTest
         let fullClipEndByte = (expectedPad + (totalFixtureMs - 5) * sr) * 4
         XCTAssertLessThan(singleMark.endByteSampleOffset ?? Int.max, fullClipEndByte)
 
+        // D2. Truncated 25 ms whole-phrase clip for "hola" on the 86.5 ms fixture is rejected cleanly.
+        let shortOpus = try loadFixtureOpusSample(termKey: "cómo estás")
+        let shortFixtureMs = try OggOpusDecoder.decode(shortOpus).samples.count / sr
+        XCTAssertGreaterThanOrEqual(shortFixtureMs, 75)
+        let corruptPack = try buildCustomVpack(
+            language: "es",
+            kind: .core,
+            speakers: [
+                BuilderSpeaker(
+                    name: "Ana", source: "commons_studio",
+                    baseURL: "https://commons.wikimedia.org/wiki/File:", license: .ccBySa4_0)
+            ],
+            terms: [
+                BuilderTerm(
+                    key: "hola", speakerIndex: 0, accent: "es-MX", isPhrase: true,
+                    durationMs: UInt16(shortFixtureMs), vadStartMs: 30, vadEndMs: 55)
+            ],
+            opusBytes: shortOpus
+        )
+        let (corruptStore, corruptRoot, corruptSuite) = try makeStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: corruptSuite)
+            try? FileManager.default.removeItem(at: corruptRoot)
+        }
+        try corruptStore.installCorePackData(corruptPack, language: "es")
+        let corruptCaps = corruptStore.cachedCapabilities(for: [("hola", "es")])
+        XCTAssertFalse(corruptCaps.hasHumanPhrase)
+        XCTAssertEqual(corruptCaps.matchedHumanWordCount, 0)
+        let rejectedPhrase = try await HumanSpeechStitcher.renderSpan(
+            text: "hola", language: "es", decision: phraseDecision,
+            store: corruptStore, allowNetwork: false, ttsWordBridge: { _, _ in nil })
+        XCTAssertNil(rejectedPhrase)
+
         // E. Bridged TTS word loudness targets -18.5 dBFS RMS (Broadcast DSP v3 -16.0 LUFS parity).
         let rawTone = (0..<(240 * sr)).map { i in Float(0.35 * sin(2.0 * .pi * 220.0 * Double(i) / 24_000.0)) }
         let bridged = try HumanSpeechStitcher.prepareBridgedWordPCM(
@@ -492,6 +532,129 @@ import XCTest
         }
         let rmsDbfs = 20.0 * log10(sqrt(sumSq / Double(max(1, active))))
         XCTAssertEqual(rmsDbfs, -18.5, accuracy: 0.6, "Bridged word RMS must match -18.5 dBFS (-16 LUFS parity)")
+    }
+
+    func testClipSpeechDurationPlausibilityGuardAndFallback() async throws {
+        // Exact Android parity cases.
+        XCTAssertFalse(
+            HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "الجديدة", vadStartMs: 0, vadEndMs: 130))
+        XCTAssertFalse(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "الأزمة", vadStartMs: 0, vadEndMs: 20))
+        XCTAssertFalse(
+            HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "مَسْئُوْلِيَّة", vadStartMs: 0, vadEndMs: 160))
+        XCTAssertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "جديدة", vadStartMs: 0, vadEndMs: 600))
+        XCTAssertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "أين", vadStartMs: 0, vadEndMs: 400))
+        XCTAssertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "تقع", vadStartMs: 0, vadEndMs: 410))
+        XCTAssertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "no", vadStartMs: 0, vadEndMs: 120))
+        XCTAssertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "الجديدة", vadStartMs: 0, vadEndMs: 0))
+        // Tatweel (U+0640) excluded from base letter count: "جـديـدة" has 5 base letters -> min 175 ms.
+        XCTAssertFalse(
+            HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "جـديـدة", vadStartMs: 0, vadEndMs: 174))
+        XCTAssertTrue(HumanSpeechStitcher.isClipSpeechDurationPlausible(token: "جـديـدة", vadStartMs: 0, vadEndMs: 175))
+
+        let opus = try loadRealOpus456ms()
+        let keyWhere = PronunciationTextNormalizer.normalize("أين", language: "ar")
+        let keyLocated = PronunciationTextNormalizer.normalize("تقع", language: "ar")
+        let keyNew = PronunciationTextNormalizer.normalize("الجديدة", language: "ar")
+        let speakers = [
+            BuilderSpeaker(
+                name: "CorruptSpk", source: "wikipa",
+                baseURL: "https://commons.wikimedia.org/", license: .ccBySa4_0),
+            BuilderSpeaker(
+                name: "HealthySpk", source: "lingua_libre",
+                baseURL: "https://commons.wikimedia.org/", license: .ccBy4_0)
+        ]
+
+        // 1. Word-level stitching bridges corrupt 130 ms 'الجديدة' while keeping valid 'أين' and 'تقع'.
+        let bridgePack = try buildCustomVpack(
+            language: "ar",
+            kind: .core,
+            speakers: speakers,
+            terms: [
+                BuilderTerm(
+                    key: keyWhere, speakerIndex: 0, accent: "ar-EG", isPhrase: false,
+                    durationMs: 440, vadStartMs: 0, vadEndMs: 400),
+                BuilderTerm(
+                    key: keyLocated, speakerIndex: 0, accent: "ar-EG", isPhrase: false,
+                    durationMs: 440, vadStartMs: 0, vadEndMs: 410),
+                BuilderTerm(
+                    key: keyNew, speakerIndex: 0, accent: "ar-EG", isPhrase: false,
+                    durationMs: 310, vadStartMs: 0, vadEndMs: 130)
+            ],
+            opusBytes: opus
+        )
+        let (store1, root1, suite1) = try makeStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite1)
+            try? FileManager.default.removeItem(at: root1)
+        }
+        try store1.installCorePackData(bridgePack, language: "ar")
+        let caps1 = store1.cachedCapabilities(for: [("أين تقع الجديدة", "ar")])
+        XCTAssertEqual(caps1.totalWordCount, 3)
+        XCTAssertEqual(caps1.matchedHumanWordCount, 2)
+
+        actor BridgeRecorder {
+            var tokens: [String] = []
+            func record(_ t: String) { tokens.append(t) }
+        }
+        let recorder = BridgeRecorder()
+        let wordDecision = PronunciationCycleDecision(
+            mode: .humanWordsNormal, stepIndex: 0, totalSteps: 2, playbackRate: 1.0,
+            usesWholePhraseClip: false, preferAlternateAccent: false,
+            badgeKey: "human_words", accentLabel: "ar-EG", speakerLabel: "CorruptSpk"
+        )
+        let bridgedResult: StitchedHumanSpeech? = try await HumanSpeechStitcher.renderSpan(
+            text: "أين تقع الجديدة", language: "ar", decision: wordDecision,
+            store: store1, allowNetwork: false
+        ) { token, _ in
+            await recorder.record(token)
+            let count = 220 * 24
+            var tone = [Float](repeating: 0, count: count)
+            for i in 0..<count {
+                tone[i] = Float(0.25 * sin(2.0 * Double.pi * 220.0 * Double(i) / 24_000.0))
+            }
+            return BufferedPCM(sampleRate: 24_000, channels: 1, samples: tone)
+        }
+        let stitched = try XCTUnwrap(bridgedResult)
+        XCTAssertEqual(stitched.humanWordCount, 2)
+        XCTAssertEqual(stitched.bridgedWordCount, 1)
+        let recorded = await recorder.tokens
+        XCTAssertEqual(recorded, ["الجديدة"])
+
+        // 2. When a term has both a corrupt 130 ms clip and a healthy 420 ms clip, stitcher picks the healthy one.
+        let dualPack = try buildCustomVpack(
+            language: "ar",
+            kind: .core,
+            speakers: speakers,
+            terms: [
+                BuilderTerm(
+                    key: keyWhere, speakerIndex: 0, accent: "ar-EG", isPhrase: false,
+                    durationMs: 440, vadStartMs: 0, vadEndMs: 400),
+                BuilderTerm(
+                    key: keyLocated, speakerIndex: 0, accent: "ar-EG", isPhrase: false,
+                    durationMs: 440, vadStartMs: 0, vadEndMs: 410),
+                BuilderTerm(
+                    key: keyNew, speakerIndex: 0, accent: "ar-EG", isPhrase: false,
+                    durationMs: 310, vadStartMs: 0, vadEndMs: 130),
+                BuilderTerm(
+                    key: keyNew, speakerIndex: 1, accent: "ar-DZ", isPhrase: false,
+                    durationMs: 440, vadStartMs: 0, vadEndMs: 420)
+            ],
+            opusBytes: opus
+        )
+        let (store2, root2, suite2) = try makeStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite2)
+            try? FileManager.default.removeItem(at: root2)
+        }
+        try store2.installCorePackData(dualPack, language: "ar")
+        let caps2 = store2.cachedCapabilities(for: [("أين تقع الجديدة", "ar")])
+        XCTAssertEqual(caps2.matchedHumanWordCount, 3)
+        let dualResult = try await HumanSpeechStitcher.renderSpan(
+            text: "أين تقع الجديدة", language: "ar", decision: wordDecision,
+            store: store2, allowNetwork: false, ttsWordBridge: { _, _ in nil })
+        let dualStitched = try XCTUnwrap(dualResult)
+        XCTAssertEqual(dualStitched.humanWordCount, 3)
+        XCTAssertEqual(dualStitched.bridgedWordCount, 0)
     }
 
     // MARK: - 2. CC-BY 4.0 Attribution, commons_studio Normalization, Corpus Slugs & 1,750-Speaker Scale

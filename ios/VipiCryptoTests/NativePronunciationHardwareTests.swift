@@ -737,6 +737,9 @@ import XCTest
         let savedDefaults: [(String, Any?)] = savedDefaultsKeys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
         let savedOfflineOnly = shared.offlineOnly
         let hadExistingEsCore = shared.storage.loadCorePack(language: "es") != nil
+        let hadExistingArCore = shared.storage.loadCorePack(language: "ar") != nil
+        let savedArBloomURL = try? shared.storage.bloomFilterURL(for: "ar")
+        let savedArBloomData = savedArBloomURL.flatMap { try? Data(contentsOf: $0) }
         try shared.installCorePackData(esData, language: "es")
         let bloom = VpackBloomFilter.build(language: "ar", canonicalKeys: ["نعم"], bitCount: 2_048, hashCount: 7)
         try shared.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
@@ -747,6 +750,9 @@ import XCTest
             shared.offlineOnly = savedOfflineOnly
             if !hadExistingEsCore {
                 try? shared.storage.removeCorePack(language: "es")
+            }
+            if hadExistingArCore, let savedArBloomData, let savedArBloomURL {
+                try? savedArBloomData.write(to: savedArBloomURL, options: .atomic)
             }
             for (key, data) in savedKeychain {
                 if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
@@ -817,7 +823,16 @@ import XCTest
             "Stage 1 account-independent offline Core Pack must remain available"
         )
 
-        // 2. AuthenticationManager.signOutLocally must also wipe Stage 2 LRU buckets & Bloom filters.
+        // 2. AuthenticationManager.signOutLocally must wipe Stage 2 LRU buckets and any Bloom filter
+        //    whose language has no installed Stage 1 Core Pack (while preserving installed Core Pack Blooms).
+        let installedCoreLanguages = Set(shared.storage.installedCorePackLanguages())
+        let nonInstalledBloomLang = try XCTUnwrap(
+            ["zz", "sw", "th", "vi", "pl", "nl"].first { !installedCoreLanguages.contains($0) },
+            "Expected at least one language without an installed Stage 1 Core Pack"
+        )
+        let orphanBloom = VpackBloomFilter.build(
+            language: nonInstalledBloomLang, canonicalKeys: ["test"], bitCount: 2_048, hashCount: 7)
+        try shared.installBloomFilterData(orphanBloom.encode(), language: nonInstalledBloomLang, bucketCount: 512)
         try shared.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: 512)
         _ = try shared.storage.storeVerifiedBucket(arData, language: "ar", bucketHex: "1b9")
         XCTAssertTrue(FileManager.default.fileExists(atPath: bucketRoot.path))
@@ -831,7 +846,18 @@ import XCTest
             FileManager.default.fileExists(atPath: bucketRoot.path),
             "AuthenticationManager.signOutLocally must wipe Stage 2 PronunciationBuckets cache"
         )
-        XCTAssertNil(shared.storage.loadBloomFilter(language: "ar"))
+        XCTAssertNil(
+            shared.storage.loadBloomFilter(language: nonInstalledBloomLang),
+            "signOutLocally must wipe Bloom filters without an installed Core Pack"
+        )
+        if hadExistingArCore {
+            XCTAssertNotNil(
+                shared.storage.loadBloomFilter(language: "ar"),
+                "signOutLocally must preserve Bloom filters for installed Stage 1 Core Packs"
+            )
+        } else {
+            XCTAssertNil(shared.storage.loadBloomFilter(language: "ar"))
+        }
     }
 
     // MARK: - 6. Wave 4B Audit: Zero-Copy openVerified, PackKind Enforcement, Debounced LRU & Off-Main Attribution

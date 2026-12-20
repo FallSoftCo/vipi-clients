@@ -20,10 +20,13 @@ from ops.pronunciation_ingest.audio_dsp import (
     AudioQualityError,
     analyze_wav_48k,
     condition_audio_file,
+    condition_candidate,
     measure_active_speech_k_lufs,
+    min_plausible_active_speech_ms,
     score_raw_audio_file,
     validate_ogg_opus_bytes,
 )
+from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.dsp_cache import (
     CONDITION_CACHE_VERSION,
     compute_audio_cache_key,
@@ -544,3 +547,78 @@ def test_ffmpeg_handles_non_utf8_metadata_bytes_without_crashing(
     assert score is not None and 0.0 <= score <= 1.0
     conditioned = condition_audio_file(latin_wav)
     validate_ogg_opus_bytes(conditioned.opus_bytes)
+
+
+def test_active_speech_duration_floor_rejects_truncated_blips_before_padding(
+    tmp_path: Path,
+) -> None:
+    assert min_plausible_active_speech_ms("الجديدة") == 220
+    assert min_plausible_active_speech_ms("الج\u0640ديدة") == 220
+    assert min_plausible_active_speech_ms("الأزمة") == 210
+    assert min_plausible_active_speech_ms("مَسْئُوْلِيَّة") == 220
+    assert min_plausible_active_speech_ms("جديدة") == 175
+    assert min_plausible_active_speech_ms("أين") == 60
+    assert min_plausible_active_speech_ms("تقع") == 60
+    assert min_plausible_active_speech_ms("no") == 60
+    assert min_plausible_active_speech_ms(None) == 60
+
+    # 130 ms speech padded with generous silence so total duration >= 310 ms (previously passed!).
+    blip_130 = write_speech_like_wav(
+        tmp_path / "aljadida_130ms.wav",
+        speech_ms=130,
+        lead_silence_ms=100,
+        tail_silence_ms=180,
+    )
+    with pytest.raises(AudioQualityError, match="Active speech too short"):
+        analyze_wav_48k(blip_130, term_text="الجديدة")
+    with pytest.raises(AudioQualityError, match="Active speech too short"):
+        condition_audio_file(blip_130, term_text="الجديدة")
+    cand = AudioCandidate(
+        lang="ar",
+        canonical_key="الجديدة",
+        display_text="الجديدة",
+        speaker_name="spk",
+        source_id="wikipa",
+        raw_license="CC-BY-4.0",
+        source_url="https://example.com",
+        base_url="https://example.com",
+        slug="wikipa/ar/test/7353",
+    )
+    with pytest.raises(AudioQualityError, match="Active speech too short"):
+        condition_candidate(cand, license_id=1, audio_path=blip_130)
+
+    # 20 ms blip rejected even when term_text is omitted (general floor = 60 ms).
+    blip_20 = write_speech_like_wav(
+        tmp_path / "alazma_20ms.wav",
+        speech_ms=20,
+        lead_silence_ms=150,
+        tail_silence_ms=150,
+    )
+    with pytest.raises(AudioQualityError, match="Active speech too short"):
+        analyze_wav_48k(blip_20, term_text="الأزمة")
+    with pytest.raises(AudioQualityError, match="Active speech too short"):
+        analyze_wav_48k(blip_20)
+
+    # 160 ms speech rejected for diacritized 7-base-letter Arabic word 'مَسْئُوْلِيَّة'.
+    blip_160 = write_speech_like_wav(
+        tmp_path / "masuliyya_160ms.wav",
+        speech_ms=160,
+        lead_silence_ms=100,
+        tail_silence_ms=180,
+    )
+    with pytest.raises(AudioQualityError, match="Active speech too short"):
+        analyze_wav_48k(blip_160, term_text="مَسْئُوْلِيَّة")
+
+    # Plausible clips pass cleanly.
+    for term, speech_ms in (("جديدة", 600), ("أين", 400), ("تقع", 410), ("no", 120)):
+        wav = write_speech_like_wav(
+            tmp_path / f"ok_{speech_ms}.wav",
+            speech_ms=speech_ms,
+            lead_silence_ms=100,
+            tail_silence_ms=180,
+        )
+        analysis = analyze_wav_48k(wav, term_text=term)
+        assert (
+            analysis.speech_end_ms - analysis.speech_start_ms
+            >= min_plausible_active_speech_ms(term)
+        )

@@ -866,7 +866,8 @@ final class RuntimeCoverageOverhaulTests: XCTestCase {
         let token = String(repeating: "K", count: 43)
         let friendProfile = ChatProfile(id: friendID, username: "maya_k", display_name: "Maya Tanaka")
         let unknownProfile = ChatProfile(id: unknownPeer, username: "kenji_dev", display_name: "Kenji Sato")
-        var surveyAvailable = true
+        let surveyAvailable = true
+        var surveyRequested = false
         var fundingSubmitted = false
 
         transport.handler = { method, path, _, _ in
@@ -905,6 +906,7 @@ final class RuntimeCoverageOverhaulTests: XCTestCase {
                 ])
             }
             if method == "GET", path == ChatFeedback.route {
+                surveyRequested = true
                 return Data("{\"available\":\(surveyAvailable ? "true" : "false")}".utf8)
             }
             if method == "PUT", path == ChatFeedback.route {
@@ -1021,12 +1023,23 @@ final class RuntimeCoverageOverhaulTests: XCTestCase {
             try usage.save(vault)
         }
         await chat.reconcileFeedbackHistory()
-        let intervention = await chat.considerChatIntervention(whileIdle: { true })
-        XCTAssertEqual(intervention, .survey)
-        XCTAssertTrue(chat.showingFundingSurvey)
+        let disabledSurvey = await chat.considerChatIntervention(whileIdle: { true })
+        XCTAssertNil(disabledSurvey)
+        XCTAssertFalse(chat.showingFundingSurvey)
+        XCTAssertFalse(surveyRequested)
         chat.chooseFundingResponse(.yes)
         await chat.retryFundingResponse()
-        XCTAssertTrue(fundingSubmitted)
+        XCTAssertFalse(fundingSubmitted)
+
+        try vault.writeTransaction {
+            var usage = try ChatFeedback.load(vault)
+            for day in 0..<20 { usage.accepted(authoredAt: Int64(day % 14) * 86_400_000) }
+            try usage.save(vault)
+        }
+        let reviewIntervention = await chat.considerChatIntervention(whileIdle: { true })
+        XCTAssertEqual(reviewIntervention, .review)
+        XCTAssertFalse(chat.showingFundingSurvey)
+        XCTAssertFalse(surveyRequested)
         chat.leftForeground()
         XCTAssertFalse(chat.showingFundingSurvey)
 

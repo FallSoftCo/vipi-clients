@@ -196,6 +196,9 @@ internal fun ChatsInbox(
     }
     val newChatLabel = stringResource(R.string.nav_new_chat)
     val motionEnabled = rememberVipiMotionEnabled()
+    var searchOpen by
+        rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
+    val searchActive = searchOpen || searchQuery.isNotEmpty()
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
     Box(
@@ -216,32 +219,15 @@ internal fun ChatsInbox(
             contentWindowInsets = WindowInsets.safeDrawing,
             floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
-                if (canCompose) NewChatFab(newChat, motionEnabled = motionEnabled)
-                else if (rows.isNotEmpty()) {
-                    val fabInteraction = remember { MutableInteractionSource() }
-                    FloatingActionButton(
-                        onClick = { if (ready) newChat() },
-                        interactionSource = fabInteraction,
-                        containerColor =
-                            if (ready) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor =
-                            if (ready) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier =
-                            Modifier.vipiPressScale(
-                                    fabInteraction,
-                                    enabled = ready,
-                                    motionEnabled = motionEnabled,
-                                )
-                                .testTag("inbox-compose")
-                                .semantics {
-                                    contentDescription = newChatLabel
-                                    if (!ready) disabled()
-                                },
-                    ) {
-                        Icon(Icons.Outlined.Edit, null)
-                    }
+                if (!searchActive) {
+                    InboxComposeFab(
+                        canCompose = canCompose,
+                        hasRows = rows.isNotEmpty(),
+                        ready = ready,
+                        newChatLabel = newChatLabel,
+                        motionEnabled = motionEnabled,
+                        onNewChat = newChat,
+                    )
                 }
             },
         ) { insets ->
@@ -255,6 +241,8 @@ internal fun ChatsInbox(
                         searchQuery,
                         motionEnabled,
                         onSearchQueryChange,
+                        searchOpen = searchOpen,
+                        onSearchOpenChange = { searchOpen = it },
                     )
                     if (canCompose)
                         FeedbackInvitation(
@@ -289,7 +277,9 @@ internal fun ChatsInbox(
                         state = listState,
                         contentPadding =
                             PaddingValues(
-                                bottom = if (rows.isNotEmpty() || canCompose) 88.dp else 0.dp
+                                bottom =
+                                    if (!searchActive && (rows.isNotEmpty() || canCompose)) 88.dp
+                                    else 0.dp
                             ),
                     ) {
                         if (chat != null && needsRecovery)
@@ -504,6 +494,44 @@ internal fun ChatsInbox(
         MamboAccountSheet(model, signIn = true, onDismiss = { accountSheet = false }) {
             accountSheet = false
         }
+}
+
+@Composable
+private fun InboxComposeFab(
+    canCompose: Boolean,
+    hasRows: Boolean,
+    ready: Boolean,
+    newChatLabel: String,
+    motionEnabled: Boolean,
+    onNewChat: () -> Unit,
+) {
+    if (canCompose) NewChatFab(onNewChat, motionEnabled = motionEnabled)
+    else if (hasRows) {
+        val fabInteraction = remember { MutableInteractionSource() }
+        FloatingActionButton(
+            onClick = { if (ready) onNewChat() },
+            interactionSource = fabInteraction,
+            containerColor =
+                if (ready) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor =
+                if (ready) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier =
+                Modifier.vipiPressScale(
+                        fabInteraction,
+                        enabled = ready,
+                        motionEnabled = motionEnabled,
+                    )
+                    .testTag("inbox-compose")
+                    .semantics {
+                        contentDescription = newChatLabel
+                        if (!ready) disabled()
+                    },
+        ) {
+            Icon(Icons.Outlined.Edit, null)
+        }
+    }
 }
 
 internal sealed interface InboxEntry {

@@ -302,8 +302,7 @@ internal fun ChatMessageMetadata(
     val status = deliveryLabel(state, outgoing)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(createdAt))
     val error = state in setOf("failed", "expired", "cancelled")
-    val retryAction =
-        if (outgoing && state in setOf("queued", "pending", "failed")) onRetry else null
+    val retryAction = if (outgoing && state == "failed") onRetry else null
     val retryable = retryAction != null
     val palette = vipiPalette()
     val ink = if (error) palette.failed else palette.secondary
@@ -324,7 +323,7 @@ internal fun ChatMessageMetadata(
                 stringResource(R.string.chat_tap_to_retry),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                color = if (state == "failed") palette.failed else palette.action,
+                color = palette.failed,
                 modifier = Modifier.testTag("$identifier-retry"),
             )
             Spacer(Modifier.width(8.dp))

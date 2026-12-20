@@ -172,6 +172,7 @@ struct GroupConversationView: View {
                     showGesturesGuide = false
                 }
             }
+            .onChange(of: showInfo) { _, presented in if presented { dismissComposerForGroupInfo() } }
             .sheet(
                 isPresented: $showInfo,
                 onDismiss: {
@@ -370,6 +371,10 @@ struct GroupConversationView: View {
         }.presentationDetents([.medium, .large])
     }
 
+    private func dismissComposerForGroupInfo() {
+        composing = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
     private func bindGroupPlayback() {
         state.chatReading.bindPlayback(owner: autoplay.ownerID) { identity, displayed in
             autoplay.manual(
@@ -713,9 +718,13 @@ struct GroupConversationView: View {
                             memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: false),
                         compactHeaderSubtitle: PeerLearningCopy.groupHeaderSubtitle(
                             memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: true),
-                        onIdentityTap: { showInfo = true })
+                        onIdentityTap: {
+                            composing = false
+                            showInfo = true
+                        })
                 } options: {
                     Button {
+                        composing = false
                         showInfo = true
                     } label: {
                         Image(systemName: "person.3").resizable().scaledToFit()

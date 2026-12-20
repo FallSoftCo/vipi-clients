@@ -59,7 +59,7 @@ internal fun FeedbackInvitation(
     val scope = rememberCoroutineScope()
     var survey by remember(chat) { mutableStateOf(false) }
     val currentOnVisibilityChanged by rememberUpdatedState(onVisibilityChanged)
-    val visible = survey && resumed
+    val visible = LaunchFeedback.SURVEY_ENABLED && survey && resumed
     LaunchedEffect(visible) { currentOnVisibilityChanged(visible) }
     DisposableEffect(Unit) { onDispose { currentOnVisibilityChanged(false) } }
     LaunchedEffect(chat, session, resumed) {
@@ -75,7 +75,11 @@ internal fun FeedbackInvitation(
             ledger.includeEarlierMessages()
             fun eligible(kind: FeedbackPrompt) =
                 ledger.eligible(kind, session, System.currentTimeMillis())
-            if (eligible(FeedbackPrompt.SURVEY) && chat.fundingSurveyAvailable(session)) {
+            if (
+                LaunchFeedback.SURVEY_ENABLED &&
+                    eligible(FeedbackPrompt.SURVEY) &&
+                    chat.fundingSurveyAvailable(session)
+            ) {
                 survey = ledger.claim(FeedbackPrompt.SURVEY, session, System.currentTimeMillis())
             }
             if (
@@ -98,7 +102,7 @@ internal fun FeedbackInvitation(
     }
     val motionEnabled = rememberVipiMotionEnabled()
     AnimatedVisibility(
-        visible = survey && resumed,
+        visible = LaunchFeedback.SURVEY_ENABLED && survey && resumed,
         enter = VipiMotion.bannerEnter(motionEnabled),
         exit = VipiMotion.bannerExit(motionEnabled),
     ) {

@@ -113,9 +113,13 @@ extension ConversationImmersion {
             let state = FullSentenceReadings.state(
                 text: word.translation, language: identity.target, reading: resolved.value, failure: resolved.failure)
             guard state.status != .unavailable else { throw ProviderError.unavailable }
+            let cleanedTranslation = TranslationIntegrityGuard.stripEdgeSentencePunctuation(word.translation)
+            let cleanedReading = resolved.value.map {
+                TranslationIntegrityGuard.stripEdgeSentencePunctuation($0.text)
+            }
             known[span.key] = IntroducedWord(
                 source: word.source, target: word.target, key: word.key,
-                translation: word.translation, reading: state.status == .available ? resolved.value?.text : nil)
+                translation: cleanedTranslation, reading: state.status == .available ? cleanedReading : nil)
         }
         let words = try plan.spans.map { span -> WordReplacement in
             guard let word = known[span.key],
@@ -352,7 +356,26 @@ extension ConversationImmersion {
             removeStaleEmptyPlan(identity)
             return nil
         }
-        return saved.value
+        return cleanCachedShallowPunctuation(saved.value, identity: identity)
+    }
+    private func cleanCachedShallowPunctuation(
+        _ value: FullMessageTranslation,
+        identity: ImmersionRequestIdentity
+    ) -> FullMessageTranslation {
+        guard let words = value.words, !words.isEmpty else { return value }
+        var changed = false
+        let cleanedWords = words.map { word -> WordReplacement in
+            let cleanedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(word.target)
+            let cleanedReading = word.reading.map { TranslationIntegrityGuard.stripEdgeSentencePunctuation($0) }
+            if cleanedTarget != word.target || cleanedReading != word.reading {
+                changed = true
+            }
+            return WordReplacement(
+                start: word.start, length: word.length, source: word.source,
+                target: cleanedTarget, reading: cleanedReading)
+        }
+        guard changed else { return value }
+        return compose(cleanedWords, input: value.inputLanguage, identity: identity)
     }
     func shouldHealEmptyShallowPlan(
         _ plan: MessagePlan, cached: FullMessageTranslation?, identity: ImmersionRequestIdentity

@@ -13,6 +13,16 @@ import org.signal.libsignal.protocol.IdentityKeyPair
 
 /** A takeover intent survives an uncertain HTTP response; it is never an automatic takeover. */
 internal object DeviceRecovery {
+    // Non-cryptographic local UX preferences that must survive own-device takeover.
+    internal val PRESERVED_LOCAL_PREF_KEYS =
+        listOf(
+            "notification-previews",
+            "auto-link-preview",
+            "timezone-hint-global",
+            "chat-usage-complete",
+            "group-protocol-version",
+        )
+
     fun candidate(vault: VaultStore, previous: DeviceCredential): DeviceCredential =
         vault.transaction {
             vault.get("local", "replacement-device")?.let {
@@ -71,6 +81,11 @@ internal object DeviceRecovery {
                 if (item.state == "queued")
                     vault.put("draft", id, item.copy(state = "cancelled").encode())
             }
+            // Snapshot non-cryptographic UX preference keys before clearing all session/identity
+            // state under "local". Unknown/new keys default to wiped (fail-closed).
+            val preservedLocalPrefs = PRESERVED_LOCAL_PREF_KEYS.mapNotNull { key ->
+                vault.get("local", key)?.let { key to it }
+            }
             // Remote identity pins/device bindings also survive; our new keys do not reset peer
             // trust.
             for (kind in
@@ -89,6 +104,9 @@ internal object DeviceRecovery {
                     "receipt",
                 ) + GroupsV2SenderKeys.ALL_VAULT_KINDS) vault.ids(kind).forEach {
                 vault.remove(kind, it)
+            }
+            for ((key, value) in preservedLocalPrefs) {
+                vault.put("local", key, value)
             }
             vault.put(
                 "local",

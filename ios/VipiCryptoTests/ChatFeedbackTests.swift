@@ -6,14 +6,18 @@ final class ChatFeedbackTests: XCTestCase {
     @MainActor private final class Relay: ChatTransport {
         var available: Bool?
         var failPut = true
+        var getCount = 0
         var answers: [String] = []
         func request<T: Decodable>(
             _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
             as type: T.Type
         ) async throws -> T {
             guard path == ChatFeedback.route else { throw MessageVault.Failure.invalidRecord }
-            if method == "GET", let available {
-                return try JSONDecoder().decode(type, from: JSONEncoder().encode(["available": available]))
+            if method == "GET" {
+                getCount += 1
+                if let available {
+                    return try JSONDecoder().decode(type, from: JSONEncoder().encode(["available": available]))
+                }
             }
             if method == "PUT", let body,
                 let choice = try JSONDecoder().decode([String: String].self, from: body)["choice"]
@@ -25,7 +29,8 @@ final class ChatFeedbackTests: XCTestCase {
         }
     }
 
-    @MainActor func testCapabilityDecisionOutboxAndIndependentReviewWithoutStoreKit() async throws {
+    @MainActor func testSurveyDisabledNeverQueriesRouteAndKeepsReviewAndPendingOutboxIntact() async throws {
+        XCTAssertFalse(ChatFeedback.surveyEnabled)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let account = UUID(), other = UUID()
         let vault = try MessageVault(account: account, directory: folder)
@@ -52,32 +57,45 @@ final class ChatFeedbackTests: XCTestCase {
                 try record.save(store)
             }
         }
-        let oldRelay = await chat.considerChatIntervention { true }
-        XCTAssertNil(oldRelay)
-        let reviewOnOldRelay = await second.considerChatIntervention { true }
-        XCTAssertEqual(reviewOnOldRelay, .review)  // Only inspect scheduling; never call StoreKit here.
         relay.available = true
-        let busy = await chat.considerChatIntervention { false }
-        XCTAssertNil(busy)
-        let survey = await chat.considerChatIntervention { true }
-        XCTAssertEqual(survey, .survey)
-        chat.chooseFundingResponse(.skip)
-        for _ in 0..<10 where relay.answers.isEmpty { await Task.yield() }
+        let surveyOnDisabled = await chat.considerChatIntervention { true }
+        XCTAssertNil(surveyOnDisabled)
         XCTAssertFalse(chat.showingFundingSurvey)
-        XCTAssertEqual(try vault.transaction { try ChatFeedback.load(vault).pending }, .skip)
+        XCTAssertEqual(relay.getCount, 0)
+        chat.chooseFundingResponse(.skip)
+        XCTAssertNil(try vault.transaction { try ChatFeedback.load(vault).pending })
+        XCTAssertTrue(relay.answers.isEmpty)
+
+        let busy = await second.considerChatIntervention { false }
+        XCTAssertNil(busy)
+        let review = await second.considerChatIntervention { true }
+        XCTAssertEqual(review, .review)  // Only inspect scheduling; never call StoreKit here.
+        XCTAssertFalse(second.showingFundingSurvey)
+        XCTAssertEqual(relay.getCount, 0)
+        let repeatReview = await second.considerChatIntervention { true }
+        XCTAssertNil(repeatReview)
+
+        // Pre-existing pending choice outbox retry stays account-isolated if persisted from an older build.
+        try vault.transaction {
+            var record = try ChatFeedback.load(vault)
+            record.choose(.skip)
+            try record.save(vault)
+        }
         let before = relay.answers.count
         await second.retryFundingResponse()
         XCTAssertEqual(relay.answers.count, before)
+        await chat.retryFundingResponse()
+        XCTAssertEqual(relay.answers.last, "skip")
+        XCTAssertEqual(try vault.transaction { try ChatFeedback.load(vault).pending }, .skip)
         relay.failPut = false
         let recovered = make(vault)
         await recovered.retryFundingResponse()
         XCTAssertEqual(relay.answers.last, "skip")
         XCTAssertNil(try vault.transaction { try ChatFeedback.load(vault).pending })
-        let repeatAttempt = await recovered.considerChatIntervention { true }
-        XCTAssertNil(repeatAttempt)
+        XCTAssertEqual(relay.getCount, 0)
     }
 
-    func testIndependentThresholdsSpacingAndEverySurveyChoice() throws {
+    func testSurveyDisabledAndIndependentReviewThresholdsSpacing() throws {
         let date = Date(timeIntervalSince1970: 1_799_999_999), session = UUID()
         var below = ChatFeedback()
         for n in 0..<19 { below.accepted(authoredAt: Int64(n % 7) * 86_400_000) }
@@ -85,24 +103,27 @@ final class ChatFeedbackTests: XCTestCase {
         var oneDay = ChatFeedback()
         for _ in 0..<40 { oneDay.accepted(authoredAt: 0) }
         XCTAssertFalse(oneDay.eligible(.survey, now: date, session: session))
+        XCTAssertFalse(oneDay.eligible(.review, now: date, session: session))
         below.accepted(authoredAt: 86_400_000)
-        XCTAssertTrue(below.eligible(.survey, now: date, session: session))
+        XCTAssertFalse(below.eligible(.survey, now: date, session: session))
+        XCTAssertFalse(below.claim(.survey, now: date, session: session))
         XCTAssertFalse(below.eligible(.review, now: date, session: session))
         for n in 0..<20 { below.accepted(authoredAt: Int64(n % 14) * 86_400_000) }
+        XCTAssertFalse(below.eligible(.survey, now: date, session: session))
+        XCTAssertFalse(below.claim(.survey, now: date, session: session))
         for choice in FundingChoice.allCases {
             var record = below
-            XCTAssertTrue(record.claim(.survey, now: date, session: session))
             record.choose(choice)
             let restored = try JSONDecoder().decode(ChatFeedback.self, from: JSONEncoder().encode(record))
             XCTAssertEqual(restored.pending, choice)
-            XCTAssertFalse(restored.eligible(.review, now: date.addingTimeInterval(604_799), session: UUID()))
-            XCTAssertFalse(restored.eligible(.review, now: date.addingTimeInterval(604_800), session: session))
-            XCTAssertTrue(restored.eligible(.review, now: date.addingTimeInterval(604_800), session: UUID()))
-            XCTAssertFalse(restored.eligible(.survey, now: date.addingTimeInterval(604_800), session: UUID()))
+            var acked = restored
+            acked.acknowledged()
+            XCTAssertNil(acked.pending)
         }
         XCTAssertTrue(below.claim(.review, now: date, session: session))
-        XCTAssertFalse(below.eligible(.survey, now: date.addingTimeInterval(604_799), session: UUID()))
-        XCTAssertTrue(below.eligible(.survey, now: date.addingTimeInterval(604_800), session: UUID()))
+        XCTAssertFalse(below.eligible(.survey, now: date.addingTimeInterval(604_800), session: UUID()))
+        XCTAssertFalse(below.eligible(.review, now: date.addingTimeInterval(604_799), session: UUID()))
+        XCTAssertFalse(below.eligible(.review, now: date.addingTimeInterval(604_800), session: session))
         XCTAssertFalse(below.eligible(.review, now: date.addingTimeInterval(900_000), session: UUID()))
     }
 

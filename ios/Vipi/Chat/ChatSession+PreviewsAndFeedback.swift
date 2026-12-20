@@ -229,7 +229,7 @@ extension ChatSession {
                     return true
                 }) == true
         }
-        if !surveyUnavailable, usage.eligible(.survey, now: Date(), session: session) {
+        if ChatFeedback.surveyEnabled, !surveyUnavailable, usage.eligible(.survey, now: Date(), session: session) {
             struct Availability: Decodable { let available: Bool }
             let result: Availability? = try? await api.request("GET", ChatFeedback.route)
             if session == feedbackSession, result?.available == false { surveyUnavailable = true }

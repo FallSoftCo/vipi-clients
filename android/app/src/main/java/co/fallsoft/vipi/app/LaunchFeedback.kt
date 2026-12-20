@@ -24,6 +24,7 @@ internal enum class FundingChoice(val wire: String) {
 /** Per-account encrypted records. No text, recipient, or usage counters leave the device. */
 internal class LaunchFeedback(private val vault: VaultStore) {
     companion object {
+        const val SURVEY_ENABLED = false
         const val PATH = "/v1/me/surveys/private-chat-usd1-v1"
         private const val DAY = 86_400_000L
         private const val KEY = "private-chat-usd1-v1"
@@ -120,6 +121,7 @@ internal class LaunchFeedback(private val vault: VaultStore) {
     }
 
     private fun eligibleInTransaction(kind: FeedbackPrompt, session: String, now: Long): Boolean {
+        if (kind == FeedbackPrompt.SURVEY && !SURVEY_ENABLED) return false
         val s = state()
         if (s.has(kind.name) || s.optString("session") == session) return false
         val previous = maxOf(s.optLong("SURVEY", 0), s.optLong("REVIEW", 0))

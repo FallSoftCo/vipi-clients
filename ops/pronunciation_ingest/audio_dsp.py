@@ -24,6 +24,7 @@ import array
 import math
 import subprocess
 import tempfile
+import unicodedata
 import wave
 from pathlib import Path
 
@@ -84,12 +85,46 @@ FADE_IN_MS = DEFAULT_FADE_IN_MS
 FADE_OUT_MS = DEFAULT_FADE_OUT_MS
 MIN_DURATION_MS = 150
 MAX_DURATION_MS = 6000
+GENERAL_MIN_ACTIVE_SPEECH_MS = 60
 MAX_OPUS_BYTES = 65536
 MIN_SPEECH_RMS_DBFS = -45.0
 MIN_SNR_DB = 6.0
 BROADBAND_VAD_FLOOR_DBFS = DSP_BROADBAND_VAD_FLOOR_DBFS
 HF_VAD_FLOOR_DBFS = DSP_HF_VAD_FLOOR_DBFS
 HF_MIN_DYNAMIC_RANGE_DB = DSP_HF_MIN_DYNAMIC_RANGE_DB
+
+
+def min_plausible_active_speech_ms(term_text: str | None) -> int:
+    """Minimum plausible active VAD duration (ms) before silence padding.
+
+    Matches client `isClipSpeechDurationPlausible` exactly:
+    - `n >= 4` base letters: `min(220, n * 35)` ms
+    - `n in 1..3` base letters: `60` ms
+    - `term_text is None` or `n == 0`: `GENERAL_MIN_ACTIVE_SPEECH_MS` (`60` ms)
+    """
+    if term_text is None:
+        return GENERAL_MIN_ACTIVE_SPEECH_MS
+    letter_count = 0
+    for ch in term_text:
+        if ch == "\u0640":  # Arabic tatweel (Unicode Lm)
+            continue
+        if unicodedata.category(ch)[0] == "L":
+            letter_count += 1
+    if letter_count >= 4:
+        return min(220, letter_count * 35)
+    if letter_count >= 1:
+        return 60
+    return GENERAL_MIN_ACTIVE_SPEECH_MS
+
+
+def _require_plausible_active_speech(
+    active_speech_ms: int, term_text: str | None
+) -> None:
+    min_active_ms = min_plausible_active_speech_ms(term_text)
+    if active_speech_ms < min_active_ms:
+        raise AudioQualityError(
+            f"Active speech too short ({active_speech_ms} ms < {min_active_ms} ms)"
+        )
 
 
 class AudioQualityError(ValueError):
@@ -123,6 +158,7 @@ def analyze_wav_48k(
     max_duration_ms: int = MAX_DURATION_MS,
     min_rms_dbfs: float = MIN_SPEECH_RMS_DBFS,
     min_snr_db: float = MIN_SNR_DB,
+    term_text: str | None = None,
 ) -> AudioAnalysis:
     """Measure dual-band VAD onset/offset, RMS, SNR, and F0 on a 48 kHz mono WAV."""
     with wave.open(str(wav_path), "rb") as wf:
@@ -220,6 +256,8 @@ def analyze_wav_48k(
         raise AudioQualityError(
             f"Audio SNR too low ({snr_db:.1f} dB < {min_snr_db:.1f} dB)"
         )
+
+    _require_plausible_active_speech(raw_speech_end_ms - raw_speech_start_ms, term_text)
 
     trim_start_ms = max(0, raw_speech_start_ms - PRE_ROLL_MS)
     trim_end_ms = min(total_ms, raw_speech_end_ms + RELEASE_TAIL_MS)
@@ -336,6 +374,7 @@ def condition_audio_file(
     min_rms_dbfs: float = MIN_SPEECH_RMS_DBFS,
     min_snr_db: float = MIN_SNR_DB,
     cache_dir: Path | None = None,
+    term_text: str | None = None,
 ) -> ConditionedAudioResult:
     """Run DSP v3 speech-gated K-weighted mastering + 20 kbps Ogg Opus encoding."""
     if not input_path.exists():
@@ -362,6 +401,9 @@ def condition_audio_file(
             except AudioQualityError:
                 cached = None
         if cached is not None:
+            _require_plausible_active_speech(
+                cached.speech_end_ms - cached.speech_start_ms, term_text
+            )
             return cached
 
     with tempfile.TemporaryDirectory(prefix="vipi_dsp_") as tmp:
@@ -403,6 +445,7 @@ def condition_audio_file(
             max_duration_ms=max_duration_ms,
             min_rms_dbfs=min_rms_dbfs,
             min_snr_db=min_snr_db,
+            term_text=term_text,
         )
 
         # Stage 3a: Speech-gated K-LUFS pre-gain -> vocal clarity EQ -> leveling comp.
@@ -513,7 +556,12 @@ def condition_candidate(
     cache_dir: Path | None = None,
 ) -> ConditionedClip:
     """Condition an `AudioCandidate`'s local audio file into a `ConditionedClip`."""
-    res = condition_audio_file(audio_path, bitrate=bitrate, cache_dir=cache_dir)
+    res = condition_audio_file(
+        audio_path,
+        bitrate=bitrate,
+        cache_dir=cache_dir,
+        term_text=candidate.display_text,
+    )
     flags = ClipFlags.NONE
     if candidate.is_studio:
         flags |= ClipFlags.STUDIO
