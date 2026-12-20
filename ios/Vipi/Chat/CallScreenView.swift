@@ -63,6 +63,34 @@ struct VoiceCallOverlayHostModifier: ViewModifier {
                         .interactiveDismissDisabled(true)
                 }
             }
+            .alert(
+                String(localized: "Voice call"),
+                isPresented: Binding(
+                    get: {
+                        chat?.voiceCalls?.activeCall == nil
+                            && !(chat?.voiceCalls?.lastError ?? "").isEmpty
+                    },
+                    set: { shown in
+                        if !shown {
+                            chat?.voiceCalls?.clearLastError()
+                        }
+                    }
+                )
+            ) {
+                if chat?.voiceCalls?.lastErrorIsMicDenied == true,
+                    let url = URL(string: UIApplication.openSettingsURLString)
+                {
+                    Button("Open Settings") {
+                        UIApplication.shared.open(url)
+                        chat?.voiceCalls?.clearLastError()
+                    }
+                }
+                Button("OK", role: .cancel) {
+                    chat?.voiceCalls?.clearLastError()
+                }
+            } message: {
+                Text(chat?.voiceCalls?.lastError ?? "")
+            }
     }
 
     @MainActor private static func activeKeyWindowRootViewController() -> UIViewController? {
@@ -107,6 +135,34 @@ struct CallScreenView: View {
                         healthStatusSurface
                             .padding(.top, 20)
                             .padding(.horizontal, 20)
+
+                        if let error = controller.lastError, !error.isEmpty {
+                            HStack(spacing: 8) {
+                                Text(error)
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(VipiDesign.destructive)
+                                    .multilineTextAlignment(.center)
+                                if controller.lastErrorIsMicDenied,
+                                    let url = URL(string: UIApplication.openSettingsURLString)
+                                {
+                                    Link("Open Settings", destination: url)
+                                        .font(.footnote.weight(.semibold))
+                                }
+                                Button {
+                                    controller.clearLastError()
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(VipiDesign.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(String(localized: "Dismiss"))
+                                .accessibilityIdentifier("call-error-dismiss")
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.top, 10)
+                            .accessibilityIdentifier("call-error-banner")
+                        }
 
                         if call.state == .instantClips {
                             instantClipsPanel
@@ -212,7 +268,17 @@ struct CallScreenView: View {
                 Text("Connected")
             }
         case .idle, .ended:
-            Text("Call ended")
+            Text(Self.endReasonLabel(controller.lastEndReason))
+        }
+    }
+
+    static func endReasonLabel(_ reason: CallHangupReason?) -> String {
+        switch reason {
+        case .declined: return String(localized: "Declined")
+        case .busy: return String(localized: "Busy")
+        case .missed: return String(localized: "No answer")
+        case .failed: return String(localized: "Couldn’t connect")
+        case .completed, .none: return String(localized: "Call ended")
         }
     }
 

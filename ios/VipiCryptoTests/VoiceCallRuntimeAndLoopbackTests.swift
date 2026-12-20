@@ -163,11 +163,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         var isNetworkTransitioning = false
         var onRouteChanged: ((CallAudioRoute) -> Void)?
         var onNetworkPathTransition: ((Bool, String) -> Void)?
+        var onAudioInterruptionEnded: ((Bool) -> Void)?
+        var allowPermission = true
+        var throwOnStartClipRecording: Error?
         var activatedCount = 0
         var deactivatedCount = 0
         var playedClips = 0
 
-        func requestRecordPermission() async -> Bool { true }
+        func requestRecordPermission() async -> Bool { allowPermission }
         func prepareForCall() {}
         func audioSessionActivatedByCallKit(_ session: AVAudioSession) {
             _ = session
@@ -186,7 +189,9 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         ) {
             _ = (audioLevel, energyDelta, durationDelta, isMuted, nowMs)
         }
-        func startInstantClipRecording() async throws {}
+        func startInstantClipRecording() async throws {
+            if let error = throwOnStartClipRecording { throw error }
+        }
         func stopInstantClipRecording() -> (data: Data, durationMs: Int, mime: String)? { nil }
         func cancelInstantClipRecording() {}
         func playInstantClip(data: Data, rate: Float, onFinish: @escaping @MainActor () -> Void) {
@@ -735,5 +740,616 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         XCTAssertFalse(engine.isCallKitAudioSessionActivated)
         let closedStats = await engine.collectCallStats()
         XCTAssertEqual(closedStats, .empty)
+    }
+
+    // MARK: - 5. Slice I2: Tombstones, Pre-OFFER ICE Buffer, CallAudioRouter Hardening & Error Copy
+
+    private func makeOfferSdp(fingerprint: String = validSha256B, ufrag: String = "ufrag1") -> String {
+        "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:\(ufrag)\r\na=fingerprint:sha-256 \(fingerprint)\r\na=rtpmap:111 opus/48000/2\r\n"
+    }
+
+    private func cleanupSessionEnv(
+        _ env: (session: ChatSession, vault: MessageVault, root: URL, account: UUID, peer: UUID)
+    ) {
+        try? env.session.close()
+        try? env.vault.close()
+        try? FileManager.default.removeItem(at: env.root)
+        KeychainStore.delete(account: "messages-" + env.account.uuidString.lowercased())
+    }
+
+    func testI2CallTombstonesSuppressLateAndOutOfOrderOffersWithBoundAndTTL() async throws {
+        let env = try makeChatSession()
+        defer { cleanupSessionEnv(env) }
+        let peerB = UUID()
+        let peerC = UUID()
+        try MessageRequests.accept(env.vault, peer: peerB)
+        try MessageRequests.accept(env.vault, peer: peerC)
+        env.session.acceptedPeers.insert(peerB)
+        env.session.acceptedPeers.insert(peerC)
+
+        var wallClock: Int64 = 1_765_670_400_000
+        var monoClock: Int64 = 100_000
+        let engine = SpyVoiceEngine()
+        let callKit = SpyCallKit()
+        let router = SpyAudioRouter()
+        let controller = VoiceCallController(
+            chat: env.session, engine: engine, callKit: callKit, audioRouter: router,
+            clockMs: { wallClock }, monotonicClockMs: { monoClock }, autoSync: false
+        )
+        defer { controller.close() }
+
+        // 1. Out-of-order HANGUP before OFFER tombstones (peer, callID) and suppresses ring.
+        let cancelledID = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeHangup(callID: cancelledID, reason: .declined, sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: cancelledID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertNil(controller.activeCall)
+        XCTAssertTrue(callKit.reportedIncoming.isEmpty)
+
+        // Same callID from a DIFFERENT peer is NOT suppressed (keyed by (peer, callID)).
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: cancelledID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: peerB, nowMs: wallClock
+        )
+        XCTAssertEqual(controller.activeCall?.callID, cancelledID)
+        XCTAssertEqual(controller.activeCall?.peer, peerB)
+        controller.teardownCall(reason: .completed, notifyPeer: false, callKitAction: .none)
+
+        // 2. Out-of-order BUSY before OFFER also suppresses ring.
+        let busyID = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeBusy(callID: busyID, sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: busyID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertNil(controller.activeCall)
+
+        // 3. Duplicate/late OFFER after active call ends resists backward wall-clock skew and expires at 120s mono TTL.
+        let endedID = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: endedID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertEqual(controller.activeCall?.callID, endedID)
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeHangup(callID: endedID, reason: .completed, sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertNil(controller.activeCall)
+        // Backward wall-clock jump of 1 hour must NOT drop monotonic tombstone!
+        wallClock -= 3_600_000
+        XCTAssertTrue(controller.isCallTombstoned(peer: env.peer, callID: endedID))
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: endedID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertNil(controller.activeCall)
+        XCTAssertTrue(controller.isCallTombstoned(peer: env.peer, callID: endedID, nowMs: monoClock + 119_999))
+        // Expired at exactly 120_000ms monotonic time.
+        monoClock += VoiceCallController.callTombstoneTTLMs
+        XCTAssertFalse(controller.isCallTombstoned(peer: env.peer, callID: endedID))
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: endedID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertEqual(controller.activeCall?.callID, endedID)
+        controller.teardownCall(reason: .completed, notifyPeer: false, callKitAction: .none)
+
+        // 4. Per-peer cap (8) stops Peer X flooding 64 hangups from evicting Peer Y, and global cap stays 64.
+        let victimID = UUID()
+        controller.recordCallTombstone(peer: peerB, callID: victimID)
+        let floodIDs = (0..<64).map { _ in UUID() }
+        for id in floodIDs {
+            controller.recordCallTombstone(peer: env.peer, callID: id)
+        }
+        let peerXCount = controller.callTombstones.keys.filter { $0.peer == env.peer }.count
+        XCTAssertEqual(peerXCount, VoiceCallController.maxCallTombstonesPerPeer)
+        XCTAssertTrue(controller.isCallTombstoned(peer: peerB, callID: victimID))
+        XCTAssertFalse(controller.isCallTombstoned(peer: env.peer, callID: floodIDs[0]))
+        XCTAssertTrue(controller.isCallTombstoned(peer: env.peer, callID: floodIDs[63]))
+        for idx in 0..<10 {
+            let p = UUID()
+            for j in 0..<8 {
+                _ = j
+                controller.recordCallTombstone(peer: p, callID: UUID())
+            }
+            _ = idx
+        }
+        XCTAssertEqual(controller.callTombstones.count, VoiceCallController.maxCallTombstones)
+
+        // 5. stageProvisionalPushKitCall merges prior pending actions instead of overwriting.
+        let pkUUID = UUID()
+        controller.stageProvisionalPushKitCall(uuid: pkUUID, pendingAnswer: true, pendingMuted: true)
+        controller.stageProvisionalPushKitCall(uuid: pkUUID, callID: victimID, peer: peerB, pendingEnd: true)
+        let staged = try XCTUnwrap(controller.pendingPushKitCalls[pkUUID])
+        XCTAssertEqual(staged.callID, victimID)
+        XCTAssertEqual(staged.peer, peerB)
+        XCTAssertTrue(staged.pendingAnswer)
+        XCTAssertTrue(staged.pendingEnd)
+        XCTAssertEqual(staged.pendingMuted, true)
+
+        // 6. close() wipes tombstones, pre-OFFER ICE buffer, lastError, and lastEndReason.
+        controller.lastError = "temp"
+        controller.lastErrorIsMicDenied = true
+        controller.lastEndReason = .failed
+        controller.close()
+        XCTAssertTrue(controller.callTombstones.isEmpty)
+        XCTAssertTrue(controller.preOfferIceBuffer.isEmpty)
+        XCTAssertNil(controller.lastError)
+        XCTAssertFalse(controller.lastErrorIsMicDenied)
+        XCTAssertNil(controller.lastEndReason)
+    }
+
+    func testI2PreOfferIceBufferOrderingFlushBoundTTLAndClear() async throws {
+        let env = try makeChatSession()
+        defer { cleanupSessionEnv(env) }
+        let peerB = UUID()
+        try MessageRequests.accept(env.vault, peer: peerB)
+        env.session.acceptedPeers.insert(peerB)
+
+        var wallClock: Int64 = 1_765_670_400_000
+        var monoClock: Int64 = 200_000
+        let engine = SpyVoiceEngine()
+        let callKit = SpyCallKit()
+        let router = SpyAudioRouter()
+        let controller = VoiceCallController(
+            chat: env.session, engine: engine, callKit: callKit, audioRouter: router,
+            clockMs: { wallClock }, monotonicClockMs: { monoClock }, autoSync: false
+        )
+        defer { controller.close() }
+
+        // 1. Pre-OFFER ICE ordering preserved across OFFER + post-OFFER ICE and survives backward wall-clock skew.
+        let callID = UUID()
+        let c1 = IceCandidatePayload(
+            sdpMid: "0", sdpMLineIndex: 0, candidate: "candidate:1 1 udp 100 1.1.1.1 5000 typ host")
+        let c2 = IceCandidatePayload(
+            sdpMid: "0", sdpMLineIndex: 0, candidate: "candidate:2 1 udp 100 1.1.1.2 5000 typ host")
+        let c3 = IceCandidatePayload(
+            sdpMid: "0", sdpMLineIndex: 0, candidate: "candidate:3 1 udp 100 1.1.1.3 5000 typ host")
+        let c4 = IceCandidatePayload(
+            sdpMid: "0", sdpMLineIndex: 0, candidate: "candidate:4 1 udp 100 1.1.1.4 5000 typ host")
+        for c in [c1, c2, c3] {
+            controller.handleIncomingSignal(
+                CallSignalPayload.makeIce(callID: callID, candidate: c, sentAtMs: wallClock),
+                from: env.peer, nowMs: wallClock
+            )
+        }
+        wallClock -= 3_600_000
+        XCTAssertTrue(engine.addedIceCandidates.isEmpty)
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: callID, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: callID, candidate: c4, sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        let flushed = try await waitUntil { engine.addedIceCandidates.count == 4 }
+        XCTAssertTrue(flushed)
+        XCTAssertEqual(engine.addedIceCandidates, [c1, c2, c3, c4])
+        controller.teardownCall(reason: .completed, notifyPeer: false, callKitAction: .none)
+
+        // 2. Per-peer (4) and global (16) caps resist accepted-peer flooding.
+        let victimCall = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: victimCall, candidate: c1, sentAtMs: wallClock),
+            from: peerB, nowMs: wallClock
+        )
+        let floodCall = UUID()
+        for idx in 0..<16 {
+            let cand = IceCandidatePayload(
+                sdpMid: "0", sdpMLineIndex: 0,
+                candidate: "candidate:\(idx) 1 udp 100 10.0.0.\(idx + 1) 5000 typ host")
+            controller.handleIncomingSignal(
+                CallSignalPayload.makeIce(callID: floodCall, candidate: cand, sentAtMs: wallClock),
+                from: env.peer, nowMs: wallClock
+            )
+        }
+        XCTAssertEqual(
+            controller.preOfferIceBuffer[VoiceCallController.CallTombstoneKey(peer: env.peer, callID: floodCall)]?
+                .count,
+            VoiceCallController.maxPreOfferIcePerPeer)
+        XCTAssertEqual(
+            controller.preOfferIceBuffer[VoiceCallController.CallTombstoneKey(peer: peerB, callID: victimCall)]?.count,
+            1)
+        for _ in 0..<5 {
+            let p = UUID()
+            try MessageRequests.accept(env.vault, peer: p)
+            env.session.acceptedPeers.insert(p)
+            let cid = UUID()
+            for idx in 0..<4 {
+                let cand = IceCandidatePayload(
+                    sdpMid: "0", sdpMLineIndex: 0,
+                    candidate: "candidate:\(idx) 1 udp 100 10.1.0.\(idx + 1) 5000 typ host")
+                controller.handleIncomingSignal(
+                    CallSignalPayload.makeIce(callID: cid, candidate: cand, sentAtMs: wallClock),
+                    from: p, nowMs: wallClock
+                )
+            }
+        }
+        XCTAssertEqual(
+            controller.preOfferIceBuffer.values.reduce(0) { $0 + $1.count },
+            VoiceCallController.maxPreOfferIceCandidates)
+
+        // 3. HANGUP clears buffered pre-OFFER ICE for that (peer, callID).
+        let callA = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: callA, candidate: c1, sentAtMs: wallClock),
+            from: peerB, nowMs: wallClock
+        )
+        XCTAssertNotNil(controller.preOfferIceBuffer[VoiceCallController.CallTombstoneKey(peer: peerB, callID: callA)])
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeHangup(callID: callA, reason: .completed, sentAtMs: wallClock),
+            from: peerB, nowMs: wallClock
+        )
+        XCTAssertNil(controller.preOfferIceBuffer[VoiceCallController.CallTombstoneKey(peer: peerB, callID: callA)])
+
+        // 4. Monotonic TTL expiry at 15_000ms drops stale candidates before OFFER drains them.
+        let ttlCall = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: ttlCall, candidate: c2, sentAtMs: wallClock),
+            from: peerB, nowMs: wallClock
+        )
+        engine.addedIceCandidates.removeAll()
+        monoClock += VoiceCallController.preOfferIceTTLMs
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: ttlCall, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: peerB, nowMs: wallClock
+        )
+        let ready = try await waitUntil { controller.remoteOfferReady }
+        XCTAssertTrue(ready)
+        XCTAssertTrue(engine.addedIceCandidates.isEmpty)
+        XCTAssertTrue(controller.preOfferIceBuffer.isEmpty)
+
+        // 5. closeStaleEngineIfOwned MUST NOT close live Call 2's engine when activeEngineCallID == nil!
+        let prevCloses = engine.closeCount
+        controller.activeEngineCallID = nil
+        controller.closeStaleEngineIfOwned(callID: UUID())
+        XCTAssertEqual(engine.closeCount, prevCloses, "Stale Call 1 must NEVER close live Call 2's engine")
+        controller.activeEngineCallID = ttlCall
+        controller.closeStaleEngineIfOwned(callID: ttlCall)
+        XCTAssertEqual(engine.closeCount, prevCloses + 1)
+
+        // 6. onProviderDidReset clears pre-OFFER ICE buffer.
+        let resetCallID = UUID()
+        controller.teardownCall(reason: .completed, notifyPeer: false, callKitAction: .none)
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: resetCallID, candidate: c1, sentAtMs: wallClock),
+            from: env.peer, nowMs: wallClock
+        )
+        XCTAssertEqual(controller.preOfferIceBuffer.values.reduce(0) { $0 + $1.count }, 1)
+        callKit.onProviderDidReset?()
+        XCTAssertTrue(controller.preOfferIceBuffer.isEmpty)
+    }
+
+    func testI2GlarePreOfferIcePoliteAndImpolite() async throws {
+        // Sort IDs so local < peer (polite) or local > peer (impolite).
+        let ids = [UUID(), UUID()].sorted { $0.uuidString.lowercased() < $1.uuidString.lowercased() }
+        let wallClock: Int64 = 1_765_670_400_000
+        let c1 = IceCandidatePayload(
+            sdpMid: "0", sdpMLineIndex: 0, candidate: "candidate:9 1 udp 100 10.9.0.1 5000 typ host")
+
+        // Impolite peer loses colliding offer and drops its buffered pre-OFFER ICE.
+        let impoliteRoot = FileManager.default.temporaryDirectory.appendingPathComponent("glare-imp-\(UUID())")
+        let impoliteVault = try MessageVault(account: ids[1], directory: impoliteRoot)
+        let impoliteCore = try MessagingCore(vault: impoliteVault)
+        try MessageRequests.accept(impoliteVault, peer: ids[0])
+        let impoliteChat = ChatSession(
+            qualificationAPI: MockSyncTransport(), userID: ids[1].uuidString.lowercased(),
+            ready: true, profile: ChatProfile(id: ids[1], username: "imp", display_name: "Imp"), vault: impoliteVault)
+        impoliteChat.core = impoliteCore
+        impoliteChat.history = try ConversationHistory(vault: impoliteVault)
+        impoliteChat.acceptedPeers = [ids[0]]
+        let impEngine = SpyVoiceEngine()
+        let impController = VoiceCallController(
+            chat: impoliteChat, engine: impEngine, callKit: SpyCallKit(), audioRouter: SpyAudioRouter(),
+            clockMs: { wallClock }, autoSync: false)
+        defer {
+            impController.close()
+            try? impoliteChat.close()
+            try? impoliteVault.close()
+            try? FileManager.default.removeItem(at: impoliteRoot)
+            KeychainStore.delete(account: "messages-" + ids[1].uuidString.lowercased())
+        }
+        try await impController.startOutgoingCall(peer: ids[0])
+        let impOutgoing = try XCTUnwrap(impController.activeCall?.callID)
+        let impColliding = UUID()
+        impController.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: impColliding, candidate: c1, sentAtMs: wallClock),
+            from: ids[0], nowMs: wallClock)
+        XCTAssertNotNil(
+            impController.preOfferIceBuffer[VoiceCallController.CallTombstoneKey(peer: ids[0], callID: impColliding)])
+        impController.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: impColliding, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: ids[0], nowMs: wallClock)
+        XCTAssertEqual(impController.activeCall?.callID, impOutgoing)
+        XCTAssertNil(
+            impController.preOfferIceBuffer[VoiceCallController.CallTombstoneKey(peer: ids[0], callID: impColliding)])
+
+        // Polite peer yields outgoing offer and drains buffered pre-OFFER ICE into the accepted incoming offer.
+        let politeRoot = FileManager.default.temporaryDirectory.appendingPathComponent("glare-pol-\(UUID())")
+        let politeVault = try MessageVault(account: ids[0], directory: politeRoot)
+        let politeCore = try MessagingCore(vault: politeVault)
+        try MessageRequests.accept(politeVault, peer: ids[1])
+        let politeChat = ChatSession(
+            qualificationAPI: MockSyncTransport(), userID: ids[0].uuidString.lowercased(),
+            ready: true, profile: ChatProfile(id: ids[0], username: "pol", display_name: "Pol"), vault: politeVault)
+        politeChat.core = politeCore
+        politeChat.history = try ConversationHistory(vault: politeVault)
+        politeChat.acceptedPeers = [ids[1]]
+        let polEngine = SpyVoiceEngine()
+        let polController = VoiceCallController(
+            chat: politeChat, engine: polEngine, callKit: SpyCallKit(), audioRouter: SpyAudioRouter(),
+            clockMs: { wallClock }, autoSync: false)
+        defer {
+            polController.close()
+            try? politeChat.close()
+            try? politeVault.close()
+            try? FileManager.default.removeItem(at: politeRoot)
+            KeychainStore.delete(account: "messages-" + ids[0].uuidString.lowercased())
+        }
+        try await polController.startOutgoingCall(peer: ids[1])
+        let polColliding = UUID()
+        polController.handleIncomingSignal(
+            CallSignalPayload.makeIce(callID: polColliding, candidate: c1, sentAtMs: wallClock),
+            from: ids[1], nowMs: wallClock)
+        polController.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: polColliding, sdp: makeOfferSdp(), sentAtMs: wallClock),
+            from: ids[1], nowMs: wallClock)
+        let politeFlushed = try await waitUntil { polEngine.addedIceCandidates == [c1] }
+        XCTAssertTrue(politeFlushed)
+    }
+
+    func testI2CallAudioRouterFallbackIdempotencyInterruptionCarAudioAndPreferredInput() async throws {
+        // 1. Pure route resolution includes .carAudio alongside Bluetooth, wired, speaker, and earpiece.
+        XCTAssertEqual(
+            CallAudioRouter.resolveRoute(outputs: [(.carAudio, "CarPlay")]).route,
+            .wiredHeadset(name: "CarPlay"))
+        XCTAssertFalse(CallAudioRouter.resolveRoute(outputs: [(.carAudio, "CarPlay")]).isSpeaker)
+        XCTAssertEqual(
+            CallAudioRouter.resolveRoute(outputs: [(.bluetoothHFP, "AirPods")]).route,
+            .bluetooth(name: "AirPods"))
+        XCTAssertEqual(
+            CallAudioRouter.resolveRoute(outputs: [(.builtInSpeaker, "Speaker")]).route,
+            .speaker)
+        XCTAssertTrue(CallAudioRouter.resolveRoute(outputs: [(.builtInSpeaker, "Speaker")]).isSpeaker)
+        XCTAssertEqual(
+            CallAudioRouter.resolveRoute(outputs: [(.builtInReceiver, "iPhone")]).route,
+            .earpiece)
+
+        // 2. Pure preferredInput clearing predicate preserves user choice unless vanished on .oldDeviceUnavailable.
+        XCTAssertFalse(
+            CallAudioRouter.shouldClearPreferredInput(
+                preferredUID: "bt-1", availableUIDs: ["mic-1"], reason: .newDeviceAvailable))
+        XCTAssertFalse(
+            CallAudioRouter.shouldClearPreferredInput(
+                preferredUID: "mic-1", availableUIDs: ["mic-1"], reason: .oldDeviceUnavailable))
+        XCTAssertTrue(
+            CallAudioRouter.shouldClearPreferredInput(
+                preferredUID: "bt-1", availableUIDs: ["mic-1"], reason: .oldDeviceUnavailable))
+
+        // 3. Real CallAudioRouter fallback registers observers idempotently (no double firing).
+        let router = CallAudioRouter()
+        var interruptionResults: [Bool] = []
+        router.onAudioInterruptionEnded = { shouldResume in
+            interruptionResults.append(shouldResume)
+        }
+        router.prepareForCall()
+        router.activateSessionDirectlyForFallback()
+        router.activateSessionDirectlyForFallback()
+        defer { router.teardown() }
+
+        let session = AVAudioSession.sharedInstance()
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: session,
+            userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+        )
+        let interrupted = try await waitUntil { router.isAudioInterrupted }
+        XCTAssertTrue(interrupted)
+        XCTAssertFalse(router.isAudioSessionActiveForHealth)
+
+        // .ended WITHOUT .shouldResume MUST NOT blindly clear interruption or restart audio.
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: session,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey: UInt(0)
+            ]
+        )
+        let noResumeSeen = try await waitUntil { interruptionResults.count == 1 }
+        XCTAssertTrue(noResumeSeen)
+        XCTAssertEqual(interruptionResults, [false])
+        XCTAssertTrue(router.isAudioInterrupted)
+        XCTAssertFalse(router.isAudioSessionActiveForHealth)
+
+        // Explicit retry via switchToPhoneMic / reconfigureForLiveCallAfterClips recovers after ended-without-resume.
+        router.reconfigureForLiveCallAfterClips()
+        XCTAssertFalse(router.isAudioInterrupted)
+        XCTAssertTrue(router.isAudioSessionActiveForHealth)
+
+        // .ended WITH .shouldResume resumes ONCE (proving zero duplicate observers).
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: session,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey: AVAudioSession.InterruptionOptions.shouldResume.rawValue
+            ]
+        )
+        let resumeSeen = try await waitUntil { interruptionResults.count == 2 }
+        XCTAssertTrue(resumeSeen)
+        XCTAssertEqual(interruptionResults, [false, true])
+        XCTAssertFalse(router.isAudioInterrupted)
+        XCTAssertTrue(router.isAudioSessionActiveForHealth)
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(interruptionResults.count, 2, "Duplicate observers detected after fallback calls!")
+
+        // 4. CallKit-managed deactivated session suppresses onAudioInterruptionEnded(true).
+        router.audioSessionActivatedByCallKit(session)
+        router.audioSessionDeactivatedByCallKit(session)
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: session,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey: AVAudioSession.InterruptionOptions.shouldResume.rawValue
+            ]
+        )
+        let suppressedSeen = try await waitUntil { interruptionResults.count == 3 }
+        XCTAssertTrue(suppressedSeen)
+        XCTAssertEqual(interruptionResults, [false, true, false])
+        XCTAssertFalse(router.isAudioSessionActiveForHealth)
+
+        // 5. Real hardware preferredInput stays intact on setSpeakerEnabled(false) and clears on teardown.
+        router.activateSessionDirectlyForFallback()
+        router.switchToPhoneMic()
+        XCTAssertEqual(session.preferredInput?.portType, .builtInMic)
+        router.setSpeakerEnabled(false)
+        XCTAssertEqual(session.preferredInput?.portType, .builtInMic)
+        router.teardown()
+        XCTAssertNil(session.preferredInput, "teardown() must clear sticky preferredInput")
+
+        // 6. After teardown(), posted interruption notifications must not fire callback.
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: session,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey: AVAudioSession.InterruptionOptions.shouldResume.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(interruptionResults.count, 3)
+    }
+
+    func testI2EndReasonMappingLastErrorMicDeniedAndInterruptionDelegate() async throws {
+        // 1. All CallHangupReason cases + nil map to honest localized copy.
+        XCTAssertEqual(CallScreenView.endReasonLabel(.declined), String(localized: "Declined"))
+        XCTAssertEqual(CallScreenView.endReasonLabel(.busy), String(localized: "Busy"))
+        XCTAssertEqual(CallScreenView.endReasonLabel(.missed), String(localized: "No answer"))
+        XCTAssertEqual(CallScreenView.endReasonLabel(.failed), String(localized: "Couldn’t connect"))
+        XCTAssertEqual(CallScreenView.endReasonLabel(.completed), String(localized: "Call ended"))
+        XCTAssertEqual(CallScreenView.endReasonLabel(nil), String(localized: "Call ended"))
+
+        let env = try makeChatSession()
+        defer { cleanupSessionEnv(env) }
+        let clock: Int64 = 1_765_670_400_000
+        let engine = SpyVoiceEngine()
+        let callKit = SpyCallKit()
+        let router = SpyAudioRouter()
+        let controller = VoiceCallController(
+            chat: env.session, engine: engine, callKit: callKit, audioRouter: router,
+            clockMs: { clock }, autoSync: false
+        )
+        defer { controller.close() }
+
+        // 2. Outgoing mic denied records lastError + lastErrorIsMicDenied + bumps lastErrorRevision.
+        let rev0 = controller.lastErrorRevision
+        router.allowPermission = false
+        do {
+            try await controller.startOutgoingCall(peer: env.peer)
+            XCTFail("Expected microphone_permission_denied")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.code, "microphone_permission_denied")
+        }
+        XCTAssertEqual(
+            controller.lastError,
+            ChatSession.explanation(ServiceFailure(status: 0, code: "microphone_permission_denied")))
+        XCTAssertTrue(controller.lastErrorIsMicDenied)
+        XCTAssertEqual(controller.lastErrorRevision, rev0 + 1)
+
+        // Calling startOutgoingCall against a blocked peer while stale lastError exists MUST NOT bump revision.
+        env.session.blockedPeers.insert(env.peer)
+        do {
+            try await controller.startOutgoingCall(peer: env.peer)
+            XCTFail("Expected contact_blocked")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.code, "contact_blocked")
+        }
+        XCTAssertEqual(controller.lastErrorRevision, rev0 + 1)
+        env.session.blockedPeers.remove(env.peer)
+        controller.clearLastError()
+        XCTAssertNil(controller.lastError)
+        XCTAssertFalse(controller.lastErrorIsMicDenied)
+
+        // 3. Incoming mic denied surfaces lastError + lastErrorIsMicDenied + lastEndReason == .failed.
+        let offerID = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: offerID, sdp: makeOfferSdp(), sentAtMs: clock),
+            from: env.peer, nowMs: clock
+        )
+        let incomingReady = try await waitUntil { controller.activeCall?.state == .incomingRinging }
+        XCTAssertTrue(incomingReady)
+        await controller.answerIncomingCallAsync()
+        XCTAssertNil(controller.activeCall)
+        XCTAssertTrue(controller.lastErrorIsMicDenied)
+        XCTAssertEqual(controller.lastEndReason, .failed)
+        XCTAssertFalse((controller.lastError ?? "").isEmpty)
+
+        // 4. Remote hangup records exact lastEndReason (.busy / .declined / .missed).
+        router.allowPermission = true
+        for (reason, makeSignal) in [
+            (
+                CallHangupReason.declined,
+                { (id: UUID) in CallSignalPayload.makeHangup(callID: id, reason: .declined, sentAtMs: clock) }
+            ),
+            (CallHangupReason.busy, { (id: UUID) in CallSignalPayload.makeBusy(callID: id, sentAtMs: clock) }),
+            (
+                CallHangupReason.missed,
+                { (id: UUID) in CallSignalPayload.makeHangup(callID: id, reason: .missed, sentAtMs: clock) }
+            )
+        ] {
+            let cid = UUID()
+            controller.handleIncomingSignal(
+                CallSignalPayload.makeOffer(callID: cid, sdp: makeOfferSdp(), sentAtMs: clock),
+                from: env.peer, nowMs: clock
+            )
+            controller.handleIncomingSignal(makeSignal(cid), from: env.peer, nowMs: clock)
+            XCTAssertEqual(controller.lastEndReason, reason)
+        }
+
+        // 5. Clip-recording error shows inline banner during call but clears on normal hangup (no stale alert!).
+        let clipCallID = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: clipCallID, sdp: makeOfferSdp(), sentAtMs: clock),
+            from: env.peer, nowMs: clock
+        )
+        await controller.answerIncomingCallAsync()
+        controller.handleEngineConnectionState(.connected)
+        controller.switchToInstantClips(notifyPeer: false)
+        router.throwOnStartClipRecording = ServiceFailure(status: 0, code: "microphone_permission_denied")
+        controller.startRecordingInstantClip()
+        let clipErrSet = try await waitUntil { controller.lastErrorIsFromClip }
+        XCTAssertTrue(clipErrSet)
+        XCTAssertNotNil(controller.lastError)
+        XCTAssertTrue(controller.lastErrorIsMicDenied)
+        controller.endActiveCall(reason: .completed)
+        XCTAssertNil(controller.lastError)
+        XCTAssertFalse(controller.lastErrorIsMicDenied)
+        XCTAssertFalse(controller.lastErrorIsFromClip)
+
+        // 6. VoiceCallController respects shouldResume on audioRouter.onAudioInterruptionEnded.
+        let liveID = UUID()
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: liveID, sdp: makeOfferSdp(), sentAtMs: clock),
+            from: env.peer, nowMs: clock
+        )
+        await controller.answerIncomingCallAsync()
+        controller.handleEngineConnectionState(.connected)
+        let before = engine.activatedSessions
+        router.onAudioInterruptionEnded?(false)
+        XCTAssertEqual(engine.activatedSessions, before)
+        router.onAudioInterruptionEnded?(true)
+        XCTAssertEqual(engine.activatedSessions, before + 1)
     }
 }

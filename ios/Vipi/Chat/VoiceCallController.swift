@@ -60,12 +60,29 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     let callKit: any CallKitManaging
     let audioRouter: any CallAudioRouting
     let clockMs: () -> Int64
+    let monotonicClockMs: () -> Int64
     let autoSync: Bool
 
     var activeCall: ActiveVoiceCall?
-    var lastError: String?
+    var lastError: String? {
+        didSet {
+            if lastError != nil {
+                lastErrorRevision &+= 1
+            }
+        }
+    }
+    var lastErrorIsMicDenied = false
+    @ObservationIgnored var lastErrorIsFromClip = false
+    @ObservationIgnored var lastErrorRevision: UInt64 = 0
+    var lastEndReason: CallHangupReason?
     var missedCallFollowUpPeer: UUID?
     var lastHealthDecision: CallHealthDecision?
+
+    func clearLastError() {
+        lastError = nil
+        lastErrorIsMicDenied = false
+        lastErrorIsFromClip = false
+    }
 
     var hasActiveOverlay: Bool { activeCall != nil }
     var hasPendingPushKitCall: Bool { !pendingPushKitCalls.isEmpty }
@@ -114,13 +131,41 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         let createdAtMs: Int64
     }
 
+    struct CallTombstoneKey: Hashable, Sendable {
+        let peer: UUID
+        let callID: UUID
+    }
+
+    struct CallTombstoneEntry: Sendable {
+        let recordedAtMs: Int64
+        let seq: UInt64
+    }
+
+    struct BufferedPreOfferIce: Sendable {
+        let candidate: IceCandidatePayload
+        let receivedAtMs: Int64
+        let seq: UInt64
+    }
+
+    static let maxCallTombstones = 64
+    static let maxCallTombstonesPerPeer = 8
+    static let callTombstoneTTLMs: Int64 = 120_000
+    static let maxPreOfferIceCandidates = 16
+    static let maxPreOfferIcePerPeer = 4
+    static let maxPreOfferIcePerCall = 4
+    static let preOfferIceTTLMs: Int64 = 15_000
+
     @ObservationIgnored var activeEngineCallID: UUID?
     @ObservationIgnored var activeCallKitUUID: UUID?
     @ObservationIgnored var pendingPushKitCalls: [UUID: PendingPushKitCall] = [:]
     @ObservationIgnored var orphanPendingCallKitAnswers = Set<UUID>()
     @ObservationIgnored var orphanPendingCallKitEnds = Set<UUID>()
     @ObservationIgnored var orphanPendingCallKitMutes: [UUID: Bool] = [:]
-    @ObservationIgnored var recentlyEndedCallIDs: [UUID] = []
+    @ObservationIgnored var callTombstones: [CallTombstoneKey: CallTombstoneEntry] = [:]
+    @ObservationIgnored var pushKitCancelledCallIDs: [UUID: CallTombstoneEntry] = [:]
+    @ObservationIgnored var nextTombstoneSeq: UInt64 = 0
+    @ObservationIgnored var preOfferIceBuffer: [CallTombstoneKey: [BufferedPreOfferIce]] = [:]
+    @ObservationIgnored var nextPreOfferIceSeq: UInt64 = 0
     @ObservationIgnored var turnFetchedAtMs: Int64 = 0
     @ObservationIgnored var turnTtlSeconds: Int?
     @ObservationIgnored var turnFromFallback = false
@@ -132,6 +177,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         callKit: (any CallKitManaging)? = nil,
         audioRouter: (any CallAudioRouting)? = nil,
         clockMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1_000) },
+        monotonicClockMs: @escaping () -> Int64 = { Int64(ProcessInfo.processInfo.systemUptime * 1_000) },
         autoSync: Bool = true
     ) {
         self.chat = chat
@@ -139,6 +185,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         self.callKit = callKit ?? CallKitBridge.shared
         self.audioRouter = audioRouter ?? CallAudioRouter()
         self.clockMs = clockMs
+        self.monotonicClockMs = monotonicClockMs
         self.autoSync = autoSync
         wireDelegates()
     }
@@ -151,17 +198,19 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         pendingEnd: Bool = false,
         pendingMuted: Bool? = nil
     ) {
-        let mergedAnswer = pendingAnswer || orphanPendingCallKitAnswers.remove(uuid) != nil
-        let mergedEnd = pendingEnd || orphanPendingCallKitEnds.remove(uuid) != nil
-        let mergedMute = pendingMuted ?? orphanPendingCallKitMutes.removeValue(forKey: uuid)
+        let existing = pendingPushKitCalls[uuid]
+        let mergedAnswer =
+            pendingAnswer || existing?.pendingAnswer == true || orphanPendingCallKitAnswers.remove(uuid) != nil
+        let mergedEnd = pendingEnd || existing?.pendingEnd == true || orphanPendingCallKitEnds.remove(uuid) != nil
+        let mergedMute = pendingMuted ?? existing?.pendingMuted ?? orphanPendingCallKitMutes.removeValue(forKey: uuid)
         pendingPushKitCalls[uuid] = PendingPushKitCall(
             provisionalUUID: uuid,
-            callID: callID,
-            peer: peer,
+            callID: callID ?? existing?.callID,
+            peer: peer ?? existing?.peer,
             pendingAnswer: mergedAnswer,
             pendingEnd: mergedEnd,
             pendingMuted: mergedMute,
-            createdAtMs: clockMs()
+            createdAtMs: existing?.createdAtMs ?? monotonicClockMs()
         )
     }
 
@@ -211,13 +260,125 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         return nil
     }
 
-    private func recordRecentlyEndedCallID(_ callID: UUID) {
-        if !recentlyEndedCallIDs.contains(callID) {
-            recentlyEndedCallIDs.append(callID)
-            if recentlyEndedCallIDs.count > 32 {
-                recentlyEndedCallIDs.removeFirst()
+    private static func isSignalFresh(sentAtMs: Int64, nowMs: Int64, maxAgeMs: Int64) -> Bool {
+        let ageMs = nowMs - sentAtMs
+        return ageMs <= maxAgeMs && ageMs >= -CallSignalPayload.maxFutureSkewMs
+    }
+
+    func recordCallTombstone(peer: UUID, callID: UUID, nowMs: Int64? = nil) {
+        let monoNow = nowMs ?? monotonicClockMs()
+        pruneExpiredTombstones(nowMs: monoNow)
+        let key = CallTombstoneKey(peer: peer, callID: callID)
+        nextTombstoneSeq &+= 1
+        callTombstones[key] = CallTombstoneEntry(recordedAtMs: monoNow, seq: nextTombstoneSeq)
+        preOfferIceBuffer.removeValue(forKey: key)
+        let peerEntries = callTombstones.filter { $0.key.peer == peer }
+        if peerEntries.count > Self.maxCallTombstonesPerPeer {
+            let overflow = peerEntries.count - Self.maxCallTombstonesPerPeer
+            let oldest = peerEntries.sorted {
+                ($0.value.recordedAtMs, $0.value.seq) < ($1.value.recordedAtMs, $1.value.seq)
+            }.prefix(overflow)
+            for (k, _) in oldest {
+                callTombstones.removeValue(forKey: k)
             }
         }
+        if callTombstones.count > Self.maxCallTombstones {
+            let overflow = callTombstones.count - Self.maxCallTombstones
+            let oldest = callTombstones.sorted {
+                ($0.value.recordedAtMs, $0.value.seq) < ($1.value.recordedAtMs, $1.value.seq)
+            }.prefix(overflow)
+            for (k, _) in oldest {
+                callTombstones.removeValue(forKey: k)
+            }
+        }
+    }
+
+    func recordPushKitCancelledCallIDs(_ callIDs: [UUID], nowMs: Int64? = nil) {
+        guard !callIDs.isEmpty else { return }
+        let monoNow = nowMs ?? monotonicClockMs()
+        pruneExpiredTombstones(nowMs: monoNow)
+        for callID in callIDs {
+            nextTombstoneSeq &+= 1
+            pushKitCancelledCallIDs[callID] = CallTombstoneEntry(recordedAtMs: monoNow, seq: nextTombstoneSeq)
+            preOfferIceBuffer = preOfferIceBuffer.filter { $0.key.callID != callID }
+        }
+        if pushKitCancelledCallIDs.count > Self.maxCallTombstones {
+            let overflow = pushKitCancelledCallIDs.count - Self.maxCallTombstones
+            let oldest = pushKitCancelledCallIDs.sorted {
+                ($0.value.recordedAtMs, $0.value.seq) < ($1.value.recordedAtMs, $1.value.seq)
+            }.prefix(overflow)
+            for (id, _) in oldest {
+                pushKitCancelledCallIDs.removeValue(forKey: id)
+            }
+        }
+    }
+
+    private func pruneExpiredTombstones(nowMs: Int64) {
+        callTombstones = callTombstones.filter {
+            nowMs >= $0.value.recordedAtMs && (nowMs - $0.value.recordedAtMs) < Self.callTombstoneTTLMs
+        }
+        pushKitCancelledCallIDs = pushKitCancelledCallIDs.filter {
+            nowMs >= $0.value.recordedAtMs && (nowMs - $0.value.recordedAtMs) < Self.callTombstoneTTLMs
+        }
+    }
+
+    func isCallTombstoned(peer: UUID, callID: UUID, nowMs: Int64? = nil) -> Bool {
+        pruneExpiredTombstones(nowMs: nowMs ?? monotonicClockMs())
+        return callTombstones[CallTombstoneKey(peer: peer, callID: callID)] != nil
+            || pushKitCancelledCallIDs[callID] != nil
+    }
+
+    private func evictOldestPreOfferIce(matching predicate: (CallTombstoneKey) -> Bool) {
+        let oldestEntry =
+            preOfferIceBuffer
+            .compactMap { k, list -> (CallTombstoneKey, Int64, UInt64)? in
+                guard predicate(k), let first = list.first else { return nil }
+                return (k, first.receivedAtMs, first.seq)
+            }
+            .min { ($0.1, $0.2) < ($1.1, $1.2) }
+        guard let oldestEntry else { return }
+        preOfferIceBuffer[oldestEntry.0]?.removeFirst()
+        if preOfferIceBuffer[oldestEntry.0]?.isEmpty == true {
+            preOfferIceBuffer.removeValue(forKey: oldestEntry.0)
+        }
+    }
+
+    private func bufferPreOfferIce(peer: UUID, callID: UUID, candidate: IceCandidatePayload, nowMs: Int64) {
+        pruneExpiredTombstones(nowMs: nowMs)
+        prunePreOfferIceBuffer(nowMs: nowMs)
+        let key = CallTombstoneKey(peer: peer, callID: callID)
+        guard callTombstones[key] == nil, pushKitCancelledCallIDs[callID] == nil else { return }
+        while (preOfferIceBuffer[key]?.count ?? 0) >= Self.maxPreOfferIcePerCall {
+            evictOldestPreOfferIce { $0 == key }
+        }
+        while preOfferIceBuffer.filter({ $0.key.peer == peer }).values.reduce(0, { $0 + $1.count })
+            >= Self.maxPreOfferIcePerPeer
+        {
+            evictOldestPreOfferIce { $0.peer == peer }
+        }
+        while preOfferIceBuffer.values.reduce(0, { $0 + $1.count }) >= Self.maxPreOfferIceCandidates {
+            evictOldestPreOfferIce { _ in true }
+        }
+        nextPreOfferIceSeq &+= 1
+        preOfferIceBuffer[key, default: []].append(
+            BufferedPreOfferIce(candidate: candidate, receivedAtMs: nowMs, seq: nextPreOfferIceSeq))
+    }
+
+    private func prunePreOfferIceBuffer(nowMs: Int64) {
+        var next: [CallTombstoneKey: [BufferedPreOfferIce]] = [:]
+        for (key, list) in preOfferIceBuffer {
+            let fresh = list.filter {
+                nowMs >= $0.receivedAtMs && (nowMs - $0.receivedAtMs) < Self.preOfferIceTTLMs
+            }
+            if !fresh.isEmpty { next[key] = fresh }
+        }
+        preOfferIceBuffer = next
+    }
+
+    private func drainPreOfferIce(peer: UUID, callID: UUID, nowMs: Int64) -> [IceCandidatePayload] {
+        prunePreOfferIceBuffer(nowMs: nowMs)
+        return preOfferIceBuffer.removeValue(forKey: CallTombstoneKey(peer: peer, callID: callID))?.map(\.candidate)
+            ?? []
     }
 
     func matchesActiveCallKitUUID(_ uuid: UUID) -> Bool {
@@ -252,7 +413,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             throw ServiceFailure(status: 0, code: "call_already_active")
         }
         guard await audioRouter.requestRecordPermission() else {
-            throw ServiceFailure(status: 0, code: "microphone_permission_denied")
+            let failure = ServiceFailure(status: 0, code: "microphone_permission_denied")
+            lastErrorIsFromClip = false
+            lastErrorIsMicDenied = true
+            lastError = ChatSession.explanation(failure)
+            throw failure
         }
         try validatePeerForCall(peer)
         guard activeCall == nil else {
@@ -262,7 +427,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             throw ServiceFailure(status: 0, code: "device_not_ready")
         }
 
-        lastError = nil
+        clearLastError()
+        lastEndReason = nil
         missedCallFollowUpPeer = nil
         let callID = UUID()
         let now = clockMs()
@@ -309,6 +475,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                 closeStaleEngineIfOwned(callID: callID)
                 return
             }
+            lastErrorIsFromClip = false
+            lastErrorIsMicDenied = (error as? ServiceFailure)?.code == "microphone_permission_denied"
             lastError = ChatSession.explanation(error)
             teardownCall(reason: .failed, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
             throw error
@@ -363,23 +531,41 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             }
 
         case .ice:
-            guard activeCall?.callID == callID, activeCall?.peer == peer, let candidate = validated.ice else { return }
-            if remoteOfferReady || activeCall?.isOutgoing == true {
-                Task { @MainActor [weak self] in await self?.engine.addRemoteIceCandidate(candidate) }
-            } else {
-                pendingRemoteIce.append(candidate)
+            guard let candidate = validated.ice else { return }
+            if activeCall?.callID == callID, activeCall?.peer == peer {
+                if remoteOfferReady || activeCall?.isOutgoing == true {
+                    Task { @MainActor [weak self] in await self?.engine.addRemoteIceCandidate(candidate) }
+                } else {
+                    pendingRemoteIce.append(candidate)
+                }
+            } else if activeCall == nil || (activeCall?.state == .outgoingDialing && activeCall?.peer == peer),
+                Self.isSignalFresh(sentAtMs: validated.sentAtMs, nowMs: now, maxAgeMs: CallSignalPayload.offerMaxAgeMs)
+            {
+                bufferPreOfferIce(peer: peer, callID: callID, candidate: candidate, nowMs: monotonicClockMs())
             }
 
         case .iceRestart:
             handleIncomingIceRestart(validated, callID: callID, from: peer, nowMs: now)
 
         case .busy:
-            guard activeCall?.callID == callID, activeCall?.peer == peer else { return }
+            let matchesActive = activeCall?.callID == callID && activeCall?.peer == peer
+            if matchesActive
+                || Self.isSignalFresh(sentAtMs: validated.sentAtMs, nowMs: now, maxAgeMs: Self.callTombstoneTTLMs)
+            {
+                recordCallTombstone(peer: peer, callID: callID)
+            }
+            guard matchesActive else { return }
             missedCallFollowUpPeer = peer
             teardownCall(reason: .busy, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
 
         case .hangup:
-            guard activeCall?.callID == callID, activeCall?.peer == peer else { return }
+            let matchesActive = activeCall?.callID == callID && activeCall?.peer == peer
+            if matchesActive
+                || Self.isSignalFresh(sentAtMs: validated.sentAtMs, nowMs: now, maxAgeMs: Self.callTombstoneTTLMs)
+            {
+                recordCallTombstone(peer: peer, callID: callID)
+            }
+            guard matchesActive else { return }
             let reason = validated.reason ?? .completed
             if activeCall?.isOutgoing == true, reason == .declined || reason == .missed {
                 missedCallFollowUpPeer = peer
@@ -435,6 +621,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             }
             if !isPolite {
                 // Impolite peer wins glare: ignore colliding offer silently without sending BUSY.
+                preOfferIceBuffer.removeValue(forKey: CallTombstoneKey(peer: peer, callID: callID))
                 return IncomingOfferGlareResolution(proceed: false, autoAnswer: false, preservedMute: false)
             }
             // Polite peer yields its outgoing offer silently and auto-answers the peer's offer.
@@ -492,16 +679,19 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     private func handleIncomingOffer(
         _ signal: CallSignalPayload, callID: UUID, from peer: UUID, nowMs: Int64
     ) {
-        guard !signal.isOfferStale(nowMs: nowMs), !recentlyEndedCallIDs.contains(callID), let sdp = signal.sdp,
-            Self.hasValidAudioOfferSdp(sdp)
+        let monoNow = monotonicClockMs()
+        guard !signal.isOfferStale(nowMs: nowMs), !isCallTombstoned(peer: peer, callID: callID, nowMs: monoNow),
+            let sdp = signal.sdp, Self.hasValidAudioOfferSdp(sdp)
         else { return }
         let glare = resolveIncomingOfferGlare(callID: callID, from: peer, nowMs: nowMs)
         guard glare.proceed else { return }
         guard let chat, let device = chat.core?.device else { return }
 
-        lastError = nil
+        clearLastError()
+        lastEndReason = nil
         missedCallFollowUpPeer = nil
         resetSessionTracking(nowMs: nowMs)
+        pendingRemoteIce = drainPreOfferIce(peer: peer, callID: callID, nowMs: monoNow)
         lastRemoteActivityMs = nowMs
         if let ufrag = SdpAudioPolicy.extractIceUfrag(from: sdp) {
             lastRemoteIceUfrag = ufrag
@@ -592,6 +782,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         let granted = await audioRouter.requestRecordPermission()
         guard activeCall?.callID == callID, activeCall?.state == .incomingRinging else { return }
         guard granted else {
+            lastErrorIsFromClip = false
+            lastErrorIsMicDenied = true
             lastError = ChatSession.explanation(ServiceFailure(status: 0, code: "microphone_permission_denied"))
             teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
             return
@@ -636,6 +828,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                 closeStaleEngineIfOwned(callID: callID)
                 return
             }
+            lastErrorIsFromClip = false
+            lastErrorIsMicDenied = (error as? ServiceFailure)?.code == "microphone_permission_denied"
             lastError = ChatSession.explanation(error)
             teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
         }
@@ -670,7 +864,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         callID: UUID, reason: CallHangupReason = .failed, errorMessage: String? = nil
     ) {
         guard activeCall?.callID == callID else { return }
-        if let errorMessage { lastError = errorMessage }
+        if let errorMessage {
+            lastErrorIsFromClip = false
+            lastErrorIsMicDenied = false
+            lastError = errorMessage
+        }
         teardownCall(reason: reason, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
     }
 
@@ -732,6 +930,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             callKit.reportCallEnded(callUUID: uuid, reason: .completed)
         }
         teardownCall(reason: .completed, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
+        preOfferIceBuffer.removeAll()
+        callTombstones.removeAll()
+        pushKitCancelledCallIDs.removeAll()
+        clearLastError()
+        lastEndReason = nil
     }
 
     func teardownCall(reason: CallHangupReason, notifyPeer: Bool, callKitAction: CallKitEndAction) {
@@ -753,7 +956,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         let endedCallID = activeCall?.callID
         let endedCallKitUUID = activeCallKitUUID ?? activeCall?.callID
         if let call = activeCall {
-            recordRecentlyEndedCallID(call.callID)
+            lastEndReason = reason
+            recordCallTombstone(peer: call.peer, callID: call.callID)
+            if lastErrorIsFromClip {
+                clearLastError()
+            }
             if notifyPeer {
                 let hangup = CallSignalPayload.makeHangup(callID: call.callID, reason: reason, sentAtMs: clockMs())
                 try? dispatchSignal(hangup, to: call.peer)

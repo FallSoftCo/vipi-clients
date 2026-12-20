@@ -149,13 +149,28 @@ final class Round4RedTeamRuntimeTests: XCTestCase {
         var reportedIncomingUUIDs: [UUID] = []
         var updatedCalls: [(UUID, String, String)] = []
         var endedCalls: [(UUID, CallHangupReason)] = []
+        var discardedUUIDs: [UUID] = []
+        var reportIncomingError: Error?
+        var asyncReportIncomingError: Error?
+        var deferReportIncomingCompletion = false
+        var pendingReportCompletion: (@Sendable (Error?) -> Void)?
 
         func reportIncomingCallSynchronously(
             callUUID: UUID, peerDisplayName: String, peerHandle: String,
             completion: @escaping @Sendable (Error?) -> Void
         ) {
             reportedIncomingUUIDs.append(callUUID)
-            completion(nil)
+            if deferReportIncomingCompletion {
+                pendingReportCompletion = completion
+                return
+            }
+            if let asyncError = asyncReportIncomingError {
+                DispatchQueue.main.async {
+                    completion(asyncError)
+                }
+                return
+            }
+            completion(reportIncomingError)
         }
         func updateIncomingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
             updatedCalls.append((callUUID, peerDisplayName, peerHandle))
@@ -165,6 +180,7 @@ final class Round4RedTeamRuntimeTests: XCTestCase {
         func reportOutgoingCallConnecting(callUUID: UUID) {}
         func reportOutgoingCallConnected(callUUID: UUID) {}
         func reportCallEnded(callUUID: UUID, reason: CallHangupReason) { endedCalls.append((callUUID, reason)) }
+        func discardQueuedActions(for callUUID: UUID) { discardedUUIDs.append(callUUID) }
         func requestEndCall(callUUID: UUID) {}
         func requestSetMuted(callUUID: UUID, muted: Bool) {}
     }
@@ -227,6 +243,355 @@ final class Round4RedTeamRuntimeTests: XCTestCase {
         XCTAssertEqual(resultW, .newData)
         XCTAssertEqual(spyWildcard.endedCalls.first?.0, uuidW)
         XCTAssertEqual(bridgeWildcard.pendingColdLaunchCalls.count, 0)
+    }
+
+    private final class AtomicInt: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        func increment() {
+            lock.lock()
+            value += 1
+            lock.unlock()
+        }
+        var current: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+    }
+
+    private final class LockedUUIDSet: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Set<UUID>
+        init(_ initial: Set<UUID>) { value = initial }
+        func set(_ next: Set<UUID>) {
+            lock.lock()
+            value = next
+            lock.unlock()
+        }
+        func snapshot() -> Set<UUID> {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+    }
+
+    private final class LockedGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<Void, Never>?
+        private var released = false
+        func wait() async {
+            await withCheckedContinuation { cont in
+                lock.lock()
+                if released {
+                    lock.unlock()
+                    cont.resume()
+                } else {
+                    continuation = cont
+                    lock.unlock()
+                }
+            }
+        }
+        func open() {
+            lock.lock()
+            released = true
+            let cont = continuation
+            continuation = nil
+            lock.unlock()
+            cont?.resume()
+        }
+    }
+
+    func testI2PushKitPerCallIDCancelSyncTombstoneErrorAndTimeoutCleanup() async throws {
+        let ticketA = String(repeating: "x", count: 100)
+        let ticketB = String(repeating: "y", count: 100)
+        let callIDA = UUID()
+        let callIDB = UUID()
+        let peerA = UUID()
+        var clock: Int64 = 1_765_670_400_000
+        let cancelSet = LockedUUIDSet([callIDA])
+        let gateA = LockedGate()
+
+        // 1. Per-callID cancel while Call A is still fetching does NOT kill concurrent Call B!
+        let spy = SpyCallKit()
+        let bridge = PushKitBridge(
+            callKit: spy,
+            headlessOfferFetcher: { ticket in
+                if ticket == ticketA {
+                    await gateA.wait()
+                    return PushKitBridge.HeadlessVoipOffer(
+                        callID: callIDA, peerName: "Alice", peerHandle: "alice", peer: peerA)
+                }
+                return PushKitBridge.HeadlessVoipOffer(callID: callIDB, peerName: "Bob", peerHandle: "bob")
+            },
+            headlessCancelChecker: { cancelSet.snapshot() },
+            clockMs: { clock }
+        )
+
+        let doneA = expectation(description: "slow push A")
+        let doneB = expectation(description: "fast push B")
+        let uuidA = try XCTUnwrap(
+            bridge.handleIncomingVoipPush(ticket: ticketA, type: .voIP, completion: { doneA.fulfill() }))
+        let uuidB = try XCTUnwrap(
+            bridge.handleIncomingVoipPush(ticket: ticketB, type: .voIP, completion: { doneB.fulfill() }))
+        await fulfillment(of: [doneB], timeout: 2.0)
+
+        // Call cancel arrives for callIDA while Call A's offer fetch is still suspended.
+        let cancelOutcome = await bridge.handleIncomingCallCancelPush()
+        XCTAssertEqual(cancelOutcome, .noData)
+        XCTAssertNotNil(bridge.pendingColdLaunchCalls[uuidB], "Call B must stay untouched when Call A is cancelled")
+        XCTAssertNotNil(bridge.pendingColdLaunchCalls[uuidA])
+        XCTAssertTrue(spy.endedCalls.isEmpty)
+        XCTAssertNotNil(bridge.pendingCancelledCallIDs[callIDA])
+
+        // Now Call A finishes resolving -> immediately ended using deferred tombstone (never calls updateIncomingCall).
+        gateA.open()
+        await fulfillment(of: [doneA], timeout: 2.0)
+        XCTAssertNil(bridge.pendingColdLaunchCalls[uuidA])
+        XCTAssertNotNil(bridge.pendingColdLaunchCalls[uuidB])
+        XCTAssertEqual(spy.endedCalls.map(\.0), [uuidA])
+        XCTAssertEqual(spy.updatedCalls.map(\.0), [uuidB])
+
+        // 2. Attaching ChatSession syncs headless cancelled callIDs into VoiceCallController tombstones.
+        let root = try makeTempDir("pushkit-i2-sync")
+        let account = UUID()
+        let vault = try MessageVault(account: account, directory: root)
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: root)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        let core = try MessagingCore(vault: vault)
+        try MessageRequests.accept(vault, peer: peerA)
+        let session = ChatSession(
+            qualificationAPI: ClosedTransportStub(),
+            userID: account.uuidString.lowercased(),
+            ready: true,
+            profile: ChatProfile(id: account, username: "me", display_name: "Me"),
+            vault: vault
+        )
+        session.core = core
+        session.history = try ConversationHistory(vault: vault)
+        session.acceptedPeers.insert(peerA)
+        defer { try? session.close() }
+        await bridge.attach(session, allowRegistration: false)
+        XCTAssertTrue(session.ensureVoiceCalls().isCallTombstoned(peer: peerA, callID: callIDA))
+        let lateOffer = CallSignalPayload.makeOffer(
+            callID: callIDA,
+            sdp:
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\r\n",
+            sentAtMs: clock)
+        session.ensureVoiceCalls().handleIncomingSignal(lateOffer, from: peerA, nowMs: clock)
+        XCTAssertNil(session.ensureVoiceCalls().activeCall)
+        bridge.detach()
+        XCTAssertTrue(bridge.pendingCancelledCallIDs.isEmpty)
+
+        // 3. Cancelled ID cache enforces 64-entry cap and 120s TTL.
+        let batchIDs = (0..<65).map { _ in UUID() }
+        for id in batchIDs {
+            cancelSet.set([id])
+            _ = await bridge.handleIncomingCallCancelPush()
+        }
+        XCTAssertEqual(bridge.pendingCancelledCallIDs.count, PushKitBridge.maxCancelledCallIDs)
+        XCTAssertNil(bridge.pendingCancelledCallIDs[batchIDs[0]])
+        XCTAssertNotNil(bridge.pendingCancelledCallIDs[batchIDs[64]])
+        clock += PushKitBridge.cancelledCallIDTTLMs
+        let expireDone = expectation(description: "ttl prune push")
+        _ = bridge.handleIncomingVoipPush(ticket: "short", type: .voIP) { expireDone.fulfill() }
+        await fulfillment(of: [expireDone], timeout: 2.0)
+        XCTAssertTrue(bridge.pendingCancelledCallIDs.isEmpty)
+
+        // 4. reportNewIncomingCall sync AND async failure clean up state and invoke completion exactly once.
+        let syncErrSpy = SpyCallKit()
+        syncErrSpy.reportIncomingError = NSError(domain: "CXError", code: 2)
+        let syncBridge = PushKitBridge(
+            callKit: syncErrSpy,
+            headlessOfferFetcher: { _ in
+                PushKitBridge.HeadlessVoipOffer(callID: UUID(), peerName: "X", peerHandle: "x")
+            })
+        let syncDone = expectation(description: "sync report error")
+        let syncCompletions = AtomicInt()
+        _ = syncBridge.handleIncomingVoipPush(ticket: ticketA, type: .voIP) {
+            syncCompletions.increment()
+            syncDone.fulfill()
+        }
+        await fulfillment(of: [syncDone], timeout: 2.0)
+        XCTAssertEqual(syncCompletions.current, 1)
+        XCTAssertTrue(syncBridge.pendingColdLaunchCalls.isEmpty)
+        XCTAssertTrue(syncErrSpy.endedCalls.isEmpty)
+        XCTAssertTrue(syncErrSpy.updatedCalls.isEmpty)
+
+        let asyncErrSpy = SpyCallKit()
+        asyncErrSpy.deferReportIncomingCompletion = true
+        let asyncFetchEntered = expectation(description: "async fetch entered")
+        let asyncFetchGate = LockedGate()
+        let asyncFetchReturned = expectation(description: "async fetch returned")
+        let asyncBridge = PushKitBridge(
+            callKit: asyncErrSpy,
+            headlessOfferFetcher: { _ in
+                asyncFetchEntered.fulfill()
+                await asyncFetchGate.wait()
+                defer { asyncFetchReturned.fulfill() }
+                return PushKitBridge.HeadlessVoipOffer(callID: UUID(), peerName: "Y", peerHandle: "y")
+            })
+        let asyncDone = expectation(description: "async report error")
+        let asyncCompletions = AtomicInt()
+        _ = asyncBridge.handleIncomingVoipPush(ticket: ticketA, type: .voIP) {
+            asyncCompletions.increment()
+            asyncDone.fulfill()
+        }
+        await fulfillment(of: [asyncFetchEntered], timeout: 2.0)
+        asyncErrSpy.pendingReportCompletion?(NSError(domain: "CXError", code: 2))
+        asyncErrSpy.pendingReportCompletion = nil
+        asyncFetchGate.open()
+        await fulfillment(of: [asyncDone, asyncFetchReturned], timeout: 2.0)
+        await Task.yield()
+        XCTAssertEqual(asyncCompletions.current, 1)
+        XCTAssertTrue(asyncBridge.pendingColdLaunchCalls.isEmpty)
+        XCTAssertTrue(asyncErrSpy.endedCalls.isEmpty)
+        XCTAssertTrue(asyncErrSpy.updatedCalls.isEmpty)
+
+        // 5. Invalid ticket cleans up and invokes completion once.
+        let invalidSpy = SpyCallKit()
+        let invalidBridge = PushKitBridge(callKit: invalidSpy)
+        let invalidDone = expectation(description: "invalid ticket")
+        let invalidCompletions = AtomicInt()
+        let invalidUUID = try XCTUnwrap(
+            invalidBridge.handleIncomingVoipPush(ticket: "bad", type: .voIP) {
+                invalidCompletions.increment()
+                invalidDone.fulfill()
+            })
+        await fulfillment(of: [invalidDone], timeout: 2.0)
+        XCTAssertEqual(invalidCompletions.current, 1)
+        XCTAssertTrue(invalidBridge.pendingColdLaunchCalls.isEmpty)
+        XCTAssertEqual(invalidSpy.endedCalls.map(\.0), [invalidUUID])
+
+        // 6. Hung offer fetcher triggers timeout watchdog, ends call, and calls completion once.
+        let timeoutSpy = SpyCallKit()
+        let lateGate = LockedGate()
+        let lateFetchDone = expectation(description: "late fetch returned")
+        let timeoutBridge = PushKitBridge(
+            callKit: timeoutSpy,
+            headlessOfferFetcher: { _ in
+                await lateGate.wait()
+                defer { lateFetchDone.fulfill() }
+                return PushKitBridge.HeadlessVoipOffer(callID: UUID(), peerName: "Late", peerHandle: "late")
+            },
+            offerFetchTimeout: .milliseconds(60)
+        )
+        let timeoutDone = expectation(description: "timeout completion")
+        let timeoutCompletions = AtomicInt()
+        let timeoutUUID = try XCTUnwrap(
+            timeoutBridge.handleIncomingVoipPush(ticket: ticketA, type: .voIP) {
+                timeoutCompletions.increment()
+                timeoutDone.fulfill()
+            })
+        await fulfillment(of: [timeoutDone], timeout: 2.0)
+        lateGate.open()
+        await fulfillment(of: [lateFetchDone], timeout: 2.0)
+        await Task.yield()
+        XCTAssertEqual(timeoutCompletions.current, 1)
+        XCTAssertTrue(timeoutBridge.pendingColdLaunchCalls.isEmpty)
+        XCTAssertEqual(timeoutSpy.endedCalls.map(\.0), [timeoutUUID])
+        XCTAssertTrue(timeoutSpy.updatedCalls.isEmpty)
+
+        // 7. detach() mid-fetch before attach(chatB) MUST prevent Account A's offer from entering Account B!
+        let accountASpy = SpyCallKit()
+        let switchEntered = expectation(description: "entered switch fetch")
+        let switchGate = LockedGate()
+        let switchFetchDone = expectation(description: "switch fetch returned")
+        let leakedCallID = UUID()
+        let switchBridge = PushKitBridge(
+            callKit: accountASpy,
+            headlessOfferFetcher: { _ in
+                switchEntered.fulfill()
+                await switchGate.wait()
+                defer { switchFetchDone.fulfill() }
+                return PushKitBridge.HeadlessVoipOffer(
+                    callID: leakedCallID, peerName: "AccountA", peerHandle: "a", peer: peerA)
+            })
+        let switchPushDone = expectation(description: "switch push completion")
+        _ = switchBridge.handleIncomingVoipPush(ticket: ticketA, type: .voIP) { switchPushDone.fulfill() }
+        await fulfillment(of: [switchEntered], timeout: 2.0)
+        switchBridge.detach()
+        let rootB = try makeTempDir("pushkit-i2-acctb")
+        let accountB = UUID()
+        let vaultB = try MessageVault(account: accountB, directory: rootB)
+        defer {
+            try? vaultB.close()
+            try? FileManager.default.removeItem(at: rootB)
+            KeychainStore.delete(account: "messages-" + accountB.uuidString.lowercased())
+        }
+        let coreB = try MessagingCore(vault: vaultB)
+        let chatB = ChatSession(
+            qualificationAPI: ClosedTransportStub(), userID: accountB.uuidString.lowercased(),
+            ready: true, profile: ChatProfile(id: accountB, username: "acctb", display_name: "B"), vault: vaultB)
+        chatB.core = coreB
+        chatB.history = try ConversationHistory(vault: vaultB)
+        defer { try? chatB.close() }
+        await switchBridge.attach(chatB, allowRegistration: false)
+        switchGate.open()
+        await fulfillment(of: [switchFetchDone, switchPushDone], timeout: 2.0)
+        XCTAssertNil(chatB.voiceCalls?.activeCall)
+        XCTAssertTrue(chatB.voiceCalls?.pendingPushKitCalls.isEmpty ?? true)
+
+        // 8. handleIncomingCallCancelPush attaching mid-checker() forwards cancelled IDs to VoiceCallController.
+        let enteredChecker = expectation(description: "entered checker")
+        let midCheckerGate = LockedGate()
+        let midCheckerID = UUID()
+        let midCheckerSpy = SpyCallKit()
+        let midCheckerBridge = PushKitBridge(
+            callKit: midCheckerSpy,
+            headlessCancelChecker: {
+                enteredChecker.fulfill()
+                await midCheckerGate.wait()
+                return [midCheckerID]
+            })
+        let syncedExpect = expectation(description: "mid-checker inbox sync")
+        let cancelTask = Task { @MainActor in
+            await midCheckerBridge.handleIncomingCallCancelPush {
+                syncedExpect.fulfill()
+                return .newData
+            }
+        }
+        await fulfillment(of: [enteredChecker], timeout: 2.0)
+        await midCheckerBridge.attach(chatB, allowRegistration: false)
+        midCheckerGate.open()
+        let midResult = await cancelTask.value
+        await fulfillment(of: [syncedExpect], timeout: 2.0)
+        XCTAssertEqual(midResult, .newData)
+        XCTAssertTrue(chatB.ensureVoiceCalls().isCallTombstoned(peer: peerA, callID: midCheckerID))
+
+        // 9. Production-style PushKitBridge (no checker) cancels per-callID when payload carries call_id.
+        let payloadSpy = SpyCallKit()
+        let pCallA = UUID()
+        let pCallB = UUID()
+        let payloadBridge = PushKitBridge(
+            callKit: payloadSpy,
+            headlessOfferFetcher: { ticket in
+                let cid = ticket == ticketA ? pCallA : pCallB
+                return PushKitBridge.HeadlessVoipOffer(callID: cid, peerName: "P", peerHandle: "p")
+            })
+        let pDoneA = expectation(description: "payload A")
+        let pDoneB = expectation(description: "payload B")
+        let pUUIDA = try XCTUnwrap(
+            payloadBridge.handleIncomingVoipPush(ticket: ticketA, type: .voIP) { pDoneA.fulfill() })
+        let pUUIDB = try XCTUnwrap(
+            payloadBridge.handleIncomingVoipPush(ticket: ticketB, type: .voIP) { pDoneB.fulfill() })
+        await fulfillment(of: [pDoneA, pDoneB], timeout: 2.0)
+        let pCancel = await payloadBridge.handleIncomingCallCancelPush(userInfo: ["call_id": pCallA.uuidString])
+        XCTAssertEqual(pCancel, .newData)
+        XCTAssertEqual(payloadSpy.endedCalls.map(\.0), [pUUIDA])
+        XCTAssertNotNil(payloadBridge.pendingColdLaunchCalls[pUUIDB])
+    }
+
+    private final class ClosedTransportStub: ChatTransport {
+        func request<T: Decodable>(
+            _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
+            as type: T.Type
+        ) async throws -> T {
+            throw ServiceFailure(status: 503, code: "offline")
+        }
     }
 
     func testCallKitBridgeQueuesAndReplaysUnboundLockScreenActions() {

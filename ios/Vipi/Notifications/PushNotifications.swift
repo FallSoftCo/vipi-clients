@@ -364,7 +364,8 @@ import os
         }
         guard kind == "inbox_changed" else { return .noData }
         if (userInfo["urgency"] as? String) == "call_cancel" {
-            return await PushKitBridge.shared.handleIncomingCallCancelPush(backgroundInboxSync: backgroundInboxSync)
+            return await PushKitBridge.shared.handleIncomingCallCancelPush(
+                userInfo: userInfo, backgroundInboxSync: backgroundInboxSync)
         }
         return await backgroundInboxSync()
     }

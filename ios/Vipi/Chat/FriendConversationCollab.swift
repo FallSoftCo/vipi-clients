@@ -138,11 +138,15 @@ extension FriendConversationView {
         let voiceCalls = chat.ensureVoiceCalls()
         speech.stop()
         autoplay.stop(speech: speech)
+        let priorErrorRevision = voiceCalls.lastErrorRevision
         Task { @MainActor in
             do {
                 try await voiceCalls.startOutgoingCall(peer: peer)
             } catch {
-                showQoLToast(ChatSession.explanation(error))
+                let isMicDenied = (error as? ServiceFailure)?.code == "microphone_permission_denied"
+                if voiceCalls.lastErrorRevision == priorErrorRevision {
+                    showQoLToast(ChatSession.explanation(error), openSettings: isMicDenied)
+                }
             }
         }
     }

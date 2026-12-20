@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import VipiCore
 
@@ -85,6 +86,8 @@ extension VoiceCallController {
                 self.activeCall?.isRecordingClip = true
             } catch {
                 self.clipRecordingIntentActive = false
+                self.lastErrorIsFromClip = true
+                self.lastErrorIsMicDenied = (error as? ServiceFailure)?.code == "microphone_permission_denied"
                 self.lastError = ChatSession.explanation(error)
                 self.activeCall?.isRecordingClip = false
             }
@@ -606,6 +609,7 @@ extension VoiceCallController {
             self.orphanPendingCallKitAnswers.removeAll()
             self.orphanPendingCallKitEnds.removeAll()
             self.orphanPendingCallKitMutes.removeAll()
+            self.preOfferIceBuffer.removeAll()
             guard self.activeCall != nil else { return }
             self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
         }
@@ -657,6 +661,17 @@ extension VoiceCallController {
                     nowMs: self.clockMs(), packetLossPercent: 5.0, spottyTier1: false
                 )
             }
+        }
+        audioRouter.onAudioInterruptionEnded = { [weak self] shouldResume in
+            guard let self, shouldResume, self.audioRouter.isAudioSessionActiveForHealth,
+                let call = self.activeCall,
+                call.state == .connected || call.state == .reconnecting || call.state == .connecting
+            else { return }
+            self.engine.audioSessionDidActivate(AVAudioSession.sharedInstance())
+            if self.stateMachine.microphoneEnabled {
+                self.engine.setLocalAudioEnabled(!call.isMuted)
+            }
+            self.engine.setRemotePlayoutEnabled(true)
         }
     }
 

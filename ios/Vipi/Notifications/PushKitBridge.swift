@@ -50,41 +50,114 @@ import os
         var pendingMuted: Bool? = nil
     }
 
-    private final class CompletionBox: @unchecked Sendable {
+    private final class PushCompletionState: @unchecked Sendable {
         private let lock = NSLock()
         private var handler: (() -> Void)?
+        private var finished = false
+        private var reportFailed = false
+        private var timedOut = false
 
         init(_ handler: @escaping () -> Void) {
             self.handler = handler
         }
 
-        func finish() {
+        var didReportFail: Bool {
             lock.lock()
-            let callback = handler
+            defer { lock.unlock() }
+            return reportFailed
+        }
+
+        var isAborted: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return reportFailed || timedOut
+        }
+
+        private static func invokeOnMain(_ callback: (() -> Void)?) {
+            guard let callback else { return }
+            if Thread.isMainThread {
+                callback()
+            } else {
+                DispatchQueue.main.async(execute: callback)
+            }
+        }
+
+        func finish() {
+            let callback: (() -> Void)?
+            lock.lock()
+            finished = true
+            callback = handler
             handler = nil
             lock.unlock()
-            callback?()
+            Self.invokeOnMain(callback)
         }
+
+        func markReportFailed() {
+            let callback: (() -> Void)?
+            lock.lock()
+            reportFailed = true
+            finished = true
+            callback = handler
+            handler = nil
+            lock.unlock()
+            Self.invokeOnMain(callback)
+        }
+
+        func markTimedOut() -> Bool {
+            let callback: (() -> Void)?
+            lock.lock()
+            guard !finished else {
+                lock.unlock()
+                return false
+            }
+            timedOut = true
+            finished = true
+            callback = handler
+            handler = nil
+            lock.unlock()
+            Self.invokeOnMain(callback)
+            return true
+        }
+    }
+
+    private struct CancelledCallEntry: Sendable {
+        let recordedAtMs: Int64
+        let seq: UInt64
     }
 
     static let shared = PushKitBridge()
     static let coldLaunchEntryMaxAgeMs: Int64 = 60_000
+    static let maxCancelledCallIDs = 64
+    static let cancelledCallIDTTLMs: Int64 = 120_000
+    static let defaultOfferFetchTimeout: Duration = .seconds(15)
     static let serverPushRecoveryThrottle: TimeInterval = 60
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "pushkit")
 
     private let callKit: any CallKitManaging
     private let headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)?
+    /// Optional headless per-`callID` cancel lookup. Production `PushKitBridge.shared` leaves this `nil`
+    /// because `vipi-backend` delivers Sealed-Sender `urgency: "call_cancel"` pushes without a plaintext
+    /// `call_id` server endpoint; when `chat == nil` and the APNs payload carries no `call_id`,
+    /// `handleIncomingCallCancelPush` intentionally falls back to wildcard cold-launch cancellation so
+    /// ghost ringing always stops.
     private let headlessCancelChecker: (@Sendable () async -> Set<UUID>?)?
     private let pushEnvironmentProvider: () -> String?
     private let uptimeProvider: () -> TimeInterval
+    private let monotonicClockMs: () -> Int64
+    private let offerFetchTimeout: Duration
     private var lastServerPushRecoveryUptime: TimeInterval?
     private var registry: PKPushRegistry?
     private weak var chat: ChatSession?
+    private var sessionEpoch: UInt64 = 0
     private(set) var voipToken: String?
     private(set) var registeredToken: String?
     private(set) var voipRegistrationAllowed = true
     private(set) var serviceBaseEndpoint: URL
     private(set) var pendingColdLaunchCalls: [UUID: PendingColdLaunchCall] = [:]
+    private(set) var pendingCancelledCallIDs: [UUID: Int64] = [:]
+    private var cancelledCallEntries: [UUID: CancelledCallEntry] = [:]
+    private var nextCancelSeq: UInt64 = 0
+    private var abortedProvisionalUUIDs: [UUID: Int64] = [:]
     private var publishing = false
 
     init(
@@ -95,7 +168,9 @@ import os
         pushEnvironmentProvider: @escaping () -> String? = {
             Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String
         },
-        uptimeProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        uptimeProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        clockMs: @escaping () -> Int64 = { Int64(ProcessInfo.processInfo.systemUptime * 1_000) },
+        offerFetchTimeout: Duration = PushKitBridge.defaultOfferFetchTimeout
     ) {
         self.callKit = callKit
         self.serviceBaseEndpoint = serviceBaseEndpoint
@@ -103,6 +178,8 @@ import os
         self.headlessCancelChecker = headlessCancelChecker
         self.pushEnvironmentProvider = pushEnvironmentProvider
         self.uptimeProvider = uptimeProvider
+        self.monotonicClockMs = clockMs
+        self.offerFetchTimeout = offerFetchTimeout
         super.init()
         if let bridge = callKit as? CallKitBridge {
             bridge.onUnboundAnswerCall = { [weak self] uuid in
@@ -133,6 +210,9 @@ import os
 
     func attach(_ chat: ChatSession, allowRegistration: Bool = true) async {
         if self.chat !== chat {
+            if self.chat != nil {
+                sessionEpoch &+= 1
+            }
             self.chat = chat
             registeredToken = nil
         }
@@ -154,11 +234,25 @@ import os
     }
 
     private func handoffColdLaunchCalls(to chat: ChatSession) {
-        guard !pendingColdLaunchCalls.isEmpty, !chat.closed else { return }
+        let nowMs = monotonicClockMs()
+        pruneExpiredCancelledCallIDs(nowMs: nowMs)
+        guard !chat.closed else { return }
+        if !cancelledCallEntries.isEmpty {
+            chat.ensureVoiceCalls().recordPushKitCancelledCallIDs(Array(cancelledCallEntries.keys))
+        }
+        guard !pendingColdLaunchCalls.isEmpty else { return }
         let calls = chat.ensureVoiceCalls()
         let ordered = pendingColdLaunchCalls.values.sorted { $0.createdAtMs < $1.createdAtMs }
         pendingColdLaunchCalls.removeAll()
         for entry in ordered {
+            if let resolved = entry.resolvedOffer, isCallIDCancelled(resolved.callID, nowMs: nowMs) {
+                if let peer = resolved.peer {
+                    calls.recordCallTombstone(peer: peer, callID: resolved.callID)
+                }
+                callKit.discardQueuedActions(for: entry.provisionalUUID)
+                callKit.reportCallEnded(callUUID: entry.provisionalUUID, reason: .completed)
+                continue
+            }
             calls.adoptColdLaunchPushKitCall(
                 provisionalUUID: entry.provisionalUUID,
                 callID: entry.resolvedOffer?.callID,
@@ -172,8 +266,12 @@ import os
     }
 
     func detach() {
+        sessionEpoch &+= 1
         chat = nil
         registeredToken = nil
+        cancelledCallEntries.removeAll()
+        pendingCancelledCallIDs.removeAll()
+        abortedProvisionalUUIDs.removeAll()
         let staleUUIDs = Array(pendingColdLaunchCalls.keys)
         pendingColdLaunchCalls.removeAll()
         for uuid in staleUUIDs {
@@ -185,11 +283,12 @@ import os
     /// Removes stale cold-launch provisional entries older than `maxAgeMs` and reports them ended to CallKit.
     @discardableResult
     func pruneStaleColdLaunchCalls(
-        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1_000),
+        nowMs: Int64? = nil,
         maxAgeMs: Int64 = PushKitBridge.coldLaunchEntryMaxAgeMs
     ) -> Int {
+        let currentMs = nowMs ?? monotonicClockMs()
         let expired = pendingColdLaunchCalls.values
-            .filter { nowMs - $0.createdAtMs >= maxAgeMs }
+            .filter { currentMs >= $0.createdAtMs && currentMs - $0.createdAtMs >= maxAgeMs }
             .map(\.provisionalUUID)
         for uuid in expired {
             pendingColdLaunchCalls.removeValue(forKey: uuid)
@@ -222,7 +321,7 @@ import os
         for uuid in removed {
             callKit.discardQueuedActions(for: uuid)
         }
-        _ = pruneStaleColdLaunchCalls()
+        _ = pruneStaleColdLaunchCalls(nowMs: monotonicClockMs())
     }
 
     func clearRegisteredToken() {
@@ -310,9 +409,22 @@ import os
         } catch {}
     }
 
+    private static func extractCancelCallIDs(from userInfo: [AnyHashable: Any]) -> Set<UUID>? {
+        let vipi = userInfo["vipi"] as? [AnyHashable: Any]
+        if let raw = (userInfo["call_id"] as? String) ?? (vipi?["call_id"] as? String), let uuid = UUID(uuidString: raw)
+        {
+            return [uuid]
+        }
+        return nil
+    }
+
     /// Handles silent `urgency: "call_cancel"` APNs pushes both when attached and headlessly
     /// during cold launch before `ChatSession` attaches, stopping ghost ringing immediately.
+    /// When `chat == nil` and neither `headlessCancelChecker` nor a payload `call_id` is present
+    /// (current `vipi-backend` Sealed-Sender pushes omit plaintext `call_id`), this intentionally
+    /// wildcard-ends all pending cold-launch provisional calls.
     func handleIncomingCallCancelPush(
+        userInfo: [AnyHashable: Any] = [:],
         backgroundInboxSync: @MainActor () async -> UIBackgroundFetchResult = {
             await PushNotifications.shared.inboxChanged()
         }
@@ -323,27 +435,42 @@ import os
         if let liveChat = self.chat, !liveChat.closed {
             return await backgroundInboxSync()
         }
-        guard !pendingColdLaunchCalls.isEmpty else { return .noData }
-        if let checker = headlessCancelChecker, let cancelledIDs = await checker() {
+        let requestEpoch = sessionEpoch
+        let resolvedCancelledIDs: Set<UUID>?
+        if let checker = headlessCancelChecker {
+            resolvedCancelledIDs = await checker()
+        } else {
+            resolvedCancelledIDs = Self.extractCancelCallIDs(from: userInfo)
+        }
+        guard sessionEpoch == requestEpoch else { return .noData }
+        if let cancelledIDs = resolvedCancelledIDs {
+            let nowMs = monotonicClockMs()
+            pruneExpiredCancelledCallIDs(nowMs: nowMs)
             var endedAny = false
             for (uuid, entry) in pendingColdLaunchCalls {
-                if let resolvedID = entry.resolvedOffer?.callID {
-                    if cancelledIDs.contains(resolvedID) {
-                        pendingColdLaunchCalls.removeValue(forKey: uuid)
-                        callKit.reportCallEnded(callUUID: uuid, reason: .completed)
-                        endedAny = true
-                    }
-                } else if !cancelledIDs.isEmpty {
+                if let resolvedID = entry.resolvedOffer?.callID, cancelledIDs.contains(resolvedID) {
                     pendingColdLaunchCalls.removeValue(forKey: uuid)
+                    callKit.discardQueuedActions(for: uuid)
                     callKit.reportCallEnded(callUUID: uuid, reason: .completed)
                     endedAny = true
                 }
             }
+            for cancelledID in cancelledIDs {
+                recordCancelledCallID(cancelledID, nowMs: nowMs)
+            }
+            // If ChatSession attached while checker() was suspended, forward cancelled IDs immediately.
+            if let liveChat = self.chat, !liveChat.closed, !cancelledIDs.isEmpty {
+                liveChat.ensureVoiceCalls().recordPushKitCancelledCallIDs(Array(cancelledIDs))
+                let syncResult = await backgroundInboxSync()
+                return endedAny ? .newData : syncResult
+            }
             return endedAny ? .newData : .noData
         }
+        guard !pendingColdLaunchCalls.isEmpty else { return .noData }
         let activeUUIDs = Array(pendingColdLaunchCalls.keys)
         pendingColdLaunchCalls.removeAll()
         for uuid in activeUUIDs {
+            callKit.discardQueuedActions(for: uuid)
             callKit.reportCallEnded(callUUID: uuid, reason: .completed)
         }
         return .newData
@@ -368,36 +495,75 @@ import os
         completion: @escaping @Sendable () -> Void
     ) -> UUID? {
         guard type == .voIP else {
-            completion()
+            if Thread.isMainThread {
+                completion()
+            } else {
+                DispatchQueue.main.async(execute: completion)
+            }
             return nil
         }
-        _ = pruneStaleColdLaunchCalls()
+        let nowMs = monotonicClockMs()
+        let requestEpoch = sessionEpoch
+        _ = pruneStaleColdLaunchCalls(nowMs: nowMs)
+        pruneExpiredCancelledCallIDs(nowMs: nowMs)
+        pruneAbortedProvisionalUUIDs(nowMs: nowMs)
         let provisionalUUID = UUID()
+        let completionState = PushCompletionState(completion)
 
         // Strict Apple iOS 13+ PushKit invariant: ALWAYS report synchronously before returning.
+        let attachedChat = self.chat
         callKit.reportIncomingVoipCall(
             callUUID: provisionalUUID,
             placeholderName: String(localized: "Incoming Vipi Call")
-        ) { _ in }
-        let attachedChat = self.chat
+        ) { [weak self] error in
+            guard error != nil else { return }
+            completionState.markReportFailed()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.recordAbortedProvisionalUUID(provisionalUUID, nowMs: self.monotonicClockMs())
+                self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+                _ = self.chat?.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID)
+                self.callKit.discardQueuedActions(for: provisionalUUID)
+            }
+        }
         Self.logger.notice(
             "pushkit_voip_reported_sync hasTicket=\(ticket != nil, privacy: .public) chatAttached=\(attachedChat != nil, privacy: .public)"
         )
+        if completionState.didReportFail {
+            recordAbortedProvisionalUUID(provisionalUUID, nowMs: nowMs)
+            return provisionalUUID
+        }
         if let attachedChat, !attachedChat.closed {
             attachedChat.ensureVoiceCalls().stageProvisionalPushKitCall(uuid: provisionalUUID)
         } else {
             pendingColdLaunchCalls[provisionalUUID] = PendingColdLaunchCall(
                 provisionalUUID: provisionalUUID,
-                createdAtMs: Int64(Date().timeIntervalSince1970 * 1_000)
+                createdAtMs: nowMs
             )
         }
 
-        let completionBox = CompletionBox(completion)
         let fetcher = self.headlessOfferFetcher
         let baseEndpoint = self.serviceBaseEndpoint
+        let timeout = self.offerFetchTimeout
+        let watchdog = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled, completionState.markTimedOut(), let self else { return }
+            Self.logger.notice("pushkit_headless_timeout")
+            self.recordAbortedProvisionalUUID(provisionalUUID, nowMs: self.monotonicClockMs())
+            guard self.sessionEpoch == requestEpoch else { return }
+            let removedCold = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID) != nil
+            let clearedLive = self.chat?.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true
+            if removedCold || clearedLive {
+                self.callKit.discardQueuedActions(for: provisionalUUID)
+                self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+            }
+        }
         Task { @MainActor [weak self] in
-            defer { completionBox.finish() }
-            guard let self else { return }
+            defer {
+                watchdog.cancel()
+                completionState.finish()
+            }
+            guard let self, !completionState.isAborted, self.sessionEpoch == requestEpoch else { return }
             if let liveChat = self.chat, !liveChat.closed {
                 if let entry = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID) {
                     liveChat.ensureVoiceCalls().stageProvisionalPushKitCall(
@@ -410,6 +576,7 @@ import os
                     )
                 }
                 await liveChat.synchronizeWaitingForCompletion()
+                guard !completionState.isAborted, self.sessionEpoch == requestEpoch else { return }
                 if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true {
                     self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
                 }
@@ -428,54 +595,113 @@ import os
                 } else {
                     resolved = await Self.fetchHeadlessOffer(ticket: ticket, baseEndpoint: baseEndpoint)
                 }
-                if let liveChat = self.chat, !liveChat.closed {
-                    let entry = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
-                    if let resolved {
-                        liveChat.ensureVoiceCalls().adoptColdLaunchPushKitCall(
-                            provisionalUUID: provisionalUUID,
-                            callID: resolved.callID,
-                            peer: resolved.peer,
-                            signal: resolved.signal,
-                            pendingAnswer: entry?.pendingAnswer ?? false,
-                            pendingEnd: entry?.pendingEnd ?? false,
-                            pendingMuted: entry?.pendingMuted
-                        )
-                    } else if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true
-                        || entry != nil
-                    {
-                        self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
-                    }
-                    return
-                }
-                guard var entry = self.pendingColdLaunchCalls[provisionalUUID] else {
-                    // Already ended by a headless `call_cancel` push while the offer fetch was in flight.
-                    return
-                }
-                if let resolved {
-                    entry.resolvedOffer = resolved
-                    self.pendingColdLaunchCalls[provisionalUUID] = entry
-                    Self.logger.notice(
-                        "pushkit_headless_resolved previewsAllowed=\(resolved.previewsAllowed, privacy: .public) pendingEnd=\(entry.pendingEnd, privacy: .public)"
-                    )
-                    if !entry.pendingEnd, resolved.previewsAllowed {
-                        self.callKit.updateIncomingCall(
-                            callUUID: provisionalUUID,
-                            peerDisplayName: resolved.peerName,
-                            peerHandle: resolved.peerHandle
-                        )
-                    }
-                } else {
-                    Self.logger.notice("pushkit_headless_rejected")
-                    self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
-                    self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
-                }
+                guard !completionState.isAborted, self.sessionEpoch == requestEpoch else { return }
+                self.handleResolvedHeadlessOffer(resolved, provisionalUUID: provisionalUUID)
             } else {
                 Self.logger.notice("pushkit_missing_ticket_ended")
                 self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+                self.callKit.discardQueuedActions(for: provisionalUUID)
                 self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
             }
         }
         return provisionalUUID
+    }
+
+    private func handleResolvedHeadlessOffer(_ resolved: HeadlessVoipOffer?, provisionalUUID: UUID) {
+        let nowMs = monotonicClockMs()
+        pruneExpiredCancelledCallIDs(nowMs: nowMs)
+        pruneAbortedProvisionalUUIDs(nowMs: nowMs)
+        guard abortedProvisionalUUIDs[provisionalUUID] == nil else { return }
+        if let liveChat = self.chat, !liveChat.closed {
+            let entry = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+            if let resolved {
+                if isCallIDCancelled(resolved.callID, nowMs: nowMs) {
+                    if let peer = resolved.peer {
+                        liveChat.ensureVoiceCalls().recordCallTombstone(peer: peer, callID: resolved.callID)
+                    }
+                    _ = liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID)
+                    callKit.discardQueuedActions(for: provisionalUUID)
+                    callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+                    return
+                }
+                liveChat.ensureVoiceCalls().adoptColdLaunchPushKitCall(
+                    provisionalUUID: provisionalUUID, callID: resolved.callID, peer: resolved.peer,
+                    signal: resolved.signal, pendingAnswer: entry?.pendingAnswer ?? false,
+                    pendingEnd: entry?.pendingEnd ?? false, pendingMuted: entry?.pendingMuted)
+            } else if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true || entry != nil {
+                callKit.discardQueuedActions(for: provisionalUUID)
+                callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+            }
+            return
+        }
+        guard var entry = self.pendingColdLaunchCalls[provisionalUUID] else { return }
+        if let resolved {
+            if isCallIDCancelled(resolved.callID, nowMs: nowMs) {
+                pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+                callKit.discardQueuedActions(for: provisionalUUID)
+                callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+                return
+            }
+            entry.resolvedOffer = resolved
+            pendingColdLaunchCalls[provisionalUUID] = entry
+            Self.logger.notice(
+                "pushkit_headless_resolved previewsAllowed=\(resolved.previewsAllowed, privacy: .public) pendingEnd=\(entry.pendingEnd, privacy: .public)"
+            )
+            if !entry.pendingEnd, resolved.previewsAllowed {
+                callKit.updateIncomingCall(
+                    callUUID: provisionalUUID, peerDisplayName: resolved.peerName, peerHandle: resolved.peerHandle)
+            }
+        } else {
+            Self.logger.notice("pushkit_headless_rejected")
+            pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+            callKit.discardQueuedActions(for: provisionalUUID)
+            callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+        }
+    }
+
+    private func recordCancelledCallID(_ callID: UUID, nowMs: Int64) {
+        nextCancelSeq &+= 1
+        cancelledCallEntries[callID] = CancelledCallEntry(recordedAtMs: nowMs, seq: nextCancelSeq)
+        pendingCancelledCallIDs[callID] = nowMs
+        if cancelledCallEntries.count > Self.maxCancelledCallIDs {
+            let overflow = cancelledCallEntries.count - Self.maxCancelledCallIDs
+            let oldest = cancelledCallEntries.sorted {
+                ($0.value.recordedAtMs, $0.value.seq) < ($1.value.recordedAtMs, $1.value.seq)
+            }.prefix(overflow)
+            for (id, _) in oldest {
+                cancelledCallEntries.removeValue(forKey: id)
+                pendingCancelledCallIDs.removeValue(forKey: id)
+            }
+        }
+    }
+
+    private func isCallIDCancelled(_ callID: UUID, nowMs: Int64) -> Bool {
+        pruneExpiredCancelledCallIDs(nowMs: nowMs)
+        return cancelledCallEntries[callID] != nil
+    }
+
+    private func pruneExpiredCancelledCallIDs(nowMs: Int64) {
+        cancelledCallEntries = cancelledCallEntries.filter {
+            nowMs >= $0.value.recordedAtMs && (nowMs - $0.value.recordedAtMs) < Self.cancelledCallIDTTLMs
+        }
+        pendingCancelledCallIDs = cancelledCallEntries.mapValues(\.recordedAtMs)
+    }
+
+    private func recordAbortedProvisionalUUID(_ uuid: UUID, nowMs: Int64) {
+        pruneAbortedProvisionalUUIDs(nowMs: nowMs)
+        abortedProvisionalUUIDs[uuid] = nowMs
+        if abortedProvisionalUUIDs.count > Self.maxCancelledCallIDs {
+            let overflow = abortedProvisionalUUIDs.count - Self.maxCancelledCallIDs
+            for (id, _) in abortedProvisionalUUIDs.sorted(by: { $0.value < $1.value }).prefix(overflow) {
+                abortedProvisionalUUIDs.removeValue(forKey: id)
+            }
+        }
+    }
+
+    private func pruneAbortedProvisionalUUIDs(nowMs: Int64) {
+        abortedProvisionalUUIDs = abortedProvisionalUUIDs.filter {
+            nowMs >= $0.value && (nowMs - $0.value) < Self.coldLaunchEntryMaxAgeMs
+        }
     }
 
     private static func fetchHeadlessOffer(ticket: String, baseEndpoint: URL) async -> HeadlessVoipOffer? {
@@ -533,7 +759,7 @@ import os
         _ = registry
         let vipi = payload.dictionaryPayload["vipi"] as? [AnyHashable: Any]
         let ticket = vipi?["t"] as? String
-        let completionBox = CompletionBox(completion)
+        let completionBox = PushCompletionState(completion)
         MainActor.assumeIsolated {
             _ = self.handleIncomingVoipPush(ticket: ticket, type: type) {
                 completionBox.finish()

@@ -123,6 +123,7 @@ struct CallPcmGuardState: Equatable, Sendable {
     var isNetworkTransitioning: Bool { get }
     var onRouteChanged: ((CallAudioRoute) -> Void)? { get set }
     var onNetworkPathTransition: ((Bool, String) -> Void)? { get set }
+    var onAudioInterruptionEnded: ((Bool) -> Void)? { get set }
 
     func requestRecordPermission() async -> Bool
     func prepareForCall()
@@ -152,6 +153,10 @@ extension CallAudioRouting {
     func clearPreferredInput() {}
     func reconfigureForLiveCallAfterClips() {}
     var isAudioSessionActiveForHealth: Bool { true }
+    var onAudioInterruptionEnded: ((Bool) -> Void)? {
+        get { nil }
+        set {}
+    }
 }
 
 /// Thread-safe `NWPathMonitor` watcher firing proactive make-before-break handoff callbacks.
@@ -238,6 +243,8 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     private(set) var isNetworkTransitioning = false
     private(set) var isCallKitAudioActive = false
     private(set) var isAudioInterrupted = false
+    private var interruptionEndedWithoutResume = false
+    private var isCallActive = false
     private var callKitManagedSession = false
     private var earconGeneration: UInt64 = 0
     private var pcmGuard = CallPcmGuardState()
@@ -247,6 +254,7 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
 
     var onRouteChanged: ((CallAudioRoute) -> Void)?
     var onNetworkPathTransition: ((Bool, String) -> Void)?
+    var onAudioInterruptionEnded: ((Bool) -> Void)?
 
     private final class ResourceBox: @unchecked Sendable {
         var routeObserver: NSObjectProtocol?
@@ -355,9 +363,11 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     }
 
     func prepareForCall() {
+        isCallActive = true
         resources.coordinatorOwnerID = ObjectIdentifier(self)
         AudioSessionCoordinator.beginCall(owner: self)
         isAudioInterrupted = false
+        interruptionEndedWithoutResume = false
         pcmGuard.reset()
         configureVoiceChatSession()
         refreshRoute()
@@ -367,13 +377,17 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
 
     func audioSessionActivatedByCallKit(_ session: AVAudioSession) {
         _ = session
+        isCallActive = true
         callKitManagedSession = true
         isCallKitAudioActive = true
         isAudioInterrupted = false
+        interruptionEndedWithoutResume = false
         resources.coordinatorOwnerID = ObjectIdentifier(self)
         AudioSessionCoordinator.beginCall(owner: self)
         configureVoiceChatSession()
         refreshRoute()
+        observeAudioSessionNotifications()
+        startNetworkMonitoring()
     }
 
     func audioSessionDeactivatedByCallKit(_ session: AVAudioSession) {
@@ -387,23 +401,35 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     /// Direct `.voiceChat` activation fallback when CallKit rejects `CXAnswerCallAction`
     /// so answered calls never enter a silent connected state waiting for `didActivate`.
     func activateSessionDirectlyForFallback() {
+        isCallActive = true
         callKitManagedSession = false
         isCallKitAudioActive = true
         isAudioInterrupted = false
+        interruptionEndedWithoutResume = false
+        pcmGuard.reset()
         resources.coordinatorOwnerID = ObjectIdentifier(self)
         AudioSessionCoordinator.beginCall(owner: self)
-        configureVoiceChatSession()
         let session = AVAudioSession.sharedInstance()
+        try? session.setPreferredInput(nil)
+        configureVoiceChatSession()
         try? session.setActive(true)
         refreshRoute()
+        observeAudioSessionNotifications()
+        startNetworkMonitoring()
     }
 
     func setSpeakerEnabled(_ enabled: Bool) {
         isSpeakerEnabled = enabled
         let session = AVAudioSession.sharedInstance()
+        let preservedInput = session.preferredInput
         do {
             try session.overrideOutputAudioPort(enabled ? .speaker : .none)
         } catch {}
+        if let preservedInput, session.preferredInput == nil,
+            session.availableInputs?.contains(where: { $0.uid == preservedInput.uid }) == true
+        {
+            try? session.setPreferredInput(preservedInput)
+        }
         refreshRoute()
     }
 
@@ -411,10 +437,11 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     /// and clears a stuck Bluetooth HFP SCO route without dropping the active WebRTC call.
     func switchToPhoneMic() {
         let session = AVAudioSession.sharedInstance()
+        recoverFromEndedInterruptionIfOwned()
+        try? session.overrideOutputAudioPort(isSpeakerEnabled ? .speaker : .none)
         if let builtInMic = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
             try? session.setPreferredInput(builtInMic)
         }
-        try? session.overrideOutputAudioPort(isSpeakerEnabled ? .speaker : .none)
         pcmGuard.reset()
         refreshRoute()
     }
@@ -428,8 +455,16 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     func reconfigureForLiveCallAfterClips() {
         cancelInstantClipRecording()
         stopInstantClipPlayback()
+        recoverFromEndedInterruptionIfOwned()
         configureVoiceChatSession()
         refreshRoute()
+    }
+
+    private func recoverFromEndedInterruptionIfOwned() {
+        guard interruptionEndedWithoutResume, !callKitManagedSession || isCallKitAudioActive else { return }
+        interruptionEndedWithoutResume = false
+        isAudioInterrupted = false
+        try? AVAudioSession.sharedInstance().setActive(true)
     }
 
     func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64) {
@@ -499,6 +534,7 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     }
 
     func teardown() {
+        isCallActive = false
         stopNetworkMonitoring()
         if let routeObserver {
             NotificationCenter.default.removeObserver(routeObserver)
@@ -519,6 +555,7 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         isSpeakerEnabled = false
         isNetworkTransitioning = false
         isAudioInterrupted = false
+        interruptionEndedWithoutResume = false
         let wasCallKitManaged = callKitManagedSession
         callKitManagedSession = false
         isCallKitAudioActive = false
@@ -553,6 +590,14 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         } catch {}
     }
 
+    static func shouldClearPreferredInput(
+        preferredUID: String?, availableUIDs: Set<String>?, reason: AVAudioSession.RouteChangeReason
+    ) -> Bool {
+        guard reason == .oldDeviceUnavailable, let preferredUID else { return false }
+        guard let availableUIDs else { return true }
+        return !availableUIDs.contains(preferredUID)
+    }
+
     private func observeAudioSessionNotifications() {
         let session = AVAudioSession.sharedInstance()
         if routeObserver == nil {
@@ -560,9 +605,22 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
                 forName: AVAudioSession.routeChangeNotification,
                 object: session,
                 queue: .main
-            ) { [weak self] _ in
+            ) { [weak self] note in
+                let rawReason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
                 Task { @MainActor [weak self] in
-                    self?.refreshRoute()
+                    guard let self, self.isCallActive else { return }
+                    let currentSession = AVAudioSession.sharedInstance()
+                    if let rawReason, let reason = AVAudioSession.RouteChangeReason(rawValue: rawReason) {
+                        let availableUIDs = currentSession.availableInputs.map { Set($0.map(\.uid)) }
+                        if Self.shouldClearPreferredInput(
+                            preferredUID: currentSession.preferredInput?.uid,
+                            availableUIDs: availableUIDs,
+                            reason: reason
+                        ) {
+                            try? currentSession.setPreferredInput(nil)
+                        }
+                    }
+                    self.refreshRoute()
                 }
             }
         }
@@ -573,19 +631,33 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
                 queue: .main
             ) { [weak self] note in
                 let rawType = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let rawOptions = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 Task { @MainActor [weak self] in
-                    guard let self, let rawType, let type = AVAudioSession.InterruptionType(rawValue: rawType) else {
+                    guard let self, self.isCallActive, let rawType,
+                        let type = AVAudioSession.InterruptionType(rawValue: rawType)
+                    else {
                         return
                     }
                     switch type {
                     case .began:
                         self.isAudioInterrupted = true
+                        self.interruptionEndedWithoutResume = false
                         self.stopEarconEngine()
                         self.pcmGuard.reset()
                     case .ended:
-                        self.isAudioInterrupted = false
-                        self.configureVoiceChatSession()
-                        self.refreshRoute()
+                        let rawShouldResume = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
+                            .contains(.shouldResume)
+                        let canResume = rawShouldResume && (!self.callKitManagedSession || self.isCallKitAudioActive)
+                        if canResume {
+                            self.isAudioInterrupted = false
+                            self.interruptionEndedWithoutResume = false
+                            self.configureVoiceChatSession()
+                            try? AVAudioSession.sharedInstance().setActive(true)
+                            self.refreshRoute()
+                        } else if !rawShouldResume {
+                            self.interruptionEndedWithoutResume = true
+                        }
+                        self.onAudioInterruptionEnded?(canResume)
                     @unknown default:
                         break
                     }
@@ -599,7 +671,7 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
                 queue: .main
             ) { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    guard let self else { return }
+                    guard let self, self.isCallActive else { return }
                     self.stopEarconEngine()
                     self.stopInstantClipPlayback()
                     self.cancelInstantClipRecording()
@@ -611,26 +683,29 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         }
     }
 
-    private func refreshRoute() {
-        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-        let resolved: CallAudioRoute
+    static func resolveRoute(outputs: [(portType: AVAudioSession.Port, portName: String)]) -> (
+        route: CallAudioRoute, isSpeaker: Bool
+    ) {
         if let bt = outputs.first(where: {
             $0.portType == .bluetoothHFP || $0.portType == .bluetoothA2DP || $0.portType == .bluetoothLE
         }) {
-            resolved = .bluetooth(name: bt.portName)
-            isSpeakerEnabled = false
+            return (.bluetooth(name: bt.portName), false)
         } else if let wired = outputs.first(where: {
             $0.portType == .headphones || $0.portType == .headsetMic || $0.portType == .usbAudio
+                || $0.portType == .carAudio
         }) {
-            resolved = .wiredHeadset(name: wired.portName)
-            isSpeakerEnabled = false
+            return (.wiredHeadset(name: wired.portName), false)
         } else if outputs.contains(where: { $0.portType == .builtInSpeaker }) {
-            resolved = .speaker
-            isSpeakerEnabled = true
+            return (.speaker, true)
         } else {
-            resolved = .earpiece
-            isSpeakerEnabled = false
+            return (.earpiece, false)
         }
+    }
+
+    private func refreshRoute() {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        let (resolved, speaker) = Self.resolveRoute(outputs: outputs.map { ($0.portType, $0.portName) })
+        isSpeakerEnabled = speaker
         if resolved != currentRoute {
             currentRoute = resolved
             onRouteChanged?(resolved)
