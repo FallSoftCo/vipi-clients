@@ -19,18 +19,22 @@ struct TabSplitSheet: View {
     let directPeer: UUID?
     let participants: [TabSplitParticipant]
     let initialReceipt: ReceiptParseResult?
+    let practiceLanguage: String
+    let nativeLanguage: String
     let onCompleted: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var mode: TabSplitMode
     @State private var title = ""
     @State private var currency: String
+    @State private var lastCurrency: String
     @State private var totalText = ""
     @State private var selectedParticipants: Set<UUID>
     @State private var customAmountTexts: [UUID: String] = [:]
     @State private var receiptItems: [ReceiptLineItem] = []
     @State private var claimsByItemID: [String: Set<String>] = [:]
     @State private var taxText = ""
+    @State private var serviceText = ""
     @State private var tipText = ""
     @State private var newItemLabel = ""
     @State private var newItemPrice = ""
@@ -48,6 +52,8 @@ struct TabSplitSheet: View {
         directPeer: UUID? = nil,
         participants: [TabSplitParticipant],
         initialReceipt: ReceiptParseResult? = nil,
+        practiceLanguage: String = "en",
+        nativeLanguage: String = "en",
         onCompleted: @escaping (String) -> Void
     ) {
         self.chat = chat
@@ -55,11 +61,14 @@ struct TabSplitSheet: View {
         self.directPeer = directPeer
         self.participants = participants
         self.initialReceipt = initialReceipt
+        self.practiceLanguage = practiceLanguage
+        self.nativeLanguage = nativeLanguage
         self.onCompleted = onCompleted
 
         let ownProfile = chat.ownPaymentProfile()
         let defaultCur = initialReceipt?.currency ?? ownProfile.defaultCurrency
         _currency = State(initialValue: defaultCur)
+        _lastCurrency = State(initialValue: defaultCur)
         let cappedInitial = Array(
             participants.sorted { ($0.isSelf ? 0 : 1) < ($1.isSelf ? 0 : 1) }
                 .prefix(GroupsV2Policy.maxTabSplitParticipants)
@@ -78,6 +87,10 @@ struct TabSplitSheet: View {
                 _taxText = State(
                     initialValue: TabSplitCurrency.decimalString(minor: receipt.taxMinor, currency: defaultCur))
             }
+            if receipt.serviceMinor > 0 {
+                _serviceText = State(
+                    initialValue: TabSplitCurrency.decimalString(minor: receipt.serviceMinor, currency: defaultCur))
+            }
             if receipt.tipMinor > 0 {
                 _tipText = State(
                     initialValue: TabSplitCurrency.decimalString(minor: receipt.tipMinor, currency: defaultCur))
@@ -86,6 +99,27 @@ struct TabSplitSheet: View {
         } else {
             _mode = State(initialValue: .equal)
         }
+    }
+
+    private var cappedDefaultParticipantKeys: Set<String> {
+        let sorted = participants.sorted { ($0.isSelf ? 0 : 1) < ($1.isSelf ? 0 : 1) }
+        return Set(sorted.prefix(GroupsV2Policy.maxTabSplitParticipants).map { $0.id.uuidString.lowercased() })
+    }
+
+    private var activeCustomParticipantIDs: Set<UUID> {
+        var ids = Set<UUID>()
+        for person in participants {
+            if let amt = TabSplitCurrency.parseUserAmount(customAmountTexts[person.id] ?? "", currency: currency),
+                amt > 0
+            {
+                ids.insert(person.id)
+            }
+        }
+        return ids
+    }
+
+    private var activeReceiptClaimantKeys: Set<String> {
+        claimsByItemID.values.reduce(into: Set<String>()) { $0.formUnion($1) }
     }
 
     private var selfID: UUID? { chat.profile?.id }
@@ -135,19 +169,50 @@ struct TabSplitSheet: View {
             return map
         case .receipt:
             let tax = TabSplitCurrency.parseUserAmount(taxText, currency: currency) ?? 0
+            let service = TabSplitCurrency.parseUserAmount(serviceText, currency: currency) ?? 0
             let tip = TabSplitCurrency.parseUserAmount(tipText, currency: currency) ?? 0
             return TabSplitCalculator.splitReceipt(
                 items: receiptItems,
                 claimsByItemID: claimsByItemID,
                 taxMinor: tax,
                 tipMinor: tip,
+                serviceMinor: service,
                 creditorID: selfID.uuidString.lowercased()
             )
         }
     }
 
+    private func isValidOptionalAmount(_ raw: String) -> Bool {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || TabSplitCurrency.parseUserAmount(raw, currency: currency) != nil
+    }
+
+    private var hasInvalidReceiptExtraAmount: Bool {
+        mode == .receipt
+            && (!isValidOptionalAmount(taxText)
+                || !isValidOptionalAmount(serviceText)
+                || !isValidOptionalAmount(tipText))
+    }
+
+    private var computedTotalOverflow: Bool {
+        var total: Int64 = 0
+        for value in computedShares.values where value > 0 {
+            let (next, overflow) = total.addingReportingOverflow(value)
+            if overflow || next > TabSplitCurrency.maxAmountMinor {
+                return true
+            }
+            total = next
+        }
+        return false
+    }
+
     private var computedTotalMinor: Int64 {
-        computedShares.values.reduce(0, +)
+        guard !computedTotalOverflow else { return 0 }
+        var total: Int64 = 0
+        for value in computedShares.values where value > 0 {
+            total += value
+        }
+        return total
     }
 
     private var nonCreditorDebtorCount: Int {
@@ -156,7 +221,9 @@ struct TabSplitSheet: View {
     }
 
     private var canSubmit: Bool {
-        !busy && computedTotalMinor > 0 && nonCreditorDebtorCount > 0 && selfID != nil
+        !busy && !computedTotalOverflow && !hasInvalidReceiptExtraAmount
+            && computedTotalMinor > 0 && computedTotalMinor <= TabSplitCurrency.maxAmountMinor
+            && nonCreditorDebtorCount > 0 && selfID != nil
             && computedShares.count <= GroupsV2Policy.maxTabSplitParticipants
     }
 
@@ -180,6 +247,9 @@ struct TabSplitSheet: View {
                             Text("\(TabSplitCurrency.symbol(for: code).trimmingCharacters(in: .whitespaces)) \(code)")
                                 .tag(code)
                         }
+                    }
+                    .onChange(of: currency) { _, nextCurrency in
+                        handleCurrencyChange(to: nextCurrency)
                     }
                 }
 
@@ -302,8 +372,11 @@ struct TabSplitSheet: View {
     }
 
     @ViewBuilder private var customModeSection: some View {
+        let activeIDs = activeCustomParticipantIDs
+        let atCap = activeIDs.count >= GroupsV2Policy.maxTabSplitParticipants
         Section {
             ForEach(participants) { person in
+                let isLockedOut = atCap && !activeIDs.contains(person.id)
                 HStack {
                     Text(person.isSelf ? String(localized: "You") : person.displayName)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,9 +384,23 @@ struct TabSplitSheet: View {
                         "0.00",
                         text: Binding(
                             get: { customAmountTexts[person.id] ?? "" },
-                            set: { customAmountTexts[person.id] = $0 }
+                            set: { nextValue in
+                                if let amt = TabSplitCurrency.parseUserAmount(nextValue, currency: currency),
+                                    amt > 0, !activeIDs.contains(person.id),
+                                    activeIDs.count >= GroupsV2Policy.maxTabSplitParticipants
+                                {
+                                    errorNotice = String(
+                                        localized:
+                                            "Split a tab with up to \(GroupsV2Policy.maxTabSplitParticipants) people at a time."
+                                    )
+                                    return
+                                }
+                                errorNotice = nil
+                                customAmountTexts[person.id] = nextValue
+                            }
                         )
                     )
+                    .disabled(isLockedOut)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
@@ -322,7 +409,18 @@ struct TabSplitSheet: View {
         } header: {
             Text("Amount per person")
         } footer: {
-            Text("Total: \(TabSplitCurrency.format(minor: computedTotalMinor, currency: currency))")
+            if computedTotalOverflow {
+                Text(
+                    "Total exceeds \(TabSplitCurrency.format(minor: TabSplitCurrency.maxAmountMinor, currency: currency))."
+                )
+                .foregroundStyle(VipiDesign.destructive)
+            } else if participants.count > GroupsV2Policy.maxTabSplitParticipants {
+                Text(
+                    "Total: \(TabSplitCurrency.format(minor: computedTotalMinor, currency: currency)) · Up to \(GroupsV2Policy.maxTabSplitParticipants) people (\(activeIDs.count) entered)"
+                )
+            } else {
+                Text("Total: \(TabSplitCurrency.format(minor: computedTotalMinor, currency: currency))")
+            }
         }
     }
 
@@ -362,7 +460,23 @@ struct TabSplitSheet: View {
                                 let claimed = claimsByItemID[item.id]?.contains(key) == true
                                 Button {
                                     var set = claimsByItemID[item.id] ?? []
-                                    if claimed { set.remove(key) } else { set.insert(key) }
+                                    if claimed {
+                                        set.remove(key)
+                                        errorNotice = nil
+                                    } else {
+                                        let currentClaimants = activeReceiptClaimantKeys
+                                        if !currentClaimants.contains(key),
+                                            currentClaimants.count >= GroupsV2Policy.maxTabSplitParticipants
+                                        {
+                                            errorNotice = String(
+                                                localized:
+                                                    "Split a tab with up to \(GroupsV2Policy.maxTabSplitParticipants) people at a time."
+                                            )
+                                            return
+                                        }
+                                        set.insert(key)
+                                        errorNotice = nil
+                                    }
                                     claimsByItemID[item.id] = set
                                 } label: {
                                     Text(person.isSelf ? String(localized: "You") : person.displayName)
@@ -401,7 +515,8 @@ struct TabSplitSheet: View {
                     let label = newItemLabel.trimmingCharacters(in: .whitespacesAndNewlines)
                     let item = ReceiptLineItem(label: label.isEmpty ? "Item" : label, amountMinor: minor)
                     receiptItems.append(item)
-                    claimsByItemID[item.id] = Set(participants.map { $0.id.uuidString.lowercased() })
+                    let existing = activeReceiptClaimantKeys
+                    claimsByItemID[item.id] = existing.isEmpty ? cappedDefaultParticipantKeys : existing
                     newItemLabel = ""
                     newItemPrice = ""
                 }
@@ -411,11 +526,19 @@ struct TabSplitSheet: View {
             Text("Receipt items")
         }
 
-        Section("Tax & tip (split proportionally)") {
+        Section {
             HStack {
                 Text("Tax")
                 Spacer()
                 TextField("0.00", text: $taxText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 110)
+            }
+            HStack {
+                Text("Service")
+                Spacer()
+                TextField("0.00", text: $serviceText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
@@ -427,6 +550,13 @@ struct TabSplitSheet: View {
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
+            }
+        } header: {
+            Text("Tax, service & tip (split proportionally)")
+        } footer: {
+            if hasInvalidReceiptExtraAmount {
+                Text("Enter a valid amount for tax, service, and tip.")
+                    .foregroundStyle(VipiDesign.destructive)
             }
         }
     }
@@ -467,6 +597,43 @@ struct TabSplitSheet: View {
         }
     }
 
+    private func handleCurrencyChange(to nextCurrency: String) {
+        guard lastCurrency != nextCurrency else { return }
+        let oldCurrency = lastCurrency
+        lastCurrency = nextCurrency
+        let hadEnteredAmounts =
+            !totalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || customAmountTexts.values.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            || !receiptItems.isEmpty
+            || !taxText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !serviceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !tipText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !newItemPrice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if hadEnteredAmounts
+            && TabSplitCurrency.minorExponent(for: oldCurrency) != TabSplitCurrency.minorExponent(for: nextCurrency)
+        {
+            totalText = ""
+            customAmountTexts = [:]
+            receiptItems = []
+            claimsByItemID = [:]
+            taxText = ""
+            serviceText = ""
+            tipText = ""
+            newItemPrice = ""
+            errorNotice = String(
+                localized: "Currency changed to \(nextCurrency). Please re-enter amounts to avoid rounding mismatches.")
+        } else if !receiptItems.isEmpty {
+            // Even when exponents match (e.g. USD -> EUR), avoid silently relabeling scanned receipt items.
+            receiptItems = []
+            claimsByItemID = [:]
+            taxText = ""
+            serviceText = ""
+            tipText = ""
+            errorNotice = String(
+                localized: "Currency changed to \(nextCurrency). Please re-enter receipt items.")
+        }
+    }
+
     private func scanReceiptMedia(_ media: ChosenMedia) async {
         defer { media.discard() }
         scanningReceipt = true
@@ -482,8 +649,8 @@ struct TabSplitSheet: View {
         let snapshot = await LocalPhotoVision.shared.recognizeSceneText(
             in: cgImage,
             attachmentID: "receipt-\(UUID().uuidString.lowercased())",
-            practiceLanguage: "en",
-            nativeLanguage: "en"
+            practiceLanguage: practiceLanguage,
+            nativeLanguage: nativeLanguage
         )
         let parsed = ReceiptLayoutParser.parse(lines: snapshot.lines, fallbackCurrency: currency)
         if parsed.items.isEmpty {
@@ -491,16 +658,25 @@ struct TabSplitSheet: View {
             return
         }
         errorNotice = nil
+        if TabSplitCurrency.minorExponent(for: lastCurrency) != TabSplitCurrency.minorExponent(for: parsed.currency) {
+            totalText = ""
+            customAmountTexts = [:]
+            newItemPrice = ""
+        }
+        lastCurrency = parsed.currency
         currency = parsed.currency
         receiptItems = parsed.items
-        let allKeys = Set(participants.map { $0.id.uuidString.lowercased() })
+        let cappedKeys = cappedDefaultParticipantKeys
         var nextClaims: [String: Set<String>] = [:]
         for item in parsed.items {
-            nextClaims[item.id] = allKeys
+            nextClaims[item.id] = cappedKeys
         }
         claimsByItemID = nextClaims
         taxText =
             parsed.taxMinor > 0 ? TabSplitCurrency.decimalString(minor: parsed.taxMinor, currency: parsed.currency) : ""
+        serviceText =
+            parsed.serviceMinor > 0
+            ? TabSplitCurrency.decimalString(minor: parsed.serviceMinor, currency: parsed.currency) : ""
         tipText =
             parsed.tipMinor > 0 ? TabSplitCurrency.decimalString(minor: parsed.tipMinor, currency: parsed.currency) : ""
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

@@ -141,6 +141,8 @@ struct GroupConversationView: View {
         .modifier(
             GroupCollabHostModifier(
                 groups: groups, group: group, chat: chat, collab: collab, collabContext: groupCollabContext,
+                practiceLanguage: languageSelection.target,
+                nativeLanguage: state.knownLanguage,
                 onToast: { showGroupQoLToast($0) })
         )
     }

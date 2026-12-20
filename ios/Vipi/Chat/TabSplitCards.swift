@@ -176,9 +176,25 @@ struct PaymentRequestDMCard: View {
     @State private var copiedNotice = false
     @State private var launchedPaymentApp = false
 
-    private var liveStatus: TabSplitSettlementStatus {
-        _ = revision
-        guard let vault else { return .unpaid }
+    private var isAuthorizedCreditor: Bool {
+        PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+            request, outgoing: outgoing, peer: peer, accountID: accountID)
+    }
+
+    static func resolveLiveStatus(
+        request: PaymentRequestPayload,
+        outgoing: Bool,
+        peer: UUID,
+        accountID: UUID,
+        vault: MessageVault?
+    ) -> TabSplitSettlementStatus {
+        guard
+            PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+                request, outgoing: outgoing, peer: peer, accountID: accountID),
+            let vault
+        else { return .unpaid }
+        let expectedCreditor = outgoing ? accountID : peer
+        let debtorKey = outgoing ? peer.uuidString.lowercased() : accountID.uuidString.lowercased()
         let groupUUID = request.groupID.flatMap(UUID.init)
         guard
             let obj = VipiCollabStore.loadTabSplit(
@@ -187,10 +203,18 @@ struct PaymentRequestDMCard: View {
                 groupID: groupUUID,
                 splitID: request.splitID
             ),
-            let vm = TabSplitCollabCodec.parseState(from: obj)
+            let vm = TabSplitCollabCodec.parseState(from: obj),
+            UUID(uuidString: vm.creditorID) == expectedCreditor,
+            vm.currency == request.currency,
+            vm.sharesMinor[debtorKey] == request.amountMinor
         else { return .unpaid }
-        let debtorKey = outgoing ? peer.uuidString.lowercased() : accountID.uuidString.lowercased()
         return vm.statusByParticipant[debtorKey] ?? .unpaid
+    }
+
+    private var liveStatus: TabSplitSettlementStatus {
+        _ = revision
+        return Self.resolveLiveStatus(
+            request: request, outgoing: outgoing, peer: peer, accountID: accountID, vault: vault)
     }
 
     private var prioritizedRails: [PaymentRail] {
@@ -213,64 +237,67 @@ struct PaymentRequestDMCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: liveStatus == .confirmed ? "checkmark.seal.fill" : "creditcard.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(request.title)
+        if isAuthorizedCreditor {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: liveStatus == .confirmed ? "checkmark.seal.fill" : "creditcard.fill")
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiDesign.highlight)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(request.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VipiDesign.ink)
+                            .lineLimit(2)
+                        Text(
+                            outgoing
+                                ? String(localized: "Requested from \(peerName)")
+                                : String(localized: "Payment request from \(peerName)")
+                        )
+                        .font(.caption)
+                        .foregroundStyle(VipiDesign.secondary)
+                    }
+                    Spacer(minLength: 6)
+                    Text(formattedAmount)
+                        .font(.headline.weight(.bold))
+                        .monospacedDigit()
                         .foregroundStyle(VipiDesign.ink)
-                        .lineLimit(2)
-                    Text(
-                        outgoing
-                            ? String(localized: "Requested from \(peerName)")
-                            : String(localized: "Payment request from \(peerName)")
-                    )
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
                 }
-                Spacer(minLength: 6)
-                Text(formattedAmount)
-                    .font(.headline.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(VipiDesign.ink)
-            }
 
-            if !request.memo.isEmpty && request.memo != request.title {
-                Text(request.memo)
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .lineLimit(2)
-            }
+                if !request.memo.isEmpty && request.memo != request.title {
+                    Text(request.memo)
+                        .font(.caption)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .lineLimit(2)
+                }
 
-            if liveStatus == .confirmed {
-                Label("Settled", systemImage: "checkmark.circle.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .accessibilityIdentifier("payment-card-settled-" + request.splitID)
-            } else if outgoing {
-                creditorControls
-            } else if identityChangeLocked {
-                identityLockedWarning
-            } else {
-                debtorControls
+                if liveStatus == .confirmed {
+                    Label("Settled", systemImage: "checkmark.circle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiDesign.highlight)
+                        .accessibilityIdentifier("payment-card-settled-" + request.splitID)
+                } else if outgoing {
+                    creditorControls
+                } else if identityChangeLocked {
+                    identityLockedWarning
+                } else {
+                    debtorControls
+                }
             }
+            .padding(12)
+            .frame(maxWidth: 320, alignment: .leading)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        identityChangeLocked && !outgoing
+                            ? VipiDesign.destructive.opacity(0.6) : VipiDesign.bubbleBorder,
+                        lineWidth: identityChangeLocked && !outgoing ? 1.25 : 0.75
+                    )
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("payment-request-card-" + request.splitID)
         }
-        .padding(12)
-        .frame(maxWidth: 320, alignment: .leading)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(
-                    identityChangeLocked && !outgoing ? VipiDesign.destructive.opacity(0.6) : VipiDesign.bubbleBorder,
-                    lineWidth: identityChangeLocked && !outgoing ? 1.25 : 0.75
-                )
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("payment-request-card-" + request.splitID)
     }
 
     private var identityLockedWarning: some View {

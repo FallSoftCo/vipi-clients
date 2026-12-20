@@ -50,6 +50,8 @@ struct GroupCollabHostModifier: ViewModifier {
     let chat: ChatSession
     @Bindable var collab: CollabPlansSheetRouter
     let collabContext: CollabConversationContext?
+    var practiceLanguage: String = "en"
+    var nativeLanguage: String = "en"
     let onToast: (String) -> Void
 
     func body(content: Content) -> some View {
@@ -66,7 +68,9 @@ struct GroupCollabHostModifier: ViewModifier {
                     TabSplitSheet(
                         chat: chat,
                         group: group,
-                        participants: members
+                        participants: members,
+                        practiceLanguage: practiceLanguage,
+                        nativeLanguage: nativeLanguage
                     ) { toast in
                         onToast(toast)
                     }

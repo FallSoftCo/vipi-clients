@@ -298,6 +298,20 @@ enum PeerPaymentProfileStore {
         return (try? vault.transaction { try isIdentityChangeLockedInTransaction(vault, peer: peer) }) ?? true
     }
 
+    /// Verifies canonical case-insensitive UUID match between a `payment_request`'s `creditorID`
+    /// and the authenticated sender (`peer` for incoming cards, `accountID` for outgoing cards).
+    static func isAuthorizedPaymentRequest(
+        _ request: PaymentRequestPayload,
+        outgoing: Bool,
+        peer: UUID,
+        accountID: UUID
+    ) -> Bool {
+        guard let creditorUUID = UUID(uuidString: request.creditorID),
+            request.validated() != nil
+        else { return false }
+        return creditorUUID == (outgoing ? accountID : peer)
+    }
+
     // MARK: - Deletion & Block Cleanup
 
     static func wipeDirectInTransaction(_ vault: MessageVault, peer: UUID) throws {
@@ -328,6 +342,12 @@ extension ChatSession {
         _ = revision
         if changedIdentities.contains(peer) { return true }
         return PeerPaymentProfileStore.isIdentityChangeLocked(in: vault, peer: peer)
+    }
+
+    func isAuthorizedPaymentRequest(_ request: PaymentRequestPayload, outgoing: Bool, peer: UUID) -> Bool {
+        guard let selfID = profile?.id else { return false }
+        return PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+            request, outgoing: outgoing, peer: peer, accountID: selfID)
     }
 }
 #endif

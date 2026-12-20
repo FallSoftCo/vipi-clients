@@ -61,9 +61,12 @@ struct Round4RedTeamCoreTests {
         #expect(TabSplitCurrency.format(minor: Int64.min, currency: "USD").hasPrefix("-$"))
         #expect(TabSplitCurrency.format(minor: Int64.min, currency: "JPY").hasPrefix("-¥"))
 
-        // Zero-decimal currencies MUST reject '.' instead of stripping it into a 100x charge.
-        #expect(TabSplitCurrency.parseUserAmount("50.00", currency: "JPY") == nil)
-        #expect(TabSplitCurrency.parseUserAmount("50.00", currency: "KRW") == nil)
+        // Zero-decimal currencies accept exact zero fractional tails ("50.00" -> 50)
+        // and reject non-zero fractional input ("50.50" -> nil) per receipt-currency-vectors-v1.json.
+        #expect(TabSplitCurrency.parseUserAmount("50.00", currency: "JPY") == 50)
+        #expect(TabSplitCurrency.parseUserAmount("50.00", currency: "KRW") == 50)
+        #expect(TabSplitCurrency.parseUserAmount("50.50", currency: "JPY") == nil)
+        #expect(TabSplitCurrency.parseUserAmount("50.50", currency: "KRW") == nil)
         #expect(TabSplitCurrency.parseUserAmount("5,000", currency: "JPY") == 5000)
         // Upper bound enforcement.
         #expect(TabSplitCurrency.parseUserAmount("99999999999", currency: "JPY") == nil)

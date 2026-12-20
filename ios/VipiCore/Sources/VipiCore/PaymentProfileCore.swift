@@ -360,7 +360,8 @@ public struct PaymentRequestPayload: Codable, Equatable, Hashable, Sendable {
 
     public func fallbackText() -> String {
         let formatted = TabSplitCurrency.format(minor: amountMinor, currency: currency)
-        return "Tab split: \(title) · Your share: \(formatted) \(currency)"
+        let amountLabel = formatted.hasSuffix(" \(currency)") ? formatted : "\(formatted) \(currency)"
+        return "Tab split: \(title) · Your share: \(amountLabel)"
     }
 }
 
@@ -592,6 +593,8 @@ public enum PaymentDeepLinkBuilder: Sendable {
 
         let amountString = TabSplitCurrency.decimalString(minor: amountMinor, currency: currency)
         let formattedDisplay = TabSplitCurrency.format(minor: amountMinor, currency: currency)
+        let amountLabel =
+            formattedDisplay.hasSuffix(" \(currency)") ? formattedDisplay : "\(formattedDisplay) \(currency)"
         let cleanMemo = String(
             rawMemo.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
         ).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -602,7 +605,7 @@ public enum PaymentDeepLinkBuilder: Sendable {
         if rail.kind.isCopyOnly {
             let formattedHandle = rail.kind == .sepaIban ? formatIBAN(handle) : handle
             let instruction =
-                "Send \(formattedDisplay) \(currency) via \(rail.kind.displayName) to \(formattedHandle) (Memo: \(safeMemo))"
+                "Send \(amountLabel) via \(rail.kind.displayName) to \(formattedHandle) (Memo: \(safeMemo))"
             return PaymentDeepLinkAction(
                 rail: rail,
                 url: nil,
@@ -651,7 +654,7 @@ public enum PaymentDeepLinkBuilder: Sendable {
             fallbackWebURL: fallbackURL,
             isCopyOnly: false,
             copyText: handle,
-            instructionSummary: "Pay \(formattedDisplay) \(currency) on \(rail.kind.displayName)"
+            instructionSummary: "Pay \(amountLabel) on \(rail.kind.displayName)"
         )
     }
 
@@ -702,18 +705,25 @@ public enum PaymentDeepLinkBuilder: Sendable {
 public enum TabSplitCurrency: Sendable {
     public static let maxAmountMinor: Int64 = 1_000_000_000
     public static let zeroDecimalCurrencies: Set<String> = ["JPY", "KRW", "VND", "CLP", "ISK"]
+    public static let threeDecimalCurrencies: Set<String> = ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]
 
     public static let supportedCurrencies: [String] = [
-        "USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF", "CAD", "AUD", "KRW"
+        "USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF", "CAD", "AUD", "KRW",
+        "ILS", "SAR", "VND", "CLP", "ISK", "BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"
     ]
 
     public static func minorExponent(for currency: String) -> Int {
-        zeroDecimalCurrencies.contains(currency.uppercased()) ? 0 : 2
+        let code = currency.uppercased()
+        if zeroDecimalCurrencies.contains(code) { return 0 }
+        if threeDecimalCurrencies.contains(code) { return 3 }
+        return 2
     }
 
-    public static func symbol(for currency: String) -> String {
+    private static func prefixSymbol(for currency: String) -> String? {
         switch currency.uppercased() {
-        case "USD", "CAD", "AUD": return "$"
+        case "USD": return "$"
+        case "CAD": return "CA$"
+        case "AUD": return "A$"
         case "EUR": return "€"
         case "GBP": return "£"
         case "JPY": return "¥"
@@ -721,75 +731,242 @@ public enum TabSplitCurrency: Sendable {
         case "BRL": return "R$"
         case "KRW": return "₩"
         case "CHF": return "CHF "
-        default: return currency.uppercased() + " "
+        default: return nil
         }
     }
 
-    /// Plain ASCII decimal string (`"35.50"` or `"680"` for JPY) suitable for deep links.
+    public static func symbol(for currency: String) -> String {
+        prefixSymbol(for: currency) ?? (currency.uppercased() + " ")
+    }
+
+    /// Plain ASCII decimal string (`"35.50"`, `"1200"` for JPY, `"10.500"` for KWD) without thousands separators.
     public static func decimalString(minor: Int64, currency: String) -> String {
         let sign = minor < 0 ? "-" : ""
         let absVal: UInt64 = minor.magnitude
-        if minorExponent(for: currency) == 0 {
+        switch minorExponent(for: currency) {
+        case 0:
             return "\(sign)\(absVal)"
+        case 3:
+            let major = absVal / 1000
+            let frac = absVal % 1000
+            return String(format: "%@%llu.%03llu", sign, major, frac)
+        default:
+            let major = absVal / 100
+            let frac = absVal % 100
+            return String(format: "%@%llu.%02llu", sign, major, frac)
         }
-        let major = absVal / 100
-        let frac = absVal % 100
-        return String(format: "%@%llu.%02llu", sign, major, frac)
     }
 
-    /// Human-readable formatted amount (`"$35.50"`, `"€14.50"`, `"¥680"`).
+    /// Human-readable formatted amount matching `receipt-currency-vectors-v1.json`:
+    /// known prefix symbols without thousands separators (`"$35.50"`, `"¥1200"`, `"CA$12.00"`),
+    /// and `"{decimal} {CODE}"` for 3-decimal and other ISO codes (`"10.500 KWD"`, `"45000 VND"`).
     public static func format(minor: Int64, currency: String) -> String {
+        let code = currency.uppercased()
         let sign = minor < 0 ? "-" : ""
-        let absVal: UInt64 = minor.magnitude
-        let sym = symbol(for: currency)
-        if minorExponent(for: currency) == 0 {
-            let formatter = NumberFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.numberStyle = .decimal
-            let num = formatter.string(from: NSNumber(value: absVal)) ?? String(absVal)
-            return "\(sign)\(sym)\(num)"
+        let absDecimal = unsignedDecimalString(minor.magnitude, currency: code)
+        if let sym = prefixSymbol(for: code) {
+            return "\(sign)\(sym)\(absDecimal)"
         }
-        let major = absVal / 100
-        let frac = absVal % 100
-        return String(format: "%@%@%llu.%02llu", sign, sym, major, frac)
+        return "\(sign)\(absDecimal) \(code)"
     }
 
-    /// Parses a user-entered decimal string (supporting `.` or `,` decimal separators) into minor units.
+    private static func unsignedDecimalString(_ absVal: UInt64, currency: String) -> String {
+        switch minorExponent(for: currency) {
+        case 0:
+            return String(absVal)
+        case 3:
+            return String(format: "%llu.%03llu", absVal / 1000, absVal % 1000)
+        default:
+            return String(format: "%llu.%02llu", absVal / 100, absVal % 100)
+        }
+    }
+
+    private static func allowedTokens(for code: String) -> [String] {
+        switch code {
+        case "USD": return ["$"]
+        case "CAD": return ["CA$", "$"]
+        case "AUD": return ["A$", "$"]
+        case "EUR": return ["€"]
+        case "GBP": return ["£"]
+        case "JPY": return ["¥", "￥"]
+        case "INR": return ["₹"]
+        case "BRL": return ["R$"]
+        case "KRW": return ["₩"]
+        case "CHF": return ["CHF"]
+        case "ILS": return ["₪"]
+        case "KWD": return ["د.ك"]
+        default: return []
+        }
+    }
+
+    /// Parses a user-entered decimal string into minor units using exact overflow-checked integer arithmetic.
+    /// Zero-decimal currencies accept integers and exact zero tails (`"1200.00"` -> `1200`) and reject
+    /// non-zero fractional input (`"1200.50"` -> `nil`). Three-decimal currencies reject `> 3` fractional digits.
     public static func parseUserAmount(_ raw: String, currency: String) -> Int64? {
-        let cleaned =
-            raw
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "$", with: "")
-            .replacingOccurrences(of: "€", with: "")
-            .replacingOccurrences(of: "£", with: "")
-            .replacingOccurrences(of: "¥", with: "")
-            .replacingOccurrences(of: "₹", with: "")
-            .replacingOccurrences(of: "₩", with: "")
-            .replacingOccurrences(of: "R$", with: "")
-            .replacingOccurrences(of: "CHF", with: "")
-            .replacingOccurrences(of: " ", with: "")
+        var cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { return nil }
-        let exponent = minorExponent(for: currency)
-        if exponent == 0 {
-            guard !cleaned.contains(".") else { return nil }
-            let stripped = cleaned.replacingOccurrences(of: ",", with: "")
-            guard let val = Int64(stripped), val >= 0, val <= maxAmountMinor else { return nil }
-            return val
-        }
-        let normalized: String
-        if cleaned.contains(",") && !cleaned.contains(".") {
-            let parts = cleaned.split(separator: ",", omittingEmptySubsequences: false)
-            if parts.count == 2 && parts[1].count <= 2 {
-                normalized = "\(parts[0]).\(parts[1])"
-            } else {
-                normalized = cleaned.replacingOccurrences(of: ",", with: "")
+        cleaned = cleaned.replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "\u{00A0}", with: "")
+            .replacingOccurrences(of: "\t", with: "")
+        let code = currency.uppercased()
+        for token in allowedTokens(for: code) {
+            if cleaned.hasPrefix(token) {
+                cleaned = String(cleaned.dropFirst(token.count))
+                break
+            } else if cleaned.hasSuffix(token) {
+                cleaned = String(cleaned.dropLast(token.count))
+                break
             }
-        } else {
-            normalized = cleaned.replacingOccurrences(of: ",", with: "")
         }
-        guard let value = Double(normalized), value.isFinite, value >= 0, value <= 10_000_000 else { return nil }
-        let minor = Int64((value * 100.0).rounded())
-        guard minor >= 0, minor <= maxAmountMinor else { return nil }
-        return minor
+        if cleaned.hasPrefix(code) {
+            cleaned = String(cleaned.dropFirst(code.count))
+        } else if cleaned.hasSuffix(code) {
+            cleaned = String(cleaned.dropLast(code.count))
+        }
+        guard !cleaned.isEmpty else { return nil }
+        return parseDecimalToMinor(cleaned, currency: code, allowRounding: false, allowZero: true)
+    }
+
+    /// Exact overflow-checked decimal string parser shared by manual user entry and receipt OCR.
+    /// Rejects signs, scientific notation (`5e18`), values outside signed `Int64`, and values `> maxAmountMinor`.
+    static func parseDecimalToMinor(
+        _ raw: String,
+        currency: String,
+        allowRounding: Bool,
+        allowZero: Bool
+    ) -> Int64? {
+        let exponent = minorExponent(for: currency)
+        guard let (intDigits, fracDigits) = splitDecimalDigits(raw, exponent: exponent, allowRounding: allowRounding)
+        else { return nil }
+
+        // Accumulate integer part scaled by 10^exponent using overflow-checked Int64 arithmetic.
+        var total: Int64 = 0
+        for scalar in intDigits.unicodeScalars {
+            guard scalar.value >= 0x30 && scalar.value <= 0x39 else { return nil }
+            let digit = Int64(scalar.value - 0x30)
+            let (shifted, mulOverflow) = total.multipliedReportingOverflow(by: 10)
+            guard !mulOverflow else { return nil }
+            let (added, addOverflow) = shifted.addingReportingOverflow(digit)
+            guard !addOverflow, added <= maxAmountMinor else { return nil }
+            total = added
+        }
+        for _ in 0..<exponent {
+            let (shifted, mulOverflow) = total.multipliedReportingOverflow(by: 10)
+            guard !mulOverflow, shifted <= maxAmountMinor else { return nil }
+            total = shifted
+        }
+
+        // Apply fractional part with exact HALF_UP rounding (OCR) or strict tail validation (manual).
+        let fracScalars = Array(fracDigits.unicodeScalars)
+        for scalar in fracScalars {
+            guard scalar.value >= 0x30 && scalar.value <= 0x39 else { return nil }
+        }
+        var fracMinor: Int64 = 0
+        var scalePlace = 0
+        for idx in 0..<min(fracScalars.count, exponent) {
+            fracMinor = fracMinor * 10 + Int64(fracScalars[idx].value - 0x30)
+            scalePlace += 1
+        }
+        while scalePlace < exponent {
+            fracMinor *= 10
+            scalePlace += 1
+        }
+
+        if fracScalars.count > exponent {
+            if allowRounding {
+                let roundDigit = fracScalars[exponent].value - 0x30
+                if roundDigit >= 5 {
+                    let (rounded, overflow) = fracMinor.addingReportingOverflow(1)
+                    guard !overflow else { return nil }
+                    fracMinor = rounded
+                }
+            } else {
+                // Zero-decimal user input allows exact zero tails ("1200.00" -> 1200);
+                // non-zero tails ("1200.50") and >exponent tails on 2/3-decimal currencies are rejected.
+                guard exponent == 0, fracScalars.allSatisfy({ $0.value == 0x30 }) else { return nil }
+            }
+        }
+
+        let (result, overflow) = total.addingReportingOverflow(fracMinor)
+        guard !overflow, result <= maxAmountMinor, result >= (allowZero ? 0 : 1) else { return nil }
+        return result
+    }
+
+    private static func matchesThousandsGroup(_ raw: String, separator: Character) -> Bool {
+        let escaped = separator == "." ? "\\." : ","
+        return raw.range(of: "^[0-9]{1,3}(?:\(escaped)[0-9]{3})+$", options: .regularExpression) != nil
+    }
+
+    private static func splitDecimalDigits(
+        _ raw: String,
+        exponent: Int,
+        allowRounding: Bool
+    ) -> (intDigits: String, fracDigits: String)? {
+        guard !raw.isEmpty,
+            let first = raw.first, let last = raw.last,
+            first.isASCII && first.isNumber, last.isASCII && last.isNumber,
+            raw.unicodeScalars.allSatisfy({ ($0.value >= 0x30 && $0.value <= 0x39) || $0 == "." || $0 == "," })
+        else { return nil }
+        let lastDot = raw.lastIndex(of: ".")
+        let lastComma = raw.lastIndex(of: ",")
+        if let lastDot, let lastComma {
+            return splitMixedSeparators(raw, lastDot: lastDot, lastComma: lastComma)
+        }
+        if let lastComma {
+            return splitCommaOnly(raw, lastComma: lastComma)
+        }
+        if let lastDot {
+            return splitDotOnly(raw, lastDot: lastDot, exponent: exponent, allowRounding: allowRounding)
+        }
+        return (raw, "")
+    }
+
+    private static func splitMixedSeparators(
+        _ raw: String,
+        lastDot: String.Index,
+        lastComma: String.Index
+    ) -> (intDigits: String, fracDigits: String)? {
+        let decIdx = lastDot > lastComma ? lastDot : lastComma
+        let decChar = raw[decIdx]
+        let groupChar: Character = decChar == "." ? "," : "."
+        let intRaw = raw[..<decIdx]
+        guard !intRaw.contains(decChar) else { return nil }
+        if intRaw.contains(groupChar) && !matchesThousandsGroup(String(intRaw), separator: groupChar) {
+            return nil
+        }
+        let intDigits = intRaw.filter { $0 != groupChar }
+        let fracDigits = String(raw[raw.index(after: decIdx)...])
+        return (!intDigits.isEmpty && !fracDigits.isEmpty) ? (String(intDigits), fracDigits) : nil
+    }
+
+    private static func splitCommaOnly(
+        _ raw: String,
+        lastComma: String.Index
+    ) -> (intDigits: String, fracDigits: String)? {
+        if matchesThousandsGroup(raw, separator: ",") {
+            return (raw.replacingOccurrences(of: ",", with: ""), "")
+        }
+        guard raw.filter({ $0 == "," }).count == 1 else { return nil }
+        return (String(raw[..<lastComma]), String(raw[raw.index(after: lastComma)...]))
+    }
+
+    private static func splitDotOnly(
+        _ raw: String,
+        lastDot: String.Index,
+        exponent: Int,
+        allowRounding: Bool
+    ) -> (intDigits: String, fracDigits: String)? {
+        if raw.filter({ $0 == "." }).count > 1 {
+            guard matchesThousandsGroup(raw, separator: ".") else { return nil }
+            return (raw.replacingOccurrences(of: ".", with: ""), "")
+        }
+        let tailLen = raw.distance(from: raw.index(after: lastDot), to: raw.endIndex)
+        let dotIsThousands =
+            allowRounding && (exponent == 0 || (exponent == 2 && tailLen == 3))
+            && matchesThousandsGroup(raw, separator: ".")
+        if dotIsThousands {
+            return (raw.replacingOccurrences(of: ".", with: ""), "")
+        }
+        return (String(raw[..<lastDot]), String(raw[raw.index(after: lastDot)...]))
     }
 }

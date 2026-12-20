@@ -22,6 +22,7 @@ public struct ReceiptParseResult: Codable, Equatable, Hashable, Sendable {
     public let subtotalMinor: Int64?
     public let taxMinor: Int64
     public let tipMinor: Int64
+    public let serviceMinor: Int64
     public let totalMinor: Int64?
     public let hasReceiptAnchor: Bool
     public let priceRowCount: Int
@@ -32,6 +33,7 @@ public struct ReceiptParseResult: Codable, Equatable, Hashable, Sendable {
         subtotalMinor: Int64?,
         taxMinor: Int64,
         tipMinor: Int64,
+        serviceMinor: Int64 = 0,
         totalMinor: Int64?,
         hasReceiptAnchor: Bool,
         priceRowCount: Int
@@ -41,25 +43,63 @@ public struct ReceiptParseResult: Codable, Equatable, Hashable, Sendable {
         self.subtotalMinor = subtotalMinor
         self.taxMinor = taxMinor
         self.tipMinor = tipMinor
+        self.serviceMinor = serviceMinor
         self.totalMinor = totalMinor
         self.hasReceiptAnchor = hasReceiptAnchor
         self.priceRowCount = priceRowCount
     }
 
-    /// True when OCR detected at least 2 receipt prices AND a subtotal/tax/tip/total anchor.
+    private enum CodingKeys: String, CodingKey {
+        case currency, items, subtotalMinor, taxMinor, tipMinor, serviceMinor, totalMinor, hasReceiptAnchor,
+            priceRowCount
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        currency = try c.decode(String.self, forKey: .currency)
+        items = try c.decode([ReceiptLineItem].self, forKey: .items)
+        subtotalMinor = try c.decodeIfPresent(Int64.self, forKey: .subtotalMinor)
+        taxMinor = try c.decode(Int64.self, forKey: .taxMinor)
+        tipMinor = try c.decode(Int64.self, forKey: .tipMinor)
+        serviceMinor = try c.decodeIfPresent(Int64.self, forKey: .serviceMinor) ?? 0
+        totalMinor = try c.decodeIfPresent(Int64.self, forKey: .totalMinor)
+        hasReceiptAnchor = try c.decode(Bool.self, forKey: .hasReceiptAnchor)
+        priceRowCount = try c.decode(Int.self, forKey: .priceRowCount)
+    }
+
+    /// True when OCR detected at least 2 receipt prices AND a subtotal/tax/service/tip/total anchor.
     public var isReceipt: Bool {
         priceRowCount >= 2 && hasReceiptAnchor
     }
 
     public var computedItemsSumMinor: Int64 {
-        items.reduce(0) { $0 + $1.amountMinor }
+        items.reduce(0) { acc, item in
+            let (sum, overflow) = acc.addingReportingOverflow(item.amountMinor)
+            return overflow ? TabSplitCurrency.maxAmountMinor : min(sum, TabSplitCurrency.maxAmountMinor)
+        }
     }
 
-    public var effectiveTotalMinor: Int64 {
-        if let totalMinor, totalMinor > 0 {
-            return totalMinor
+    /// Sum of parsed items + tax + tip + service, distinct from explicitly printed `totalMinor`.
+    public var computedTotalMinor: Int64 {
+        var total = computedItemsSumMinor
+        for component in [taxMinor, tipMinor, serviceMinor] where component > 0 {
+            let (sum, overflow) = total.addingReportingOverflow(component)
+            if overflow || sum > TabSplitCurrency.maxAmountMinor {
+                return TabSplitCurrency.maxAmountMinor
+            }
+            total = sum
         }
-        return computedItemsSumMinor + taxMinor + tipMinor
+        return total
+    }
+
+    /// Prioritizes `computedTotalMinor` when positive (matching Kotlin & canonical vector policy),
+    /// falling back to explicitly printed `totalMinor` when no line items summed above zero.
+    public var effectiveTotalMinor: Int64 {
+        let computed = computedTotalMinor
+        if computed > 0 {
+            return computed
+        }
+        return max(0, totalMinor ?? 0)
     }
 }
 
@@ -73,9 +113,17 @@ public enum ReceiptLayoutParser: Sendable {
         case item
         case subtotal
         case tax
+        case service
         case tip
         case total
         case ignored
+
+        var isAnchor: Bool {
+            switch self {
+            case .subtotal, .tax, .service, .tip, .total: return true
+            case .item, .ignored: return false
+            }
+        }
     }
 
     private struct ParsedPrice {
@@ -85,25 +133,32 @@ public enum ReceiptLayoutParser: Sendable {
     }
 
     private static let subtotalKeywords = [
-        "subtotal", "sub-total", "sub total", "sous-total", "zwischensumme", "subtotale", "小計"
+        "subtotal", "sub-total", "sub total", "sous-total", "zwischensumme", "subtotale", "小計",
+        "المجموع الفرعي", "סיכום ביניים"
     ]
     private static let taxKeywords = [
-        "sales tax", "tax", "vat", "iva", "tva", "gst", "hst", "mwst", "消費税", "税", "부가세"
+        "sales tax", "tax", "vat", "iva", "tva", "gst", "hst", "mwst", "消費税", "税", "부가세",
+        "ضريبة", "ضريبه", "מע\"מ", "מע״מ"
+    ]
+    private static let serviceKeywords = [
+        "service charge", "service fee", "service", "servicio", "serviço", "coperto", "奉仕料",
+        "رسوم الخدمة", "الخدمة", "خدمة", "דמי שירות", "שירות"
     ]
     private static let tipKeywords = [
-        "tip", "gratuity", "service charge", "service fee", "service", "propina", "servicio", "serviço", "coperto",
-        "奉仕料"
+        "tip", "gratuity", "propina", "إكرامية", "بقشيش", "טיפ"
     ]
     private static let totalKeywords = [
         "grand total", "amount due", "balance due", "total due", "total", "合計", "お会計", "합계", "importe",
-        "totale", "gesamt"
+        "totale", "gesamt", "المجموع", "الإجمالي", "الاجمالي", "סה\"כ", "סה״כ", "סך הכל"
     ]
     private static let ignoredKeywords = [
         "visa", "mastercard", "amex", "discover", "apple pay", "change", "cash tendered", "tendered",
-        "card", "auth code", "approval", "merchant", "terminal", "thank you", "receipt #"
+        "card", "auth code", "approval", "merchant", "terminal", "thank you", "receipt #",
+        "discount", "refund", "coupon", "credit"
     ]
 
-    /// Parses spatial OCR lines into structured receipt items, tax, tip, total, and currency.
+    /// Parses spatial OCR lines into structured receipt items, tax, tip, service, total, and currency.
+    /// Inspects both right and left edges of clustered rows so RTL Arabic/Hebrew receipts parse cleanly.
     public static func parse(lines: [OcrLineInput], fallbackCurrency: String = "USD") -> ReceiptParseResult {
         let nonEmpty = lines.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !nonEmpty.isEmpty else {
@@ -113,6 +168,7 @@ public enum ReceiptLayoutParser: Sendable {
                 subtotalMinor: nil,
                 taxMinor: 0,
                 tipMinor: 0,
+                serviceMinor: 0,
                 totalMinor: nil,
                 hasReceiptAnchor: false,
                 priceRowCount: 0
@@ -166,11 +222,12 @@ public enum ReceiptLayoutParser: Sendable {
                 return lhs.key > rhs.key
             }?.key ?? (PaymentHandleValidator.normalizeCurrency(fallbackCurrency) ?? "USD")
 
-        // 4. Second pass: classify each row and extract rightmost price + left label.
+        // 4. Second pass: classify each row and extract rightmost or RTL leftmost price + label.
         var items: [ReceiptLineItem] = []
         var subtotalMinor: Int64?
         var taxMinor: Int64 = 0
         var tipMinor: Int64 = 0
+        var serviceMinor: Int64 = 0
         var totalMinor: Int64?
         var hasAnchor = false
         var priceRows = 0
@@ -180,35 +237,16 @@ public enum ReceiptLayoutParser: Sendable {
                 .filter { !$0.isEmpty }
                 .joined(separator: " ")
             let rowKind = classifyRow(combinedText)
-            if rowKind == .subtotal || rowKind == .tax || rowKind == .tip || rowKind == .total {
+            if rowKind.isAnchor {
                 hasAnchor = true
             }
 
-            // Try rightmost box first; fall back to extracting trailing price from combined text.
-            var extractedPrice: ParsedPrice?
-            var labelText: String = ""
-            if row.count >= 2,
-                let lastBox = row.last,
-                let price = parsePrice(in: lastBox.text, defaultCurrency: detectedCurrency)
-            {
-                extractedPrice = price
-                let prefixInLast = String(lastBox.text[..<price.matchedRange.lowerBound])
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                let leftBoxes = row.dropLast().map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
-                labelText = (leftBoxes + (prefixInLast.isEmpty ? [] : [prefixInLast]))
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " ")
-            } else if let price = parsePrice(in: combinedText, defaultCurrency: detectedCurrency) {
-                extractedPrice = price
-                labelText = String(combinedText[..<price.matchedRange.lowerBound])
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-
-            guard let price = extractedPrice, price.amountMinor > 0 else { continue }
+            let extracted = extractPriceAndLabel(from: row, combinedText: combinedText, currency: detectedCurrency)
+            guard let (price, labelText) = extracted, price.amountMinor > 0 else { continue }
             priceRows += 1
 
             let finalKind = classifyRow(labelText.isEmpty ? combinedText : labelText)
-            if finalKind == .subtotal || finalKind == .tax || finalKind == .tip || finalKind == .total {
+            if finalKind.isAnchor {
                 hasAnchor = true
             }
 
@@ -216,9 +254,11 @@ public enum ReceiptLayoutParser: Sendable {
             case .subtotal:
                 subtotalMinor = price.amountMinor
             case .tax:
-                taxMinor += price.amountMinor
+                taxMinor = saturatingAddAmount(taxMinor, price.amountMinor)
+            case .service:
+                serviceMinor = saturatingAddAmount(serviceMinor, price.amountMinor)
             case .tip:
-                tipMinor += price.amountMinor
+                tipMinor = saturatingAddAmount(tipMinor, price.amountMinor)
             case .total:
                 totalMinor = max(totalMinor ?? 0, price.amountMinor)
             case .ignored:
@@ -245,10 +285,61 @@ public enum ReceiptLayoutParser: Sendable {
             subtotalMinor: subtotalMinor,
             taxMinor: taxMinor,
             tipMinor: tipMinor,
+            serviceMinor: serviceMinor,
             totalMinor: totalMinor,
             hasReceiptAnchor: hasAnchor,
             priceRowCount: priceRows
         )
+    }
+
+    private static func saturatingAddAmount(_ lhs: Int64, _ rhs: Int64) -> Int64 {
+        let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+        if overflow || sum > TabSplitCurrency.maxAmountMinor {
+            return TabSplitCurrency.maxAmountMinor
+        }
+        return sum
+    }
+
+    private static func extractPriceAndLabel(
+        from row: [OcrLineInput],
+        combinedText: String,
+        currency: String
+    ) -> (ParsedPrice, String)? {
+        if row.count >= 2 {
+            // LTR: inspect rightmost box first.
+            if let lastBox = row.last,
+                let price = parsePrice(in: lastBox.text, defaultCurrency: currency)
+            {
+                let prefixInLast = String(lastBox.text[..<price.matchedRange.lowerBound])
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let leftBoxes = row.dropLast().map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                let label = (leftBoxes + (prefixInLast.isEmpty ? [] : [prefixInLast]))
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " ")
+                return (price, label)
+            }
+            // RTL (Arabic / Hebrew): inspect leftmost box when price sits on the left side.
+            if let firstBox = row.first,
+                let price = parsePrice(in: firstBox.text, defaultCurrency: currency)
+            {
+                let suffixInFirst = String(firstBox.text[price.matchedRange.upperBound...])
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let rightBoxes = row.dropFirst().map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                let label = ((suffixInFirst.isEmpty ? [] : [suffixInFirst]) + rightBoxes)
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " ")
+                return (price, label)
+            }
+        }
+        if let price = parsePrice(in: combinedText, defaultCurrency: currency) {
+            let before = String(combinedText[..<price.matchedRange.lowerBound])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let after = String(combinedText[price.matchedRange.upperBound...])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let label = !before.isEmpty ? before : after
+            return (price, label)
+        }
+        return nil
     }
 
     /// Parses a multi-currency price token (preferring the rightmost valid price in `text`).
@@ -261,9 +352,10 @@ public enum ReceiptLayoutParser: Sendable {
 
     private static func classifyRow(_ text: String) -> RowKind {
         let lower = text.lowercased()
-        // Order matters: check subtotal before total, and tax/tip before generic total.
+        // Order matters: check subtotal before total, and tax/service/tip before generic total.
         if subtotalKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .subtotal }
         if taxKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .tax }
+        if serviceKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .service }
         if tipKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .tip }
         if totalKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .total }
         if ignoredKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .ignored }
@@ -281,6 +373,8 @@ public enum ReceiptLayoutParser: Sendable {
     private static func detectCurrencyHints(in text: String) -> [String] {
         var hints: [String] = []
         if text.contains("R$") { hints.append("BRL") }
+        if text.contains("CA$") { hints.append("CAD") }
+        if text.contains("A$") { hints.append("AUD") }
         if text.contains("€") || text.range(of: "\\bEUR\\b", options: .regularExpression) != nil {
             hints.append("EUR")
         }
@@ -296,58 +390,117 @@ public enum ReceiptLayoutParser: Sendable {
         if text.contains("₩") || text.range(of: "\\bKRW\\b", options: .regularExpression) != nil {
             hints.append("KRW")
         }
-        if text.range(of: "\\bCHF\\b", options: .regularExpression) != nil {
-            hints.append("CHF")
+        if text.contains("₪") || text.range(of: "\\bILS\\b", options: .regularExpression) != nil {
+            hints.append("ILS")
         }
-        if text.contains("$") && !text.contains("R$") {
+        if text.contains("د.ك") || text.range(of: "\\bKWD\\b", options: .regularExpression) != nil {
+            hints.append("KWD")
+        }
+        for code in ["CHF", "VND", "CLP", "ISK", "BHD", "IQD", "JOD", "LYD", "OMR", "TND", "SAR"]
+        where text.range(of: "\\b\(code)\\b", options: .regularExpression) != nil {
+            hints.append(code)
+        }
+        if text.contains("$") && !text.contains("R$") && !text.contains("CA$") && !text.contains("A$") {
             hints.append("USD")
         }
         return hints
     }
 
+    private static let priceTokenRegex: NSRegularExpression? = {
+        let tokens =
+            "R\\$|CA\\$|A\\$|CHF|د\\.ك|USD|EUR|GBP|JPY|INR|BRL|KRW|VND|CLP|ISK|BHD|IQD|JOD|KWD|LYD|OMR|TND|ILS|SAR|\\$|€|£|¥|￥|₹|₩|₪"
+        let pattern = "(?:(\(tokens))\\s*)?([0-9]+(?:[.,][0-9]+)*(?:[eE][+-]?[0-9]+)?)(?:\\s*(\(tokens)))?"
+        return try? NSRegularExpression(pattern: pattern, options: [])
+    }()
+
+    private static func isASCIIAlnum(_ ch: Character) -> Bool {
+        ch.isASCII && (ch.isLetter || ch.isNumber)
+    }
+
+    private static func trimBoundaryCurrencyTokens(
+        text: String,
+        fullRange: Range<String.Index>,
+        prefixSym: String?,
+        suffixSym: String?
+    ) -> (prefix: String?, suffix: String?, validSuffixBoundary: Bool) {
+        var pre = prefixSym
+        var suf = suffixSym
+        if let token = pre, let first = token.first, isASCIIAlnum(first),
+            fullRange.lowerBound > text.startIndex,
+            isASCIIAlnum(text[text.index(before: fullRange.lowerBound)])
+        {
+            pre = nil
+        }
+        if let token = suf, let last = token.last, isASCIIAlnum(last),
+            fullRange.upperBound < text.endIndex,
+            isASCIIAlnum(text[fullRange.upperBound])
+        {
+            suf = nil
+        }
+        // Reject percentages (`10%`) and bare numbers glued to trailing letters (`12.50ea`, `10x`).
+        if suf == nil, fullRange.upperBound < text.endIndex {
+            let nextChar = text[fullRange.upperBound]
+            if nextChar == "%" || isASCIIAlnum(nextChar) {
+                return (pre, suf, false)
+            }
+        }
+        return (pre, suf, true)
+    }
+
+    private static func isInvalidPriceContext(
+        text: String, fullRange: Range<String.Index>, numRange: Range<String.Index>,
+        hasDecimals: Bool, hasExplicitSymbol: Bool
+    ) -> Bool {
+        // Always reject negative prices (e.g. "-$5.00", "Discount -$5.00", "-10.500 KWD", "-¥100", "−¥100").
+        if fullRange.lowerBound > text.startIndex {
+            let before = text[text.index(before: fullRange.lowerBound)]
+            if before == "-" || before == "\u{2212}" { return true }
+        }
+        if numRange.lowerBound > text.startIndex {
+            let beforeNum = text[text.index(before: numRange.lowerBound)]
+            if beforeNum == "-" || beforeNum == "\u{2212}" { return true }
+        }
+        // Avoid matching date/time fragments like "12:30", "2026-12-20", or "2026/12/20".
+        if !hasDecimals && !hasExplicitSymbol {
+            if numRange.lowerBound > text.startIndex {
+                let prev = text[text.index(before: numRange.lowerBound)]
+                if ":/-#".contains(prev) || isASCIIAlnum(prev) { return true }
+            }
+            if fullRange.upperBound < text.endIndex {
+                let next = text[fullRange.upperBound]
+                if next == ":" || next == "/" || next == "-" { return true }
+            }
+        }
+        return false
+    }
+
     private static func parsePrice(in text: String, defaultCurrency: String) -> ParsedPrice? {
-        // Matches optional currency prefix/suffix with US decimals (`14.50`), European decimals (`14,50`),
-        // thousand-grouped decimals (`1,250.00` or `1.250,00`), thousand-grouped integers (`¥1,280`),
-        // or plain integers when paired with a currency symbol or zero-decimal currency (`$5`, `¥680`).
-        let pattern =
-            "(?:(R\\$|CHF|\\$|€|£|¥|￥|₹|₩)\\s*)?([0-9]{1,3}(?:[.,][0-9]{3})+(?:[.,][0-9]{2})?|[0-9]+[.,][0-9]{2}|[0-9]{1,7})(?:\\s*(€|£|¥|￥|₹|₩|CHF|USD|EUR|GBP|JPY|INR|BRL|KRW))?"
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return nil }
-        let nsRange = NSRange(text.startIndex..., in: text)
-        let matches = regex.matches(in: text, options: [], range: nsRange)
-
+        guard let regex = priceTokenRegex else { return nil }
+        let matches = regex.matches(in: text, options: [], range: NSRange(text.startIndex..., in: text))
         for match in matches.reversed() {
-            guard let fullRange = Range(match.range, in: text),
-                let numRange = Range(match.range(at: 2), in: text)
+            guard let fullRange = Range(match.range, in: text), let numRange = Range(match.range(at: 2), in: text)
             else { continue }
-            let prefixSym = Range(match.range(at: 1), in: text).map { String(text[$0]) }
-            let suffixSym = Range(match.range(at: 3), in: text).map { String(text[$0]) }
             let numberRaw = String(text[numRange])
-
-            let currency = currencyFromSymbol(prefixSym) ?? currencyFromSymbol(suffixSym)
+            if numberRaw.contains("e") || numberRaw.contains("E") { continue }
+            let boundary = trimBoundaryCurrencyTokens(
+                text: text, fullRange: fullRange,
+                prefixSym: Range(match.range(at: 1), in: text).map { String(text[$0]) },
+                suffixSym: Range(match.range(at: 3), in: text).map { String(text[$0]) })
+            guard boundary.validSuffixBoundary else { continue }
+            let currency = currencyFromSymbol(boundary.prefix) ?? currencyFromSymbol(boundary.suffix)
             let effectiveCurrency = currency ?? defaultCurrency.uppercased()
             let hasExplicitSymbol = currency != nil
             let hasDecimals = hasDecimalTail(numberRaw)
-            let isZeroDecimal = TabSplitCurrency.minorExponent(for: effectiveCurrency) == 0
-
-            // Reject bare integers unless currency is zero-decimal (`¥680`, `₩12000`) or an explicit symbol is present.
             if !hasDecimals {
-                if isZeroDecimal {
-                    if !hasExplicitSymbol && numberRaw.count < 2 { continue }
-                } else if !hasExplicitSymbol {
-                    continue
-                }
+                let isZero = TabSplitCurrency.minorExponent(for: effectiveCurrency) == 0
+                if isZero ? (!hasExplicitSymbol && numberRaw.count < 2) : !hasExplicitSymbol { continue }
             }
-
-            // Avoid matching date/time fragments like `12:30` or `2026`.
-            if !hasDecimals && !hasExplicitSymbol,
-                fullRange.lowerBound > text.startIndex
+            if isInvalidPriceContext(
+                text: text, fullRange: fullRange, numRange: numRange,
+                hasDecimals: hasDecimals, hasExplicitSymbol: hasExplicitSymbol)
             {
-                let prevChar = text[text.index(before: fullRange.lowerBound)]
-                if prevChar == ":" || prevChar == "/" || prevChar == "-" || prevChar == "#" {
-                    continue
-                }
+                continue
             }
-
             guard let minor = parseNumberToMinor(numberRaw, currency: effectiveCurrency) else { continue }
             return ParsedPrice(amountMinor: minor, detectedCurrency: currency, matchedRange: fullRange)
         }
@@ -358,56 +511,28 @@ public enum ReceiptLayoutParser: Sendable {
         guard let token else { return nil }
         switch token {
         case "R$", "BRL": return "BRL"
+        case "CA$": return "CAD"
+        case "A$": return "AUD"
         case "$", "USD": return "USD"
         case "€", "EUR": return "EUR"
         case "£", "GBP": return "GBP"
         case "¥", "￥", "JPY": return "JPY"
         case "₹", "INR": return "INR"
         case "₩", "KRW": return "KRW"
-        case "CHF": return "CHF"
+        case "₪", "ILS": return "ILS"
+        case "د.ك", "KWD": return "KWD"
+        case "CHF", "VND", "CLP", "ISK", "BHD", "IQD", "JOD", "LYD", "OMR", "TND", "SAR":
+            return token
         default: return nil
         }
     }
 
     private static func hasDecimalTail(_ raw: String) -> Bool {
-        raw.range(of: "[.,][0-9]{2}$", options: .regularExpression) != nil
+        raw.range(of: "[.,][0-9]+$", options: .regularExpression) != nil
     }
 
     private static func parseNumberToMinor(_ raw: String, currency: String) -> Int64? {
-        let exponent = TabSplitCurrency.minorExponent(for: currency)
-        if exponent == 0 {
-            let cleaned = raw.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: ".", with: "")
-            return Int64(cleaned)
-        }
-        // Determine whether `.` or `,` is the decimal separator.
-        let lastDot = raw.lastIndex(of: ".")
-        let lastComma = raw.lastIndex(of: ",")
-        let normalized: String
-        if let lastComma, lastDot == nil || lastComma > lastDot! {
-            let tailLen = raw.distance(from: raw.index(after: lastComma), to: raw.endIndex)
-            if tailLen == 2 {
-                let integerPart = raw[..<lastComma].replacingOccurrences(of: ".", with: "").replacingOccurrences(
-                    of: ",", with: "")
-                let fracPart = raw[raw.index(after: lastComma)...]
-                normalized = "\(integerPart).\(fracPart)"
-            } else {
-                normalized = raw.replacingOccurrences(of: ",", with: "")
-            }
-        } else if let lastDot {
-            let tailLen = raw.distance(from: raw.index(after: lastDot), to: raw.endIndex)
-            if tailLen == 2 {
-                let integerPart = raw[..<lastDot].replacingOccurrences(of: ",", with: "").replacingOccurrences(
-                    of: ".", with: "")
-                let fracPart = raw[raw.index(after: lastDot)...]
-                normalized = "\(integerPart).\(fracPart)"
-            } else {
-                normalized = raw.replacingOccurrences(of: ".", with: "")
-            }
-        } else {
-            normalized = raw
-        }
-        guard let value = Double(normalized), value.isFinite, value > 0, value <= 10_000_000 else { return nil }
-        return Int64((value * 100.0).rounded())
+        TabSplitCurrency.parseDecimalToMinor(raw, currency: currency, allowRounding: true, allowZero: false)
     }
 
     private static func cleanItemLabel(_ raw: String) -> String {
@@ -430,8 +555,35 @@ public enum ReceiptLayoutParser: Sendable {
     }
 }
 
+/// Per-participant component breakdown for an itemized receipt split.
+public struct ReceiptSplitParticipantBreakdown: Equatable, Hashable, Sendable {
+    public let itemSubtotalMinor: Int64
+    public let taxMinor: Int64
+    public let tipMinor: Int64
+    public let serviceMinor: Int64
+    public let totalMinor: Int64
+
+    public init(
+        itemSubtotalMinor: Int64,
+        taxMinor: Int64,
+        tipMinor: Int64,
+        serviceMinor: Int64,
+        totalMinor: Int64
+    ) {
+        self.itemSubtotalMinor = itemSubtotalMinor
+        self.taxMinor = taxMinor
+        self.tipMinor = tipMinor
+        self.serviceMinor = serviceMinor
+        self.totalMinor = totalMinor
+    }
+}
+
 /// Exact penny-balanced split math for Equal, Shares/Custom, and Itemized Receipt modes.
 public enum TabSplitCalculator: Sendable {
+    private static func scalarSort(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.unicodeScalars.lexicographicallyPrecedes(rhs.unicodeScalars)
+    }
+
     /// Splits `totalMinor` equally across `participantIDs` with exact penny balance.
     /// Remainder pennies go to `remainderRecipientID` first (if present), then deterministically sorted IDs.
     public static func splitEqual(
@@ -439,7 +591,7 @@ public enum TabSplitCalculator: Sendable {
         participantIDs: [String],
         remainderRecipientID: String? = nil
     ) -> [String: Int64] {
-        let unique = Array(Set(participantIDs.map { $0.lowercased() })).sorted()
+        let unique = Array(Set(participantIDs.map { $0.lowercased() })).sorted(by: scalarSort)
         guard totalMinor > 0, !unique.isEmpty else { return [:] }
         let count = Int64(unique.count)
         let base = totalMinor / count
@@ -461,62 +613,95 @@ public enum TabSplitCalculator: Sendable {
         return result
     }
 
-    /// Splits `totalMinor` proportionally by positive weights using the Largest Remainder (Hamilton) method.
-    public static func splitByWeights(totalMinor: Int64, weights: [String: Double]) -> [String: Int64] {
-        let positive = weights.compactMap { key, val -> (id: String, weight: Double)? in
-            guard val.isFinite, val > 0 else { return nil }
-            return (key.lowercased(), val)
-        }.sorted { $0.id < $1.id }
-        let totalWeight = positive.reduce(0.0) { $0 + $1.weight }
-        guard totalMinor > 0, totalMinor <= TabSplitCurrency.maxAmountMinor,
-            totalWeight.isFinite, totalWeight > 0
-        else { return [:] }
+    /// Splits `totalMinor` proportionally by positive integer weights using exact Largest Remainder
+    /// (Hamilton) arithmetic, summing duplicate case-insensitive keys and breaking ties by ascending lowercase scalar ID.
+    public static func splitByIntegerWeights(totalMinor: Int64, weights: [String: Int64]) -> [String: Int64] {
+        var merged: [String: UInt64] = [:]
+        for (key, val) in weights where val > 0 {
+            let norm = key.lowercased()
+            let (next, overflow) = merged[norm, default: 0].addingReportingOverflow(UInt64(val))
+            guard !overflow else { return [:] }
+            merged[norm] = next
+        }
+        let positive = merged.sorted { scalarSort($0.key, $1.key) }
+        guard totalMinor > 0, totalMinor <= TabSplitCurrency.maxAmountMinor, !positive.isEmpty else { return [:] }
+        var totalWeight: UInt64 = 0
+        for (_, weight) in positive {
+            let (next, overflow) = totalWeight.addingReportingOverflow(weight)
+            guard !overflow else { return [:] }
+            totalWeight = next
+        }
+        guard totalWeight > 0 else { return [:] }
+        let totalU64 = UInt64(totalMinor)
+        var floors: [(id: String, floorVal: Int64, remainder: UInt64)] = []
+        var sumFloors: Int64 = 0
+        for (id, weight) in positive {
+            let (high, low) = totalU64.multipliedFullWidth(by: weight)
+            let (q, rem) = totalWeight.dividingFullWidth((high: high, low: low))
+            guard let floorVal = Int64(exactly: q) else { return [:] }
+            let (nextSum, overflow) = sumFloors.addingReportingOverflow(floorVal)
+            guard !overflow else { return [:] }
+            sumFloors = nextSum
+            floors.append((id, floorVal, rem))
+        }
+        let remaining = Int(min(max(0, totalMinor - sumFloors), Int64(floors.count)))
+        let byRemainder = floors.sorted {
+            $0.remainder != $1.remainder ? $0.remainder > $1.remainder : scalarSort($0.id, $1.id)
+        }
+        var result = Dictionary(uniqueKeysWithValues: floors.map { ($0.id, $0.floorVal) })
+        for i in 0..<min(remaining, byRemainder.count) { result[byRemainder[i].id, default: 0] += 1 }
+        return result
+    }
 
+    /// Splits `totalMinor` proportionally by positive weights using the Largest Remainder (Hamilton) method,
+    /// summing duplicate case-insensitive keys.
+    public static func splitByWeights(totalMinor: Int64, weights: [String: Double]) -> [String: Int64] {
+        var merged: [String: Double] = [:]
+        for (key, val) in weights where val.isFinite && val > 0 {
+            let norm = key.lowercased()
+            let next = merged[norm, default: 0.0] + val
+            guard next.isFinite else { return [:] }
+            merged[norm] = next
+        }
+        let positive = merged.sorted { scalarSort($0.key, $1.key) }
+        let totalWeight = positive.reduce(0.0) { $0 + $1.value }
+        guard totalMinor > 0, totalMinor <= TabSplitCurrency.maxAmountMinor, totalWeight.isFinite, totalWeight > 0
+        else { return [:] }
         var floors: [(id: String, floorVal: Int64, remainder: Double)] = []
         var sumFloors: Int64 = 0
-        for entry in positive {
-            let ratio = entry.weight / totalWeight
+        for (id, weight) in positive {
+            let ratio = weight / totalWeight
             let exact = Double(totalMinor) * ratio
-            guard ratio.isFinite, exact.isFinite, exact >= 0,
-                let floorVal = Int64(exactly: floor(exact))
+            guard ratio.isFinite, exact.isFinite, exact >= 0, let floorVal = Int64(exactly: floor(exact))
             else { return [:] }
             let (nextSum, overflow) = sumFloors.addingReportingOverflow(floorVal)
             guard !overflow else { return [:] }
             sumFloors = nextSum
-            floors.append((entry.id, floorVal, exact - Double(floorVal)))
+            floors.append((id, floorVal, exact - Double(floorVal)))
         }
-
-        let remaining64 = max(0, totalMinor - sumFloors)
-        let remaining = Int(min(remaining64, Int64(floors.count)))
-        let byRemainder = floors.sorted { lhs, rhs in
-            if abs(lhs.remainder - rhs.remainder) > 1e-12 {
-                return lhs.remainder > rhs.remainder
-            }
-            return lhs.id < rhs.id
+        let remaining = Int(min(max(0, totalMinor - sumFloors), Int64(floors.count)))
+        let byRemainder = floors.sorted {
+            abs($0.remainder - $1.remainder) > 1e-12 ? $0.remainder > $1.remainder : scalarSort($0.id, $1.id)
         }
-
-        var result: [String: Int64] = [:]
-        for entry in floors {
-            result[entry.id] = entry.floorVal
-        }
-        for i in 0..<min(remaining, byRemainder.count) {
-            result[byRemainder[i].id, default: 0] += 1
-        }
+        var result = Dictionary(uniqueKeysWithValues: floors.map { ($0.id, $0.floorVal) })
+        for i in 0..<min(remaining, byRemainder.count) { result[byRemainder[i].id, default: 0] += 1 }
         return result
     }
 
-    /// Splits itemized receipt claims across participants, distributing `taxMinor` and `tipMinor`
-    /// proportionally to each person's claimed item subtotal with exact penny conservation.
-    public static func splitReceipt(
+    /// Splits itemized receipt claims across participants, distributing `taxMinor`, `tipMinor`, and
+    /// `serviceMinor` separately using exact Hamilton largest-remainder arithmetic with ascending
+    /// lowercase participant ID tie-breaks.
+    public static func splitReceiptDetailed(
         items: [ReceiptLineItem],
         claimsByItemID: [String: Set<String>],
         taxMinor: Int64,
         tipMinor: Int64,
+        serviceMinor: Int64 = 0,
         creditorID: String? = nil
-    ) -> [String: Int64] {
-        var preTaxSubtotals: [String: Int64] = [:]
+    ) -> [String: ReceiptSplitParticipantBreakdown] {
+        var subtotals: [String: Int64] = [:]
         for item in items where item.amountMinor > 0 {
-            let claimants = Array(claimsByItemID[item.id] ?? []).map { $0.lowercased() }.sorted()
+            let claimants = Array(claimsByItemID[item.id] ?? []).map { $0.lowercased() }.sorted(by: scalarSort)
             guard !claimants.isEmpty else { continue }
             let itemShares = splitEqual(
                 totalMinor: item.amountMinor,
@@ -524,20 +709,52 @@ public enum TabSplitCalculator: Sendable {
                 remainderRecipientID: creditorID
             )
             for (person, share) in itemShares {
-                preTaxSubtotals[person, default: 0] += share
+                let (next, overflow) = subtotals[person, default: 0].addingReportingOverflow(share)
+                guard !overflow, next <= TabSplitCurrency.maxAmountMinor else { return [:] }
+                subtotals[person] = next
             }
         }
-        guard !preTaxSubtotals.isEmpty else { return [:] }
+        guard !subtotals.isEmpty else { return [:] }
 
-        let weights = preTaxSubtotals.mapValues { Double($0) }
-        let extraMinor = max(0, taxMinor) + max(0, tipMinor)
-        let extraShares = extraMinor > 0 ? splitByWeights(totalMinor: extraMinor, weights: weights) : [:]
+        let taxShares = taxMinor > 0 ? splitByIntegerWeights(totalMinor: taxMinor, weights: subtotals) : [:]
+        let tipShares = tipMinor > 0 ? splitByIntegerWeights(totalMinor: tipMinor, weights: subtotals) : [:]
+        let serviceShares = serviceMinor > 0 ? splitByIntegerWeights(totalMinor: serviceMinor, weights: subtotals) : [:]
 
-        var finalTotals = preTaxSubtotals
-        for (person, share) in extraShares {
-            finalTotals[person, default: 0] += share
+        var breakdown: [String: ReceiptSplitParticipantBreakdown] = [:]
+        for (person, subtotal) in subtotals {
+            let tax = taxShares[person] ?? 0
+            let tip = tipShares[person] ?? 0
+            let service = serviceShares[person] ?? 0
+            let total = subtotal + tax + tip + service
+            breakdown[person] = ReceiptSplitParticipantBreakdown(
+                itemSubtotalMinor: subtotal,
+                taxMinor: tax,
+                tipMinor: tip,
+                serviceMinor: service,
+                totalMinor: total
+            )
         }
-        return finalTotals
+        return breakdown
+    }
+
+    /// Splits itemized receipt claims across participants, distributing `taxMinor`, `tipMinor`, and
+    /// `serviceMinor` proportionally to each person's claimed item subtotal with exact penny conservation.
+    public static func splitReceipt(
+        items: [ReceiptLineItem],
+        claimsByItemID: [String: Set<String>],
+        taxMinor: Int64,
+        tipMinor: Int64,
+        serviceMinor: Int64 = 0,
+        creditorID: String? = nil
+    ) -> [String: Int64] {
+        splitReceiptDetailed(
+            items: items,
+            claimsByItemID: claimsByItemID,
+            taxMinor: taxMinor,
+            tipMinor: tipMinor,
+            serviceMinor: serviceMinor,
+            creditorID: creditorID
+        ).mapValues(\.totalMinor)
     }
 }
 
@@ -790,7 +1007,7 @@ public enum TabSplitCollabCodec: Sendable {
         let modeRaw = object.fields["mode"]?.v.stringValue ?? TabSplitMode.equal.rawValue
         let mode = TabSplitMode(rawValue: modeRaw) ?? .equal
         var sharesMinor: [String: Int64] = [:]
-        for (_, item) in object.orderedActiveItems() {
+        for (itemID, item) in object.orderedActiveItems() where itemID.hasPrefix("share:") {
             if let pid = item.data["participant_id"]?.stringValue?.lowercased(),
                 let amount = item.data["amount_minor"]?.intValue,
                 amount > 0, amount <= TabSplitCurrency.maxAmountMinor

@@ -281,12 +281,13 @@ private struct PhotoVisionOverlayHost: View {
 
     @Environment(\.dismiss) private var dismissViewer
     @State private var dismissedReceiptPill = false
+    @State private var fallbackCurrency = "USD"
 
     private var detectedReceipt: ReceiptParseResult? {
         guard onRequestSplitReceipt != nil, !dismissedReceiptPill,
             let lines = textController?.snapshot?.lines, !lines.isEmpty
         else { return nil }
-        let parsed = ReceiptLayoutParser.parse(lines: lines)
+        let parsed = ReceiptLayoutParser.parse(lines: lines, fallbackCurrency: fallbackCurrency)
         return parsed.isReceipt ? parsed : nil
     }
 
@@ -369,6 +370,14 @@ private struct PhotoVisionOverlayHost: View {
         .onChange(of: labelsVisible) { _, visible in
             if visible {
                 model?.start(image: image, vault: vault)
+            }
+        }
+        .task(id: attachmentID) {
+            if let vault {
+                let loadedCurrency = PeerPaymentProfileStore.loadOwn(in: vault).defaultCurrency
+                if let normalized = PaymentHandleValidator.normalizeCurrency(loadedCurrency) {
+                    fallbackCurrency = normalized
+                }
             }
         }
         .onChange(of: textReadingActive) { _, active in

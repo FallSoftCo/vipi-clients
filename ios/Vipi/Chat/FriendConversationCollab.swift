@@ -9,6 +9,8 @@ struct DirectCollabHostModifier: ViewModifier {
     let isTrusted: Bool
     @Bindable var collab: CollabPlansSheetRouter
     let collabContext: CollabConversationContext?
+    var practiceLanguage: String = "en"
+    var nativeLanguage: String = "en"
     let onToast: (String, Bool) -> Void
     let onRefresh: () -> Void
 
@@ -60,7 +62,9 @@ struct DirectCollabHostModifier: ViewModifier {
                                 id: selfProfile.id, displayName: selfProfile.display_name, isSelf: true),
                             TabSplitParticipant(id: peer, displayName: chat.name(peer), isSelf: false)
                         ],
-                        initialReceipt: collab.receiptSplitSeed
+                        initialReceipt: collab.receiptSplitSeed,
+                        practiceLanguage: practiceLanguage,
+                        nativeLanguage: nativeLanguage
                     ) { toast in
                         onRefresh()
                         onToast(toast, false)
@@ -343,7 +347,10 @@ extension FriendConversationView {
 
     @ViewBuilder func directCollabAttachmentCards(_ item: ChatItem) -> some View {
         if !isMessageRequest, chat.isTrustedLive(peer), !blocked {
-            if let paymentReq = item.paymentRequest, let selfID = chat.profile?.id {
+            if let paymentReq = item.paymentRequest, let selfID = chat.profile?.id,
+                PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+                    paymentReq, outgoing: item.outgoing, peer: peer, accountID: selfID)
+            {
                 PaymentRequestDMCard(
                     request: paymentReq,
                     outgoing: item.outgoing,

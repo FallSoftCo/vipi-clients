@@ -39,12 +39,17 @@ enum VipiCollabStore {
         (try? vault.readTransaction { try canReadScopeInTransaction(vault, ref: ref) }) ?? false
     }
 
-    private static func isApprovedGroupMemberInTransaction(
+    static func isApprovedGroupMemberInTransaction(
         _ vault: MessageVault,
         groupID: UUID,
         memberID: UUID
     ) throws -> Bool {
         let groupKey = groupID.uuidString.lowercased()
+        if let activeBytes = try vault.get("group-active", "ids") {
+            guard let activeIDs = try? decoder.decode([UUID].self, from: activeBytes),
+                activeIDs.contains(groupID)
+            else { return false }
+        }
         guard try vault.get("group-membership-conflict", groupKey) == nil,
             let bytes = try vault.get("group-approved", groupKey),
             let roster = try? decoder.decode(ApprovedGroupMembershipProbe.self, from: bytes)
@@ -148,8 +153,14 @@ enum VipiCollabStore {
         now: Int64
     ) throws -> VipiCollabObject? {
         if payload.kind == .tabSplit {
-            let shareCount = payload.items.keys.filter { $0.hasPrefix("share:") }.count
-            if shareCount > maxTabSplitParticipants {
+            let shareItemCount = payload.items.filter {
+                $0.key.hasPrefix("share:") || $0.value.data["participant_id"] != nil
+            }.count
+            let effectiveShareCount =
+                shareItemCount > 0
+                ? shareItemCount
+                : (payload.fields["shares_minor"]?.v.objectValue?.count ?? 0)
+            if effectiveShareCount > maxTabSplitParticipants {
                 return nil
             }
         }
@@ -163,13 +174,6 @@ enum VipiCollabStore {
             if existingForScope.count >= Self.maxObjectsPerConversation {
                 return nil
             }
-        }
-        let maxActors = VipiCollabPayload.maxActorsCount(for: payload.kind)
-        if let existing, !payload.actorState.isEmpty,
-            existing.actorState[authenticatedSenderID] == nil,
-            existing.actorState.count >= maxActors
-        {
-            return existing
         }
         guard
             let merged = VipiCollabReducer.merge(

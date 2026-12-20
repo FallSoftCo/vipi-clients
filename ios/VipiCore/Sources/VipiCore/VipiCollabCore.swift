@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(CryptoKit)
-import CryptoKit
-#endif
 
 /// Recursive, strict Swift 6 `Sendable` JSON value used inside `VipiCollab` registers and items.
 public enum CollabJsonValue: Equatable, Hashable, Sendable {
@@ -271,8 +268,8 @@ public struct VipiCollabHLC: Equatable, Hashable, Comparable, Sendable, CustomSt
         case (.none, .some):
             return .orderedAscending
         case (.none, .none):
-            if lhs < rhs { return .orderedAscending }
-            if lhs > rhs { return .orderedDescending }
+            if VipiCollabReducer.scalarSort(lhs, rhs) { return .orderedAscending }
+            if VipiCollabReducer.scalarSort(rhs, lhs) { return .orderedDescending }
             return .orderedSame
         }
     }
@@ -300,15 +297,16 @@ public struct VipiCollabHLC: Equatable, Hashable, Comparable, Sendable, CustomSt
     /// Maximum allowed future clock skew for incoming HLC timestamps (24 hours).
     public static let maxFutureSkewMs: Int64 = 86_400_000
 
-    /// Clamps `raw`'s physical epoch component to `maxEpochMs` to prevent far-future HLC poisoning.
+    /// Clamps `raw`'s physical epoch component to `maxEpochMs` and resets `seq = 0` to prevent
+    /// far-future HLC poisoning from outranking honest ticks at `maxEpochMs`.
     public static func clampEpoch(_ raw: String, maxEpochMs: Int64) -> String {
         guard let parsed = parse(raw) else { return raw }
         if parsed.epochMs <= maxEpochMs { return parsed.rawValue }
         let clampedEpoch = max(0, maxEpochMs)
-        return VipiCollabHLC(epochMs: clampedEpoch, seq: parsed.seq, actor: parsed.actor)?.rawValue ?? parsed.rawValue
+        return VipiCollabHLC(epochMs: clampedEpoch, seq: 0, actor: parsed.actor)?.rawValue ?? parsed.rawValue
     }
 
-    /// Generates the next strictly monotonic HLC tick for `actorID`.
+    /// Generates the next strictly monotonic HLC tick for `actorID`, saturating at `(Int64.max, 9999)`.
     public static func next(nowMs: Int64, last: VipiCollabHLC?, actorID: String) -> VipiCollabHLC {
         let safeNow = max(0, nowMs)
         let tag = actorTag(from: actorID)
@@ -316,8 +314,10 @@ public struct VipiCollabHLC: Equatable, Hashable, Comparable, Sendable, CustomSt
             if last.seq < 9999 {
                 return VipiCollabHLC(epochMs: last.epochMs, seq: last.seq + 1, actor: tag)!
             }
-            let nextEpoch = last.epochMs < Int64.max ? last.epochMs + 1 : last.epochMs
-            return VipiCollabHLC(epochMs: nextEpoch, seq: 0, actor: tag)!
+            if last.epochMs < Int64.max {
+                return VipiCollabHLC(epochMs: last.epochMs + 1, seq: 0, actor: tag)!
+            }
+            return VipiCollabHLC(epochMs: Int64.max, seq: 9999, actor: tag)!
         }
         return VipiCollabHLC(epochMs: safeNow, seq: 0, actor: tag)!
     }
@@ -617,6 +617,12 @@ public struct VipiCollabPayload: Codable, Equatable, Hashable, Sendable {
         try c.encodeIfPresent(digest, forKey: .digest)
     }
 
+    private static func isDisallowedTitleControl(_ scalar: Unicode.Scalar) -> Bool {
+        let value = scalar.value
+        return value <= 0x1F || (0x7F...0x9F).contains(value)
+            || (0x202A...0x202E).contains(value) || (0x2066...0x2069).contains(value)
+    }
+
     public func validated() -> VipiCollabPayload? {
         guard version == Self.currentVersion,
             let uuid = UUID(uuidString: id),
@@ -630,7 +636,7 @@ public struct VipiCollabPayload: Codable, Equatable, Hashable, Sendable {
         if let title {
             let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard trimmed.count <= Self.maxTitleLength,
-                !trimmed.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+                !trimmed.unicodeScalars.contains(where: Self.isDisallowedTitleControl)
             else { return nil }
             sanitizedTitle = trimmed
         } else {
@@ -741,15 +747,16 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
         }
     }
 
-    /// Returns active (non-deleted) items sorted deterministically by fractional `rank`, then `itemID`.
+    /// Returns active (non-deleted) items sorted deterministically by fractional `rank`, then `itemID`
+    /// in Unicode scalar order.
     public func orderedActiveItems() -> [(id: String, item: CollabItem)] {
         items
             .filter { !$0.value.deleted }
             .sorted { lhs, rhs in
                 if lhs.value.rank != rhs.value.rank {
-                    return lhs.value.rank < rhs.value.rank
+                    return VipiCollabReducer.scalarSort(lhs.value.rank, rhs.value.rank)
                 }
-                return lhs.key < rhs.key
+                return VipiCollabReducer.scalarSort(lhs.key, rhs.key)
             }
             .map { (id: $0.key, item: $0.value) }
     }
@@ -770,369 +777,4 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
             digest: computed
         )
     }
-}
-
-/// Deterministic, commutative, associative, and idempotent CRDT reducer for `VipiCollab`.
-public enum VipiCollabReducer: Sendable {
-    private static func scalarSort(_ lhs: String, _ rhs: String) -> Bool {
-        lhs.unicodeScalars.lexicographicallyPrecedes(rhs.unicodeScalars)
-    }
-
-    private static func clampPayloadHLC(_ payload: VipiCollabPayload, nowMs: Int64) -> VipiCollabPayload {
-        guard nowMs > 0 else { return payload }
-        let (sum, overflow) = nowMs.addingReportingOverflow(VipiCollabHLC.maxFutureSkewMs)
-        let maxEpochMs = overflow ? Int64.max : sum
-        let clampedHlc = VipiCollabHLC.clampEpoch(payload.hlc, maxEpochMs: maxEpochMs)
-        let clampedFields = payload.fields.mapValues { reg in
-            CollabRegister(v: reg.v, hlc: VipiCollabHLC.clampEpoch(reg.hlc, maxEpochMs: maxEpochMs))
-        }
-        let clampedItems = payload.items.mapValues { item in
-            CollabItem(
-                rank: item.rank,
-                deleted: item.deleted,
-                hlc: VipiCollabHLC.clampEpoch(item.hlc, maxEpochMs: maxEpochMs),
-                data: item.data
-            )
-        }
-        let clampedActors = payload.actorState.mapValues { entries in
-            entries.mapValues { reg in
-                CollabRegister(v: reg.v, hlc: VipiCollabHLC.clampEpoch(reg.hlc, maxEpochMs: maxEpochMs))
-            }
-        }
-        return VipiCollabPayload(
-            version: payload.version,
-            id: payload.id,
-            kind: payload.kind,
-            op: payload.op,
-            hlc: clampedHlc,
-            title: payload.title,
-            fields: clampedFields,
-            items: clampedItems,
-            actorState: clampedActors,
-            digest: payload.digest
-        )
-    }
-
-    /// Merges an incoming `VipiCollabPayload` into an optional local `VipiCollabObject`.
-    /// When `authenticatedSenderID` is provided, `actor_state` ownership is strictly enforced across
-    /// ALL ops (`.create`, `.patch`, and `.snapshot`), and `tab_split` creator/creditor field
-    /// authority prevents non-creditors from altering totals, shares, currency, or creditor identity.
-    public static func merge(
-        local: VipiCollabObject?,
-        incoming rawIncoming: VipiCollabPayload,
-        authenticatedSenderID: String? = nil,
-        nowMs: Int64 = 0
-    ) -> VipiCollabObject? {
-        guard let validated = rawIncoming.validated() else { return local }
-        let incoming = clampPayloadHLC(validated, nowMs: nowMs)
-        if let local, (local.id != incoming.id || local.kind != incoming.kind) {
-            return local
-        }
-
-        let normalizedAuthSender = authenticatedSenderID?.lowercased()
-        let existingCreditor = local?.fields["creditor_id"]?.v.stringValue?.lowercased()
-        if incoming.kind == .tabSplit {
-            // Reject PATCH-before-CREATE for tab_split so attackers cannot seed a creditor-less stub.
-            if local == nil, incoming.op == .patch {
-                return nil
-            }
-            if local == nil {
-                guard let claimedCreditor = incoming.fields["creditor_id"]?.v.stringValue?.lowercased(),
-                    UUID(uuidString: claimedCreditor) != nil
-                else { return nil }
-                if let normalizedAuthSender, claimedCreditor != normalizedAuthSender {
-                    return nil
-                }
-            }
-        }
-        let nonCreditorTabSplitMutation: Bool = {
-            guard incoming.kind == .tabSplit, let normalizedAuthSender else { return false }
-            if let existingCreditor {
-                return normalizedAuthSender != existingCreditor
-            }
-            // Initial `.create`/`.snapshot` already verified `claimedCreditor == normalizedAuthSender` above.
-            return local != nil
-        }()
-
-        let previousHlc = local?.hlc
-        var merged =
-            local
-            ?? VipiCollabObject(
-                version: incoming.version,
-                id: incoming.id,
-                kind: incoming.kind,
-                hlc: incoming.hlc,
-                title: nil,
-                fields: [:],
-                items: [:],
-                actorState: [:],
-                digest: "00000000",
-                updatedAtMs: nowMs
-            )
-
-        // Advance object-level max HLC.
-        if VipiCollabHLC.compare(incoming.hlc, merged.hlc) == .orderedDescending {
-            merged.hlc = incoming.hlc
-        }
-
-        // LWW title merge unified strictly on `obj.hlc` (matches Android byte-for-byte).
-        if !nonCreditorTabSplitMutation, let incomingTitle = incoming.title, !incomingTitle.isEmpty {
-            let currentTitle = merged.title ?? ""
-            if currentTitle.isEmpty {
-                merged.title = incomingTitle
-            } else if let previousHlc {
-                let cmp = VipiCollabHLC.compare(incoming.hlc, previousHlc)
-                if cmp == .orderedDescending
-                    || (cmp == .orderedSame && incomingTitle >= currentTitle)
-                {
-                    merged.title = incomingTitle
-                }
-            } else {
-                merged.title = incomingTitle
-            }
-        }
-
-        // 1. LWW scalar registers (`fields`) & 2. Fractional-indexed tombstone items (`items`).
-        if !nonCreditorTabSplitMutation {
-            mergeFieldsAndItems(from: incoming, into: &merged)
-        }
-
-        // 3. Conflict-free per-actor registers (`actor_state`) with strict ownership & per-kind cap.
-        mergeActorStates(from: incoming, into: &merged, normalizedAuthSender: normalizedAuthSender)
-
-        merged.updatedAtMs = max(merged.updatedAtMs, nowMs)
-        merged.digest = computeDigest(for: merged)
-        guard let encoded = try? JSONEncoder().encode(merged),
-            encoded.count <= VipiCollabPayload.maxSerializedBytes
-        else {
-            return local
-        }
-        return merged
-    }
-
-    private static func mergeFieldsAndItems(from incoming: VipiCollabPayload, into merged: inout VipiCollabObject) {
-        for key in incoming.fields.keys.sorted(by: scalarSort) {
-            guard let candidate = incoming.fields[key] else { continue }
-            if let existing = merged.fields[key] {
-                merged.fields[key] = mergeRegister(existing, candidate)
-            } else if merged.fields.count < VipiCollabPayload.maxFieldsCount {
-                merged.fields[key] = candidate
-            }
-        }
-        for itemID in incoming.items.keys.sorted(by: scalarSort) {
-            guard let candidate = incoming.items[itemID] else { continue }
-            if let existing = merged.items[itemID] {
-                merged.items[itemID] = mergeItem(existing, candidate)
-            } else if merged.items.count < VipiCollabPayload.maxItemsCount {
-                merged.items[itemID] = candidate
-            }
-        }
-    }
-
-    private static func mergeActorStates(
-        from incoming: VipiCollabPayload,
-        into merged: inout VipiCollabObject,
-        normalizedAuthSender: String?
-    ) {
-        let maxActors = VipiCollabPayload.maxActorsCount(for: incoming.kind)
-        for actorID in incoming.actorState.keys.sorted(by: scalarSort) {
-            guard let incomingEntries = incoming.actorState[actorID] else { continue }
-            let normalizedActor = actorID.lowercased()
-            if let normalizedAuthSender, normalizedActor != normalizedAuthSender {
-                continue
-            }
-            if merged.actorState[normalizedActor] == nil, merged.actorState.count >= maxActors {
-                continue
-            }
-            var actorMap = merged.actorState[normalizedActor] ?? [:]
-            for key in incomingEntries.keys.sorted(by: scalarSort) {
-                guard let candidate = incomingEntries[key] else { continue }
-                if let existing = actorMap[key] {
-                    actorMap[key] = mergeRegister(existing, candidate)
-                } else if actorMap.count < 64 {
-                    actorMap[key] = candidate
-                }
-            }
-            merged.actorState[normalizedActor] = actorMap
-        }
-    }
-
-    public static func mergeRegister(_ lhs: CollabRegister, _ rhs: CollabRegister) -> CollabRegister {
-        let cmp = VipiCollabHLC.compare(rhs.hlc, lhs.hlc)
-        if cmp == .orderedDescending { return rhs }
-        if cmp == .orderedAscending { return lhs }
-        return rhs.v.canonicalJSONString >= lhs.v.canonicalJSONString ? rhs : lhs
-    }
-
-    public static func mergeItem(_ lhs: CollabItem, _ rhs: CollabItem) -> CollabItem {
-        let cmp = VipiCollabHLC.compare(rhs.hlc, lhs.hlc)
-        if cmp == .orderedDescending { return rhs }
-        if cmp == .orderedAscending { return lhs }
-        if rhs.deleted != lhs.deleted {
-            return rhs.deleted ? rhs : lhs
-        }
-        if rhs.rank != lhs.rank {
-            return rhs.rank > lhs.rank ? rhs : lhs
-        }
-        let lhsCanon = CollabJsonValue.object(lhs.data).canonicalJSONString
-        let rhsCanon = CollabJsonValue.object(rhs.data).canonicalJSONString
-        return rhsCanon >= lhsCanon ? rhs : lhs
-    }
-
-    /// Computes a deterministic 8-hex-character SHA-256 state digest matching Android `VipiCollabCore.computeDigest`
-    /// byte-for-byte over canonical sorted CRDT state.
-    public static func computeDigest(for object: VipiCollabObject) -> String {
-        var canonical = ""
-        canonical.reserveCapacity(256)
-        canonical += "v\(object.version)\n"
-        canonical += "\(object.id)\n"
-        canonical += "\(object.kind.rawValue)\n"
-        canonical += "\(object.title ?? "")\n"
-        for key in object.fields.keys.sorted(by: scalarSort) {
-            if let reg = object.fields[key] {
-                let normHlc = VipiCollabHLC.canonicalize(reg.hlc)
-                canonical += "F:\(key)=\(normHlc):\(reg.v.canonicalJSONString)\n"
-            }
-        }
-        for itemID in object.items.keys.sorted(by: scalarSort) {
-            if let item = object.items[itemID] {
-                let dataCanon = CollabJsonValue.object(item.data).canonicalJSONString
-                let deletedStr = item.deleted ? "true" : "false"
-                let normHlc = VipiCollabHLC.canonicalize(item.hlc)
-                canonical += "I:\(itemID)=\(normHlc):\(item.rank):\(deletedStr):\(dataCanon)\n"
-            }
-        }
-        for actorID in object.actorState.keys.sorted(by: scalarSort) {
-            if let entries = object.actorState[actorID] {
-                for key in entries.keys.sorted(by: scalarSort) {
-                    if let reg = entries[key] {
-                        let normHlc = VipiCollabHLC.canonicalize(reg.hlc)
-                        canonical += "A:\(actorID):\(key)=\(normHlc):\(reg.v.canonicalJSONString)\n"
-                    }
-                }
-            }
-        }
-        return sha256Prefix8Hex(Data(canonical.utf8))
-    }
-
-    /// Builds a validated `VipiCollabPayload` with its computed 8-hex digest.
-    public static func makePayload(
-        id: String,
-        kind: VipiCollabKind,
-        op: VipiCollabOp,
-        hlc: String,
-        title: String? = nil,
-        fields: [String: CollabRegister] = [:],
-        items: [String: CollabItem] = [:],
-        actorState: [String: [String: CollabRegister]] = [:]
-    ) -> VipiCollabPayload {
-        let tempObject = VipiCollabObject(
-            id: id,
-            kind: kind,
-            hlc: hlc,
-            title: title,
-            fields: fields,
-            items: items,
-            actorState: actorState
-        )
-        return VipiCollabPayload(
-            version: VipiCollabPayload.currentVersion,
-            id: id,
-            kind: kind,
-            op: op,
-            hlc: hlc,
-            title: title,
-            fields: fields,
-            items: items,
-            actorState: actorState,
-            digest: computeDigest(for: tempObject)
-        )
-    }
-
-    private static func sha256Prefix8Hex(_ data: Data) -> String {
-        #if canImport(CryptoKit)
-        let digest = SHA256.hash(data: data)
-        return digest.prefix(4).map { String(format: "%02x", $0) }.joined()
-        #else
-        return pureSHA256Prefix8Hex(data)
-        #endif
-    }
-
-    #if !canImport(CryptoKit)
-    private static func pureSHA256Prefix8Hex(_ data: Data) -> String {
-        let k: [UInt32] = [
-            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-        ]
-        var bytes = [UInt8](data)
-        let bitLen = UInt64(bytes.count) * 8
-        bytes.append(0x80)
-        while bytes.count % 64 != 56 { bytes.append(0) }
-        for shift in stride(from: 56, through: 0, by: -8) {
-            bytes.append(UInt8((bitLen >> UInt64(shift)) & 0xFF))
-        }
-        var h0: UInt32 = 0x6a09e667
-        var h1: UInt32 = 0xbb67ae85
-        var h2: UInt32 = 0x3c6ef372
-        var h3: UInt32 = 0xa54ff53a
-        var h4: UInt32 = 0x510e527f
-        var h5: UInt32 = 0x9b05688c
-        var h6: UInt32 = 0x1f83d9ab
-        var h7: UInt32 = 0x5be0cd19
-        func rotr(_ x: UInt32, _ n: UInt32) -> UInt32 { (x >> n) | (x << (32 - n)) }
-        for chunkStart in stride(from: 0, to: bytes.count, by: 64) {
-            var w = [UInt32](repeating: 0, count: 64)
-            for i in 0..<16 {
-                let base = chunkStart + i * 4
-                w[i] =
-                    (UInt32(bytes[base]) << 24) | (UInt32(bytes[base + 1]) << 16)
-                    | (UInt32(bytes[base + 2]) << 8) | UInt32(bytes[base + 3])
-            }
-            for i in 16..<64 {
-                let s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3)
-                let s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10)
-                w[i] = w[i - 16] &+ s0 &+ w[i - 7] &+ s1
-            }
-            var a = h0
-            var b = h1
-            var c = h2
-            var d = h3
-            var e = h4
-            var f = h5
-            var g = h6
-            var h = h7
-            for i in 0..<64 {
-                let s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)
-                let ch = (e & f) ^ ((~e) & g)
-                let temp1 = h &+ s1 &+ ch &+ k[i] &+ w[i]
-                let s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)
-                let maj = (a & b) ^ (a & c) ^ (b & c)
-                let temp2 = s0 &+ maj
-                h = g
-                g = f
-                f = e
-                e = d &+ temp1
-                d = c
-                c = b
-                b = a
-                a = temp1 &+ temp2
-            }
-            h0 = h0 &+ a
-            h1 = h1 &+ b
-            h2 = h2 &+ c
-            h3 = h3 &+ d
-            h4 = h4 &+ e
-            h5 = h5 &+ f
-            h6 = h6 &+ g
-            h7 = h7 &+ h
-        }
-        return String(format: "%08x", h0)
-    }
-    #endif
 }

@@ -493,7 +493,10 @@ struct FriendConversationView: View {
             .modifier(
                 DirectCollabHostModifier(
                     chat: chat, peer: peer, isTrusted: canOpenMediaDrawer, collab: collab,
-                    collabContext: directCollabContext, onToast: { showQoLToast($0, openSettings: $1) },
+                    collabContext: directCollabContext,
+                    practiceLanguage: languageSelection.target,
+                    nativeLanguage: state.knownLanguage,
+                    onToast: { showQoLToast($0, openSettings: $1) },
                     onRefresh: refresh)
             )
             .immersionBrowserHost(
