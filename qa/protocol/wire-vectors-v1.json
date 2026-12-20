@@ -6,7 +6,9 @@
   "schema_notes": {
     "saved_message_record": "Strictly local encrypted vault record (never transmitted on the wire). Android uses compact single-letter JSON keys (v,c,m,s,e,mt,st,b,r) while iOS uses Swift Codable camelCase keys — intentionally platform-local, not a wire contract.",
     "payment_rail_interac": "Interac is not currently a supported PaymentRailKind on either Android or iOS (both implement the exact same 11 kinds); interac is exercised in partial-invalid / all-invalid vectors to verify forward-compatible unknown-rail skipping.",
-    "call_me_wire_actions": "Wire actions are request, ack, cancel, resolved (snooze is strictly local UI/state-machine state; note/when_after_ms do not exist on wire — wire keys are window, delay_min, expires_at_ms, topic)."
+    "call_me_wire_actions": "Wire actions are request, ack, cancel, resolved (snooze is strictly local UI/state-machine state; note/when_after_ms do not exist on wire — wire keys are window, delay_min, expires_at_ms, topic).",
+    "collab_obj_title_policy": "Pending cross-platform alignment: Kotlin sanitizeTitle currently strips ISO controls, uses UTF-16 trim(), and slices .take(200) (bug: splits surrogate pairs), whereas Swift validated() rejects ISO controls and titles > 200 Characters and trims Unicode whitespace including U+00A0. Canonical wire rule requires never splitting UTF-16 surrogate pairs (clamp/reject by Unicode scalar or grapheme clusters); strict-reject vs sanitize remains open.",
+    "ice_empty_sdp_mid_policy": "Empty or absent sdp_mid means 'no SDP mid' on both platforms: Android normalizes null/absent sdp_mid to \"\" while Swift normalizes \"\", whitespace-only, or absent sdp_mid to nil; both accept valid ICE candidates with empty sdp_mid."
   },
   "collab_obj": {
     "field_name": "collab_obj",

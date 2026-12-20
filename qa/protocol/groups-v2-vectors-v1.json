@@ -3835,7 +3835,7 @@
   ],
   "skdm_requests_response_vectors": {
     "envelope_key": "requests",
-    "schema_note": "GET /v1/groups/skdm-requests returns a JSON object {\"requests\": [...]} where requested_at is serialized via Python datetime.isoformat() in UTC (+00:00); clients also accept RFC 3339 Z timestamps.",
+    "schema_note": "GET /v1/groups/skdm-requests returns a JSON object {\"requests\": [...]} where requested_at is serialized via Python datetime.isoformat() in UTC (+00:00, optionally with fractional microseconds such as .123456+00:00); clients also accept RFC 3339 Z timestamps.",
     "required_fields": [
       "group_id",
       "requester_id",
@@ -3851,6 +3851,11 @@
       {
         "name": "single_pending_skdm_request_plus_offset",
         "response_json": "{\"requests\":[{\"group_id\":\"10000000-0000-4000-8000-000000000001\",\"requested_at\":\"2026-12-20T16:00:00+00:00\",\"requester_device_id\":\"c1c1c1c1-0000-4000-8000-000000000033\",\"requester_id\":\"cccccccc-0000-4000-8000-000000000003\"}]}",
+        "expected_count": 1
+      },
+      {
+        "name": "single_pending_skdm_request_fractional_microseconds",
+        "response_json": "{\"requests\":[{\"group_id\":\"10000000-0000-4000-8000-000000000001\",\"requested_at\":\"2026-12-20T16:00:00.123456+00:00\",\"requester_device_id\":\"c1c1c1c1-0000-4000-8000-000000000033\",\"requester_id\":\"cccccccc-0000-4000-8000-000000000003\"}]}",
         "expected_count": 1
       },
       {

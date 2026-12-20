@@ -324,7 +324,7 @@ def process_spec(spec: dict, input_dir: Path, out_dir: Path, ios_dir: Path) -> d
             "overrides_added": added_overrides,
         },
         "reproduce": (
-            f"python3 scripts/curate-reading-lexicons.py --input-dir <lexicon-out-dir>"
+            "python3 scripts/curate-reading-lexicons.py --input-dir <lexicon-out-dir>"
         ),
         "semantics": spec["semantics"],
     }

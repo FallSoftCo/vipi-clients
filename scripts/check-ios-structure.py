@@ -372,7 +372,7 @@ def check_app_file_sizes(
     for path in app_files + core_files:
         loc = len(path.read_text(encoding="utf-8").splitlines())
         rel = path.relative_to(root).as_posix()
-        if path.is_relative_to(vipi_dir) and loc > max_loc:
+        if loc > max_loc:
             max_loc = loc
             max_file = rel
         if loc > HARD_MAX_APP_SWIFT_LOC:

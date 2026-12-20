@@ -12,6 +12,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 from pathlib import Path, PurePosixPath
 import posixpath
 import shutil
@@ -31,7 +32,13 @@ FILES = (
     "scripts/export-marked-chinese-readings.mjs",
     "scripts/build-arabic-reading-lexicon.py",
     "scripts/curate-reading-lexicons.py",
+    "qa/protocol/arabic-immersion-vectors-v1.json",
+    "qa/protocol/groups-v2-vectors-v1.json",
     "qa/protocol/multilang-immersion-vectors-v1.json",
+    "qa/protocol/phonemizer-vectors-v1.json",
+    "qa/protocol/pronunciation-vectors-v1.json",
+    "qa/protocol/receipt-currency-vectors-v1.json",
+    "qa/protocol/wire-vectors-v1.json",
     "qa/immersion/chinese-reading-upstream-r01/pinyin-pro-3.29.5.tgz",
     "qa/immersion/chinese-reading-upstream-r01/LICENSE.upstream",
     "qa/immersion/chinese-reading-upstream-r01/provenance.json",
@@ -67,7 +74,8 @@ EXCLUSION_REASONS = {
 
 def excluded_source(name):
     return name in EXCLUDED or any(
-        name.startswith(prefix) for prefix in EXCLUDED_SUBTREES
+        name == prefix.rstrip("/") or name.startswith(prefix)
+        for prefix in EXCLUDED_SUBTREES
     )
 
 
@@ -88,6 +96,70 @@ def safe_name(name):
     if path.is_absolute() or ".." in path.parts or "\\" in name:
         raise ValueError("Unsafe archive name")
     return name
+
+
+STAGING_SYMLINK_SKIP_DIRS = frozenset(
+    (".git", ".gradle", ".cxx", ".build", "DerivedData", "build", "__pycache__")
+)
+
+
+def reject_symlinks_in_selection(
+    root, selections=None, skip_dirs=STAGING_SYMLINK_SKIP_DIRS
+):
+    """Fail if the working/staging copy of any selected source entry is a symlink.
+
+    Guards against fuse.sshfs and staging symlink traps before archive export
+    while skipping generated build output directories (unless a directory with
+    that name is itself a symlink).
+    """
+    base = Path(root)
+    if base.is_symlink():
+        raise ValueError(
+            "Symlinks rejected in exported source selection: root " + str(base)
+        )
+    targets = (*TREES, *FILES, *FIXTURE_TREES) if selections is None else selections
+    found = set()
+    for entry in targets:
+        safe_name(entry)
+        if excluded_source(entry):
+            continue
+        parts = PurePosixPath(entry).parts
+        target = base
+        symlinked = False
+        for idx, part in enumerate(parts):
+            target = target / part
+            if target.is_symlink():
+                found.add(PurePosixPath(*parts[: idx + 1]).as_posix())
+                symlinked = True
+                break
+        if symlinked or not target.is_dir():
+            continue
+        for current, dirnames, filenames in os.walk(target, followlinks=False):
+            current_path = Path(current)
+            pruned_dirs = []
+            for dirname in sorted(dirnames):
+                child = current_path / dirname
+                rel = child.relative_to(base).as_posix()
+                if excluded_source(rel + "/") or excluded_source(rel):
+                    continue
+                if child.is_symlink():
+                    found.add(rel)
+                    continue
+                if dirname not in skip_dirs:
+                    pruned_dirs.append(dirname)
+            dirnames[:] = pruned_dirs
+            for filename in sorted(filenames):
+                child = current_path / filename
+                rel = child.relative_to(base).as_posix()
+                if excluded_source(rel):
+                    continue
+                if child.is_symlink():
+                    found.add(rel)
+    if found:
+        raise ValueError(
+            "Symlinks rejected in exported source selection: "
+            + ", ".join(sorted(found))
+        )
 
 
 def verify_provider_build_inputs(android_build, ios_project):
@@ -146,6 +218,7 @@ def main():
             raise ValueError("Upstream archive differs: " + row["path"])
 
     selections = [*TREES, *FILES, *FIXTURE_TREES]
+    reject_symlinks_in_selection(root, selections)
     # Check every explicit input exists in this revision before creating output.
     for name in selections:
         subprocess.run(

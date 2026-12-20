@@ -18,7 +18,6 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
-import sys
 import time
 from typing import Iterable
 
@@ -257,7 +256,9 @@ def configure_template(src: Path, dst: Path, subs: dict[str, str]) -> None:
     dst.write_text(text, encoding="utf-8")
 
 
-def generate_headers(bergamot_root: Path, gen_dir: Path, slice_label: str) -> tuple[Path, Path]:
+def generate_headers(
+    bergamot_root: Path, gen_dir: Path, slice_label: str
+) -> tuple[Path, Path]:
     bergamot_gen = gen_dir / "bergamot_gen"
     sp_gen = gen_dir / "sp_gen"
     (bergamot_gen / "common").mkdir(parents=True, exist_ok=True)
@@ -355,7 +356,9 @@ def build_slice(
         shutil.rmtree(slice_dir)
     obj_dir.mkdir(parents=True)
 
-    bergamot_gen, sp_gen = generate_headers(bergamot_root, slice_dir / "gen", slice_name)
+    bergamot_gen, sp_gen = generate_headers(
+        bergamot_root, slice_dir / "gen", slice_name
+    )
 
     marian_src = bergamot_root / "marian-fork/src"
     tp = marian_src / "3rd_party"
@@ -370,9 +373,12 @@ def build_slice(
     include_dir = root / "include"
 
     common_base = [
-        "-arch", "arm64",
-        "-target", target_triple,
-        "-isysroot", sdk_path,
+        "-arch",
+        "arm64",
+        "-target",
+        target_triple,
+        "-isysroot",
+        sdk_path,
         "-O3",
         "-fPIC",
         "-fvisibility=hidden",
@@ -385,7 +391,9 @@ def build_slice(
 
     tasks: list[tuple[list[str], Path]] = []
 
-    def add_job(compiler_cmd: list[str], src: Path, rel_id: str, extra: Iterable[str]) -> None:
+    def add_job(
+        compiler_cmd: list[str], src: Path, rel_id: str, extra: Iterable[str]
+    ) -> None:
         obj = obj_dir / (rel_id + ".o")
         cmd = [*compiler_cmd, *extra, "-c", str(src), "-o", str(obj)]
         tasks.append((cmd, obj))
@@ -450,7 +458,9 @@ def build_slice(
         "-Wno-unused-value",
         "-Wno-deprecated-declarations",
     ]
-    for src in sorted([*yaml_root.glob("*.cpp"), *(yaml_root / "contrib").glob("*.cpp")]):
+    for src in sorted(
+        [*yaml_root.glob("*.cpp"), *(yaml_root / "contrib").glob("*.cpp")]
+    ):
         rel = src.relative_to(yaml_root).as_posix()
         add_job(cxx_base, src, f"yaml/{rel}", yaml_flags)
 
@@ -516,7 +526,12 @@ def build_slice(
     ]
     for rel in MARIAN_SOURCES:
         add_job(cxx_base, marian_src / rel, f"marian/{rel}", marian_flags)
-    add_job(cxx_base, bergamot_gen / "common/build_info.cpp", "marian/build_info", marian_flags)
+    add_job(
+        cxx_base,
+        bergamot_gen / "common/build_info.cpp",
+        "marian/build_info",
+        marian_flags,
+    )
 
     # 9. Bergamot translator
     translator_flags = [
@@ -591,9 +606,17 @@ def build_slice(
         "-Wno-unused-value",
         "-Wno-deprecated-declarations",
     ]
-    add_job(cxx_base, root / "src/vipi_bergamot_c_api.cpp", "api/vipi_bergamot_c_api", api_flags)
+    add_job(
+        cxx_base,
+        root / "src/vipi_bergamot_c_api.cpp",
+        "api/vipi_bergamot_c_api",
+        api_flags,
+    )
 
-    print(f"[{slice_name}] Compiling {len(tasks)} translation units with {jobs} workers...", flush=True)
+    print(
+        f"[{slice_name}] Compiling {len(tasks)} translation units with {jobs} workers...",
+        flush=True,
+    )
     objs: list[Path] = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futs = {pool.submit(compile_unit, cmd, obj): obj for cmd, obj in tasks}
@@ -602,7 +625,9 @@ def build_slice(
             objs.append(fut.result())
             done_count += 1
             if done_count % 50 == 0 or done_count == len(tasks):
-                print(f"[{slice_name}]   compiled {done_count}/{len(tasks)}", flush=True)
+                print(
+                    f"[{slice_name}]   compiled {done_count}/{len(tasks)}", flush=True
+                )
 
     objs.sort()
     filelist = slice_dir / "objects.filelist"
@@ -611,21 +636,32 @@ def build_slice(
     # Relocatable link + symbol localization: ONLY `_vipi_*` remain external defined symbols!
     merged_obj = slice_dir / "VipiBergamot_merged.o"
     exports_file = root / "src/vipi_bergamot.exports"
-    print(f"[{slice_name}] Relocatable-linking & localizing non-ABI symbols...", flush=True)
-    run([
-        ld_bin,
-        "-r",
-        "-arch", "arm64",
-        "-exported_symbols_list", str(exports_file),
-        "-filelist", str(filelist),
-        "-o", str(merged_obj),
-    ])
+    print(
+        f"[{slice_name}] Relocatable-linking & localizing non-ABI symbols...",
+        flush=True,
+    )
+    run(
+        [
+            ld_bin,
+            "-r",
+            "-arch",
+            "arm64",
+            "-exported_symbols_list",
+            str(exports_file),
+            "-filelist",
+            str(filelist),
+            "-o",
+            str(merged_obj),
+        ]
+    )
 
     # Verify exported symbols strictly match exports_file
     nm_out = run([nm_bin, "-gU", "-j", str(merged_obj)])
     exported = sorted(line.strip() for line in nm_out.splitlines() if line.strip())
     expected = sorted(
-        line.strip() for line in exports_file.read_text(encoding="utf-8").splitlines() if line.strip()
+        line.strip()
+        for line in exports_file.read_text(encoding="utf-8").splitlines()
+        if line.strip()
     )
     if exported != expected:
         raise RuntimeError(
@@ -633,13 +669,18 @@ def build_slice(
             f"Expected ({len(expected)}): {expected}\n"
             f"Actual   ({len(exported)}): {exported}"
         )
-    print(f"[{slice_name}] Verified nm -gU ({len(exported)} symbols): {', '.join(exported)}", flush=True)
+    print(
+        f"[{slice_name}] Verified nm -gU ({len(exported)} symbols): {', '.join(exported)}",
+        flush=True,
+    )
 
     # Package as static framework
     fw_dir = slice_dir / "VipiBergamot.framework"
     (fw_dir / "Headers").mkdir(parents=True)
     (fw_dir / "Modules").mkdir(parents=True)
-    shutil.copy2(include_dir / "vipi_bergamot_c_api.h", fw_dir / "Headers/vipi_bergamot_c_api.h")
+    shutil.copy2(
+        include_dir / "vipi_bergamot_c_api.h", fw_dir / "Headers/vipi_bergamot_c_api.h"
+    )
     shutil.copy2(include_dir / "module.modulemap", fw_dir / "Modules/module.modulemap")
     write_framework_plist(fw_dir / "Info.plist", platform_name, min_os)
 
@@ -661,7 +702,10 @@ def build_slice(
 
     elapsed = time.monotonic() - t0
     size_mb = fw_bin.stat().st_size / (1024 * 1024)
-    print(f"[{slice_name}] Built {fw_dir} ({size_mb:.2f} MiB) in {elapsed:.1f}s", flush=True)
+    print(
+        f"[{slice_name}] Built {fw_dir} ({size_mb:.2f} MiB) in {elapsed:.1f}s",
+        flush=True,
+    )
     return fw_dir
 
 
@@ -732,13 +776,18 @@ def main() -> int:
         shutil.rmtree(output_xcf)
 
     print(f"Packaging {output_xcf} via xcodebuild -create-xcframework...", flush=True)
-    run([
-        "xcodebuild",
-        "-create-xcframework",
-        "-framework", str(ios_fw),
-        "-framework", str(sim_fw),
-        "-output", str(output_xcf),
-    ])
+    run(
+        [
+            "xcodebuild",
+            "-create-xcframework",
+            "-framework",
+            str(ios_fw),
+            "-framework",
+            str(sim_fw),
+            "-output",
+            str(output_xcf),
+        ]
+    )
     print(f"SUCCESS: {output_xcf}", flush=True)
     return 0
 

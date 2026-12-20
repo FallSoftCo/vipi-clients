@@ -96,7 +96,7 @@
         },
         "expected_normalized_display_name": null,
         "expected_valid_after_normalization": true,
-        "note": "Android HistoryBackupCodec normalizes blank display_name to JSONObject.NULL; iOS should trim/normalize whitespace-only names to nil symmetrically."
+        "note": "Canonical rule: whitespace-only display_name (including Unicode whitespace such as U+00A0/U+0085) normalizes to null/nil, while username stays strict (null or valid handle regex; blank usernames are rejected). A6/I6 will align native HistoryBackupCodec.{kt,swift} to this rule (Unicode whitespace check and Swift optional() blank-to-nil)."
       },
       {
         "name": "message_text_nbsp_only",

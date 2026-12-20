@@ -75,6 +75,17 @@ class SourceSelectionTest(unittest.TestCase):
         ):
             self.assertTrue(MODULE["selected_source"](path), path)
             self.assertTrue((ROOT / path).is_file(), path)
+        self.assertFalse(MODULE["selected_source"]("backend/"))
+        self.assertFalse(MODULE["selected_source"]("backend/vipi/config.py"))
+        self.assertFalse(
+            any(name == "backend" or name.startswith("backend/") for name in selected)
+        )
+        protocol_vectors = sorted((ROOT / "qa/protocol").glob("*.json"))
+        self.assertGreaterEqual(len(protocol_vectors), 7)
+        for vector_path in protocol_vectors:
+            rel = vector_path.relative_to(ROOT).as_posix()
+            self.assertIn(rel, selected, rel)
+            self.assertTrue(MODULE["selected_source"](rel), rel)
         self.assertFalse(
             any(
                 name.startswith(
@@ -132,12 +143,63 @@ class SourceSelectionTest(unittest.TestCase):
                 MODULE["safe_name"](name)
         self.assertFalse(MODULE["selected_source"]("android-private/key"))
         self.assertFalse(MODULE["selected_source"]("data/readings-private/key"))
+        self.assertTrue(MODULE["excluded_source"]("data/immersion"))
+        self.assertFalse(MODULE["excluded_source"]("data/immersion-extra"))
 
     def test_old_release_cannot_be_exported_without_its_required_catalogs(self):
         old_android = 'from("../../data/immersion/catalog.json")'
         old_ios = "resources: [../data/readings/chinese-ordinary.json, ../data/immersion/catalog.json]"
         with self.assertRaisesRegex(ValueError, "retired translation resources"):
             MODULE["verify_provider_build_inputs"](old_android, old_ios)
+
+    def test_symlink_preflight_rejects_selection_symlinks_and_skips_build_outputs(self):
+        reject_symlinks = MODULE["reject_symlinks_in_selection"]
+        reject_symlinks(ROOT)
+        with tempfile.TemporaryDirectory(prefix="vipi-symlink-check-") as temporary:
+            staging = pathlib.Path(temporary)
+            (staging / "ios").mkdir()
+            (staging / "qa/protocol").mkdir(parents=True)
+            (staging / "android/app/build/outputs").mkdir(parents=True)
+            target = staging / "real.txt"
+            target.write_text("ok", encoding="utf-8")
+            # Build output internals may hold Gradle/CMake symlinks.
+            (staging / "android/app/build/outputs/out.so").symlink_to(target)
+            # Excluded paths are not exported.
+            (staging / "ios/BUILDING.md").symlink_to(target)
+            reject_symlinks(staging)
+
+            # Symlinked source file fails.
+            bad_file = staging / "ios/link.swift"
+            bad_file.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "ios/link.swift"):
+                reject_symlinks(staging)
+            bad_file.unlink()
+
+            # Symlinked directory named like a skipped dir still fails.
+            bad_dir = staging / "ios/build"
+            bad_dir.symlink_to(staging / "qa")
+            with self.assertRaisesRegex(ValueError, "ios/build"):
+                reject_symlinks(staging)
+            bad_dir.unlink()
+
+            # Symlinked intermediate parent of an explicit file fails.
+            (staging / "qa/protocol").rmdir()
+            (staging / "qa/protocol").symlink_to(staging / "ios")
+            with self.assertRaisesRegex(ValueError, "qa/protocol"):
+                reject_symlinks(staging)
+            (staging / "qa/protocol").unlink()
+            (staging / "qa/protocol").mkdir()
+
+            # Excluded subtree passed without trailing slash is still skipped.
+            (staging / "data/immersion").mkdir(parents=True)
+            (staging / "data/immersion/secret.json").symlink_to(target)
+            reject_symlinks(staging, selections=("data/immersion",))
+
+            # Symlinked root itself fails.
+            root_link = staging / "root-link"
+            root_link.symlink_to(staging / "ios")
+            with self.assertRaisesRegex(ValueError, "root "):
+                reject_symlinks(root_link, selections=())
 
 
 if __name__ == "__main__":

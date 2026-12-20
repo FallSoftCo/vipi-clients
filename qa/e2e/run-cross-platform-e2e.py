@@ -182,7 +182,9 @@ def run_mac_aqua_tmux_job(
         f"tail -n 80 {shlex.quote(log_path)} 2>/dev/null || true",
         timeout=30,
     )
-    raise TimeoutError(f"Mac Aqua tmux job '{job_name}' timed out after {timeout}s.\nTail:\n{tail}")
+    raise TimeoutError(
+        f"Mac Aqua tmux job '{job_name}' timed out after {timeout}s.\nTail:\n{tail}"
+    )
 
 
 def extract_json_marker(text: str, marker: str) -> dict:
@@ -263,9 +265,13 @@ def start_ephemeral_coturn(
             "/tmp/turnserver.conf",
             "--log-file=stdout",
         ]
-        log(f"Starting ephemeral Docker Coturn ({container_name}) on {lan_host}:{turn_port}")
+        log(
+            f"Starting ephemeral Docker Coturn ({container_name}) on {lan_host}:{turn_port}"
+        )
     else:
-        raise RuntimeError("Neither `turnserver` nor `docker` is available to run a real Coturn TURN relay")
+        raise RuntimeError(
+            "Neither `turnserver` nor `docker` is available to run a real Coturn TURN relay"
+        )
 
     proc = subprocess.Popen(cmd, stdout=log_fh, stderr=subprocess.STDOUT, text=True)
 
@@ -301,14 +307,20 @@ def start_ephemeral_coturn(
             try:
                 probe.sendto(binding_req, (lan_host, turn_port))
                 resp, _ = probe.recvfrom(1024)
-                if len(resp) >= 20 and struct.unpack("!H", resp[:2])[0] == 0x0101 and resp[8:20] == txid:
+                if (
+                    len(resp) >= 20
+                    and struct.unpack("!H", resp[:2])[0] == 0x0101
+                    and resp[8:20] == txid
+                ):
                     ready = True
                     break
             except OSError:
                 time.sleep(0.2)
     if not ready:
         tail = coturn_log_path.read_text(encoding="utf-8", errors="replace")[-2000:]
-        raise RuntimeError(f"Timed out waiting for Coturn STUN Binding response on {lan_host}:{turn_port}\n{tail}")
+        raise RuntimeError(
+            f"Timed out waiting for Coturn STUN Binding response on {lan_host}:{turn_port}\n{tail}"
+        )
 
     turn_urls = [
         f"stun:{lan_host}:{turn_port}",
@@ -338,7 +350,9 @@ def start_pg16_relay(
         raise RuntimeError(f"Relay script missing: {relay_script}")
 
     relay_dir = run_dir / "relay"
-    stderr_log = stack.enter_context((run_dir / "relay-stderr.log").open("w", encoding="utf-8"))
+    stderr_log = stack.enter_context(
+        (run_dir / "relay-stderr.log").open("w", encoding="utf-8")
+    )
     cmd = [
         str(venv_python),
         str(relay_script),
@@ -387,8 +401,12 @@ def start_pg16_relay(
     deadline = time.monotonic() + 60.0
     while time.monotonic() < deadline:
         if proc.poll() is not None:
-            stderr_tail = (run_dir / "relay-stderr.log").read_text(encoding="utf-8", errors="replace")[-3000:]
-            raise RuntimeError(f"PG16 relay exited early (rc={proc.returncode}):\n{stderr_tail}")
+            stderr_tail = (run_dir / "relay-stderr.log").read_text(
+                encoding="utf-8", errors="replace"
+            )[-3000:]
+            raise RuntimeError(
+                f"PG16 relay exited early (rc={proc.returncode}):\n{stderr_tail}"
+            )
         line = proc.stdout.readline()
         if line:
             stripped = line.strip()
@@ -401,6 +419,7 @@ def start_pg16_relay(
         raise RuntimeError("Timed out waiting for PG16 relay ready JSON on stdout")
 
     status = json.loads(status_line)
+
     # Drain remaining stdout asynchronously so the relay never blocks on a full pipe.
     def drain() -> None:
         assert proc.stdout is not None
@@ -435,10 +454,18 @@ def build_and_install_android(android_serial: str, android_sdk: Path) -> None:
         env=env,
         timeout=600,
     )
-    test_apk = REPO_ROOT / "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+    test_apk = (
+        REPO_ROOT
+        / "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+    )
     log(f"Installing APKs directly onto Pixel 6 ({android_serial}) via adb -s")
-    run_checked(["adb", "-s", android_serial, "install", "-r", "-t", str(debug_apk)], timeout=180)
-    run_checked(["adb", "-s", android_serial, "install", "-r", "-t", str(test_apk)], timeout=120)
+    run_checked(
+        ["adb", "-s", android_serial, "install", "-r", "-t", str(debug_apk)],
+        timeout=180,
+    )
+    run_checked(
+        ["adb", "-s", android_serial, "install", "-r", "-t", str(test_apk)], timeout=120
+    )
     log("Android debug + androidTest APKs installed on Pixel 6")
 
 
@@ -449,7 +476,9 @@ def stage_and_build_ios(
     ios_udid: str,
     ios_coredevice_id: str,
 ) -> None:
-    log(f"Staging iOS sources to {mac_host}:{mac_stage_dir} (never touching vipi-invitations-ios-20261129)")
+    log(
+        f"Staging iOS sources to {mac_host}:{mac_stage_dir} (never touching vipi-invitations-ios-20261129)"
+    )
     ssh_cmd(mac_host, f"mkdir -p {mac_stage_dir}", timeout=30)
 
     # Rsync only the directories needed for iOS build & test (including Bergamot C++ sources
@@ -491,12 +520,14 @@ def stage_and_build_ios(
     )
     ssh_cmd(mac_host, copy_vendor, timeout=120)
 
-    log("Preparing Xcode project and running build-for-testing for physical iPhone SE via Aqua tmux")
+    log(
+        "Preparing Xcode project and running build-for-testing for physical iPhone SE via Aqua tmux"
+    )
     build_cmd = (
         f"cd {mac_stage_dir} && "
         "if [ ! -f vendor/onnxruntime/Package.swift ]; then "
         "for attempt in 1 2 3; do "
-        "python3 ios/prepare-onnxruntime.py --fetch && break || { echo \"onnxruntime fetch retry $attempt\"; sleep 3; }; "
+        'python3 ios/prepare-onnxruntime.py --fetch && break || { echo "onnxruntime fetch retry $attempt"; sleep 3; }; '
         "done; "
         "fi && "
         "if [ ! -f vendor/bergamot/Package.swift ]; then "
@@ -508,9 +539,13 @@ def stage_and_build_ios(
         f"-derivedDataPath {mac_derived_data} "
         "-allowProvisioningUpdates -jobs 4 build-for-testing"
     )
-    rc, build_log = run_mac_aqua_tmux_job(mac_host, "vipi-e2e-ios-build", build_cmd, timeout=900)
+    rc, build_log = run_mac_aqua_tmux_job(
+        mac_host, "vipi-e2e-ios-build", build_cmd, timeout=900
+    )
     if rc != 0:
-        raise RuntimeError(f"iOS build-for-testing failed (rc={rc}):\n{build_log[-5000:]}")
+        raise RuntimeError(
+            f"iOS build-for-testing failed (rc={rc}):\n{build_log[-5000:]}"
+        )
     log("iOS build-for-testing SUCCEEDED for physical iPhone SE")
 
     # Install built Vipi.app onto physical iPhone SE so appDataContainer is ready for devicectl copy
@@ -519,9 +554,13 @@ def stage_and_build_ios(
         f"xcrun devicectl device install app --device {shlex.quote(ios_coredevice_id)} "
         f"{mac_derived_data}/Build/Products/Debug-iphoneos/Vipi.app"
     )
-    rc_inst, inst_log = run_mac_aqua_tmux_job(mac_host, "vipi-e2e-ios-install", install_cmd, timeout=180)
+    rc_inst, inst_log = run_mac_aqua_tmux_job(
+        mac_host, "vipi-e2e-ios-install", install_cmd, timeout=180
+    )
     if rc_inst != 0:
-        raise RuntimeError(f"iOS devicectl install failed (rc={rc_inst}):\n{inst_log[-3000:]}")
+        raise RuntimeError(
+            f"iOS devicectl install failed (rc={rc_inst}):\n{inst_log[-3000:]}"
+        )
     log("Vipi.app installed on physical iPhone SE")
 
 
@@ -529,7 +568,7 @@ def detect_mac_usb_tunnel_hosts(mac_host: str) -> list[str]:
     """Return MacBook Pro CoreDevice IPv6 ULA tunnel addresses first, then USB link-local IPv4."""
     raw_addrs = ssh_cmd(
         mac_host,
-        "ifconfig | awk '/inet6 fd[0-9a-f][0-9a-f]:/ && $2 ~ /::2$/ && $2 !~ /^fd7a:115c:a1e0:/ {print \"V6 \" $2} /inet 169\\.254\\./ {print \"V4 \" $2}'",
+        'ifconfig | awk \'/inet6 fd[0-9a-f][0-9a-f]:/ && $2 ~ /::2$/ && $2 !~ /^fd7a:115c:a1e0:/ {print "V6 " $2} /inet 169\\.254\\./ {print "V4 " $2}\'',
         timeout=20,
     )
     v6_hosts: list[str] = []
@@ -564,7 +603,9 @@ def start_mac_usb_relay_bridge(
     """
     bind_hosts = detect_mac_usb_tunnel_hosts(mac_host)
     if not bind_hosts:
-        log("No MacBook Pro CoreDevice USB tunnel addresses detected; iPhone SE will use LAN directly")
+        log(
+            "No MacBook Pro CoreDevice USB tunnel addresses detected; iPhone SE will use LAN directly"
+        )
         return []
 
     bridge_py = f"""
@@ -718,7 +759,9 @@ asyncio.run(main())
 
     stack.callback(stop_bridge)
     proto_label = "TCP+UDP" if enable_udp else "TCP"
-    log(f"Started MacBook Pro USB {proto_label} bridge on {bind_hosts} -> {target_host}:{port}")
+    log(
+        f"Started MacBook Pro USB {proto_label} bridge on {bind_hosts} -> {target_host}:{port}"
+    )
     return bind_hosts
 
 
@@ -796,7 +839,12 @@ def generate_pronunciation_cdn_fixture(run_dir: Path, cdn_port: int) -> dict:
         sys.path.insert(0, str(REPO_ROOT))
     from ops.pronunciation_ingest.audio_dsp import validate_ogg_opus_bytes
     from ops.pronunciation_ingest.bloom import LanguageBloomFilter
-    from ops.pronunciation_ingest.models import ClipFlags, ConditionedClip, PackFlags, TermEntry
+    from ops.pronunciation_ingest.models import (
+        ClipFlags,
+        ConditionedClip,
+        PackFlags,
+        TermEntry,
+    )
     from ops.pronunciation_ingest.normalizer import (
         bucket_hex,
         bucket_id_for_hash,
@@ -1054,7 +1102,9 @@ def generate_pronunciation_cdn_fixture(run_dir: Path, cdn_port: int) -> dict:
     # Non-power-of-2 VBF1 Bloom filter (bit_count = 2040, hash_count = 5)
     bloom_bit_count = 2040
     bloom_hash_count = 5
-    assert (bloom_bit_count & (bloom_bit_count - 1)) != 0, "Bloom bit_count must be non-power-of-2"
+    assert (bloom_bit_count & (bloom_bit_count - 1)) != 0, (
+        "Bloom bit_count must be non-power-of-2"
+    )
     bloom = LanguageBloomFilter.build_exact(
         "es",
         [long_tail_key],
@@ -1068,13 +1118,20 @@ def generate_pronunciation_cdn_fixture(run_dir: Path, cdn_port: int) -> dict:
     assert verified_bloom.bit_count == bloom_bit_count
     assert verified_bloom.might_contain(long_tail_key) is True
 
-    absent_candidates = ["murcielaguito", "esternocleidomastoideo", "paralelepipedo", "ventriloquia"]
+    absent_candidates = [
+        "murcielaguito",
+        "esternocleidomastoideo",
+        "paralelepipedo",
+        "ventriloquia",
+    ]
     absent_probe_word = next(
         (w for w in absent_candidates if not verified_bloom.might_contain(w)),
         None,
     )
     if absent_probe_word is None:
-        raise RuntimeError("Failed to find deterministic negative probe word for Bloom filter")
+        raise RuntimeError(
+            "Failed to find deterministic negative probe word for Bloom filter"
+        )
     bloom_sha256 = sha256_file(bloom_path)
     bloom_bytes = bloom_path.stat().st_size
 
@@ -1201,7 +1258,10 @@ def start_pronunciation_cdn_server(
                 return
 
             candidate = (resolved_root / rel).resolve()
-            if not str(candidate).startswith(str(resolved_root) + os.sep) or not candidate.is_file():
+            if (
+                not str(candidate).startswith(str(resolved_root) + os.sep)
+                or not candidate.is_file()
+            ):
                 body = b"not found"
                 self.send_response(404)
                 self.send_header("Content-Type", "text/plain")
@@ -1214,7 +1274,11 @@ def start_pronunciation_cdn_server(
                 return
 
             data = candidate.read_bytes()
-            ctype = "application/json" if candidate.suffix == ".json" else "application/octet-stream"
+            ctype = (
+                "application/json"
+                if candidate.suffix == ".json"
+                else "application/octet-stream"
+            )
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
@@ -1236,7 +1300,9 @@ def start_pronunciation_cdn_server(
         daemon_threads = True
 
     server = ReusableThreadingHTTPServer(("0.0.0.0", cdn_port), LoggingCdnHandler)
-    thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True)
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True
+    )
     thread.start()
 
     def stop_server() -> None:
@@ -1248,7 +1314,9 @@ def start_pronunciation_cdn_server(
 
     with urlopen(f"http://127.0.0.1:{cdn_port}/v1/catalog-v1.json", timeout=5) as resp:
         if resp.status != 200:
-            raise RuntimeError(f"Pronunciation CDN self-check failed with status {resp.status}")
+            raise RuntimeError(
+                f"Pronunciation CDN self-check failed with status {resp.status}"
+            )
     log(f"Pronunciation CDN HTTP server READY on 0.0.0.0:{cdn_port} -> {resolved_root}")
     return server
 
@@ -1266,9 +1334,15 @@ def audit_pronunciation_cdn_requests(cdn_log_path: Path, pron_meta: dict) -> dic
     bloom_path = "/" + pron_meta["bloom_path"].lstrip("/")
     bucket_path = "/" + pron_meta["long_tail_bucket_path"].lstrip("/")
 
-    core_200 = [r for r in requests if r.get("path") == core_path and r.get("status") == 200]
-    bloom_200 = [r for r in requests if r.get("path") == bloom_path and r.get("status") == 200]
-    bucket_200 = [r for r in requests if r.get("path") == bucket_path and r.get("status") == 200]
+    core_200 = [
+        r for r in requests if r.get("path") == core_path and r.get("status") == 200
+    ]
+    bloom_200 = [
+        r for r in requests if r.get("path") == bloom_path and r.get("status") == 200
+    ]
+    bucket_200 = [
+        r for r in requests if r.get("path") == bucket_path and r.get("status") == 200
+    ]
 
     header_leaks: list[dict] = []
     plaintext_leaks: list[dict] = []
@@ -1285,7 +1359,8 @@ def audit_pronunciation_cdn_requests(cdn_log_path: Path, pron_meta: dict) -> dic
         bad_hdrs = [
             k
             for k in hdrs.keys()
-            if k.lower() in ("authorization", "cookie") or k.lower().startswith("x-vipi-")
+            if k.lower() in ("authorization", "cookie")
+            or k.lower().startswith("x-vipi-")
         ]
         if bad_hdrs:
             header_leaks.append({"path": req.get("path"), "headers": bad_hdrs})
@@ -1309,7 +1384,9 @@ def audit_pronunciation_cdn_requests(cdn_log_path: Path, pron_meta: dict) -> dic
             f"Expected >= 2 200 OK Stage 2 k~=100 bucket fetches ({bucket_path}), got {len(bucket_200)} in {requests}"
         )
     if header_leaks:
-        raise RuntimeError(f"Pronunciation CDN privacy violation — identity headers leaked: {header_leaks}")
+        raise RuntimeError(
+            f"Pronunciation CDN privacy violation — identity headers leaked: {header_leaks}"
+        )
     if plaintext_leaks:
         raise RuntimeError(
             f"Pronunciation CDN privacy violation — plaintext word leaked in URL/query: {plaintext_leaks}"
@@ -1446,7 +1523,9 @@ def audit_pg16_call_cancel(
     observed_msgs = sorted(msg_by_id.values(), key=lambda r: r["accepted_at"])
 
     ios_call_rows = [
-        r for r in observed_msgs if r["recipient_device_id"] == ios_device_id and r["urgency"] == "call"
+        r
+        for r in observed_msgs
+        if r["recipient_device_id"] == ios_device_id and r["urgency"] == "call"
     ]
     ios_cancel_rows = [
         r
@@ -1454,12 +1533,15 @@ def audit_pg16_call_cancel(
         if r["recipient_device_id"] == ios_device_id and r["urgency"] == "call_cancel"
     ]
     android_call_rows = [
-        r for r in observed_msgs if r["recipient_device_id"] == android_device_id and r["urgency"] == "call"
+        r
+        for r in observed_msgs
+        if r["recipient_device_id"] == android_device_id and r["urgency"] == "call"
     ]
     android_cancel_rows = [
         r
         for r in observed_msgs
-        if r["recipient_device_id"] == android_device_id and r["urgency"] == "call_cancel"
+        if r["recipient_device_id"] == android_device_id
+        and r["urgency"] == "call_cancel"
     ]
     if len(ios_call_rows) < 2:
         raise RuntimeError(
@@ -1470,7 +1552,9 @@ def audit_pg16_call_cancel(
             f"Expected >= 1 live-observed PG16 pending_messages urgency='call_cancel' row for iPhone SE (Phase 5A), got {observed_msgs}"
         )
     if any(r["silent"] is not False or r["sealed"] is not True for r in ios_call_rows):
-        raise RuntimeError(f"Unexpected iPhone SE urgency='call' rows in PG16: {ios_call_rows}")
+        raise RuntimeError(
+            f"Unexpected iPhone SE urgency='call' rows in PG16: {ios_call_rows}"
+        )
     if any(r["silent"] is not True or r["sealed"] is not True for r in ios_cancel_rows):
         raise RuntimeError(
             f"Unexpected iPhone SE urgency='call_cancel' rows in PG16 (expected silent=True, sealed=True): {ios_cancel_rows}"
@@ -1489,7 +1573,9 @@ def audit_pg16_call_cancel(
         for s in outbox_snapshots
         if s.get("kind") == "push_outbox" and s.get("device_id") == ios_device_id
     ]
-    urgent_set_observed = any(bool(s.get("has_urgent")) and not s.get("has_cancel") for s in ios_outbox)
+    urgent_set_observed = any(
+        bool(s.get("has_urgent")) and not s.get("has_cancel") for s in ios_outbox
+    )
     cancel_state_observed = any(
         (not s.get("has_urgent")) and bool(s.get("has_cancel")) for s in ios_outbox
     )
@@ -1547,11 +1633,19 @@ def audit_pg16_call_cancel(
 
 def audit_coturn_log(coturn_log_path: Path) -> dict:
     """Verify real Coturn server log observed authenticated TURN allocations/relays."""
-    text = coturn_log_path.read_text(encoding="utf-8", errors="replace") if coturn_log_path.is_file() else ""
-    alloc_lines = [ln for ln in text.splitlines() if "ALLOCATE" in ln or "realm <vipi.local>" in ln]
+    text = (
+        coturn_log_path.read_text(encoding="utf-8", errors="replace")
+        if coturn_log_path.is_file()
+        else ""
+    )
+    alloc_lines = [
+        ln for ln in text.splitlines() if "ALLOCATE" in ln or "realm <vipi.local>" in ln
+    ]
     usage_lines = [ln for ln in text.splitlines() if "usage:" in ln and "rp=" in ln]
     if not alloc_lines:
-        raise RuntimeError(f"Coturn log shows zero authenticated TURN allocations:\n{text[-2000:]}")
+        raise RuntimeError(
+            f"Coturn log shows zero authenticated TURN allocations:\n{text[-2000:]}"
+        )
     return {
         "coturn_authenticated_alloc_events": len(alloc_lines),
         "coturn_session_usage_lines": len(usage_lines),
@@ -1574,14 +1668,30 @@ def audit_push_events(
     ios_device_id = ios_proof["phase0"]["device_id"]
     android_device_id = android_proof["phase0"]["device_id"]
 
-    ios_normal = [e for e in events if e.get("device_id") == ios_device_id and e.get("urgency") == "normal"]
-    ios_call = [e for e in events if e.get("device_id") == ios_device_id and e.get("urgency") == "call"]
-    ios_call_cancel = [e for e in events if e.get("device_id") == ios_device_id and e.get("urgency") == "call_cancel"]
+    ios_normal = [
+        e
+        for e in events
+        if e.get("device_id") == ios_device_id and e.get("urgency") == "normal"
+    ]
+    ios_call = [
+        e
+        for e in events
+        if e.get("device_id") == ios_device_id and e.get("urgency") == "call"
+    ]
+    ios_call_cancel = [
+        e
+        for e in events
+        if e.get("device_id") == ios_device_id and e.get("urgency") == "call_cancel"
+    ]
 
     if not ios_normal:
-        raise RuntimeError(f"Expected >= 1 normal push for iPhone SE ({ios_device_id}), found 0 in {events}")
+        raise RuntimeError(
+            f"Expected >= 1 normal push for iPhone SE ({ios_device_id}), found 0 in {events}"
+        )
     if not ios_call:
-        raise RuntimeError(f"Expected >= 1 urgency='call' push for iPhone SE ({ios_device_id}), found 0 in {events}")
+        raise RuntimeError(
+            f"Expected >= 1 urgency='call' push for iPhone SE ({ios_device_id}), found 0 in {events}"
+        )
     if not ios_call_cancel:
         raise RuntimeError(
             f"Expected >= 1 urgency='call_cancel' push for iPhone SE ({ios_device_id}), found 0 in {events}"
@@ -1594,7 +1704,9 @@ def audit_push_events(
         ttl_sec = (expires_at - sent_at).total_seconds()
         call_ttls.append(round(ttl_sec, 3))
         if not (0.0 < ttl_sec <= 45.0):
-            raise RuntimeError(f"Call urgency push TTL out of bounds (<=45s required): {ttl_sec}s in {ev}")
+            raise RuntimeError(
+                f"Call urgency push TTL out of bounds (<=45s required): {ttl_sec}s in {ev}"
+            )
 
     cancel_ttls: list[float] = []
     for ev in ios_call_cancel:
@@ -1603,20 +1715,28 @@ def audit_push_events(
         ttl_sec = (expires_at - sent_at).total_seconds()
         cancel_ttls.append(round(ttl_sec, 3))
         if not (0.0 < ttl_sec <= 45.0):
-            raise RuntimeError(f"call_cancel push TTL out of bounds (<=45s required): {ttl_sec}s in {ev}")
+            raise RuntimeError(
+                f"call_cancel push TTL out of bounds (<=45s required): {ttl_sec}s in {ev}"
+            )
 
     # Verify quiet-send suppression during Scenario 1 (iPhone SE -> Pixel 6 quiet reply + reaction).
     # Convert Pixel 6's wall-clock quiet window into Linux host UTC using the measured device-to-host
     # clock offset so physical device clock drift cannot shift the audit window onto Scenario 2 pushes.
-    q_start_s = (android_proof["scenario1"]["quiet_window_start_ms"] / 1000.0) - pixel_clock_offset_s
-    q_end_s = (android_proof["scenario1"]["quiet_window_end_ms"] / 1000.0) - pixel_clock_offset_s
+    q_start_s = (
+        android_proof["scenario1"]["quiet_window_start_ms"] / 1000.0
+    ) - pixel_clock_offset_s
+    q_end_s = (
+        android_proof["scenario1"]["quiet_window_end_ms"] / 1000.0
+    ) - pixel_clock_offset_s
     android_pushes_in_quiet = []
     for ev in events:
         if ev.get("device_id") != android_device_id:
             continue
         sent_ts = datetime.fromisoformat(ev["sent_at"]).timestamp()
         expires_ts = datetime.fromisoformat(ev["expires_at"]).timestamp()
-        created_ts = expires_ts - (45.0 if ev.get("urgency") in ("call", "call_cancel") else 72.0 * 3600.0)
+        created_ts = expires_ts - (
+            45.0 if ev.get("urgency") in ("call", "call_cancel") else 72.0 * 3600.0
+        )
         if (q_start_s <= sent_ts <= q_end_s) or (q_start_s <= created_ts <= q_end_s):
             android_pushes_in_quiet.append(ev)
     if android_pushes_in_quiet:
@@ -1638,18 +1758,35 @@ def audit_push_events(
 
 
 def _assert_real_webrtc_stats(label: str, stats: dict, *, require_relay: bool) -> None:
-    assert stats["outbound_audio_packets_sent"] > 0, f"{label}: outbound_audio_packets_sent == 0"
-    assert stats["outbound_audio_bytes_sent"] > 0, f"{label}: outbound_audio_bytes_sent == 0"
-    assert stats["inbound_audio_packets_received"] > 0, f"{label}: inbound_audio_packets_received == 0"
-    assert stats["inbound_audio_bytes_received"] > 0, f"{label}: inbound_audio_bytes_received == 0"
-    assert stats["candidate_pair_state"] == "succeeded", f"{label}: bad pair state {stats}"
-    assert stats.get("current_round_trip_time_ms") is not None, f"{label}: missing RTT {stats}"
-    assert float(stats["current_round_trip_time_ms"]) >= 0.0, f"{label}: negative RTT {stats}"
-    assert stats["dtls_state"] == "connected", f"{label}: dtls_state != connected: {stats}"
+    assert stats["outbound_audio_packets_sent"] > 0, (
+        f"{label}: outbound_audio_packets_sent == 0"
+    )
+    assert stats["outbound_audio_bytes_sent"] > 0, (
+        f"{label}: outbound_audio_bytes_sent == 0"
+    )
+    assert stats["inbound_audio_packets_received"] > 0, (
+        f"{label}: inbound_audio_packets_received == 0"
+    )
+    assert stats["inbound_audio_bytes_received"] > 0, (
+        f"{label}: inbound_audio_bytes_received == 0"
+    )
+    assert stats["candidate_pair_state"] == "succeeded", (
+        f"{label}: bad pair state {stats}"
+    )
+    assert stats.get("current_round_trip_time_ms") is not None, (
+        f"{label}: missing RTT {stats}"
+    )
+    assert float(stats["current_round_trip_time_ms"]) >= 0.0, (
+        f"{label}: negative RTT {stats}"
+    )
+    assert stats["dtls_state"] == "connected", (
+        f"{label}: dtls_state != connected: {stats}"
+    )
     if require_relay:
-        assert stats["local_candidate_type"] == "relay" or stats["remote_candidate_type"] == "relay", (
-            f"{label}: expected relay candidate in {stats}"
-        )
+        assert (
+            stats["local_candidate_type"] == "relay"
+            or stats["remote_candidate_type"] == "relay"
+        ), f"{label}: expected relay candidate in {stats}"
 
 
 def cross_check_proofs(
@@ -1696,21 +1833,40 @@ def cross_check_proofs(
     # Scenario 5 — Real WebRTC SRTP RTP + Real Coturn TURN Relay + CallKit/AVAudioSession/PushKit + call_cancel + B-P0-1
     a5, i5 = android_proof["scenario5"], ios_proof["scenario5"]
     assert a5["webrtc_connected"] is True and i5["webrtc_connected"] is True
-    assert i5["pre_ring_mic_disabled"] is True and i5["pre_ring_playout_disabled"] is True
+    assert (
+        i5["pre_ring_mic_disabled"] is True and i5["pre_ring_playout_disabled"] is True
+    )
     assert i5["callkit_audio_session_activated"] is True
     ios_audio = i5["av_audio_session"]
-    assert ios_audio["is_play_and_record"] is True and ios_audio["is_voice_chat"] is True
-    assert ios_audio["has_allow_bluetooth_hfp"] is True and ios_audio["has_allow_bluetooth_a2dp"] is False
+    assert (
+        ios_audio["is_play_and_record"] is True and ios_audio["is_voice_chat"] is True
+    )
+    assert (
+        ios_audio["has_allow_bluetooth_hfp"] is True
+        and ios_audio["has_allow_bluetooth_a2dp"] is False
+    )
     assert a5["call_me_auto_resolved"] is True and i5["call_me_auto_resolved"] is True
     assert a5["local_dtls_fingerprint"].lower() in i5["remote_dtls_fingerprint"].lower()
     assert a5["remote_dtls_fingerprint"].lower() in i5["local_dtls_fingerprint"].lower()
-    _assert_real_webrtc_stats("Pixel 6 Normal Call", a5["real_stats"], require_relay=False)
-    _assert_real_webrtc_stats("iPhone SE Normal Call", i5["real_stats"], require_relay=False)
+    _assert_real_webrtc_stats(
+        "Pixel 6 Normal Call", a5["real_stats"], require_relay=False
+    )
+    _assert_real_webrtc_stats(
+        "iPhone SE Normal Call", i5["real_stats"], require_relay=False
+    )
     assert a5["real_health_packets_sent"] > 0 and a5["real_health_packets_received"] > 0
     assert i5["real_health_packets_sent"] > 0 and i5["real_health_packets_received"] > 0
-    assert a5["mid_call_mute_track_disabled"] is True and a5["mid_call_unmute_track_enabled"] is True
-    assert i5["mid_call_mute_track_disabled"] is True and i5["mid_call_unmute_track_enabled"] is True
-    assert a5["ice_restart_renegotiated"] is True and i5["ice_restart_answers_sent"] >= 1
+    assert (
+        a5["mid_call_mute_track_disabled"] is True
+        and a5["mid_call_unmute_track_enabled"] is True
+    )
+    assert (
+        i5["mid_call_mute_track_disabled"] is True
+        and i5["mid_call_unmute_track_enabled"] is True
+    )
+    assert (
+        a5["ice_restart_renegotiated"] is True and i5["ice_restart_answers_sent"] >= 1
+    )
     assert a5["clip_a_sha256"] == i5["clip_a_sha256"]
     assert a5["clip_b_sha256"] == i5["clip_b_sha256"]
     assert a5["hangup_sent"] is True and i5["hangup_received"] is True
@@ -1726,19 +1882,29 @@ def cross_check_proofs(
     assert pg16_call_cancel_audit["phase5a_cancel_sealed"] is True
     assert pg16_call_cancel_audit["remaining_call_rows_after_delivery"] == 0
     assert pg16_call_cancel_audit["push_outbox_urgent_set_observed"] is True
-    assert pg16_call_cancel_audit["push_outbox_urgent_cleared_and_cancel_set_observed"] is True
+    assert (
+        pg16_call_cancel_audit["push_outbox_urgent_cleared_and_cancel_set_observed"]
+        is True
+    )
     assert push_audit["ios_call_cancel_pushes"] >= 1
 
     # Phase 5C: Real TURN Relay-Only Traversal + iPhone SE B-P0-1 mute-during-TURN-fetch
     a5c, i5c = a5["phase5c_relay"], i5["phase5c_relay"]
     assert a5c["relay_call_id"] == i5c["relay_call_id"]
-    assert a5c["android_pre_ring_mic_disabled"] is True and a5c["android_pre_ring_playout_muted"] is True
+    assert (
+        a5c["android_pre_ring_mic_disabled"] is True
+        and a5c["android_pre_ring_playout_muted"] is True
+    )
     assert i5c["mute_during_turn_fetch_enforced"] is True
     assert i5c["callkit_outgoing_audio_activated"] is True
     assert a5c["webrtc_connected"] is True and i5c["webrtc_connected"] is True
     assert a5c["hangup_received"] is True and i5c["hangup_sent"] is True
-    _assert_real_webrtc_stats("Pixel 6 Relay-Only TURN Call", a5c["real_stats"], require_relay=True)
-    _assert_real_webrtc_stats("iPhone SE Relay-Only TURN Call", i5c["real_stats"], require_relay=True)
+    _assert_real_webrtc_stats(
+        "Pixel 6 Relay-Only TURN Call", a5c["real_stats"], require_relay=True
+    )
+    _assert_real_webrtc_stats(
+        "iPhone SE Relay-Only TURN Call", i5c["real_stats"], require_relay=True
+    )
     assert coturn_audit["coturn_authenticated_alloc_events"] >= 1
 
     # Scenario 6 — Live Cross-Platform Universal Groups v2 (55-Member Scale + Kick/Leave->Re-Invite + Admin-Delete Control Retention)
@@ -1751,7 +1917,10 @@ def cross_check_proofs(
     assert a6["skdm_exchanged"] is True and i6["skdm_exchanged"] is True
     assert a6["broadcast_reply_target_id"] == i6["broadcast_reply_target_id"]
     assert a6["broadcast_attachment_sha256"] == i6["broadcast_attachment_sha256"]
-    assert i6["broadcast_attachment_width"] == 80 and i6["broadcast_attachment_height"] == 60
+    assert (
+        i6["broadcast_attachment_width"] == 80
+        and i6["broadcast_attachment_height"] == 60
+    )
     assert a6["ios_reply_received"] is True
     assert a6["ios_reply_sender_id"] == ios_proof["phase0"]["account_id"]
     assert a6["ios_reply_sender_device_id"] == ios_proof["phase0"]["device_id"]
@@ -1780,22 +1949,44 @@ def cross_check_proofs(
     assert a6a["member_count"] == 55 and i6a["member_count"] == 55
     assert a6a["is_large_group"] is True and i6a["is_large_group"] is True
     assert a6a["push_level"] == "mentions" and i6a["push_level"] == "mentions"
-    assert a6a["membership_revision_after_scale"] == 6 and i6a["membership_revision_after_scale"] == 6
-    assert a6a["pixel_distributed_peer_count"] == 54 and i6a["ios_distributed_peer_count"] == 54
+    assert (
+        a6a["membership_revision_after_scale"] == 6
+        and i6a["membership_revision_after_scale"] == 6
+    )
+    assert (
+        a6a["pixel_distributed_peer_count"] == 54
+        and i6a["ios_distributed_peer_count"] == 54
+    )
     assert a6a["pixel_scale55_msg_id"] == i6a["pixel_scale55_msg_id"]
     assert a6a["ios_scale55_msg_id"] == i6a["ios_scale55_msg_id"]
 
     # Parts B, C, D: Kick->Re-Invite, Voluntary leaveV2->Re-Invite, 3rd Admin DELETE /v1/me control retention
     a6bcd, i6bcd = a6["reinvite_and_admin_delete"], i6["reinvite_and_admin_delete"]
-    assert a6bcd["post_kick_reinvite_pixel_msg_id"] == i6bcd["post_kick_reinvite_pixel_msg_id"]
-    assert a6bcd["post_kick_reinvite_ios_msg_id"] == i6bcd["post_kick_reinvite_ios_msg_id"]
+    assert (
+        a6bcd["post_kick_reinvite_pixel_msg_id"]
+        == i6bcd["post_kick_reinvite_pixel_msg_id"]
+    )
+    assert (
+        a6bcd["post_kick_reinvite_ios_msg_id"] == i6bcd["post_kick_reinvite_ios_msg_id"]
+    )
     assert i6bcd["leave_v2_succeeded"] is True
     assert i6bcd["leave_v2_fetch_http_status"] == 404
     assert i6bcd["leave_v2_fetch_error_code"] == "group_unavailable"
-    assert a6bcd["post_leave_reinvite_pixel_msg_id"] == i6bcd["post_leave_reinvite_pixel_msg_id"]
-    assert a6bcd["post_leave_reinvite_ios_msg_id"] == i6bcd["post_leave_reinvite_ios_msg_id"]
-    assert a6bcd["rev_before_admin_delete"] == 12 and i6bcd["rev_before_admin_delete"] == 12
-    assert a6bcd["rev_after_admin_delete"] == 13 and i6bcd["rev_after_admin_delete"] == 13
+    assert (
+        a6bcd["post_leave_reinvite_pixel_msg_id"]
+        == i6bcd["post_leave_reinvite_pixel_msg_id"]
+    )
+    assert (
+        a6bcd["post_leave_reinvite_ios_msg_id"]
+        == i6bcd["post_leave_reinvite_ios_msg_id"]
+    )
+    assert (
+        a6bcd["rev_before_admin_delete"] == 12
+        and i6bcd["rev_before_admin_delete"] == 12
+    )
+    assert (
+        a6bcd["rev_after_admin_delete"] == 13 and i6bcd["rev_after_admin_delete"] == 13
+    )
     assert a6bcd["title_after_admin_delete"] == "Vipi Groups v2 Deleted Admin Title"
     assert i6bcd["title_after_admin_delete"] == "Vipi Groups v2 Deleted Admin Title"
     assert a6bcd["membership_conflict_after_admin_delete"] is False
@@ -1822,23 +2013,53 @@ def cross_check_proofs(
         "human_phrase_normal",
     ]
     assert a7["stage1_open_verified"] is True and i7["stage1_open_verified"] is True
-    assert a7["core_pack_sha256"] == pron_meta["core_pack_sha256"] == i7["core_pack_sha256"]
+    assert (
+        a7["core_pack_sha256"]
+        == pron_meta["core_pack_sha256"]
+        == i7["core_pack_sha256"]
+    )
     assert a7["stage1_phrase_found"] is True and i7["stage1_phrase_found"] is True
-    assert a7["stage1_core_words_found"] is True and i7["stage1_core_words_found"] is True
-    assert a7["stage1_long_tail_absent"] is True and i7["stage1_long_tail_absent"] is True
-    assert a7["bloom_bit_count"] == pron_meta["bloom_bit_count"] == i7["bloom_bit_count"]
+    assert (
+        a7["stage1_core_words_found"] is True and i7["stage1_core_words_found"] is True
+    )
+    assert (
+        a7["stage1_long_tail_absent"] is True and i7["stage1_long_tail_absent"] is True
+    )
+    assert (
+        a7["bloom_bit_count"] == pron_meta["bloom_bit_count"] == i7["bloom_bit_count"]
+    )
     assert (a7["bloom_bit_count"] & (a7["bloom_bit_count"] - 1)) != 0
-    assert a7["bloom_positive_for_long_tail"] is True and i7["bloom_positive_for_long_tail"] is True
-    assert a7["bloom_negative_for_absent_probe"] is True and i7["bloom_negative_for_absent_probe"] is True
-    assert a7["stage2_bucket_hex"] == pron_meta["long_tail_bucket_hex"] == i7["stage2_bucket_hex"]
-    assert a7["stage2_bucket_sha256"] == pron_meta["bucket_sha256"] == i7["stage2_bucket_sha256"]
+    assert (
+        a7["bloom_positive_for_long_tail"] is True
+        and i7["bloom_positive_for_long_tail"] is True
+    )
+    assert (
+        a7["bloom_negative_for_absent_probe"] is True
+        and i7["bloom_negative_for_absent_probe"] is True
+    )
+    assert (
+        a7["stage2_bucket_hex"]
+        == pron_meta["long_tail_bucket_hex"]
+        == i7["stage2_bucket_hex"]
+    )
+    assert (
+        a7["stage2_bucket_sha256"]
+        == pron_meta["bucket_sha256"]
+        == i7["stage2_bucket_sha256"]
+    )
     assert a7["stage2_decoded_frames"] > 0 and a7["stage2_sample_rate"] == 24000
     assert i7["stage2_decoded_frames"] > 0 and i7["stage2_sample_rate"] == 24000
     assert a7["cycle_modes"] == expected_cycle and i7["cycle_modes"] == expected_cycle
-    assert a7["normal_playback_succeeded"] is True and a7["slow_playback_succeeded"] is True
+    assert (
+        a7["normal_playback_succeeded"] is True
+        and a7["slow_playback_succeeded"] is True
+    )
     assert abs(float(a7["slow_playback_rate"]) - 0.78) < 0.005
     assert a7["slow_playback_params_applied"] is True
-    assert i7["normal_playback_succeeded"] is True and i7["slow_playback_succeeded"] is True
+    assert (
+        i7["normal_playback_succeeded"] is True
+        and i7["slow_playback_succeeded"] is True
+    )
     assert abs(float(i7["slow_playback_rate"]) - 0.78) < 0.005
     assert abs(float(i7["slow_playback_pitch_cents"])) < 0.01
     assert pron_cdn_audit["core_pack_fetches_200"] >= 2
@@ -1856,7 +2077,10 @@ def cross_check_proofs(
             "peer_learning": f"{i1['peer_learning_practice']}/{i1['peer_learning_mode']}",
             "drawer_music_service": i1["drawer_music_service"],
             "quote_and_reaction": i1["reaction_emoji"],
-            "quiet_send_suppressed_push": push_audit["android_pushes_during_s1_quiet_window"] == 0,
+            "quiet_send_suppressed_push": push_audit[
+                "android_pushes_during_s1_quiet_window"
+            ]
+            == 0,
         },
         "scenario2_encrypted_media": {
             "pixel_to_ios_photo_sha256": a2["pixel_photo_sha256"],
@@ -1879,7 +2103,9 @@ def cross_check_proofs(
             "pixel_dtls_fingerprint": a5["local_dtls_fingerprint"],
             "ios_dtls_fingerprint": i5["local_dtls_fingerprint"],
             "pre_ring_warmup_enforced": True,
-            "ios_callkit_audio_session_activated": i5["callkit_audio_session_activated"],
+            "ios_callkit_audio_session_activated": i5[
+                "callkit_audio_session_activated"
+            ],
             "ios_av_audio_session": i5["av_audio_session"],
             "ios_pushkit": i5["pushkit"],
             "pixel_normal_real_stats": a5["real_stats"],
@@ -1917,7 +2143,9 @@ def cross_check_proofs(
                 "member_count": a6a["member_count"],
                 "push_level": a6a["push_level"],
                 "ios_approve_53_and_skdm_ms": i6a["ios_approve_53_and_skdm_ms"],
-                "pixel_chunked_skdm_and_broadcast_ms": a6a["pixel_chunked_skdm_and_broadcast_ms"],
+                "pixel_chunked_skdm_and_broadcast_ms": a6a[
+                    "pixel_chunked_skdm_and_broadcast_ms"
+                ],
                 "pixel_distributed_peer_count": a6a["pixel_distributed_peer_count"],
                 "ios_distributed_peer_count": i6a["ios_distributed_peer_count"],
                 "pixel_scale55_msg_id": a6a["pixel_scale55_msg_id"],
@@ -1977,7 +2205,9 @@ def main() -> int:
     parser.add_argument("--run-dir", type=Path)
     args = parser.parse_args()
 
-    source_rev = run_checked(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"])
+    source_rev = run_checked(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"]
+    )
     run_id = uuid4().hex[:12]
     run_dir = (
         args.run_dir.resolve()
@@ -1990,7 +2220,11 @@ def main() -> int:
     with ThreadPoolExecutor(max_workers=2) as build_pool:
         futs = []
         if not args.skip_android_build:
-            futs.append(build_pool.submit(build_and_install_android, args.android_serial, args.android_sdk))
+            futs.append(
+                build_pool.submit(
+                    build_and_install_android, args.android_serial, args.android_sdk
+                )
+            )
         if not args.skip_ios_build:
             futs.append(
                 build_pool.submit(
@@ -2050,7 +2284,9 @@ def main() -> int:
         cdn_port = args.port + 1
         pron_meta = generate_pronunciation_cdn_fixture(run_dir, cdn_port)
         cdn_log_path = run_dir / "pronunciation-cdn-requests.jsonl"
-        start_pronunciation_cdn_server(Path(pron_meta["cdn_root"]), cdn_port, cdn_log_path, stack)
+        start_pronunciation_cdn_server(
+            Path(pron_meta["cdn_root"]), cdn_port, cdn_log_path, stack
+        )
 
         # Configure adb reverse for Pixel 6 -> Linux relay AND Pronunciation CDN
         adb_prefix = ["adb", "-s", args.android_serial]
@@ -2096,13 +2332,17 @@ def main() -> int:
             count=53,
             last_resort_only_count=3,
         )
-        log(f"Seeded {len(seeded_peers)} real PG16 Curve25519+Kyber-1024 peers (50 one-time + 3 last-resort-only)")
+        log(
+            f"Seeded {len(seeded_peers)} real PG16 Curve25519+Kyber-1024 peers (50 one-time + 3 last-resort-only)"
+        )
         member_info = register_third_admin_account(
             relay_url=local_relay_url,
             member_account=accounts["member"],
             worker=libsignal_worker,
         )
-        log(f"Registered 3rd Admin on live PG16 relay: account={member_info['account_id']} user={member_info['username']}")
+        log(
+            f"Registered 3rd Admin on live PG16 relay: account={member_info['account_id']} user={member_info['username']}"
+        )
         groups_v2_sidecar = start_groups_v2_e2e_sidecar(
             backend_dir=args.backend_dir,
             pg_sock_dir=pg_sock_dir,
@@ -2192,10 +2432,14 @@ def main() -> int:
 
         # Measure Pixel 6 <-> Linux host wall-clock offset before running so push audit aligns clocks accurately.
         t_host_0 = time.time()
-        pixel_now_ms = int(run_checked(adb_prefix + ["shell", "date", "+%s%3N"], timeout=15))
+        pixel_now_ms = int(
+            run_checked(adb_prefix + ["shell", "date", "+%s%3N"], timeout=15)
+        )
         t_host_1 = time.time()
         pixel_clock_offset_s = (pixel_now_ms / 1000.0) - ((t_host_0 + t_host_1) / 2.0)
-        log(f"Measured Pixel 6 vs Linux host clock offset: {pixel_clock_offset_s:+.3f}s")
+        log(
+            f"Measured Pixel 6 vs Linux host clock offset: {pixel_clock_offset_s:+.3f}s"
+        )
 
         # Launch Pixel 6 and iPhone SE tests CONCURRENTLY!
         def run_pixel6() -> tuple[int, str]:
@@ -2225,7 +2469,11 @@ def main() -> int:
             )
             combined = proc.stdout + "\n" + proc.stderr
             (run_dir / "android-test.log").write_text(combined, encoding="utf-8")
-            ok = proc.returncode == 0 and "OK (1 test)" in combined and "FAILURES!!!" not in combined
+            ok = (
+                proc.returncode == 0
+                and "OK (1 test)" in combined
+                and "FAILURES!!!" not in combined
+            )
             return (0 if ok else 1), combined
 
         def run_iphone_se() -> tuple[int, str]:
@@ -2249,7 +2497,9 @@ def main() -> int:
                 poll_interval=2.0,
             )
             (run_dir / "ios-test.log").write_text(ios_log, encoding="utf-8")
-            ok = rc == 0 and ("TEST SUCCEEDED" in ios_log or "TEST EXECUTE SUCCEEDED" in ios_log)
+            ok = rc == 0 and (
+                "TEST SUCCEEDED" in ios_log or "TEST EXECUTE SUCCEEDED" in ios_log
+            )
             return (0 if ok else 1), ios_log
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -2266,7 +2516,15 @@ def main() -> int:
                 log(f"--- IPHONE SE FAILURE TAIL ---\n{ios_out[-3500:]}")
             # Also dump logcat excerpt for Pixel 6 diagnostics
             lc = subprocess.run(
-                adb_prefix + ["logcat", "-d", "-s", "VipiCrossPlatformE2E:I", "TestRunner:E", "AndroidRuntime:E"],
+                adb_prefix
+                + [
+                    "logcat",
+                    "-d",
+                    "-s",
+                    "VipiCrossPlatformE2E:I",
+                    "TestRunner:E",
+                    "AndroidRuntime:E",
+                ],
                 capture_output=True,
                 text=True,
                 check=False,
@@ -2283,7 +2541,9 @@ def main() -> int:
                 android_proof = json.loads(m.group(1))
                 break
         if android_proof is None:
-            lc = run_checked(adb_prefix + ["logcat", "-d", "-s", "VipiCrossPlatformE2E:I"])
+            lc = run_checked(
+                adb_prefix + ["logcat", "-d", "-s", "VipiCrossPlatformE2E:I"]
+            )
             android_proof = extract_json_marker(lc, "VIPI_E2E_ANDROID_PROOF_JSON=")
 
         ios_proof = extract_json_marker(ios_out, "VIPI_E2E_IOS_PROOF_JSON=")
@@ -2292,7 +2552,9 @@ def main() -> int:
         # live PG16 call_cancel rows/PushOutbox state, Coturn relay logs, and Pronunciation CDN.
         time.sleep(0.8)
         push_log = Path(relay_status["paths"]["push_events_log"])
-        push_audit = audit_push_events(push_log, android_proof, ios_proof, pixel_clock_offset_s)
+        push_audit = audit_push_events(
+            push_log, android_proof, ios_proof, pixel_clock_offset_s
+        )
         pg16_call_cancel_audit = audit_pg16_call_cancel(
             args.backend_dir,
             pg_sock_dir,
@@ -2331,7 +2593,9 @@ def main() -> int:
             "ios_proof": ios_proof,
         }
         report_path = run_dir / "cross-platform-e2e-report.json"
-        report_path.write_text(json.dumps(full_report, indent=2) + "\n", encoding="utf-8")
+        report_path.write_text(
+            json.dumps(full_report, indent=2) + "\n", encoding="utf-8"
+        )
 
         print("\n=== VIPI LIVE TWO-PHONE CROSS-PLATFORM E2E SUMMARY ===")
         print(json.dumps(summary, indent=2))

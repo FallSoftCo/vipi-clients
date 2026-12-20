@@ -265,17 +265,27 @@ def _find_gradle_jars() -> tuple[Path, Path]:
     gradle_home = Path(os.environ.get("GRADLE_USER_HOME", str(Path.home() / ".gradle")))
     modules_dir = gradle_home / "caches" / "modules-2" / "files-2.1"
     libsignal_jars = sorted(
-        modules_dir.glob("org.signal/libsignal-client/0.105.0/*/libsignal-client-0.105.0.jar")
+        modules_dir.glob(
+            "org.signal/libsignal-client/0.105.0/*/libsignal-client-0.105.0.jar"
+        )
     )
     if not libsignal_jars:
-        libsignal_jars = sorted(modules_dir.glob("org.signal/libsignal-client/*/*/libsignal-client-*.jar"))
+        libsignal_jars = sorted(
+            modules_dir.glob("org.signal/libsignal-client/*/*/libsignal-client-*.jar")
+        )
     if not libsignal_jars:
         raise RuntimeError(f"Could not find libsignal-client JAR under {modules_dir}")
     kotlin_jars = sorted(
-        modules_dir.glob("org.jetbrains.kotlin/kotlin-stdlib/2.*/*/kotlin-stdlib-2.*.jar")
+        modules_dir.glob(
+            "org.jetbrains.kotlin/kotlin-stdlib/2.*/*/kotlin-stdlib-2.*.jar"
+        )
     )
     if not kotlin_jars:
-        kotlin_jars = sorted(modules_dir.glob("org.jetbrains.kotlin/kotlin-stdlib/*/*/kotlin-stdlib-*.jar"))
+        kotlin_jars = sorted(
+            modules_dir.glob(
+                "org.jetbrains.kotlin/kotlin-stdlib/*/*/kotlin-stdlib-*.jar"
+            )
+        )
     if not kotlin_jars:
         raise RuntimeError(f"Could not find kotlin-stdlib JAR under {modules_dir}")
     return libsignal_jars[-1], kotlin_jars[-1]
@@ -318,10 +328,14 @@ class LibSignalE2EWorkerClient:
             resp = self._proc.stdout.readline()
             if not resp:
                 stderr_out = self._proc.stderr.read() if self._proc.stderr else ""
-                raise RuntimeError(f"LibSignalE2EWorker exited unexpectedly: {stderr_out[-2000:]}")
+                raise RuntimeError(
+                    f"LibSignalE2EWorker exited unexpectedly: {stderr_out[-2000:]}"
+                )
             parts = resp.rstrip("\r\n").split("\t")
             if parts[0] != "OK":
-                raise RuntimeError(f"LibSignalE2EWorker error on '{line[:40]}': {resp.strip()}")
+                raise RuntimeError(
+                    f"LibSignalE2EWorker error on '{line[:40]}': {resp.strip()}"
+                )
             return parts[1:]
 
     @staticmethod
@@ -365,7 +379,9 @@ class LibSignalE2EWorkerClient:
                 line = self._proc.stdout.readline()
                 if not line:
                     stderr_out = self._proc.stderr.read() if self._proc.stderr else ""
-                    raise RuntimeError(f"LibSignalE2EWorker crashed during GEN_BUNDLES: {stderr_out[-2000:]}")
+                    raise RuntimeError(
+                        f"LibSignalE2EWorker crashed during GEN_BUNDLES: {stderr_out[-2000:]}"
+                    )
                 stripped = line.rstrip("\r\n")
                 if stripped == "END":
                     break
@@ -373,15 +389,21 @@ class LibSignalE2EWorkerClient:
                     raise RuntimeError(f"GEN_BUNDLES failed: {stripped}")
                 bundles.append(self._parse_bundle_fields(stripped.split("\t")))
             if len(bundles) != len(one_time_counts):
-                raise RuntimeError(f"Expected {len(one_time_counts)} bundles, got {len(bundles)}")
+                raise RuntimeError(
+                    f"Expected {len(one_time_counts)} bundles, got {len(bundles)}"
+                )
             return bundles
 
     def init_member(self, account_id: str, one_time_count: int = 10) -> dict[str, Any]:
         fields = self._call(f"INIT_MEMBER\t{account_id}\t{one_time_count}")
         return self._parse_bundle_fields(fields)
 
-    def open_pairwise(self, sender_id: str, cipher_type: int, ciphertext_b64: str) -> bytes:
-        (plain_b64,) = self._call(f"OPEN_PAIRWISE\t{sender_id}\t{cipher_type}\t{ciphertext_b64}")
+    def open_pairwise(
+        self, sender_id: str, cipher_type: int, ciphertext_b64: str
+    ) -> bytes:
+        (plain_b64,) = self._call(
+            f"OPEN_PAIRWISE\t{sender_id}\t{cipher_type}\t{ciphertext_b64}"
+        )
         return base64.b64decode(plain_b64)
 
     def process_skdm(self, sender_id: str, skdm_b64: str) -> None:
@@ -415,7 +437,9 @@ class LibSignalE2EWorkerClient:
             kem_pub = lr["public_key"]
             kem_sig = lr["signature"]
         else:
-            raise RuntimeError(f"Claimed bundle missing both one_time and last_resort_kem: {bundle}")
+            raise RuntimeError(
+                f"Claimed bundle missing both one_time and last_resort_kem: {bundle}"
+            )
         self._call(
             "\t".join(
                 [
@@ -459,10 +483,14 @@ class LibSignalE2EWorkerClient:
         return ct_b64
 
 
-def compute_v2_roster_hash(group_id: str, revision: int, members: list[tuple[str, str]]) -> str:
+def compute_v2_roster_hash(
+    group_id: str, revision: int, members: list[tuple[str, str]]
+) -> str:
     """Canonical epoch-free GroupsV2RosterHash matching Kotlin & Swift byte-for-byte."""
     gid = group_id.strip().lower()
-    ordered = sorted((uid.strip().lower(), role.strip().lower()) for uid, role in members)
+    ordered = sorted(
+        (uid.strip().lower(), role.strip().lower()) for uid, role in members
+    )
     lines = ["vipi-group-roster-v2", gid, str(revision)]
     lines.extend(f"{uid}:{role}" for uid, role in ordered)
     digest = hashlib.sha256(("\n".join(lines) + "\n").encode("utf-8")).digest()
@@ -479,7 +507,11 @@ def _http_json(
     body: dict[str, Any] | None = None,
     timeout: float = 20.0,
 ) -> tuple[int, dict[str, Any]]:
-    raw_body = json.dumps(body, separators=(",", ":")).encode("utf-8") if body is not None else None
+    raw_body = (
+        json.dumps(body, separators=(",", ":")).encode("utf-8")
+        if body is not None
+        else None
+    )
     headers = {
         "Authorization": f"Bearer {bearer}",
         "X-Vipi-Group-Protocol": "2",
@@ -532,7 +564,9 @@ def seed_53_pg16_peers(
     last_resort_only_count: int = 3,
 ) -> list[dict[str, str]]:
     """Seed 53 real PG16 users + active v2 devices + Curve25519/Kyber-1024 bundles & prekeys."""
-    one_time_counts = [2] * (count - last_resort_only_count) + [0] * last_resort_only_count
+    one_time_counts = [2] * (count - last_resort_only_count) + [
+        0
+    ] * last_resort_only_count
     bundles = worker.generate_bundles(one_time_counts)
     peers_payload: list[dict[str, Any]] = []
     for idx, bundle in enumerate(bundles):
@@ -617,11 +651,17 @@ async def main(sock_dir, json_path):
 
 asyncio.run(main(sys.argv[1], sys.argv[2]))
 """
-    inserted = int(_run_pg_python(backend_dir, pg_code, str(pg_sock_dir), str(seed_json_path)))
+    inserted = int(
+        _run_pg_python(backend_dir, pg_code, str(pg_sock_dir), str(seed_json_path))
+    )
     if inserted != count:
         raise RuntimeError(f"Expected {count} seeded PG16 peers, inserted {inserted}")
     return [
-        {"user_id": p["user_id"], "device_id": p["device_id"], "username": p["username"]}
+        {
+            "user_id": p["user_id"],
+            "device_id": p["device_id"],
+            "username": p["username"],
+        }
         for p in peers_payload
     ]
 
@@ -645,7 +685,9 @@ def register_third_admin_account(
     account_id = str(profile["id"]).lower()
 
     device_id = str(uuid4()).lower()
-    device_secret = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii").rstrip("=")
+    device_secret = (
+        base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii").rstrip("=")
+    )
     status, dev = _http_json(
         "POST",
         f"{relay_url}/v1/devices",
@@ -780,7 +822,10 @@ asyncio.run(main(*sys.argv[1:]))
         timeout=30,
     )
     result = json.loads(raw)
-    if result.get("status_code") != 202 or result.get("body", {}).get("status") != "deleted":
+    if (
+        result.get("status_code") != 202
+        or result.get("body", {}).get("status") != "deleted"
+    ):
         raise RuntimeError(f"Real DELETE /v1/me failed: {result}")
     return result
 
@@ -869,14 +914,21 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
         peer_ids = [p["user_id"] for p in seeded_peers]
         out = json.loads(
             _run_pg_python(
-                backend_dir, pg_code, str(pg_sock_dir), ios_username, android_username, json.dumps(peer_ids)
+                backend_dir,
+                pg_code,
+                str(pg_sock_dir),
+                ios_username,
+                android_username,
+                json.dumps(peer_ids),
             )
         )
         if out.get("ready"):
             return out["group_id"], out["android_id"], out["ios_id"]
         return None, None, None
 
-    def query_pg16_trigger_ready(group_id: str, member_id: str, member_device_id: str) -> bool:
+    def query_pg16_trigger_ready(
+        group_id: str, member_id: str, member_device_id: str
+    ) -> bool:
         pg_code = """
 import asyncio, json, sys
 import asyncpg
@@ -900,7 +952,16 @@ async def main(sock_dir, group_id, member_id, member_device_id):
 
 asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
 """
-        res = json.loads(_run_pg_python(backend_dir, pg_code, str(pg_sock_dir), group_id, member_id, member_device_id))
+        res = json.loads(
+            _run_pg_python(
+                backend_dir,
+                pg_code,
+                str(pg_sock_dir),
+                group_id,
+                member_id,
+                member_device_id,
+            )
+        )
         return res["skdm_pending"] == 0 and res["direct_trigger"] > 0
 
     def loop() -> None:
@@ -920,7 +981,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
             state["join_requests_injected"] = True
             state["join_requests_group_id"] = group_id
             state["join_requests_count"] = len(seeded_peers)
-            log_fn(f"[Sidecar] Injected {len(seeded_peers)} real join_requested rows into v2 group {group_id}")
+            log_fn(
+                f"[Sidecar] Injected {len(seeded_peers)} real join_requested rows into v2 group {group_id}"
+            )
 
             # Phase 2: Wait for Pixel 6 to invite 3rd Admin (`member`) into `group_id`.
             bearer = member_info["access_token"]
@@ -974,7 +1037,11 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 )
                 if st == 200:
                     me_member = next(
-                        (m for m in snap.get("members", []) if str(m["user_id"]).lower() == m_id),
+                        (
+                            m
+                            for m in snap.get("members", [])
+                            if str(m["user_id"]).lower() == m_id
+                        ),
                         None,
                     )
                     if me_member and me_member.get("role") == "admin":
@@ -1000,7 +1067,8 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                         if (
                             str(msg.get("group_id") or "").lower() == group_id.lower()
                             and msg.get("group_kind") == "skdm"
-                            and str(msg.get("sender_id") or "").lower() == android_id.lower()
+                            and str(msg.get("sender_id") or "").lower()
+                            == android_id.lower()
                         ):
                             clear = worker.open_pairwise(
                                 android_id, int(msg["cipher_type"]), msg["ciphertext"]
@@ -1008,8 +1076,12 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                             skdm_payload = json.loads(clear.decode("utf-8"))
                             worker.process_skdm(android_id, skdm_payload["skdm_b64"])
                             if skdm_payload.get("bootstrap_roster_zlib"):
-                                raw_zlib = base64.b64decode(skdm_payload["bootstrap_roster_zlib"])
-                                bootstrap_pkt = json.loads(zlib.decompress(raw_zlib).decode("utf-8"))
+                                raw_zlib = base64.b64decode(
+                                    skdm_payload["bootstrap_roster_zlib"]
+                                )
+                                bootstrap_pkt = json.loads(
+                                    zlib.decompress(raw_zlib).decode("utf-8")
+                                )
                             ack_ids.append(str(msg["id"]))
                     if ack_ids:
                         _http_json(
@@ -1044,10 +1116,13 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                     for item in bcast_page.get("messages", []):
                         if (
                             item.get("kind") == "control"
-                            and str(item.get("sender_id", "")).lower() == android_id.lower()
+                            and str(item.get("sender_id", "")).lower()
+                            == android_id.lower()
                         ):
                             try:
-                                clear = worker.decrypt_broadcast(android_id, item["ciphertext"])
+                                clear = worker.decrypt_broadcast(
+                                    android_id, item["ciphertext"]
+                                )
                                 ctrl = json.loads(clear.decode("utf-8"))
                             except Exception:
                                 continue
@@ -1056,7 +1131,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                                 and int(ctrl.get("from_revision", -1)) == current_rev
                             ):
                                 for rc in ctrl.get("delta", {}).get("role_changed", []):
-                                    current_members[str(rc["user_id"]).lower()] = str(rc["role"]).lower()
+                                    current_members[str(rc["user_id"]).lower()] = str(
+                                        rc["role"]
+                                    ).lower()
                                 current_rev = int(ctrl["to_revision"])
                 if current_members.get(m_id) != "admin":
                     stop_event.wait(0.35)
@@ -1077,7 +1154,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 device_secret=m_sec,
             )
             if st != 200:
-                raise RuntimeError(f"3rd admin GET /v1/groups/{group_id} failed ({st}): {detail_snap}")
+                raise RuntimeError(
+                    f"3rd admin GET /v1/groups/{group_id} failed ({st}): {detail_snap}"
+                )
             current_epoch = int(detail_snap["epoch"])
             dev_by_uid = {
                 str(m["user_id"]).lower(): str(m["device_id"]).lower()
@@ -1086,9 +1165,15 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
             }
 
             # Establish pairwise session with iPhone SE (and Pixel 6 only if not already established via open_pairwise).
-            need_claim = [uid for uid in (android_id.lower(), ios_id.lower()) if not worker.has_session(uid)]
+            need_claim = [
+                uid
+                for uid in (android_id.lower(), ios_id.lower())
+                if not worker.has_session(uid)
+            ]
             if need_claim:
-                claims = [{"user_id": uid, "request_id": str(uuid4())} for uid in need_claim]
+                claims = [
+                    {"user_id": uid, "request_id": str(uuid4())} for uid in need_claim
+                ]
                 st, claim_resp = _http_json(
                     "POST",
                     f"{relay_url}/v1/groups/{group_id}/keys/claim",
@@ -1098,7 +1183,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                     body={"claims": claims},
                 )
                 if st != 200 or len(claim_resp.get("bundles", [])) != len(need_claim):
-                    raise RuntimeError(f"3rd admin /keys/claim failed ({st}): {claim_resp}")
+                    raise RuntimeError(
+                        f"3rd admin /keys/claim failed ({st}): {claim_resp}"
+                    )
                 for bundle in claim_resp["bundles"]:
                     worker.establish_peer(bundle)
 
@@ -1139,7 +1226,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
             if st != 200 or len(skdm_res.get("delivered", [])) != 2:
                 raise RuntimeError(f"3rd admin /skdm failed ({st}): {skdm_res}")
             state["third_admin_skdm_delivered"] = True
-            log_fn("[Sidecar] 3rd Admin SKDM delivered to Pixel 6 and iPhone SE; waiting for offline trigger")
+            log_fn(
+                "[Sidecar] 3rd Admin SKDM delivered to Pixel 6 and iPhone SE; waiting for offline trigger"
+            )
 
             # Wait until BOTH phones have fetched/ACKed 3rd Admin's SKDM AND Pixel 6 fired the direct trigger
             # (after iPhone SE signaled it paused syncing broadcasts to simulate an offline member).
@@ -1160,7 +1249,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 device_secret=m_sec,
             )
             if st != 200:
-                raise RuntimeError(f"3rd admin pre-rename GET failed ({st}): {snap_now}")
+                raise RuntimeError(
+                    f"3rd admin pre-rename GET failed ({st}): {snap_now}"
+                )
             pre_rename_epoch = int(snap_now["epoch"])
             new_title_key = secrets.token_bytes(32)
             new_title_key_b64 = base64.b64encode(new_title_key).decode("ascii")
@@ -1179,12 +1270,16 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 },
             )
             if st != 200:
-                raise RuntimeError(f"3rd admin PATCH rename failed ({st}): {renamed_snap}")
+                raise RuntimeError(
+                    f"3rd admin PATCH rename failed ({st}): {renamed_snap}"
+                )
             renamed_epoch = int(renamed_snap["epoch"])
 
             # 2) Broadcast a non-control `kind="message"` row (MUST be deleted upon DELETE /v1/me!)
             now_ms = int(time.time() * 1000)
-            now_iso = datetime.fromtimestamp(now_ms / 1000.0, tz=timezone.utc).isoformat()
+            now_iso = datetime.fromtimestamp(
+                now_ms / 1000.0, tz=timezone.utc
+            ).isoformat()
             non_ctrl_id = str(uuid4())
             msg_payload = json.dumps(
                 {
@@ -1221,7 +1316,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 },
             )
             if st != 200:
-                raise RuntimeError(f"3rd admin kind=message broadcast failed ({st}): {msg_receipt}")
+                raise RuntimeError(
+                    f"3rd admin kind=message broadcast failed ({st}): {msg_receipt}"
+                )
             state["third_admin_non_control_seq"] = int(msg_receipt["seq"])
 
             # 3) Broadcast hash-chained `kind="control"` (TITLE_ROTATED, rev -> rev+1)
@@ -1250,7 +1347,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 "to_revision": next_rev,
                 "version": 2,
             }
-            ctrl_bytes = json.dumps(ctrl_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ctrl_bytes = json.dumps(
+                ctrl_obj, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
             ctrl_ctype, ctrl_ct_b64 = worker.encrypt_broadcast(group_id, ctrl_bytes)
             ctrl_id = str(uuid4())
             st, ctrl_receipt = _http_json(
@@ -1272,7 +1371,9 @@ asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
                 },
             )
             if st != 200:
-                raise RuntimeError(f"3rd admin kind=control broadcast failed ({st}): {ctrl_receipt}")
+                raise RuntimeError(
+                    f"3rd admin kind=control broadcast failed ({st}): {ctrl_receipt}"
+                )
             state["third_admin_control_seq"] = int(ctrl_receipt["seq"])
             state["third_admin_control_to_revision"] = next_rev
 
@@ -1398,19 +1499,36 @@ asyncio.run(main(*sys.argv[1:]))
     )
     audit = json.loads(raw)
     if audit["active_members"] != 55:
-        raise RuntimeError(f"Expected 55 active members in PG16 after 3rd-admin deletion, got {audit}")
+        raise RuntimeError(
+            f"Expected 55 active members in PG16 after 3rd-admin deletion, got {audit}"
+        )
     if audit["mentions_cursors"] < 53:
-        raise RuntimeError(f"Expected >= 53 large-group 'mentions' cursors in PG16, got {audit}")
+        raise RuntimeError(
+            f"Expected >= 53 large-group 'mentions' cursors in PG16, got {audit}"
+        )
     if audit["android_key_claims"] < 53:
-        raise RuntimeError(f"Expected >= 53 PG16 key_claims from Pixel 6 (>50 chunk boundary), got {audit}")
+        raise RuntimeError(
+            f"Expected >= 53 PG16 key_claims from Pixel 6 (>50 chunk boundary), got {audit}"
+        )
     if audit["ios_key_claims"] < 53:
-        raise RuntimeError(f"Expected >= 53 PG16 key_claims from iPhone SE (>50 chunk boundary), got {audit}")
+        raise RuntimeError(
+            f"Expected >= 53 PG16 key_claims from iPhone SE (>50 chunk boundary), got {audit}"
+        )
     if audit["skdm_rows_total"] < 106:
-        raise RuntimeError(f"Expected >= 106 SKDM pending_messages rows in PG16, got {audit}")
+        raise RuntimeError(
+            f"Expected >= 106 SKDM pending_messages rows in PG16, got {audit}"
+        )
     if audit["member_user_exists"] != 0 or audit["member_in_group"] != 0:
-        raise RuntimeError(f"Deleted 3rd admin still present in users/group_members: {audit}")
-    if audit["deleted_admin_non_control_rows"] != 0 or audit["deleted_admin_non_ctrl_seq_exists"] != 0:
-        raise RuntimeError(f"Deleted 3rd admin non-control broadcast rows were NOT deleted: {audit}")
+        raise RuntimeError(
+            f"Deleted 3rd admin still present in users/group_members: {audit}"
+        )
+    if (
+        audit["deleted_admin_non_control_rows"] != 0
+        or audit["deleted_admin_non_ctrl_seq_exists"] != 0
+    ):
+        raise RuntimeError(
+            f"Deleted 3rd admin non-control broadcast rows were NOT deleted: {audit}"
+        )
     rc = audit["retained_control_row"]
     if (
         not rc
@@ -1419,9 +1537,15 @@ asyncio.run(main(*sys.argv[1:]))
         or rc["expired"] is not False
         or rc["has_ciphertext"] is not True
     ):
-        raise RuntimeError(f"A-P1-2 violated: kind='control' row was NOT retained with sender_id preserved: {audit}")
-    audit["third_admin_delete_http_status"] = sidecar_state["third_admin_delete_http_status"]
+        raise RuntimeError(
+            f"A-P1-2 violated: kind='control' row was NOT retained with sender_id preserved: {audit}"
+        )
+    audit["third_admin_delete_http_status"] = sidecar_state[
+        "third_admin_delete_http_status"
+    ]
     audit["third_admin_non_control_seq"] = sidecar_state["third_admin_non_control_seq"]
     audit["third_admin_control_seq"] = sidecar_state["third_admin_control_seq"]
-    audit["third_admin_control_to_revision"] = sidecar_state["third_admin_control_to_revision"]
+    audit["third_admin_control_to_revision"] = sidecar_state[
+        "third_admin_control_to_revision"
+    ]
     return audit
