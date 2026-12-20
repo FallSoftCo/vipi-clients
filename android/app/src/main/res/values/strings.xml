@@ -60,7 +60,7 @@
     <string name="mambo_im_learning">I’m learning</string>
     <string name="mambo_invite_detail">Invite any friend—even if they only text in their own language, Vipi translates their replies on your phone.</string>
     <string name="mambo_invite_heading">Invite a friend</string>
-    <string name="mambo_languages_detail">Choose what you speak and what you want to learn.</string>
+    <string name="mambo_languages_detail" formatted="false">Choose what you speak and what you want to learn. Your friends don’t need to change how they text—Vipi translates your chats privately on your device.</string>
     <string name="mambo_languages_heading">Your languages</string>
     <string name="mambo_listen_detail">Tap the message to hear it in %1$s.</string>
     <string name="mambo_listen_heading">Hear it</string>
@@ -650,10 +650,10 @@
     <string name="change_username_title" formatted="false">Change username</string>
     <string name="change_username_detail" formatted="false">You can change your handle once every 30 days. Your chats stay connected.</string>
     <string name="change_username_save" formatted="false">Save</string>
-    <string name="mambo_preview_heading" formatted="false">Try immersion</string>
+    <string name="mambo_preview_heading" formatted="false">See it in a real chat</string>
     <string name="mambo_preview_detail">Switch between one new word and full messages in %1$s. Tap any message to hear it.</string>
-    <string name="mambo_invite_ready" formatted="false">Your invitation is ready. Sign in to open your conversation.</string>
-    <string name="mambo_invite_ready_user">Sign in to chat with @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.</string>
+    <string name="mambo_invite_ready_user">Sign in to start private, end-to-end encrypted messaging with @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">See how Vipi works</string>
     <string name="mambo_dismiss_invitation" formatted="false">Dismiss invitation</string>
     <string name="auth_continue_google" formatted="false">Continue with Google</string>
@@ -1161,7 +1161,7 @@
     <string name="group_members_show_all">Show all %1$d members</string>
     <string name="group_members_show_fewer" formatted="false">Show fewer members</string>
     <string name="group_member_needs_approval_badge" formatted="false">Needs approval</string>
-    <string name="chat_gestures_banner_short" formatted="false">Message gestures</string>
+    <string name="chat_gestures_banner_short" formatted="false">Tap · Hold · Double-tap · Swipe · React</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
     <string name="chat_gestures_tap_title" formatted="false">Tap a message</string>
     <string name="chat_gestures_tap_detail" formatted="false">Hear it spoken aloud. Single taps anywhere except the quoted card trigger playback.</string>
@@ -1404,4 +1404,14 @@
     <string name="auth_resend_code_cooldown">Send a new code (%1$ds)</string>
     <string name="auth_code_resent_notice" formatted="false">New code sent.</string>
     <string name="chat_tap_to_retry" formatted="false">Tap to retry</string>
+    <string name="mambo_hero_headline" formatted="false">Chat with friends. Pick up a language.</string>
+    <string name="mambo_hero_subtitle" formatted="false">Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.</string>
+    <string name="mambo_hero_maya_message" formatted="false">Café tomorrow?</string>
+    <string name="mambo_hero_maya_word" formatted="false">Café</string>
+    <string name="mambo_hero_you_reply" formatted="false">Sounds good! See you at 6</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">End-to-end encrypted chats, voice notes &amp; calls</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">Double-tap a message to show its reading guide.</string>
+    <string name="inbox_find_by_username" formatted="false">Find by username</string>
+    <string name="inbox_search_prompt" formatted="false">Search chats</string>
+    <string name="inbox_search_empty">No chats matching “%1$s”.</string>
 </resources>

@@ -56,7 +56,7 @@
     <string name="mambo_im_learning" formatted="false">Estou a aprender</string>
     <string name="mambo_invite_detail" formatted="false">Convida um amigo e troquem mensagens todos os dias para iniciar uma sequência.</string>
     <string name="mambo_invite_heading" formatted="false">Convidar um amigo</string>
-    <string name="mambo_languages_detail" formatted="false">Escolhe o idioma que falas e o que queres aprender.</string>
+    <string name="mambo_languages_detail" formatted="false">Escolha a língua que fala e a que quer aprender. Os seus amigos não têm de mudar a forma como escrevem — o Vipi traduz as suas conversas em privado no dispositivo.</string>
     <string name="mambo_languages_heading" formatted="false">Os teus idiomas</string>
     <string name="mambo_listen_detail">Toca na mensagem para a ouvires em %1$s.</string>
     <string name="mambo_listen_heading" formatted="false">Ouvir a mensagem</string>
@@ -617,10 +617,10 @@
     <string name="change_username_title" formatted="false">Mudar nome de utilizador</string>
     <string name="change_username_detail" formatted="false">Pode mudar o seu nome de utilizador uma vez a cada 30 dias. As suas conversas mantêm-se ligadas.</string>
     <string name="change_username_save" formatted="false">Guardar</string>
-    <string name="mambo_preview_heading" formatted="false">Experimentar imersão</string>
+    <string name="mambo_preview_heading" formatted="false">Veja numa conversa real</string>
     <string name="mambo_preview_detail">Alterne entre uma palavra nova e mensagens completas em %1$s. Toque em qualquer mensagem para a ouvir.</string>
-    <string name="mambo_invite_ready" formatted="false">O seu convite está pronto. Inicie sessão para abrir a sua conversa.</string>
-    <string name="mambo_invite_ready_user">Inicie sessão para conversar com @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">O seu convite está pronto. Inicie sessão para começar a trocar mensagens privadas encriptadas ponto a ponto.</string>
+    <string name="mambo_invite_ready_user">Inicie sessão para começar a trocar mensagens privadas encriptadas ponto a ponto com @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">Veja como a Vipi funciona</string>
     <string name="mambo_dismiss_invitation" formatted="false">Dispensar convite</string>
     <string name="auth_continue_google" formatted="false">Continuar com o Google</string>
@@ -1090,7 +1090,7 @@
     <string name="group_members_show_all">Mostrar todos os %1$d membros</string>
     <string name="group_members_show_fewer" formatted="false">Mostrar menos membros</string>
     <string name="group_member_needs_approval_badge" formatted="false">Precisa de aprovação</string>
-    <string name="chat_gestures_banner_short" formatted="false">Gestos de mensagens</string>
+    <string name="chat_gestures_banner_short" formatted="false">Tocar · Manter · Toque duplo · Deslizar · Reagir</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guia</string>
     <string name="chat_gestures_tap_title" formatted="false">Toque numa mensagem</string>
     <string name="chat_gestures_tap_detail" formatted="false">Ouça em voz alta. Um toque simples em qualquer ponto, exceto no cartão citado, inicia a reprodução.</string>
@@ -1326,4 +1326,14 @@
     <string name="auth_resend_code_cooldown">Enviar novo código (%1$ds)</string>
     <string name="auth_code_resent_notice" formatted="false">Novo código enviado.</string>
     <string name="chat_tap_to_retry" formatted="false">Toque para tentar novamente</string>
+    <string name="mambo_hero_headline" formatted="false">Converse com amigos. Aprenda um idioma.</string>
+    <string name="mambo_hero_subtitle" formatted="false">Mensagens e chamadas privadas com encriptação ponto a ponto — as suas conversas diárias tornam-se imersão linguística no dispositivo.</string>
+    <string name="mambo_hero_maya_message" formatted="false">Um coffee amanhã?</string>
+    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
+    <string name="mambo_hero_you_reply" formatted="false">Combinado! Até às 18h</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Conversas, mensagens de voz e chamadas encriptadas ponto a ponto</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">Toque duas vezes numa mensagem para ver o guia de leitura.</string>
+    <string name="inbox_find_by_username" formatted="false">Procurar por nome de utilizador</string>
+    <string name="inbox_search_prompt" formatted="false">Pesquisar conversas</string>
+    <string name="inbox_search_empty">Nenhuma conversa encontrada para «%1$s».</string>
 </resources>

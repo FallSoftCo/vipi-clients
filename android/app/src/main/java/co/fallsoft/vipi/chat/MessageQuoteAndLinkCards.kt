@@ -167,7 +167,12 @@ internal fun QuoteStrip(
                 }
             Text(
                 snippet,
-                style = MaterialTheme.typography.bodySmall.copy(textDirection = snippetDirection),
+                style =
+                    co.fallsoft.vipi.immersion.ArabicTypography.scaledTextStyle(
+                        MaterialTheme.typography.bodySmall.copy(textDirection = snippetDirection),
+                        snippet,
+                        dominantLanguage,
+                    ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

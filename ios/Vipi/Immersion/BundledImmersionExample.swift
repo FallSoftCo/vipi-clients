@@ -66,23 +66,26 @@ struct BundledImmersionPreview: View {
                         result: example, speech: speech, sourceLanguage: pair.source, targetLanguage: pair.target,
                         messageID: messageID, embedded: true, incremental: shallow)
                 }
+                .accessibilityHint("Tap to hear it spoken aloud.")
                 .accessibilityIdentifier("mambo-message-bubble")
 
-                Label("Hold to see the original", systemImage: "hand.tap")
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.secondary)
-
-                Button {
-                    let text = shallow ? example.spans.first?.translated : example.translation
-                    if let text { speech.toggle(message: messageID, spans: [(text, pair.target)]) }
-                } label: {
-                    Label("Listen", systemImage: "speaker.wave.2")
-                        .font(.body.weight(.semibold))
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Hold to see the original", systemImage: "hand.tap")
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.secondary)
+                    if speech.state != .preparing && speech.state != .unavailable {
+                        Label("Tap the message to hear it", systemImage: "speaker.wave.2")
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .accessibilityIdentifier("immersion-example-tap-cue")
+                    }
+                    if ArabicTypography.isNonLatinLanguage(pair.target) {
+                        Label("Double-tap a message to show its reading guide.", systemImage: "character.bubble")
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .accessibilityIdentifier("mambo-reading-guide-cue")
+                    }
                 }
-                .disabled(speech.state == .preparing || speech.state == .unavailable)
-                .accessibilityIdentifier("immersion-example-play")
             } else {
                 Text("This example is unavailable.").foregroundStyle(VipiDesign.secondary)
             }

@@ -72,7 +72,12 @@ struct NativeMessageEditor: UIViewRepresentable {
         view.textContainer.lineFragmentPadding = 0
         view.isScrollEnabled = true
         view.adjustsFontForContentSizeCategory = true
-        view.font = .preferredFont(forTextStyle: .body)
+        let baseFont = UIFont.preferredFont(
+            forTextStyle: .body,
+            compatibleWith: UITraitCollection(
+                preferredContentSizeCategory: ArabicTypography.uiContentSizeCategory(for: typeSize)))
+        let scaled = ArabicTypography.scaledFont(baseFont, for: text)
+        if view.font != scaled { view.font = scaled }
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.autocapitalizationType = .sentences
         return view
@@ -81,7 +86,12 @@ struct NativeMessageEditor: UIViewRepresentable {
         context.coordinator.isUpdatingUIView = true
         defer { context.coordinator.isUpdatingUIView = false }
         context.coordinator.parent = self
-        view.font = .preferredFont(forTextStyle: .body)
+        let baseFont = UIFont.preferredFont(
+            forTextStyle: .body,
+            compatibleWith: UITraitCollection(
+                preferredContentSizeCategory: ArabicTypography.uiContentSizeCategory(for: typeSize)))
+        let scaled = ArabicTypography.scaledFont(baseFont, for: text)
+        if view.font != scaled { view.font = scaled }
         if view.textContainerInset != contentInsets {
             view.textContainerInset = contentInsets
         }
@@ -168,7 +178,16 @@ struct NativeMessageEditor: UIViewRepresentable {
                 textView.textColor = VipiPalette.uiColor(.ink)
                 textView.tintColor = VipiPalette.uiColor(.focus)
             }
-            parent.text = textView.text
+            let nextText = textView.text ?? ""
+            parent.text = nextText
+            let baseFont = UIFont.preferredFont(
+                forTextStyle: .body,
+                compatibleWith: UITraitCollection(
+                    preferredContentSizeCategory: ArabicTypography.uiContentSizeCategory(for: parent.typeSize)))
+            let targetFont = ArabicTypography.scaledFont(baseFont, for: nextText)
+            if textView.font?.pointSize != targetFont.pointSize {
+                textView.font = targetFont
+            }
             parent.onMarkedTextChange?(textView.markedTextRange != nil)
             parent.onSelectionChange?(textView.selectedRange)
             textView.invalidateIntrinsicContentSize()

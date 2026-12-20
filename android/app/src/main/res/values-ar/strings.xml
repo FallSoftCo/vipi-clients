@@ -56,7 +56,7 @@
     <string name="mambo_im_learning" formatted="false">أتعلّم</string>
     <string name="mambo_invite_detail" formatted="false">ادعُ صديقًا وتبادلا الرسائل يوميًا لتبدآ سلسلة محادثات متواصلة.</string>
     <string name="mambo_invite_heading" formatted="false">ادعُ صديقًا</string>
-    <string name="mambo_languages_detail" formatted="false">اختر اللغة التي تتحدثها واللغة التي تود تعلّمها.</string>
+    <string name="mambo_languages_detail" formatted="false">اختر اللغة التي تتحدثها والتي تريد تعلمها. لا يحتاج أصدقاؤك إلى تغيير طريقة مراسلتهم — إذ يترجم Vipi محادثاتك بخصوصية على جهازك.</string>
     <string name="mambo_languages_heading" formatted="false">لغاتك</string>
     <string name="mambo_listen_detail">اضغط على الرسالة للاستماع إليها باللغة %1$s.</string>
     <string name="mambo_listen_heading" formatted="false">استمع إلى الرسالة</string>
@@ -629,10 +629,10 @@
     <string name="change_username_title" formatted="false">تغيير اسم المستخدم</string>
     <string name="change_username_detail" formatted="false">يمكنك تغيير معرّفك مرة واحدة كل 30 يوماً. وتبقى محادثاتك متصلة.</string>
     <string name="change_username_save" formatted="false">حفظ</string>
-    <string name="mambo_preview_heading" formatted="false">جرّب الانغماس اللغوي</string>
+    <string name="mambo_preview_heading" formatted="false">شاهدها في محادثة حقيقية</string>
     <string name="mambo_preview_detail">بدّل بين كلمة جديدة واحدة والرسائل الكاملة باللغة %1$s. انقر على أي رسالة لسماعها.</string>
-    <string name="mambo_invite_ready" formatted="false">دعوتك جاهزة. سجّل الدخول لفتح محادثتك.</string>
-    <string name="mambo_invite_ready_user">سجّل الدخول للدردشة مع ‎@%1$s‎.</string>
+    <string name="mambo_invite_ready" formatted="false">دعوتك جاهزة. سجّل الدخول لبدء مراسلة خاصة مشفّرة من طرف إلى طرف.</string>
+    <string name="mambo_invite_ready_user">سجّل الدخول لبدء مراسلة خاصة مشفّرة من طرف إلى طرف مع @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">تعرّف على كيفية عمل Vipi</string>
     <string name="mambo_dismiss_invitation" formatted="false">إغلاق الدعوة</string>
     <string name="auth_continue_google" formatted="false">المتابعة باستخدام Google</string>
@@ -1130,7 +1130,7 @@
     <string name="group_members_show_all">عرض جميع الأعضاء (%1$d)</string>
     <string name="group_members_show_fewer" formatted="false">عرض عدد أقل من الأعضاء</string>
     <string name="group_member_needs_approval_badge" formatted="false">بانتظار الموافقة</string>
-    <string name="chat_gestures_banner_short" formatted="false">إيماءات الرسائل</string>
+    <string name="chat_gestures_banner_short" formatted="false">نقر · ضغط مطوّل · نقر مزدوج · سحب · تفاعل</string>
     <string name="chat_gestures_banner_guide" formatted="false">الدليل</string>
     <string name="chat_gestures_tap_title" formatted="false">انقر على رسالة</string>
     <string name="chat_gestures_tap_detail" formatted="false">اسمعها منطوقة بصوت عالٍ. النقر مرة واحدة في أي مكان عدا بطاقة الاقتباس يشغّل الصوت.</string>
@@ -1382,4 +1382,14 @@
     <string name="auth_resend_code_cooldown">إرسال رمز جديد (%1$d ث)</string>
     <string name="auth_code_resent_notice" formatted="false">تم إرسال رمز جديد.</string>
     <string name="chat_tap_to_retry" formatted="false">انقر لإعادة المحاولة</string>
+    <string name="mambo_hero_headline" formatted="false">دردش مع أصدقائك. واكتسب لغة جديدة.</string>
+    <string name="mambo_hero_subtitle" formatted="false">مراسلات ومكالمات خاصة مشفّرة من طرف إلى طرف — وتتحوّل محادثاتك اليومية إلى انغماس لغوي مباشرة على جهازك.</string>
+    <string name="mambo_hero_maya_message" formatted="false">هل نحتسي coffee غدًا؟</string>
+    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
+    <string name="mambo_hero_you_reply" formatted="false">ممتاز! أراك الساعة 6</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">محادثات ورسائل صوتية ومكالمات مشفّرة من طرف إلى طرف</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">انقر مرتين على الرسالة لإظهار دليل النطق.</string>
+    <string name="inbox_find_by_username" formatted="false">البحث باسم المستخدم</string>
+    <string name="inbox_search_prompt" formatted="false">البحث في المحادثات</string>
+    <string name="inbox_search_empty">لا توجد محادثات تطابق «%1$s».</string>
 </resources>

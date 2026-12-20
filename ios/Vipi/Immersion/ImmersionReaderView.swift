@@ -96,7 +96,8 @@ struct ImmersionReaderView: View {
                     original: article.title,
                     translated: model.readerTranslatedTitle,
                     showingOriginal: model.readerRevealingOriginal,
-                    font: .title2.weight(.bold),
+                    textStyle: .title2,
+                    weight: .bold,
                     lineSpacing: 3,
                     primaryInk: VipiDesign.ink
                 )
@@ -137,7 +138,8 @@ private struct ReaderParagraphRow: View {
                 original: paragraph.text,
                 translated: translatedText,
                 showingOriginal: showingOriginal,
-                font: .title3.weight(.semibold),
+                textStyle: .title3,
+                weight: .semibold,
                 lineSpacing: 3,
                 primaryInk: VipiDesign.ink
             )
@@ -153,7 +155,8 @@ private struct ReaderParagraphRow: View {
                     original: paragraph.text,
                     translated: translatedText,
                     showingOriginal: showingOriginal,
-                    font: .body.italic(),
+                    textStyle: .body,
+                    italic: true,
                     lineSpacing: 5,
                     primaryInk: VipiDesign.ink
                 )
@@ -174,7 +177,7 @@ private struct ReaderParagraphRow: View {
                     original: paragraph.text,
                     translated: translatedText,
                     showingOriginal: showingOriginal,
-                    font: .body,
+                    textStyle: .body,
                     lineSpacing: 5,
                     primaryInk: VipiDesign.ink
                 )
@@ -185,7 +188,7 @@ private struct ReaderParagraphRow: View {
                 original: paragraph.text,
                 translated: translatedText,
                 showingOriginal: showingOriginal,
-                font: .body,
+                textStyle: .body,
                 lineSpacing: 5,
                 primaryInk: VipiDesign.ink
             )
@@ -199,37 +202,45 @@ private struct ReaderZeroShiftText: View {
     let original: String
     let translated: String?
     let showingOriginal: Bool
-    let font: Font
+    let textStyle: UIFont.TextStyle
+    var weight: UIFont.Weight = .regular
+    var italic = false
     let lineSpacing: CGFloat
     let primaryInk: Color
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var activeText: String {
         showingOriginal ? original : (translated ?? original)
     }
 
+    private func layerFont(for value: String) -> Font {
+        ArabicTypography.dynamicFont(
+            textStyle: textStyle, weight: weight, italic: italic, typeSize: typeSize, for: value)
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             Text(verbatim: original)
-                .font(font)
-                .lineSpacing(lineSpacing)
+                .font(layerFont(for: original))
+                .lineSpacing(ArabicTypography.lineSpacing(base: lineSpacing, for: original))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .opacity(0)
                 .accessibilityHidden(true)
             if let translated {
                 Text(verbatim: translated)
-                    .font(font)
-                    .lineSpacing(lineSpacing)
+                    .font(layerFont(for: translated))
+                    .lineSpacing(ArabicTypography.lineSpacing(base: lineSpacing, for: translated))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .opacity(0)
                     .accessibilityHidden(true)
             }
             Text(verbatim: activeText)
-                .font(font)
-                .lineSpacing(lineSpacing)
+                .font(layerFont(for: activeText))
+                .lineSpacing(ArabicTypography.lineSpacing(base: lineSpacing, for: activeText))
                 .foregroundStyle(showingOriginal ? VipiDesign.secondary : primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

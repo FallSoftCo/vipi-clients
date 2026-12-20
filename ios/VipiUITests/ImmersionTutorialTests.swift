@@ -14,7 +14,9 @@ final class ImmersionTutorialTests: XCTestCase {
         defer { app.terminate() }
 
         XCTAssertTrue(app.staticTexts["mambo-name-title"].waitForExistence(timeout: 20))
-        XCTAssertEqual(app.staticTexts["mambo-name-title"].label, "Mambo Vipi")
+        XCTAssertEqual(app.staticTexts["mambo-name-title"].label, "Chat with friends. Pick up a language.")
+        XCTAssertTrue(app.staticTexts["mambo-eyebrow"].exists)
+        XCTAssertTrue(element(app, "mambo-hero-chat").exists)
         XCTAssertTrue(element(app, "mambo-background").exists)
         XCTAssertFalse(app.staticTexts["tutorial-title"].exists)
         capture("ios-mambo-01-name", app: app)
@@ -41,12 +43,12 @@ final class ImmersionTutorialTests: XCTestCase {
         XCTAssertTrue(rendered.label.contains("Café tomorrow?"))
         XCTAssertTrue(element(app, "immersion-example-pair").exists)
         XCTAssertTrue(element(app, "mambo-language-download-status").exists)
-        XCTAssertTrue(app.buttons["immersion-example-play"].exists)
-        let listen = app.buttons["immersion-example-play"]
-        for _ in 0..<5 where !listen.isHittable { app.swipeUp() }
-        XCTAssertTrue(listen.isHittable)
+        XCTAssertFalse(app.buttons["immersion-example-play"].exists)
+        let bubble = element(app, "mambo-message-bubble")
+        for _ in 0..<5 where !bubble.isHittable { app.swipeUp() }
+        XCTAssertTrue(bubble.isHittable)
         capture("ios-mambo-03-preview-shallow", app: app)
-        if listen.isEnabled { listen.tap() }
+        bubble.tap()
 
         let deepChoice = app.buttons["Deep"]
         if deepChoice.waitForExistence(timeout: 5) {

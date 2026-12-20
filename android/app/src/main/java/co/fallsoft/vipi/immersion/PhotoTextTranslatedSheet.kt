@@ -210,6 +210,7 @@ internal fun PhotoTextTranslatedSheet(
 
                     PhotoTextSheetRow(
                         item = item,
+                        targetLanguage = controller.targetLanguage,
                         showOriginal = showOriginal,
                         showReading = showReading,
                         isSpeaking = isSpeaking,
@@ -232,6 +233,7 @@ internal fun PhotoTextTranslatedSheet(
 @Composable
 private fun PhotoTextSheetRow(
     item: TranslatedOcrBlock,
+    targetLanguage: String,
     showOriginal: Boolean,
     showReading: Boolean,
     isSpeaking: Boolean,
@@ -288,7 +290,12 @@ private fun PhotoTextSheetRow(
                 ) { shown ->
                     Text(
                         text = shown,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style =
+                            ArabicTypography.scaledTextStyle(
+                                MaterialTheme.typography.bodyLarge,
+                                shown,
+                                targetLanguage,
+                            ),
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -297,7 +304,12 @@ private fun PhotoTextSheetRow(
                 if (!showOriginal && item.hasAlternateReading && !showReading) {
                     Text(
                         text = requireNotNull(item.readingText),
-                        style = MaterialTheme.typography.bodySmall,
+                        style =
+                            ArabicTypography.scaledTextStyle(
+                                MaterialTheme.typography.bodySmall,
+                                item.readingText,
+                                targetLanguage,
+                            ),
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -306,7 +318,11 @@ private fun PhotoTextSheetRow(
                 if (!showOriginal && secondary != null) {
                     Text(
                         text = secondary,
-                        style = MaterialTheme.typography.bodySmall,
+                        style =
+                            ArabicTypography.scaledTextStyle(
+                                MaterialTheme.typography.bodySmall,
+                                secondary,
+                            ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,

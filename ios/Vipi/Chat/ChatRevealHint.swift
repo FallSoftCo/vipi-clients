@@ -183,7 +183,7 @@ struct ChatGesturesFloatingBanner: View {
         reading.revealVisit?.visible == true && reading.hasVisibleTranslation && !reading.showingMeaning
     }
     private var visible: Bool {
-        !dismissed && !composing && !revealVisible && reading.revealVisit?.offered != true
+        !dismissed && !composing && !revealVisible
     }
 
     var body: some View {

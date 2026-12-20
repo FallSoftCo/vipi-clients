@@ -244,15 +244,27 @@ struct HomeView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 if let chat, chat.ready, chat.profile != nil {
-                                    Button {
-                                        showingFriendInvite = true
-                                    } label: {
-                                        Label("Invite a friend", systemImage: "person.badge.plus")
-                                            .font(.body.weight(.semibold))
-                                            .frame(maxWidth: 280, minHeight: 48)
+                                    VStack(spacing: 10) {
+                                        Button {
+                                            showingFriendInvite = true
+                                        } label: {
+                                            Label("Invite a friend", systemImage: "person.badge.plus")
+                                                .font(.body.weight(.semibold))
+                                                .frame(maxWidth: 280, minHeight: 48)
+                                        }
+                                        .buttonStyle(VipiProminentButtonStyle(cornerRadius: 14, verticalPadding: 0))
+                                        .accessibilityIdentifier("inbox-invite-friend")
+
+                                        Button {
+                                            showingInvite = true
+                                        } label: {
+                                            Label("Find by username", systemImage: "magnifyingglass")
+                                                .font(.body.weight(.medium))
+                                                .frame(maxWidth: 280, minHeight: 48)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .accessibilityIdentifier("inbox-find-username")
                                     }
-                                    .buttonStyle(VipiProminentButtonStyle(cornerRadius: 14, verticalPadding: 0))
-                                    .accessibilityIdentifier("inbox-invite-friend")
                                 }
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
                                 .padding(.vertical, showEmptyNotificationCard ? 16 : 60)
@@ -295,10 +307,11 @@ struct HomeView: View {
                     languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected)
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
-            .searchable(
-                text: $searchQuery,
-                placement: .navigationBarDrawer(displayMode: .automatic),
-                prompt: Text("Search")
+            .modifier(
+                ConditionalInboxSearchable(
+                    enabled: chat != nil && (!inbox.isEmpty || isSearchingInbox),
+                    text: $searchQuery
+                )
             )
             .task(
                 id:
@@ -745,5 +758,22 @@ struct HomeView: View {
         showingSettings = false
         path = chat.flatMap { PushNotifications.shared.navigationDestination(for: $0) }.map { [$0] } ?? []
         PushNotifications.shared.consumeInboxPresentation(request)
+    }
+}
+
+private struct ConditionalInboxSearchable: ViewModifier {
+    let enabled: Bool
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.searchable(
+                text: $text,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: Text("Search")
+            )
+        } else {
+            content
+        }
     }
 }

@@ -158,12 +158,7 @@ extension FriendConversationView {
                     }.padding(.horizontal, 14)
                 }
                 if let notice = voice.notice {
-                    HStack {
-                        Text(notice).font(.footnote).foregroundStyle(VipiDesign.secondary)
-                        if voice.denied {
-                            Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-                        }
-                    }.padding(.horizontal, 14)
+                    voiceNoticeRow(notice)
                 }
                 if let cameraNotice {
                     HStack {
@@ -302,5 +297,18 @@ extension FriendConversationView {
             reportVisibleMessages()
             LiveImmersionQualification.recordComposerGeometry(value)
         }
+    }
+
+    private func voiceNoticeRow(_ notice: String) -> some View {
+        HStack {
+            Text(notice)
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if voice.denied {
+                Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+            }
+        }
+        .padding(.horizontal, 14)
     }
 }

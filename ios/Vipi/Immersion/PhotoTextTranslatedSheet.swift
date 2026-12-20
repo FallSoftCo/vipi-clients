@@ -211,32 +211,37 @@ private struct ZeroShiftSheetText: View {
     let showingReveal: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var activeText: String {
         showingReveal ? reveal : primary
     }
 
+    private func font(for value: String) -> Font {
+        ArabicTypography.dynamicFont(textStyle: .body, typeSize: typeSize, for: value)
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             Text(verbatim: primary)
-                .font(.body)
-                .lineSpacing(4)
+                .font(font(for: primary))
+                .lineSpacing(ArabicTypography.lineSpacing(base: 4, for: primary))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .opacity(0)
                 .accessibilityHidden(true)
 
             Text(verbatim: reveal)
-                .font(.body)
-                .lineSpacing(4)
+                .font(font(for: reveal))
+                .lineSpacing(ArabicTypography.lineSpacing(base: 4, for: reveal))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .opacity(0)
                 .accessibilityHidden(true)
 
             Text(verbatim: activeText)
-                .font(.body)
-                .lineSpacing(4)
+                .font(font(for: activeText))
+                .lineSpacing(ArabicTypography.lineSpacing(base: 4, for: activeText))
                 .foregroundStyle(showingReveal ? VipiDesign.secondary : VipiDesign.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

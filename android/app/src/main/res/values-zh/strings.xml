@@ -56,7 +56,7 @@
     <string name="mambo_im_learning" formatted="false">我在学</string>
     <string name="mambo_invite_detail" formatted="false">邀请一位好友，每天互发消息，积累连续聊天的天数。</string>
     <string name="mambo_invite_heading" formatted="false">邀请好友</string>
-    <string name="mambo_languages_detail" formatted="false">选择你会说的语言和想学的语言。</string>
+    <string name="mambo_languages_detail" formatted="false">选择你会的语言和想学的语言。朋友们无需改变发消息的方式——Vipi 会在你的设备上私密翻译。</string>
     <string name="mambo_languages_heading" formatted="false">你的语言</string>
     <string name="mambo_listen_detail">点按消息，听听用%1$s怎么说。</string>
     <string name="mambo_listen_heading" formatted="false">听一听</string>
@@ -614,10 +614,10 @@
     <string name="change_username_title" formatted="false">更改用户名</string>
     <string name="change_username_detail" formatted="false">你每 30 天可更改一次用户名，聊天记录不受影响。</string>
     <string name="change_username_save" formatted="false">保存</string>
-    <string name="mambo_preview_heading" formatted="false">体验沉浸模式</string>
+    <string name="mambo_preview_heading" formatted="false">看看真实聊天效果</string>
     <string name="mambo_preview_detail">在单个新词和完整%1$s消息之间切换。轻点任意消息即可听朗读。</string>
-    <string name="mambo_invite_ready" formatted="false">你的邀请已就绪，请登录以打开对话。</string>
-    <string name="mambo_invite_ready_user">登录后即可与 @%1$s 聊天。</string>
+    <string name="mambo_invite_ready" formatted="false">你的邀请已就绪。登录后即可开始私密的端到端加密聊天。</string>
+    <string name="mambo_invite_ready_user">登录后即可与 @%1$s 开始私密的端到端加密聊天。</string>
     <string name="mambo_see_how_it_works" formatted="false">了解 Vipi 的使用方式</string>
     <string name="mambo_dismiss_invitation" formatted="false">忽略邀请</string>
     <string name="auth_continue_google" formatted="false">通过 Google 继续</string>
@@ -1080,7 +1080,7 @@
     <string name="group_members_show_all">显示全部 %1$d 位成员</string>
     <string name="group_members_show_fewer" formatted="false">收起成员列表</string>
     <string name="group_member_needs_approval_badge" formatted="false">需要批准</string>
-    <string name="chat_gestures_banner_short" formatted="false">消息手势</string>
+    <string name="chat_gestures_banner_short" formatted="false">点按 · 长按 · 双击 · 滑动 · 回应</string>
     <string name="chat_gestures_banner_guide" formatted="false">指南</string>
     <string name="chat_gestures_tap_title" formatted="false">轻点消息</string>
     <string name="chat_gestures_tap_detail" formatted="false">听取朗读。轻点引用卡片以外的任意位置即可播放。</string>
@@ -1312,4 +1312,14 @@
     <string name="auth_resend_code_cooldown">发送新验证码 (%1$d秒)</string>
     <string name="auth_code_resent_notice" formatted="false">已发送新验证码。</string>
     <string name="chat_tap_to_retry" formatted="false">轻点重试</string>
+    <string name="mambo_hero_headline" formatted="false">和朋友聊天，顺便学会一门语言。</string>
+    <string name="mambo_hero_subtitle" formatted="false">私密的端到端加密聊天与通话——你的日常对话直接在设备上变成语言沉浸。</string>
+    <string name="mambo_hero_maya_message" formatted="false">明天一起喝 coffee 吗？</string>
+    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
+    <string name="mambo_hero_you_reply" formatted="false">好呀！6点见</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">端到端加密聊天、语音消息与通话</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">双击消息即可显示读音指南。</string>
+    <string name="inbox_find_by_username" formatted="false">按用户名查找</string>
+    <string name="inbox_search_prompt" formatted="false">搜索聊天</string>
+    <string name="inbox_search_empty">没有匹配“%1$s”的聊天。</string>
 </resources>

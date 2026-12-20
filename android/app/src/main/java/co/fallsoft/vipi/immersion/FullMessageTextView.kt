@@ -11,8 +11,10 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
+import android.text.TextPaint
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
@@ -35,8 +37,12 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
     private var paintedColor = 0
     private var paintedInk = 0
     private var paintedHighlightColors = emptyList<Pair<Int, Int>>()
+    private var appliedArabicLanguage: String? = null
     private var activePaint: BackgroundColorSpan? = null
     private var activeInk: ForegroundColorSpan? = null
+    private val baseTextSizeSp = 18f
+    private val baseLineSpacingExtraPx = 5f * resources.displayMetrics.density
+    private val measurePaint = TextPaint()
     var highlightedWord: IntRange? = null
         private set
 
@@ -85,6 +91,119 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         if (isInLayout) post { requestLayout() } else requestLayout()
     }
 
+    private fun resolveArabicLanguage(
+        dominantLanguage: String?,
+        practiceLanguage: String?,
+    ): String? =
+        when {
+            ArabicTypography.isUrduLanguage(practiceLanguage) -> practiceLanguage
+            ArabicTypography.isUrduLanguage(dominantLanguage) -> dominantLanguage
+            ArabicTypography.isArabicScriptLanguage(practiceLanguage) -> practiceLanguage
+            ArabicTypography.isArabicScriptLanguage(dominantLanguage) -> dominantLanguage
+            else -> null
+        }
+
+    private fun applyArabicTypography(
+        renderText: String,
+        allFaces: List<String>,
+        hasHighlights: Boolean,
+        arabicLang: String?,
+    ): Float {
+        val anyFaceHasArabic =
+            ArabicTypography.containsArabicScript(renderText) ||
+                allFaces.any { ArabicTypography.containsArabicScript(it) }
+        val paragraphScale =
+            if (!hasHighlights) ArabicTypography.opticalFontScale(renderText, arabicLang)
+            else ArabicTypography.STANDARD_SCALE
+        val targetSp = baseTextSizeSp * paragraphScale
+        val targetExtra =
+            ArabicTypography.lineSpacingExtra(baseLineSpacingExtraPx, anyFaceHasArabic, arabicLang)
+        val targetMult = ArabicTypography.lineSpacingMultiplier(anyFaceHasArabic, arabicLang)
+        val targetPx =
+            TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                targetSp,
+                resources.displayMetrics,
+            )
+        if (
+            appliedArabicLanguage != arabicLang ||
+                textSize != targetPx ||
+                lineSpacingExtra != targetExtra ||
+                lineSpacingMultiplier != targetMult ||
+                includeFontPadding != anyFaceHasArabic
+        ) {
+            appliedArabicLanguage = arabicLang
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, targetSp)
+            includeFontPadding = anyFaceHasArabic
+            setLineSpacing(targetExtra, targetMult)
+            requestLayoutSafely()
+        }
+        return paragraphScale
+    }
+
+    private fun buildStyledParagraph(
+        renderText: String,
+        renderHighlights: List<IntRange>,
+        resolvedHighlightColors: List<Pair<Int, Int>>,
+        arabicLang: String?,
+        paragraphScale: Float,
+    ): SpannableString =
+        SpannableString(renderText).apply {
+            renderHighlights.forEachIndexed { index, range ->
+                require(range.first >= 0 && range.last < length)
+                val (bgColor, fgColor) = resolvedHighlightColors[index]
+                setSpan(
+                    BackgroundColorSpan(bgColor),
+                    range.first,
+                    range.last + 1,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                setSpan(
+                    ForegroundColorSpan(fgColor),
+                    range.first,
+                    range.last + 1,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                val pillScale =
+                    ArabicTypography.opticalFontScale(
+                        subSequence(range.first, range.last + 1),
+                        arabicLang,
+                    )
+                if (pillScale > ArabicTypography.STANDARD_SCALE) {
+                    setSpan(
+                        RelativeSizeSpan(pillScale),
+                        range.first,
+                        range.last + 1,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+            }
+            if (
+                renderHighlights.isNotEmpty() && paragraphScale == ArabicTypography.STANDARD_SCALE
+            ) {
+                for (range in ArabicTypography.arabicScriptRanges(this)) {
+                    if (
+                        getSpans(range.first, range.last + 1, RelativeSizeSpan::class.java)
+                            .isEmpty()
+                    ) {
+                        val runScale =
+                            ArabicTypography.opticalFontScale(
+                                subSequence(range.first, range.last + 1),
+                                arabicLang,
+                            )
+                        if (runScale > ArabicTypography.STANDARD_SCALE) {
+                            setSpan(
+                                RelativeSizeSpan(runScale),
+                                range.first,
+                                range.last + 1,
+                                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
     fun bind(
         displayed: String,
         original: String,
@@ -129,6 +248,9 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             faces = next
             requestLayoutSafely()
         }
+        val arabicLang = resolveArabicLanguage(dominantLanguage, practiceLanguage)
+        val paragraphScale =
+            applyArabicTypography(renderText, next, renderHighlights.isNotEmpty(), arabicLang)
         setTextColor(color)
         val resolvedHighlightColors =
             highlightColors?.takeIf { it.size == renderHighlights.size }
@@ -148,74 +270,101 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             activeInk = null
             highlightedWord = null
             setText(
-                SpannableString(renderText).apply {
-                    renderHighlights.forEachIndexed { index, range ->
-                        require(range.first >= 0 && range.last < length)
-                        val (bgColor, fgColor) = resolvedHighlightColors[index]
-                        setSpan(
-                            BackgroundColorSpan(bgColor),
-                            range.first,
-                            range.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                        setSpan(
-                            ForegroundColorSpan(fgColor),
-                            range.first,
-                            range.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                    }
-                },
+                buildStyledParagraph(
+                    renderText,
+                    renderHighlights,
+                    resolvedHighlightColors,
+                    arabicLang,
+                    paragraphScale,
+                ),
                 BufferType.SPANNABLE,
             )
             requestLayoutSafely()
         }
-        val visible = renderSpoken?.takeIf {
-            !it.isEmpty() && it.first >= 0 && it.last < renderText.length
-        }
-        if (visible != highlightedWord || activeColors != (spokenColor to spokenInk)) {
-            val styled = text as? Spannable
-            activePaint?.let { styled?.removeSpan(it) }
-            activeInk?.let { styled?.removeSpan(it) }
-            highlightedWord = visible
-            activeColors = spokenColor to spokenInk
-            if (visible != null && styled != null) {
-                activePaint =
-                    BackgroundColorSpan(spokenColor).also {
-                        styled.setSpan(
-                            it,
-                            visible.first,
-                            visible.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                    }
-                activeInk =
-                    ForegroundColorSpan(spokenInk).also {
-                        styled.setSpan(
-                            it,
-                            visible.first,
-                            visible.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                    }
-            }
-            invalidate()
-        }
+        applySpokenHighlight(renderText, renderSpoken, spokenColor, spokenInk)
         contentDescription =
             listOfNotNull(displayed, accessibilityContext?.takeIf { it.isNotBlank() })
                 .joinToString(". ")
+    }
+
+    private fun applySpokenHighlight(
+        renderText: String,
+        renderSpoken: IntRange?,
+        spokenColor: Int,
+        spokenInk: Int,
+    ) {
+        val visible = renderSpoken?.takeIf {
+            !it.isEmpty() && it.first >= 0 && it.last < renderText.length
+        }
+        if (visible == highlightedWord && activeColors == (spokenColor to spokenInk)) return
+        val styled = text as? Spannable
+        activePaint?.let { styled?.removeSpan(it) }
+        activeInk?.let { styled?.removeSpan(it) }
+        highlightedWord = visible
+        activeColors = spokenColor to spokenInk
+        if (visible != null && styled != null) {
+            activePaint =
+                BackgroundColorSpan(spokenColor).also {
+                    styled.setSpan(
+                        it,
+                        visible.first,
+                        visible.last + 1,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+            activeInk =
+                ForegroundColorSpan(spokenInk).also {
+                    styled.setSpan(
+                        it,
+                        visible.first,
+                        visible.last + 1,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+        }
+        invalidate()
     }
 
     // The enclosing Compose surface owns all pointer arbitration, including
     // blank background. Native accessibility actions remain available.
     override fun onTouchEvent(event: MotionEvent): Boolean = false
 
+    private fun preparedFaceForMeasure(value: String): CharSequence {
+        if (!ArabicTypography.containsArabicScript(value)) return value
+        val runs = ArabicTypography.arabicScriptRanges(value)
+        if (runs.isEmpty()) return value
+        val scale = ArabicTypography.opticalFontScale(value, appliedArabicLanguage)
+        return SpannableString(value).apply {
+            for (range in runs) {
+                setSpan(
+                    RelativeSizeSpan(scale),
+                    range.first,
+                    range.last + 1,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+        }
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val available =
             (View.MeasureSpec.getSize(widthMeasureSpec) - totalPaddingLeft - totalPaddingRight)
                 .coerceAtLeast(1)
+        val basePx =
+            TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                baseTextSizeSp,
+                resources.displayMetrics,
+            )
+        measurePaint.set(paint)
+        measurePaint.textSize = basePx
+        val preparedFaces = faces.map(::preparedFaceForMeasure)
         val desired =
-            ceil(faces.maxOfOrNull { Layout.getDesiredWidth(it, paint).toDouble() } ?: 1.0)
+            ceil(
+                    preparedFaces.maxOfOrNull {
+                        Layout.getDesiredWidth(it, measurePaint).toDouble()
+                    } ?: 1.0
+                )
                 .toInt()
                 .coerceAtLeast(1)
         val width =
@@ -230,8 +379,8 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         )
         val contentWidth = (measuredWidth - totalPaddingLeft - totalPaddingRight).coerceAtLeast(1)
         val maximum =
-            faces.maxOfOrNull { value ->
-                StaticLayout.Builder.obtain(value, 0, value.length, paint, contentWidth)
+            preparedFaces.maxOfOrNull { value ->
+                StaticLayout.Builder.obtain(value, 0, value.length, measurePaint, contentWidth)
                     .setTextDirection(
                         when (textDirection) {
                             View.TEXT_DIRECTION_LTR -> TextDirectionHeuristics.LTR
@@ -239,7 +388,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                             else -> TextDirectionHeuristics.FIRSTSTRONG_LTR
                         }
                     )
-                    .setIncludePad(false)
+                    .setIncludePad(includeFontPadding)
                     .setLineSpacing(lineSpacingExtra, lineSpacingMultiplier)
                     .setUseLineSpacingFromFallbacks(isFallbackLineSpacing)
                     .setBreakStrategy(breakStrategy)

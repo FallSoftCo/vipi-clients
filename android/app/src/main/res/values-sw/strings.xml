@@ -56,7 +56,7 @@
     <string name="mambo_im_learning" formatted="false">Ninajifunza</string>
     <string name="mambo_invite_detail" formatted="false">Mwalike rafiki, kisha tumianeni ujumbe kila siku ili muendeleze mfululizo wenu.</string>
     <string name="mambo_invite_heading" formatted="false">Mwalike rafiki</string>
-    <string name="mambo_languages_detail" formatted="false">Chagua lugha unayozungumza na ile unayotaka kujifunza.</string>
+    <string name="mambo_languages_detail" formatted="false">Chagua lugha unayozungumza na unayotaka kujifunza. Marafiki zako hawahitaji kubadili jinsi wanavyotuma ujumbe—Vipi hutafsiri gumzo zako kwa faragha kwenye kifaa chako.</string>
     <string name="mambo_languages_heading" formatted="false">Lugha zako</string>
     <string name="mambo_listen_detail">Gusa ujumbe ili uusikilize kwa %1$s.</string>
     <string name="mambo_listen_heading" formatted="false">Sikiliza ujumbe</string>
@@ -617,10 +617,10 @@
     <string name="change_username_title" formatted="false">Badilisha jina la mtumiaji</string>
     <string name="change_username_detail" formatted="false">Unaweza kubadilisha jina lako la mtumiaji mara moja kila baada ya siku 30. Mazungumzo yako yanaendelea kuunganishwa.</string>
     <string name="change_username_save" formatted="false">Hifadhi</string>
-    <string name="mambo_preview_heading" formatted="false">Jaribu tafsiri kwenye gumzo</string>
+    <string name="mambo_preview_heading" formatted="false">Ione kwenye gumzo halisi</string>
     <string name="mambo_preview_detail">Badilisha kati ya neno moja jipya na ujumbe mzima katika %1$s. Gusa ujumbe wowote ili kuusikia.</string>
-    <string name="mambo_invite_ready" formatted="false">Mwaliko wako uko tayari. Ingia ili kufungua mazungumzo yako.</string>
-    <string name="mambo_invite_ready_user">Ingia ili uzungumze na @%1$s.</string>
+    <string name="mambo_invite_ready" formatted="false">Mwaliko wako uko tayari. Ingia ili uanze ujumbe wa faragha uliosimbwa mwanzo hadi mwisho.</string>
+    <string name="mambo_invite_ready_user">Ingia ili uanze ujumbe wa faragha uliosimbwa mwanzo hadi mwisho na @%1$s.</string>
     <string name="mambo_see_how_it_works" formatted="false">Ona jinsi Vipi inavyofanya kazi</string>
     <string name="mambo_dismiss_invitation" formatted="false">Ondoa mwaliko</string>
     <string name="auth_continue_google" formatted="false">Endelea na Google</string>
@@ -1090,7 +1090,7 @@
     <string name="group_members_show_all">Onyesha wanachama wote %1$d</string>
     <string name="group_members_show_fewer" formatted="false">Onyesha wanachama wachache</string>
     <string name="group_member_needs_approval_badge" formatted="false">Inahitaji idhini</string>
-    <string name="chat_gestures_banner_short" formatted="false">Ishara za ujumbe</string>
+    <string name="chat_gestures_banner_short" formatted="false">Gusa · Shikilia · Gusa mara mbili · Telezesha · Itikia</string>
     <string name="chat_gestures_banner_guide" formatted="false">Mwongozo</string>
     <string name="chat_gestures_tap_title" formatted="false">Gusa ujumbe</string>
     <string name="chat_gestures_tap_detail" formatted="false">Isikie ikitamkwa kwa sauti. Kugusa mara moja popote isipokuwa kadi iliyonukuliwa huanza uchezaji.</string>
@@ -1326,4 +1326,14 @@
     <string name="auth_resend_code_cooldown">Tuma msimbo mpya (%1$ds)</string>
     <string name="auth_code_resent_notice" formatted="false">Msimbo mpya umetumwa.</string>
     <string name="chat_tap_to_retry" formatted="false">Gusa ili ujaribu tena</string>
+    <string name="mambo_hero_headline" formatted="false">Piga gumzo na marafiki. Jifunze lugha.</string>
+    <string name="mambo_hero_subtitle" formatted="false">Ujumbe na simu za faragha zilizosimbwa mwanzo hadi mwisho—mazungumzo yako ya kila siku yanakuwa mazoezi ya lugha moja kwa moja kwenye kifaa chako.</string>
+    <string name="mambo_hero_maya_message" formatted="false">Tunywe coffee kesho?</string>
+    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
+    <string name="mambo_hero_you_reply" formatted="false">Sawa kabisa! Tukutane saa 12 jioni</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Gumzo, ujumbe wa sauti na simu zilizosimbwa mwanzo hadi mwisho</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">Gusa ujumbe mara mbili ili kuona mwongozo wa usomaji.</string>
+    <string name="inbox_find_by_username" formatted="false">Tafuta kwa jina la mtumiaji</string>
+    <string name="inbox_search_prompt" formatted="false">Tafuta gumzo</string>
+    <string name="inbox_search_empty">Hakuna gumzo zinazolingana na “%1$s”.</string>
 </resources>

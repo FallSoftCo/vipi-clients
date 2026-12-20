@@ -30,9 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -194,6 +198,7 @@ private fun VipiAppContent(model: VipiModel) {
     }
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val inboxScroll = key(model.authentication.userID) { rememberLazyListState() }
+    var inboxSearchQuery by rememberSaveable(model.authentication.userID) { mutableStateOf("") }
     val waterClock = rememberWaterClock()
     val motionEnabled = rememberVipiMotionEnabled()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -232,7 +237,14 @@ private fun VipiAppContent(model: VipiModel) {
                     (target.screen != Screen.CONVERSATION || model.selectedPeer == target.peer)
             when (target.screen) {
                 Screen.WELCOME -> MamboOnboarding(model)
-                Screen.HOME -> ChatsInbox(model, inboxScroll, waterClock)
+                Screen.HOME ->
+                    ChatsInbox(
+                        model = model,
+                        listState = inboxScroll,
+                        waterClock = waterClock,
+                        searchQuery = inboxSearchQuery,
+                        onSearchQueryChange = { inboxSearchQuery = it },
+                    )
                 Screen.GROUPS -> {
                     val activeChat = model.chat
                     val groups = activeChat?.groups

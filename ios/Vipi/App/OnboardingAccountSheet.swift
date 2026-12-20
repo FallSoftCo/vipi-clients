@@ -287,36 +287,47 @@ struct OnboardingAccountSheet: View {
             .disabled(!acceptedTerms || code.count != 6 || authentication.busy)
             .accessibilityIdentifier("mambo-magic-verify")
 
-            HStack {
-                Button("Use a different email") {
-                    authentication.errorMessage = nil
-                    resendCooldownTask?.cancel()
-                    resendCooldownTask = nil
-                    resendCooldownSeconds = 0
-                    resendConfirmationVisible = false
-                    moveToStep(.email)
-                }
-                .disabled(authentication.busy)
-                Spacer()
-                Button {
-                    magicAuthTask?.cancel()
-                    magicAuthTask = Task {
-                        let result = await authentication.requestMagicAuthCode(email: email)
-                        guard !Task.isCancelled else { return }
-                        if case .codeSent = result {
-                            startResendCooldown(showConfirmation: true)
-                        }
-                    }
-                } label: {
-                    if resendCooldownSeconds > 0 {
-                        Text("Send a new code (\(resendCooldownSeconds)s)")
-                            .monospacedDigit()
-                    } else {
-                        Text("Send a new code")
+            let changeEmailButton = Button("Use a different email") {
+                authentication.errorMessage = nil
+                resendCooldownTask?.cancel()
+                resendCooldownTask = nil
+                resendCooldownSeconds = 0
+                resendConfirmationVisible = false
+                moveToStep(.email)
+            }
+            .disabled(authentication.busy)
+
+            let resendButton = Button {
+                magicAuthTask?.cancel()
+                magicAuthTask = Task {
+                    let result = await authentication.requestMagicAuthCode(email: email)
+                    guard !Task.isCancelled else { return }
+                    if case .codeSent = result {
+                        startResendCooldown(showConfirmation: true)
                     }
                 }
-                .disabled(authentication.busy || resendCooldownSeconds > 0)
-                .accessibilityIdentifier("mambo-magic-resend")
+            } label: {
+                if resendCooldownSeconds > 0 {
+                    Text("Send a new code (\(resendCooldownSeconds)s)")
+                        .monospacedDigit()
+                } else {
+                    Text("Send a new code")
+                }
+            }
+            .disabled(authentication.busy || resendCooldownSeconds > 0)
+            .accessibilityIdentifier("mambo-magic-resend")
+
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    changeEmailButton.fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 12)
+                    resendButton.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    changeEmailButton.frame(minHeight: 44, alignment: .leading)
+                    resendButton.frame(minHeight: 44, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.subheadline)
 

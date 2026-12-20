@@ -19,12 +19,13 @@ final class ImmersionWordAttachment: NSTextAttachment {
     let copyShowsOriginal: Bool
     let copyRun: ImmersionCopyRun
     let writingDirection: NSWritingDirection
+    let extraVerticalPadding: CGFloat
     var playingRange: NSRange?
     @MainActor init(
         displayed: String, forms: [String], font: UIFont, measureFont: UIFont? = nil, ink: UIColor,
         trailingWidth: CGFloat = 0, copySlotID: Int? = nil, copyShowsOriginal: Bool = true,
         copyRun: ImmersionCopyRun? = nil, fill: UIColor? = nil, spokenFill: UIColor? = nil, spokenInk: UIColor? = nil,
-        writingDirection: NSWritingDirection = .natural
+        writingDirection: NSWritingDirection = .natural, extraVerticalPadding: CGFloat = 0
     ) {
         self.displayed = displayed
         self.forms = forms
@@ -39,6 +40,7 @@ final class ImmersionWordAttachment: NSTextAttachment {
         self.copyShowsOriginal = copyShowsOriginal
         self.copyRun = copyRun ?? .init(text: displayed, slotID: copySlotID, showsOriginal: copyShowsOriginal)
         self.writingDirection = writingDirection
+        self.extraVerticalPadding = extraVerticalPadding
         super.init(data: nil, ofType: nil)
         accessibilityLabel = displayed
     }
@@ -74,7 +76,8 @@ final class ImmersionWordAttachment: NSTextAttachment {
                     options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: measureAttributes, context: nil
                 ).height
             }.max() ?? measureFont.lineHeight
-        return CGRect(x: 0, y: measureFont.descender - 2, width: width, height: ceil(height) + 4)
+        let pad = extraVerticalPadding
+        return CGRect(x: 0, y: measureFont.descender - 2 - pad, width: width, height: ceil(height) + 4 + pad * 2)
     }
     override func image(forBounds bounds: CGRect, textContainer: NSTextContainer?, characterIndex charIndex: Int)
         -> UIImage?
@@ -93,8 +96,15 @@ final class ImmersionWordAttachment: NSTextAttachment {
                 drawAttributes[.foregroundColor] = spokenInk
             }
             let text = NSAttributedString(string: ImmersionBidi.isolate(displayed), attributes: drawAttributes)
+            let verticalInset = 2 + extraVerticalPadding
+            let innerHeight = max(1, bounds.height - verticalInset * 2)
+            let textSize = text.boundingRect(
+                with: CGSize(width: max(1, bounds.width - 8), height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
+            ).height
+            let drawY = verticalInset + max(0, (innerHeight - textSize) / 2)
             text.draw(
-                with: CGRect(x: 4, y: 2, width: max(1, bounds.width - 8), height: bounds.height - 4),
+                with: CGRect(x: 4, y: drawY, width: max(1, bounds.width - 8), height: innerHeight),
                 options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         }
     }
@@ -246,8 +256,15 @@ final class ImmersionWordAttachment: NSTextAttachment {
         return preferredWidth
     }
     func reservedSize(width: CGFloat) -> CGSize {
+        let variantMetrics = variants.map { variant -> String in
+            guard variant.length > 0 else { return "0:0" }
+            let fontSize = (variant.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)?.pointSize ?? 0
+            let spacing =
+                (variant.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?.lineSpacing ?? 0
+            return "\(fontSize):\(spacing)"
+        }
         let key =
-            "\(width)|\(variants.map(\.string))|\(variants.map { $0.length > 0 ? ($0.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)?.pointSize ?? 0 : 0 })|\(traitCollection.preferredContentSizeCategory.rawValue)"
+            "\(width)|\(variants.map(\.string))|\(variantMetrics)|\(traitCollection.preferredContentSizeCategory.rawValue)"
         let context =
             "\(width)|\(contentIdentity)|\(variants.first.flatMap { $0.length > 0 ? $0.attribute(.font, at: 0, effectiveRange: nil) as? UIFont : nil }?.pointSize ?? 0)"
         if context != measurementContext {
@@ -262,6 +279,8 @@ final class ImmersionWordAttachment: NSTextAttachment {
                 reserveHeight,
                 currentHeight,
                 variants.map { variant in
+                    measurer.textContainerInset = textContainerInset
+                    measurer.textContainer.lineFragmentPadding = textContainer.lineFragmentPadding
                     measurer.attributedText = variant
                     return measurer.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
                 }.max() ?? 0)
@@ -383,21 +402,7 @@ struct StableImmersionText: UIViewRepresentable {
         textViewAnchor?.textView = view
         view.onWordActivation = onWord
         view.onPlayMessage = onPlayMessage
-        let category: UIContentSizeCategory
-        switch typeSize {
-        case .xSmall: category = .extraSmall
-        case .small: category = .small
-        case .medium: category = .medium
-        case .large: category = .large
-        case .xLarge: category = .extraLarge
-        case .xxLarge: category = .extraExtraLarge
-        case .xxxLarge: category = .extraExtraExtraLarge
-        case .accessibility1: category = .accessibilityMedium
-        case .accessibility2: category = .accessibilityLarge
-        case .accessibility3: category = .accessibilityExtraLarge
-        case .accessibility4: category = .accessibilityExtraExtraLarge
-        default: category = .accessibilityExtraExtraExtraLarge
-        }
+        let category = ArabicTypography.uiContentSizeCategory(for: typeSize)
         let font = UIFont.preferredFont(
             forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
         let color = VipiPalette.uiColor(.practiceInk).resolvedColor(with: view.traitCollection)
@@ -564,16 +569,18 @@ struct StableImmersionText: UIViewRepresentable {
         LiveImmersionQualification.recordNativeFace(
             showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
             original: originalForCopy ?? result.original, displayed: view.visibleText())
+        let arabicLang = ArabicTypography.preferredLanguage(primary: practiceLanguage, secondary: baseLanguage)
         view.currentFaceVariants =
             reservedSentences.isEmpty
             ? [current]
             : reservedSentences.map { sentence in
                 let paragraph = NSMutableParagraphStyle()
-                paragraph.lineSpacing = 5
+                paragraph.lineSpacing = ArabicTypography.lineSpacing(base: 5, for: sentence, language: arabicLang)
                 paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage, text: sentence)
+                let scaledSentenceFont = ArabicTypography.scaledFont(font, for: sentence, language: arabicLang)
                 return NSAttributedString(
                     string: sentence,
-                    attributes: [.font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph])
+                    attributes: [.font: scaledSentenceFont, .foregroundColor: bodyInk, .paragraphStyle: paragraph])
             }
     }
 
@@ -581,13 +588,20 @@ struct StableImmersionText: UIViewRepresentable {
         revealed: Set<Int>, script: Bool, font: UIFont, color: UIColor, bodyInk: UIColor, practiceFill: UIColor,
         spokenFill: UIColor, spokenInk: UIColor
     ) -> NSAttributedString {
+        let isShallow = !result.spans.isEmpty
+        let arabicLang = ArabicTypography.preferredLanguage(primary: practiceLanguage, secondary: baseLanguage)
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 5
+        let baseParagraphFont =
+            isShallow ? font : ArabicTypography.scaledFont(font, for: result.original, language: arabicLang)
+        let hasArabicInResult = ArabicTypography.containsArabicScript(
+            in: [result.original] + result.spans.flatMap { [$0.original, $0.displayedTarget, $0.translated] })
+        paragraph.lineSpacing =
+            hasArabicInResult ? ArabicTypography.lineSpacing(base: 5, for: "\u{0627}", language: arabicLang) : 5
         paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(
             for: baseLanguage, text: result.original,
-            preferDominantLanguage: !result.spans.isEmpty)
+            preferDominantLanguage: isShallow)
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph
+            .font: baseParagraphFont, .foregroundColor: bodyInk, .paragraphStyle: paragraph
         ]
         let descriptor = font.fontDescriptor.addingAttributes([
             .traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.semibold]
@@ -628,12 +642,20 @@ struct StableImmersionText: UIViewRepresentable {
                 suffix.isEmpty ? 0 : ceil((String(suffix) as NSString).size(withAttributes: [.font: font]).width) + 1
             let showingOriginalWord = revealed.contains(word.id)
             let wordLanguage = showingOriginalWord ? baseLanguage : (wordScript ? practiceLanguage : nil)
+            let allForms = [word.original, word.displayedTarget, word.translated]
+            let displayScale = ArabicTypography.opticalFontScale(for: value, language: wordLanguage ?? arabicLang)
+            let measureScale = ArabicTypography.maxOpticalFontScale(for: allForms, language: wordLanguage ?? arabicLang)
+            let extraPad = ArabicTypography.extraPillVerticalPadding(
+                for: allForms, language: wordLanguage ?? arabicLang)
             let attachment = ImmersionWordAttachment(
-                displayed: value, forms: [word.original, word.displayedTarget, word.translated], font: drawFont,
-                measureFont: emphasis, ink: color, trailingWidth: trailing,
+                displayed: value, forms: allForms,
+                font: ArabicTypography.scaledFont(drawFont, scale: displayScale),
+                measureFont: ArabicTypography.scaledFont(emphasis, scale: measureScale),
+                ink: color, trailingWidth: trailing,
                 copySlotID: word.id, copyShowsOriginal: showingOriginalWord, copyRun: copyRun,
                 fill: wordFill, spokenFill: spokenFill, spokenInk: spokenInk,
-                writingDirection: ImmersionBidi.baseWritingDirection(for: wordLanguage, text: value))
+                writingDirection: ImmersionBidi.baseWritingDirection(for: wordLanguage, text: value),
+                extraVerticalPadding: extraPad)
             if playingWordID == word.id {
                 attachment.playingRange = playingWordRange ?? NSRange(location: 0, length: value.utf16.count)
             }

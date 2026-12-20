@@ -369,7 +369,7 @@ private fun StableRevealText(
     if (!hasDistinctTranslation) {
         Text(
             text = original,
-            style = style,
+            style = ArabicTypography.scaledTextStyle(style, original),
             color = if (isPending) pendingColor else color,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -378,7 +378,7 @@ private fun StableRevealText(
     Box(Modifier.fillMaxWidth()) {
         Text(
             text = translated,
-            style = style,
+            style = ArabicTypography.scaledTextStyle(style, translated),
             color = color,
             modifier =
                 Modifier.fillMaxWidth()
@@ -387,7 +387,7 @@ private fun StableRevealText(
         )
         Text(
             text = original,
-            style = style,
+            style = ArabicTypography.scaledTextStyle(style, original),
             color = color,
             modifier =
                 Modifier.fillMaxWidth()

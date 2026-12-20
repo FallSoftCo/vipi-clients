@@ -56,7 +56,7 @@
     <string name="mambo_im_learning" formatted="false">Ich lerne</string>
     <string name="mambo_invite_detail" formatted="false">Lade jemanden ein und schreibt euch täglich, um eine Serie aufzubauen.</string>
     <string name="mambo_invite_heading" formatted="false">Freunde einladen</string>
-    <string name="mambo_languages_detail" formatted="false">Wähle die Sprache, die du sprichst, und die Sprache, die du lernen möchtest.</string>
+    <string name="mambo_languages_detail" formatted="false">Wähle, was du sprichst und was du lernen möchtest. Deine Freunde müssen nichts ändern – Vipi übersetzt deine Chats privat auf deinem Gerät.</string>
     <string name="mambo_languages_heading" formatted="false">Deine Sprachen</string>
     <string name="mambo_listen_detail">Tippe auf die Nachricht, um sie auf %1$s zu hören.</string>
     <string name="mambo_listen_heading" formatted="false">Nachricht anhören</string>
@@ -617,10 +617,10 @@
     <string name="change_username_title" formatted="false">Benutzernamen ändern</string>
     <string name="change_username_detail" formatted="false">Du kannst deinen Benutzernamen alle 30 Tage ändern. Deine Chats bleiben verbunden.</string>
     <string name="change_username_save" formatted="false">Speichern</string>
-    <string name="mambo_preview_heading" formatted="false">Immersion ausprobieren</string>
+    <string name="mambo_preview_heading" formatted="false">So sieht es im Chat aus</string>
     <string name="mambo_preview_detail">Wechsle zwischen einem neuen Wort und ganzen Nachrichten auf %1$s. Tippe auf eine Nachricht, um sie zu hören.</string>
-    <string name="mambo_invite_ready" formatted="false">Deine Einladung ist bereit. Melde dich an, um deine Unterhaltung zu öffnen.</string>
-    <string name="mambo_invite_ready_user">Melde dich an, um mit @%1$s zu chatten.</string>
+    <string name="mambo_invite_ready" formatted="false">Deine Einladung ist bereit. Melde dich an, um privat und Ende-zu-Ende-verschlüsselt zu schreiben.</string>
+    <string name="mambo_invite_ready_user">Melde dich an, um privat und Ende-zu-Ende-verschlüsselt mit @%1$s zu schreiben.</string>
     <string name="mambo_see_how_it_works" formatted="false">So funktioniert Vipi</string>
     <string name="mambo_dismiss_invitation" formatted="false">Einladung ausblenden</string>
     <string name="auth_continue_google" formatted="false">Mit Google fortfahren</string>
@@ -1090,7 +1090,7 @@
     <string name="group_members_show_all">Alle %1$d Mitglieder anzeigen</string>
     <string name="group_members_show_fewer" formatted="false">Weniger Mitglieder anzeigen</string>
     <string name="group_member_needs_approval_badge" formatted="false">Genehmigung nötig</string>
-    <string name="chat_gestures_banner_short" formatted="false">Nachrichtengesten</string>
+    <string name="chat_gestures_banner_short" formatted="false">Tippen · Halten · Doppeltippen · Wischen · Reagieren</string>
     <string name="chat_gestures_banner_guide" formatted="false">Anleitung</string>
     <string name="chat_gestures_tap_title" formatted="false">Nachricht antippen</string>
     <string name="chat_gestures_tap_detail" formatted="false">Lass es dir vorlesen. Ein einfaches Tippen außerhalb der zitierten Karte startet die Wiedergabe.</string>
@@ -1326,4 +1326,14 @@
     <string name="auth_resend_code_cooldown">Neuen Code senden (%1$ds)</string>
     <string name="auth_code_resent_notice" formatted="false">Neuer Code gesendet.</string>
     <string name="chat_tap_to_retry" formatted="false">Zum Wiederholen tippen</string>
+    <string name="mambo_hero_headline" formatted="false">Mit Freunden chatten. Eine Sprache mitnehmen.</string>
+    <string name="mambo_hero_subtitle" formatted="false">Private, Ende-zu-Ende-verschlüsselte Chats und Anrufe – deine täglichen Gespräche werden direkt auf deinem Gerät zum Sprachtraining.</string>
+    <string name="mambo_hero_maya_message" formatted="false">Morgen coffee?</string>
+    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
+    <string name="mambo_hero_you_reply" formatted="false">Klingt gut! Bis 18 Uhr</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Ende-zu-Ende-verschlüsselte Chats, Sprachnotizen &amp; Anrufe</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">Tippe doppelt auf eine Nachricht, um die Lesehilfe anzuzeigen.</string>
+    <string name="inbox_find_by_username" formatted="false">Über Benutzernamen suchen</string>
+    <string name="inbox_search_prompt" formatted="false">Chats durchsuchen</string>
+    <string name="inbox_search_empty">Keine Chats passend zu „%1$s“.</string>
 </resources>

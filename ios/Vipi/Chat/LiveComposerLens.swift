@@ -563,8 +563,13 @@ struct LiveComposerLensInput: View {
                     dominantLanguage: preview.translation.inputLanguage,
                     practiceLanguage: preview.translation.practiceLanguage,
                     showReadingGuide: preview.translation.readingState?.status == .available
-                        || words.contains { !($0.reading ?? "").isEmpty }
+                        || words.contains { !($0.reading ?? "").isEmpty },
+                    typeSize: typeSize
                 )
+            )
+            .lineSpacing(
+                ArabicTypography.lineSpacing(
+                    base: 4, for: preview.displayText, language: preview.translation.practiceLanguage)
             )
             .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .lineLimit(maxLines)
@@ -574,7 +579,11 @@ struct LiveComposerLensInput: View {
                 preview.isReverseMeaningCheck ? preview.pair.source : preview.translation.practiceLanguage
             let baseDirection = ImmersionBidi.baseWritingDirection(for: dominant, text: preview.displayText)
             Text(verbatim: preview.displayText)
-                .font(.body)
+                .font(
+                    ArabicTypography.dynamicFont(
+                        textStyle: .body, typeSize: typeSize, for: preview.displayText, language: dominant)
+                )
+                .lineSpacing(ArabicTypography.lineSpacing(base: 4, for: preview.displayText, language: dominant))
                 .foregroundStyle(VipiDesign.practiceInk)
                 .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
                 .lineLimit(maxLines)
@@ -587,7 +596,8 @@ struct LiveComposerLensInput: View {
         words: [WordReplacement],
         dominantLanguage: String,
         practiceLanguage: String,
-        showReadingGuide: Bool = false
+        showReadingGuide: Bool = false,
+        typeSize: DynamicTypeSize = .large
     ) -> AttributedString {
         let source = original as NSString
         func renderedWord(_ word: WordReplacement) -> String {
@@ -614,8 +624,10 @@ struct LiveComposerLensInput: View {
                 open.foregroundColor = VipiDesign.ink
                 output.append(open)
             }
-            var targetPart = AttributedString(renderedWord(word))
-            targetPart.font = .body.weight(.semibold)
+            let rendered = renderedWord(word)
+            var targetPart = AttributedString(rendered)
+            targetPart.font = ArabicTypography.dynamicFont(
+                textStyle: .body, weight: .semibold, typeSize: typeSize, for: rendered, language: practiceLanguage)
             targetPart.foregroundColor = VipiDesign.practiceInk
             output.append(targetPart)
             if needsIsolation {

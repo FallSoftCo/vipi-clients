@@ -56,7 +56,7 @@
     <string name="mambo_im_learning" formatted="false">学びたい言語</string>
     <string name="mambo_invite_detail" formatted="false">友だちを招待して毎日メッセージを送り合うと、連続日数が増えていきます。</string>
     <string name="mambo_invite_heading" formatted="false">友だちを招待</string>
-    <string name="mambo_languages_detail" formatted="false">話す言語と学びたい言語を選んでください。</string>
+    <string name="mambo_languages_detail" formatted="false">話す言語と学びたい言語を選びましょう。友だちは送り方を変える必要はありません。Vipiが端末上でプライベートに翻訳します。</string>
     <string name="mambo_languages_heading" formatted="false">使用する言語</string>
     <string name="mambo_listen_detail">メッセージをタップすると、%1$sで聞けます。</string>
     <string name="mambo_listen_heading" formatted="false">音声で聞く</string>
@@ -614,10 +614,10 @@
     <string name="change_username_title" formatted="false">ユーザー名を変更</string>
     <string name="change_username_detail" formatted="false">ユーザー名は30日に1回変更できます。チャットはそのまま引き継がれます。</string>
     <string name="change_username_save" formatted="false">保存</string>
-    <string name="mambo_preview_heading" formatted="false">イマージョンを試す</string>
+    <string name="mambo_preview_heading" formatted="false">実際のチャットで体験</string>
     <string name="mambo_preview_detail">新しい単語1つだけの表示と、%1$sでの全文表示を切り替えられます。メッセージをタップすると発音を聴けます。</string>
-    <string name="mambo_invite_ready" formatted="false">招待の準備ができました。ログインしてチャットを開いてください。</string>
-    <string name="mambo_invite_ready_user">ログインして @%1$s とチャットしましょう。</string>
+    <string name="mambo_invite_ready" formatted="false">招待の準備ができました。サインインして、エンドツーエンド暗号化されたプライベートチャットを始めましょう。</string>
+    <string name="mambo_invite_ready_user">サインインして、@%1$sとエンドツーエンド暗号化されたプライベートチャットを始めましょう。</string>
     <string name="mambo_see_how_it_works" formatted="false">Vipiの仕組みを見る</string>
     <string name="mambo_dismiss_invitation" formatted="false">招待を閉じる</string>
     <string name="auth_continue_google" formatted="false">Googleで続ける</string>
@@ -1080,7 +1080,7 @@
     <string name="group_members_show_all">全%1$d人のメンバーを表示</string>
     <string name="group_members_show_fewer" formatted="false">メンバーを折りたたむ</string>
     <string name="group_member_needs_approval_badge" formatted="false">承認待ち</string>
-    <string name="chat_gestures_banner_short" formatted="false">メッセージのジェスチャー</string>
+    <string name="chat_gestures_banner_short" formatted="false">タップ・長押し・ダブルタップ・スワイプ・リアクション</string>
     <string name="chat_gestures_banner_guide" formatted="false">ガイド</string>
     <string name="chat_gestures_tap_title" formatted="false">メッセージをタップ</string>
     <string name="chat_gestures_tap_detail" formatted="false">音声で読み上げます。引用カード以外の場所を1回タップすると再生されます。</string>
@@ -1312,4 +1312,14 @@
     <string name="auth_resend_code_cooldown">新しいコードを送信 (%1$d秒)</string>
     <string name="auth_code_resent_notice" formatted="false">新しいコードを送信しました。</string>
     <string name="chat_tap_to_retry" formatted="false">タップして再試行</string>
+    <string name="mambo_hero_headline" formatted="false">友だちと話して、自然に語学を。</string>
+    <string name="mambo_hero_subtitle" formatted="false">プライベートでエンドツーエンド暗号化されたメッセージと通話。いつもの会話がそのまま端末上の語学イマージョンになります。</string>
+    <string name="mambo_hero_maya_message" formatted="false">明日、coffeeでもどう？</string>
+    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
+    <string name="mambo_hero_you_reply" formatted="false">いいね！6時に会おう</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">エンドツーエンド暗号化されたチャット・音声メモ・通話</string>
+    <string name="mambo_double_tap_reading_guide" formatted="false">メッセージをダブルタップすると読み方ガイドが表示されます。</string>
+    <string name="inbox_find_by_username" formatted="false">ユーザー名で検索</string>
+    <string name="inbox_search_prompt" formatted="false">チャットを検索</string>
+    <string name="inbox_search_empty">「%1$s」に一致するチャットはありません。</string>
 </resources>

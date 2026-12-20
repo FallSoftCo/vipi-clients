@@ -98,6 +98,7 @@ struct ReplyExcerptView: View {
     let author: String
     let excerpt: String
     var dominantLanguage: String? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         let direction = ImmersionBidi.baseWritingDirection(
             for: dominantLanguage, text: excerpt, preferDominantLanguage: dominantLanguage != nil)
@@ -106,7 +107,11 @@ struct ReplyExcerptView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(author).font(.caption.weight(.semibold)).foregroundStyle(VipiDesign.focus)
                 Text(excerpt)
-                    .font(.subheadline)
+                    .font(
+                        ArabicTypography.dynamicFont(
+                            textStyle: .subheadline, typeSize: typeSize, for: excerpt, language: dominantLanguage)
+                    )
+                    .lineSpacing(ArabicTypography.lineSpacing(base: 3, for: excerpt, language: dominantLanguage))
                     .lineLimit(2)
                     .environment(\.layoutDirection, direction == .rightToLeft ? .rightToLeft : .leftToRight)
             }

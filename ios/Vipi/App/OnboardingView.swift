@@ -109,10 +109,22 @@ struct OnboardingView: View {
 
     private var namePage: some View {
         fullPage {
-            Spacer(minLength: typeSize.isAccessibilitySize ? 12 : 36)
-            onboardingCopy(
-                "Mambo Vipi", "A Swahili greeting meaning “What’s up?” It’s where our name comes from.",
-                titleIdentifier: "mambo-name-title")
+            Spacer(minLength: typeSize.isAccessibilitySize ? 6 : 12)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Mambo Vipi")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .accessibilityIdentifier("mambo-eyebrow")
+                onboardingCopy(
+                    "Chat with friends. Pick up a language.",
+                    "Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.",
+                    titleIdentifier: "mambo-name-title")
+            }
+            OnboardingHeroChatCard()
+            Text("A Swahili greeting meaning “What’s up?” It’s where our name comes from.")
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let notice = state.invitations.notice {
                 Text(notice)
                     .vipiValidationErrorTransition()
@@ -121,10 +133,10 @@ struct OnboardingView: View {
                 if let username = state.invitationUsername {
                     PendingFriendInvitation(username: username)
                 } else {
-                    Text("Your invitation is ready. Sign in to open your conversation.")
+                    Text("Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.")
                     Button("Dismiss invitation") { state.invitations.cancel() }
                 }
-                Spacer(minLength: 16)
+                Spacer(minLength: 10)
                 PrimaryButton(title: "Sign in") { accountSheet = true }
                     .accessibilityIdentifier("mambo-invitation-sign-in")
                 Button {
@@ -136,7 +148,7 @@ struct OnboardingView: View {
                 }
                 .accessibilityIdentifier("mambo-continue")
             } else {
-                Spacer(minLength: typeSize.isAccessibilitySize ? 12 : 36)
+                Spacer(minLength: typeSize.isAccessibilitySize ? 8 : 14)
                 PrimaryButton(title: "Continue") { advance() }
                     .accessibilityIdentifier("mambo-continue")
                 if authentication.session?.userID == nil {
@@ -157,7 +169,7 @@ struct OnboardingView: View {
         pinnedFullPage {
             onboardingCopy(
                 "Your languages",
-                "Choose what you speak and what you want to learn. Vipi will download your languages for chat.",
+                "Choose what you speak and what you want to learn. Your friends don’t need to change how they text—Vipi translates your chats privately on your device.",
                 titleIdentifier: "mambo-languages-title")
             VStack(alignment: .leading, spacing: 18) {
                 languageField("I speak", code: state.knownLanguage, identifier: "mambo-known-language") {
@@ -180,7 +192,7 @@ struct OnboardingView: View {
     private var previewPage: some View {
         chatPage {
             onboardingCopy(
-                "Try immersion",
+                "See it in a real chat",
                 "Switch between one new word and full messages in \(VipiLanguage.named(pair.target).localizedName). Tap any message to hear it.",
                 titleIdentifier: "mambo-preview-title")
             ImmersionModeChoices(mode: previewMode) { previewMode = $0 }
@@ -444,8 +456,8 @@ struct OnboardingView: View {
     private func fullPage<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) { content() }
-                    .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
+                VStack(alignment: .leading, spacing: 18) { content() }
+                    .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 16)
                     .frame(minHeight: proxy.size.height, alignment: .top)
                     .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
@@ -579,6 +591,65 @@ struct OnboardingView: View {
     }
 }
 
+struct OnboardingHeroChatCard: View {
+    private var mayaAttributed: AttributedString {
+        let message = String(localized: "Café tomorrow?")
+        let word = String(localized: "Café")
+        var result = AttributedString(message)
+        result.foregroundColor = VipiDesign.ink
+        if !word.isEmpty, let range = result.range(of: word) {
+            result[range].foregroundColor = VipiDesign.practiceInk
+            result[range].backgroundColor = VipiDesign.practiceFill
+            result[range].font = .subheadline.weight(.semibold)
+        }
+        return result
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Maya")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(VipiDesign.secondary)
+                    .padding(.leading, 4)
+                Text(mayaAttributed)
+                    .font(.subheadline)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(VipiDesign.incomingBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("Sounds good! See you at 6")
+                .font(.subheadline)
+                .foregroundStyle(VipiDesign.messageInk(true))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(VipiDesign.outgoingBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+
+            Label {
+                Text("End-to-end encrypted chats, voice notes & calls")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "lock.fill")
+                    .font(.caption2)
+            }
+            .font(.caption)
+            .foregroundStyle(VipiDesign.secondary)
+            .padding(.top, 2)
+        }
+        .padding(14)
+        .background(VipiDesign.surface.opacity(0.92), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(VipiDesign.outline.opacity(0.28), lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("mambo-hero-chat")
+    }
+}
+
 /// The link carries an unverified username. The signed-in picker still looks
 /// up the friend, and opening or dismissing the link never sends a message.
 struct PendingFriendInvitation: View {
@@ -586,7 +657,7 @@ struct PendingFriendInvitation: View {
     @Environment(AppState.self) private var state
     var body: some View {
         HStack {
-            Text("Sign in to chat with @\(username).")
+            Text("Sign in to start private, end-to-end encrypted messaging with @\(username).")
                 .accessibilityIdentifier("pending-friend-invitation")
             Button {
                 if state.invitationUsername == username { state.invitationUsername = nil }

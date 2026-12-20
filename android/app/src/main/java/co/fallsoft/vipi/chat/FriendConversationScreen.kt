@@ -734,5 +734,5 @@ private data class RevealCueVisitState(
         !visible && !shownThisVisit && !gestures.held && gestures.pressedMessageId == null
 
     fun deferBanner(compact: Boolean, foreground: Boolean, overlayOpen: Boolean): Boolean =
-        visible || shownThisVisit || compact || !foreground || overlayOpen
+        visible || compact || !foreground || overlayOpen
 }

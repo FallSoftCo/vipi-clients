@@ -64,8 +64,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.ArabicTypography
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.ImmersionBidiText
@@ -340,34 +342,15 @@ internal fun LiveComposerLensInput(
     val lensVisible = lensState.lensVisible && lensState.text == text
     val activePreview = if (lensVisible) lensState.preview else null
 
-    var renderedPreview by
-        remember(conversationKey) { mutableStateOf<LiveComposerLensPreview?>(null) }
-    var lastObservedText by remember(conversationKey) { mutableStateOf(text) }
-    SideEffect {
-        if (text != lastObservedText) {
-            lastObservedText = text
-            if (!lensVisible) renderedPreview = null
-        }
-        if (activePreview != null && renderedPreview != activePreview) {
-            renderedPreview = activePreview
-        }
-    }
-    val displayedPreview = activePreview ?: renderedPreview.takeIf { text == lastObservedText }
-
-    val lensProgress by
-        animateFloatAsState(
-            targetValue = if (lensVisible) 1f else 0f,
-            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
-            label = "composer-lens-crossfade",
+    val (displayedPreview, effectiveLensAlpha) =
+        rememberDisplayedLensPreview(
+            conversationKey = conversationKey,
+            text = text,
+            lensVisible = lensVisible,
+            activePreview = activePreview,
+            motionEnabled = motionEnabled,
         )
-    val effectiveLensAlpha = if (displayedPreview != null) lensProgress else 0f
     val effectiveEditorAlpha = 1f - effectiveLensAlpha
-
-    LaunchedEffect(lensVisible, lensProgress) {
-        if (!lensVisible && lensProgress <= 0.001f) {
-            renderedPreview = null
-        }
-    }
 
     DisposableEffect(speech) {
         onDispose {
@@ -437,7 +420,14 @@ internal fun LiveComposerLensInput(
             onTextChange(next.text)
         },
         enabled = enabled,
-        textStyle = textStyle.copy(color = baseTextColor.copy(alpha = effectiveEditorAlpha)),
+        textStyle =
+            editorLensTextStyle(
+                textStyle,
+                currentTextFieldValue.text,
+                speechTarget,
+                baseTextColor,
+                effectiveEditorAlpha,
+            ),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         maxLines = maxLines,
@@ -614,6 +604,51 @@ internal fun LiveComposerLensInput(
     )
 }
 
+@Composable
+private fun rememberDisplayedLensPreview(
+    conversationKey: Any?,
+    text: String,
+    lensVisible: Boolean,
+    activePreview: LiveComposerLensPreview?,
+    motionEnabled: Boolean,
+): Pair<LiveComposerLensPreview?, Float> {
+    var renderedPreview by
+        remember(conversationKey) { mutableStateOf<LiveComposerLensPreview?>(null) }
+    var lastObservedText by remember(conversationKey) { mutableStateOf(text) }
+    SideEffect {
+        if (text != lastObservedText) {
+            lastObservedText = text
+            if (!lensVisible) renderedPreview = null
+        }
+        if (activePreview != null && renderedPreview != activePreview) {
+            renderedPreview = activePreview
+        }
+    }
+    val displayedPreview = activePreview ?: renderedPreview.takeIf { text == lastObservedText }
+    val lensProgress by
+        animateFloatAsState(
+            targetValue = if (lensVisible) 1f else 0f,
+            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
+            label = "composer-lens-crossfade",
+        )
+    LaunchedEffect(lensVisible, lensProgress) {
+        if (!lensVisible && lensProgress <= 0.001f) {
+            renderedPreview = null
+        }
+    }
+    return displayedPreview to (if (displayedPreview != null) lensProgress else 0f)
+}
+
+private fun editorLensTextStyle(
+    baseStyle: TextStyle,
+    text: String,
+    speechTarget: String,
+    color: Color,
+    alpha: Float,
+): TextStyle =
+    ArabicTypography.scaledTextStyle(baseStyle, text, speechTarget)
+        .copy(color = color.copy(alpha = alpha))
+
 private fun lensTextStyle(
     baseStyle: TextStyle,
     inkColor: Color,
@@ -632,7 +667,16 @@ private fun lensTextStyle(
             View.TEXT_DIRECTION_LTR -> TextDirection.Ltr
             else -> TextDirection.Content
         }
-    return baseStyle.copy(color = inkColor, textDirection = direction)
+    val arabicLang =
+        if (ArabicTypography.isArabicScriptLanguage(preview.spokenLanguage)) preview.spokenLanguage
+        else preview.dominantLanguage
+    val opticalStyle =
+        if (!preview.isReverseMeaning && preview.targetHighlights.isNotEmpty()) {
+            ArabicTypography.inlineHeadroomStyle(baseStyle, preview.displayText, arabicLang)
+        } else {
+            ArabicTypography.scaledTextStyle(baseStyle, preview.displayText, arabicLang)
+        }
+    return opticalStyle.copy(color = inkColor, textDirection = direction)
 }
 
 internal fun buildLensAnnotatedText(
@@ -649,15 +693,26 @@ internal fun buildLensAnnotatedText(
             practiceLanguage = preview.spokenLanguage,
         )
     append(isolated.text)
+    val arabicLang =
+        if (ArabicTypography.isArabicScriptLanguage(preview.spokenLanguage)) preview.spokenLanguage
+        else preview.dominantLanguage
     for (range in isolated.highlights) {
         val start = range.first.coerceIn(0, isolated.text.length)
         val end = (range.last + 1).coerceIn(start, isolated.text.length)
         if (end > start) {
+            val scale =
+                ArabicTypography.opticalFontScale(
+                    isolated.text.subSequence(start, end),
+                    arabicLang,
+                )
             addStyle(
                 SpanStyle(
                     color = inkColor,
                     background = highlightFillColor,
                     fontWeight = FontWeight.Medium,
+                    fontSize =
+                        if (scale > ArabicTypography.STANDARD_SCALE) scale.em
+                        else androidx.compose.ui.unit.TextUnit.Unspecified,
                 ),
                 start,
                 end,

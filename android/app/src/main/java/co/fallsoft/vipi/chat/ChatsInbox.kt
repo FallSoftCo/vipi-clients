@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
@@ -36,6 +37,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,7 +85,6 @@ import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -93,6 +94,7 @@ internal fun ChatsInbox(
     listState: LazyListState,
     waterClock: WaterClock,
     searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
 ) {
     val chat = model.chat
     val context = LocalContext.current
@@ -137,27 +139,16 @@ internal fun ChatsInbox(
                 compareByDescending<InboxEntry> { it.time }.thenBy { it.key }
             )
         }
-    var matchedKeys by remember(chat, groups) { mutableStateOf<Set<String>?>(null) }
-    LaunchedEffect(searchQuery, rows, chat?.revision, groups?.revision) {
-        val activeChat = chat
-        if (searchQuery.isBlank() || activeChat == null) {
-            matchedKeys = null
-        } else {
-            delay(200)
-            matchedKeys =
-                withContext(Dispatchers.IO) {
-                    LocalMessageSearch.filterInboxEntriesSuspend(
-                        chat = activeChat,
-                        groups = groups,
-                        query = searchQuery,
-                        rows = rows,
-                        acceptedThreads = acceptedThreads,
-                        activeGroups = activeGroups,
-                        summaries = summaries,
-                    )
-                }
-        }
-    }
+    val matchedKeys =
+        rememberInboxMatchedKeys(
+            chat = chat,
+            groups = groups,
+            searchQuery = searchQuery,
+            rows = rows,
+            acceptedThreads = acceptedThreads,
+            activeGroups = activeGroups,
+            summaries = summaries,
+        )
     val visibleRows =
         remember(rows, searchQuery, matchedKeys) {
             val keys = matchedKeys
@@ -257,7 +248,14 @@ internal fun ChatsInbox(
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
                     var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
-                    ChatsHeader(model)
+                    InboxHeaderWithSearch(
+                        model,
+                        canCompose,
+                        rows.isNotEmpty(),
+                        searchQuery,
+                        motionEnabled,
+                        onSearchQueryChange,
+                    )
                     if (canCompose)
                         FeedbackInvitation(
                             chat,
@@ -401,6 +399,7 @@ internal fun ChatsInbox(
                                 }
                             }
                             if (rows.isNotEmpty() && chat != null) {
+                                inboxSearchEmptyItem(searchQuery, matchedKeys, visibleRows)
                                 items(visibleRows, key = { it.key }) { row ->
                                     val rowModifier = vipiAnimateItem(motionEnabled)
                                     when (row) {
@@ -442,7 +441,7 @@ internal fun ChatsInbox(
                                             }
                                     }
                                 }
-                                if (canInvite) {
+                                if (shouldShowInboxInviteCard(canInvite, searchQuery)) {
                                     item("inbox-invite") {
                                         InboxInviteCard(
                                             busy = inviteBusy,
@@ -492,21 +491,19 @@ internal fun ChatsInbox(
     }
     if (requestsSheet && chat != null && requestThreads.isNotEmpty())
         MessageRequestsSheet(
-            chat = chat,
-            requests = requestThreads,
-            onSelect = { peer ->
+            chat,
+            requestThreads,
+            { peer ->
                 requestsSheet = false
                 model.openConversation(peer)
             },
-            onDismiss = { requestsSheet = false },
-        )
+        ) {
+            requestsSheet = false
+        }
     if (accountSheet)
-        MamboAccountSheet(
-            model,
-            signIn = true,
-            onDismiss = { accountSheet = false },
-            onContinueWithoutAccount = { accountSheet = false },
-        )
+        MamboAccountSheet(model, signIn = true, onDismiss = { accountSheet = false }) {
+            accountSheet = false
+        }
 }
 
 internal sealed interface InboxEntry {
@@ -628,6 +625,23 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+            }
+        }
+        if (canCompose) {
+            Spacer(Modifier.height(if (canInvite) 10.dp else 20.dp))
+            OutlinedButton(
+                onClick = onNewChat,
+                enabled = ready,
+                shape = RoundedCornerShape(18.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = 320.dp)
+                        .heightIn(min = 48.dp)
+                        .testTag("inbox-find-username"),
+            ) {
+                Icon(Icons.Outlined.Search, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.inbox_find_by_username))
             }
         }
         if (!canCompose) Spacer(Modifier.height(16.dp))

@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,7 +77,133 @@ import java.util.Locale
 import java.util.UUID
 
 @Composable
-internal fun ChatsHeader(model: VipiModel) {
+internal fun InboxSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(stringResource(R.string.inbox_search_prompt)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        trailingIcon = {
+            IconButton(onClick = { if (query.isNotEmpty()) onQueryChange("") else onClose() }) {
+                Icon(Icons.Outlined.Close, stringResource(R.string.cancel_action))
+            }
+        },
+        singleLine = true,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        colors = co.fallsoft.vipi.ui.vipiTextFieldColors(),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .testTag("inbox-search-input"),
+    )
+}
+
+@Composable
+internal fun InboxHeaderWithSearch(
+    model: VipiModel,
+    canCompose: Boolean,
+    hasRows: Boolean,
+    searchQuery: String,
+    motionEnabled: Boolean,
+    onSearchQueryChange: (String) -> Unit,
+) {
+    var searchOpen by
+        rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
+    val showSearchToggle = canCompose && (hasRows || searchQuery.isNotEmpty() || searchOpen)
+    ChatsHeader(model, showSearchButton = showSearchToggle) {
+        if (searchOpen) onSearchQueryChange("")
+        searchOpen = !searchOpen
+    }
+    AnimatedVisibility(
+        visible = showSearchToggle && searchOpen,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        InboxSearchField(searchQuery, onSearchQueryChange) { searchOpen = false }
+    }
+}
+
+internal fun androidx.compose.foundation.lazy.LazyListScope.inboxSearchEmptyItem(
+    searchQuery: String,
+    matchedKeys: Set<String>?,
+    visibleRows: List<InboxEntry>,
+) {
+    if (shouldShowInboxSearchEmpty(searchQuery, matchedKeys, visibleRows)) {
+        item("search-empty") { InboxSearchEmptyRow(searchQuery) }
+    }
+}
+
+@Composable
+internal fun rememberInboxMatchedKeys(
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    searchQuery: String,
+    rows: List<InboxEntry>,
+    acceptedThreads: List<ChatThread>,
+    activeGroups: List<co.fallsoft.vipi.groups.GroupSnapshot>,
+    summaries: Map<UUID, Pair<co.fallsoft.vipi.groups.GroupMessage?, Int>>,
+): Set<String>? {
+    var matchedKeys by
+        androidx.compose.runtime.remember(chat, groups) {
+            mutableStateOf<Set<String>?>(null)
+        }
+    androidx.compose.runtime.LaunchedEffect(searchQuery, rows, chat?.revision, groups?.revision) {
+        val activeChat = chat
+        if (searchQuery.isBlank() || activeChat == null) {
+            matchedKeys = null
+        } else {
+            kotlinx.coroutines.delay(200)
+            matchedKeys =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    LocalMessageSearch.filterInboxEntriesSuspend(
+                        chat = activeChat,
+                        groups = groups,
+                        query = searchQuery,
+                        rows = rows,
+                        acceptedThreads = acceptedThreads,
+                        activeGroups = activeGroups,
+                        summaries = summaries,
+                    )
+                }
+        }
+    }
+    return matchedKeys
+}
+
+internal fun shouldShowInboxSearchEmpty(
+    searchQuery: String,
+    matchedKeys: Set<String>?,
+    visibleRows: List<InboxEntry>,
+): Boolean = searchQuery.isNotBlank() && matchedKeys != null && visibleRows.isEmpty()
+
+internal fun shouldShowInboxInviteCard(canInvite: Boolean, searchQuery: String): Boolean =
+    canInvite && searchQuery.isBlank()
+
+@Composable
+internal fun InboxSearchEmptyRow(query: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(32.dp).testTag("inbox-search-empty"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.inbox_search_empty, query.trim()),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+internal fun ChatsHeader(
+    model: VipiModel,
+    showSearchButton: Boolean = false,
+    onToggleSearch: (() -> Unit)? = null,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val practice =
         Locale.forLanguageTag(model.targetLanguage).getDisplayLanguage(locale).replaceFirstChar {
@@ -149,9 +278,10 @@ internal fun ChatsHeader(model: VipiModel) {
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         // Reserve the larger flank on both sides of the actual center, including the gap.
-        val flank = 60.dp + 8.dp
+        val flank = if (showSearchButton && onToggleSearch != null) 104.dp else 68.dp
         val inlineWidth = maxWidth - flank * 2
         val inline = labelWidth <= inlineWidth
+        val searchLabel = stringResource(R.string.inbox_search_prompt)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().heightIn(min = if (inline) 72.dp else 60.dp)) {
                 Box(
@@ -164,17 +294,33 @@ internal fun ChatsHeader(model: VipiModel) {
                 ) {
                     VipiMark(size = 60)
                 }
-                IconButton(
-                    onClick = { model.navigate(Screen.SETTINGS) },
-                    modifier =
-                        Modifier.align(Alignment.CenterEnd).semantics {
-                            contentDescription = settingsLabel
-                        },
+                Row(
+                    Modifier.align(Alignment.CenterEnd),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val profile = model.chat?.profile
-                    if (profile != null)
-                        ContactAvatar(profile.displayName.ifBlank { profile.username }, profile.id)
-                    else Icon(Icons.Outlined.AccountCircle, null)
+                    if (showSearchButton && onToggleSearch != null) {
+                        IconButton(
+                            onClick = onToggleSearch,
+                            modifier =
+                                Modifier.testTag("inbox-search-toggle").semantics {
+                                    contentDescription = searchLabel
+                                },
+                        ) {
+                            Icon(Icons.Outlined.Search, null)
+                        }
+                    }
+                    IconButton(
+                        onClick = { model.navigate(Screen.SETTINGS) },
+                        modifier = Modifier.semantics { contentDescription = settingsLabel },
+                    ) {
+                        val profile = model.chat?.profile
+                        if (profile != null)
+                            ContactAvatar(
+                                profile.displayName.ifBlank { profile.username },
+                                profile.id,
+                            )
+                        else Icon(Icons.Outlined.AccountCircle, null)
+                    }
                 }
                 if (inline)
                     Box(Modifier.align(Alignment.Center).widthIn(max = inlineWidth)) {

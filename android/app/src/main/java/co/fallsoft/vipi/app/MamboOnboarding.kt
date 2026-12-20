@@ -3,6 +3,8 @@ package co.fallsoft.vipi.app
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Anchor
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,7 +32,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -55,6 +61,7 @@ import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
+import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiPressScale
 import co.fallsoft.vipi.ui.vipiStepTransition
 
@@ -244,52 +251,63 @@ private fun MamboNamePage(
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
         ) {
+            Text(
+                text = stringResource(R.string.mambo_heading),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("mambo-eyebrow"),
+            )
             OnboardingCopy(
-                stringResource(R.string.mambo_heading),
-                stringResource(R.string.mambo_meaning),
-                titleSize = 46.sp,
+                stringResource(R.string.mambo_hero_headline),
+                stringResource(R.string.mambo_hero_subtitle),
+                titleSize = 32.sp,
                 titleTag = "mambo-name-title",
+            )
+            OnboardingHeroChatCard()
+            Text(
+                text = stringResource(R.string.mambo_meaning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             AnimatedVisibility(
                 visible = hasInvitation,
                 enter = VipiMotion.bannerEnter(motionEnabled),
                 exit = VipiMotion.bannerExit(motionEnabled),
             ) {
-                Column {
-                    Spacer(Modifier.height(20.dp))
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth().testTag("mambo-invitation-banner"),
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth().testTag("mambo-invitation-banner"),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(
-                            Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        val activeInvited = invitedUsername ?: lastInvited
+                        Text(
+                            if (activeInvited != null)
+                                stringResource(R.string.mambo_invite_ready_user, activeInvited)
+                            else stringResource(R.string.mambo_invite_ready),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        TextButton(
+                            onClick = {
+                                model.clearInvitationUsername()
+                                model.dismissInvitationError(discard = true)
+                            },
+                            modifier = Modifier.testTag("mambo-dismiss-invitation"),
                         ) {
-                            val activeInvited = invitedUsername ?: lastInvited
-                            Text(
-                                if (activeInvited != null)
-                                    stringResource(R.string.mambo_invite_ready_user, activeInvited)
-                                else stringResource(R.string.mambo_invite_ready),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            TextButton(
-                                onClick = {
-                                    model.clearInvitationUsername()
-                                    model.dismissInvitationError(discard = true)
-                                },
-                                modifier = Modifier.testTag("mambo-dismiss-invitation"),
-                            ) {
-                                Text(stringResource(R.string.mambo_dismiss_invitation))
-                            }
+                            Text(stringResource(R.string.mambo_dismiss_invitation))
                         }
                     }
                 }
             }
         }
+        Spacer(Modifier.height(10.dp))
         if (hasInvitation && onSignIn != null) {
             val signInInteraction = remember { MutableInteractionSource() }
             Button(
@@ -326,6 +344,100 @@ private fun MamboNamePage(
                 }
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun OnboardingHeroChatCard() {
+    val palette = vipiPalette()
+    val mayaText = stringResource(R.string.mambo_hero_maya_message)
+    val mayaWord = stringResource(R.string.mambo_hero_maya_word)
+    val styledMaya =
+        remember(mayaText, mayaWord, palette.practiceInk, palette.practiceFill) {
+            buildAnnotatedString {
+                val index = mayaText.indexOf(mayaWord, ignoreCase = false)
+                if (mayaWord.isNotEmpty() && index >= 0) {
+                    append(mayaText.substring(0, index))
+                    withStyle(
+                        SpanStyle(
+                            color = palette.practiceInk,
+                            background = palette.practiceFill,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    ) {
+                        append(mayaText.substring(index, index + mayaWord.length))
+                    }
+                    append(mayaText.substring(index + mayaWord.length))
+                } else {
+                    append(mayaText)
+                }
+            }
+        }
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = palette.surface.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth().testTag("mambo-hero-chat"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(0.88f).align(Alignment.Start),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_sample_sender),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.secondary,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                Box(
+                    Modifier.background(
+                            palette.incoming,
+                            RoundedCornerShape(16.dp),
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = styledMaya,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.ink,
+                    )
+                }
+            }
+            Box(
+                Modifier.fillMaxWidth(0.88f)
+                    .align(Alignment.End)
+                    .wrapContentWidth(Alignment.End)
+                    .background(palette.outgoing, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.mambo_hero_you_reply),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.outgoingInk,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 2.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = palette.secondary,
+                    modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    text = stringResource(R.string.mambo_hero_encryption_caption),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.secondary,
+                )
+            }
+        }
     }
 }
 
