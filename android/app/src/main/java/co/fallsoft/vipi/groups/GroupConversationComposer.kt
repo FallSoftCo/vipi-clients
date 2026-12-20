@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +65,6 @@ import co.fallsoft.vipi.chat.SnapshotCard
 import co.fallsoft.vipi.chat.TabSplitAttachMenuButton
 import co.fallsoft.vipi.chat.TabSplitSummaryCard
 import co.fallsoft.vipi.chat.animateOrJumpToItem
-import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.chat.bubbleHighlight
 import co.fallsoft.vipi.chat.messageSwipes
 import co.fallsoft.vipi.chat.reactionCornerAffordance
@@ -96,7 +96,9 @@ import java.time.format.FormatStyle
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun GroupMessageRow(
@@ -153,10 +155,16 @@ internal fun GroupMessageRow(
     val outgoing = message.sender == session.account
     val canModerate =
         !outgoing && message.delivery == GroupDelivery.RECEIVED && message.text.isNotBlank()
-    val reactions =
-        remember(revision, message.id) {
-            ConversationReactions(session.store.vault).visible(ref, message.id, message.sender)
+    var reactions by
+        remember(session.store.vault, ref, message.id, message.sender) {
+            mutableStateOf<Map<UUID, String>>(emptyMap())
         }
+    LaunchedEffect(session.store.vault, ref, revision, message.id, message.sender) {
+        reactions =
+            withContext(Dispatchers.IO) {
+                ConversationReactions(session.store.vault).visible(ref, message.id, message.sender)
+            }
+    }
     LaunchedEffect(list.isScrollInProgress) {
         if (list.isScrollInProgress) {
             gestures.actions.cornerArmingId = null
@@ -438,10 +446,7 @@ internal fun GroupMessageRow(
                 )
             }
             if (outgoing && message.delivery in setOf(GroupDelivery.QUEUED, GroupDelivery.FAILED))
-                TextButton(
-                    onClick = { scope.launch { session.retry(message) } },
-                    enabled = !session.busy,
-                ) {
+                TextButton(onClick = { scope.launch { session.retry(message) } }) {
                     Text(stringResource(R.string.group_retry_sending_everyone))
                 }
             if (
@@ -505,6 +510,12 @@ internal fun GroupConversationComposer(
     val view = LocalView.current
     val lensController =
         rememberLiveComposerLensController(conversationKey = groupID, translation = translation)
+    var vaultState by remember(session, groupID) { mutableStateOf(GroupComposerVaultSnapshot()) }
+    var enqueueInFlight by remember(session, groupID) { mutableStateOf(false) }
+    val latestText by rememberUpdatedState(text)
+    LaunchedEffect(session, groupID, session.revision, group) {
+        vaultState = loadGroupComposerVaultSnapshot(session, groupID)
+    }
     Column {
         ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
         if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
@@ -514,12 +525,12 @@ internal fun GroupConversationComposer(
                 stringResource(R.string.message_react_unavailable),
                 color = MaterialTheme.colorScheme.error,
             )
-        val isUnbootstrapped = session.isUnbootstrapped(groupID)
+        val isUnbootstrapped = vaultState.loaded && vaultState.isUnbootstrapped
         if (isUnbootstrapped && group != null) {
             GroupUnbootstrappedComposerBanner(
                 group = group,
                 account = session.account,
-                syncing = session.isBootstrapSyncPending(groupID),
+                syncing = vaultState.bootstrapSyncPending,
             )
         }
         if (session.isActive(groupID) && !isUnbootstrapped) {
@@ -534,7 +545,7 @@ internal fun GroupConversationComposer(
             val shown = original?.let {
                 translation.state(it.renderID, it.text)?.value?.practiceText ?: it.text
             }
-            ActionComposer(draftActions, text, session.store.vault.autoLinks(), author, shown)
+            ActionComposer(draftActions, text, vaultState.autoLinksEnabled, author, shown)
         }
         val isMember = session.isActive(groupID) && group?.role(session.account) != null
         if (isMember && !isUnbootstrapped) {
@@ -566,7 +577,7 @@ internal fun GroupConversationComposer(
             ) {
                 if (onOpenTabSplit != null) {
                     TabSplitAttachMenuButton(
-                        enabled = !session.busy,
+                        enabled = true,
                         onSplitTab = onOpenTabSplit,
                         onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
                         onSharedChecklist = plans?.let { p -> { p.showCreateChecklist = true } },
@@ -609,41 +620,53 @@ internal fun GroupConversationComposer(
                 )
                 Button(
                     onClick = {
+                        if (enqueueInFlight) return@Button
                         val draft = text
+                        val targetGroup = group ?: return@Button
                         val prepared = lensController.consumePreparedForSend(draft)
+                        enqueueInFlight = true
                         VipiHaptics.sendCommit(view)
                         scope.launch {
-                            if (
-                                session.send(
-                                    group,
-                                    draft,
-                                    draftActions.forSend(draft),
-                                    onCommitted = { message ->
-                                        if (
-                                            prepared != null &&
-                                                prepared.original == draft &&
-                                                prepared.practiceLanguage == translation.target &&
-                                                prepared.meaningLanguage == translation.source &&
-                                                prepared.mode == translation.mode
-                                        ) {
-                                            translation.seedPreparedTranslation(
-                                                message.renderID,
-                                                draft,
-                                                prepared,
-                                            )
-                                        }
-                                    },
-                                )
-                            ) {
-                                if (text == draft) {
+                            val queued =
+                                try {
+                                    session.enqueueOutgoing(
+                                        targetGroup,
+                                        draft,
+                                        draftActions.forSend(draft),
+                                        onCommitted = { message ->
+                                            if (
+                                                prepared != null &&
+                                                    prepared.original == draft &&
+                                                    prepared.practiceLanguage ==
+                                                        translation.target &&
+                                                    prepared.meaningLanguage ==
+                                                        translation.source &&
+                                                    prepared.mode == translation.mode
+                                            ) {
+                                                translation.seedPreparedTranslation(
+                                                    message.renderID,
+                                                    draft,
+                                                    prepared,
+                                                )
+                                            }
+                                        },
+                                    )
+                                } finally {
+                                    enqueueInFlight = false
+                                }
+                            if (queued != null) {
+                                if (latestText == draft) {
                                     onClearText()
                                     draftActions.clear()
                                 }
-                                notificationPrompts?.offerAfterSend(group.title, isGroup = true)
+                                notificationPrompts?.offerAfterSend(
+                                    targetGroup.title,
+                                    isGroup = true,
+                                )
                             }
                         }
                     },
-                    enabled = !session.busy && text.isNotBlank(),
+                    enabled = !enqueueInFlight && text.isNotBlank(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.media_send))

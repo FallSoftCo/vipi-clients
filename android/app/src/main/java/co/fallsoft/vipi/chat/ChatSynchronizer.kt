@@ -814,7 +814,6 @@ private fun prepareRoutedEnvelopeInVault(
     envelope: ChatEnvelope,
     saved: StoredChat,
 ): RoutedMessage? {
-    if (activeCore.journal.outgoing(envelope.id) == null) return null
     if (saved.features.reaction != null) {
         val bound = store.transaction {
             store.get("action-recipient-device", envelope.id.toString())

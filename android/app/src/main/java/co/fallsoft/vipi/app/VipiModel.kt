@@ -453,9 +453,11 @@ internal constructor(
                         authentication,
                         userID,
                         workflow?.transport(authentication, userID),
+                        deferVaultOpen = true,
                     )
             }
             chat?.onVaultOpened = { opened -> applyPendingNotificationPreviews(opened) }
+            chat?.openCachedVaultAsync()
             chat?.let(::applyPendingNotificationPreviews)
             chat?.onPushRegistrationRetired = {
                 lastPushAttemptKey = null

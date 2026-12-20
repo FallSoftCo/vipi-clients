@@ -485,6 +485,7 @@ internal fun DirectConversationLifecycleEffects(
             }
             if (event == Lifecycle.Event.ON_STOP) {
                 onForegroundChange(false)
+                chat.flushCompose(peer)
                 chat.composerActivity(peer, false)
                 chat.visibleMessages(peer, emptyList(), emptyList())
                 gestures.held = false
@@ -634,8 +635,68 @@ internal fun DirectConversationMarkReadEffect(
                     uiActivelyVisible = PushDelivery.isUiActivelyVisible(context),
                 )
             ) {
-                chat.markRead(peer)
+                chat.markReadAsync(peer)
             }
+        }
+    }
+}
+
+internal suspend fun refreshDirectConversationAsync(
+    context: android.content.Context,
+    chat: ChatSession,
+    peer: UUID,
+    qol: DirectConversationQolState,
+    messages: List<ChatItem>,
+    flags: DirectRefreshFlags,
+    onMessages: (List<ChatItem>) -> Unit,
+    onAddNewBelow: (Int) -> Unit,
+    onInitialLoad: (draft: String, earlierAvailable: Boolean) -> Unit,
+    onError: (String?) -> Unit,
+) {
+    try {
+        val loadedData =
+            withContext(chat.ioDispatcher) {
+                val current = chat.messages(peer)
+                val draft = if (!flags.loaded) chat.compose(peer) else null
+                current to draft
+            }
+        val current = loadedData.first
+        val ids = current.map { it.id }.toSet()
+        if (flags.loaded && !flags.followingLatest) {
+            onAddNewBelow(
+                current.count { incoming ->
+                    !incoming.outgoing && messages.none { it.id == incoming.id }
+                }
+            )
+        }
+        val merged =
+            (current + messages.filter { it.id !in ids }).sortedWith(ChatItem.ascendingComparator)
+        onMessages(merged)
+        if (!flags.loaded) {
+            onInitialLoad(loadedData.second.orEmpty(), current.size == 50)
+            qol.captureUnreadIfNeeded(
+                merged,
+                chat.threads.firstOrNull { it.peer == peer }?.unread ?: 0,
+                chat.profile?.id,
+                flags.isMessageRequest,
+                flags.blocked,
+            )
+        }
+        if (
+            shouldMarkDirectConversationRead(
+                followingLatest = flags.followingLatest,
+                foreground = flags.foreground,
+                uiActivelyVisible = PushDelivery.isUiActivelyVisible(context),
+            )
+        ) {
+            chat.markReadAsync(peer)
+        }
+        onError(null)
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (failure: Exception) {
+        if (!isTransientSqliteBusy(failure)) {
+            onError(context.getString(R.string.chat_saved_open_failed))
         }
     }
 }

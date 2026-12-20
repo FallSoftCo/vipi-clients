@@ -207,15 +207,27 @@ internal class ConversationHistory(private val vault: VaultStore) {
         )
     }
 
-    fun markRead(peer: UUID) = vault.transaction {
-        vault.get("thread", peer.toString())?.let { data ->
-            val value =
-                JSONObject(data.toString(Charsets.UTF_8)).put("unread", 0).apply {
-                    remove("notificationMessage")
-                    remove("notificationConsent")
-                }
-            vault.put("thread", peer.toString(), value.toString().toByteArray(Charsets.UTF_8))
+    fun markRead(
+        peer: UUID,
+        expectedLatestCursor: String? = null,
+        expectedUnread: Int? = null,
+    ): Boolean = vault.transaction {
+        val data = vault.get("thread", peer.toString()) ?: return@transaction false
+        val value = JSONObject(data.toString(Charsets.UTF_8))
+        val unread = value.getInt("unread")
+        if (unread <= 0) return@transaction false
+        if (expectedUnread != null && unread != expectedUnread) return@transaction false
+        val currentLatest =
+            optNonBlankString(value, "latestDisplay") ?: optNonBlankString(value, "latest")
+        if (expectedLatestCursor != null && currentLatest != expectedLatestCursor) {
+            return@transaction false
         }
+        value.put("unread", 0).apply {
+            remove("notificationMessage")
+            remove("notificationConsent")
+        }
+        vault.put("thread", peer.toString(), value.toString().toByteArray(Charsets.UTF_8))
+        true
     }
 
     fun composeDraft(peer: UUID): String = vault.transaction {
@@ -223,10 +235,16 @@ internal class ConversationHistory(private val vault: VaultStore) {
     }
 
     fun saveComposeDraft(text: String, peer: UUID) {
-        require(text.toByteArray(Charsets.UTF_8).size <= MAX_DRAFT_BYTES)
+        require(!co.fallsoft.vipi.crypto.Utf8ByteBounds.exceeds(text, MAX_DRAFT_BYTES))
+        val encoded = text.toByteArray(Charsets.UTF_8)
         vault.transaction {
-            vault.put("compose", peer.toString(), text.toByteArray(Charsets.UTF_8))
+            if (encoded.isEmpty()) vault.remove("compose", peer.toString())
+            else vault.put("compose", peer.toString(), encoded)
         }
+    }
+
+    fun clearComposeDraft(peer: UUID) {
+        vault.transaction { vault.remove("compose", peer.toString()) }
     }
 
     fun notificationPosted(deliveries: Map<UUID, String>) = vault.transaction {

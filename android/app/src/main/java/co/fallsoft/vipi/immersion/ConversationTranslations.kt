@@ -43,15 +43,24 @@ internal class ConversationTranslations(
     // Publish changes when the active owner changes without changing the selected language.
     private var translationGeneration by mutableIntStateOf(0)
 
-    fun restoreOverrides(store: VaultStore) {
-        conversationLanguages.clear()
-        conversationLanguages.putAll(ConversationLanguageStore(store).all())
+    fun readAndSyncOverrides(store: VaultStore): Map<String, String> {
+        val loaded = ConversationLanguageStore(store).all()
         PeerLearningContextStore.syncGlobalConfig(
             store,
             translationSource,
             translationDefaultTarget,
             mode,
         )
+        return loaded
+    }
+
+    fun applyOverrides(loaded: Map<String, String>) {
+        conversationLanguages.clear()
+        conversationLanguages.putAll(loaded)
+    }
+
+    fun restoreOverrides(store: VaultStore) {
+        applyOverrides(readAndSyncOverrides(store))
     }
 
     fun historyImported() {

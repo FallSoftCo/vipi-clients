@@ -220,13 +220,13 @@ internal object TabSplitDispatcher {
         val fallback =
             dmRequest?.plainTextFallback()
                 ?: "Split: $title · ${PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency)}"
-        chat.sendWithFeatures(
+        chat.sendWithFeaturesAsync(
             text = fallback,
             peer = peer,
             features = ChatFeatures(collabObj = collab, paymentRequest = dmRequest),
             silent = false,
         )
-        chat.synchronize()
+        chat.requestSynchronize()
         return splitId
     }
 
@@ -256,13 +256,13 @@ internal object TabSplitDispatcher {
             )
         val groupFallback =
             "Split: $title · ${PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency)}"
-        val sent =
-            groupsSession.send(
+        val queued =
+            groupsSession.enqueueOutgoing(
                 group = group,
                 text = groupFallback,
                 features = ChatFeatures(collabObj = collab),
             )
-        if (!sent) return splitId
+        if (queued == null) return splitId
 
         // Auto-dispatch 1:1 E2EE Payment Request DM cards to each non-creditor debtor.
         for ((participantStr, shareMinor) in sharesMinor) {
@@ -271,8 +271,10 @@ internal object TabSplitDispatcher {
                 suspendRunCatching { UUID.fromString(participantStr) }.getOrNull() ?: continue
             if (debtorId in chat.blockedPeers || debtorId in chat.peersNeedingRecovery) continue
             val hasUnverifiedIdentity =
-                chat.sessionVault?.let {
-                    PeerPaymentProfileStore.hasUnverifiedIdentityChange(it, debtorId)
+                chat.sessionVault?.let { vault ->
+                    chat.vaultWork.run {
+                        PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, debtorId)
+                    }
                 } == true
             if (hasUnverifiedIdentity) continue
             val req =
@@ -287,7 +289,7 @@ internal object TabSplitDispatcher {
                     creditorRails = creditorRails,
                 )
             suspendRunCatching {
-                chat.sendWithFeatures(
+                chat.sendWithFeaturesAsync(
                     text = req.plainTextFallback(),
                     peer = debtorId,
                     features = ChatFeatures(collabObj = collab, paymentRequest = req),
@@ -295,7 +297,7 @@ internal object TabSplitDispatcher {
                 )
             }
         }
-        chat.synchronize()
+        chat.requestSynchronize()
         return splitId
     }
 }

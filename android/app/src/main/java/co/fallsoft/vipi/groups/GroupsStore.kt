@@ -146,7 +146,7 @@ internal class GroupsStore(val vault: VaultStore) {
 
     fun draft(group: UUID): String = vault.transaction { draftInTransaction(group) }
 
-    private fun draftInTransaction(group: UUID): String {
+    internal fun draftInTransaction(group: UUID): String {
         vault.get(GROUP_DRAFT_KIND, group.toString())?.let {
             return it.toString(Charsets.UTF_8)
         }

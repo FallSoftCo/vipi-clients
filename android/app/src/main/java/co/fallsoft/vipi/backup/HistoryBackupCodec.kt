@@ -298,35 +298,90 @@ internal object HistoryBackupCodec {
         }
     }
 
+    internal fun verifyPinnedChannelUnchanged(
+        prepared: PreparedRead,
+        check: () -> Unit = {},
+    ) {
+        val channel = prepared.channel ?: return
+        val actualLength = channel.size()
+        if (actualLength != prepared.fileLength) {
+            throw BackupIntegrityChangedException()
+        }
+        channel.position(0L)
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        val stream =
+            BufferedInputStream(DigestInputStream(Channels.newInputStream(channel), digest))
+        var total = 0L
+        while (true) {
+            check()
+            val count = stream.read(buffer)
+            if (count < 0) break
+            total += count.toLong()
+            if (total > prepared.fileLength) {
+                throw BackupIntegrityChangedException()
+            }
+        }
+        if (total != prepared.fileLength) {
+            throw BackupIntegrityChangedException()
+        }
+        if (!constantTimeHexEquals(hexDigest(digest.digest()), prepared.sha256)) {
+            throw BackupIntegrityChangedException()
+        }
+    }
+
     internal fun inspectWithPrepared(
         file: File,
         prepared: PreparedRead,
         account: UUID,
         check: () -> Unit = {},
         record: (JSONObject) -> Unit = {},
-    ): Inspection = prepared.use {
-        val channel = prepared.channel
-        val actualLength = channel?.size() ?: file.length()
-        if (actualLength != prepared.fileLength) {
-            throw BackupIntegrityChangedException()
+    ): Inspection =
+        inspectWithPrepared(
+            file = file,
+            prepared = prepared,
+            account = account,
+            closeChannel = true,
+            check = check,
+            record = record,
+        )
+
+    internal fun inspectWithPrepared(
+        file: File,
+        prepared: PreparedRead,
+        account: UUID,
+        closeChannel: Boolean,
+        check: () -> Unit = {},
+        record: (JSONObject) -> Unit = {},
+    ): Inspection {
+        try {
+            val channel = prepared.channel
+            val actualLength = channel?.size() ?: file.length()
+            if (actualLength != prepared.fileLength) {
+                throw BackupIntegrityChangedException()
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            val summary =
+                readWithDerivedKey(
+                    file = file,
+                    channel = channel,
+                    expectedHeader = prepared.header,
+                    key = prepared.key,
+                    account = account,
+                    check = check,
+                    record = record,
+                    digest = digest,
+                    closeInput = closeChannel || channel == null,
+                )
+            val actualSha256 = hexDigest(digest.digest())
+            if (!constantTimeHexEquals(actualSha256, prepared.sha256)) {
+                throw BackupIntegrityChangedException()
+            }
+            return Inspection(summary, actualSha256)
+        } finally {
+            prepared.key.fill(0)
+            if (closeChannel) prepared.close()
         }
-        val digest = MessageDigest.getInstance("SHA-256")
-        val summary =
-            readWithDerivedKey(
-                file = file,
-                channel = channel,
-                expectedHeader = prepared.header,
-                key = prepared.key,
-                account = account,
-                check = check,
-                record = record,
-                digest = digest,
-            )
-        val actualSha256 = hexDigest(digest.digest())
-        if (!constantTimeHexEquals(actualSha256, prepared.sha256)) {
-            throw BackupIntegrityChangedException()
-        }
-        Inspection(summary, actualSha256)
     }
 
     /** Callback may stage writes only inside a rollback-capable transaction. */
@@ -396,7 +451,9 @@ internal object HistoryBackupCodec {
         check: () -> Unit = {},
         record: (JSONObject) -> Unit = {},
         digest: MessageDigest? = null,
+        closeInput: Boolean = true,
     ): Summary {
+        var streamToClose: Closeable? = null
         try {
             val fileSize = channel?.size() ?: file.length()
             require(fileSize in 56..MAX_FILE_BYTES)
@@ -404,49 +461,48 @@ internal object HistoryBackupCodec {
             val validation = Validation(account)
             val raw =
                 if (channel != null) Channels.newInputStream(channel) else FileInputStream(file)
-            DataInputStream(
+            val input =
+                DataInputStream(
                     BufferedInputStream(if (digest == null) raw else DigestInputStream(raw, digest))
                 )
-                .use { input ->
-                    val header = ByteArray(36).also(input::readFully)
-                    validateHeader(header)
-                    if (!header.contentEquals(expectedHeader)) {
-                        throw BackupIntegrityChangedException()
+            if (closeInput) streamToClose = input
+            val header = ByteArray(36).also(input::readFully)
+            validateHeader(header)
+            if (!header.contentEquals(expectedHeader)) {
+                throw BackupIntegrityChangedException()
+            }
+            var totalBytes = 36L
+            while (!validation.ended) {
+                check()
+                val length = input.readInt()
+                require(length in 17..(MAX_CLEAR + 16))
+                totalBytes = Math.addExact(totalBytes, 4L + length.toLong())
+                require(totalBytes <= MAX_FILE_BYTES) { "Backup exceeds maximum allowed size" }
+                val encrypted = ByteArray(length).also(input::readFully)
+                val clear =
+                    crypt(
+                        Cipher.DECRYPT_MODE,
+                        key,
+                        header,
+                        validation.count,
+                        intBytes(length),
+                        encrypted,
+                    )
+                val row =
+                    try {
+                        parse(clear)
+                    } finally {
+                        clear.fill(0)
                     }
-                    var totalBytes = 36L
-                    while (!validation.ended) {
-                        check()
-                        val length = input.readInt()
-                        require(length in 17..(MAX_CLEAR + 16))
-                        totalBytes = Math.addExact(totalBytes, 4L + length.toLong())
-                        require(totalBytes <= MAX_FILE_BYTES) {
-                            "Backup exceeds maximum allowed size"
-                        }
-                        val encrypted = ByteArray(length).also(input::readFully)
-                        val clear =
-                            crypt(
-                                Cipher.DECRYPT_MODE,
-                                key,
-                                header,
-                                validation.count,
-                                intBytes(length),
-                                encrypted,
-                            )
-                        val row =
-                            try {
-                                parse(clear)
-                            } finally {
-                                clear.fill(0)
-                            }
-                        validation.accept(row)
-                        record(row)
-                    }
-                    require(input.read() == -1)
-                    check()
-                }
+                validation.accept(row)
+                record(row)
+            }
+            require(input.read() == -1)
+            check()
             return validation.summary
         } finally {
             key.fill(0)
+            streamToClose?.close()
         }
     }
 

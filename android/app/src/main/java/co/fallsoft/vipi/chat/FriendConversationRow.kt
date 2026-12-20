@@ -90,13 +90,13 @@ internal fun FriendConversationRow(
             var menu by remember(item.id) { mutableStateOf(false) }
             var voiceElapsedMs by remember(item.id) { mutableLongStateOf(0L) }
             val reactions =
-                remember(chat.revision, item.id) {
-                    chat.streakVault
-                        ?.let {
-                            ConversationReactions(it).visible(conversation, item.id, sender)
-                        }
-                        .orEmpty()
-                }
+                rememberVisibleReactions(
+                    chat.streakVault,
+                    chat.revision,
+                    conversation,
+                    item.id,
+                    sender,
+                )
             val quote = {
                 val media = item.attachments.firstOrNull()?.kind
                 val excerpt =
@@ -217,10 +217,7 @@ internal fun FriendConversationRow(
                     quote =
                         item.features.reply?.let { q ->
                             {
-                                val original =
-                                    remember(chat.revision, q) {
-                                        chat.quoteTarget(peer, q.message, q.sender)
-                                    }
+                                val original = rememberDirectQuoteTarget(chat, peer, q)
                                 val translated = original?.let {
                                     translation?.state(it.id.toString(), it.text)?.value
                                 }
@@ -350,20 +347,11 @@ internal fun FriendConversationRow(
                                                                 .currentDeletionToken()
                                                         }
                                                     val initialResumeMs =
-                                                        remember(chat.streakVault, attachment.id) {
-                                                            chat.streakVault?.let { vault ->
-                                                                runCatching {
-                                                                        VoicePlaybackResumeStore
-                                                                            .readPosition(
-                                                                                vault,
-                                                                                attachment.id
-                                                                                    .toString(),
-                                                                                voiceDurationMs,
-                                                                            )
-                                                                    }
-                                                                    .getOrDefault(0L)
-                                                            } ?: 0L
-                                                        }
+                                                        rememberVoiceResumeMs(
+                                                            chat.streakVault,
+                                                            attachment.id,
+                                                            voiceDurationMs,
+                                                        )
                                                     InlineVoicePlayer(
                                                         voiceDurationMs,
                                                         Modifier.padding(

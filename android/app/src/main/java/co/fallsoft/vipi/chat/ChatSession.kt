@@ -10,11 +10,13 @@ import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.backup.HistoryBackupCodec
 import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.crypto.DraftPersistenceDebouncer
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
+import co.fallsoft.vipi.crypto.VaultWorkRunner
 import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsSession
@@ -40,14 +42,18 @@ import java.io.File
 import java.lang.ref.WeakReference
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -67,19 +73,51 @@ internal class ChatSession(
     val userID: String,
     internal val sessionMediaTransport: CiphertextTransport? =
         (sessionApi as? ServiceClient)?.media,
+    internal val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    deferVaultOpen: Boolean = false,
 ) : Closeable, CallSessionHandle {
     constructor(
         context: Context,
         authentication: Authentication,
         userID: String,
-    ) : this(context, ServiceClient(authentication, userID), userID)
+        deferVaultOpen: Boolean = false,
+    ) : this(
+        context,
+        ServiceClient(authentication, userID),
+        userID,
+        deferVaultOpen = deferVaultOpen,
+    )
+
+    internal val vaultWork = VaultWorkRunner(ioDispatcher)
+    internal val openVaultMutex = Mutex()
+    private val draftErrorListeners = ConcurrentHashMap<UUID, (Exception) -> Unit>()
 
     internal val sessionRecords = PrivateRecords(appContext)
-    internal var sessionVault: MessageVault? = null
+    @Volatile internal var sessionVault: MessageVault? = null
     val streakVault
         get() = sessionVault
 
     internal val sessionMediaScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val composeDraftDebouncer =
+        DraftPersistenceDebouncer(
+            scope = sessionMediaScope,
+            ioDispatcher = ioDispatcher,
+            persist = { peer, text ->
+                if (!isSessionClosed) {
+                    sessionHistory?.saveComposeDraft(text, peer)
+                }
+            },
+            clearOnDiscard = { peer ->
+                if (!isSessionClosed) {
+                    sessionHistory?.clearComposeDraft(peer)
+                }
+            },
+            onError = { peer, error ->
+                if (!isSessionClosed) {
+                    draftErrorListeners[peer]?.invoke(error)
+                }
+            },
+        )
     internal var registeredMediaDevice: UUID? = null
     internal var registeringMedia = false
     internal var keysProvisionedDevice: UUID? = null
@@ -102,7 +140,7 @@ internal class ChatSession(
     internal var checkedSurveySession: String? = null
 
     internal var sessionCore: MessagingCore? = null
-    internal var sessionHistory: ConversationHistory? = null
+    @Volatile internal var sessionHistory: ConversationHistory? = null
     internal var sessionActivity: ChatActivityEvents? = null
 
     internal val sessionTranslations =
@@ -316,10 +354,31 @@ internal class ChatSession(
                     .joinToString("") { "%02x".format(it) }
 
     init {
-        try {
-            sessionRecords.read(profileCacheKey)?.let { openAccountVault(ChatProfile.parse(it)) }
-        } catch (_: Exception) {
-            cachedVaultLoadFailed = true
+        if (!deferVaultOpen) {
+            try {
+                sessionRecords.read(profileCacheKey)?.let {
+                    openAccountVault(ChatProfile.parse(it))
+                }
+            } catch (_: Exception) {
+                cachedVaultLoadFailed = true
+            }
+        }
+    }
+
+    internal suspend fun openCachedVaultAsync() {
+        openVaultMutex.withLock {
+            if (isSessionClosed || sessionVault != null) return
+            try {
+                val cachedProfile =
+                    vaultWork.run {
+                        sessionRecords.read(profileCacheKey)?.let(ChatProfile::parse)
+                    } ?: return
+                openAccountVaultOffMain(this, cachedProfile)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                cachedVaultLoadFailed = true
+            }
         }
     }
 
@@ -467,14 +526,14 @@ internal class ChatSession(
 
     internal suspend fun checkInboxProtocol(): Boolean = checkRemoteInboxProtocol()
 
-    private data class ReloadedSessionSnapshot(
+    internal data class ReloadedSessionSnapshot(
         val threads: List<ChatThread>,
         val importedNames: Map<UUID, String>,
         val acceptedPeers: Set<UUID>,
         val pendingRequestPeers: Set<UUID>,
     )
 
-    private fun readSessionSnapshot(
+    internal fun readSessionSnapshot(
         history: ConversationHistory?,
         store: MessageVault?,
         blocked: Set<UUID>,
@@ -508,7 +567,7 @@ internal class ChatSession(
         )
     }
 
-    private fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
+    internal fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
         threads = snapshot.threads
         importedNames = snapshot.importedNames
         acceptedPeers = snapshot.acceptedPeers
@@ -524,7 +583,7 @@ internal class ChatSession(
         val history = sessionHistory
         val store = sessionVault
         val blocked = blockedPeers
-        val snapshot = withContext(Dispatchers.IO) { readSessionSnapshot(history, store, blocked) }
+        val snapshot = vaultWork.run { readSessionSnapshot(history, store, blocked) }
         withContext(Dispatchers.Main.immediate) {
             if (!isSessionClosed && sessionVault === store) {
                 applySessionSnapshot(snapshot)
@@ -667,17 +726,102 @@ internal class ChatSession(
         commitPeerRecovery(compared)
 
     fun markRead(peer: UUID) {
-        if (threads.any { it.peer == peer && it.unread > 0 }) {
-            sessionHistory?.markRead(peer)
+        val thread = threads.firstOrNull { it.peer == peer && it.unread > 0 } ?: return
+        if (
+            sessionHistory?.markRead(
+                peer,
+                expectedLatestCursor = thread.latest?.cursor,
+                expectedUnread = thread.unread,
+            ) == true
+        ) {
             PushDelivery.clearPeer(appContext, userID, peer)
             reloadSession()
         }
     }
 
-    fun compose(peer: UUID) = sessionHistory?.composeDraft(peer) ?: ""
+    internal suspend fun markReadAsync(
+        peer: UUID,
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+        clearNotifications: () -> Unit = { PushDelivery.clearPeer(appContext, userID, peer) },
+    ): Boolean {
+        val request =
+            withContext(mainDispatcher) {
+                if (isSessionClosed) return@withContext null
+                val thread = threads.firstOrNull { it.peer == peer && it.unread > 0 }
+                if (thread == null) return@withContext null
+                val history = sessionHistory ?: return@withContext null
+                val store = sessionVault
+                Triple(thread, history, store to blockedPeers)
+            } ?: return false
+        val (thread, history, storeAndBlocked) = request
+        val snapshot =
+            vaultWork.run {
+                val updated =
+                    history.markRead(
+                        peer = peer,
+                        expectedLatestCursor = thread.latest?.cursor,
+                        expectedUnread = thread.unread,
+                    )
+                if (updated) {
+                    readSessionSnapshot(history, storeAndBlocked.first, storeAndBlocked.second)
+                } else {
+                    null
+                }
+            } ?: return false
+        return withContext(mainDispatcher) {
+            if (isSessionClosed || sessionVault !== storeAndBlocked.first) {
+                return@withContext false
+            }
+            clearNotifications()
+            applySessionSnapshot(snapshot)
+            true
+        }
+    }
+
+    fun compose(peer: UUID): String =
+        composeDraftDebouncer.pendingText(peer) ?: sessionHistory?.composeDraft(peer) ?: ""
 
     fun saveCompose(text: String, peer: UUID) {
-        sessionHistory?.saveComposeDraft(text, peer)
+        composeDraftDebouncer.writeSynchronously(peer) {
+            sessionHistory?.saveComposeDraft(text, peer)
+        }
+    }
+
+    internal fun registerDraftErrorListener(peer: UUID, listener: (Exception) -> Unit) {
+        draftErrorListeners[peer] = listener
+    }
+
+    internal fun unregisterDraftErrorListener(peer: UUID, listener: (Exception) -> Unit) {
+        draftErrorListeners.remove(peer, listener)
+    }
+
+    internal fun scheduleSaveCompose(text: String, peer: UUID) {
+        if (isSessionClosed || sessionHistory == null) return
+        composeDraftDebouncer.schedule(peer, text)
+    }
+
+    internal fun flushCompose(peer: UUID) {
+        if (isSessionClosed || sessionHistory == null) return
+        composeDraftDebouncer.flush(peer)
+    }
+
+    internal suspend fun sendWithFeaturesAsync(
+        text: String,
+        peer: UUID,
+        features: ChatFeatures,
+        preparedTranslation: FullMessageTranslation? = null,
+        silent: Boolean = false,
+    ): UUID {
+        require(features.reaction == null)
+        return enqueueOutgoingMessageAsync(
+            session = this,
+            text = text,
+            peer = peer,
+            attachments = emptyList(),
+            features = features,
+            preparedTranslation = preparedTranslation,
+            silent = silent,
+        )
     }
 
     fun reportReason(item: ChatItem): String? = savedReportReason(item)
@@ -879,6 +1023,8 @@ internal class ChatSession(
     }
 
     override fun close() {
+        composeDraftDebouncer.close()
+        draftErrorListeners.clear()
         runCatching { VoiceCallController.ensureInitialized(appContext).onSessionClosed(this) }
         pendingRetryJob?.cancel()
         pendingRetryJob = null

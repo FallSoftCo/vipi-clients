@@ -548,7 +548,7 @@ internal fun DirectConversationChatPaneShell(
     }
 }
 
-internal fun sendDirectConversationText(
+internal suspend fun sendDirectConversationText(
     context: android.content.Context,
     chat: ChatSession,
     peer: UUID,
@@ -561,22 +561,24 @@ internal fun sendDirectConversationText(
     onCommitted: () -> Unit,
     onError: (String) -> Unit,
     onFinish: suspend () -> Unit,
-    scope: CoroutineScope,
 ) {
     if (!loaded) return
+    val features = draftActions.forSend(text)
     try {
-        chat.sendWithFeatures(
+        chat.sendWithFeaturesAsync(
             text,
             peer,
-            draftActions.forSend(text),
+            features,
             preparedTranslation = prepared,
             silent = silent,
         )
-        chat.requestSynchronize()
         draftActions.clear()
         onClearText()
         onCommitted()
-        scope.launch { onFinish() }
+        chat.requestSynchronize()
+        onFinish()
+    } catch (cancel: kotlinx.coroutines.CancellationException) {
+        throw cancel
     } catch (failure: Exception) {
         onError(ChatSession.explanation(context, failure))
     }

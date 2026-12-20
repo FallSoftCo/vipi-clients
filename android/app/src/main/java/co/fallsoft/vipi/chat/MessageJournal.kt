@@ -201,7 +201,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                 createdAt <= Math.addExact(now, 300_000) &&
                 now < Math.addExact(createdAt, TTL)
         )
-        require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 32768)
+        require(text.isNotBlank() && !co.fallsoft.vipi.crypto.Utf8ByteBounds.exceeds(text, 32768))
         vault.get("outgoing", id.toString())?.let {
             val saved = StoredChat.parse(it)
             require(
@@ -227,7 +227,10 @@ internal class MessageJournal(private val vault: VaultStore) {
                 silent = silent,
             )
         val existing = vault.get("draft", id.toString())
-        if (existing != null) require(DraftChat.parse(existing) == draft) { "Message ID conflict" }
+        if (existing != null) {
+            require(DraftChat.parse(existing) == draft) { "Message ID conflict" }
+            if (!consumeCompose && !consumeVoiceDraft) return
+        }
         if (consumeVoiceDraft && existing == null) {
             val expected = attachments.single()
             require(expected.kind == AttachmentKind.VOICE)
@@ -236,8 +239,13 @@ internal class MessageJournal(private val vault: VaultStore) {
             vault.remove(VoiceDrafts.RECORD, recipient.toString())
         }
         vault.put("draft", id.toString(), draft.encode())
-        if (consumeCompose && (features.reply != null || features.preview != null))
-            vault.remove("action-compose", ConversationRef.Direct(recipient).storageKey)
+        if (consumeCompose && (features.reply != null || features.preview != null)) {
+            MessageActionDraft.removeIfMatchingInTransaction(
+                vault,
+                ConversationRef.Direct(recipient),
+                features,
+            )
+        }
         Wave6BChatHooks.onDirectSaveDraftInTransaction(vault, recipient, features, now)
         if (!features.isNonTimelineEvent) {
             MessageRequests.markAcceptedInTransaction(vault, recipient)

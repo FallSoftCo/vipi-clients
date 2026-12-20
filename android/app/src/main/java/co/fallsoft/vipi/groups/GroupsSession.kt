@@ -9,8 +9,8 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ConversationReactions
-import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.crypto.DraftPersistenceDebouncer
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
@@ -19,8 +19,14 @@ import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -90,7 +96,27 @@ internal class GroupsSession(
     var recoveryReview by mutableStateOf<GroupRecoveryReview?>(null)
         internal set
 
-    internal var closed = false
+    @Volatile internal var closed = false
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    internal val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val outboxDispatcher = GroupOutboxDispatcher(sessionScope)
+    private val draftDebouncerSetup = lazy {
+        DraftPersistenceDebouncer(
+            scope = sessionScope,
+            ioDispatcher = ioDispatcher,
+            persist = { groupId, text ->
+                if (!closed) store.saveDraft(groupId, text)
+            },
+            clearOnDiscard = { groupId ->
+                if (!closed) store.saveDraft(groupId, "")
+            },
+        )
+    }
+    internal val draftDebouncer: DraftPersistenceDebouncer
+        get() = draftDebouncerSetup.value
+
+    internal fun isDraftDebouncerInitialized(): Boolean = draftDebouncerSetup.isInitialized()
+
     private val arrivals = mutableMapOf<Any, (GroupMessage) -> Unit>()
     private val operationMutex = Mutex()
     private val syncStateLock = Any()
@@ -182,11 +208,45 @@ internal class GroupsSession(
         revision++
     }
 
-    fun draft(id: UUID): String = if (closed) "" else store.draft(id)
+    suspend fun muteAsync(id: UUID, value: Boolean) {
+        if (closed) return
+        withContext(ioDispatcher) {
+            if (!closed) store.preferences(id) { it.copy(muted = value) }
+        }
+        withContext(Dispatchers.Main.immediate) { if (!closed) revision++ }
+    }
+
+    fun draft(id: UUID): String {
+        if (closed) return ""
+        val pending =
+            if (draftDebouncerSetup.isInitialized()) draftDebouncer.pendingText(id) else null
+        return pending ?: store.draft(id)
+    }
 
     fun draft(id: UUID, text: String) {
         if (closed) return
-        store.saveDraft(id, text)
+        if (draftDebouncerSetup.isInitialized()) {
+            draftDebouncer.writeSynchronously(id) {
+                if (!closed) store.saveDraft(id, text)
+            }
+        } else {
+            store.saveDraft(id, text)
+        }
+    }
+
+    fun scheduleDraft(id: UUID, text: String) {
+        if (closed) return
+        draftDebouncer.schedule(id, text)
+    }
+
+    fun flushDraft(id: UUID) {
+        if (closed || !draftDebouncerSetup.isInitialized()) return
+        draftDebouncer.flush(id)
+    }
+
+    fun discardDraft(id: UUID) {
+        if (closed || !draftDebouncerSetup.isInitialized()) return
+        draftDebouncer.discard(id)
     }
 
     internal fun clearActiveAuthorizationInTransaction(groupId: UUID) {
@@ -261,98 +321,48 @@ internal class GroupsSession(
         if (closed) return false
         val nowMs = ServerClock.shared.effectiveServerNowMs()
         val certNowMs = ServerClock.shared.sealedCertCheckNowMs()
-        val previousActiveIds = groups.map { it.id }.toSet()
-        val previousDepartedIds = departedGroups.map { it.id }.toSet()
-        val listingIds = listing.groups.map { it.id }.toSet()
-        val newlyDepartedIds = previousActiveIds - listingIds
-        val rejoinedIds = listingIds.intersect(previousDepartedIds)
-        if (newlyDepartedIds.isNotEmpty() || rejoinedIds.isNotEmpty()) {
-            store.vault.transaction {
-                for (gid in newlyDepartedIds + rejoinedIds) {
-                    clearActiveAuthorizationInTransaction(gid)
-                }
-            }
-            for (gid in newlyDepartedIds + rejoinedIds) {
-                v2.bootstrapRecovery.clearGroup(gid)
-            }
+        val previousGroups = groups
+        val previousDeparted = departedGroups
+        val previousById = (previousGroups + previousDeparted).associateBy { it.id }
+        val result =
+            GroupRefreshProcessor.process(
+                GroupRefreshRequest(
+                    account = account,
+                    listing = listing,
+                    previousActiveIds = previousGroups.mapTo(HashSet()) { it.id },
+                    previousDepartedIds = previousDeparted.mapTo(HashSet()) { it.id },
+                    previousById = previousById,
+                    serverProtocolVersion = serverProtocolVersion,
+                    nowMs = nowMs,
+                    certNowMs = certNowMs,
+                    store = store,
+                    membership = membership,
+                    v2 = v2,
+                    ioDispatcher = ioDispatcher,
+                    clearActiveAuthorizationInTransaction = ::clearActiveAuthorizationInTransaction,
+                    decryptSealedTitle = { inv, enc, now, certNow ->
+                        crypto.messagingCore.decryptOpaqueSealed(
+                            enc,
+                            inv.invitedBy,
+                            inv.id.toString(),
+                            now,
+                            certNow = certNow,
+                            stampedAtMs = inv.createdAtMs,
+                        )
+                    },
+                    isClosed = { closed },
+                )
+            ) ?: return false
+        withContext(Dispatchers.Main.immediate) {
+            if (closed) return@withContext false
+            departedGroups = result.departed
+            groups = result.active
+            invitations = result.invitations
+            loaded = true
+            revision++
+            true
         }
-        val resolvedGroups =
-            listing.groups.map { raw ->
-                val previous = group(raw.id)
-                val selfJoinedEpoch = raw.members.firstOrNull { it.id == account }?.joinedEpoch
-                if (selfJoinedEpoch != null) {
-                    val cleared =
-                        store.vault.transaction {
-                            val storedEpoch = membership.storedEpochInTransaction(raw.id)
-                            if (storedEpoch != null && selfJoinedEpoch > storedEpoch) {
-                                clearActiveAuthorizationInTransaction(raw.id)
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                    if (cleared) {
-                        v2.bootstrapRecovery.clearGroup(raw.id)
-                    }
-                }
-                v2.detectDepartureAndMarkRotation(previous, raw)
-                val resolved = GroupTitleCrypto.resolve(raw, store.vault)
-                val titled =
-                    if (resolved.title.isEmpty()) {
-                        val cachedTitle = previous?.title?.takeIf { it.isNotEmpty() }
-                        resolved.copy(title = cachedTitle ?: "Encrypted group")
-                    } else resolved
-                if (!titled.isV2 && serverProtocolVersion >= GroupProtocolNegotiation.PROTOCOL_V2) {
-                    suspendRunCatching { v2.maybeUpgradeToV2(titled, serverProtocolVersion) }
-                        .getOrNull() ?: titled
-                } else titled
-            }
-        val resolvedInvitations =
-            listing.invitations.map { inv ->
-                val enc = inv.encryptedTitle
-                if (enc != null) {
-                    try {
-                        val clear =
-                            crypto.messagingCore.decryptOpaqueSealed(
-                                enc,
-                                inv.invitedBy,
-                                inv.id.toString(),
-                                nowMs,
-                                certNow = certNowMs,
-                                stampedAtMs = inv.createdAtMs,
-                            )
-                        val pkg = GroupInviteTitlePackage.parse(clear)
-                        if (pkg.groupId == inv.group) {
-                            GroupTitleCrypto.saveKey(
-                                pkg.titleKey,
-                                maxOf(pkg.epoch, inv.epoch),
-                                inv.group,
-                                store.vault,
-                            )
-                            val latest =
-                                inv.groupEncryptedTitle?.let {
-                                    GroupTitleCrypto.decrypt(it, pkg.titleKey)
-                                }
-                            inv.copy(title = latest ?: pkg.title)
-                        } else inv
-                    } catch (_: Exception) {
-                        if (inv.title.isEmpty()) inv.copy(title = "Group invitation") else inv
-                    }
-                } else if (inv.title.isEmpty()) {
-                    inv.copy(title = "Group invitation")
-                } else inv
-            }
-        resolvedGroups.forEach(store::save)
-        val savedById = store.snapshots().associateBy { it.id }
-        val mergedActive = resolvedGroups.map { savedById[it.id] ?: it }
-        store.saveActiveIDs(mergedActive.map { it.id }.toSet())
-        departedGroups =
-            store.snapshots().filter { cached -> mergedActive.none { it.id == cached.id } }
-        groups = mergedActive
-        invitations = resolvedInvitations
-        loaded = true
-        revision++
-        return true
+        return !closed
     }
 
     internal fun putIfActive(raw: GroupSnapshot) {
@@ -528,6 +538,31 @@ internal class GroupsSession(
         return event.id
     }
 
+    /**
+     * Optimistic local enqueue for UI Send and TabSplit: returns immediately after durable local
+     * `QUEUED` persistence on [ioDispatcher] without waiting for `ensureFullRoster`, SKDM fanout,
+     * `retryQueued()`, or global `GroupsSession.busy`. Delivery drains FIFO via [outboxDispatcher].
+     */
+    suspend fun enqueueOutgoing(
+        group: GroupSnapshot,
+        text: String,
+        features: ChatFeatures = ChatFeatures.EMPTY,
+        silent: Boolean = false,
+        attachments: List<AttachmentManifest> = emptyList(),
+        mentionUserIds: List<UUID> = emptyList(),
+        onCommitted: (GroupMessage) -> Unit = {},
+    ): GroupMessage? =
+        GroupOutgoingPipeline.enqueueOutgoing(
+            session = this,
+            group = group,
+            text = text,
+            features = features,
+            silent = silent,
+            attachments = attachments,
+            mentionUserIds = mentionUserIds,
+            onCommitted = onCommitted,
+        )
+
     suspend fun send(
         group: GroupSnapshot,
         text: String,
@@ -536,174 +571,23 @@ internal class GroupsSession(
         attachments: List<AttachmentManifest> = emptyList(),
         mentionUserIds: List<UUID> = emptyList(),
         onCommitted: (GroupMessage) -> Unit = {},
-    ): Boolean {
-        val hasAttachments = attachments.isNotEmpty() && group.isV2
-        if ((!hasAttachments && text.isBlank()) || text.toByteArray(Charsets.UTF_8).size > 32768) {
-            notice = "Write a message up to 32 KB before sending."
-            return false
-        }
-        val effectiveGroup =
-            if (group.isV2 && (group.isCompactSummary || group.members.isEmpty())) {
-                suspendRunCatching { v2.ensureFullRoster(group).also(::put) }.getOrDefault(group)
-            } else group
-        val approved = membership.current(effectiveGroup.id)
-        if (
-            !isActive(effectiveGroup.id) ||
-                hasMembershipConflict(effectiveGroup.id) ||
-                approved == null ||
-                !approved.matches(effectiveGroup)
-        ) {
-            notice =
-                "The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending."
-            return false
-        }
-        require(features.reaction == null)
-        val effectiveSilent = silent || features.isNonTimelineEvent
-        val message =
-            GroupMessage(
-                UUID.randomUUID(),
-                effectiveGroup.id,
-                effectiveGroup.epoch,
-                approved.revision,
-                account,
-                text,
-                ServerClock.shared.effectiveServerNowMs(),
-                GroupDelivery.QUEUED,
-                features = features,
-                silent = effectiveSilent,
-                attachments =
-                    if (effectiveGroup.isV2) {
-                        attachments.take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)
-                    } else emptyList(),
-            )
-        store.vault.transaction {
-            store.saveMessageInTransaction(message)
-            if (!features.isNonTimelineEvent) {
-                store.vault.remove("action-compose", ConversationRef.Group(group.id).storageKey)
-            }
-        }
-        if (!features.isNonTimelineEvent) {
-            draft(group.id, "")
-            onCommitted(message)
-            committed(message)
-        }
-        revision++
-        retry(message, mentionUserIds)
-        return true
-    }
+    ): Boolean =
+        GroupOutgoingPipeline.send(
+            session = this,
+            group = group,
+            text = text,
+            features = features,
+            silent = silent,
+            attachments = attachments,
+            mentionUserIds = mentionUserIds,
+            onCommitted = onCommitted,
+        )
 
     suspend fun retry(
         message: GroupMessage,
         mentionUserIds: List<UUID> = emptyList(),
         silent: Boolean = false,
-    ) {
-        perform(silent = silent) {
-            val activeGroup = group(message.group)
-            require(isActive(message.group) && activeGroup?.role(account) != null) {
-                "You’re no longer in this group. Your saved messages remain on this device."
-            }
-            val now = ServerClock.shared.effectiveServerNowMs()
-            if (now >= Math.addExact(message.createdAt, MessageJournal.TTL)) {
-                store.saveMessage(message.copy(delivery = GroupDelivery.EXPIRED))
-                revision++
-                return@perform false
-            }
-            if (activeGroup.isV2) {
-                try {
-                    v2.sendBroadcastMessage(
-                        group = activeGroup,
-                        message = message,
-                        blockedPeers = blockedPeersProvider(),
-                        mentionUserIds = mentionUserIds,
-                        uploadAttachment = uploadAttachment,
-                        nowMs = now,
-                    )
-                } catch (failure: ServiceFailure) {
-                    if (failure.code == "group_epoch_changed") {
-                        suspendRunCatching { v2.syncRosterDelta(activeGroup).also(::put) }
-                    }
-                    if (failure.code == "group_request_conflict" || failure.status == 409) {
-                        suspendRunCatching {
-                            v2.syncGroupBroadcasts(activeGroup, blockedPeersProvider())
-                        }
-                        if (
-                            store.message(message.group, message.id)?.delivery ==
-                                GroupDelivery.ACCEPTED
-                        ) {
-                            revision++
-                            return@perform true
-                        }
-                    }
-                    val state = mapSendFailure(failure, message.delivery)
-                    if (state != message.delivery) {
-                        store.saveMessage(message.copy(delivery = state))
-                        revision++
-                    }
-                    throw failure
-                }
-                revision++
-                return@perform true
-            }
-            val saved = crypto.pending(message.group, message.id)
-            val fanout =
-                if (saved != null) saved
-                else {
-                    val current = api.detail(message.group)
-                    put(current)
-                    if (current.epoch != message.epoch) {
-                        store.saveMessage(message.copy(delivery = GroupDelivery.MEMBERSHIP_CHANGED))
-                        revision++
-                        error("The group changed. Review Group info, then send this message again.")
-                    }
-                    current.members
-                        .filter { it.id != account }
-                        .forEach { member ->
-                            if (needsIdentityReview(member.id)) {
-                                store.saveMessage(
-                                    message.copy(delivery = GroupDelivery.IDENTITY_CHANGED)
-                                )
-                                revision++
-                                throw PeerIdentityChanged(member.id)
-                            }
-                            preparePeer(member.id)
-                        }
-                    crypto.prepare(message, current, now)
-                }
-            try {
-                crypto.accepted(api.send(fanout), fanout)
-            } catch (failure: ServiceFailure) {
-                val state = mapSendFailure(failure, message.delivery)
-                if (state != message.delivery) {
-                    store.saveMessage(message.copy(delivery = state))
-                    revision++
-                }
-                throw failure
-            }
-            revision++
-            true
-        }
-    }
-
-    private fun mapSendFailure(failure: ServiceFailure, fallback: GroupDelivery): GroupDelivery =
-        when {
-            failure.code in
-                setOf(
-                    "group_epoch_changed",
-                    "group_recipients_changed",
-                    "group_unavailable",
-                    "group_member_unavailable",
-                ) -> GroupDelivery.MEMBERSHIP_CHANGED
-            failure.code in setOf("recipient_identity_changed", "peer_identity_review_required") ->
-                GroupDelivery.IDENTITY_CHANGED
-            failure.code in
-                setOf(
-                    "chat_features_unavailable",
-                    "media_unavailable",
-                    "media_not_ready",
-                    "group_request_conflict",
-                ) || failure.status == 409 -> GroupDelivery.FAILED
-            else -> fallback
-        }
+    ) = GroupOutgoingPipeline.retry(this, message, mentionUserIds, silent)
 
     fun savedSenderName(group: UUID, person: UUID): String? =
         if (closed) null else store.cachedName(group, person)
@@ -792,7 +676,7 @@ internal class GroupsSession(
                 refresh = { refresh(silent = true) },
                 groups = { groups },
                 isClosed = { closed },
-                retryHeld = { retryHeld(it, silent = true) },
+                retryHeld = { retryHeldAsync(it, silent = true) },
                 flushControls = { g ->
                     flushPendingV2Controls(store, v2, g, blockedPeersProvider())
                 },
@@ -805,11 +689,14 @@ internal class GroupsSession(
                     if (synced.isNotEmpty()) revision++
                 },
                 retryQueued = {
+                    val snapshotGroups = groups
                     val queued =
-                        groups
-                            .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
-                            .sortedBy { it.createdAt }
-                            .take(50)
+                        withContext(ioDispatcher) {
+                            snapshotGroups
+                                .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
+                                .sortedBy { it.createdAt }
+                                .take(50)
+                        }
                     queued.forEach { if (!closed) retry(it, silent = true) }
                 },
             )
@@ -827,9 +714,16 @@ internal class GroupsSession(
                     },
                 )
             }
-            for (g in groups) {
+            val currentGroups = groups
+            val unbootstrappedIds =
+                withContext(ioDispatcher) {
+                    currentGroups
+                        .filter { it.isV2 && membership.current(it.id) == null }
+                        .mapTo(HashSet()) { it.id }
+                }
+            for (g in currentGroups) {
                 if (closed || !g.isV2) continue
-                if (membership.current(g.id) == null) {
+                if (g.id in unbootstrappedIds) {
                     if (v2.bootstrapRecovery.requestBootstrapIfNeeded(g, blocked)) revision++
                 } else {
                     v2.bootstrapRecovery.rerequestQuarantinedSenders(g, blocked)
@@ -962,6 +856,72 @@ internal class GroupsSession(
         }
     }
 
+    suspend fun retryHeldAsync(group: UUID, silent: Boolean = true) {
+        if (closed) return
+        val outcome =
+            withContext(ioDispatcher) {
+                if (closed) return@withContext null
+                val receivedMessages = mutableListOf<GroupMessage>()
+                val releasedControls = mutableListOf<GroupMessage>()
+                var missingMessage = false
+                var failure: Exception? = null
+                try {
+                    val now = ServerClock.shared.effectiveServerNowMs()
+                    crypto
+                        .heldEnvelopes()
+                        .filter { it.group == group }
+                        .forEach { item ->
+                            val duplicate = store.message(item.group, item.message) != null
+                            val message = crypto.receive(item, now)
+                            if (message == null) {
+                                missingMessage = true
+                            } else if (
+                                !message.features.isNonTimelineEvent &&
+                                    !duplicate &&
+                                    message.delivery == GroupDelivery.RECEIVED
+                            ) {
+                                receivedMessages += message
+                            }
+                        }
+                    controls
+                        .heldEnvelopes()
+                        .filter { it.group == group }
+                        .forEach { item ->
+                            controls.receive(item, now)
+                            crypto
+                                .releaseAuthorized(item.group)
+                                .filter { !it.features.isNonTimelineEvent }
+                                .forEach { releasedControls += it }
+                        }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    failure = error
+                }
+                Triple(receivedMessages to releasedControls, missingMessage, failure)
+            } ?: return
+        withContext(Dispatchers.Main.immediate) {
+            if (closed) return@withContext
+            val (released, missingMessage, failure) = outcome
+            released.first.forEach { message ->
+                committed(message)
+                arrivals.values.toList().forEach { it(message) }
+            }
+            released.second.forEach(committed)
+            if (missingMessage) {
+                notice =
+                    appContext?.getString(R.string.group_error_held_identity)
+                        ?: "A group message is held securely. Review the sender’s encryption identity before opening it."
+            }
+            if (failure != null && !silent) {
+                notice = explanation(failure, appContext)
+            }
+            if (failure == null || released.first.isNotEmpty() || released.second.isNotEmpty()) {
+                revision++
+            }
+        }
+    }
+
     fun hasRejectedApproval(group: UUID): Boolean {
         val observed = revision
         return store.vault.transaction {
@@ -972,6 +932,18 @@ internal class GroupsSession(
     fun dismissRejectedApproval(group: UUID) {
         store.vault.transaction { store.vault.remove("group-last-rejection", group.toString()) }
         revision++
+    }
+
+    suspend fun dismissRejectedApprovalAsync(group: UUID) {
+        if (closed) return
+        withContext(ioDispatcher) {
+            if (!closed) {
+                store.vault.transaction {
+                    store.vault.remove("group-last-rejection", group.toString())
+                }
+            }
+        }
+        withContext(Dispatchers.Main.immediate) { if (!closed) revision++ }
     }
 
     fun pendingCreateTitle(): String? = pendingCreateOperationTitle()
@@ -1052,6 +1024,9 @@ internal class GroupsSession(
 
     fun close() {
         closed = true
+        if (draftDebouncerSetup.isInitialized()) draftDebouncer.close()
+        outboxDispatcher.close()
+        sessionScope.cancel()
         val pendingDone =
             synchronized(syncStateLock) {
                 val r = refreshDone
@@ -1151,7 +1126,7 @@ internal suspend fun executeGroupsSynchronizePass(
     refresh: suspend () -> Boolean,
     groups: () -> List<GroupSnapshot>,
     isClosed: () -> Boolean,
-    retryHeld: (UUID) -> Unit,
+    retryHeld: suspend (UUID) -> Unit,
     flushControls: suspend (GroupSnapshot) -> Unit,
     syncV2Broadcasts: suspend (GroupSnapshot) -> Unit,
     retryQueued: suspend () -> Unit,

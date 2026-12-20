@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.crypto.Utf8ByteBounds
 import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
@@ -143,6 +145,14 @@ internal fun FriendConversationComposer(
             conversationKey = Pair(peer, "media-caption"),
             translation = translation,
         )
+    val autoLinksEnabled = rememberAutoLinksEnabled(chat.streakVault, chat.revision)
+    DisposableEffect(chat, peer) {
+        val listener: (Exception) -> Unit = {
+            onErrorChange(context.getString(R.string.chat_draft_save_failed))
+        }
+        chat.registerDraftErrorListener(peer, listener)
+        onDispose { chat.unregisterDraftErrorListener(peer, listener) }
+    }
     // Scaffold measures bars independently. Keep the complete footer
     // below the measured toolbar, even with a multiline draft and IME.
     Column(
@@ -155,21 +165,11 @@ internal fun FriendConversationComposer(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(composerStatusScroll)
         ) {
             if (!blocked && !isMessageRequest && !voiceActive) {
-                val quote = draftActions.features.reply
-                val original =
-                    remember(chat.revision, quote) {
-                        quote?.let { chat.quoteTarget(peer, it.message, it.sender) }
-                    }
+                val original = rememberDirectQuoteTarget(chat, peer, draftActions.features.reply)
                 val shown = original?.let {
                     translation?.state(it.id.toString(), it.text)?.value?.practiceText ?: it.text
                 }
-                ActionComposer(
-                    draftActions,
-                    text,
-                    chat.streakVault?.autoLinks() == true,
-                    author,
-                    shown,
-                )
+                ActionComposer(draftActions, text, autoLinksEnabled, author, shown)
             }
             if (!blocked && !isMessageRequest && notificationEducation != null)
                 ReplyNotificationCard(
@@ -401,11 +401,7 @@ internal fun FriendConversationComposer(
                             if (value != text) onRejectedDraftEditChange(false)
                             if (value != text) chat.composerActivity(peer, value.isNotBlank())
                             onTextChange(value)
-                            try {
-                                chat.saveCompose(value, peer)
-                            } catch (_: Exception) {
-                                onErrorChange(context.getString(R.string.chat_draft_save_failed))
-                            }
+                            chat.scheduleSaveCompose(value, peer)
                         },
                         controller = lensController,
                         speech = speech,
@@ -418,8 +414,7 @@ internal fun FriendConversationComposer(
                                 .testTag("message-input"),
                         conversationKey = peer,
                         canAcceptText = { candidate ->
-                            candidate.toByteArray(Charsets.UTF_8).size <=
-                                ConversationHistory.MAX_DRAFT_BYTES
+                            !Utf8ByteBounds.exceeds(candidate, ConversationHistory.MAX_DRAFT_BYTES)
                         },
                         onRejectedTextChange = { onRejectedDraftEditChange(true) },
                         onBeforeSpeak = onBeforeSpeak,

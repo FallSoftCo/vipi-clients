@@ -376,16 +376,16 @@ internal fun rememberDirectConversationMediaControllers(
     scope: CoroutineScope,
 ): DirectConversationMediaControllers {
     val gestures =
-        remember(chat, peer, source, target) {
-            FullMessageGestures().also {
-                it.mode = translation?.mode ?: ImmersionMode.NEW_WORD
-                it.actions.reactionCornerOpens = ReactionCornerHintStore.openCount(chat.streakVault)
-                it.actions.onOverlayOpened = {
-                    it.actions.reactionCornerOpens =
-                        ReactionCornerHintStore.recordOpen(chat.streakVault)
-                }
-            }
-        }
+        rememberGesturesWithCornerHints(
+            key1 = chat,
+            key2 = peer,
+            key3 = Pair(source, target),
+            vaultProvider = { chat.streakVault },
+            vaultKey = chat.streakVault,
+            mode = translation?.mode ?: ImmersionMode.NEW_WORD,
+            scope = scope,
+            ioDispatcher = chat.ioDispatcher,
+        )
     val speech =
         remember(chat, peer, source, target, downloadsEnabled) {
             SpeechPlayback(

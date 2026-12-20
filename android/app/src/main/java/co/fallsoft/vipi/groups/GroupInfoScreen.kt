@@ -21,10 +21,6 @@ import co.fallsoft.vipi.chat.DrawerSummaryCardRow
 import co.fallsoft.vipi.chat.GroupChatMediaDrawer
 import co.fallsoft.vipi.chat.MessageChoice
 import co.fallsoft.vipi.chat.MessageReportChooser
-import co.fallsoft.vipi.chat.groupMemberLanguageContexts
-import co.fallsoft.vipi.chat.isChatLanguageSharingEnabled
-import co.fallsoft.vipi.chat.isGlobalLanguageSharingEnabled
-import co.fallsoft.vipi.chat.ownEffectiveLearningContext
 import co.fallsoft.vipi.chat.setChatLanguageSharingEnabled
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -65,21 +61,16 @@ internal fun GroupInfoScreen(
     val revision = session.revision
     val chatRevision = chat.revision
     val groupRef = remember(groupID) { ConversationRef.Group(groupID) }
-    val memberContexts =
-        remember(revision, chatRevision, group, chat.blockedPeers, chat.peersNeedingRecovery) {
-            chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
-        }
-    val ownGroupContext =
-        remember(revision, chatRevision, groupRef) {
-            chat.ownEffectiveLearningContext(groupRef)
-        }
+    val vaultState =
+        rememberGroupInfoVaultState(chat, session, revision, chatRevision, groupID, group, people)
+    val memberContexts = vaultState.memberContexts
+    val ownGroupContext = vaultState.ownGroupContext
     val groupLanguageStats =
         remember(memberContexts) { summarizeGroupLanguages(memberContexts.values) }
-    val globalSharing = remember(chatRevision) { chat.isGlobalLanguageSharingEnabled() }
-    val groupSharing =
-        remember(chatRevision, groupRef) { chat.isChatLanguageSharingEnabled(groupRef) }
-    val approvedMemberIds = remember(revision, groupID) { session.approvedMemberIds(groupID) }
-    val isUnbootstrapped = remember(revision, groupID, group) { session.isUnbootstrapped(groupID) }
+    val globalSharing = vaultState.globalSharing
+    val groupSharing = vaultState.groupSharing
+    val approvedMemberIds = vaultState.approvedMemberIds
+    val isUnbootstrapped = vaultState.loaded && vaultState.isUnbootstrapped
     var reportableMessages by remember(groupID) { mutableStateOf<List<GroupMessage>>(emptyList()) }
     LaunchedEffect(revision, groupID, chat.blockedPeers) {
         reportableMessages =
@@ -103,7 +94,7 @@ internal fun GroupInfoScreen(
     fun memberDisplayName(id: UUID): String =
         group?.members?.firstOrNull { it.id == id }?.name
             ?: people.firstOrNull { it.id == id }?.displayName
-            ?: session.savedSenderName(groupID, id)
+            ?: vaultState.savedSenderNames[id]
             ?: fallbackMemberName
     var name by remember(groupID) { mutableStateOf(group?.title ?: "") }
     var memberSearch by remember(groupID) { mutableStateOf("") }
@@ -157,7 +148,7 @@ internal fun GroupInfoScreen(
                             modifier = Modifier.testTag("group-info-media-drawer"),
                         )
                     }
-                    if (session.hasRejectedApproval(groupID))
+                    if (vaultState.hasRejectedApproval)
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
@@ -168,19 +159,25 @@ internal fun GroupInfoScreen(
                                     stringResource(R.string.group_invalid_approval_detail),
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
-                                TextButton(onClick = { session.dismissRejectedApproval(groupID) }) {
+                                TextButton(
+                                    onClick = {
+                                        scope.launch {
+                                            session.dismissRejectedApprovalAsync(groupID)
+                                        }
+                                    }
+                                ) {
                                     Text(stringResource(R.string.group_dismiss_notice_action))
                                 }
                             }
                         }
-                    if (session.pendingChanges(groupID) > 0)
+                    if (vaultState.pendingChanges > 0)
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     stringResource(R.string.group_saved_change_title),
                                     style = MaterialTheme.typography.titleLarge,
                                 )
-                                session.pendingDescriptions(groupID, people).forEach {
+                                vaultState.pendingDescriptions.forEach {
                                     Text(it, style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text(
@@ -189,7 +186,7 @@ internal fun GroupInfoScreen(
                                 )
                                 Button(
                                     onClick = { scope.launch { session.resumePending(groupID) } },
-                                    enabled = !session.busy && !session.recoveryCancelled(groupID),
+                                    enabled = !session.busy && !vaultState.recoveryCancelled,
                                 ) {
                                     Text(stringResource(R.string.group_resume_saved_change_action))
                                 }
@@ -208,10 +205,10 @@ internal fun GroupInfoScreen(
                             GroupUnbootstrappedBanner(
                                 group,
                                 session.account,
-                                session.isBootstrapSyncPending(groupID),
+                                vaultState.bootstrapSyncPending,
                             )
                         }
-                    if (session.hasMembershipConflict(groupID))
+                    if (vaultState.hasMembershipConflict)
                         item {
                             Text(
                                 stringResource(R.string.group_conflicting_approvals_detail),
@@ -255,8 +252,10 @@ internal fun GroupInfoScreen(
                                         modifier = Modifier.weight(1f),
                                     )
                                     Switch(
-                                        session.preferences(groupID).muted,
-                                        { session.mute(groupID, it) },
+                                        vaultState.muted,
+                                        { muted ->
+                                            scope.launch { session.muteAsync(groupID, muted) }
+                                        },
                                     )
                                 }
                                 Text(
@@ -384,7 +383,7 @@ internal fun GroupInfoScreen(
                         }
                     }
                     items(
-                        session.heldControls(groupID),
+                        vaultState.heldControls,
                         key = { "held-control:${it.routed.envelope.id}" },
                     ) { item ->
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -399,44 +398,23 @@ internal fun GroupInfoScreen(
                             TextButton(onClick = { reviewIdentity(item.routed.envelope.sender) }) {
                                 Text(stringResource(R.string.group_review_inviter_encryption))
                             }
-                            TextButton(onClick = { session.retryHeld(groupID) }) {
+                            TextButton(
+                                onClick = {
+                                    scope.launch { session.retryHeldAsync(groupID) }
+                                }
+                            ) {
                                 Text(stringResource(R.string.group_try_open_approval))
                             }
                         }
                     }
-                    items(session.pendingApprovals(groupID), key = { "approval:${it.id}" }) {
-                        control ->
-                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text(
-                                stringResource(R.string.group_confirm_membership_title),
-                                style = MaterialTheme.typography.titleLarge,
-                            )
-                            Text(
-                                stringResource(R.string.group_confirm_membership_detail),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            TextButton(onClick = { reviewIdentity(control.sender) }) {
-                                Text(stringResource(R.string.group_review_inviter_encryption))
-                            }
-                            control.transition.members.forEach { person ->
-                                val member = group.members.firstOrNull { it.id == person.id }
-                                Text(
-                                    (member?.let { "${it.name} · @${it.username}" }
-                                        ?: person.id.toString()) +
-                                        " · ${person.role.localizedLabel()}",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                            }
-                            if (session.canBootstrap(control))
-                                Button(onClick = { bootstrap = control }) {
-                                    Text(stringResource(R.string.group_confirm_these_people_action))
-                                }
-                            else
-                                Text(
-                                    stringResource(R.string.group_earlier_approval_missing_detail),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                        }
+                    items(vaultState.pendingApprovals, key = { "approval:${it.id}" }) { control ->
+                        GroupPendingApprovalCard(
+                            group = group,
+                            control = control,
+                            canBootstrap = control.id in vaultState.bootstrappableApprovalIds,
+                            onReviewIdentity = { reviewIdentity(control.sender) },
+                            onBootstrap = { bootstrap = control },
+                        )
                     }
                     val filteredMembers =
                         if (memberSearch.isBlank()) group.members
@@ -870,3 +848,44 @@ private fun leaveGroupConfirmation(
         "/leave",
         "POST",
     )
+
+@Composable
+private fun GroupPendingApprovalCard(
+    group: GroupSnapshot,
+    control: GroupPendingControl,
+    canBootstrap: Boolean,
+    onReviewIdentity: () -> Unit,
+    onBootstrap: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            stringResource(R.string.group_confirm_membership_title),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            stringResource(R.string.group_confirm_membership_detail),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        TextButton(onClick = onReviewIdentity) {
+            Text(stringResource(R.string.group_review_inviter_encryption))
+        }
+        control.transition.members.forEach { person ->
+            val member = group.members.firstOrNull { it.id == person.id }
+            Text(
+                (member?.let { "${it.name} · @${it.username}" } ?: person.id.toString()) +
+                    " · ${person.role.localizedLabel()}",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        if (canBootstrap) {
+            Button(onClick = onBootstrap) {
+                Text(stringResource(R.string.group_confirm_these_people_action))
+            }
+        } else {
+            Text(
+                stringResource(R.string.group_earlier_approval_missing_detail),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}

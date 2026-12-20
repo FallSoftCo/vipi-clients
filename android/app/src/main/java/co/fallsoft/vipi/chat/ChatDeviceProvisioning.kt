@@ -153,13 +153,16 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
             result.getBoolean("active") &&
                 UUID.fromString(result.getString("id")) == activeCore.device.id
         )
-        store.transaction {
-            store.put(
-                "local",
-                "registered-device",
-                activeCore.device.id.toString().toByteArray(Charsets.UTF_8),
-            )
+        vaultWork.run {
+            store.transaction {
+                store.put(
+                    "local",
+                    "registered-device",
+                    activeCore.device.id.toString().toByteArray(Charsets.UTF_8),
+                )
+            }
         }
+        ensureSessionOpen()
         ready = true
     }
     scheduleMediaRegistration()
@@ -167,11 +170,16 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
     val nowWall = System.currentTimeMillis()
     val nowMono = SignalKeys.defaultMonoClockMs()
     val inventory = sessionRequest("GET", "/v1/keys", device = activeCore.device)
-    val hasPending = store.transaction { store.get("key-directory", "pending") != null }
     val remaining = inventory.getInt("remaining")
-    val spkNeedsRotation = activeCore.keys.signedPreKeyNeedsRotation(nowWall)
+    val (hasPending, spkNeedsRotation, lastResortNeedsRotation) =
+        vaultWork.run {
+            val pending = store.transaction { store.get("key-directory", "pending") != null }
+            val spk = activeCore.keys.signedPreKeyNeedsRotation(nowWall)
+            val lr = activeCore.keys.lastResortKemNeedsRotation(nowWall)
+            Triple(pending, spk, lr)
+        }
     val (lrNeedsPublish, forceLastResortPublish) =
-        shouldPublishLastResortKem(inventory, activeCore.keys.lastResortKemNeedsRotation(nowWall))
+        shouldPublishLastResortKem(inventory, lastResortNeedsRotation)
     if (
         hasPending ||
             remaining < SignalKeys.PREKEY_REPLENISH_THRESHOLD ||
@@ -186,17 +194,20 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
                     SignalKeys.DEFAULT_PREKEY_BATCH,
                     SignalKeys.MAX_PREKEY_POOL - remaining,
                 )
-        val publication =
+        val publication = vaultWork.run {
             activeCore.keys.publication(
                 nowWall,
                 count = count,
                 forceLastResortPublish = forceLastResortPublish,
             )
+        }
+        ensureSessionOpen()
         val result =
             publishKeysWithV1Fallback(publication) { payload ->
                 sessionRequest("PUT", "/v1/keys", payload, activeCore.device)
             }
-        activeCore.keys.published(result.getInt("revision"))
+        val publishedRevision = result.getInt("revision")
+        vaultWork.run { activeCore.keys.published(publishedRevision) }
     }
     if (sessionCore === activeCore && ready) {
         keysProvisionedDevice = activeCore.device.id
@@ -215,7 +226,7 @@ internal suspend fun ChatSession.ensureKeysProvisionedIfNeeded() {
         firstCheck ||
             keyInventoryCheckForced ||
             nowMono >= nextKeyInventoryCheckMonoMs ||
-            active.keys.signedPreKeyNeedsRotation(nowWall)
+            vaultWork.run { active.keys.signedPreKeyNeedsRotation(nowWall) }
     if (!due) return
     try {
         provisionDeviceAndKeys()
@@ -258,8 +269,10 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         }
         val old = requireNotNull(sessionCore)
         val store = requireNotNull(sessionVault)
-        PrivateSpeechCache.erase(appContext)
-        val next = DeviceRecovery.candidate(store, old.device)
+        val next = vaultWork.run {
+            PrivateSpeechCache.erase(appContext)
+            DeviceRecovery.candidate(store, old.device)
+        }
         val outcome =
             postDeviceWithV1Fallback(
                 JSONObject()
@@ -271,19 +284,34 @@ internal suspend fun ChatSession.runDeviceReplacement() {
             }
         val result = outcome.response
         check(result.getBoolean("active") && UUID.fromString(result.getString("id")) == next.id)
-        DeviceRecovery.commit(store, old.device, next)
+        val (newFeedback, newHoldEducation, newCore, newGroups) =
+            vaultWork.run {
+                DeviceRecovery.commit(store, old.device, next)
+                val core = MessagingCore(store)
+                val groupSession =
+                    createGroupSession(store.account, store, core).also {
+                        it.ioDispatcher = ioDispatcher
+                    }
+                Quadruple(LaunchFeedback(store), HoldEducation(store), core, groupSession)
+            }
+        try {
+            ensureSessionOpen()
+        } catch (error: Throwable) {
+            newGroups.close()
+            throw error
+        }
         groups?.close()
         groups = null
         groupProtocolChecked = false
-        feedback = LaunchFeedback(store)
-        holdEducation = HoldEducation(store)
-        sessionCore = MessagingCore(store)
-        groups = createGroupSession(store.account, store, requireNotNull(sessionCore))
+        feedback = newFeedback
+        holdEducation = newHoldEducation
+        sessionCore = newCore
+        groups = newGroups
         ready = true
         needsDeviceRecovery = false
         checkInboxProtocol()
         provisionDeviceAndKeys()
-        reloadSession()
+        reloadSessionAsync()
         notice = appContext.getString(R.string.device_recovery_connected_notice)
     } catch (error: CancellationException) {
         throw error
@@ -300,7 +328,10 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         ) {
             // The pending candidate was displaced after an uncertain earlier success.
             // A further takeover needs another explicit user confirmation with a new candidate.
-            sessionVault?.transaction { sessionVault?.remove("local", "replacement-device") }
+            val store = sessionVault
+            if (store != null) {
+                vaultWork.run { store.transaction { store.remove("local", "replacement-device") } }
+            }
         }
         notice = ChatSession.explanation(appContext, error)
     } finally {
@@ -309,8 +340,11 @@ internal suspend fun ChatSession.runDeviceReplacement() {
     if (ready) synchronize()
 }
 
+private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
 internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: MessagingCore) {
-    if (activeCore.keys.cachedSenderCertificate(certValidationNowMs) != null) return
+    val certNow = certValidationNowMs
+    if (vaultWork.run { activeCore.keys.cachedSenderCertificate(certNow) != null }) return
     ensureKeysProvisionedIfNeeded()
     val response =
         try {
@@ -327,25 +361,32 @@ internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: Messagin
     val certBytes = Base64.getDecoder().decode(response.getString("certificate"))
     val expiresMs = response.getLong("expires_ms")
     val serverNowMs = ServerClock.parsePositiveOptionalLong(response, "server_now_ms")
-    activeCore.keys.saveSenderCertificate(certBytes, expiresMs, serverNowMs = serverNowMs)
+    vaultWork.run {
+        activeCore.keys.saveSenderCertificate(certBytes, expiresMs, serverNowMs = serverNowMs)
+    }
 }
 
 internal suspend fun ChatSession.establishPeerSession(peer: UUID) {
     val activeCore = sessionCore ?: return
     val store = sessionVault ?: return
-    if (activeCore.hasSession(peer)) return
-    val requestID = store.transaction {
-        store.get("pending-claim", peer.toString())?.let {
-            UUID.fromString(it.toString(Charsets.UTF_8))
-        }
-            ?: UUID.randomUUID().also {
-                store.put(
-                    "pending-claim",
-                    peer.toString(),
-                    it.toString().toByteArray(Charsets.UTF_8),
-                )
+    val (alreadyHasSession, requestID) =
+        vaultWork.run {
+            if (activeCore.hasSession(peer)) return@run true to null
+            val id = store.transaction {
+                store.get("pending-claim", peer.toString())?.let {
+                    UUID.fromString(it.toString(Charsets.UTF_8))
+                }
+                    ?: UUID.randomUUID().also {
+                        store.put(
+                            "pending-claim",
+                            peer.toString(),
+                            it.toString().toByteArray(Charsets.UTF_8),
+                        )
+                    }
             }
-    }
+            false to id
+        }
+    if (alreadyHasSession || requestID == null) return
     try {
         val response =
             sessionRequest(
@@ -354,11 +395,14 @@ internal suspend fun ChatSession.establishPeerSession(peer: UUID) {
                 JSONObject().put("request_id", requestID),
                 activeCore.device,
             )
-        activeCore.keys.establish(peer, requestID, response)
-        store.transaction { store.remove("pending-claim", peer.toString()) }
-    } catch (error: ServiceFailure) {
-        if (error.status == 410)
+        vaultWork.run {
+            activeCore.keys.establish(peer, requestID, response)
             store.transaction { store.remove("pending-claim", peer.toString()) }
+        }
+    } catch (error: ServiceFailure) {
+        if (error.status == 410) {
+            vaultWork.run { store.transaction { store.remove("pending-claim", peer.toString()) } }
+        }
         throw error
     }
 }
@@ -371,13 +415,15 @@ internal suspend fun ChatSession.fetchPeerRecoveryPreview(peer: UUID): SignalKey
         historyDone?.await()
         ensureSessionOpen()
     }
-    val id = store.transaction {
-        store.get("pending-recovery", peer.toString())?.let {
-            UUID.fromString(it.toString(Charsets.UTF_8))
-        }
-            ?: UUID.randomUUID().also {
-                store.put("pending-recovery", peer.toString(), it.toString().toByteArray())
+    val id = vaultWork.run {
+        store.transaction {
+            store.get("pending-recovery", peer.toString())?.let {
+                UUID.fromString(it.toString(Charsets.UTF_8))
             }
+                ?: UUID.randomUUID().also {
+                    store.put("pending-recovery", peer.toString(), it.toString().toByteArray())
+                }
+        }
     }
     try {
         val response =
@@ -387,10 +433,13 @@ internal suspend fun ChatSession.fetchPeerRecoveryPreview(peer: UUID): SignalKey
                 JSONObject().put("request_id", id),
                 activeCore.device,
             )
-        return activeCore.keys.previewRecovery(peer, id, response)
+        return vaultWork.run { activeCore.keys.previewRecovery(peer, id, response) }
     } catch (error: ServiceFailure) {
-        if (error.status == 410 || error.code == "recipient_identity_changed")
-            store.transaction { store.remove("pending-recovery", peer.toString()) }
+        if (error.status == 410 || error.code == "recipient_identity_changed") {
+            vaultWork.run {
+                store.transaction { store.remove("pending-recovery", peer.toString()) }
+            }
+        }
         throw error
     }
 }
@@ -410,14 +459,16 @@ internal suspend fun ChatSession.commitPeerRecovery(compared: SignalKeys.Recover
         historyDone?.await()
         ensureSessionOpen()
     }
-    require(
-        requireNotNull(sessionVault).transaction {
-            requireNotNull(sessionVault)
-                .get("pending-recovery", compared.peer.toString())
-                ?.toString(Charsets.UTF_8)
-        } == compared.requestID.toString()
-    )
-    activeCore.keys.confirmRecovery(compared, response)
+    val store = requireNotNull(sessionVault)
+    vaultWork.run {
+        require(
+            store.transaction {
+                store.get("pending-recovery", compared.peer.toString())?.toString(Charsets.UTF_8)
+            } == compared.requestID.toString()
+        )
+        activeCore.keys.confirmRecovery(compared, response)
+    }
+    ensureSessionOpen()
     peersNeedingRecovery = peersNeedingRecovery - compared.peer
     clearPeerNotice(compared.peer)
     notice = appContext.getString(R.string.security_encryption_updated_notice)
@@ -434,6 +485,6 @@ internal suspend fun ChatSession.commitPeerRecovery(compared: SignalKeys.Recover
                 }
             }
     }
-    reloadSession()
+    reloadSessionAsync()
     synchronize()
 }

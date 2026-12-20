@@ -46,23 +46,109 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
 
     private inline fun forEachPortableRecord(
         kinds: List<String>,
-        check: () -> Unit,
+        crossinline check: () -> Unit,
         crossinline onRecord: (JSONObject) -> Unit,
     ) {
         for (kind in kinds) {
             var before: String? = null
             while (true) {
-                val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
-                if (page.isEmpty()) break
-                for (id in page) {
+                check()
+                // Read at most EXPORT_PAGE_SIZE rows per short readTransaction and release SQLite
+                // before invoking onRecord() so AES-GCM encryption and disk I/O never pin a WAL
+                // snapshot or hold vault locks across a 200k-message export.
+                val (pageSize, pageRows, lastId) =
+                    vault.readTransaction {
+                        val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
+                        if (page.isEmpty())
+                            return@readTransaction Triple<Int, List<JSONObject>, String?>(
+                                0,
+                                emptyList(),
+                                null,
+                            )
+                        val rows = ArrayList<JSONObject>(page.size)
+                        for (id in page) {
+                            check()
+                            val bytes = vault.get(kind, id) ?: continue
+                            val row = portable(kind, bytes) ?: continue
+                            rows.add(row)
+                        }
+                        Triple<Int, List<JSONObject>, String?>(page.size, rows, page.last())
+                    }
+                if (pageSize == 0) break
+                for (row in pageRows) {
                     check()
-                    val bytes = vault.get(kind, id) ?: continue
-                    val row = portable(kind, bytes) ?: continue
                     onRecord(row)
                 }
-                if (page.size < EXPORT_PAGE_SIZE) break
-                before = page.last()
+                if (pageSize < EXPORT_PAGE_SIZE) break
+                before = lastId
             }
+        }
+    }
+
+    private fun readPeerBatchInTransaction(
+        peerBatch: List<UUID>,
+        check: () -> Unit,
+    ): List<JSONObject> {
+        val out = ArrayList<JSONObject>(peerBatch.size)
+        for (peer in peerBatch) {
+            check()
+            val contact =
+                vault.get("contact", peer.toString())?.let {
+                    JSONObject(it.toString(Charsets.UTF_8))
+                }
+                    ?: vault.get("imported-peer", peer.toString())?.let {
+                        JSONObject(it.toString(Charsets.UTF_8))
+                    }
+            val username = (contact?.opt("username") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            val displayName =
+                (contact?.opt("display_name") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            out.add(
+                JSONObject()
+                    .put("type", "peer")
+                    .put("id", peer.toString())
+                    .put("username", username ?: JSONObject.NULL)
+                    .put("display_name", displayName ?: JSONObject.NULL)
+            )
+        }
+        return out
+    }
+
+    private fun readPeerBatch(peerBatch: List<UUID>, check: () -> Unit): List<JSONObject> =
+        vault.readTransaction {
+            readPeerBatchInTransaction(peerBatch, check)
+        }
+
+    private fun tryReadInlineExport(
+        kinds: List<String>,
+        inlineRowLimit: Int,
+        check: () -> Unit,
+    ): Pair<List<JSONObject>, List<JSONObject>>? {
+        if (inlineRowLimit <= 0) return null
+        return vault.readTransaction {
+            val peers = linkedSetOf<UUID>()
+            val ids = HashSet<UUID>()
+            val rows = ArrayList<JSONObject>(minOf(inlineRowLimit, 64))
+            for (kind in kinds) {
+                var before: String? = null
+                while (true) {
+                    check()
+                    val page = vault.pageIDs(kind, "", before, EXPORT_PAGE_SIZE)
+                    if (page.isEmpty()) break
+                    for (id in page) {
+                        check()
+                        val bytes = vault.get(kind, id) ?: continue
+                        val row = portable(kind, bytes) ?: continue
+                        if (rows.size >= inlineRowLimit) return@readTransaction null
+                        val msgId = UUID.fromString(row.getString("id"))
+                        require(ids.add(msgId)) { "Conflicting history IDs" }
+                        peers.add(UUID.fromString(row.getString("peer_id")))
+                        rows.add(row)
+                    }
+                    if (page.size < EXPORT_PAGE_SIZE) break
+                    before = page.last()
+                }
+            }
+            readPeerBatchInTransaction(peers.toList(), check) to rows
         }
     }
 
@@ -73,62 +159,43 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         check: () -> Unit = {},
     ): HistoryBackupCodec.Summary =
         HistoryBackupCodec.write(file, password, vault.account, check) { emit ->
-            vault.readTransaction {
-                val peers = linkedSetOf<UUID>()
-                val ids = HashSet<UUID>()
-                val kinds = listOf("incoming", "outgoing", "imported")
-                // Retain at most inlineRowLimit rows in memory so small histories stay single-pass,
-                // while large histories (up to 200k messages) immediately drop the buffer and
-                // stream in bounded 100-row pages without JVM OOM.
-                var inlineRows: ArrayList<JSONObject>? =
-                    if (inlineRowLimit > 0) ArrayList(minOf(inlineRowLimit, 64)) else null
-                forEachPortableRecord(kinds, check) { row ->
-                    val msgId = UUID.fromString(row.getString("id"))
-                    require(ids.add(msgId)) { "Conflicting history IDs" }
-                    peers.add(UUID.fromString(row.getString("peer_id")))
-                    require(ids.size + peers.size + 2 <= 200_000)
-                    val buf = inlineRows
-                    if (buf != null) {
-                        if (buf.size < inlineRowLimit) {
-                            buf.add(row)
-                        } else {
-                            inlineRows = null
-                        }
-                    }
-                }
-                for (peer in peers) {
+            val kinds = listOf("incoming", "outgoing", "imported")
+            // Small histories (<= inlineRowLimit) complete in a single short readTransaction and
+            // release SQLite completely before AES-GCM encryption and disk writes begin.
+            val inlineExport = tryReadInlineExport(kinds, inlineRowLimit, check)
+            if (inlineExport != null) {
+                for (peerRow in inlineExport.first) {
                     check()
-                    val contact =
-                        vault.get("contact", peer.toString())?.let {
-                            JSONObject(it.toString(Charsets.UTF_8))
-                        }
-                            ?: vault.get("imported-peer", peer.toString())?.let {
-                                JSONObject(it.toString(Charsets.UTF_8))
-                            }
-                    val username =
-                        (contact?.opt("username") as? String)?.trim()?.takeIf { it.isNotEmpty() }
-                    val displayName =
-                        (contact?.opt("display_name") as? String)?.trim()?.takeIf {
-                            it.isNotEmpty()
-                        }
-                    emit(
-                        JSONObject()
-                            .put("type", "peer")
-                            .put("id", peer.toString())
-                            .put("username", username ?: JSONObject.NULL)
-                            .put("display_name", displayName ?: JSONObject.NULL)
-                    )
+                    emit(peerRow)
                 }
-                val buffered = inlineRows
-                if (buffered != null) {
-                    for (row in buffered) {
-                        check()
-                        emit(row)
-                    }
-                } else {
-                    // Large history: stream directly in bounded 100-row pages into the archive.
-                    forEachPortableRecord(kinds, check) { row -> emit(row) }
+                for (row in inlineExport.second) {
+                    check()
+                    emit(row)
                 }
+                return@write
+            }
+            // Large histories: scan and stream strictly in bounded 100-row read-transaction pages,
+            // releasing SQLite between every chunk so WAL snapshots stay short and memory bounded.
+            val peers = linkedSetOf<UUID>()
+            val ids = HashSet<UUID>()
+            forEachPortableRecord(kinds, check) { row ->
+                val msgId = UUID.fromString(row.getString("id"))
+                require(ids.add(msgId)) { "Conflicting history IDs" }
+                peers.add(UUID.fromString(row.getString("peer_id")))
+                require(ids.size + peers.size + 2 <= 200_000)
+            }
+            for (peerBatch in peers.chunked(EXPORT_PAGE_SIZE)) {
+                check()
+                val encodedPeers = readPeerBatch(peerBatch, check)
+                for (peerRow in encodedPeers) {
+                    check()
+                    emit(peerRow)
+                }
+            }
+            // Skip records added after Pass 1 so no message references an un-emitted peer.
+            forEachPortableRecord(kinds, check) { row ->
+                val msgId = UUID.fromString(row.getString("id"))
+                if (msgId in ids) emit(row)
             }
         }
 
@@ -150,12 +217,21 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                 expectedSha256 = confirmed.sha256,
                 check = check,
             )
+        val expectedRecords =
+            confirmed.summary.peers.toLong() + confirmed.summary.messages.toLong() + 2L
+        if (
+            expectedRecords <= MERGE_INLINE_ROW_LIMIT &&
+                prepared.fileLength <= MERGE_MAX_BUFFERED_BYTES
+        ) {
+            return mergeBufferedAtomically(file, prepared, confirmed, check)
+        }
         return prepared.use {
             vault.transaction {
                 var added = 0
                 var unchanged = 0
-                // Re-authenticate the exact staged file inside the atomic transaction (TOCTOU
-                // safe). Any mutation or replacement rolls back the entire transaction cleanly.
+                // Large archive: stream from the exact pinned FileChannel inside a single atomic
+                // transaction so memory stays bounded, TOCTOU swaps are impossible, and any error
+                // or cooperative cancellation rolls back the entire merge cleanly.
                 val actual =
                     HistoryBackupCodec.inspectWithPrepared(file, prepared, vault.account, check) {
                         row ->
@@ -170,6 +246,53 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                 }
                 Imported(added, unchanged)
             }
+        }
+    }
+
+    private fun mergeBufferedAtomically(
+        file: File,
+        prepared: HistoryBackupCodec.PreparedRead,
+        confirmed: HistoryBackupCodec.Inspection,
+        check: () -> Unit,
+    ): Imported = prepared.use {
+        // Decrypt, StrictFlatJsonParser-validate, and SHA-256-verify the pinned FileChannel
+        // completely outside the SQLite write lock before committing rows atomically. The
+        // derived key is zeroed inside inspectWithPrepared before entering vault.transaction.
+        val stagedRows = ArrayList<JSONObject>()
+        val actual =
+            HistoryBackupCodec.inspectWithPrepared(
+                file = file,
+                prepared = prepared,
+                account = vault.account,
+                closeChannel = false,
+                check = check,
+            ) { row ->
+                if (stagedRows.size >= MERGE_INLINE_ROW_LIMIT) {
+                    throw HistoryBackupCodec.BackupIntegrityChangedException()
+                }
+                stagedRows.add(row)
+            }
+        if (actual != confirmed) {
+            throw HistoryBackupCodec.BackupIntegrityChangedException()
+        }
+        vault.transaction {
+            // Re-verify the pinned inode digest matches confirmed.sha256 right before commit
+            // so even an in-place overwrite between decryption and commit aborts atomically.
+            HistoryBackupCodec.verifyPinnedChannelUnchanged(prepared, check)
+            var added = 0
+            var unchanged = 0
+            for (chunk in stagedRows.chunked(MERGE_CHUNK_SIZE)) {
+                check()
+                for (row in chunk) {
+                    check()
+                    when (mergeRowInTransaction(row)) {
+                        MergeOutcome.ADDED -> added++
+                        MergeOutcome.UNCHANGED -> unchanged++
+                        MergeOutcome.IGNORED -> Unit
+                    }
+                }
+            }
+            Imported(added, unchanged)
         }
     }
 
@@ -256,6 +379,9 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
 
     companion object {
         private const val EXPORT_PAGE_SIZE = 100
+        private const val MERGE_CHUNK_SIZE = 100
+        internal const val MERGE_INLINE_ROW_LIMIT = 500
+        private const val MERGE_MAX_BUFFERED_BYTES = 4L * 1024L * 1024L
         internal const val DEFAULT_INLINE_ROW_LIMIT = 250
 
         fun item(row: JSONObject, cursor: String) =

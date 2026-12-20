@@ -15,6 +15,7 @@ internal object DeliverySessions {
         authentication: Authentication,
         userID: String,
         transport: ChatTransport? = null,
+        deferVaultOpen: Boolean = false,
     ): ChatSession {
         check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
         sessions[userID]?.let {
@@ -22,8 +23,19 @@ internal object DeliverySessions {
             return it.session
         }
         return (if (transport == null)
-                ChatSession(context.applicationContext, authentication, userID)
-            else ChatSession(context.applicationContext, transport, userID))
+                ChatSession(
+                    context.applicationContext,
+                    authentication,
+                    userID,
+                    deferVaultOpen = deferVaultOpen,
+                )
+            else
+                ChatSession(
+                    context.applicationContext,
+                    transport,
+                    userID,
+                    deferVaultOpen = deferVaultOpen,
+                ))
             .also { sessions[userID] = Lease(it, 1) }
     }
 

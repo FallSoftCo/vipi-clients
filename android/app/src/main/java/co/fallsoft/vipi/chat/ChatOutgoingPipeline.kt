@@ -18,6 +18,8 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal suspend fun ChatSession.verifyPeerMediaCapability(peer: UUID) {
     val device = eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
@@ -230,6 +232,122 @@ private suspend fun resolvePeerChatFeaturesDevice(
     return targetDeviceId
 }
 
+private fun finishOutgoingCommitOnMain(
+    session: ChatSession,
+    id: UUID,
+    text: String,
+    peer: UUID,
+    features: ChatFeatures,
+    preparedTranslation: FullMessageTranslation?,
+    snapshot: ChatSession.ReloadedSessionSnapshot?,
+    onCommitted: () -> Unit,
+) {
+    onCommitted()
+    session.pendingRetryAttempts = 0
+    session.pendingRetryJob?.cancel()
+    session.pendingRetryJob = null
+    if (!features.isNonTimelineEvent) {
+        session.acceptedPeers = session.acceptedPeers + peer
+        session.pendingRequestPeers = session.pendingRequestPeers - peer
+        val owner = session.translationFor(ConversationRef.Direct(peer))
+        val warm = preparedTranslation ?: owner?.consumeStagedTranslation(text)
+        if (
+            owner != null &&
+                warm != null &&
+                warm.original == text &&
+                warm.practiceLanguage == owner.target &&
+                warm.meaningLanguage == owner.source &&
+                warm.mode == owner.mode
+        ) {
+            owner.seedPreparedTranslation(id.toString(), text, warm)
+        }
+        session.enqueueDurableTranslation(ConversationRef.Direct(peer), id.toString())
+        session.notifyNewMessage(peer, id.toString(), text)
+    }
+    if (snapshot != null) {
+        session.applySessionSnapshot(snapshot)
+    } else {
+        session.reloadSession()
+    }
+}
+
+internal suspend fun enqueueOutgoingMessageAsync(
+    session: ChatSession,
+    text: String,
+    peer: UUID,
+    attachments: List<AttachmentManifest>,
+    onCommitted: () -> Unit = {},
+    consumeVoiceDraft: Boolean = false,
+    features: ChatFeatures = ChatFeatures.EMPTY,
+    preparedTranslation: FullMessageTranslation? = null,
+    silent: Boolean = false,
+): UUID {
+    session.ensureSessionOpen()
+    val activeCore = session.sessionCore
+    if (!session.ready || activeCore == null) throw ServiceFailure(0, "device_not_ready")
+    val now = session.effectiveServerNowMs
+    if (peer in session.blockedPeers) throw ServiceFailure(0, "contact_blocked")
+    if (peer in session.peersNeedingRecovery) throw PeerIdentityChanged(peer)
+    val id = UUID.randomUUID()
+    val history = session.sessionHistory
+    val store = session.sessionVault
+    val blocked = session.blockedPeers
+    val snapshot =
+        if (!features.isNonTimelineEvent) {
+            var committed = false
+            session.composeDraftDebouncer.runSerializedWriteAndClearIfUnchanged(
+                key = peer,
+                expectedText = text,
+            ) { clearDraft ->
+                activeCore.journal.saveDraft(
+                    id,
+                    peer,
+                    text,
+                    now,
+                    now,
+                    consumeCompose = clearDraft,
+                    attachments = attachments,
+                    consumeVoiceDraft = consumeVoiceDraft,
+                    features = features,
+                    silent = silent,
+                )
+                committed = true
+            }
+            if (!committed) throw CancellationException("Chat session closed")
+            session.vaultWork.run { session.readSessionSnapshot(history, store, blocked) }
+        } else {
+            session.vaultWork.run {
+                activeCore.journal.saveDraft(
+                    id,
+                    peer,
+                    text,
+                    now,
+                    now,
+                    consumeCompose = false,
+                    attachments = attachments,
+                    consumeVoiceDraft = consumeVoiceDraft,
+                    features = features,
+                    silent = silent,
+                )
+                session.readSessionSnapshot(history, store, blocked)
+            }
+        }
+    withContext(Dispatchers.Main.immediate) {
+        session.ensureSessionOpen()
+        finishOutgoingCommitOnMain(
+            session = session,
+            id = id,
+            text = text,
+            peer = peer,
+            features = features,
+            preparedTranslation = preparedTranslation,
+            snapshot = snapshot,
+            onCommitted = onCommitted,
+        )
+    }
+    return id
+}
+
 internal fun ChatSession.enqueueOutgoingMessage(
     text: String,
     peer: UUID,
@@ -247,41 +365,37 @@ internal fun ChatSession.enqueueOutgoingMessage(
     if (peer in blockedPeers) throw ServiceFailure(0, "contact_blocked")
     if (peer in peersNeedingRecovery) throw PeerIdentityChanged(peer)
     val id = UUID.randomUUID()
-    activeCore.journal.saveDraft(
-        id,
-        peer,
-        text,
-        now,
-        now,
-        consumeCompose = !features.isNonTimelineEvent,
-        attachments = attachments,
-        consumeVoiceDraft = consumeVoiceDraft,
-        features = features,
-        silent = silent,
-    )
-    onCommitted()
-    pendingRetryAttempts = 0
-    pendingRetryJob?.cancel()
-    pendingRetryJob = null
-    if (!features.isNonTimelineEvent) {
-        acceptedPeers = acceptedPeers + peer
-        pendingRequestPeers = pendingRequestPeers - peer
-        val owner = translationFor(ConversationRef.Direct(peer))
-        val warm = preparedTranslation ?: owner?.consumeStagedTranslation(text)
-        if (
-            owner != null &&
-                warm != null &&
-                warm.original == text &&
-                warm.practiceLanguage == owner.target &&
-                warm.meaningLanguage == owner.source &&
-                warm.mode == owner.mode
-        ) {
-            owner.seedPreparedTranslation(id.toString(), text, warm)
-        }
-        enqueueDurableTranslation(ConversationRef.Direct(peer), id.toString())
-        notifyNewMessage(peer, id.toString(), text)
+    val save = { clearDraft: Boolean ->
+        activeCore.journal.saveDraft(
+            id,
+            peer,
+            text,
+            now,
+            now,
+            consumeCompose = clearDraft,
+            attachments = attachments,
+            consumeVoiceDraft = consumeVoiceDraft,
+            features = features,
+            silent = silent,
+        )
     }
-    reloadSession()
+    if (!features.isNonTimelineEvent) {
+        if (!composeDraftDebouncer.writeSynchronously(peer) { save(true) }) {
+            throw CancellationException("Chat session closed")
+        }
+    } else {
+        save(false)
+    }
+    finishOutgoingCommitOnMain(
+        session = this,
+        id = id,
+        text = text,
+        peer = peer,
+        features = features,
+        preparedTranslation = preparedTranslation,
+        snapshot = null,
+        onCommitted = onCommitted,
+    )
     return id
 }
 

@@ -30,18 +30,35 @@ internal fun GroupCreateScreen(
     onBack: () -> Unit,
     onCreated: (UUID) -> Unit,
 ) {
-    val draft = remember(session) { session.store.creationDraft() }
-    var name by
-        remember(session) { mutableStateOf(session.pendingCreateTitle() ?: draft?.title.orEmpty()) }
-    var selected by
-        remember(session) {
-            mutableStateOf(draft?.people.orEmpty().intersect(people.map { it.id }.toSet()))
-        }
+    var name by remember(session) { mutableStateOf("") }
+    var nameEdited by remember(session) { mutableStateOf(false) }
+    var selected by remember(session) { mutableStateOf(emptySet<UUID>()) }
+    var selectedEdited by remember(session) { mutableStateOf(false) }
+    var loadedDraftPeople by remember(session) { mutableStateOf<Set<UUID>?>(null) }
+    var draftPeopleApplied by remember(session) { mutableStateOf(false) }
     var saved by remember(session) { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var editingName by remember { mutableStateOf(false) }
-    var created by remember(session) { mutableStateOf(draft?.createdGroup) }
+    var created by remember(session) { mutableStateOf<UUID?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(session) {
+        val loaded =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                session.store.creationDraft() to session.pendingCreateTitle()
+            }
+        val draft = loaded.first
+        val pendingTitle = loaded.second
+        if (!nameEdited && name.isEmpty()) name = pendingTitle ?: draft?.title.orEmpty()
+        loadedDraftPeople = draft?.people
+        if (created == null) created = draft?.createdGroup
+    }
+    LaunchedEffect(session, loadedDraftPeople, people) {
+        val draftPeople = loadedDraftPeople ?: return@LaunchedEffect
+        if (!selectedEdited && !draftPeopleApplied && people.isNotEmpty()) {
+            selected = draftPeople.intersect(people.map { it.id }.toSet())
+            draftPeopleApplied = true
+        }
+    }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
@@ -67,6 +84,7 @@ internal fun GroupCreateScreen(
                         name,
                         {
                             name = it
+                            nameEdited = true
                             saved = false
                         },
                         label = { Text(stringResource(R.string.group_field_name)) },
@@ -109,6 +127,7 @@ internal fun GroupCreateScreen(
                     { search = it },
                     {
                         selected = it
+                        selectedEdited = true
                         error = null
                         saved = false
                     },

@@ -26,10 +26,12 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -115,40 +117,51 @@ internal fun writeCachedGroupProtocolVersion(
     }
 }
 
-internal fun ChatSession.openAccountVault(value: ChatProfile) {
-    ensureSessionOpen()
-    check(profile == null || profile!!.id == value.id) { "Account changed" }
-    cachedVaultLoadFailed = false
-    if (sessionVault == null) {
-        val store = MessageVault(appContext, value.id)
-        sessionVault = store
-        AttachmentRepository.registerProtectedBlobsProvider(value.id) {
-            collectProtectedAttachmentBlobs(store)
-        }
-        voiceDrafts = VoiceDrafts(store, AttachmentRepository(appContext, value.id))
-        feedback = LaunchFeedback(store)
-        holdEducation = HoldEducation(store)
+private data class PreparedAccountVault(
+    val profile: ChatProfile,
+    val store: MessageVault,
+    val voiceDrafts: VoiceDrafts,
+    val feedback: LaunchFeedback,
+    val holdEducation: HoldEducation,
+    val core: MessagingCore,
+    val history: ConversationHistory,
+    val groups: GroupsSession,
+    val hasCachedGroupProtocolVersion: Boolean,
+    val notificationPreviews: Boolean,
+    val translationOverrides: Map<String, String>,
+    val ready: Boolean,
+    val contacts: Map<UUID, ChatProfile>,
+    val blockedPeers: Set<UUID>,
+    val peersNeedingRecovery: Set<UUID>,
+    val snapshot: ChatSession.ReloadedSessionSnapshot,
+)
+
+private fun prepareAccountVaultData(
+    session: ChatSession,
+    value: ChatProfile,
+): PreparedAccountVault {
+    val store = MessageVault(session.appContext, value.id)
+    try {
+        val voiceDrafts = VoiceDrafts(store, AttachmentRepository(session.appContext, value.id))
+        val feedback = LaunchFeedback(store)
+        val holdEducation = HoldEducation(store)
         val newCore = MessagingCore(store)
-        sessionCore = newCore
-        sessionHistory = ConversationHistory(store)
-        val groupSession = createGroupSession(value.id, store, newCore)
+        val history = ConversationHistory(store)
+        val groupSession = session.createGroupSession(value.id, store, newCore)
+        groupSession.ioDispatcher = session.ioDispatcher
+        var cachedProtocolPresent = false
         readCachedGroupProtocolVersion(store)?.let { cachedProtocol ->
             groupSession.serverProtocolVersion = cachedProtocol
             groupSession.remoteAvailable = cachedProtocol >= 1
-            hasCachedGroupProtocolVersion = true
+            cachedProtocolPresent = true
         }
-        groups = groupSession
-        notificationPreviews = store.transaction {
-            store.get("local", "notification-previews") != null
-        }
-        onVaultOpened?.invoke(this)
-        sessionTranslations.restoreOverrides(store)
-        sessionActivity = createActivityEvents(store, newCore)
-        ready = store.transaction {
+        val previews = store.transaction { store.get("local", "notification-previews") != null }
+        val overrides = session.sessionTranslations.readAndSyncOverrides(store)
+        val isReady = store.transaction {
             store.get("local", "registered-device")?.toString(Charsets.UTF_8) ==
                 newCore.device.id.toString()
         }
-        contacts = store.transaction {
+        val loadedContacts = store.transaction {
             store.ids("contact").associate { key ->
                 val contact =
                     ChatProfile.parse(
@@ -159,16 +172,152 @@ internal fun ChatSession.openAccountVault(value: ChatProfile) {
                 contact.id to contact
             }
         }
-        blockedPeers = store.transaction { store.ids("blocked").map(UUID::fromString).toSet() }
-        peersNeedingRecovery = store.transaction {
+        val loadedBlocked = store.transaction { store.ids("blocked").map(UUID::fromString).toSet() }
+        val loadedRecovery = store.transaction {
             store.ids("peer-recovery-needed").map(UUID::fromString).toSet()
         }
+        session.sessionRecords.write(session.profileCacheKey, value.json())
+        val snapshot = session.readSessionSnapshot(history, store, loadedBlocked)
+        return PreparedAccountVault(
+            profile = value,
+            store = store,
+            voiceDrafts = voiceDrafts,
+            feedback = feedback,
+            holdEducation = holdEducation,
+            core = newCore,
+            history = history,
+            groups = groupSession,
+            hasCachedGroupProtocolVersion = cachedProtocolPresent,
+            notificationPreviews = previews,
+            translationOverrides = overrides,
+            ready = isReady,
+            contacts = loadedContacts,
+            blockedPeers = loadedBlocked,
+            peersNeedingRecovery = loadedRecovery,
+            snapshot = snapshot,
+        )
+    } catch (error: Throwable) {
+        runCatching { store.close() }
+        throw error
     }
-    profile = value
-    needsProfile = false
-    sessionRecords.write(profileCacheKey, value.json())
-    reloadSession()
-    sessionTranslations.refresh()
+}
+
+private fun attachPreparedAccountVault(
+    session: ChatSession,
+    prepared: PreparedAccountVault,
+    onOwnershipTransferred: () -> Unit = {},
+) {
+    if (session.isSessionClosed) {
+        throw CancellationException("Chat session closed")
+    }
+    if (session.sessionVault != null) {
+        prepared.groups.close()
+        prepared.store.close()
+        onOwnershipTransferred()
+    } else {
+        val store = prepared.store
+        session.sessionVault = store
+        session.groups = prepared.groups
+        onOwnershipTransferred()
+        AttachmentRepository.registerProtectedBlobsProvider(prepared.profile.id) {
+            collectProtectedAttachmentBlobs(store)
+        }
+        session.voiceDrafts = prepared.voiceDrafts
+        session.feedback = prepared.feedback
+        session.holdEducation = prepared.holdEducation
+        session.sessionCore = prepared.core
+        session.sessionHistory = prepared.history
+        session.hasCachedGroupProtocolVersion = prepared.hasCachedGroupProtocolVersion
+        session.notificationPreviews = prepared.notificationPreviews
+        session.onVaultOpened?.invoke(session)
+        session.sessionTranslations.applyOverrides(prepared.translationOverrides)
+        session.sessionActivity = session.createActivityEvents(store, prepared.core)
+        session.ready = prepared.ready
+        session.contacts = prepared.contacts
+        session.blockedPeers = prepared.blockedPeers
+        session.peersNeedingRecovery = prepared.peersNeedingRecovery
+    }
+    session.profile = prepared.profile
+    session.needsProfile = false
+    session.applySessionSnapshot(prepared.snapshot)
+    session.sessionTranslations.refresh()
+}
+
+internal suspend fun <T> handoffPreparedResource(
+    prepared: T,
+    mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    attach: (T, onOwnershipTransferred: () -> Unit) -> Unit,
+    close: (T) -> Unit,
+) {
+    var ownershipTransferred = false
+    try {
+        withContext(mainDispatcher) {
+            attach(prepared) { ownershipTransferred = true }
+        }
+    } finally {
+        if (!ownershipTransferred) {
+            close(prepared)
+        }
+    }
+}
+
+internal suspend fun openAccountVaultOffMain(session: ChatSession, value: ChatProfile) {
+    session.ensureSessionOpen()
+    check(session.profile == null || session.profile!!.id == value.id) { "Account changed" }
+    session.cachedVaultLoadFailed = false
+    if (session.sessionVault == null) {
+        val prepared = session.vaultWork.run { prepareAccountVaultData(session, value) }
+        handoffPreparedResource(
+            prepared = prepared,
+            attach = { valueToAttach, onTransferred ->
+                attachPreparedAccountVault(session, valueToAttach, onTransferred)
+            },
+            close = { unused ->
+                unused.groups.close()
+                unused.store.close()
+            },
+        )
+    } else {
+        val history = session.sessionHistory
+        val store = session.sessionVault
+        val blocked = session.blockedPeers
+        val snapshot =
+            session.vaultWork.run {
+                session.sessionRecords.write(session.profileCacheKey, value.json())
+                session.readSessionSnapshot(history, store, blocked)
+            }
+        withContext(Dispatchers.Main.immediate) {
+            session.ensureSessionOpen()
+            session.profile = value
+            session.needsProfile = false
+            session.applySessionSnapshot(snapshot)
+            session.sessionTranslations.refresh()
+        }
+    }
+}
+
+internal fun ChatSession.openAccountVault(value: ChatProfile) {
+    ensureSessionOpen()
+    check(profile == null || profile!!.id == value.id) { "Account changed" }
+    cachedVaultLoadFailed = false
+    if (sessionVault == null) {
+        val prepared = prepareAccountVaultData(this, value)
+        var ownershipTransferred = false
+        try {
+            attachPreparedAccountVault(this, prepared) { ownershipTransferred = true }
+        } finally {
+            if (!ownershipTransferred) {
+                prepared.groups.close()
+                prepared.store.close()
+            }
+        }
+    } else {
+        profile = value
+        needsProfile = false
+        sessionRecords.write(profileCacheKey, value.json())
+        reloadSession()
+        sessionTranslations.refresh()
+    }
 }
 
 private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: MessagingCore) =
@@ -258,14 +407,13 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
         ::reloadSession,
     )
 
-internal fun ChatSession.applyServerProfile(response: JSONObject) {
+private fun parseOptionalInstant(raw: String): java.time.Instant? =
+    raw.takeIf { it.isNotBlank() }?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+
+internal suspend fun ChatSession.applyServerProfile(response: JSONObject) {
     val account = ChatProfile.parse(response)
-    openAccountVault(account)
-    nextUsernameChangeAt =
-        response
-            .optString("next_username_change_at", "")
-            .takeIf { it.isNotBlank() }
-            ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+    openVaultMutex.withLock { openAccountVaultOffMain(this, account) }
+    nextUsernameChangeAt = parseOptionalInstant(response.optString("next_username_change_at", ""))
     groupProtocolChecked = true
     // A cached contact/profile or a lenient JSON string conversion cannot negotiate the wire
     // protocol.
@@ -274,8 +422,8 @@ internal fun ChatSession.applyServerProfile(response: JSONObject) {
     val groupSession = requireNotNull(groups)
     groupSession.serverProtocolVersion = protocolInt
     groupSession.remoteAvailable = protocolInt >= 1
-    sessionVault?.let {
-        writeCachedGroupProtocolVersion(it, protocolInt)
+    sessionVault?.let { store ->
+        vaultWork.run { writeCachedGroupProtocolVersion(store, protocolInt) }
         hasCachedGroupProtocolVersion = true
     }
     if (isPushRegistrationExplicitlyFalse(response)) {
@@ -383,7 +531,7 @@ internal suspend fun <T> ChatSession.runHistoryOperation(
             // Reserve this operation, then await that sync before opening the history.
             syncDone?.await()
             ensureSessionOpen()
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 block(HistoryBackupStore(store)) {
                     job?.ensureActive()
                     check(!isSessionClosed)

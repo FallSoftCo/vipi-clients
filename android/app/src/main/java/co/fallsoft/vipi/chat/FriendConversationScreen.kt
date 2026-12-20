@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
+import co.fallsoft.vipi.crypto.Utf8ByteBounds
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
@@ -69,7 +69,8 @@ internal fun FriendConversationScreen(
     var text by remember(peer) { mutableStateOf("") }
     var error by remember(peer) { mutableStateOf<String?>(null) }
     var rejectedDraftEdit by remember(peer) { mutableStateOf(false) }
-    val messageTooLong = text.toByteArray(Charsets.UTF_8).size > 32768
+    val messageTooLong = remember(text) { Utf8ByteBounds.exceeds(text, 32768) }
+    val sendEnqueueInFlight = remember(peer) { mutableStateOf(false) }
     var earlierAvailable by remember(peer) { mutableStateOf(false) }
     var loaded by remember(peer) { mutableStateOf(false) }
     var userRefreshing by remember(peer) { mutableStateOf(false) }
@@ -80,10 +81,7 @@ internal fun FriendConversationScreen(
     var newMessagesBelow by remember(peer) { mutableIntStateOf(0) }
     var jumpRevision by remember(peer) { mutableIntStateOf(0) }
     val conversation = remember(peer) { ConversationRef.Direct(peer) }
-    val draftActions =
-        remember(chat.streakVault, conversation) {
-            MessageActionDraft(chat.streakVault, conversation)
-        }
+    val draftActions = rememberDeferredActionDraft(chat, peer, conversation)
     val inputFocus = remember(conversation) { FocusRequester() }
     var highlight by remember(conversation) { mutableStateOf<UUID?>(null) }
     LaunchedEffect(highlight) {
@@ -144,8 +142,7 @@ internal fun FriendConversationScreen(
     val peerTyping = foreground && chat.isPeerTyping(peer)
     var composing by remember { mutableStateOf(false) }
     var showLanguageBridge by remember(peer) { mutableStateOf(false) }
-    var gesturesGuideDismissed by
-        remember(chat) { mutableStateOf(ChatGesturesGuideStore.isDismissed(chat.streakVault)) }
+    var gesturesGuideDismissed by rememberGesturesGuideDismissed(chat.streakVault)
     var revealCueVisit by remember(peer) { mutableStateOf(RevealCueVisitState()) }
     var topBarHeightPx by remember { mutableIntStateOf(0) }
     val composerStatusScroll = rememberScrollState()
@@ -188,23 +185,26 @@ internal fun FriendConversationScreen(
         onFollowingLatestChange = { followingLatest = it },
         onRevealNewest = { animate -> revealNewestMessage(animate) },
     )
-    fun refresh() =
-        refreshDirectConversation(
-            context,
-            chat,
-            peer,
-            qol,
-            messages,
-            DirectRefreshFlags(loaded, followingLatest, foreground, isMessageRequest, blocked),
-            { messages = it },
-            { newMessagesBelow += it },
-            { draft, earlier ->
-                text = draft
-                earlierAvailable = earlier
-                loaded = true
-            },
-            { error = it },
-        )
+    fun refresh() {
+        scope.launch {
+            refreshDirectConversationAsync(
+                context,
+                chat,
+                peer,
+                qol,
+                messages,
+                DirectRefreshFlags(loaded, followingLatest, foreground, isMessageRequest, blocked),
+                { messages = it },
+                { newMessagesBelow += it },
+                { draft, earlier ->
+                    text = draft
+                    earlierAvailable = earlier
+                    loaded = true
+                },
+                { error = it },
+            )
+        }
+    }
     fun earlier() =
         loadEarlierTimelineMessages(
             context,
@@ -283,10 +283,7 @@ internal fun FriendConversationScreen(
         onClearNewBelow = { newMessagesBelow = 0 },
     )
     val overlayOpen = isDirectOverlayOpen(dialogs, requestDialogs, qol)
-    val savedIds =
-        remember(chat.revision, peer) {
-            chat.streakVault?.let { SavedMessageStore.savedMessageIds(it, conversation) }.orEmpty()
-        }
+    val savedIds = rememberSavedMessageIds(chat.streakVault, chat.revision, conversation)
     DirectConversationVisibleMessagesEffect(
         chat = chat,
         peer = peer,
@@ -355,6 +352,26 @@ internal fun FriendConversationScreen(
                 jumpRevision++
                 refresh()
             }
+            fun sendText(
+                prepared: co.fallsoft.vipi.immersion.FullMessageTranslation?,
+                silent: Boolean,
+            ) =
+                launchGuardedDirectSend(scope, sendEnqueueInFlight) {
+                    sendDirectConversationText(
+                        context,
+                        chat,
+                        peer,
+                        text,
+                        loaded,
+                        draftActions,
+                        prepared,
+                        silent,
+                        { text = "" },
+                        ::recordDirectSendCommitted,
+                        { error = it },
+                        ::finishDirectSend,
+                    )
+                }
             val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
                 { manifest, captionOverride, closePreview ->
                     sendDirectConversationMedia(
@@ -537,23 +554,7 @@ internal fun FriendConversationScreen(
                                     if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
                                 plans = if (artifactsEnabled) dialogs.plans else null,
                                 sendMedia = sendMedia,
-                                onSendText = { prepared, silent ->
-                                    sendDirectConversationText(
-                                        context,
-                                        chat,
-                                        peer,
-                                        text,
-                                        loaded,
-                                        draftActions,
-                                        prepared,
-                                        silent,
-                                        { text = "" },
-                                        ::recordDirectSendCommitted,
-                                        { error = it },
-                                        ::finishDirectSend,
-                                        scope,
-                                    )
-                                },
+                                onSendText = ::sendText,
                             )
                         }
                     } else {
