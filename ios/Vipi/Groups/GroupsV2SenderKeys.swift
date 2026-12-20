@@ -516,7 +516,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
     }
 
     func receivePairwiseSKDMEnvelopeInTransaction(
-        _ item: GroupIncoming, nowMs: Int64, autoAcceptUnverifiedLargeGroup: Bool = false
+        _ item: GroupIncoming, nowMs: Int64, certNowMs: Int64? = nil, autoAcceptUnverifiedLargeGroup: Bool = false
     ) throws -> GroupV2SKDMPayload? {
         guard item.group_kind == "skdm", item.recipient_device_id == core.device.id,
             item.sender_id != vault.account, item.group_epoch > 0,
@@ -578,7 +578,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.remove("pending-review-claim", senderKey)
         }
         let clear = try decryptPairwiseSKDMInTransaction(
-            item, from: remote, to: local, senderKey: senderKey, nowMs: nowMs)
+            item, from: remote, to: local, senderKey: senderKey, nowMs: certNowMs ?? nowMs)
         let payload = try GroupV2SKDMPayload.decode(clear)
         guard payload.groupID == key(item.group_id),
             payload.distributionID == key(item.group_id),

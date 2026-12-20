@@ -175,11 +175,13 @@ extension ChatSession {
                 var legacySeen = seen
                 if !seen.isEmpty {
                     try? await ensureSenderCertificate(core)
-                    if (try? core.canSendSealedReceipt(to: peer, now: now)) == true {
+                    if (try? core.canSendSealedReceipt(to: peer, now: certValidationNow)) == true {
                         // Never leak plaintext `seen` IDs to `/receipts` for Sealed Sender peers;
                         // only mark `acknowledged` once `queueSealedReceipt` + send actually succeeds.
                         legacySeen = []
-                        if let routed = try core.queueSealedReceipt(ids: seen, kind: "read", peer: peer, now: now) {
+                        if let routed = try core.queueSealedReceipt(
+                            ids: seen, kind: "read", peer: peer, now: now, certNow: certValidationNow)
+                        {
                             let _: Status = try await request(
                                 "POST", "/v1/messages", body: routed.sendData(), device: core.device)
                             acknowledgedSealed = seen

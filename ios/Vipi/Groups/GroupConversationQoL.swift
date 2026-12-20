@@ -91,9 +91,7 @@ extension GroupConversationView {
             byID.reserveCapacity(loadedMessages.count + page.messages.count)
             for existing in loadedMessages { byID[existing.id] = existing }
             for fresh in page.messages { byID[fresh.id] = fresh }
-            loadedMessages = byID.values.sorted {
-                ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
-            }
+            loadedMessages = GroupMessage.sorted(Array(byID.values))
             if historyPagination.cursor == nil && !historyPagination.exhausted {
                 historyPagination = GroupHistoryPagination(
                     cursor: page.nextCursor,
@@ -111,7 +109,7 @@ extension GroupConversationView {
         let existingIDs = Set(loadedMessages.map(\.id))
         let older = page.messages.reversed().filter { !existingIDs.contains($0.id) }
         if !older.isEmpty {
-            loadedMessages = older + loadedMessages
+            loadedMessages = GroupMessage.sorted(older + loadedMessages)
         }
         historyPagination.cursor = page.nextCursor
         historyPagination.hasMore = page.hasMore

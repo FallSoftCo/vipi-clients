@@ -365,14 +365,15 @@ final class MessageJournal {
         }
     }
     func receive(
-        _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil, onNew: () -> Void = {},
+        _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil, serverAcceptedAtMs: Int64? = nil,
+        onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
         decrypt: (Int, Data) throws -> Data
     ) throws -> StoredChat {
         let outcome = try vault.transaction {
             try receiveInTransaction(
-                envelope, now: now, senderDevice: senderDevice, commitMetadata: commitMetadata,
-                validateRoute: validateRoute, decrypt: decrypt)
+                envelope, now: now, senderDevice: senderDevice, serverAcceptedAtMs: serverAcceptedAtMs,
+                commitMetadata: commitMetadata, validateRoute: validateRoute, decrypt: decrypt)
         }
         if outcome.inserted { onNew() }
         return outcome.chat
@@ -396,6 +397,7 @@ final class MessageJournal {
 
     func receiveInTransaction(
         _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil,
+        serverAcceptedAtMs: Int64? = nil,
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
         decrypt: (Int, Data) throws -> Data
     ) throws -> (chat: StoredChat, inserted: Bool) {
@@ -465,10 +467,12 @@ final class MessageJournal {
         }
         let ignoredReactionEvent =
             payload.text == "Reaction" && payload.chat_features?.rawHadReaction == true && features?.reaction == nil
+        let validAcceptedAtMs = serverAcceptedAtMs.flatMap { $0 > 0 ? $0 : nil }
         let saved = StoredChat(
             envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
             features: features, collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
-            callSignal: validCallSignal, ignoredReactionEvent: ignoredReactionEvent ? true : nil)
+            callSignal: validCallSignal, ignoredReactionEvent: ignoredReactionEvent ? true : nil,
+            serverAcceptedAtMs: validAcceptedAtMs)
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
         if let callID = validCallSignal?.callID {
             try vault.put(
@@ -488,7 +492,7 @@ final class MessageJournal {
                 vault, id: MessageReactions.key(.direct, envelope.sender, envelope.id, envelope.sender))
             try ConversationHistory.record(
                 vault, kind: "incoming", id: envelope.id, peer: envelope.sender, createdAt: envelope.createdAt,
-                unread: true)
+                unread: true, serverAcceptedAtMs: validAcceptedAtMs)
             try ChatMediaDrawerStore.indexDirectMessageInTransaction(
                 vault, peer: envelope.sender, messageID: envelope.id, text: payload.text,
                 createdAt: envelope.createdAt, outgoing: false,

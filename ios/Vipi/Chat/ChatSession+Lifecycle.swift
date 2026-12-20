@@ -659,6 +659,7 @@ extension ChatSession {
     }
 
     func close() throws {
+        ServerClock.shared.reset()
         if let accountID = vault?.account ?? profile?.id {
             AttachmentRepository.unregisterProtectedBlobIDsProvider(for: accountID)
         }

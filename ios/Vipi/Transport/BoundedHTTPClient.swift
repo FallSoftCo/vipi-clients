@@ -10,6 +10,11 @@ enum BoundedHTTPClient {
         case responseTooLarge
     }
 
+    struct ResponseMeta: Sendable {
+        let wasRedirected: Bool
+        let servedFromCache: Bool
+    }
+
     /// Reads an HTTP response body into memory in bounded chunks off `@MainActor`.
     static func data(
         for request: URLRequest,
@@ -18,6 +23,24 @@ enum BoundedHTTPClient {
         overflowError: Error = Failure.responseTooLarge,
         invalidResponseError: Error = Failure.invalidResponse
     ) async throws -> (Data, HTTPURLResponse) {
+        let (data, response, _) = try await dataWithMeta(
+            for: request,
+            using: session,
+            maxBytes: maxBytes,
+            overflowError: overflowError,
+            invalidResponseError: invalidResponseError
+        )
+        return (data, response)
+    }
+
+    /// Reads an HTTP response body alongside redirect/cache provenance for clock calibration.
+    static func dataWithMeta(
+        for request: URLRequest,
+        using session: URLSession,
+        maxBytes: Int,
+        overflowError: Error = Failure.responseTooLarge,
+        invalidResponseError: Error = Failure.invalidResponse
+    ) async throws -> (Data, HTTPURLResponse, ResponseMeta) {
         try Task.checkCancellation()
         let delegate = MemoryStreamDelegate(
             maxBytes: maxBytes,
@@ -71,16 +94,20 @@ enum BoundedHTTPClient {
 }
 
 private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    typealias MemoryResult = (Data, HTTPURLResponse, BoundedHTTPClient.ResponseMeta)
+
     private let lock = NSLock()
     private let maxBytes: Int
     private let overflowError: Error
     private let invalidResponseError: Error
     private weak var task: URLSessionDataTask?
-    private var continuation: OnceThrowingContinuation<(Data, HTTPURLResponse)>?
+    private var continuation: OnceThrowingContinuation<MemoryResult>?
     private var response: HTTPURLResponse?
     private var buffer = Data()
     private var terminalError: Error?
     private var cancelled = false
+    private var wasRedirected = false
+    private var servedFromCache = false
 
     init(maxBytes: Int, overflowError: Error, invalidResponseError: Error) {
         self.maxBytes = maxBytes
@@ -90,7 +117,7 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
 
     func start(
         task: URLSessionDataTask,
-        continuation: CheckedContinuation<(Data, HTTPURLResponse), Error>
+        continuation: CheckedContinuation<MemoryResult, Error>
     ) {
         let once = OnceThrowingContinuation(continuation)
         let shouldCancel: Bool = lock.withLock {
@@ -108,7 +135,7 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
     }
 
     func cancel() {
-        let (activeTask, cont): (URLSessionDataTask?, OnceThrowingContinuation<(Data, HTTPURLResponse)>?) =
+        let (activeTask, cont): (URLSessionDataTask?, OnceThrowingContinuation<MemoryResult>?) =
             lock.withLock {
                 cancelled = true
                 let t = task
@@ -121,7 +148,7 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
     }
 
     private func fail(_ error: Error, cancelTask: URLSessionTask? = nil) {
-        let cont: OnceThrowingContinuation<(Data, HTTPURLResponse)>? = lock.withLock {
+        let cont: OnceThrowingContinuation<MemoryResult>? = lock.withLock {
             terminalError = terminalError ?? error
             let c = continuation
             continuation = nil
@@ -138,7 +165,23 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
         newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
+        lock.withLock { wasRedirected = true }
         completionHandler(nil)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didFinishCollecting metrics: URLSessionTaskMetrics
+    ) {
+        lock.withLock {
+            if metrics.redirectCount > 0 {
+                wasRedirected = true
+            }
+            if metrics.transactionMetrics.contains(where: { $0.resourceFetchType == .localCache }) {
+                servedFromCache = true
+            }
+        }
     }
 
     func urlSession(
@@ -183,8 +226,8 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let outcome:
             (
-                cont: OnceThrowingContinuation<(Data, HTTPURLResponse)>?,
-                result: Result<(Data, HTTPURLResponse), Error>
+                cont: OnceThrowingContinuation<MemoryResult>?,
+                result: Result<MemoryResult, Error>
             ) = lock.withLock {
                 let c = continuation
                 continuation = nil
@@ -200,7 +243,11 @@ private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unc
                 guard let http = response else {
                     return (c, .failure(invalidResponseError))
                 }
-                return (c, .success((buffer, http)))
+                let meta = BoundedHTTPClient.ResponseMeta(
+                    wasRedirected: wasRedirected,
+                    servedFromCache: servedFromCache
+                )
+                return (c, .success((buffer, http, meta)))
             }
         outcome.cont?.resume(with: outcome.result)
     }

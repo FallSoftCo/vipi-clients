@@ -125,24 +125,25 @@ extension FriendConversationView {
         quoteJump?.cancel()
         quoteJump = Task {
             var pages: [ChatItem] = []
-            var head = messages.first?.cursor
+            var head = messages.map(\.cursor).min()
             var loadedPages = 0
             while !messages.contains(where: { $0.id == id }), let cursor = head, loadedPages < 12 {
                 if let targetCursor, !(targetCursor < cursor) { break }
                 guard !Task.isCancelled else { return }
-                guard let page = try? chat.messages(peer, before: cursor), let oldest = page.first,
-                    oldest.cursor < cursor
+                guard let page = try? chat.messages(peer, before: cursor),
+                    let oldestCursor = page.map(\.cursor).min(),
+                    oldestCursor < cursor
                 else { break }
                 pages.append(contentsOf: page)
                 loadedPages += 1
                 if page.contains(where: { $0.id == id }) { break }
-                head = oldest.cursor
+                head = oldestCursor
                 await Task.yield()
             }
             guard !Task.isCancelled, conversationActive else { return }
             if !pages.isEmpty {
                 let visible = Set(messages.map(\.id))
-                messages = (pages.filter { !visible.contains($0.id) } + messages).sorted { $0.cursor < $1.cursor }
+                messages = (pages.filter { !visible.contains($0.id) } + messages).sorted(by: ChatItem.isOrderedBefore)
             }
             guard messages.contains(where: { $0.id == id }) else { return }
             followingLatest = false
@@ -187,18 +188,19 @@ extension FriendConversationView {
 
         // Ensure enough history is loaded to cover the unread slice (bounded to 400 messages).
         var working = messages
-        var head = working.first?.cursor
+        var head = working.map(\.cursor).min()
         var pagesFetched = 0
         while working.filter({ !$0.outgoing && $0.state != "imported" }).count < initialUnreadCount,
             let cursor = head,
             pagesFetched < 7
         {
-            guard let page = try? chat.messages(peer, before: cursor), let oldest = page.first,
-                oldest.cursor < cursor
+            guard let page = try? chat.messages(peer, before: cursor),
+                let oldestCursor = page.map(\.cursor).min(),
+                oldestCursor < cursor
             else { break }
             let existing = Set(working.map(\.id))
-            working = (page.filter { !existing.contains($0.id) } + working).sorted { $0.cursor < $1.cursor }
-            head = oldest.cursor
+            working = (page.filter { !existing.contains($0.id) } + working).sorted(by: ChatItem.isOrderedBefore)
+            head = oldestCursor
             pagesFetched += 1
         }
         if working.count > messages.count {

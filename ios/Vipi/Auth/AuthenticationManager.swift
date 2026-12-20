@@ -598,6 +598,7 @@ import WorkOS
         return result
     }
     func signOutLocally() {
+        ServerClock.shared.reset()
         PushNotifications.shared.clearOutsidePreviews()
         SessionKeepAlive.shared.cancel()
         NativePronunciationStore.shared.clearTransientCache()

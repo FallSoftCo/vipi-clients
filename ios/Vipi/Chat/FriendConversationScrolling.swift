@@ -325,7 +325,7 @@ extension FriendConversationView {
                 unseenIncoming.formUnion(
                     current.filter { !$0.outgoing && $0.state != "imported" && !previousIDs.contains($0.id) }.map(\.id))
             }
-            let updated = (current + messages.filter { !ids.contains($0.id) }).sorted { a, b in a.cursor < b.cursor }
+            let updated = (current + messages.filter { !ids.contains($0.id) }).sorted(by: ChatItem.isOrderedBefore)
             let hasNewRows = updated.count > messages.count || updated.contains { !previousIDs.contains($0.id) }
             if wasLoaded && hasNewRows {
                 animateMessageInsertions = true
@@ -401,9 +401,9 @@ extension FriendConversationView {
             readingRestore = nil
             pageAnchorID = anchorID
             pageAnchorFrame = frame
-            let page = try chat.messages(peer, before: messages.first?.cursor)
+            let page = try chat.messages(peer, before: messages.map(\.cursor).min())
             let ids = Set(messages.map(\.id))
-            messages = page.reversed().filter { !ids.contains($0.id) } + messages
+            messages = (page.filter { !ids.contains($0.id) } + messages).sorted(by: ChatItem.isOrderedBefore)
             earlierAvailable = page.count == 50
             refreshBodySnapshots()
             if let anchorID {

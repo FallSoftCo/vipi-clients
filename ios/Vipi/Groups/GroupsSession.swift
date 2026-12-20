@@ -292,7 +292,8 @@ import VipiCore
                 let clear = try crypto.messagingCore.decryptOpaqueSealed(
                     enc, expectedSender: inv.invited_by,
                     cacheKey: inv.id.uuidString.lowercased(), now: nowMs,
-                    stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs)
+                    stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs,
+                    certNow: ServerClock.shared.sealedCertCheckNowMs())
                 let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
                 if pkg.group_id == inv.group_id {
                     try GroupTitleCrypto.saveKey(
@@ -331,7 +332,7 @@ import VipiCore
             let resolvedGroups = try result.groups.map {
                 try reconcileListedGroup($0, previousDepartedIDs: previousDepartedIDs)
             }
-            let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+            let nowMs = ServerClock.shared.effectiveServerNowMs()
             let resolvedInvitations = result.invitations.map { resolveListedInvitation($0, nowMs: nowMs) }
             // Retain departed histories locally, but stop presenting cached stale
             // membership as an active conversation after authoritative refresh.
@@ -486,7 +487,7 @@ import VipiCore
                 }
                 let value = try controls.prepare(
                     id: plan.control, roster: plan.group, change: change,
-                    now: Int64(Date().timeIntervalSince1970 * 1000))
+                    now: ServerClock.shared.effectiveServerNowMs())
                 fanout = value
             }
             try rememberMutation(plan, scope: scope, fanout: fanout)
@@ -520,7 +521,9 @@ import VipiCore
                     group_id: group.id, epoch: group.epoch, title: group.title, title_key: record.key)
                 guard
                     let sealed = try crypto.messagingCore.encryptOpaqueSealed(
-                        try JSONEncoder().encode(pkg), for: person, now: Int64(Date().timeIntervalSince1970 * 1000))
+                        try JSONEncoder().encode(pkg), for: person,
+                        now: ServerClock.shared.effectiveServerNowMs(),
+                        certNow: ServerClock.shared.sealedCertCheckNowMs())
                 else {
                     throw GroupsFailure.retryRequiresReview
                 }
@@ -598,7 +601,8 @@ import VipiCore
                 try await preparePeer(member.id)
             }
             let fanout = try controls.prepare(
-                id: plan.control, roster: plan.group, change: change, now: Int64(Date().timeIntervalSince1970 * 1000))
+                id: plan.control, roster: plan.group, change: change,
+                now: ServerClock.shared.effectiveServerNowMs())
             try rememberMutation(plan, scope: scope, fanout: fanout)
             let accepted = try await api.leave(plan.group, request: plan.request, control: fanout)
             try completeMutation(plan: plan, scope: scope, fanout: fanout, snapshot: nil, accepted: accepted)
@@ -658,7 +662,7 @@ import VipiCore
                 try await preparePeer(member.id)
             }
             let fanout = try controls.prepare(
-                id: UUID(), roster: roster, change: change, now: Int64(Date().timeIntervalSince1970 * 1000))
+                id: UUID(), roster: roster, change: change, now: ServerClock.shared.effectiveServerNowMs())
             do {
                 let accepted = try await api.sendControl(fanout)
                 try store.vault.transaction {

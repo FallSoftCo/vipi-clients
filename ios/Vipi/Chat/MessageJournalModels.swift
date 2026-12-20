@@ -41,6 +41,7 @@ struct StoredChat: Codable {
     var paymentRequest: PaymentRequestPayload? = nil
     var callSignal: CallSignalPayload? = nil
     var ignoredReactionEvent: Bool? = nil
+    var serverAcceptedAtMs: Int64? = nil
 }
 
 struct DraftChat: Codable, Equatable {

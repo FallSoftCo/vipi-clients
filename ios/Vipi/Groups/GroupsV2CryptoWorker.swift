@@ -748,16 +748,20 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         _ item: GroupIncoming,
         group: GroupSnapshot?,
         blockedSnapshot: Set<UUID>,
-        nowMs: Int64
+        nowMs: Int64,
+        certNowMs: Int64? = nil
     ) throws -> [GroupMessage] {
-        try receiveIncomingSKDMOutcome(item, group: group, blockedSnapshot: blockedSnapshot, nowMs: nowMs).messages
+        try receiveIncomingSKDMOutcome(
+            item, group: group, blockedSnapshot: blockedSnapshot, nowMs: nowMs, certNowMs: certNowMs
+        ).messages
     }
 
     func receiveIncomingSKDMOutcome(
         _ item: GroupIncoming,
         group: GroupSnapshot?,
         blockedSnapshot: Set<UUID>,
-        nowMs: Int64
+        nowMs: Int64,
+        certNowMs: Int64? = nil
     ) throws -> (messages: [GroupMessage], senderThrottleShouldClear: Bool) {
         let largeGroupAutoAccept = group?.largeRoomBehavior.isLargeGroup == true
         let txResult: (processed: Bool, keyAdvanced: Bool, deviceReplaced: Bool, bootstrapped: Bool) =
@@ -772,7 +776,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 let prevApproved = try membership.currentInTransaction(item.group_id)
                 guard
                     let payload = try senderKeys.receivePairwiseSKDMEnvelopeInTransaction(
-                        item, nowMs: nowMs, autoAcceptUnverifiedLargeGroup: largeGroupAutoAccept)
+                        item, nowMs: nowMs, certNowMs: certNowMs,
+                        autoAcceptUnverifiedLargeGroup: largeGroupAutoAccept)
                 else {
                     return (false, false, false, false)
                 }

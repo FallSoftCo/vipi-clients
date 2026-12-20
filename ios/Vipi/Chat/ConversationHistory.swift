@@ -15,6 +15,15 @@ struct ChatItem: Identifiable, Sendable {
     var collabObj: VipiCollabPayload? = nil
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
+    var serverAcceptedAtMs: Int64? = nil
+
+    static func isOrderedBefore(_ lhs: ChatItem, _ rhs: ChatItem) -> Bool {
+        let lKey = lhs.serverAcceptedAtMs ?? lhs.createdAt
+        let rKey = rhs.serverAcceptedAtMs ?? rhs.createdAt
+        if lKey != rKey { return lKey < rKey }
+        if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
+        return lhs.id.uuidString.lowercased() < rhs.id.uuidString.lowercased()
+    }
     // Older clients serialized a localized title as the body of an uncaptioned voice note.
     private static let voiceTitles: Set<String> = [
         "Voice message", "Mensaje de voz", "Message vocal", "Sprachnachricht", "Messaggio vocale",
@@ -43,7 +52,10 @@ final class ConversationHistory: @unchecked Sendable {
     }
     private struct Summary: Codable {
         let peer: UUID
+        /// Strictly cursor-monotonic (`createdAt`-ordered) for `HistoryBackupStore` `upToCursor` safety.
         var latest: String?
+        /// Display-ordered latest pointer using `(serverAcceptedAtMs ?? createdAt, createdAt, id)`.
+        var latestDisplay: String? = nil
         var unread: Int
     }
     private let vault: MessageVault
@@ -75,7 +87,8 @@ final class ConversationHistory: @unchecked Sendable {
                             try Self.record(
                                 vault, kind: kind, id: envelope.id,
                                 peer: kind == "incoming" ? envelope.sender : envelope.recipient,
-                                createdAt: envelope.createdAt)
+                                createdAt: envelope.createdAt,
+                                serverAcceptedAtMs: item.serverAcceptedAtMs)
                         }
                     }
                 }
@@ -88,9 +101,36 @@ final class ConversationHistory: @unchecked Sendable {
     private static func index(peer: UUID, createdAt: Int64, id: UUID) -> String {
         peer.uuidString.lowercased() + "/" + String(format: "%019lld", createdAt) + "/" + id.uuidString.lowercased()
     }
+    private static func sortTuple(
+        _ vault: MessageVault, cursor: String
+    ) -> (Int64, Int64, String)? {
+        guard let data = try? vault.get("history", cursor),
+            let ref = try? JSONDecoder().decode(Reference.self, from: data),
+            let bytes = try? vault.get(ref.kind, ref.id.uuidString.lowercased())
+        else { return nil }
+        if ref.kind == "imported",
+            let value = try? JSONDecoder().decode(HistoryBackupMessage.self, from: bytes)
+        {
+            return (value.createdAt, value.createdAt, value.id.uuidString.lowercased())
+        }
+        if ref.kind == "draft",
+            let value = try? JSONDecoder().decode(DraftChat.self, from: bytes)
+        {
+            return (value.createdAt, value.createdAt, value.id.uuidString.lowercased())
+        }
+        if let value = try? JSONDecoder().decode(StoredChat.self, from: bytes) {
+            return (
+                value.serverAcceptedAtMs ?? value.envelope.createdAt,
+                value.envelope.createdAt,
+                value.envelope.id.uuidString.lowercased()
+            )
+        }
+        return nil
+    }
     /// Called inside the SAME transaction as draft/ratchet/decryption changes.
     static func record(
-        _ vault: MessageVault, kind: String, id: UUID, peer: UUID, createdAt: Int64, unread: Bool = false
+        _ vault: MessageVault, kind: String, id: UUID, peer: UUID, createdAt: Int64,
+        unread: Bool = false, serverAcceptedAtMs: Int64? = nil
     ) throws {
         let key = index(peer: peer, createdAt: createdAt, id: id), peerKey = peer.uuidString.lowercased()
         if kind == "incoming" {
@@ -102,8 +142,15 @@ final class ConversationHistory: @unchecked Sendable {
         try vault.put("history", key, JSONEncoder().encode(Reference(kind: kind, id: id)))
         var summary =
             try vault.get("thread", peerKey).map { try JSONDecoder().decode(Summary.self, from: $0) }
-            ?? Summary(peer: peer, latest: key, unread: 0)
+            ?? Summary(peer: peer, latest: key, latestDisplay: key, unread: 0)
         if key > (summary.latest ?? "") { summary.latest = key }
+        let incomingTuple = (serverAcceptedAtMs ?? createdAt, createdAt, id.uuidString.lowercased())
+        let displayPointer = summary.latestDisplay ?? summary.latest
+        if let displayPointer, let currentTuple = sortTuple(vault, cursor: displayPointer) {
+            if incomingTuple > currentTuple { summary.latestDisplay = key }
+        } else {
+            summary.latestDisplay = summary.latestDisplay ?? key
+        }
         if existing == nil && unread { summary.unread += 1 }
         try vault.put("thread", peerKey, JSONEncoder().encode(summary))
     }
@@ -133,7 +180,7 @@ final class ConversationHistory: @unchecked Sendable {
             text: value.text, createdAt: value.envelope.createdAt, outgoing: outgoing, state: value.state,
             cursor: cursor, attachments: value.attachments ?? [], features: value.features,
             silent: value.silent == true, collabObj: value.collabObj, callMe: value.callMe,
-            paymentRequest: value.paymentRequest)
+            paymentRequest: value.paymentRequest, serverAcceptedAtMs: value.serverAcceptedAtMs)
     }
     func original(_ target: UUID, peer: UUID, author: UUID) throws -> ChatItem? {
         guard author == vault.account || author == peer else { return nil }
@@ -156,8 +203,9 @@ final class ConversationHistory: @unchecked Sendable {
     }
     func messages(peer: UUID, before: String? = nil, limit: Int = 50) throws -> [ChatItem] {
         try vault.readTransaction {
-            try vault.pageIDs("history", prefix: peer.uuidString.lowercased() + "/", before: before, limit: limit).map(
-                item)
+            try vault.pageIDs("history", prefix: peer.uuidString.lowercased() + "/", before: before, limit: limit)
+                .map(item)
+                .sorted { ChatItem.isOrderedBefore($1, $0) }
         }
     }
     /// Pages bound plaintext memory and release the database lock between pages.
@@ -244,17 +292,28 @@ final class ConversationHistory: @unchecked Sendable {
             try vault.ids("thread").map { key in
                 guard let data = try vault.get("thread", key) else { throw MessageJournal.Failure.missingMessage }
                 let value = try JSONDecoder().decode(Summary.self, from: data)
-                return try ChatThread(peer: value.peer, latest: value.latest.map(item), unread: value.unread)
+                return try ChatThread(
+                    peer: value.peer, latest: (value.latestDisplay ?? value.latest).map(item), unread: value.unread)
             }.sorted { a, b in
-                (a.latest?.createdAt ?? .min, a.latest?.id.uuidString ?? a.peer.uuidString)
-                    > (b.latest?.createdAt ?? .min, b.latest?.id.uuidString ?? b.peer.uuidString)
+                let aKey = a.latest.map { $0.serverAcceptedAtMs ?? $0.createdAt } ?? .min
+                let bKey = b.latest.map { $0.serverAcceptedAtMs ?? $0.createdAt } ?? .min
+                return (
+                    aKey, a.latest?.createdAt ?? .min,
+                    a.latest?.id.uuidString.lowercased() ?? a.peer.uuidString.lowercased()
+                )
+                    > (
+                        bKey, b.latest?.createdAt ?? .min,
+                        b.latest?.id.uuidString.lowercased() ?? b.peer.uuidString.lowercased()
+                    )
             }
         }
     }
     static func isLatestUnread(_ vault: MessageVault, peer: UUID, message: UUID) throws -> Bool {
         guard let data = try vault.get("thread", peer.uuidString.lowercased()) else { return false }
         let summary = try JSONDecoder().decode(Summary.self, from: data)
-        guard summary.unread > 0, let latest = summary.latest, let bytes = try vault.get("history", latest) else {
+        guard summary.unread > 0, let latest = summary.latestDisplay ?? summary.latest,
+            let bytes = try vault.get("history", latest)
+        else {
             return false
         }
         let ref = try JSONDecoder().decode(Reference.self, from: bytes)
@@ -268,7 +327,7 @@ final class ConversationHistory: @unchecked Sendable {
             guard let data = try vault.get("thread", peerKey),
                 let summary = try? decoder.decode(Summary.self, from: data),
                 summary.unread > 0,
-                let latest = summary.latest,
+                let latest = summary.latestDisplay ?? summary.latest,
                 let refBytes = try vault.get("history", latest),
                 let ref = try? decoder.decode(Reference.self, from: refBytes),
                 ref.kind == "incoming"

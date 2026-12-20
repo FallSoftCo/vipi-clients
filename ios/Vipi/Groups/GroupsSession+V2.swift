@@ -209,7 +209,7 @@ extension GroupsSession {
                         groupID: updated.id,
                         control: control,
                         newJoinerIDs: Array(added),
-                        createdAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+                        createdAtMs: ServerClock.shared.effectiveServerNowMs())
                     current = try persistSnapshotAndControlOutbox(updated, outboxRecord: record)
                     try await flushPendingV2Controls(for: current)
                 } else {
@@ -358,7 +358,7 @@ extension GroupsSession {
                     groupID: result.snapshot.id,
                     control: control,
                     newJoinerIDs: [],
-                    createdAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+                    createdAtMs: ServerClock.shared.effectiveServerNowMs())
             } else {
                 outboxRecord = nil
             }
@@ -552,7 +552,7 @@ extension GroupsSession {
                 groupID: group.id,
                 control: control,
                 newJoinerIDs: [person],
-                createdAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+                createdAtMs: ServerClock.shared.effectiveServerNowMs())
             let persisted = try persistSnapshotAndControlOutbox(group, outboxRecord: record)
             try await flushPendingV2Controls(for: persisted)
             revision += 1

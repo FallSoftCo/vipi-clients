@@ -158,7 +158,7 @@ final class SignalKeys {
             let nowMono = monoClockMs()
             if nowMono >= fetchedMono {
                 let monoRemaining = initialRemaining - (nowMono - fetchedMono)
-                remainingMs = cached.server_now_ms != nil ? monoRemaining : min(monoRemaining, wallRemaining)
+                remainingMs = min(monoRemaining, wallRemaining)
             } else {
                 remainingMs = wallRemaining
             }

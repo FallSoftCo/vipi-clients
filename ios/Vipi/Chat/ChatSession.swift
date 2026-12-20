@@ -297,7 +297,9 @@ struct AuthenticatedChatProfile: Decodable {
     }
     struct PushResult: Decodable {}
     func body(_ values: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: values) }
-    var now: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    var now: Int64 { ServerClock.shared.effectiveServerNowMs() }
+    var rawWallNow: Int64 { ServerClock.wallNowMs() }
+    var certValidationNow: Int64 { ServerClock.shared.sealedCertCheckNowMs() }
     func ensureOpen() throws {
         guard !closed else { throw CancellationError() }
         try Task.checkCancellation()

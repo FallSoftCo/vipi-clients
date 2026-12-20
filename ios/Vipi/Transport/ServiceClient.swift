@@ -186,10 +186,121 @@ extension ChatTransport {
 extension AuthenticationManager: ChatAccessTokenSource {}
 
 @MainActor final class ServiceClient: ChatTransport {
-    private static func makeEphemeralSession(protocolClasses: [AnyClass]? = nil) -> URLSession {
+    private struct ServerTimeProbe: Decodable {
+        let server_now_ms: Int64?
+    }
+
+    private static let quotaCap429Codes: Set<String> = [
+        "daily_quota_exceeded", "quota_exceeded", "chat_features_backlog_full"
+    ]
+    static let maxRetryAfterSeconds: TimeInterval = 30.0
+    static let default429CooldownSeconds: TimeInterval = 1.0
+    static let maxRateLimitScopes = 128
+
+    private var retryNotBeforeByScope: [String: TimeInterval] = [:]
+
+    static func normalizedRateLimitScope(method: String, path: String) -> String {
+        let parts = path.split(separator: "/").map(String.init)
+        var normalized: [String] = []
+        normalized.reserveCapacity(parts.count)
+        for (idx, part) in parts.enumerated() {
+            if UUID(uuidString: part) != nil {
+                normalized.append("{id}")
+                continue
+            }
+            if idx == 2, parts[0] == "v1" {
+                switch parts[1] {
+                case "people":
+                    normalized.append(part == "by-id" ? "by-id" : "{handle}")
+                    continue
+                case "blocks", "conversations", "messages", "groups", "account-deletions":
+                    let staticGroupSegments: Set<String> = ["skdm-requests", "invite-links"]
+                    if parts[1] == "groups", staticGroupSegments.contains(part) {
+                        normalized.append(part)
+                    } else if parts[1] == "messages", part == "pending" {
+                        normalized.append(part)
+                    } else if parts[1] == "groups", part == "invites" {
+                        normalized.append(part)
+                    } else {
+                        normalized.append("{id}")
+                    }
+                    continue
+                case "invitations":
+                    normalized.append(["claim", "activate", "draft"].contains(part) ? part : "{token}")
+                    continue
+                case "media":
+                    normalized.append(["capability", "uploads"].contains(part) ? part : "{id}")
+                    continue
+                default:
+                    break
+                }
+            }
+            if idx == 3, parts[0] == "v1" {
+                if parts[1] == "groups", parts[2] == "invites" {
+                    normalized.append("{token}")
+                    continue
+                }
+                if parts[1] == "groups", parts[2] == "invite-links" {
+                    normalized.append(["preview", "join"].contains(part) ? part : "{token}")
+                    continue
+                }
+                if parts[1] == "people", parts[2] == "by-id" {
+                    normalized.append("{id}")
+                    continue
+                }
+                if parts[1] == "media", ["capability", "uploads"].contains(parts[2]) {
+                    normalized.append("{id}")
+                    continue
+                }
+            }
+            if part.count >= 24 && part.rangeOfCharacter(from: .alphanumerics.inverted) == nil {
+                normalized.append("{id}")
+            } else {
+                normalized.append(part)
+            }
+        }
+        return "\(method.uppercased()) /\(normalized.joined(separator: "/"))"
+    }
+
+    private static func isRetryableGetDisconnect(_ error: URLError) -> Bool {
+        switch error.code {
+        case .networkConnectionLost, .cannotParseResponse:
+            return true
+        default:
+            return false
+        }
+    }
+
+    @discardableResult
+    private func recordRateLimitCooldown(scope: String, retryAfter: TimeInterval, code: String) -> TimeInterval? {
+        guard !Self.quotaCap429Codes.contains(code) else { return nil }
+        let clamped = min(Self.maxRetryAfterSeconds, max(0.25, retryAfter))
+        let jitter = max(0.0, min(0.5, retryJitter()))
+        let delay = clamped + jitter
+        let nowUptime = uptimeProvider()
+        retryNotBeforeByScope[scope] = max(retryNotBeforeByScope[scope] ?? 0, nowUptime + delay)
+        if retryNotBeforeByScope.count > Self.maxRateLimitScopes {
+            let expired = retryNotBeforeByScope.filter { $0.value <= nowUptime }.map(\.key)
+            for key in expired { retryNotBeforeByScope.removeValue(forKey: key) }
+            if retryNotBeforeByScope.count > Self.maxRateLimitScopes {
+                let oldest = retryNotBeforeByScope.sorted { $0.value < $1.value }
+                    .prefix(retryNotBeforeByScope.count - Self.maxRateLimitScopes)
+                for (key, _) in oldest { retryNotBeforeByScope.removeValue(forKey: key) }
+            }
+        }
+        return delay
+    }
+
+    static func makeEphemeralSession(
+        protocolClasses: [AnyClass]? = nil,
+        requestTimeout: TimeInterval = 30,
+        resourceTimeout: TimeInterval = 30
+    ) -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpCookieStorage = nil
+        config.timeoutIntervalForRequest = max(25, min(90, requestTimeout))
+        config.timeoutIntervalForResource = max(30, min(90, resourceTimeout))
         if let protocolClasses { config.protocolClasses = protocolClasses }
         return URLSession(configuration: config, delegate: NoServiceRedirects(), delegateQueue: nil)
     }
@@ -294,11 +405,20 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     private let http: URLSession
     private let eventHTTP: URLSession
     private let eventDelegate: EventSocketSessionDelegate
+    private let protocolClasses: [AnyClass]?
+    private let requestTimeout: TimeInterval
+    private let resourceTimeout: TimeInterval
+    private let serverClock: ServerClock
+    private let retryJitter: @Sendable () -> TimeInterval
+    private let uptimeProvider: @Sendable () -> TimeInterval
     let media: CiphertextTransport
     init(
         authentication: any ChatAccessTokenSource, userID: String,
         endpoint: URL = ServiceClient.defaultBaseURL, responseTimeout: TimeInterval = 30,
-        protocolClasses: [AnyClass]? = nil
+        protocolClasses: [AnyClass]? = nil,
+        serverClock: ServerClock = .shared,
+        retryJitter: @escaping @Sendable () -> TimeInterval = { Double.random(in: 0.0...0.5) },
+        uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) throws {
         var permitted = endpoint.scheme == "https"
         #if DEBUG
@@ -311,17 +431,20 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         self.authentication = authentication
         self.userID = userID
         self.endpoint = endpoint
+        self.protocolClasses = protocolClasses
+        self.requestTimeout = max(25, min(90, responseTimeout))
+        self.resourceTimeout = max(30, min(90, responseTimeout))
+        self.serverClock = serverClock
+        self.retryJitter = retryJitter
+        self.uptimeProvider = uptimeProvider
         media = try CiphertextTransport(endpoint: endpoint, protocolClasses: protocolClasses) {
             [authentication, userID] rejected in
             try await authentication.accessToken(for: userID, rejected: rejected)
         }
-        let config = URLSessionConfiguration.ephemeral
-        config.urlCache = nil
-        config.httpCookieStorage = nil
-        config.timeoutIntervalForRequest = max(25, min(90, responseTimeout))
-        config.timeoutIntervalForResource = max(30, min(90, responseTimeout))
-        if let protocolClasses { config.protocolClasses = protocolClasses }
-        http = URLSession(configuration: config, delegate: NoServiceRedirects(), delegateQueue: nil)
+        http = Self.makeEphemeralSession(
+            protocolClasses: protocolClasses,
+            requestTimeout: requestTimeout,
+            resourceTimeout: resourceTimeout)
         let events = URLSessionConfiguration.ephemeral
         events.urlCache = nil
         events.httpCookieStorage = nil
@@ -366,11 +489,27 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             query.isEmpty
             ? nil : query.sorted(by: { $0.key < $1.key }).map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let requestURL = components.url else { throw ServiceFailure(status: 0, code: "invalid_request") }
+        try Task.checkCancellation()
+        let scope = Self.normalizedRateLimitScope(method: method, path: path)
+        let nowUptime = uptimeProvider()
+        if let deadline = retryNotBeforeByScope[scope] {
+            if nowUptime < deadline {
+                throw ServiceFailure(
+                    status: 429,
+                    code: "rate_limited",
+                    retryAfterSeconds: ceil(deadline - nowUptime)
+                )
+            }
+            retryNotBeforeByScope.removeValue(forKey: scope)
+        }
         var token = try await authentication.accessToken(for: userID, rejected: nil)
+        var didFreshGetRetry = false
         for attempt in 0...1 {
+            try Task.checkCancellation()
             var request = URLRequest(url: requestURL)
             request.httpMethod = method
             request.httpBody = body
+            request.cachePolicy = .reloadIgnoringLocalCacheData
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             if device != nil, method == "GET", path == "/v1/messages/pending" {
@@ -386,36 +525,114 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 request.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
                 request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
             }
-            let (data, response) = try await BoundedHTTPClient.data(
-                for: request,
-                using: http,
-                maxBytes: 12_000_000,
-                overflowError: ServiceFailure(status: 0, code: "response_too_large"),
-                invalidResponseError: ServiceFailure(status: 0, code: "invalid_response")
-            )
-            if response.statusCode == 204, data.isEmpty, let noContent = NoContentResponse() as? T { return noContent }
-            if (200...299).contains(response.statusCode) { return try JSONDecoder().decode(T.self, from: data) }
-            let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
-            let nonRefreshable401 = ["device_revoked", "recent_sign_in_required"].contains(decodedError?.error ?? "")
-            let invitationNeedsSignIn =
-                response.statusCode == 401
-                && ["/v1/invitations", "/v1/invitations/claim", "/v1/invitations/activate"].contains(path)
-                && !nonRefreshable401
-            let code =
-                invitationNeedsSignIn
-                ? "sign_in_required"
-                : decodedError?.error ?? "service_unavailable"
-            if attempt == 0, response.statusCode == 401, !nonRefreshable401 {
-                token = try await authentication.accessToken(for: userID, rejected: token)
-            } else {
-                throw ServiceFailure(
-                    status: response.statusCode,
-                    code: code,
-                    nextChangeAt: decodedError?.next_change_at,
-                    retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
-                )
+            let startMonoMs = ServerClock.monotonicNowMs()
+            let (data, response, meta) = try await performRequestData(
+                for: request, isGET: method.uppercased() == "GET", allowFreshRetry: &didFreshGetRetry)
+            let endMonoMs = ServerClock.monotonicNowMs()
+            if (200...299).contains(response.statusCode) {
+                recordServerClockSample(
+                    path: path, data: data, response: response, meta: meta,
+                    rttMs: max(0, endMonoMs - startMonoMs))
+                if response.statusCode == 204, data.isEmpty, let noContent = NoContentResponse() as? T {
+                    return noContent
+                }
+                return try JSONDecoder().decode(T.self, from: data)
+            }
+            if let retryToken = try await handleRequestFailure(
+                status: response.statusCode, data: data, response: response,
+                path: path, scope: scope, attempt: attempt, token: token)
+            {
+                token = retryToken
             }
         }
         throw AuthenticationManager.SessionFailure.signInRequired
+    }
+
+    private func recordServerClockSample(
+        path: String, data: Data, response: HTTPURLResponse,
+        meta: BoundedHTTPClient.ResponseMeta, rttMs: Int64
+    ) {
+        if path == "/v1/sender-certificate",
+            let probe = try? JSONDecoder().decode(ServerTimeProbe.self, from: data),
+            let serverNowMs = probe.server_now_ms
+        {
+            serverClock.recordAuthenticatedSample(
+                serverNowMs: serverNowMs,
+                rttMs: rttMs,
+                fromExplicitEndpoint: true,
+                responseURL: response.url,
+                expectedBaseURL: endpoint,
+                statusCode: response.statusCode,
+                wasRedirected: meta.wasRedirected,
+                servedFromCache: meta.servedFromCache
+            )
+            return
+        }
+        serverClock.recordHTTPResponse(
+            response,
+            expectedBaseURL: endpoint,
+            rttMs: rttMs,
+            wasRedirected: meta.wasRedirected,
+            servedFromCache: meta.servedFromCache
+        )
+    }
+
+    private func performRequestData(
+        for request: URLRequest, isGET: Bool, allowFreshRetry: inout Bool
+    ) async throws -> (Data, HTTPURLResponse, BoundedHTTPClient.ResponseMeta) {
+        do {
+            return try await BoundedHTTPClient.dataWithMeta(
+                for: request, using: http, maxBytes: 12_000_000,
+                overflowError: ServiceFailure(status: 0, code: "response_too_large"),
+                invalidResponseError: ServiceFailure(status: 0, code: "invalid_response"))
+        } catch let urlError as URLError
+            where isGET && !allowFreshRetry && !Task.isCancelled && Self.isRetryableGetDisconnect(urlError)
+        {
+            try Task.checkCancellation()
+            allowFreshRetry = true
+            let freshSession = Self.makeEphemeralSession(
+                protocolClasses: protocolClasses,
+                requestTimeout: requestTimeout,
+                resourceTimeout: resourceTimeout)
+            defer { freshSession.invalidateAndCancel() }
+            var freshRequest = request
+            freshRequest.cachePolicy = .reloadIgnoringLocalCacheData
+            return try await BoundedHTTPClient.dataWithMeta(
+                for: freshRequest, using: freshSession, maxBytes: 12_000_000,
+                overflowError: ServiceFailure(status: 0, code: "response_too_large"),
+                invalidResponseError: ServiceFailure(status: 0, code: "invalid_response"))
+        }
+    }
+
+    private func handleRequestFailure(
+        status: Int, data: Data, response: HTTPURLResponse, path: String, scope: String, attempt: Int, token: String
+    ) async throws -> String? {
+        let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
+        let nonRefreshable401 = ["device_revoked", "recent_sign_in_required"].contains(decodedError?.error ?? "")
+        let invitationNeedsSignIn =
+            status == 401
+            && ["/v1/invitations", "/v1/invitations/claim", "/v1/invitations/activate"].contains(path)
+            && !nonRefreshable401
+        let code = invitationNeedsSignIn ? "sign_in_required" : decodedError?.error ?? "service_unavailable"
+        let retryRefDate = Date(timeIntervalSince1970: Double(serverClock.effectiveServerNowMs()) / 1_000.0)
+        let rawRetryAfter = ServiceFailure.parseRetryAfter(response, now: retryRefDate)
+        var effectiveRetryAfter = rawRetryAfter.map { min(Self.maxRetryAfterSeconds, max(0.0, $0)) }
+        if status == 429 {
+            let appliedDelay = recordRateLimitCooldown(
+                scope: scope, retryAfter: rawRetryAfter ?? Self.default429CooldownSeconds, code: code)
+            if let appliedDelay {
+                effectiveRetryAfter = ceil(appliedDelay)
+            }
+        } else if status == 503, let rawRetryAfter {
+            if let appliedDelay = recordRateLimitCooldown(scope: scope, retryAfter: rawRetryAfter, code: code) {
+                effectiveRetryAfter = ceil(appliedDelay)
+            }
+        }
+        if attempt == 0, status == 401, !nonRefreshable401 {
+            return try await authentication.accessToken(for: userID, rejected: token)
+        }
+        throw ServiceFailure(
+            status: status, code: code, nextChangeAt: decodedError?.next_change_at,
+            retryAfterSeconds: effectiveRetryAfter)
     }
 }

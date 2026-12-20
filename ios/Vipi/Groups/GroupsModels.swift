@@ -226,6 +226,91 @@ struct GroupMessage: Codable, Identifiable, Equatable, Sendable {
     var paymentRequest: PaymentRequestPayload? = nil
     var callMe: CallMePayload? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
+
+    var isInFlightPendingSend: Bool {
+        broadcastSeq == nil && (delivery == .queued || delivery == .sending)
+    }
+
+    var isUnsequencedTerminalFailure: Bool {
+        broadcastSeq == nil && (delivery == .failed || delivery == .expired)
+    }
+
+    private var sortBucket: Int {
+        if isInFlightPendingSend { return 3 }
+        if isUnsequencedTerminalFailure { return 2 }
+        if broadcastSeq != nil { return 1 }
+        return 0
+    }
+
+    /// Strict total order: legacy v1 (0) < sequenced GV2 by `broadcastSeq` (1) < unsequenced
+    /// terminal failures (2) < in-flight optimistic pending sends (3), tie-broken by `(createdAt, id)`.
+    /// Use `GroupMessage.sorted(_:)` when sorting a group collection so pure v1 groups preserve pure
+    /// `(createdAt, id)` order and `.failed`/`.expired` GV2 sends anchor at their exact timeline position.
+    static func isOrderedBefore(_ lhs: GroupMessage, _ rhs: GroupMessage) -> Bool {
+        let lhsKey = (lhs.sortBucket, lhs.broadcastSeq ?? 0, lhs.createdAt, lhs.id.uuidString.lowercased())
+        let rhsKey = (rhs.sortBucket, rhs.broadcastSeq ?? 0, rhs.createdAt, rhs.id.uuidString.lowercased())
+        return lhsKey < rhsKey
+    }
+
+    /// Orders a group message list with a strict total order:
+    /// - Pure v1 groups (no `broadcastSeq`): chronological `(createdAt, id)`.
+    /// - GV2 / upgraded v1→v2 groups: legacy v1 messages before `seq 1`, sequenced GV2 messages by
+    ///   `(broadcastSeq, createdAt, id)`, unsequenced `.failed`/`.expired` sends anchored immediately
+    ///   after the highest `broadcastSeq` with `createdAt <= msg.createdAt`, and in-flight `.queued`/
+    ///   `.sending` optimistic sends at the tail.
+    static func sorted(_ messages: [GroupMessage]) -> [GroupMessage] {
+        guard messages.count > 1 else { return messages }
+        let sequenced = messages.compactMap { msg -> (createdAt: Int64, seq: Int)? in
+            guard let seq = msg.broadcastSeq else { return nil }
+            return (msg.createdAt, seq)
+        }
+        guard !sequenced.isEmpty else {
+            return messages.sorted {
+                ($0.createdAt, $0.id.uuidString.lowercased()) < ($1.createdAt, $1.id.uuidString.lowercased())
+            }
+        }
+        let sortedByTime = sequenced.sorted { lhs, rhs in
+            lhs.createdAt != rhs.createdAt ? lhs.createdAt < rhs.createdAt : lhs.seq < rhs.seq
+        }
+        var prefixMaxSeq: [Int] = []
+        prefixMaxSeq.reserveCapacity(sortedByTime.count)
+        var runningMax = Int.min
+        for entry in sortedByTime {
+            runningMax = max(runningMax, entry.seq)
+            prefixMaxSeq.append(runningMax)
+        }
+        func anchorSeq(for createdAt: Int64) -> Int {
+            var lo = 0
+            var hi = sortedByTime.count
+            while lo < hi {
+                let mid = (lo + hi) / 2
+                if sortedByTime[mid].createdAt <= createdAt {
+                    lo = mid + 1
+                } else {
+                    hi = mid
+                }
+            }
+            return lo > 0 ? prefixMaxSeq[lo - 1] : 0
+        }
+        let keyed: [(key: (Int, Int, Int, Int64, String), message: GroupMessage)] = messages.map { msg in
+            let id = msg.id.uuidString.lowercased()
+            if msg.isInFlightPendingSend {
+                return ((2, 0, 0, msg.createdAt, id), msg)
+            }
+            if let seq = msg.broadcastSeq {
+                return ((1, seq, 0, msg.createdAt, id), msg)
+            }
+            if msg.isUnsequencedTerminalFailure {
+                return ((1, anchorSeq(for: msg.createdAt), 1, msg.createdAt, id), msg)
+            }
+            return ((0, 0, 0, msg.createdAt, id), msg)
+        }
+        return keyed.sorted { $0.key < $1.key }.map(\.message)
+    }
+
+    static func sortedNewestFirst(_ messages: [GroupMessage]) -> [GroupMessage] {
+        Array(sorted(messages).reversed())
+    }
 }
 struct GroupLocalPreferences: Codable, Equatable {
     static let maxOutOfOrderReadIDs = 128

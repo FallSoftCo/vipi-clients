@@ -225,12 +225,14 @@ final class MessagingCore {
         }
     }
     func queue(
-        id: UUID, peer: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
+        id: UUID, peer: UUID, text: String, createdAt: Int64, now: Int64, certNow: Int64? = nil,
+        attachments: [AttachmentManifest] = [],
         features: ChatFeatures? = nil, senderName: String? = nil, silent: Bool = false,
         collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
         paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
         urgency: String? = nil
     ) throws -> RoutedMessage {
+        let effectiveCertNow = certNow ?? now
         let envelope = try journal.queue(
             id: id, recipient: peer, text: text, createdAt: createdAt, now: now, attachments: attachments,
             features: features, senderDevice: device.id, senderName: senderName, silent: silent,
@@ -244,7 +246,7 @@ final class MessagingCore {
                 message: clear, for: address,
                 localAddress: local, sessionStore: store, identityStore: store, context: context)
             try vault.put("outgoing-route", id.uuidString.lowercased(), target)
-            if let cert = try keys.cachedSenderCertificateInTransaction(now: now) {
+            if let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) {
                 let isSilent = MessageJournal.isSilentControlMessage(
                     features: features, collabObj: collabObj, callMe: callMe, callSignal: callSignal)
                 let hint: UnidentifiedSenderMessageContent.ContentHint = isSilent ? .implicit : .default
@@ -271,11 +273,12 @@ final class MessagingCore {
             urgency: resolvedUrgency)
     }
 
-    func canSendSealedReceipt(to peer: UUID, now: Int64) throws -> Bool {
-        try vault.readTransaction {
+    func canSendSealedReceipt(to peer: UUID, now: Int64, certNow: Int64? = nil) throws -> Bool {
+        let effectiveCertNow = certNow ?? now
+        return try vault.readTransaction {
             let peerKey = peer.uuidString.lowercased()
             let address = try ProtocolAddress(name: peerKey, deviceId: 1)
-            guard try keys.cachedSenderCertificateInTransaction(now: now) != nil,
+            guard try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) != nil,
                 let targetData = try vault.get("peer-device", peerKey),
                 UUID(uuidString: String(decoding: targetData, as: UTF8.self)) != nil,
                 try store.loadSession(for: address, context: context) != nil
@@ -284,12 +287,15 @@ final class MessagingCore {
         }
     }
 
-    func queueSealedReceipt(ids: [UUID], kind: String, peer: UUID, now: Int64) throws -> RoutedMessage? {
+    func queueSealedReceipt(
+        ids: [UUID], kind: String, peer: UUID, now: Int64, certNow: Int64? = nil
+    ) throws -> RoutedMessage? {
         guard !ids.isEmpty, ["delivery", "read"].contains(kind) else { return nil }
+        let effectiveCertNow = certNow ?? now
         return try vault.transaction {
             let peerKey = peer.uuidString.lowercased()
             let address = try ProtocolAddress(name: peerKey, deviceId: 1)
-            guard let cert = try keys.cachedSenderCertificateInTransaction(now: now),
+            guard let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow),
                 let targetData = try vault.get("peer-device", peerKey),
                 let targetDevice = UUID(uuidString: String(decoding: targetData, as: UTF8.self)),
                 try store.loadSession(for: address, context: context) != nil
@@ -313,9 +319,12 @@ final class MessagingCore {
         }
     }
 
-    func encryptOpaqueSealed(_ plaintext: Data, for peer: UUID, now: Int64) throws -> Data? {
-        try vault.transaction {
-            guard let cert = try keys.cachedSenderCertificateInTransaction(now: now) else { return nil }
+    func encryptOpaqueSealed(
+        _ plaintext: Data, for peer: UUID, now: Int64, certNow: Int64? = nil
+    ) throws -> Data? {
+        let effectiveCertNow = certNow ?? now
+        return try vault.transaction {
+            guard let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) else { return nil }
             let peerKey = peer.uuidString.lowercased()
             let address = try ProtocolAddress(name: peerKey, deviceId: 1)
             let encrypted = try signalEncrypt(
@@ -380,14 +389,16 @@ final class MessagingCore {
 
     func decryptOpaqueSealed(
         _ sealed: Data, expectedSender: UUID, cacheKey: String, now: Int64,
-        stampedAtMs: Int64? = nil, maxAgeMs: Int64 = MessagingCore.groupInviteCertMaxAgeMs
+        stampedAtMs: Int64? = nil, maxAgeMs: Int64 = MessagingCore.groupInviteCertMaxAgeMs,
+        certNow: Int64? = nil
     ) throws -> Data {
-        try vault.transaction {
+        let effectiveCertNow = certNow ?? now
+        return try vault.transaction {
             if let cached = try vault.get("sealed-opaque-cache", cacheKey) {
                 return cached
             }
             let certValidationMs = Self.resolveCertValidationTimeMs(
-                now: now, stampedAtMs: stampedAtMs, maxAgeMs: maxAgeMs)
+                now: effectiveCertNow, stampedAtMs: stampedAtMs, maxAgeMs: maxAgeMs)
             let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(
                 sealed, now: certValidationMs)
             guard senderUUID == expectedSender else { throw MessageJournal.Failure.invalidMessage }
@@ -400,12 +411,13 @@ final class MessagingCore {
 
     func peekSenderUUID(
         _ item: RoutedMessage.Received,
-        now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+        now: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+        certNow: Int64? = nil
     ) -> UUID? {
         if let senderID = item.sender_id { return senderID }
         guard item.cipher_type == 4 else { return nil }
         let certTime = Self.resolveCertValidationTimeMs(
-            now: now, stampedAtMs: item.accepted_at_ms, maxAgeMs: Self.pendingCertMaxAgeMs)
+            now: certNow ?? now, stampedAtMs: item.accepted_at_ms, maxAgeMs: Self.pendingCertMaxAgeMs)
         return try? vault.readTransaction {
             let usmc = try UnidentifiedSenderMessageContent(
                 message: item.ciphertext, identityStore: store, context: context)
@@ -419,23 +431,36 @@ final class MessagingCore {
         }
     }
 
+    private func receiveNonSealedIncoming(
+        _ item: RoutedMessage.Received, account: UUID, now: Int64, certNow: Int64?, acceptedAtMs: Int64?,
+        isBlocked: (UUID) -> Bool, validate: (UUID) throws -> Void, onNew: () -> Void,
+        commitMetadata: () throws -> Void
+    ) throws -> ReceivedOutcome {
+        let routed = try item.routed(account: account)
+        if isBlocked(routed.envelope.sender) {
+            return ReceivedOutcome(
+                sender: routed.envelope.sender, chat: nil, isReceipt: false, droppedBlocked: true)
+        }
+        let saved = try receive(
+            routed, now: now, certNow: certNow, serverAcceptedAtMs: acceptedAtMs,
+            validate: { try validate(routed.envelope.sender) }, onNew: onNew,
+            commitMetadata: commitMetadata)
+        return ReceivedOutcome(sender: routed.envelope.sender, chat: saved, isReceipt: false)
+    }
+
     func receiveIncoming(
         _ item: RoutedMessage.Received, account: UUID, now: Int64,
         fallbackAcceptedAtMs: Int64? = nil,
+        certNow: Int64? = nil,
         isBlocked: (UUID) -> Bool = { _ in false },
         validate: (UUID) throws -> Void = { _ in }, onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}
     ) throws -> ReceivedOutcome {
+        let acceptedAtMs = item.accepted_at_ms ?? fallbackAcceptedAtMs
         guard item.cipher_type == 4 else {
-            let routed = try item.routed(account: account)
-            if isBlocked(routed.envelope.sender) {
-                return ReceivedOutcome(
-                    sender: routed.envelope.sender, chat: nil, isReceipt: false, droppedBlocked: true)
-            }
-            let saved = try receive(
-                routed, now: now, validate: { try validate(routed.envelope.sender) }, onNew: onNew,
-                commitMetadata: commitMetadata)
-            return ReceivedOutcome(sender: routed.envelope.sender, chat: saved, isReceipt: false)
+            return try receiveNonSealedIncoming(
+                item, account: account, now: now, certNow: certNow, acceptedAtMs: acceptedAtMs,
+                isBlocked: isBlocked, validate: validate, onNew: onNew, commitMetadata: commitMetadata)
         }
         guard !item.hasGroupContext, item.recipient_device_id == device.id,
             (32...65536).contains(item.ciphertext.count)
@@ -443,7 +468,7 @@ final class MessagingCore {
         let created = try item.parseCreatedAt()
         let ciphertextHash = Data(SHA256.hash(data: item.ciphertext))
         let certValidationMs = Self.resolveCertValidationTimeMs(
-            now: now, stampedAtMs: item.accepted_at_ms ?? fallbackAcceptedAtMs,
+            now: certNow ?? now, stampedAtMs: acceptedAtMs,
             maxAgeMs: Self.pendingCertMaxAgeMs)
         let result: (outcome: ReceivedOutcome, inserted: Bool) = try vault.transaction {
             let msgKey = item.id.uuidString.lowercased()
@@ -527,8 +552,8 @@ final class MessagingCore {
                 id: item.id, sender: senderUUID, recipient: account, createdAt: created, type: 4,
                 ciphertext: item.ciphertext)
             let outcome = try journal.receiveInTransaction(
-                env, now: now, senderDevice: senderDevice, commitMetadata: commitMetadata,
-                decrypt: { _, _ in clear })
+                env, now: now, senderDevice: senderDevice, serverAcceptedAtMs: acceptedAtMs,
+                commitMetadata: commitMetadata, decrypt: { _, _ in clear })
             let isSilent = MessageJournal.isSilentControlMessage(
                 features: outcome.chat.features, collabObj: outcome.chat.collabObj,
                 callMe: outcome.chat.callMe, callSignal: outcome.chat.callSignal,
@@ -542,14 +567,17 @@ final class MessagingCore {
         return result.outcome
     }
     func receive(
-        _ value: RoutedMessage, now: Int64, validate: () throws -> Void = {}, onNew: () -> Void = {},
+        _ value: RoutedMessage, now: Int64, certNow: Int64? = nil, serverAcceptedAtMs: Int64? = nil,
+        validate: () throws -> Void = {}, onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}
     ) throws -> StoredChat {
         guard value.recipientDevice == device.id else { throw MessageJournal.Failure.invalidMessage }
         let peer = value.envelope.sender.uuidString.lowercased(),
             sender = Data(value.senderDevice.uuidString.lowercased().utf8)
+        let effectiveCertNow = certNow ?? now
         return try journal.receive(
-            value.envelope, now: now, senderDevice: value.senderDevice, onNew: onNew, commitMetadata: commitMetadata,
+            value.envelope, now: now, senderDevice: value.senderDevice, serverAcceptedAtMs: serverAcceptedAtMs,
+            onNew: onNew, commitMetadata: commitMetadata,
             validateRoute: {
                 try validate()
                 if let stored = try vault.get("incoming-route", value.envelope.id.uuidString.lowercased()) {
@@ -569,7 +597,8 @@ final class MessagingCore {
         ) { type, bytes in
             let address = try ProtocolAddress(name: peer, deviceId: 1), clear: Data
             if type == 4 {
-                let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(bytes, now: now)
+                let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(
+                    bytes, now: effectiveCertNow)
                 guard senderUUID == value.envelope.sender else { throw MessageJournal.Failure.invalidMessage }
                 clear = try decryptSealedContentInTransaction(
                     usmc, peerKey: peer, certIdentityData: certIdentityData)

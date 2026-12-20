@@ -30,6 +30,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     private let uploadAttachments: ([AttachmentManifest]) async throws -> Void
     private let onCommitted: (GroupMessage) -> Void
     private let nowMsProvider: () -> Int64
+    private let certNowMsProvider: () -> Int64
     var onRosterRefreshed: ((GroupSnapshot) -> Void)?
     var onPeerIdentityChanged: ((UUID) -> Void)?
     private var lastBootstrapRequestAtMs: [UUID: Int64] = [:]
@@ -47,7 +48,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         uploadAttachments: @escaping ([AttachmentManifest]) async throws -> Void = { _ in },
         onCommitted: @escaping (GroupMessage) -> Void = { _ in },
         onRosterRefreshed: ((GroupSnapshot) -> Void)? = nil,
-        nowMsProvider: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+        nowMsProvider: @escaping () -> Int64 = { ServerClock.shared.effectiveServerNowMs() },
+        certNowMsProvider: @escaping () -> Int64 = { ServerClock.shared.sealedCertCheckNowMs() }
     ) {
         self.account = account
         self.api = api
@@ -66,9 +68,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         self.onCommitted = onCommitted
         self.onRosterRefreshed = onRosterRefreshed
         self.nowMsProvider = nowMsProvider
+        self.certNowMsProvider = certNowMsProvider
     }
 
     private var nowMs: Int64 { nowMsProvider() }
+
+    private func clockSnapshot() -> (nowMs: Int64, certNowMs: Int64) {
+        let now = nowMsProvider()
+        return (now, max(certNowMsProvider(), now))
+    }
 
     // MARK: - Broadcast Cursor & Durable Control Outbox
 
@@ -489,8 +497,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     /// membership and block state.
     @discardableResult
     func receiveIncomingSKDM(_ item: GroupIncoming, group: GroupSnapshot?) throws -> [GroupMessage] {
+        let snapshot = clockSnapshot()
         let outcome = try worker.receiveIncomingSKDMOutcome(
-            item, group: group, blockedSnapshot: blockedPeersProvider(), nowMs: nowMs)
+            item, group: group, blockedSnapshot: blockedPeersProvider(),
+            nowMs: snapshot.nowMs, certNowMs: snapshot.certNowMs)
         let isBootstrapped = (try? membership.current(item.group_id)) != nil
         if isBootstrapped {
             bootstrapPendingGroupIDs.remove(item.group_id)

@@ -553,14 +553,14 @@ final class GroupsCrypto {
                 if let collab = message.collabObj {
                     try VipiCollabStore.applyIncomingInTransaction(
                         vault, ref: .group(message.groupID), payload: collab, sender: message.sender,
-                        now: Int64(Date().timeIntervalSince1970 * 1000))
+                        now: ServerClock.shared.effectiveServerNowMs())
                 }
                 try localStore.saveMessageInTransaction(message)
                 try holdBudget.releaseInTransaction(kind: "quarantine", id: proofKey)
                 try vault.remove("group-quarantine-proof", proofKey)
                 released.append(message)
             }
-            return released.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+            return GroupMessage.sorted(released)
         }
     }
     func receipts() throws -> [UUID] {

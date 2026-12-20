@@ -33,7 +33,7 @@ extension GroupsSession {
         var value = GroupMessage(
             id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch, membershipRevision: approved.revision,
             sender: account, text: text,
-            createdAt: Int64(Date().timeIntervalSince1970 * 1000), delivery: .queued, features: features,
+            createdAt: ServerClock.shared.effectiveServerNowMs(), delivery: .queued, features: features,
             collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
         guard features == features?.validated(in: text),
             (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments),
@@ -88,7 +88,7 @@ extension GroupsSession {
             guard isActive(value.groupID), var roster = snapshot(value.groupID), roster.role(for: account) != nil else {
                 throw GroupsFailure.notMember
             }
-            let now = Int64(Date().timeIntervalSince1970 * 1000)
+            let now = ServerClock.shared.effectiveServerNowMs()
             guard now < value.createdAt + MessageJournal.ttl else {
                 var expired = value
                 expired.delivery = .expired
@@ -440,7 +440,7 @@ extension GroupsSession {
                 try await preparePeer(member.id)
             }
             let fanout = try controls.prepare(
-                id: plan.id, roster: plan.group, change: plan.change, now: Int64(Date().timeIntervalSince1970 * 1000))
+                id: plan.id, roster: plan.group, change: plan.change, now: ServerClock.shared.effectiveServerNowMs())
             if let originalDevice = plan.originalDevice {
                 let op = try PreparedGroupOperation.capture(
                     group: plan.group.id, request: plan.id, action: "control", expectedEpoch: plan.group.epoch,
@@ -462,7 +462,7 @@ extension GroupsSession {
     }
     func receivedControl(_ item: GroupIncoming) throws {
         guard !closed else { throw CancellationError() }
-        try controls.receive(item, now: Int64(Date().timeIntervalSince1970 * 1000))
+        try controls.receive(item, now: ServerClock.shared.effectiveServerNowMs())
         for message in try crypto.releaseAuthorized(item.group_id) where message.features?.reaction == nil {
             committed(message)
         }
@@ -471,7 +471,7 @@ extension GroupsSession {
     func received(_ item: GroupIncoming) throws -> GroupMessage? {
         guard !closed else { throw CancellationError() }
         let duplicate = try store.message(item.group_id, id: item.group_message_id) != nil
-        let value = try crypto.receive(item, now: Int64(Date().timeIntervalSince1970 * 1000))
+        let value = try crypto.receive(item, now: ServerClock.shared.effectiveServerNowMs())
         revision += 1
         if let value, !duplicate, value.features?.reaction == nil, value.delivery == .received {
             committed(value)

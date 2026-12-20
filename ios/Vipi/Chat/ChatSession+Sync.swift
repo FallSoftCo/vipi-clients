@@ -50,7 +50,7 @@ extension ChatSession {
         } catch {}
     }
     func ensureSenderCertificate(_ core: MessagingCore) async throws {
-        if try core.keys.cachedSenderCertificate(now: now) != nil { return }
+        if try core.keys.cachedSenderCertificate(now: certValidationNow) != nil { return }
         let response: CertificateResult
         do {
             response = try await request("GET", "/v1/sender-certificate", device: core.device)
@@ -217,6 +217,7 @@ extension ChatSession {
                                 var inserted = false
                                 let outcome = try core.receiveIncoming(
                                     item, account: profile!.id, now: now,
+                                    certNow: certValidationNow,
                                     isBlocked: { self.blockedPeers.contains($0) },
                                     onNew: { inserted = true })
                                 let notificationArrival =
@@ -260,7 +261,9 @@ extension ChatSession {
                                 }
                                 continue
                             } catch DurableSignalStore.Failure.identityChanged {
-                                if let senderID = core.peekSenderUUID(item, now: now) ?? item.sender_id {
+                                if let senderID = core.peekSenderUUID(
+                                    item, now: now, certNow: certValidationNow) ?? item.sender_id
+                                {
                                     try recordIdentityChange(senderID)
                                     peerNotices[senderID] = String(
                                         localized:
@@ -277,7 +280,9 @@ extension ChatSession {
                                 let decryptMessage = String(
                                     localized:
                                         "A message couldn’t be opened securely. Your existing conversations are saved.")
-                                if let senderID = core.peekSenderUUID(item, now: now) ?? item.sender_id {
+                                if let senderID = core.peekSenderUUID(
+                                    item, now: now, certNow: certValidationNow) ?? item.sender_id
+                                {
                                     peerNotices[senderID] = decryptMessage
                                 } else {
                                     passHadNotice = true
@@ -320,7 +325,7 @@ extension ChatSession {
                             if !isTrustedLive(peer) { continue }
                             do {
                                 if let routed = try core.queueSealedReceipt(
-                                    ids: ids, kind: "delivery", peer: peer, now: now)
+                                    ids: ids, kind: "delivery", peer: peer, now: now, certNow: certValidationNow)
                                 {
                                     let _: Status = try await request(
                                         "POST", "/v1/messages", body: routed.sendData(), device: core.device)
@@ -402,6 +407,7 @@ extension ChatSession {
             guard isDraftStillQueued(draft.id) else { return }
             _ = try core.queue(
                 id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
+                certNow: certValidationNow,
                 attachments: draft.attachments ?? [], features: draft.features,
                 senderName: profile?.display_name, silent: draft.silent == true,
                 collabObj: draft.collabObj, callMe: draft.callMe, paymentRequest: draft.paymentRequest,
@@ -458,7 +464,7 @@ extension ChatSession {
             guard try core.journal.outgoing(envelope.id) != nil else { return false }
             let routed = try core.queue(
                 id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
-                now: now, attachments: saved.attachments ?? [], features: saved.features,
+                now: now, certNow: certValidationNow, attachments: saved.attachments ?? [], features: saved.features,
                 senderName: profile?.display_name, silent: saved.silent == true,
                 collabObj: saved.collabObj, callMe: saved.callMe, paymentRequest: saved.paymentRequest,
                 callSignal: saved.callSignal)

@@ -79,7 +79,7 @@ enum GroupsV2BroadcastCodec: Sendable {
     }
 
     static let maxClockSkewMs: Int64 = 300_000
-    static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000
+    static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000 + 300_000
 
     static func parseBroadcastTimestampMs(_ raw: String) -> Int64? {
         let formatter = ISO8601DateFormatter()

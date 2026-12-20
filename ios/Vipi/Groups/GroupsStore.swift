@@ -144,7 +144,7 @@ final class GroupsStore: @unchecked Sendable {
             if page.count < 100 { break }
             cursor = page.last
         }
-        return result.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+        return GroupMessage.sorted(result)
     }
     func saveMessageInTransaction(_ value: GroupMessage) throws {
         let id = key(value.groupID) + "/" + key(value.id)
@@ -261,8 +261,7 @@ final class GroupsStore: @unchecked Sendable {
                 else { continue }
                 result.append(message)
             }
-            return Array(
-                result.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }.prefix(limit))
+            return Array(GroupMessage.sorted(result).prefix(limit))
         }
     }
     func unread(_ group: UUID, account: UUID) throws -> Int {
@@ -461,7 +460,11 @@ final class GroupsStore: @unchecked Sendable {
                     result.append(message)
                 }
             }
-            return (result, hasMore ? pageCursors.last : nil, hasMore)
+            return (
+                GroupMessage.sortedNewestFirst(result),
+                hasMore ? pageCursors.last : nil,
+                hasMore
+            )
         }
     }
     static func isHistoryBackfillDoneInTransaction(_ vault: MessageVault, group: UUID) throws -> Bool {
