@@ -184,10 +184,7 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
     private fun validateAddress(kind: String, id: String) {
         check(!closed) { "Message vault is closed" }
         check(database.inTransaction()) { "Message records require an atomic transaction" }
-        require(kind.matches(Regex("[a-z-]{1,48}")) && id.length in 1..512 && '\u0000' !in id)
-        require(!(kind == "metadata" && id == DEK_RECORD_ID)) {
-            "Reserved internal metadata record"
-        }
+        validateAddressParts(kind, id)
     }
 
     private fun insertRecord(kind: String, id: String, bytes: ByteArray) {
@@ -335,7 +332,17 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
         private const val VERSION_DEK: Byte = 2
         private const val DEK_BYTES = 32
         private const val DEK_RECORD_ID = "vault-dek-v1"
+        private val KIND_REGEX = Regex("[a-z-]{1,48}")
         private val keyLock = Any()
         private val secureRandom = SecureRandom()
+
+        internal fun validateAddressParts(kind: String, id: String) {
+            require(KIND_REGEX.matches(kind) && id.length in 1..512 && '\u0000' !in id) {
+                "Invalid vault address: kind='$kind'"
+            }
+            require(!(kind == "metadata" && id == DEK_RECORD_ID)) {
+                "Reserved internal metadata record"
+            }
+        }
     }
 }

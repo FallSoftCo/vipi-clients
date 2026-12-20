@@ -17,8 +17,10 @@ import co.fallsoft.vipi.chat.ProfileAvatar
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.chat.avatar
 import co.fallsoft.vipi.chat.storeAvatar
+import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.CallSignalType
@@ -788,14 +790,33 @@ class HistoryBackupAndCoreStoresTest {
         assertFalse(feedback.eligible(FeedbackPrompt.REVIEW, "session-2", 203L * dayMs))
         assertTrue(feedback.eligible(FeedbackPrompt.REVIEW, "session-2", 208L * dayMs))
 
+        // Guard against invalid vault kinds (e.g. digits like the retired "group-v2-pending")
+        // entering DeviceRecovery or GroupsV2SenderKeys.
+        assertEquals(
+            "group-broadcast-pending",
+            GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST,
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            MessageVault.validateAddressParts("group-v2-pending", "enumerate")
+        }
+        for (kind in GroupsV2SenderKeys.ALL_VAULT_KINDS) {
+            MessageVault.validateAddressParts(kind, "enumerate")
+        }
+
         // DeviceCredential load is idempotent; DeviceRecovery candidate + commit rotates device &
         // fails pending sends while preserving remote peer-device pins.
         val firstDevice = DeviceCredential.load(vault)
         assertEquals(firstDevice, DeviceCredential.load(vault))
         val pendingOut = UUID.randomUUID()
         val queuedDraft = UUID.randomUUID()
+        val pendingBroadcastKey = "${UUID.randomUUID()}/${UUID.randomUUID()}"
         vault.transaction {
             vault.put("peer-device", peer.toString(), UUID.randomUUID().toString().toByteArray())
+            vault.put(
+                GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST,
+                pendingBroadcastKey,
+                "{}".toByteArray(),
+            )
             vault.put(
                 "outgoing",
                 pendingOut.toString(),
@@ -828,6 +849,7 @@ class HistoryBackupAndCoreStoresTest {
                     .state,
             )
             assertTrue(vault.ids("pending").isEmpty())
+            assertTrue(vault.ids(GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST).isEmpty())
             assertNotNull(vault.get("peer-device", peer.toString()))
             assertNotNull(vault.get("local", "identity"))
         }

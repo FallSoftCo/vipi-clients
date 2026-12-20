@@ -417,11 +417,38 @@ class DeviceRecoveryDeviceTest {
                         )
                         val prior = requireNotNull(old.securityNumber(peer))
                         old.setIdentityVerified(true, peer, prior)
+                        val pendingBroadcastKey = "${UUID.randomUUID()}/${UUID.randomUUID()}"
+                        val pendingBytes = "{\"expected_epoch\":1}".toByteArray(Charsets.UTF_8)
+                        lv.transaction {
+                            for (kind in GroupsV2SenderKeys.ALL_VAULT_KINDS) {
+                                lv.ids(kind)
+                            }
+                            lv.put(
+                                GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST,
+                                pendingBroadcastKey,
+                                pendingBytes,
+                            )
+                            assertArrayEquals(
+                                pendingBytes,
+                                lv.get(
+                                    GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST,
+                                    pendingBroadcastKey,
+                                ),
+                            )
+                        }
                         DeviceRecovery.commit(
                             lv,
                             old.device,
                             DeviceRecovery.candidate(lv, old.device),
                         )
+                        lv.transaction {
+                            assertNull(
+                                lv.get(
+                                    GroupsV2SenderKeys.KIND_V2_PENDING_BROADCAST,
+                                    pendingBroadcastKey,
+                                )
+                            )
+                        }
                         val next = MessagingCore(lv)
                         assertFalse(next.hasSession(peer))
                         assertFalse(next.securityNumber(peer)!!.verified)

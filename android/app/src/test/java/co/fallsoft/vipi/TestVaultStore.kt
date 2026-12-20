@@ -1,5 +1,6 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 
@@ -68,30 +69,35 @@ internal class TestVaultStore(override val account: UUID = UUID.randomUUID()) : 
 
     override fun get(kind: String, id: String): ByteArray? {
         checkTx()
+        MessageVault.validateAddressParts(kind, id)
         getCalls++
         return records[kind to id]?.copyOf()
     }
 
     override fun put(kind: String, id: String, value: ByteArray) {
         checkTx()
+        MessageVault.validateAddressParts(kind, id)
         putCalls++
         records[kind to id] = value.copyOf()
     }
 
     override fun remove(kind: String, id: String) {
         checkTx()
+        MessageVault.validateAddressParts(kind, id)
         removeCalls++
         records.remove(kind to id)
     }
 
     override fun ids(kind: String): List<String> {
         checkTx()
+        MessageVault.validateAddressParts(kind, "enumerate")
         idsCalls++
         return records.keys.filter { it.first == kind }.map { it.second }.sorted()
     }
 
     override fun pageIDs(kind: String, prefix: String, before: String?, limit: Int): List<String> {
         checkTx()
+        MessageVault.validateAddressParts(kind, prefix.ifEmpty { "enumerate" })
         pageCalls++
         require(limit in 1..100)
         val upper = prefix + '\uFFFF'

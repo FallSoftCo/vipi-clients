@@ -434,7 +434,7 @@ internal class GroupsV2SenderKeys(
     /**
      * Atomically replays a previously persisted Sender Key ciphertext for `(groupId, messageId)`
      * while `expectedEpoch` and `kind` still match, OR encrypts once and persists the exact
-     * ciphertext into `"group-v2-pending"` inside the exact same vault transaction as
+     * ciphertext into `"group-broadcast-pending"` inside the exact same vault transaction as
      * [encryptBroadcastInTransaction] so retries never advance the Sender Key ratchet twice.
      */
     fun encryptOrLoadPendingBroadcast(
@@ -899,7 +899,7 @@ internal class GroupsV2SenderKeys(
         const val KIND_SKDM_ENVELOPE = "group-skdm-envelope"
         const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
         const val KIND_V2_CONTROL_OUTBOX = "group-control-outbox"
-        const val KIND_V2_PENDING_BROADCAST = "group-v2-pending"
+        const val KIND_V2_PENDING_BROADCAST = "group-broadcast-pending"
         const val KIND_BROADCAST_ACKED_CURSOR = "group-broadcast-acked-cursor"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128

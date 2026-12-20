@@ -35,6 +35,7 @@ import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.FullMessageTranslationStore
 import co.fallsoft.vipi.immersion.ImmersionBrowserBridge
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.IntroducedWords
 import co.fallsoft.vipi.immersion.WordMessagePlan
 import co.fallsoft.vipi.media.CallAudioController
 import co.fallsoft.vipi.media.CallAudioRoute
@@ -1126,9 +1127,7 @@ class RedTeamRound3AppUnitTest {
                 meaningLanguage = "en",
                 mode = ImmersionMode.NEW_WORD,
             )
-        val legacyPlanKey =
-            listOf("word-message-plan-v1", msgId, WordMessagePlan.hash(text), "en", "es")
-                .joinToString("\u0000")
+        val legacyPlanKey = IntroducedWords(vault).planKey(msgId, text, "en", "es")
         val legacyPlan =
             WordMessagePlan(
                 originalHash = WordMessagePlan.hash(text),
