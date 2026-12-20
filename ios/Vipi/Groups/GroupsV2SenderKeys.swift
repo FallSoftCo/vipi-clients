@@ -74,6 +74,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
     static let skipBackoffKind = "group-sk-skip"
     static let quarantineKind = "group-sk-quarantine"
     static let skdmReceiptKind = "group-skdm-envelope"
+    static let pendingBroadcastKind = "group-broadcast-pending"
     /// Canonical list of all device-scoped Groups v2 vault kinds cleared on local device replacement.
     static let allDeviceVaultKinds: [String] = [
         "sender-key",
@@ -84,6 +85,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         controlQuarantineKind,
         peerKeyGenKind,
         skdmReceiptKind,
+        pendingBroadcastKind,
         GroupsV2CryptoWorker.cursorKind,
         GroupsV2CryptoWorker.failedControlKind
     ]
@@ -456,24 +458,31 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         _ plaintext: Data, groupID: UUID, nowMs: Int64, serverKeyGeneration: Int = 1
     ) throws -> (ciphertext: Data, cipherType: Int) {
         try vault.transaction {
-            guard !plaintext.isEmpty, plaintext.count <= 60_000 else { throw Failure.invalidPayload }
-            let decision = try evaluateRotationInTransaction(
-                groupID: groupID, nowMs: nowMs, serverKeyGeneration: serverKeyGeneration)
-            guard !decision.mustRotate, let meta = try metaInTransaction(for: groupID) else {
-                throw Failure.rotationRequired
-            }
-            let local = try localAddress()
-            let cipher = try groupEncrypt(
-                plaintext, from: local, distributionId: groupID, store: core.store, context: context)
-            let serialized = cipher.serialize()
-            let cipherType = Int(cipher.messageType.rawValue)
-            guard cipherType == Self.senderKeyCipherType, (32...65_536).contains(serialized.count) else {
-                throw Failure.invalidCiphertext
-            }
-            let nextCount = meta.messages_sent + 1
-            try vault.put(Self.messageCountKind, key(groupID), Data(String(nextCount).utf8))
-            return (serialized, cipherType)
+            try encryptBroadcastInTransaction(
+                plaintext, groupID: groupID, nowMs: nowMs, serverKeyGeneration: serverKeyGeneration)
         }
+    }
+
+    func encryptBroadcastInTransaction(
+        _ plaintext: Data, groupID: UUID, nowMs: Int64, serverKeyGeneration: Int = 1
+    ) throws -> (ciphertext: Data, cipherType: Int) {
+        guard !plaintext.isEmpty, plaintext.count <= 60_000 else { throw Failure.invalidPayload }
+        let decision = try evaluateRotationInTransaction(
+            groupID: groupID, nowMs: nowMs, serverKeyGeneration: serverKeyGeneration)
+        guard !decision.mustRotate, let meta = try metaInTransaction(for: groupID) else {
+            throw Failure.rotationRequired
+        }
+        let local = try localAddress()
+        let cipher = try groupEncrypt(
+            plaintext, from: local, distributionId: groupID, store: core.store, context: context)
+        let serialized = cipher.serialize()
+        let cipherType = Int(cipher.messageType.rawValue)
+        guard cipherType == Self.senderKeyCipherType, (32...65_536).contains(serialized.count) else {
+            throw Failure.invalidCiphertext
+        }
+        let nextCount = meta.messages_sent + 1
+        try vault.put(Self.messageCountKind, key(groupID), Data(String(nextCount).utf8))
+        return (serialized, cipherType)
     }
 
     func processIncomingSKDM(

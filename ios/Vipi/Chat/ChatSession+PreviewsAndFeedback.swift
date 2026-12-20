@@ -28,13 +28,23 @@ extension ChatSession {
             !blockedPeers.contains(peer), !changedIdentities.contains(peer), let vault
         else { return nil }
         return try? vault.transaction {
-            guard try vault.get("blocked", peer.uuidString.lowercased()) == nil,
-                try vault.get("identity-change", peer.uuidString.lowercased()) == nil,
+            let peerKey = peer.uuidString.lowercased()
+            guard try vault.get("blocked", peerKey) == nil,
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey)),
                 let row = try vault.get("incoming", message.uuidString.lowercased())
             else { return nil }
             let saved = try JSONDecoder().decode(StoredChat.self, from: row)
             return saved.envelope.recipient == account && saved.envelope.sender == peer ? peer : nil
         }
+    }
+    func groupNotificationDestination(account: UUID?, group: UUID?) -> UUID? {
+        guard ready, !needsReauthentication, !closed, let group, let profile else { return nil }
+        if let account, profile.id != account { return nil }
+        guard let groups, groups.isActive(group),
+            let snapshot = groups.snapshot(group),
+            snapshot.role(for: profile.id) != nil
+        else { return nil }
+        return group
     }
     func setOutsidePreviews(_ enabled: Bool) throws {
         guard let vault, ready, !closed, !needsReauthentication else { throw MessageVault.Failure.missingKey }

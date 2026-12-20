@@ -17,12 +17,54 @@ final class AttachmentRepository: Sendable {
     private let root: URL
     private let verified: URL
     private let crypto = MediaCryptography.shared
+    private let protectedBlobIDsProvider: (@Sendable () -> Set<String>)?
+    private let uploadCompletePollDelaysMs: [UInt64]
     static let maxCiphertextDiskBytes = 512 * 1024 * 1024
     static let maxVerifiedDiskBytes = 64 * 1024 * 1024
+    static let maxRawStagingBytes = 200 * 1024 * 1024
     static let maxPhotoSidePixels = 4096
     static let stagingDirectoryName = "vipi-media-staging"
-    init(account: UUID, directory: URL? = nil) throws {
+    static let defaultUploadCompletePollDelaysMs: [UInt64] = [300, 600, 1_200, 2_000]
+
+    private final class ProtectedProviderRegistry: @unchecked Sendable {
+        private let lock = NSLock()
+        private var providers: [UUID: @Sendable () -> Set<String>] = [:]
+
+        func register(account: UUID, provider: @escaping @Sendable () -> Set<String>) {
+            lock.withLock { providers[account] = provider }
+        }
+
+        func unregister(account: UUID) {
+            _ = lock.withLock { providers.removeValue(forKey: account) }
+        }
+
+        func protectedBlobIDs(for account: UUID) -> Set<String> {
+            let provider = lock.withLock { providers[account] }
+            return provider?() ?? []
+        }
+    }
+
+    private static let protectedRegistry = ProtectedProviderRegistry()
+
+    static func registerProtectedBlobIDsProvider(
+        for account: UUID, provider: @escaping @Sendable () -> Set<String>
+    ) {
+        protectedRegistry.register(account: account, provider: provider)
+    }
+
+    static func unregisterProtectedBlobIDsProvider(for account: UUID) {
+        protectedRegistry.unregister(account: account)
+    }
+
+    init(
+        account: UUID,
+        directory: URL? = nil,
+        protectedBlobIDsProvider: (@Sendable () -> Set<String>)? = nil,
+        uploadCompletePollDelaysMs: [UInt64] = AttachmentRepository.defaultUploadCompletePollDelaysMs
+    ) throws {
         self.account = account
+        self.protectedBlobIDsProvider = protectedBlobIDsProvider
+        self.uploadCompletePollDelaysMs = uploadCompletePollDelaysMs
         let manager = FileManager.default
         root =
             (try directory
@@ -106,10 +148,30 @@ final class AttachmentRepository: Sendable {
         sweepTemporaryFiles(in: tempDirectory)
     }
     func ciphertext(_ part: MediaPart) -> URL { root.appendingPathComponent(part.blobID + ".ciphertext") }
+    func hasLocalCiphertext(for manifest: AttachmentManifest) -> Bool {
+        for part in [manifest.original, manifest.thumbnail].compactMap({ $0 }) {
+            let url = ciphertext(part)
+            guard (try? matches(part, at: url)) == true else { return false }
+        }
+        return true
+    }
+    private func protectedCiphertextURLs(keeping extra: Set<URL>) -> Set<URL> {
+        var kept = extra
+        let ids = protectedBlobIDsProvider?() ?? Self.protectedRegistry.protectedBlobIDs(for: account)
+        for blobID in ids {
+            kept.insert(root.appendingPathComponent(blobID + ".ciphertext"))
+        }
+        return kept
+    }
     func discardPrepared(_ manifest: AttachmentManifest) {
         for part in [manifest.original, manifest.thumbnail].compactMap({ $0 }) {
             try? FileManager.default.removeItem(at: ciphertext(part))
         }
+    }
+    func pruneCiphertextCache(
+        limitBytes: Int = AttachmentRepository.maxCiphertextDiskBytes, keeping extra: Set<URL> = []
+    ) {
+        pruneDirectory(root, limitBytes: limitBytes, keeping: protectedCiphertextURLs(keeping: extra))
     }
     func discardCached(_ manifest: AttachmentManifest) {
         discardPrepared(manifest)
@@ -120,7 +182,9 @@ final class AttachmentRepository: Sendable {
             }
         }
     }
-    private func copyBounded(_ source: URL, _ destination: URL) throws {
+    private func copyBounded(_ source: URL, _ destination: URL, maxBytes: Int = AttachmentRepository.maxRawStagingBytes)
+        throws
+    {
         let manager = FileManager.default
         guard source.isFileURL,
             manager.createFile(
@@ -138,7 +202,7 @@ final class AttachmentRepository: Sendable {
         while let data = try input.read(upToCount: 65536), !data.isEmpty {
             try Task.checkCancellation()
             count += data.count
-            guard count <= MediaCryptography.maxBytes else { throw MediaCryptography.Failure.tooLarge }
+            guard count <= maxBytes else { throw MediaCryptography.Failure.tooLarge }
             try output.write(contentsOf: data)
         }
         guard count > 0 else { throw MediaCryptography.Failure.invalidFile }
@@ -262,11 +326,54 @@ final class AttachmentRepository: Sendable {
         return true
     }
 
+    /// Builds a clean audio-only `AVMutableComposition` for voice notes so container metadata atoms
+    /// (`udta`, `meta`, title/artist/device tags) are stripped cleanly before encryption.
+    static func buildStrippedAudioComposition(from asset: AVAsset) async throws -> AVMutableComposition {
+        let composition = AVMutableComposition()
+        let duration = try await asset.load(.duration)
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        guard let sourceAudio = audioTracks.first,
+            let destAudio = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        let audioRange = try await sourceAudio.load(.timeRange)
+        let effectiveRange =
+            audioRange.duration.seconds > 0 ? audioRange : CMTimeRange(start: .zero, duration: duration)
+        try destAudio.insertTimeRange(effectiveRange, of: sourceAudio, at: .zero)
+        return composition
+    }
+
+    private func exportStrippedAudio(asset: AVURLAsset, destination: URL) async throws {
+        let fm = FileManager.default
+        let composition = try await Self.buildStrippedAudioComposition(from: asset)
+        try? fm.removeItem(at: destination)
+        guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetAppleM4A) else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        exporter.metadata = []
+        exporter.metadataItemFilter = nil
+        exporter.shouldOptimizeForNetworkUse = true
+        try await exporter.export(to: destination, as: .m4a)
+        let values = try destination.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard values.isRegularFile == true, let size = values.fileSize, size > 0 else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        guard size <= MediaCryptography.maxBytes else {
+            throw MediaCryptography.Failure.tooLarge
+        }
+        try fm.setAttributes(
+            [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+            ofItemAtPath: destination.path)
+    }
+
     private func exportStrippedVideo(asset: AVURLAsset, destination: URL) async throws {
         let fm = FileManager.default
         let composition = try await Self.buildStrippedVideoComposition(from: asset)
         let presets = [
-            AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality, AVAssetExportPresetMediumQuality
+            AVAssetExportPresetPassthrough, AVAssetExportPresetHighestQuality, AVAssetExportPresetMediumQuality,
+            AVAssetExportPresetLowQuality
         ]
         var lastError: Error = MediaCryptography.Failure.invalidFile
         for preset in presets {
@@ -350,7 +457,10 @@ final class AttachmentRepository: Sendable {
         let contentType: String
         let filename: String
         let sealSource: URL
+        let clearSize =
+            (try? clear.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? (MediaCryptography.maxBytes + 1)
         if skipPhotoReencode, utType == .jpeg, sourceMaxSide <= Self.maxPhotoSidePixels,
+            clearSize <= MediaCryptography.maxBytes,
             Self.isAlreadyStrippedUprightJPEG(properties: properties)
         {
             // Single-pass stripped camera JPEG already upright, bounded <= 4096px, and metadata-free.
@@ -405,7 +515,7 @@ final class AttachmentRepository: Sendable {
         let hint = sourceType?.preferredFilenameExtension ?? (kind == .voice ? "m4a" : kind == .video ? "mp4" : "img")
         let clear = verified.appendingPathComponent("inspect-\(UUID())").appendingPathExtension(hint)
         let stripped = verified.appendingPathComponent("stripped-\(UUID())")
-            .appendingPathExtension(kind == .video ? "mp4" : kind == .photo ? "img" : hint)
+            .appendingPathExtension(kind == .video ? "mp4" : kind == .voice ? "m4a" : "img")
         let thumb = verified.appendingPathComponent("thumbnail-\(UUID()).jpg")
         var created: [URL] = []
         defer {
@@ -414,8 +524,9 @@ final class AttachmentRepository: Sendable {
             try? FileManager.default.removeItem(at: thumb)
         }
         do {
-            // Bound the provider import and inspect the same owned bytes we strip and seal.
-            try copyBounded(source, clear)
+            // Bound raw provider import at 200 MB so photos/videos can downscale/transcode
+            // before enforcing the 32 MB encrypted wire limit inside `crypto.seal`.
+            try copyBounded(source, clear, maxBytes: Self.maxRawStagingBytes)
             var width: Int?, height: Int?, duration: Int?, thumbnail: MediaPart?
             let contentType: String
             let filename: String
@@ -459,10 +570,13 @@ final class AttachmentRepository: Sendable {
                     sealSource = stripped
                 } else {
                     guard video.isEmpty, !audio.isEmpty else { throw MediaCryptography.Failure.invalidFile }
-                    contentType = UTType(filenameExtension: source.pathExtension)?.preferredMIMEType ?? "audio/mp4"
-                    guard contentType.hasPrefix("audio/") else { throw MediaCryptography.Failure.invalidFile }
+                    let sourceMime = UTType(filenameExtension: source.pathExtension)?.preferredMIMEType ?? "audio/mp4"
+                    guard sourceMime.hasPrefix("audio/") else { throw MediaCryptography.Failure.invalidFile }
+                    // Remux voice notes through `AVMutableComposition` to strip container metadata atoms.
+                    try await exportStrippedAudio(asset: asset, destination: stripped)
+                    contentType = "audio/mp4"
                     filename = "voice.m4a"
-                    sealSource = clear
+                    sealSource = stripped
                 }
             }
             try Task.checkCancellation()
@@ -477,7 +591,8 @@ final class AttachmentRepository: Sendable {
                 created.append(file)
             }
             try Task.checkCancellation()
-            pruneDirectory(root, limitBytes: Self.maxCiphertextDiskBytes, keeping: Set(created))
+            pruneDirectory(
+                root, limitBytes: Self.maxCiphertextDiskBytes, keeping: protectedCiphertextURLs(keeping: Set(created)))
             let manifest = AttachmentManifest(
                 version: 1, id: id, kind: kind, key: key, original: original,
                 thumbnail: thumbnail, filename: filename, contentType: contentType, width: width, height: height,
@@ -506,9 +621,17 @@ final class AttachmentRepository: Sendable {
             "id": part.blobID,
             "ciphertext_bytes": part.ciphertextBytes, "ciphertext_sha256": part.ciphertextSHA256
         ])
+        var rateLimitRetries = 0
         for attempt in 0...1 {
             try Task.checkCancellation()
-            let state: MediaUploadState = try await api.request("POST", "/v1/media/uploads", body: body, device: device)
+            let state: MediaUploadState
+            do {
+                state = try await api.request("POST", "/v1/media/uploads", body: body, device: device)
+            } catch let error as ServiceFailure where error.status == 429 && rateLimitRetries < 2 {
+                rateLimitRetries += 1
+                try await sleepForRateLimit(error)
+                continue
+            }
             guard state.matches(part) else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
             switch state.state {
             case "ready":
@@ -523,6 +646,10 @@ final class AttachmentRepository: Sendable {
                         part, source: ciphertext(part), to: uploadURL, method: state.upload_method ?? "PUT")
                 } catch is CancellationError {
                     throw CancellationError()
+                } catch let error as ServiceFailure where error.status == 429 && rateLimitRetries < 2 {
+                    rateLimitRetries += 1
+                    try await sleepForRateLimit(error)
+                    continue
                 } catch let error as ServiceFailure
                     where attempt == 0 && (error.status == 403 || error.status >= 500)
                 {
@@ -531,23 +658,54 @@ final class AttachmentRepository: Sendable {
                 } catch is URLError where attempt == 0 {
                     continue
                 }
-                do {
-                    let completed: MediaUploadState = try await api.request(
-                        "POST", "/v1/media/uploads/\(part.blobID)/complete", body: nil, device: device)
-                    guard completed.state == "ready", completed.matches(part) else {
-                        throw ServiceFailure(status: 0, code: "invalid_media_response")
-                    }
-                    return
-                } catch let error as ServiceFailure
-                    where attempt == 0 && error.status == 409 && error.code == "media_upload_incomplete"
-                {
-                    try await Task.sleep(for: .milliseconds(250))
-                    continue
-                }
+                let completed = try await pollUploadComplete(part: part, api: api, device: device)
+                if completed { return }
+                if attempt == 0 { continue }
+                throw ServiceFailure(status: 409, code: "media_upload_incomplete")
             default:
                 throw ServiceFailure(status: 404, code: "media_unavailable")
             }
         }
+    }
+
+    /// Polls `POST /v1/media/uploads/{id}/complete` with Android-matching backoff
+    /// (`[300ms, 600ms, 1200ms, 2000ms]`) when object storage eventual consistency returns
+    /// `409 media_upload_incomplete`, and honors `429 Retry-After`.
+    @MainActor private func pollUploadComplete(
+        part: MediaPart, api: any ChatTransport, device: DeviceCredential
+    ) async throws -> Bool {
+        let totalAttempts = uploadCompletePollDelaysMs.count + 1
+        var rateLimitRetries = 0
+        for pollIndex in 0..<totalAttempts {
+            try Task.checkCancellation()
+            do {
+                let completed: MediaUploadState = try await api.request(
+                    "POST", "/v1/media/uploads/\(part.blobID)/complete", body: nil, device: device)
+                guard completed.state == "ready", completed.matches(part) else {
+                    throw ServiceFailure(status: 0, code: "invalid_media_response")
+                }
+                return true
+            } catch let error as ServiceFailure where error.status == 409 && error.code == "media_upload_incomplete" {
+                if pollIndex < uploadCompletePollDelaysMs.count {
+                    let delayMs = uploadCompletePollDelaysMs[pollIndex]
+                    if delayMs > 0 {
+                        try await Task.sleep(for: .milliseconds(delayMs))
+                    }
+                    continue
+                }
+                return false
+            } catch let error as ServiceFailure where error.status == 429 && rateLimitRetries < 2 {
+                rateLimitRetries += 1
+                try await sleepForRateLimit(error)
+                continue
+            }
+        }
+        return false
+    }
+
+    private func sleepForRateLimit(_ error: ServiceFailure) async throws {
+        let seconds = min(max(error.retryAfterSeconds ?? 1.0, 0.25), 15.0)
+        try await Task.sleep(for: .milliseconds(Int64((seconds * 1_000).rounded())))
     }
     private func matches(_ part: MediaPart, at url: URL) throws -> Bool {
         guard FileManager.default.fileExists(atPath: url.path) else { return false }
@@ -594,7 +752,8 @@ final class AttachmentRepository: Sendable {
         let source = ciphertext(part)
         if try matches(part, at: source) { return source }
         let downloaded = try await bytes.download(part, destination: source, device: device)
-        pruneDirectory(root, limitBytes: Self.maxCiphertextDiskBytes, keeping: [downloaded])
+        pruneDirectory(
+            root, limitBytes: Self.maxCiphertextDiskBytes, keeping: protectedCiphertextURLs(keeping: [downloaded]))
         return downloaded
     }
     func viewPhoto(_ manifest: AttachmentManifest, bytes: CiphertextTransport, device: DeviceCredential) async throws

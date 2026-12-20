@@ -99,25 +99,30 @@ struct CallScreenView: View {
                     .padding(.top, 16)
                     .padding(.horizontal, 20)
 
-                Spacer(minLength: 20)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        callerIdentityHero
+                            .padding(.top, call.state == .instantClips ? 12 : 28)
 
-                callerIdentityHero
+                        healthStatusSurface
+                            .padding(.top, 20)
+                            .padding(.horizontal, 20)
 
-                healthStatusSurface
-                    .padding(.top, 20)
-                    .padding(.horizontal, 20)
-
-                if call.state == .instantClips {
-                    instantClipsPanel
-                        .padding(.top, 18)
-                        .padding(.horizontal, 20)
+                        if call.state == .instantClips {
+                            instantClipsPanel
+                                .padding(.top, 18)
+                                .padding(.horizontal, 20)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 16)
                 }
-
-                Spacer(minLength: 20)
+                .scrollBounceBehavior(.basedOnSize)
 
                 controlDock
-                    .padding(.bottom, 34)
-                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 30)
+                    .padding(.horizontal, 16)
             }
             .frame(maxWidth: VipiDesign.conversationWidth)
         }
@@ -168,6 +173,8 @@ struct CallScreenView: View {
                 .font(.title2.weight(.bold))
                 .foregroundStyle(VipiDesign.ink)
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, 20)
                 .accessibilityIdentifier("call-peer-name")
 
             statusSubtitle
@@ -513,7 +520,7 @@ struct CallScreenView: View {
                 }
             }
         } else {
-            HStack(spacing: 18) {
+            HStack(alignment: .top, spacing: 8) {
                 callDockButton(
                     title: call.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
                     symbol: call.isMuted ? "mic.slash.fill" : "mic.fill",
@@ -523,6 +530,7 @@ struct CallScreenView: View {
                 ) {
                     controller.toggleMute()
                 }
+                .frame(maxWidth: .infinity)
 
                 VStack(spacing: 6) {
                     ZStack(alignment: .topTrailing) {
@@ -544,10 +552,14 @@ struct CallScreenView: View {
                         .accessibilityIdentifier("call-speaker-button")
 
                         CallAudioRoutePicker(tintColor: UIColor(VipiDesign.ink))
-                            .frame(width: 24, height: 24)
-                            .background(VipiDesign.surface, in: Circle())
-                            .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
-                            .offset(x: 4, y: -4)
+                            .frame(width: 44, height: 44)
+                            .background {
+                                Circle()
+                                    .fill(VipiDesign.surface)
+                                    .frame(width: 28, height: 28)
+                                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
+                            }
+                            .offset(x: 12, y: -12)
                             .accessibilityLabel(String(localized: "Choose audio route"))
                             .accessibilityIdentifier("call-audio-route-picker")
                     }
@@ -555,7 +567,9 @@ struct CallScreenView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(VipiDesign.secondary)
                         .lineLimit(1)
+                        .truncationMode(.tail)
                 }
+                .frame(maxWidth: .infinity)
 
                 callDockButton(
                     title: call.state == .instantClips ? String(localized: "Live") : String(localized: "Clips"),
@@ -570,6 +584,7 @@ struct CallScreenView: View {
                         controller.switchToInstantClips()
                     }
                 }
+                .frame(maxWidth: .infinity)
 
                 callDockButton(
                     title: String(localized: "End"),
@@ -580,6 +595,7 @@ struct CallScreenView: View {
                 ) {
                     controller.endActiveCall(reason: .completed)
                 }
+                .frame(maxWidth: .infinity)
             }
         }
     }
@@ -604,6 +620,7 @@ struct CallScreenView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(VipiDesign.secondary)
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
         }
         .buttonStyle(.plain)

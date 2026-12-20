@@ -14,7 +14,9 @@ struct ChosenMedia: Identifiable, Sendable {
     func discard() { try? FileManager.default.removeItem(at: url) }
     static func copy(_ source: URL, kind: AttachmentKind, type: UTType) throws -> Self {
         let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard (1...MediaCryptography.maxBytes).contains(size) else { throw MediaCryptography.Failure.tooLarge }
+        guard (1...AttachmentRepository.maxRawStagingBytes).contains(size) else {
+            throw MediaCryptography.Failure.tooLarge
+        }
         let sourceType = UTType(filenameExtension: source.pathExtension)
         let expected: UTType = kind == .video ? .movie : .image
         let hint =

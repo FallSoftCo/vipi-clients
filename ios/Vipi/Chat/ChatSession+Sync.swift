@@ -1,4 +1,5 @@
 import Foundation
+import LibSignalClient
 import VipiCore
 
 private struct SyncCallBatchKey: Hashable {
@@ -236,6 +237,7 @@ extension ChatSession {
                                         ignoredReactionEvent: received.ignoredReactionEvent == true)
                                         && (inserted || notificationArrival)
                                     {
+                                        peerNotices.removeValue(forKey: outcome.sender)
                                         activity?.event(.typing(outcome.sender, false))
                                         if let vault, !acceptedPeers.contains(outcome.sender),
                                             !blockedPeers.contains(outcome.sender),
@@ -250,20 +252,37 @@ extension ChatSession {
                                 }
                             } catch DurableSignalStore.Failure.retiredDevice {
                                 continue
-                            } catch DurableSignalStore.Failure.identityChanged {
-                                if let senderID = core.peekSenderUUID(item, now: now) {
-                                    try recordIdentityChange(senderID)
+                            } catch SignalError.duplicatedMessage {
+                                // Already decrypted on an earlier ratchet step (e.g. interrupted ACK or NSE handoff);
+                                // ACK cleanly so the duplicate row does not wedge sync or flash a decrypt banner.
+                                try? vault?.transaction {
+                                    try vault?.put("receipt", item.id.uuidString.lowercased(), Data([1]))
                                 }
-                                passHadNotice = true
-                                notice = String(
-                                    localized:
-                                        "A friend’s encryption keys changed. Review their encryption details before continuing."
-                                )
+                                continue
+                            } catch DurableSignalStore.Failure.identityChanged {
+                                if let senderID = core.peekSenderUUID(item, now: now) ?? item.sender_id {
+                                    try recordIdentityChange(senderID)
+                                    peerNotices[senderID] = String(
+                                        localized:
+                                            "A friend’s encryption keys changed. Review their encryption details before continuing."
+                                    )
+                                } else {
+                                    passHadNotice = true
+                                    notice = String(
+                                        localized:
+                                            "A friend’s encryption keys changed. Review their encryption details before continuing."
+                                    )
+                                }
                             } catch {
-                                passHadNotice = true
-                                notice = String(
+                                let decryptMessage = String(
                                     localized:
                                         "A message couldn’t be opened securely. Your existing conversations are saved.")
+                                if let senderID = core.peekSenderUUID(item, now: now) ?? item.sender_id {
+                                    peerNotices[senderID] = decryptMessage
+                                } else {
+                                    passHadNotice = true
+                                    notice = decryptMessage
+                                }
                             }
                         }
                         dispatchBatchCallSignals(batchCallSignals, nowMs: now)
@@ -276,8 +295,10 @@ extension ChatSession {
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
-                    passHadNotice = true
-                    notice = Self.explanation(error)
+                    if !Self.isTransientSyncError(error) {
+                        passHadNotice = true
+                        notice = Self.explanation(error)
+                    }
                     if needsReauthentication || needsDeviceReplacement || closed {
                         throw error
                     }
@@ -311,122 +332,18 @@ extension ChatSession {
                         }
                     } catch {}
                 }
-                let pendingDraftList = try core.journal.pendingDrafts(now: now).sorted(by: {
-                    $0.createdAt < $1.createdAt
-                })
-                for draft in pendingDraftList {
-                    do {
-                        if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
-                            continue
-                        }
-                        try await uploadAttachments(draft.attachments ?? [], core: core)
-                        if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
-                            continue
-                        }
-                        try await establish(draft.recipient)
-                        try await ensureSenderCertificate(core)
-                        if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
-                            continue
-                        }
-                        let stillQueued =
-                            (try? vault?.readTransaction {
-                                guard let bytes = try vault?.get("draft", draft.id.uuidString.lowercased()),
-                                    let current = try? JSONDecoder().decode(DraftChat.self, from: bytes)
-                                else { return false }
-                                return current.state == "queued"
-                            }) == true
-                        guard stillQueued else { continue }
-                        _ = try core.queue(
-                            id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
-                            attachments: draft.attachments ?? [], features: draft.features,
-                            senderName: profile?.display_name, silent: draft.silent == true,
-                            collabObj: draft.collabObj, callMe: draft.callMe, paymentRequest: draft.paymentRequest,
-                            callSignal: draft.callSignal)
-                    } catch is CancellationError {
-                        throw CancellationError()
-                    } catch let error as ServiceFailure {
-                        if let state = Self.terminalDraftState(error) {
-                            try? core.journal.applyDraftStatus(draft.id, state: state)
-                        }
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                        if needsReauthentication || needsDeviceReplacement || closed { throw error }
-                    } catch {
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                        if needsReauthentication || needsDeviceReplacement || closed { throw error }
-                    }
-                }
-                for envelope in try core.journal.pending(now: now) {
-                    if blockedPeers.contains(envelope.recipient) { continue }
-                    guard let saved = try core.journal.outgoing(envelope.id) else { continue }
-                    do {
-                        if saved.state == "queued" { try await uploadAttachments(saved.attachments ?? [], core: core) }
-                        if blockedPeers.contains(envelope.recipient) || changedIdentities.contains(envelope.recipient) {
-                            continue
-                        }
-                        guard try core.journal.outgoing(envelope.id) != nil else { continue }
-                        let routed = try core.queue(
-                            id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
-                            now: now, attachments: saved.attachments ?? [], features: saved.features,
-                            senderName: profile?.display_name, silent: saved.silent == true,
-                            collabObj: saved.collabObj, callMe: saved.callMe, paymentRequest: saved.paymentRequest,
-                            callSignal: saved.callSignal)
-                        let status: Status = try await request(
-                            "POST", "/v1/messages", body: routed.sendData(), device: core.device)
-                        if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }
-                        let failed = ["unavailable", "identity_changed"].contains(status.state)
-                        let state = failed ? "failed" : status.state
-                        try core.journal.applyStatus(envelope.id, state: state)
-                        if saved.features?.reaction == nil, !["accepted", "delivered", "read"].contains(saved.state),
-                            ["accepted", "delivered"].contains(state)
-                        {
-                            activity?.outgoingAccepted(envelope.id, peer: envelope.recipient)
-                        }
-                    } catch is CancellationError {
-                        throw CancellationError()
-                    } catch let error as ServiceFailure {
-                        if error.code == "recipient_identity_changed" { try recordIdentityChange(envelope.recipient) }
-                        if let state = Self.terminalSendState(error) {
-                            try core.journal.applyStatus(envelope.id, state: state)
-                        }
-                        if error.status == 403 && error.code == "call_conversation_required",
-                            let failedCallID = saved.callSignal?.callUUID
-                        {
-                            voiceCalls?.terminateCallIfMatching(
-                                callID: failedCallID, reason: .failed, errorMessage: Self.explanation(error))
-                        }
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                        if needsReauthentication || needsDeviceReplacement || closed {
-                            throw error
-                        }
-                        // Isolate 1:1 rate-limit/transient failures so `groups.synchronize()` is never starved.
-                        if error.status == 429 || error.status == 503 {
-                            break
-                        }
-                    } catch {
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                        if needsReauthentication || needsDeviceReplacement || closed {
-                            throw error
-                        }
-                    }
-                }
+                try await drainPendingDrafts(core: core, passHadNotice: &passHadNotice)
+                try await drainPendingOutbox(core: core, passHadNotice: &passHadNotice)
                 if let groups, !needsReauthentication, !needsDeviceReplacement, !closed {
                     await groups.synchronize()
                     try await drainGroupPendingReceipts(groups: groups, core: core)
                 }
                 if !passHadNotice && changedIdentities.isEmpty { notice = nil }
-                do {
-                    try await reloadAsync()
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    notice = String(localized: "Your saved conversations couldn’t be opened. Please try again.")
-                }
+                try await reloadAsyncRetryingBusy()
             } catch is CancellationError { break } catch {
-                notice = Self.explanation(error)
+                if !Self.isTransientSyncError(error) && !Self.isSQLiteBusyError(error) {
+                    notice = Self.explanation(error)
+                }
                 break
             }
         } while syncAgain && !Task.isCancelled
@@ -435,8 +352,198 @@ extension ChatSession {
         // sends arriving during name resolution start immediately instead of being abandoned.
         syncing = false
         resumeSyncWaiters()
+        scheduleForegroundOutboxRetryIfNeeded()
         if !closed && ready && !needsReauthentication && !isInBackground && !Task.isCancelled {
             try? await resolveUnknownNames()
+        }
+    }
+
+    private func reloadAsyncRetryingBusy() async throws {
+        for attempt in 0..<3 {
+            do {
+                try await reloadAsync()
+                return
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                if Self.isSQLiteBusyError(error), attempt < 2 {
+                    try? await Task.sleep(for: .milliseconds(60 * (attempt + 1)))
+                    continue
+                }
+                if Self.isSQLiteBusyError(error) {
+                    return
+                }
+                notice = String(localized: "Your saved conversations couldn’t be opened. Please try again.")
+                return
+            }
+        }
+    }
+
+    private func drainPendingDrafts(core: MessagingCore, passHadNotice: inout Bool) async throws {
+        for draft in try core.journal.pendingDrafts(now: now) {
+            try await drainSingleDraft(draft, core: core, passHadNotice: &passHadNotice)
+        }
+    }
+
+    private func drainSingleDraft(_ draft: DraftChat, core: MessagingCore, passHadNotice: inout Bool) async throws {
+        do {
+            if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
+                return
+            }
+            try await uploadAttachments(draft.attachments ?? [], core: core)
+            if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
+                return
+            }
+            try await establish(draft.recipient)
+            try await ensureSenderCertificate(core)
+            if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
+                return
+            }
+            guard isDraftStillQueued(draft.id) else { return }
+            _ = try core.queue(
+                id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
+                attachments: draft.attachments ?? [], features: draft.features,
+                senderName: profile?.display_name, silent: draft.silent == true,
+                collabObj: draft.collabObj, callMe: draft.callMe, paymentRequest: draft.paymentRequest,
+                callSignal: draft.callSignal)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as ServiceFailure {
+            let terminal = Self.terminalDraftState(error)
+            if let state = terminal { try? core.journal.applyDraftStatus(draft.id, state: state) }
+            if terminal != nil || !Self.isTransientSyncError(error) {
+                passHadNotice = true
+                notice = Self.explanation(error)
+            }
+            if needsReauthentication || needsDeviceReplacement || closed { throw error }
+        } catch {
+            if Self.isTerminalLocalMediaError(error) {
+                try? core.journal.applyDraftStatus(draft.id, state: "failed")
+                passHadNotice = true
+                notice = Self.explanation(error)
+            } else if !Self.isTransientSyncError(error) {
+                passHadNotice = true
+                notice = Self.explanation(error)
+            }
+            if needsReauthentication || needsDeviceReplacement || closed { throw error }
+        }
+    }
+
+    private func isDraftStillQueued(_ id: UUID) -> Bool {
+        (try? vault?.readTransaction {
+            guard let bytes = try vault?.get("draft", id.uuidString.lowercased()),
+                let current = try? JSONDecoder().decode(DraftChat.self, from: bytes)
+            else { return false }
+            return current.state == "queued"
+        }) == true
+    }
+
+    private func drainPendingOutbox(core: MessagingCore, passHadNotice: inout Bool) async throws {
+        for envelope in try core.journal.pending(now: now) {
+            let shouldBreak = try await drainSingleEnvelope(envelope, core: core, passHadNotice: &passHadNotice)
+            if shouldBreak { break }
+        }
+    }
+
+    private func drainSingleEnvelope(
+        _ envelope: ChatEnvelope, core: MessagingCore, passHadNotice: inout Bool
+    ) async throws -> Bool {
+        if blockedPeers.contains(envelope.recipient) { return false }
+        guard let saved = try core.journal.outgoing(envelope.id) else { return false }
+        do {
+            if saved.state == "queued" { try await uploadAttachments(saved.attachments ?? [], core: core) }
+            if blockedPeers.contains(envelope.recipient) || changedIdentities.contains(envelope.recipient) {
+                return false
+            }
+            guard try core.journal.outgoing(envelope.id) != nil else { return false }
+            let routed = try core.queue(
+                id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
+                now: now, attachments: saved.attachments ?? [], features: saved.features,
+                senderName: profile?.display_name, silent: saved.silent == true,
+                collabObj: saved.collabObj, callMe: saved.callMe, paymentRequest: saved.paymentRequest,
+                callSignal: saved.callSignal)
+            let status: Status = try await request(
+                "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+            if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }
+            let state = ["unavailable", "identity_changed"].contains(status.state) ? "failed" : status.state
+            try core.journal.applyStatus(envelope.id, state: state)
+            if saved.features?.reaction == nil, !["accepted", "delivered", "read"].contains(saved.state),
+                ["accepted", "delivered"].contains(state)
+            {
+                activity?.outgoingAccepted(envelope.id, peer: envelope.recipient)
+            }
+            return false
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as ServiceFailure {
+            return try handleOutboxServiceFailure(
+                error, envelope: envelope, saved: saved, core: core, passHadNotice: &passHadNotice)
+        } catch {
+            if Self.isTerminalLocalMediaError(error) {
+                try? core.journal.applyStatus(envelope.id, state: "failed")
+                passHadNotice = true
+                notice = Self.explanation(error)
+            } else if !Self.isTransientSyncError(error) {
+                passHadNotice = true
+                notice = Self.explanation(error)
+            }
+            if needsReauthentication || needsDeviceReplacement || closed { throw error }
+            return false
+        }
+    }
+
+    private func handleOutboxServiceFailure(
+        _ error: ServiceFailure, envelope: ChatEnvelope, saved: StoredChat, core: MessagingCore,
+        passHadNotice: inout Bool
+    ) throws -> Bool {
+        if error.code == "recipient_identity_changed" { try recordIdentityChange(envelope.recipient) }
+        let terminal = Self.terminalSendState(error) ?? Self.terminalDraftState(error)
+        if let state = terminal { try core.journal.applyStatus(envelope.id, state: state) }
+        if error.status == 403 && error.code == "call_conversation_required",
+            let failedCallID = saved.callSignal?.callUUID
+        {
+            voiceCalls?.terminateCallIfMatching(
+                callID: failedCallID, reason: .failed, errorMessage: Self.explanation(error))
+        }
+        if terminal != nil || !Self.isTransientSyncError(error) {
+            passHadNotice = true
+            notice = Self.explanation(error)
+        }
+        if needsReauthentication || needsDeviceReplacement || closed { throw error }
+        // Isolate 1:1 rate-limit/transient failures so `groups.synchronize()` is never starved.
+        return error.status == 429 || error.status == 503
+    }
+
+    func hasDeliverableOutboxItems() -> Bool {
+        guard let core, !closed, ready else { return false }
+        let deliverableDrafts =
+            (try? core.journal.pendingDrafts(now: now).contains {
+                !blockedPeers.contains($0.recipient) && !changedIdentities.contains($0.recipient)
+            }) == true
+        if deliverableDrafts { return true }
+        let deliverablePending =
+            (try? core.journal.pending(now: now).contains {
+                !blockedPeers.contains($0.recipient) && !changedIdentities.contains($0.recipient)
+            }) == true
+        return deliverablePending
+    }
+
+    func scheduleForegroundOutboxRetryIfNeeded() {
+        outboxRetryTask?.cancel()
+        outboxRetryTask = nil
+        guard !isInBackground, !closed, ready, !needsReauthentication, !needsDeviceReplacement,
+            hasDeliverableOutboxItems()
+        else {
+            outboxRetryAttempt = 0
+            return
+        }
+        let idx = min(outboxRetryAttempt, Self.outboxRetryDelaysSeconds.count - 1)
+        let delaySeconds = Self.outboxRetryDelaysSeconds[idx]
+        outboxRetryAttempt = min(outboxRetryAttempt + 1, Self.outboxRetryDelaysSeconds.count - 1)
+        outboxRetryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int64((delaySeconds * 1_000).rounded())))
+            guard !Task.isCancelled, let self, !self.isInBackground, !self.closed, self.ready else { return }
+            await self.synchronize()
         }
     }
 
@@ -483,16 +590,20 @@ extension ChatSession {
                     // prune terminal server errors so the ack queue never wedges sync.
                     try core.journal.receiptAccepted(id)
                 } else {
-                    passHadNotice = true
-                    notice = Self.explanation(error)
+                    if !Self.isTransientSyncError(error) {
+                        passHadNotice = true
+                        notice = Self.explanation(error)
+                    }
                     break
                 }
             } catch {
                 if needsReauthentication || needsDeviceReplacement || closed {
                     throw error
                 }
-                passHadNotice = true
-                notice = Self.explanation(error)
+                if !Self.isTransientSyncError(error) {
+                    passHadNotice = true
+                    notice = Self.explanation(error)
+                }
                 break
             }
         }

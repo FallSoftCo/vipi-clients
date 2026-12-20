@@ -188,7 +188,13 @@ import VipiCore
                 phase = .preview
                 if sendWhenReady && foreground { submit() }
             } catch {
-                phase = .preview
+                if !foreground {
+                    capture?.discard()
+                    capture = nil
+                    phase = .idle
+                } else {
+                    phase = .preview
+                }
                 sendWhenReady = false
                 notice = String(localized: "Couldn’t prepare this attachment. Try again.")
             }
@@ -263,6 +269,11 @@ import VipiCore
             sending?.cancel()
             sending = nil
             phase = .preview
+        }
+        if leaving, draft == nil, capture != nil, phase != .saving {
+            capture?.discard()
+            capture = nil
+            phase = .idle
         }
     }
     func togglePlayback() {

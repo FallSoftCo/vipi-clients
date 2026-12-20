@@ -13,6 +13,14 @@ struct GroupInviteLinkSection: View {
 
     private var summary: GroupInviteLinkSummary? { group.invite_link }
     private var localURL: URL? { groups.localInviteLinkURL(for: group) }
+    private var activeInstantJoin: Bool {
+        if let summary { return summary.instant_join == true }
+        return group.isV2 && instantJoin
+    }
+    private var pendingInstantJoinChange: Bool {
+        guard group.isV2, let summary else { return false }
+        return instantJoin != (summary.instant_join == true)
+    }
 
     private func presentShare(url: URL) {
         let next = InviteDraft.make(channel: .share, body: shareMessage(for: url))
@@ -36,6 +44,13 @@ struct GroupInviteLinkSection: View {
                 Toggle("Allow instant join", isOn: $instantJoin)
                     .disabled(groups.busy)
                     .accessibilityIdentifier("group-invite-link-instant-join")
+                if pendingInstantJoinChange {
+                    Button("Reset link to apply setting", systemImage: "arrow.clockwise") {
+                        confirmReset = true
+                    }
+                    .disabled(groups.busy)
+                    .accessibilityIdentifier("group-invite-link-apply-reset")
+                }
             }
             if let summary {
                 if let localURL {
@@ -82,12 +97,12 @@ struct GroupInviteLinkSection: View {
             Text("Group invite link")
         } footer: {
             Text(
-                group.isV2 && instantJoin
+                activeInstantJoin
                     ? "Anyone with this link can join right away (up to \(group.effectiveMaxMembers) people)."
                     : "Anyone with this link can request to join (up to \(group.effectiveMaxMembers) people). An admin approves new members before they join."
             )
         }
-        .task(id: summary?.id) {
+        .task(id: "\(summary?.id.uuidString ?? "none")-\(summary?.instant_join == true)") {
             instantJoin = summary?.instant_join ?? false
         }
         .sheet(item: $draft) { SystemInviteComposer(draft: $0) }

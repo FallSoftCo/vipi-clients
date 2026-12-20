@@ -15,23 +15,57 @@ final class NotificationServiceRefuseRedirects: NSObject, URLSessionTaskDelegate
 }
 
 /// Shared Notification Service Extension processor executed by `VipiNotificationService.NotificationService`
-/// and directly unit-tested against real `NotificationEnvelope`, `URLProtocol`, redirect refusal,
-/// 800 KB stream cap, grant revocation, and expiration handling.
+/// and directly unit-tested against real `NotificationEnvelope`, `NotificationGroupV2Envelope`, `URLProtocol`,
+/// redirect refusal, 800 KB stream cap, grant revocation, wall-clock budget, and expiration handling.
 final class NotificationServiceProcessor: @unchecked Sendable {
     static let maxEnvelopeBytes = 800_000
     static let defaultEndpoint = URL(string: "https://api.mambovipi.app/v1/notifications/envelope")!
+    static let defaultInvocationBudgetSeconds: TimeInterval = 28
+    static let minimumRemainingBudgetSeconds: TimeInterval = 2
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "nse")
 
+    private enum DisplayTarget: Sendable {
+        case direct(peer: UUID)
+        case group(groupID: UUID)
+    }
+
     private struct Display: Sendable {
-        let account: UUID, peer: UUID, message: UUID
-        let sender: String, body: String
+        let account: UUID
+        let target: DisplayTarget
+        let message: UUID
+        let title: String
+        let body: String
         let repeated: Bool
+        let badgeCount: Int?
     }
 
     private struct PendingInvocation {
         let original: UNNotificationContent
         let delivery: (UNNotificationContent) -> Void
         var operation: Task<Void, Never>?
+    }
+
+    private struct HTTPStatusFailure: Error {
+        let status: Int
+    }
+
+    private final class StageBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var current: String
+
+        init(_ initial: String) { self.current = initial }
+
+        var value: String {
+            lock.lock()
+            defer { lock.unlock() }
+            return current
+        }
+
+        func set(_ next: String) {
+            lock.lock()
+            current = next
+            lock.unlock()
+        }
     }
 
     private actor SerialGate {
@@ -64,6 +98,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private let rootProvider: @Sendable () -> URL?
     private let trustRoots: [PublicKey]
     private let nowMs: (@Sendable () -> Int64)?
+    private let invocationBudgetSeconds: TimeInterval
+    private let uptimeProvider: @Sendable () -> TimeInterval
+    private let onVaultCommitted: @Sendable () -> Void
 
     private let serialGate = SerialGate()
     private let lock = NSLock()
@@ -75,7 +112,10 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         grantProvider: @escaping @Sendable () throws -> NotificationGrant? = { try NotificationAccess.grant() },
         rootProvider: @escaping @Sendable () -> URL? = { NotificationAccess.root },
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
-        nowMs: (@Sendable () -> Int64)? = nil
+        nowMs: (@Sendable () -> Int64)? = nil,
+        invocationBudgetSeconds: TimeInterval = NotificationServiceProcessor.defaultInvocationBudgetSeconds,
+        uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        onVaultCommitted: @escaping @Sendable () -> Void = { NotificationAccess.postNSECommittedNotification() }
     ) {
         self.endpoint = endpoint
         self.sessionFactory = sessionFactory
@@ -83,6 +123,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         self.rootProvider = rootProvider
         self.trustRoots = trustRoots
         self.nowMs = nowMs
+        self.invocationBudgetSeconds = invocationBudgetSeconds
+        self.uptimeProvider = uptimeProvider
+        self.onVaultCommitted = onVaultCommitted
     }
 
     static func makeDefaultSession() -> URLSession {
@@ -96,6 +139,11 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             delegate: NotificationServiceRefuseRedirects(),
             delegateQueue: nil
         )
+    }
+
+    private func remainingBudgetSeconds(since startedAt: TimeInterval) -> TimeInterval {
+        let elapsed = max(0, uptimeProvider() - startedAt)
+        return invocationBudgetSeconds - elapsed
     }
 
     func didReceive(
@@ -115,6 +163,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             contentHandler(request.content)
             return
         }
+        let startedAt = uptimeProvider()
         let invocationID = UUID()
         lock.lock()
         activeRequests[invocationID] = PendingInvocation(
@@ -125,32 +174,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             // `MessageVault` handles, 800 KB HTTP buffers, or `TranslationSession` over the 24 MB cap.
             await self.serialGate.acquire()
             defer { Task { await self.serialGate.release() } }
-            do {
-                try Task.checkCancellation()
-                guard let grant = try self.grantProvider(), let root = self.rootProvider() else {
-                    self.finish(invocationID: invocationID)
-                    return
-                }
-                let card = try await self.resolveNotificationCard(
-                    ticket: ticket, hintedMessageID: hintedMessageID, grant: grant, root: root)
-                guard let card else {
-                    self.finish(invocationID: invocationID)
-                    return
-                }
-                let body = try await self.applyBoundedImmersion(
-                    for: card, grant: grant, root: root)
-                guard try self.grantProvider() == grant else {
-                    self.finish(invocationID: invocationID)
-                    return
-                }
-                self.finish(
-                    invocationID: invocationID,
-                    card: Display(
-                        account: grant.account, peer: card.peer, message: card.id,
-                        sender: card.sender, body: body, repeated: card.repeated))
-            } catch {
-                self.finish(invocationID: invocationID)
-            }
+            await self.processSerializedInvocation(
+                invocationID: invocationID, ticket: ticket, hintedMessageID: hintedMessageID, startedAt: startedAt)
         }
         if activeRequests[invocationID] != nil {
             activeRequests[invocationID]?.operation = task
@@ -160,21 +185,80 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         lock.unlock()
     }
 
+    private func processSerializedInvocation(
+        invocationID: UUID,
+        ticket: String,
+        hintedMessageID: UUID?,
+        startedAt: TimeInterval
+    ) async {
+        let stage = StageBox("budget")
+        do {
+            try Task.checkCancellation()
+            guard remainingBudgetSeconds(since: startedAt) >= Self.minimumRemainingBudgetSeconds else {
+                Self.logger.notice("nse_error stage=budget err=budget_exhausted")
+                finish(invocationID: invocationID)
+                return
+            }
+            stage.set("grant")
+            guard let grant = try grantProvider(), let root = rootProvider() else {
+                Self.logger.notice("nse_error stage=grant err=missing_grant_or_root")
+                finish(invocationID: invocationID)
+                return
+            }
+            let card = try await resolveNotificationCard(
+                ticket: ticket, hintedMessageID: hintedMessageID, grant: grant, root: root, stage: stage)
+            guard let card else {
+                finish(invocationID: invocationID)
+                return
+            }
+            if card.didCommitNewMessage {
+                onVaultCommitted()
+            }
+            let body: String
+            if card.immersion != nil,
+                remainingBudgetSeconds(since: startedAt) >= Self.minimumRemainingBudgetSeconds
+            {
+                stage.set("immersion")
+                body = try await applyBoundedImmersion(for: card, grant: grant, root: root)
+            } else {
+                body = card.body
+            }
+            stage.set("grant_recheck")
+            guard try grantProvider() == grant else {
+                Self.logger.notice("nse_error stage=grant_recheck err=grant_changed")
+                finish(invocationID: invocationID)
+                return
+            }
+            finish(
+                invocationID: invocationID,
+                card: Display(
+                    account: grant.account, target: card.target, message: card.id,
+                    title: card.title, body: body, repeated: card.repeated, badgeCount: card.badgeCount))
+        } catch {
+            let errLabel = Self.classifyNonPIIError(error)
+            Self.logger.notice(
+                "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
+            finish(invocationID: invocationID)
+        }
+    }
+
     private struct ResolvedCard: Sendable {
         let id: UUID
-        let peer: UUID
+        let target: DisplayTarget
         let acceptedAt: Double
-        let sender: String
+        let title: String
         let body: String
         let repeated: Bool
         let immersion: NotificationImmersion?
         let device: DeviceCredential
+        let didCommitNewMessage: Bool
+        let badgeCount: Int?
     }
 
     private enum EnvelopeFetchResult {
-        case envelope(NotificationEnvelope)
+        case direct(NotificationEnvelope)
+        case groupV2(NotificationGroupV2Envelope)
         case notFound(hintedMessageID: UUID?)
-        case failed
     }
 
     private func fetchEnvelope(ticket: String, device: DeviceCredential) async throws -> EnvelopeFetchResult {
@@ -192,7 +276,12 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             maxBytes: Self.maxEnvelopeBytes
         )
         if httpResponse.statusCode == 200 {
-            return .envelope(try JSONDecoder().decode(NotificationEnvelope.self, from: data))
+            struct KindProbe: Decodable { let kind: String? }
+            let probe = try? JSONDecoder().decode(KindProbe.self, from: data)
+            if probe?.kind == "group_v2" {
+                return .groupV2(try JSONDecoder().decode(NotificationGroupV2Envelope.self, from: data))
+            }
+            return .direct(try JSONDecoder().decode(NotificationEnvelope.self, from: data))
         }
         if httpResponse.statusCode == 404 {
             struct NotFoundHint: Decodable {
@@ -202,13 +291,14 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             let hint = try? JSONDecoder().decode(NotFoundHint.self, from: data)
             return .notFound(hintedMessageID: hint?.message_id ?? hint?.id)
         }
-        return .failed
+        throw HTTPStatusFailure(status: httpResponse.statusCode)
     }
 
     private func resolveNotificationCard(
-        ticket: String, hintedMessageID: UUID?, grant: NotificationGrant, root: URL
+        ticket: String, hintedMessageID: UUID?, grant: NotificationGrant, root: URL, stage: StageBox
     ) async throws -> ResolvedCard? {
         // Phase 1: Read registered device credentials and CLOSE MessageVault BEFORE HTTPS!
+        stage.set("vault_open")
         let device: DeviceCredential
         do {
             let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
@@ -217,53 +307,94 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         }
         try Task.checkCancellation()
         // Phase 2: Bounded HTTPS fetch with zero SQLite handles open.
+        stage.set("fetch")
         let fetched = try await fetchEnvelope(ticket: ticket, device: device)
         try Task.checkCancellation()
-        // Phase 3: Reopen MessageVault strictly for local Signal decrypt or HTTP 404 local-vault
-        // fallback, then CLOSE MessageVault BEFORE running TranslationSession!
+        // Phase 3: Reopen MessageVault strictly for local Signal decrypt or local-vault fallback,
+        // passively checkpoint WAL if > 2 MiB, then CLOSE MessageVault BEFORE TranslationSession!
+        stage.set("vault_open")
+        let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+        defer {
+            _ = vault.checkpointWalPassivelyIfNeeded()
+            try? vault.close()
+        }
         switch fetched {
-        case .envelope(let match):
-            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-            defer { try? vault.close() }
+        case .direct(let match):
+            if match.already_delivered == true || match.messages.isEmpty {
+                stage.set("build_card")
+                return try resolveDirectLocalFallback(
+                    grant: grant, vault: vault, device: device,
+                    hintedMessageID: match.effectiveMessageID)
+            }
             let card = try match.previewWithPeer(
                 grant: grant, vault: vault, device: device, trustRoots: trustRoots,
-                nowMs: nowMs?()
+                nowMs: nowMs?(), onStage: { stage.set($0) }
             ) {
                 try Task.checkCancellation()
                 return try self.grantProvider()
             }
+            let badge = try? vault.readTransaction {
+                try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
+            }
             return ResolvedCard(
-                id: match.id, peer: card.peer, acceptedAt: match.accepted_at,
-                sender: card.sender, body: card.body, repeated: card.repeated,
-                immersion: card.immersion, device: device)
+                id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
+                title: card.sender, body: card.body, repeated: card.repeated,
+                immersion: card.immersion, device: device, didCommitNewMessage: true, badgeCount: badge)
+        case .groupV2(let groupMatch):
+            guard
+                let card = try groupMatch.preview(
+                    grant: grant, vault: vault, device: device, trustRoots: trustRoots,
+                    nowMs: nowMs?(), onStage: { stage.set($0) },
+                    checkGrant: {
+                        try Task.checkCancellation()
+                        return try self.grantProvider()
+                    })
+            else { return nil }
+            return ResolvedCard(
+                id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
+                title: card.title, body: card.body, repeated: card.repeated,
+                immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
+                badgeCount: card.badgeCount)
         case .notFound(let responseHintID):
-            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-            defer { try? vault.close() }
+            stage.set("build_card")
+            return try resolveDirectLocalFallback(
+                grant: grant, vault: vault, device: device,
+                hintedMessageID: responseHintID ?? hintedMessageID)
+        }
+    }
+
+    private func resolveDirectLocalFallback(
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        hintedMessageID: UUID?
+    ) throws -> ResolvedCard? {
+        guard
             let fallback = try NotificationEnvelope.localVaultFallbackPreview(
                 grant: grant,
                 vault: vault,
                 device: device,
-                hintedMessageID: responseHintID ?? hintedMessageID,
+                hintedMessageID: hintedMessageID,
                 nowMs: nowMs?(),
                 checkGrant: {
                     try Task.checkCancellation()
                     return try self.grantProvider()
                 }
             )
-            guard let fallback else { return nil }
-            return ResolvedCard(
-                id: fallback.id, peer: fallback.peer, acceptedAt: fallback.acceptedAt,
-                sender: fallback.sender, body: fallback.body, repeated: fallback.repeated,
-                immersion: fallback.immersion, device: device)
-        case .failed:
-            return nil
+        else { return nil }
+        let badge = try? vault.readTransaction {
+            try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
         }
+        return ResolvedCard(
+            id: fallback.id, target: .direct(peer: fallback.peer), acceptedAt: fallback.acceptedAt,
+            title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
+            immersion: fallback.immersion, device: device, didCommitNewMessage: false, badgeCount: badge)
     }
 
     private func applyBoundedImmersion(
         for card: ResolvedCard, grant: NotificationGrant, root: URL
     ) async throws -> String {
-        guard let plan = card.immersion else { return card.body }
+        guard case .direct(let peer) = card.target, let plan = card.immersion else { return card.body }
         // Phase 4: Run bounded translation with zero SQLite locks held.
         let prediction =
             plan.request == nil
@@ -277,7 +408,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
             defer { try? vault.close() }
             current = try NotificationEnvelope.currentLanguage(
-                messageID: card.id, peer: card.peer, acceptedAt: card.acceptedAt,
+                messageID: card.id, peer: peer, acceptedAt: card.acceptedAt,
                 grant: grant, vault: vault, device: card.device
             ) {
                 try Task.checkCancellation()
@@ -298,19 +429,67 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         guard let pending else { return }
         var result = pending.original
         if let card, let display = pending.original.mutableCopy() as? UNMutableNotificationContent {
-            display.title = card.sender
+            display.title = card.title
             display.body = card.body
             if card.repeated { display.sound = nil }
-            display.userInfo = [
-                "kind": "inbox_changed", "local_account": card.account.uuidString,
-                "local_peer": card.peer.uuidString, "local_message": card.message.uuidString
-            ]
+            if let badge = card.badgeCount, badge >= 0 {
+                display.badge = NSNumber(value: badge)
+            }
+            switch card.target {
+            case .direct(let peer):
+                display.threadIdentifier = "vipi-direct-\(peer.uuidString.lowercased())"
+                display.userInfo = [
+                    "kind": "inbox_changed", "local_account": card.account.uuidString,
+                    "local_peer": peer.uuidString, "local_message": card.message.uuidString
+                ]
+            case .group(let groupID):
+                display.threadIdentifier = "vipi-group-\(groupID.uuidString.lowercased())"
+                display.userInfo = [
+                    "kind": "inbox_changed", "local_account": card.account.uuidString,
+                    "vipi_group_id": groupID.uuidString.lowercased(), "local_message": card.message.uuidString
+                ]
+            }
             result = display
         }
         Self.logger.notice(
             "nse_finish decrypted=\(card != nil, privacy: .public) repeated=\(card?.repeated == true, privacy: .public)"
         )
         pending.delivery(result)
+    }
+
+    static func classifyNonPIIError(_ error: Error) -> String {
+        if let grantError = error as? NotificationAccess.GrantError {
+            switch grantError {
+            case .keychainInteractionNotAllowed: return "errSecInteractionNotAllowed"
+            case .keychainStatus(let status): return "keychain(\(status))"
+            }
+        }
+        if let vaultError = error as? MessageVault.Failure {
+            switch vaultError {
+            case .database(let code): return "sqlite(\(code))"
+            case .missingKey: return "vault_missing_key"
+            case .incompatible: return "vault_incompatible"
+            case .transactionRequired: return "vault_tx_required"
+            case .nestedTransaction: return "vault_nested_tx"
+            case .invalidRecord: return "vault_invalid_record"
+            case .readOnlyTransaction: return "vault_read_only"
+            }
+        }
+        if let httpError = error as? HTTPStatusFailure {
+            return "http(\(httpError.status))"
+        }
+        if error is CancellationError { return "cancelled" }
+        if let urlError = error as? URLError { return "url(\(urlError.code.rawValue))" }
+        if let signalError = error as? SignalError {
+            switch signalError {
+            case .duplicatedMessage: return "signal_duplicate"
+            case .untrustedIdentity: return "signal_untrusted_identity"
+            case .invalidSignature: return "signal_invalid_signature"
+            case .sessionNotFound: return "signal_session_not_found"
+            default: return "signal_error"
+            }
+        }
+        return String(describing: type(of: error))
     }
 
     func serviceExtensionTimeWillExpire() {

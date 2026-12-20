@@ -237,6 +237,12 @@ struct ChatNavigationPopGuard: UIViewRepresentable {
         func attachIfNeeded() {
             guard window != nil else { return }
             guard let nav = findNavigationController() else { return }
+            // Suppress "< Chats" text on pushed conversation headers so 375pt iPhone SE nav bars never collide.
+            for vc in nav.viewControllers.dropLast() {
+                if vc.navigationItem.backButtonDisplayMode != .minimal {
+                    vc.navigationItem.backButtonDisplayMode = .minimal
+                }
+            }
             #if compiler(>=6.2)
             if #available(iOS 26.0, *), let recognizer = nav.interactiveContentPopGestureRecognizer {
                 if guardedNav !== nav {

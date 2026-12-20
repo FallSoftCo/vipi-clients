@@ -128,6 +128,7 @@ struct CallPcmGuardState: Equatable, Sendable {
     func prepareForCall()
     func audioSessionActivatedByCallKit(_ session: AVAudioSession)
     func audioSessionDeactivatedByCallKit(_ session: AVAudioSession)
+    func activateSessionDirectlyForFallback()
     func setSpeakerEnabled(_ enabled: Bool)
     func switchToPhoneMic()
     func clearPreferredInput()
@@ -147,6 +148,7 @@ struct CallPcmGuardState: Equatable, Sendable {
 }
 
 extension CallAudioRouting {
+    func activateSessionDirectlyForFallback() { prepareForCall() }
     func clearPreferredInput() {}
     func reconfigureForLiveCallAfterClips() {}
     var isAudioSessionActiveForHealth: Bool { true }
@@ -380,6 +382,20 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         stopEarconEngine()
         stopInstantClipPlayback()
         cancelInstantClipRecording()
+    }
+
+    /// Direct `.voiceChat` activation fallback when CallKit rejects `CXAnswerCallAction`
+    /// so answered calls never enter a silent connected state waiting for `didActivate`.
+    func activateSessionDirectlyForFallback() {
+        callKitManagedSession = false
+        isCallKitAudioActive = true
+        isAudioInterrupted = false
+        resources.coordinatorOwnerID = ObjectIdentifier(self)
+        AudioSessionCoordinator.beginCall(owner: self)
+        configureVoiceChatSession()
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(true)
+        refreshRoute()
     }
 
     func setSpeakerEnabled(_ enabled: Bool) {

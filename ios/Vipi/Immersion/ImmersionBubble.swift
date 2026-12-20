@@ -38,6 +38,7 @@ struct ImmersionBubble: View {
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.layoutDirection) private var layoutDirection
     private var controls: ChatReadingState { reading ?? localReading }
     private var binding: ImmersionRequestIdentity {
         identity
@@ -293,9 +294,10 @@ struct ImmersionBubble: View {
             }
             .overlay(alignment: outgoingMessage ? .topTrailing : .topLeading) {
                 if !embedded, speech?.transientModeMessageID == messageID, let modeLabel = speech?.transientModeLabel {
+                    let rtlSign: CGFloat = layoutDirection == .rightToLeft ? -1 : 1
                     PronunciationModeBadge(label: modeLabel)
                         .fixedSize()
-                        .offset(x: outgoingMessage ? -8 : 8, y: -23)
+                        .offset(x: (outgoingMessage ? -8 : 8) * rtlSign, y: -23)
                         .transition(.opacity)
                 }
             }

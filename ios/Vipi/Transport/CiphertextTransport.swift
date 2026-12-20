@@ -53,7 +53,7 @@ final class CiphertextTransport: Sendable {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.timeoutIntervalForRequest = 30
-        configuration.timeoutIntervalForResource = 120
+        configuration.timeoutIntervalForResource = 300
         configuration.httpMaximumConnectionsPerHost = 2
         if let protocolClasses { configuration.protocolClasses = protocolClasses }
         http = URLSession(configuration: configuration, delegate: NoCiphertextRedirects(), delegateQueue: nil)
@@ -132,27 +132,40 @@ final class CiphertextTransport: Sendable {
         }
         throw ServiceFailure(status: 401, code: "sign_in_required")
     }
+    private func sleepForRateLimit(_ error: ServiceFailure) async throws {
+        let seconds = min(max(error.retryAfterSeconds ?? 1.0, 0.25), 15.0)
+        try await Task.sleep(for: .milliseconds(Int64((seconds * 1_000).rounded())))
+    }
     func upload(_ part: MediaPart, source: URL, device: DeviceCredential) async throws -> MediaUploadState {
         try part.validate()
         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard values.isRegularFile == true, values.fileSize == part.ciphertextBytes else {
             throw MediaCryptography.Failure.invalidFile
         }
-        return try await authenticated { token in
-            var request = try self.request("PUT", part: part, device: device, token: token)
-            request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-            request.setValue(String(part.ciphertextBytes), forHTTPHeaderField: "Content-Length")
-            // A fresh stream for each explicit retry; no whole-video Data body.
-            guard let input = InputStream(url: source) else { throw MediaCryptography.Failure.invalidFile }
-            request.httpBodyStream = input
-            let (data, response) = try await self.readSmallResponse(for: request)
-            try self.checked(response, body: data)
-            let state = try JSONDecoder().decode(MediaUploadState.self, from: data)
-            guard state.state == "ready", state.matches(part) else {
-                throw ServiceFailure(status: 0, code: "invalid_media_response")
+        for retry in 0...2 {
+            try Task.checkCancellation()
+            do {
+                return try await authenticated { token in
+                    var request = try self.request("PUT", part: part, device: device, token: token)
+                    request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+                    request.setValue(String(part.ciphertextBytes), forHTTPHeaderField: "Content-Length")
+                    // A fresh stream for each explicit retry; no whole-video Data body.
+                    guard let input = InputStream(url: source) else { throw MediaCryptography.Failure.invalidFile }
+                    request.httpBodyStream = input
+                    let (data, response) = try await self.readSmallResponse(for: request)
+                    try self.checked(response, body: data)
+                    let state = try JSONDecoder().decode(MediaUploadState.self, from: data)
+                    guard state.state == "ready", state.matches(part) else {
+                        throw ServiceFailure(status: 0, code: "invalid_media_response")
+                    }
+                    return state
+                }
+            } catch let error as ServiceFailure where error.status == 429 && retry < 2 {
+                try await sleepForRateLimit(error)
+                continue
             }
-            return state
         }
+        throw ServiceFailure(status: 429, code: "rate_limited")
     }
     func uploadDirect(_ part: MediaPart, source: URL, to rawURL: String, method: String = "PUT") async throws {
         try part.validate()
@@ -203,6 +216,9 @@ final class CiphertextTransport: Sendable {
                     part, request: request, requireHashHeader: false, destination: destination)
             } catch is CancellationError {
                 throw CancellationError()
+            } catch let error as ServiceFailure where attempt == 0 && error.status == 429 {
+                try await sleepForRateLimit(error)
+                continue
             } catch let error as ServiceFailure where attempt == 0 && (error.status == 403 || error.status >= 500) {
                 continue
             } catch is URLError where attempt == 0 {

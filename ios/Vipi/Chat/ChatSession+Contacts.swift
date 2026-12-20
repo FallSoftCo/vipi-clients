@@ -57,6 +57,7 @@ extension ChatSession {
         changedIdentities.remove(response.user_id)
         notice = nil
         try reload()
+        await groups?.redistributeSenderKeysAfterPeerRecovery(response.user_id)
         await synchronize()
     }
     func savedFriends(matching query: String) -> [ChatProfile] {

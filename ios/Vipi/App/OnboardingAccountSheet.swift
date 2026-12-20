@@ -24,6 +24,9 @@ struct OnboardingAccountSheet: View {
     @State private var email = ""
     @State private var code = ""
     @State private var magicAuthTask: Task<Void, Never>?
+    @State private var resendCooldownSeconds = 0
+    @State private var resendConfirmationVisible = false
+    @State private var resendCooldownTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -127,6 +130,21 @@ struct OnboardingAccountSheet: View {
         .onDisappear {
             magicAuthTask?.cancel()
             magicAuthTask = nil
+            resendCooldownTask?.cancel()
+            resendCooldownTask = nil
+        }
+    }
+
+    private func startResendCooldown(showConfirmation: Bool) {
+        resendCooldownTask?.cancel()
+        resendCooldownSeconds = 30
+        resendConfirmationVisible = showConfirmation
+        resendCooldownTask = Task { @MainActor in
+            while resendCooldownSeconds > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                resendCooldownSeconds = max(0, resendCooldownSeconds - 1)
+            }
         }
     }
 
@@ -209,6 +227,7 @@ struct OnboardingAccountSheet: View {
                     switch result {
                     case .codeSent:
                         code = ""
+                        startResendCooldown(showConfirmation: false)
                         moveToStep(.code)
                     case .fallbackToBrowser:
                         authentication.signIn(provider: .email)
@@ -271,19 +290,43 @@ struct OnboardingAccountSheet: View {
             HStack {
                 Button("Use a different email") {
                     authentication.errorMessage = nil
+                    resendCooldownTask?.cancel()
+                    resendCooldownTask = nil
+                    resendCooldownSeconds = 0
+                    resendConfirmationVisible = false
                     moveToStep(.email)
                 }
                 .disabled(authentication.busy)
                 Spacer()
-                Button("Send a new code") {
+                Button {
                     magicAuthTask?.cancel()
                     magicAuthTask = Task {
-                        _ = await authentication.requestMagicAuthCode(email: email)
+                        let result = await authentication.requestMagicAuthCode(email: email)
+                        guard !Task.isCancelled else { return }
+                        if case .codeSent = result {
+                            startResendCooldown(showConfirmation: true)
+                        }
+                    }
+                } label: {
+                    if resendCooldownSeconds > 0 {
+                        Text("Send a new code (\(resendCooldownSeconds)s)")
+                            .monospacedDigit()
+                    } else {
+                        Text("Send a new code")
                     }
                 }
-                .disabled(authentication.busy)
+                .disabled(authentication.busy || resendCooldownSeconds > 0)
+                .accessibilityIdentifier("mambo-magic-resend")
             }
             .font(.subheadline)
+
+            if resendConfirmationVisible {
+                Text("A new code was emailed to you.")
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mambo-magic-resend-confirmed")
+            }
         }
     }
 

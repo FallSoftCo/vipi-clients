@@ -435,6 +435,11 @@ final class SignalKeys {
                 // Keep `"identity-change"` locked for payments & unverified gates until explicit `setIdentityVerified(true)`.
                 try vault.put("identity-change", key, Self.acceptedUnverifiedMarker)
                 try vault.remove("pending-review-claim", key)
+                // Purge per-group SKDM skip backoff entries for this reinstalled peer so v2 groups can redistribute immediately.
+                let skipSuffix = "/" + key
+                for skipKey in try vault.ids("group-sk-skip") where skipKey.hasSuffix(skipSuffix) {
+                    try vault.remove("group-sk-skip", skipKey)
+                }
                 for id in try vault.ids("draft") {
                     guard let bytes = try vault.get("draft", id) else { continue }
                     var draft = try JSONDecoder().decode(DraftChat.self, from: bytes)

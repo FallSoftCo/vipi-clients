@@ -102,6 +102,8 @@ struct LocalMediaPlayer: View {
         guard !ownsSession else { return }
         VoiceAudioHandoff.claim(audioToken) { [weak player] in
             player?.pause()
+            playing = false
+            ownsSession = false
         }
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .default)
@@ -123,6 +125,8 @@ struct MediaPlaybackButton: View {
     let available: Bool
     var vault: MessageVault? = nil
     var autoAdvance: VoiceNoteAutoAdvanceCoordinator? = nil
+    var messageID: UUID? = nil
+    var senderName: String? = nil
     var onVoiceFinished: ((Float) -> Void)? = nil
     let load: @MainActor () async throws -> URL
     @State private var showing = false
@@ -137,6 +141,8 @@ struct MediaPlaybackButton: View {
                 available: available,
                 vault: vault,
                 autoAdvance: autoAdvance,
+                messageID: messageID,
+                senderName: senderName,
                 onFinished: onVoiceFinished,
                 load: load
             )

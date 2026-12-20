@@ -28,6 +28,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     private let uploadAttachments: ([AttachmentManifest]) async throws -> Void
     private let onCommitted: (GroupMessage) -> Void
     var onRosterRefreshed: ((GroupSnapshot) -> Void)?
+    var onPeerIdentityChanged: ((UUID) -> Void)?
 
     init(
         account: UUID,
@@ -76,6 +77,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
 
     func removeControlOutbox(_ record: PendingV2ControlOutboxRecord) throws {
         try worker.removeControlOutbox(record)
+    }
+
+    func clearPendingBroadcast(groupID: UUID, messageID: UUID) throws {
+        try worker.clearPendingBroadcast(groupID: groupID, messageID: messageID)
     }
 
     // MARK: - Best-Effort Non-Blocking PreKey Claim & SKDM Fanout
@@ -209,7 +214,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             let claims = chunk.map { (userID: $0.user_id, requestID: UUID()) }
             do {
                 let claimed = try await api.claimGroupKeys(groupID: groupID, claims: claims)
-                _ = await Task.detached(priority: .userInitiated) {
+                let outcome = await Task.detached(priority: .userInitiated) {
                     worker.establishClaimedBundles(
                         groupID: groupID,
                         claimed: claimed,
@@ -217,6 +222,9 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                         largeGroupAutoAccept: largeGroupAutoAccept,
                         nowMs: nowMs)
                 }.value
+                for peer in outcome.identityChangedPeers {
+                    onPeerIdentityChanged?(peer)
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -316,20 +324,22 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
 
         let canonicalBytes = Data(control.toCanonicalJSON().utf8)
         let now = nowMs
+        let controlMessageID = outboxRecord?.id ?? UUID()
         let encrypted = try await Task.detached(priority: .userInitiated) {
-            try worker.senderKeys.encryptBroadcast(canonicalBytes, groupID: roster.id, nowMs: now)
+            try worker.encryptOrReplayCompactControlBroadcast(
+                messageID: controlMessageID, canonicalBytes: canonicalBytes, roster: roster, nowMs: now)
         }.value
 
         let receipt = try await api.sendBroadcast(
             groupID: roster.id,
             GroupBroadcastRequest(
-                messageID: outboxRecord?.id ?? UUID(), expectedEpoch: roster.epoch, kind: "control",
+                messageID: controlMessageID, expectedEpoch: roster.epoch, kind: "control",
                 cipherType: encrypted.cipherType, ciphertext: encrypted.ciphertext,
                 silent: true, createdAtMs: now))
         try await Task.detached(priority: .userInitiated) {
             try worker.commitCompactControlBroadcast(
                 control: control, roster: roster, seq: receipt.seq, joinedSeq: roster.joined_seq,
-                outboxRecord: outboxRecord)
+                outboxRecord: outboxRecord, controlMessageID: controlMessageID)
         }.value
         return receipt
     }

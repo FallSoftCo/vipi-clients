@@ -29,10 +29,12 @@ struct AuthenticatedChatProfile: Decodable {
     let supportsGroups: Bool
     let nextUsernameChangeAt: Date?
     let pushRegistered: Bool?
+    let voipPushRegistered: Bool?
     private enum CodingKeys: String, CodingKey {
         case group_protocol_version
         case next_username_change_at
         case push_registered
+        case voip_push_registered
     }
     init(from decoder: Decoder) throws {
         profile = try ChatProfile(from: decoder)
@@ -51,6 +53,7 @@ struct AuthenticatedChatProfile: Decodable {
             nextUsernameChangeAt = nil
         }
         pushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .push_registered)
+        voipPushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .voip_push_registered)
     }
     static func parseISO8601(_ value: String) -> Date? {
         let formatter = ISO8601DateFormatter()
@@ -98,6 +101,12 @@ struct AuthenticatedChatProfile: Decodable {
     var advertisedChatDevice: UUID?
     @ObservationIgnored var serverReportedPushUnregistered = false
     @ObservationIgnored var onPushRegistrationRetired: (() -> Void)?
+    @ObservationIgnored var serverReportedVoipPushUnregistered = false
+    @ObservationIgnored var onVoipPushRegistrationRetired: (() -> Void)?
+    @ObservationIgnored var nseCommitObserverToken: NSObjectProtocol?
+    @ObservationIgnored var outboxRetryTask: Task<Void, Never>?
+    @ObservationIgnored var outboxRetryAttempt: Int = 0
+    static let outboxRetryDelaysSeconds: [Double] = [3, 8, 15, 30, 60]
     var lastChatAdvertisement = Date.distantPast
     var nextKeyInventoryCheckUptime: TimeInterval = 0
     var registeringChatFeatures: Task<Bool, Never>?
@@ -194,6 +203,7 @@ struct AuthenticatedChatProfile: Decodable {
     var acceptedPeers = Set<UUID>()
     var revision = 0
     var notice: String?
+    var peerNotices: [UUID: String] = [:]
     var lastProfileErrorCode: String?
     var syncAgain = false
     var isInBackground = false
@@ -416,7 +426,15 @@ struct AuthenticatedChatProfile: Decodable {
     }
     static func terminalDraftState(_ failure: ServiceFailure) -> String? {
         if let state = terminalSendState(failure) { return state }
-        if failure.status == 404 && ["recipient_unavailable", "person_not_found"].contains(failure.code) {
+        if failure.status == 413 {
+            return "failed"
+        }
+        if failure.status == 404
+            && ["recipient_unavailable", "person_not_found", "media_unavailable"].contains(failure.code)
+        {
+            return "failed"
+        }
+        if failure.status == 409 && failure.code == "media_id_conflict" {
             return "failed"
         }
         if failure.status == 403 && ["blocked", "recipient_unavailable"].contains(failure.code) {
@@ -428,6 +446,101 @@ struct AuthenticatedChatProfile: Decodable {
             return "failed"
         }
         return nil
+    }
+    static func isTerminalLocalMediaError(_ error: Error) -> Bool {
+        if let media = error as? MediaCryptography.Failure {
+            switch media {
+            case .invalidFile, .tooLarge, .authentication, .invalidManifest:
+                return true
+            }
+        }
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError)
+        {
+            return true
+        }
+        if ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT) {
+            return true
+        }
+        return false
+    }
+
+    static func isTransientSyncError(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        if let failure = error as? ServiceFailure {
+            if [
+                "sign_in_required", "recent_sign_in_required", "device_revoked", "device_not_ready",
+                "device_replacement_confirmation_required"
+            ].contains(failure.code) {
+                return false
+            }
+            if terminalDraftState(failure) != nil || terminalSendState(failure) != nil {
+                return false
+            }
+            return failure.status == 0 || failure.status == 408 || failure.status == 429 || failure.status >= 500
+        }
+        return false
+    }
+
+    static func isSQLiteBusyError(_ error: Error) -> Bool {
+        if let vaultError = error as? MessageVault.Failure, case .database(let code) = vaultError {
+            return code == 5 || code == 6  // SQLITE_BUSY / SQLITE_LOCKED
+        }
+        return false
+    }
+
+    func notice(for peer: UUID) -> String? {
+        peerNotices[peer] ?? notice
+    }
+
+    private struct OutboxAttachmentEnvelope: Decodable {
+        let attachments: [AttachmentManifest]?
+        let original: MediaPart?
+        let thumbnail: MediaPart?
+    }
+
+    /// Collects every ciphertext blob ID referenced by active direct/group outboxes and staged
+    /// voice previews so disk LRU eviction never deletes blobs awaiting upload.
+    nonisolated static func protectedOutboxBlobIDs(in vault: MessageVault) -> Set<String> {
+        let decoder = JSONDecoder()
+        return
+            (try? vault.readTransaction {
+                var protected = Set<String>()
+                func record(_ manifest: AttachmentManifest) {
+                    protected.insert(manifest.original.blobID)
+                    if let thumb = manifest.thumbnail { protected.insert(thumb.blobID) }
+                }
+                for id in try vault.ids("draft") {
+                    guard let bytes = try vault.get("draft", id),
+                        let draft = try? decoder.decode(DraftChat.self, from: bytes),
+                        draft.state == "queued"
+                    else { continue }
+                    for attachment in draft.attachments ?? [] { record(attachment) }
+                }
+                for id in try vault.ids("pending") {
+                    guard let bytes = try vault.get("outgoing", id),
+                        let saved = try? decoder.decode(StoredChat.self, from: bytes)
+                    else { continue }
+                    for attachment in saved.attachments ?? [] { record(attachment) }
+                }
+                for kind in ["voice-compose", "voice-preview"] {
+                    for id in try vault.ids(kind) {
+                        guard let bytes = try vault.get(kind, id),
+                            let manifest = try? decoder.decode(AttachmentManifest.self, from: bytes)
+                        else { continue }
+                        record(manifest)
+                    }
+                }
+                for id in try vault.ids("group-outbox") {
+                    guard let bytes = try vault.get("group-outbox", id),
+                        let holder = try? decoder.decode(OutboxAttachmentEnvelope.self, from: bytes)
+                    else { continue }
+                    for attachment in holder.attachments ?? [] { record(attachment) }
+                    if let original = holder.original { protected.insert(original.blobID) }
+                    if let thumb = holder.thumbnail { protected.insert(thumb.blobID) }
+                }
+                return protected
+            }) ?? []
     }
 }
 

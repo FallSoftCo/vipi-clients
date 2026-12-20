@@ -202,7 +202,11 @@ struct AttachmentComposeButton: View {
         work = Task { @MainActor in
             defer { busy = false }
             do {
-                try await chat.confirmMediaCapability(peer)
+                guard chat.canOpenMediaPickerOffline(peer) else {
+                    throw ServiceFailure(status: 0, code: "device_not_ready")
+                }
+                // Warm capability cache without blocking Camera/Photo Library offline.
+                Task { @MainActor in try? await chat.confirmMediaCapability(peer) }
                 try Task.checkCancellation()
                 if target == .camera {
                     guard UIImagePickerController.isSourceTypeAvailable(.camera) else {

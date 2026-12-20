@@ -229,6 +229,9 @@ extension FriendConversationView {
                                                 manifest: attachment, available: chat.canViewPhoto(peer: peer),
                                                 vault: chat.vault,
                                                 autoAdvance: attachment.kind == .voice ? voiceAutoAdvance : nil,
+                                                messageID: item.id,
+                                                senderName: authorName(
+                                                    item.outgoing ? (chat.profile?.id ?? peer) : peer),
                                                 onVoiceFinished: attachment.kind == .voice
                                                     ? { rate in
                                                         handleVoiceNoteFinished(attachmentID: attachment.id, rate: rate)
@@ -311,7 +314,7 @@ extension FriendConversationView {
                             if item.id == pageAnchorID { pageAnchorFrame = frame }
                             if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
                         }
-                        voiceNoteTranscriptAccessory(for: item)
+                        directRowBottomAccessories(for: item)
                     }
                     .zIndex(isActionTarget ? 10 : 0)
                     .vipiMessageInsertionTransition(active: animateMessageInsertions, outgoing: item.outgoing)

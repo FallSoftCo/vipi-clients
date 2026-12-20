@@ -340,6 +340,43 @@ extension FriendConversationView {
         return map
     }
 
+    @ViewBuilder func directRowBottomAccessories(for item: ChatItem) -> some View {
+        outgoingDeliveryRetryAccessory(for: item)
+        voiceNoteTranscriptAccessory(for: item)
+    }
+
+    @ViewBuilder func outgoingDeliveryRetryAccessory(for item: ChatItem) -> some View {
+        if item.outgoing
+            && (item.state == "failed" || item.state == "expired" || (item.state == "queued" && !chat.syncing))
+            && !blocked && !chat.changedIdentities.contains(peer)
+        {
+            let isFailure = item.state == "failed" || item.state == "expired"
+            HStack {
+                Spacer(minLength: 0)
+                Button {
+                    Task {
+                        await chat.retryOutgoingMessage(item, peer: peer)
+                        refresh()
+                    }
+                } label: {
+                    Label(
+                        isFailure
+                            ? String(localized: "Not sent · Tap to retry")
+                            : String(localized: "Queued · Tap to retry"),
+                        systemImage: isFailure ? "arrow.clockwise.circle.fill" : "arrow.clockwise"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(isFailure ? VipiDesign.destructiveText : VipiDesign.secondary)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("direct-retry-" + item.id.uuidString)
+            }
+        }
+    }
+
     func rowMetadata(_ item: ChatItem) -> some View {
         messageMetadata(item).font(.caption)
             .fixedSize(horizontal: false, vertical: true)

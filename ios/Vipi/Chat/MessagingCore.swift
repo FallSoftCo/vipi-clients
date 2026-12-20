@@ -180,7 +180,7 @@ final class MessagingCore {
                 "session", "prekey", "signed-prekey", "kyber-prekey", "kyber-last-resort", "kyber-used", "sender-key",
                 "group-sk-meta", "group-sk-count", "group-sk-skip", "group-sk-quarantine",
                 "group-sk-control-quarantine", "group-sk-peer-gen", "group-skdm-envelope",
-                "group-broadcast-cursor", "group-failed-control",
+                "group-broadcast-cursor", "group-broadcast-pending", "group-failed-control",
                 "key-directory", "pending-claim", "pending-review-claim", "identity-verification", "receipt"
             ] {
                 for id in try vault.ids(kind) { try vault.remove(kind, id) }
@@ -447,14 +447,11 @@ final class MessagingCore {
             maxAgeMs: Self.pendingCertMaxAgeMs)
         let result: (outcome: ReceivedOutcome, inserted: Bool) = try vault.transaction {
             let msgKey = item.id.uuidString.lowercased()
-            // Validate trust roots and SenderCertificate first (stateless; never advances Signal ratchet).
-            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(
-                item.ciphertext, now: certValidationMs)
-            // Deduplicate before decrypting so interrupted ACKs never double-decrypt a ratcheted message.
+            // Deduplicate before SenderCertificate expiry so interrupted ACKs recover cleanly.
             if let existing = try vault.get("incoming", msgKey) {
                 let saved = try decoder.decode(StoredChat.self, from: existing)
                 let env = ChatEnvelope(
-                    id: item.id, sender: senderUUID, recipient: account, createdAt: created, type: 4,
+                    id: item.id, sender: saved.envelope.sender, recipient: account, createdAt: created, type: 4,
                     ciphertext: item.ciphertext)
                 guard saved.envelope.fingerprint() == env.fingerprint() else {
                     throw MessageJournal.Failure.conflict
@@ -476,6 +473,9 @@ final class MessagingCore {
                     ReceivedOutcome(sender: sender, chat: nil, isReceipt: false, droppedBlocked: true), false
                 )
             }
+            // Validate trust roots and SenderCertificate (stateless; never advances Signal ratchet).
+            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(
+                item.ciphertext, now: certValidationMs)
             let peerKey = senderUUID.uuidString.lowercased()
             let blockedInVault = try vault.get("blocked", peerKey) != nil
             if isBlocked(senderUUID) || blockedInVault {

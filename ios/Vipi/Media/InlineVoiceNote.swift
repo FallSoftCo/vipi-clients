@@ -57,9 +57,17 @@ import Observation
 @MainActor final class VoiceNotePlayer: NSObject, ObservableObject, @preconcurrency AVAudioPlayerDelegate {
     enum State { case idle, loading, playing, paused, finished, failed }
     static let speedOptions: [Float] = [1.0, 0.75, 1.5]
-    @Published private(set) var state = State.idle
+    @Published private(set) var state = State.idle {
+        didSet {
+            if state != oldValue { onStateChanged?(state) }
+        }
+    }
     @Published private(set) var duration = 0.0
-    @Published private(set) var playbackRate: Float = 1.0
+    @Published private(set) var playbackRate: Float = 1.0 {
+        didSet {
+            if abs(playbackRate - oldValue) >= 0.001 { onRateChanged?(playbackRate) }
+        }
+    }
     private var savedPosition = 0.0
     private var player: AVAudioPlayer?
     private var file: URL?
@@ -68,6 +76,9 @@ import Observation
     nonisolated(unsafe) private var routeObserver: NSObjectProtocol?
     var onPositionSnapshot: ((Double, Double) -> Void)?
     var onFinishedSuccessfully: ((Float) -> Void)?
+    var onStateChanged: ((State) -> Void)?
+    var onRateChanged: ((Float) -> Void)?
+    var configureAudioSession: (() throws -> Void)?
     var elapsed: Double { player?.currentTime ?? savedPosition }
     var showsSpeedControl: Bool { state == .playing || state == .paused }
 
@@ -179,9 +190,13 @@ import Observation
     private func start() {
         guard let player, AudioSessionCoordinator.canStartNonCallAudio() else { return }
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-            try session.setActive(true)
+            if let configureAudioSession {
+                try configureAudioSession()
+            } else {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+                try session.setActive(true)
+            }
             ownsAudioSession = true
             player.enableRate = true
             player.rate = playbackRate
@@ -257,22 +272,63 @@ struct InlineVoiceNote: View {
     let available: Bool
     var vault: MessageVault? = nil
     var autoAdvance: VoiceNoteAutoAdvanceCoordinator? = nil
+    var messageID: UUID? = nil
+    var senderName: String? = nil
     var onFinished: ((Float) -> Void)? = nil
     let load: @MainActor () async throws -> URL
+    @Environment(VoiceNotePlaybackController.self) private var conversationController: VoiceNotePlaybackController?
     @StateObject private var playback = VoiceNotePlayer()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var appeared = false
+    @State private var resumedPosition = 0.0
+
+    private var effectiveState: VoiceNotePlayer.State {
+        if let controller = conversationController {
+            return controller.state(for: manifest.id)
+        }
+        return playback.state
+    }
+
+    private var effectiveDuration: Double {
+        let fallback = Double(manifest.durationMillis ?? 0) / 1000
+        if let controller = conversationController {
+            return controller.duration(for: manifest.id, fallback: fallback)
+        }
+        return playback.duration > 0 ? playback.duration : fallback
+    }
+
+    private var effectiveElapsed: Double {
+        if let controller = conversationController {
+            return controller.elapsed(for: manifest.id, fallback: resumedPosition)
+        }
+        return playback.elapsed
+    }
+
+    private var effectivePlaybackRate: Float {
+        if let controller = conversationController, controller.activeAttachmentID == manifest.id {
+            return controller.playbackRate
+        }
+        return playback.playbackRate
+    }
+
+    private var effectiveShowsSpeedControl: Bool {
+        if let controller = conversationController {
+            return controller.showsSpeedControl(for: manifest.id)
+        }
+        return playback.showsSpeedControl
+    }
 
     private var isPlayingActive: Bool {
-        playback.state == .playing && appeared && scenePhase == .active
+        effectiveState == .playing && appeared && scenePhase == .active
     }
 
     private func time(_ seconds: Double) -> String {
         Duration.seconds(Int(max(0, seconds))).formatted(.time(pattern: .minuteSecond))
     }
     private var action: LocalizedStringKey {
-        switch playback.state {
+        switch effectiveState {
         case .failed: "Try again"
         case .playing: "Pause voice message"
         case .loading: "Opening attachment…"
@@ -280,10 +336,10 @@ struct InlineVoiceNote: View {
         }
     }
     var body: some View {
-        let duration = playback.duration > 0 ? playback.duration : Double(manifest.durationMillis ?? 0) / 1000
+        let duration = effectiveDuration
         VStack(alignment: .leading, spacing: 4) {
             TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30.0, paused: !isPlayingActive)) { _ in
-                let elapsed = min(max(0, playback.elapsed), duration)
+                let elapsed = min(max(0, effectiveElapsed), duration)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         playButton
@@ -299,44 +355,22 @@ struct InlineVoiceNote: View {
                     }
                 }
             }
-            if playback.state == .failed { Text("Couldn’t play this attachment.").font(.footnote) }
+            if effectiveState == .failed { Text("Couldn’t play this attachment.").font(.footnote) }
         }
         // Include the inset in the width offered to the bubble. The track
         // and its final cap must stay clear of its curved trailing edge.
         .padding(.horizontal, 12)
         .padding(.top, 6)
         .frame(maxWidth: 225, alignment: .leading)
-        .onAppear {
-            appeared = true
-            let attachmentID = manifest.id
-            let vaultRef = vault
-            playback.onPositionSnapshot = { pos, total in
-                VoicePlaybackResumeStore.save(
-                    attachmentID: attachmentID,
-                    positionSeconds: pos,
-                    durationSeconds: total,
-                    vault: vaultRef
-                )
-            }
-            playback.onFinishedSuccessfully = { rate in
-                VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
-                onFinished?(rate)
-            }
-            if let resumed = VoicePlaybackResumeStore.load(attachmentID: attachmentID, vault: vaultRef) {
-                let expected = Double(manifest.durationMillis ?? 0) / 1000
-                playback.seedSavedPosition(resumed, duration: expected)
-            }
-            if available, scenePhase == .active, let rate = autoAdvance?.consumeIfMatching(attachmentID) {
-                playback.startAutoPlay(rate: rate, load: load)
-            }
-        }
+        .onAppear { handleAppear() }
         .onChange(of: autoAdvance?.pendingAttachmentID) { _, next in
             guard next == manifest.id, appeared, available, scenePhase == .active,
                 let rate = autoAdvance?.consumeIfMatching(manifest.id)
             else { return }
-            playback.startAutoPlay(rate: rate, load: load)
+            triggerAutoPlay(rate: rate)
         }
         .onChange(of: playback.state) { _, next in
+            guard conversationController == nil else { return }
             switch next {
             case .playing:
                 VoiceNotePlaybackMonitor.shared.attach(
@@ -356,11 +390,20 @@ struct InlineVoiceNote: View {
                 VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
             }
         }
-        .onChange(of: available) { _, allowed in if !allowed { playback.clear(persistPosition: false) } }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { playback.yieldPlayback() } }
+        .onChange(of: available) { _, allowed in
+            if !allowed {
+                if conversationController == nil { playback.clear(persistPosition: false) }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active, conversationController == nil {
+                playback.yieldPlayback()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
-            if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-                == AVAudioSession.InterruptionType.began.rawValue
+            if conversationController == nil,
+                note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                    == AVAudioSession.InterruptionType.began.rawValue
             {
                 playback.yieldPlayback()
             }
@@ -368,32 +411,156 @@ struct InlineVoiceNote: View {
         .onDisappear {
             appeared = false
             SwipeExclusionRegistry.shared.unregister(id: "voice-scrub-\(manifest.id)")
-            VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
-            playback.clear()
+            if let controller = conversationController {
+                // Keep active playback alive across LazyVStack scroll recycling; mini-player takes over.
+                controller.markHidden(manifest.id)
+            } else {
+                VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
+                playback.clear()
+            }
         }
     }
+
+    private func handleAppear() {
+        appeared = true
+        let attachmentID = manifest.id
+        let vaultRef = vault
+        let expected = Double(manifest.durationMillis ?? 0) / 1000
+        if let resumed = VoicePlaybackResumeStore.load(attachmentID: attachmentID, vault: vaultRef) {
+            resumedPosition = resumed
+            if conversationController == nil {
+                playback.seedSavedPosition(resumed, duration: expected)
+            }
+        } else {
+            resumedPosition = 0
+        }
+        if let controller = conversationController {
+            controller.markVisible(attachmentID)
+        } else {
+            playback.onPositionSnapshot = { pos, total in
+                VoicePlaybackResumeStore.save(
+                    attachmentID: attachmentID,
+                    positionSeconds: pos,
+                    durationSeconds: total,
+                    vault: vaultRef
+                )
+            }
+            playback.onFinishedSuccessfully = { rate in
+                VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+                onFinished?(rate)
+            }
+        }
+        if available, scenePhase == .active, let rate = autoAdvance?.consumeIfMatching(attachmentID) {
+            triggerAutoPlay(rate: rate)
+        }
+    }
+
+    private func triggerToggle() {
+        let attachmentID = manifest.id
+        let vaultRef = vault
+        let expected = Double(manifest.durationMillis ?? 0) / 1000
+        if let controller = conversationController {
+            controller.toggle(
+                attachmentID: attachmentID,
+                messageID: messageID,
+                senderName: senderName,
+                durationHint: expected,
+                initialPosition: resumedPosition,
+                savePosition: { pos, total in
+                    VoicePlaybackResumeStore.save(
+                        attachmentID: attachmentID, positionSeconds: pos, durationSeconds: total, vault: vaultRef)
+                },
+                clearPosition: {
+                    VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+                },
+                onFinished: onFinished,
+                load: load
+            )
+        } else {
+            playback.toggle(load: load)
+        }
+    }
+
+    private func triggerAutoPlay(rate: Float) {
+        let attachmentID = manifest.id
+        let vaultRef = vault
+        let expected = Double(manifest.durationMillis ?? 0) / 1000
+        if let controller = conversationController {
+            controller.startAutoPlay(
+                attachmentID: attachmentID,
+                messageID: messageID,
+                senderName: senderName,
+                durationHint: expected,
+                initialPosition: resumedPosition,
+                rate: rate,
+                savePosition: { pos, total in
+                    VoicePlaybackResumeStore.save(
+                        attachmentID: attachmentID, positionSeconds: pos, durationSeconds: total, vault: vaultRef)
+                },
+                clearPosition: {
+                    VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+                },
+                onFinished: onFinished,
+                load: load
+            )
+        } else {
+            playback.startAutoPlay(rate: rate, load: load)
+        }
+    }
+
+    private func triggerSeek(to seconds: Double, duration: Double) {
+        let attachmentID = manifest.id
+        let vaultRef = vault
+        let clamped = min(max(0, seconds), duration)
+        resumedPosition = clamped
+        if let controller = conversationController {
+            controller.seek(attachmentID: attachmentID, to: clamped, duration: duration) { pos, total in
+                VoicePlaybackResumeStore.save(
+                    attachmentID: attachmentID, positionSeconds: pos, durationSeconds: total, vault: vaultRef)
+            }
+        } else {
+            playback.seek(to: clamped, duration: duration)
+        }
+    }
+
+    private func triggerCycleSpeed() {
+        if let controller = conversationController {
+            controller.cycleSpeed()
+        } else {
+            playback.cycleSpeed()
+        }
+    }
+
     private var playButton: some View {
         Button {
-            playback.toggle(load: load)
+            triggerToggle()
         } label: {
             Group {
-                if playback.state == .loading {
+                if effectiveState == .loading {
                     ProgressView()
                 } else {
                     Image(
-                        systemName: playback.state == .playing
-                            ? "pause.fill" : playback.state == .failed ? "arrow.clockwise" : "play.fill")
+                        systemName: effectiveState == .playing
+                            ? "pause.fill" : effectiveState == .failed ? "arrow.clockwise" : "play.fill")
                 }
             }.frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(VipiPressStyle())
         .accessibilityLabel(Text(action))
         .accessibilityIdentifier("voice-note-control-" + manifest.id)
-        .disabled(!available || playback.state == .loading)
+        .disabled(!available || effectiveState == .loading)
+    }
+
+    static func scrubFraction(locationX: CGFloat, width: CGFloat, isRTL: Bool) -> Double {
+        let safeWidth = max(1, width)
+        let raw = Double(locationX / safeWidth)
+        let directed = isRTL ? (1.0 - raw) : raw
+        return min(max(directed, 0.0), 1.0)
     }
 
     private func track(elapsed: Double, duration: Double) -> some View {
         let progress = duration > 0 ? min(max(elapsed / duration, 0), 1) : 0
+        let isRTL = layoutDirection == .rightToLeft
         return GeometryReader { geo in
             let width = max(1, geo.size.width)
             let fillWidth = width * progress
@@ -417,8 +584,8 @@ struct InlineVoiceNote: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         guard available, duration > 0 else { return }
-                        let fraction = min(max(value.location.x / width, 0), 1)
-                        playback.seek(to: Double(fraction) * duration, duration: duration)
+                        let fraction = Self.scrubFraction(locationX: value.location.x, width: width, isRTL: isRTL)
+                        triggerSeek(to: fraction * duration, duration: duration)
                     }
             )
         }
@@ -428,12 +595,26 @@ struct InlineVoiceNote: View {
         } action: { frame in
             SwipeExclusionRegistry.shared.register(id: "voice-scrub-\(manifest.id)", frame: frame)
         }
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Voice message progress"))
+        .accessibilityValue(Text("\(time(elapsed)) of \(time(duration))"))
+        .accessibilityAdjustableAction { direction in
+            guard available, duration > 0 else { return }
+            let step = max(5.0, duration * 0.1)
+            switch direction {
+            case .increment:
+                triggerSeek(to: min(duration, elapsed + step), duration: duration)
+            case .decrement:
+                triggerSeek(to: max(0, elapsed - step), duration: duration)
+            @unknown default:
+                break
+            }
+        }
     }
 
     private func footerRow(elapsed: Double, duration: Double, compact: Bool) -> some View {
         Group {
-            if playback.showsSpeedControl {
+            if effectiveShowsSpeedControl {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
                         position(elapsed: elapsed, duration: duration)
@@ -453,27 +634,27 @@ struct InlineVoiceNote: View {
                     .fixedSize(horizontal: !compact, vertical: true)
             }
         }
-        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: playback.showsSpeedControl)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: effectiveShowsSpeedControl)
     }
 
     private var speedButton: some View {
-        let label = VoiceNotePlayer.speedLabel(for: playback.playbackRate)
+        let label = VoiceNotePlayer.speedLabel(for: effectivePlaybackRate)
         return Button {
-            playback.cycleSpeed()
+            triggerCycleSpeed()
         } label: {
             Text(verbatim: label)
                 .font(.caption2.weight(.semibold).monospacedDigit())
                 .foregroundStyle(VipiDesign.ink)
                 .contentTransition(.opacity)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
                 .background(VipiDesign.subdued, in: Capsule())
                 .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                .frame(minWidth: 36, minHeight: 28)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(VipiPressStyle())
-        .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: playback.playbackRate)
+        .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: effectivePlaybackRate)
         .accessibilityLabel(Text("Playback speed"))
         .accessibilityValue(Text(verbatim: label))
         .accessibilityIdentifier("voice-note-speed-" + manifest.id)

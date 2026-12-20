@@ -29,7 +29,7 @@ enum VipiCollabStore {
         if case .direct(let peer) = ref {
             let peerKey = peer.uuidString.lowercased()
             return try vault.get("blocked", peerKey) == nil
-                && vault.get("identity-change", peerKey) == nil
+                && !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
                 && MessageRequests.isTrustedInTransaction(vault, peer: peer)
         }
         return true
@@ -78,7 +78,7 @@ enum VipiCollabStore {
         case .direct(let peer):
             let peerKey = peer.uuidString.lowercased()
             guard try vault.get("blocked", peerKey) == nil,
-                try vault.get("identity-change", peerKey) == nil
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
             else { return nil }
             if sender != vault.account {
                 guard try MessageRequests.isTrustedInTransaction(vault, peer: peer) else {
@@ -87,7 +87,7 @@ enum VipiCollabStore {
             }
         case .group:
             guard try vault.get("blocked", senderKey) == nil,
-                try vault.get("identity-change", senderKey) == nil
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey))
             else { return nil }
         }
 

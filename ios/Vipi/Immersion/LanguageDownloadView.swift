@@ -179,7 +179,7 @@ struct PracticeLanguageNotice: View {
                     Text("The built-in voice is unavailable. You can keep reading or choose another practice language.")
                 } else {
                     Text(
-                        "Add a \(VipiLanguage.named(target).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
+                        "Add the \(VipiLanguage.named(target).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
                     )
                 }
             }

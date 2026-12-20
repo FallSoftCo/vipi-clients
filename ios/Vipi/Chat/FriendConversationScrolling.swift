@@ -348,7 +348,19 @@ extension FriendConversationView {
             if followingLatest && scenePhase == .active { try chat.markRead(peer) }
             refreshBodySnapshots()
             reportVisibleMessages()
-        } catch { self.error = String(localized: "Your saved messages couldn’t be opened. Please try again.") }
+            self.error = nil
+        } catch {
+            if ChatSession.isSQLiteBusyError(error) {
+                // Retry transient SQLITE_BUSY contention silently without flashing a scary banner.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(90))
+                    guard conversationActive else { return }
+                    refresh()
+                }
+            } else {
+                self.error = String(localized: "Your saved messages couldn’t be opened. Please try again.")
+            }
+        }
     }
     func refreshBodySnapshots() {
         if let account = chat.profile?.id, let vault = chat.feedbackVault {

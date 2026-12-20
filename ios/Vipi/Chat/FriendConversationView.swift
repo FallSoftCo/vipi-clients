@@ -110,6 +110,7 @@ struct FriendConversationView: View {
         let caption: String?
     }
     @State private var activePhoto: ActiveDirectPhoto?
+    @State private var voiceNotePlayback = VoiceNotePlaybackController()
     @State var composerLens = LiveComposerLensController()
     @Namespace var photoZoomNamespace
     init(chat: ChatSession, peer: UUID, immersion: ConversationImmersion? = nil) {
@@ -210,7 +211,9 @@ struct FriendConversationView: View {
         }
     }
     var messageNotice: String? {
-        let notices = [chat.notice, error].compactMap { $0 }.filter { !$0.isEmpty }
+        // When unblocked, local composer `error` already renders once above the composer;
+        // only include it in the top pill when the composer footer is hidden (`blocked`).
+        let notices = [chat.notice(for: peer), blocked ? error : nil].compactMap { $0 }.filter { !$0.isEmpty }
         var distinct: [String] = []
         for notice in notices where !distinct.contains(notice) { distinct.append(notice) }
         return distinct.isEmpty ? nil : distinct.joined(separator: "\n\n")
@@ -250,9 +253,15 @@ struct FriendConversationView: View {
     private var presentedConversation: some View {
         VStack(spacing: 0) {
             if footerMode == .chat { topStatusBanner }
+            VoiceNoteMiniPlayerBar(controller: voiceNotePlayback) { id in
+                if let match = messages.first(where: { $0.id == id }) {
+                    jumpToMessage(id: match.id, timestampMs: match.createdAt, source: .mediaDrawer)
+                }
+            }
             directMainContent
                 .clipped()
         }
+        .environment(voiceNotePlayback)
         .background {
             ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)
         }
@@ -572,6 +581,7 @@ struct FriendConversationView: View {
                 qolToastTask?.cancel()
                 qolToastTask = nil
                 voiceAutoAdvance.cancel()
+                voiceNotePlayback.stop()
                 foregroundResumeTask?.cancel()
                 foregroundResumeTask = nil
                 conversationActive = false
@@ -621,6 +631,10 @@ struct FriendConversationView: View {
             .onChange(of: chat.revision) { _, _ in refresh() }
             .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in
                 if !changed { error = nil }
+                voiceNotePlayback.handleAvailabilityChanged(chat.canViewPhoto(peer: peer))
+            }
+            .onChange(of: blocked) { _, _ in
+                voiceNotePlayback.handleAvailabilityChanged(chat.canViewPhoto(peer: peer))
             }
             .onChange(of: text) { _, value in
                 guard loaded else { return }
@@ -633,6 +647,7 @@ struct FriendConversationView: View {
 
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         autoplay.sceneActive = phase == .active
+        voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
         if phase != .active {
             activePhoto = nil
             immersion.pauseForBackground()
@@ -671,7 +686,8 @@ struct FriendConversationView: View {
             blockBusy = false
             return
         } catch {
-            self.error = String(localized: "Block status couldn’t be checked. Your last confirmed choice is saved.")
+            // Silent on background block-status probe; explicit user Block/Unblock still reports errors.
+            _ = error
         }
         blockBusy = false
         await chat.synchronize()

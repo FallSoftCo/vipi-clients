@@ -66,15 +66,48 @@ extension ChatSession {
         }
         return try enqueue(text, peer: peer, attachments: attachments, beforeCommit: beforeCommit)
     }
+    func canOpenMediaPickerOffline(_ peer: UUID) -> Bool {
+        canViewPhoto(peer: peer) && mediaTransport != nil
+    }
     func confirmMediaCapability(_ peer: UUID) async throws {
-        guard canViewPhoto(peer: peer), let core, mediaTransport != nil else {
+        guard canViewPhoto(peer: peer), let core, let vault, mediaTransport != nil else {
             throw ServiceFailure(status: 0, code: "device_not_ready")
         }
         if let mediaRegistration { _ = await mediaRegistration.value }
-        let value: MediaCapability = try await request(
-            "GET", "/v1/media/capability/" + peer.uuidString.lowercased(), device: core.device)
-        guard canViewPhoto(peer: peer), self.core === core, value.version == 1, value.device_id != nil else {
-            throw ServiceFailure(status: 0, code: "peer_media_unavailable")
+        let peerKey = peer.uuidString.lowercased()
+        do {
+            let value: MediaCapability = try await request(
+                "GET", "/v1/media/capability/" + peerKey, device: core.device)
+            guard canViewPhoto(peer: peer), self.core === core, value.version == 1, let device = value.device_id else {
+                try? vault.transaction { try vault.remove("peer-media-device", peerKey) }
+                throw ServiceFailure(status: 0, code: "peer_media_unavailable")
+            }
+            try? vault.transaction {
+                try vault.put("peer-media-device", peerKey, Data(device.uuidString.lowercased().utf8))
+            }
+        } catch let failure as ServiceFailure where failure.code == "peer_media_unavailable" {
+            throw failure
+        } catch let failure as ServiceFailure where [403, 404, 409].contains(failure.status) {
+            try? vault.transaction { try vault.remove("peer-media-device", peerKey) }
+            throw ServiceFailure(status: failure.status, code: "peer_media_unavailable")
+        } catch {
+            // Fall back to cached peer media capability when offline or facing transient relay errors.
+            guard Self.isTransientSyncError(error), canViewPhoto(peer: peer), self.core === core else {
+                throw error
+            }
+            let cachedMatch =
+                (try? vault.readTransaction {
+                    guard let cached = try vault.get("peer-media-device", peerKey), !cached.isEmpty else {
+                        return false
+                    }
+                    if let currentPeerDevice = try vault.get("peer-device", peerKey) {
+                        return cached == currentPeerDevice
+                    }
+                    return true
+                }) == true
+            if !cachedMatch {
+                throw error
+            }
         }
     }
     func reactionSupport(_ peer: UUID) async -> Bool {
@@ -83,16 +116,73 @@ extension ChatSession {
         else { return false }
         if let registeringChatFeatures { _ = await registeringChatFeatures.value }
         guard isTrustedLive(peer) else { return false }
-        guard
-            let remote: MediaCapability = try? await request(
-                "GET", "/v1/people/" + peer.uuidString.lowercased() + "/chat-features", device: core.device),
-            self.core === core, advertisedChatDevice == core.device.id, remote.version == 1,
-            let device = remote.device_id
-        else { return false }
-        return
-            (try? vault.readTransaction {
-                try vault.get("peer-device", peer.uuidString.lowercased()) == Data(device.uuidString.lowercased().utf8)
+        let peerKey = peer.uuidString.lowercased()
+        let localDeviceData = Data(core.device.id.uuidString.lowercased().utf8)
+        let localAdvertised =
+            advertisedChatDevice == core.device.id
+            || (try? vault.readTransaction {
+                try vault.get("local", "chat-features-device") == localDeviceData
             }) == true
+        do {
+            let remote: MediaCapability = try await request(
+                "GET", "/v1/people/" + peerKey + "/chat-features", device: core.device)
+            guard self.core === core, localAdvertised, remote.version == 1, let device = remote.device_id else {
+                try? vault.transaction { try vault.remove("peer-chat-features-device", peerKey) }
+                return false
+            }
+            let deviceBytes = Data(device.uuidString.lowercased().utf8)
+            try? vault.transaction {
+                try vault.put("peer-chat-features-device", peerKey, deviceBytes)
+            }
+            return
+                (try? vault.readTransaction {
+                    try vault.get("peer-device", peerKey) == deviceBytes
+                }) == true
+        } catch let failure as ServiceFailure where [403, 404, 409].contains(failure.status) {
+            try? vault.transaction { try vault.remove("peer-chat-features-device", peerKey) }
+            return false
+        } catch {
+            guard Self.isTransientSyncError(error), self.core === core, localAdvertised else { return false }
+            return
+                (try? vault.readTransaction {
+                    guard let cached = try vault.get("peer-chat-features-device", peerKey),
+                        let peerDevice = try vault.get("peer-device", peerKey)
+                    else { return false }
+                    return cached == peerDevice
+                }) == true
+        }
+    }
+    func retryOutgoingMessage(_ item: ChatItem, peer: UUID) async {
+        guard item.outgoing, !closed, ready, !blockedPeers.contains(peer), !changedIdentities.contains(peer) else {
+            return
+        }
+        outboxRetryAttempt = 0
+        if item.state == "queued" {
+            await synchronize()
+            return
+        }
+        guard item.state == "failed" || item.state == "expired", let core, let account = profile?.id else { return }
+        if !item.attachments.isEmpty {
+            let hasFiles =
+                (try? AttachmentRepository(account: account)).map { repo in
+                    item.attachments.allSatisfy { repo.hasLocalCiphertext(for: $0) }
+                } ?? false
+            guard hasFiles else {
+                peerNotices[peer] = String(localized: "This attachment is no longer available on this device.")
+                return
+            }
+        }
+        do {
+            _ = try enqueue(
+                item.text, peer: peer, attachments: item.attachments, features: item.features,
+                silent: item.silent, collabObj: item.collabObj, callMe: item.callMe,
+                paymentRequest: item.paymentRequest)
+            try? core.journal.discardFailedOrExpiredOutgoing(item.id)
+            try reload()
+            await synchronize()
+        } catch {
+            peerNotices[peer] = Self.explanation(error)
+        }
     }
     func sendReaction(peer: UUID, target: UUID, author: UUID, emoji: String?) async throws -> UUID {
         guard let core, let vault, await reactionSupport(peer), self.core === core,
@@ -273,6 +363,7 @@ extension ChatSession {
             messageCommitted(.init(id: id.uuidString, text: text, peer: peer))
         }
         try reload()
+        outboxRetryAttempt = 0
         return id
     }
     func uploadAttachments(_ attachments: [AttachmentManifest], core: MessagingCore) async throws {

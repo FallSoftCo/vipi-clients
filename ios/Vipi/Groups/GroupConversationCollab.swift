@@ -117,8 +117,23 @@ extension GroupConversationView {
 
     @ViewBuilder var groupTopBannerStack: some View {
         let decisionPinActive = hasVisibleGroupDecisionPin
+        let unbootstrapped = isGroupUnbootstrapped
         VStack(spacing: 4) {
-            if let notice = groups.notice {
+            if unbootstrapped {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(
+                        "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or open Group info to leave."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.ink)
+                    Button("Open Group info") { showInfo = true }
+                        .font(.subheadline.weight(.semibold))
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(VipiDesign.surface)
+                .vipiBannerTransition()
+            } else if let notice = groups.notice {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(notice).font(.body)
                     Button("Refresh group") { Task { await groups.refresh() } }

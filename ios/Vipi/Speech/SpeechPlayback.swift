@@ -376,7 +376,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         if let missingVoiceLanguage {
             error = String(
                 localized:
-                    "Add a \(VipiLanguage.named(missingVoiceLanguage).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
+                    "Add the \(VipiLanguage.named(missingVoiceLanguage).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
             )
         } else {
             error = String(localized: "Voices couldn’t get ready. Try again.")
@@ -479,7 +479,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         LiveImmersionQualification.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
-        stop()
+        stop(keepSessionActive: true)
         // Claim audio handoff BEFORE async synthesis so starting a voice recording or call
         // while speech is rendering immediately cancels this render instead of getting clobbered.
         VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }
@@ -581,7 +581,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         }
     }
 
-    func stop() {
+    func stop(keepSessionActive: Bool = false) {
         if let previousTarget = activeCycleTargetID ?? activeMessage {
             cyclePolicy.onPlaybackEnded(targetID: previousTarget, nowMs: currentClockMs())
         }
@@ -599,11 +599,13 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         timePitch?.reset()
         engine?.pause()
         scheduled.removeAll()
-        if Self.sessionOwner === self {
+        if !keepSessionActive, Self.sessionOwner === self {
             AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
             Self.sessionOwner = nil
         }
-        VoiceAudioHandoff.release(self)
+        if !keepSessionActive {
+            VoiceAudioHandoff.release(self)
+        }
         activeMessage = nil
         activeCycleTargetID = nil
         activeFace = nil

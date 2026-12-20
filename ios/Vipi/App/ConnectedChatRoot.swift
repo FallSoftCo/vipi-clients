@@ -331,7 +331,10 @@ struct ConnectedChatRoot: View {
             chat?.setForeground(scenePhase == .active)
             if let chat, chat.ready && !chat.needsReauthentication {
                 await PushNotifications.shared.attach(chat)
-                if let pending = state.pendingNotificationPreviews, (try? chat.setOutsidePreviews(pending)) != nil {
+                if let pending = state.pendingNotificationPreviews,
+                    (try? chat.setOutsidePreviews(pending)) != nil,
+                    (try? chat.setPreviewsWhileOpen(pending)) != nil
+                {
                     state.pendingNotificationPreviews = nil
                 }
             }

@@ -259,6 +259,17 @@ public struct CallHealthClassifier: Equatable, Sendable {
         self = CallHealthClassifier()
     }
 
+    /// Post-answer connecting deadline (30 s) before tearing down a stuck call.
+    public static let connectingTimeoutMs: Int64 = 30_000
+    /// Dead-peer silence deadline while reconnecting (40 s) before tearing down a zombie call.
+    public static let reconnectingDeadPeerTimeoutMs: Int64 = 40_000
+
+    /// Returns `true` when silence from the remote peer during reconnection exceeds `reconnectingDeadPeerTimeoutMs`.
+    public static func isDeadPeerTimeoutReached(remoteSilenceMs: Int64?) -> Bool {
+        guard let remoteSilenceMs else { return false }
+        return remoteSilenceMs >= reconnectingDeadPeerTimeoutMs
+    }
+
     public mutating func evaluate(_ sample: CallHealthSample) -> CallHealthDecision {
         let now = sample.nowMs
         pruneStallWindow(nowMs: now)

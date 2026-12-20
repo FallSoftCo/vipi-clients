@@ -214,6 +214,7 @@ targets:
         buildPhase: resources
       - path: Vipi/Notifications/NotificationAccess.swift
       - path: Vipi/Notifications/NotificationEnvelope.swift
+      - path: Vipi/Notifications/NotificationGroupV2Envelope.swift
       - path: Vipi/Notifications/NotificationImmersion.swift
       - path: Vipi/Notifications/NotificationServiceProcessor.swift
       - path: Vipi/Transport/BoundedHTTPClient.swift

@@ -644,30 +644,50 @@ final class Rc3IosRegressionTests: XCTestCase {
 
     private final class PushSelfHealMockTransport: ChatTransport {
         var pushRegisteredReply: Bool? = false
+        var voipPushRegisteredReply: Bool? = true
         var putPushCount = 0
+        var putVoipPushCount = 0
         var lastPushToken: String?
+        var lastVoipPushToken: String?
+        var recordedMeDevices: [DeviceCredential?] = []
+        var accountID: UUID = UUID()
 
         func request<T: Decodable>(
             _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
             as type: T.Type
         ) async throws -> T {
-            _ = (device, query)
+            _ = query
             if method == "GET" && path == "/v1/me" {
+                recordedMeDevices.append(device)
                 var dict: [String: Any] = [
-                    "id": UUID().uuidString.lowercased(),
+                    "id": accountID.uuidString.lowercased(),
                     "username": "push_qa",
                     "display_name": "Push QA",
                     "group_protocol_version": 2
                 ]
-                if let pushRegisteredReply {
-                    dict["push_registered"] = pushRegisteredReply
+                // Mirror live backend contract: `push_registered` & `voip_push_registered` are only
+                // authoritative when `X-Vipi-Device-ID` (`device != nil`) is attached.
+                if device != nil {
+                    if let pushRegisteredReply {
+                        dict["push_registered"] = pushRegisteredReply
+                    }
+                    if let voipPushRegisteredReply {
+                        dict["voip_push_registered"] = voipPushRegisteredReply
+                    }
                 }
                 return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: dict))
             }
             if method == "PUT" && path == "/v1/devices/push" {
-                putPushCount += 1
                 if let body, let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
-                    lastPushToken = obj["token"] as? String
+                    if (obj["provider"] as? String) == "apns_voip" {
+                        putVoipPushCount += 1
+                        lastVoipPushToken = obj["token"] as? String
+                    } else {
+                        putPushCount += 1
+                        lastPushToken = obj["token"] as? String
+                    }
+                } else {
+                    putPushCount += 1
                 }
                 return try JSONDecoder().decode(type, from: Data(#"{"registered":true}"#.utf8))
             }
@@ -676,22 +696,29 @@ final class Rc3IosRegressionTests: XCTestCase {
     }
 
     func testP1_6PushRegisteredFalseTriggersImmediateThrottledSelfHealAndBackwardCompatDecode() async throws {
-        // 1. Decode `push_registered`: false, true, and omitted (legacy server backward compatibility).
+        // 1. Decode `push_registered` & `voip_push_registered`: false, true, and omitted.
         let id = UUID().uuidString.lowercased()
         let falseProfile = try JSONDecoder().decode(
             AuthenticatedChatProfile.self,
-            from: Data(#"{"id":"\#(id)","username":"u1","display_name":"U1","push_registered":false}"#.utf8))
+            from: Data(
+                #"{"id":"\#(id)","username":"u1","display_name":"U1","push_registered":false,"voip_push_registered":false}"#
+                    .utf8))
         XCTAssertEqual(falseProfile.pushRegistered, false)
+        XCTAssertEqual(falseProfile.voipPushRegistered, false)
         let trueProfile = try JSONDecoder().decode(
             AuthenticatedChatProfile.self,
-            from: Data(#"{"id":"\#(id)","username":"u1","display_name":"U1","push_registered":true}"#.utf8))
+            from: Data(
+                #"{"id":"\#(id)","username":"u1","display_name":"U1","push_registered":true,"voip_push_registered":true}"#
+                    .utf8))
         XCTAssertEqual(trueProfile.pushRegistered, true)
+        XCTAssertEqual(trueProfile.voipPushRegistered, true)
         let omittedProfile = try JSONDecoder().decode(
             AuthenticatedChatProfile.self,
             from: Data(#"{"id":"\#(id)","username":"u1","display_name":"U1"}"#.utf8))
         XCTAssertNil(omittedProfile.pushRegistered)
+        XCTAssertNil(omittedProfile.voipPushRegistered)
 
-        // 2. Real ChatSession + isolated PushNotifications instance with cached `registered == token`.
+        // 2. Real ChatSession + isolated PushNotifications & PushKitBridge instances with cached tokens.
         let root = makeTempRoot("push-self-heal")
         let account = UUID()
         defer {
@@ -701,6 +728,7 @@ final class Rc3IosRegressionTests: XCTestCase {
         let vault = try MessageVault(account: account, directory: root)
         let core = try MessagingCore(vault: vault)
         let transport = PushSelfHealMockTransport()
+        transport.accountID = account
         let chat = try ChatSession(api: transport, userID: account.uuidString)
         chat.profile = ChatProfile(id: account, username: "push_qa", display_name: "Push QA")
         chat.vault = vault
@@ -716,32 +744,50 @@ final class Rc3IosRegressionTests: XCTestCase {
             registerRemoteNotificationsHandler: { remoteRegisterCalls += 1 },
             pushEnvironmentProvider: { "production" },
             uptimeProvider: { fakeUptime })
+        let voip = PushKitBridge(
+            callKit: CallKitBridge.shared,
+            pushEnvironmentProvider: { "production" },
+            uptimeProvider: { fakeUptime })
         await push.attach(chat)
+        await voip.attach(chat, allowRegistration: true)
+        let voipToken = String(repeating: "ab", count: 32)
         push.receivedToken(Data([0xDE, 0xAD, 0xBE, 0xEF]))
+        voip.receivedVoipToken(voipToken)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(transport.putPushCount, 1)
+        XCTAssertEqual(transport.putVoipPushCount, 1)
         XCTAssertEqual(push.registeredTokenForTesting, "deadbeef")
+        XCTAssertEqual(voip.registeredToken, voipToken)
 
-        // Server returns `push_registered: false` -> immediate `<1s` clear + re-registration!
+        // Server returns `push_registered: false` & `voip_push_registered: false` -> BOTH re-register & send device!
         transport.pushRegisteredReply = false
-        await chat.verifyServerPushRegistration(notifications: push)
+        transport.voipPushRegisteredReply = false
+        await chat.verifyServerPushRegistration(notifications: push, voip: voip)
+        XCTAssertEqual(
+            transport.recordedMeDevices.last??.id, core.device.id, "GET /v1/me MUST attach device credential")
         XCTAssertEqual(transport.putPushCount, 2, "push_registered == false must re-register immediately")
+        XCTAssertEqual(transport.putVoipPushCount, 2, "voip_push_registered == false must re-register immediately")
         XCTAssertEqual(push.registeredTokenForTesting, "deadbeef")
+        XCTAssertEqual(voip.registeredToken, voipToken)
         XCTAssertGreaterThanOrEqual(remoteRegisterCalls, 2)
 
-        // Within 60s throttle window -> clears cached token but does NOT spin-loop PUT!
+        // Within 60s throttle window -> clears cached tokens but does NOT spin-loop PUT!
         fakeUptime += 15
-        await chat.verifyServerPushRegistration(notifications: push)
-        XCTAssertEqual(transport.putPushCount, 2, "60s retry throttle must prevent spin-looping")
+        await chat.verifyServerPushRegistration(notifications: push, voip: voip)
+        XCTAssertEqual(transport.putPushCount, 2, "60s retry throttle must prevent alert spin-looping")
+        XCTAssertEqual(transport.putVoipPushCount, 2, "60s retry throttle must prevent VoIP spin-looping")
         XCTAssertNil(push.registeredTokenForTesting)
+        XCTAssertNil(voip.registeredToken)
 
-        // After 60s throttle expires -> re-registers cleanly!
+        // After 60s throttle expires -> both re-register cleanly!
         fakeUptime += 61
-        await chat.verifyServerPushRegistration(notifications: push)
+        await chat.verifyServerPushRegistration(notifications: push, voip: voip)
         XCTAssertEqual(transport.putPushCount, 3, "Self-heal must resume after 60s throttle elapses")
+        XCTAssertEqual(transport.putVoipPushCount, 3, "VoIP self-heal must resume after 60s throttle elapses")
         XCTAssertEqual(push.registeredTokenForTesting, "deadbeef")
+        XCTAssertEqual(voip.registeredToken, voipToken)
 
-        // When OS authorization is denied -> never triggers registration!
+        // When OS authorization is denied -> never triggers alert registration!
         fakeUptime += 120
         authStatus = .denied
         let deniedPush = PushNotifications(

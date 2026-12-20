@@ -27,6 +27,11 @@ extension ChatSession {
                 guard let self, let core = self.core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
                 try await self.uploadAttachments(manifests, core: core)
             })
+        groups?.v2.onPeerIdentityChanged = { [weak self] peer in
+            guard let self, !self.closed else { return }
+            self.changedIdentities.insert(peer)
+            self.voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+        }
     }
     func open(_ value: ChatProfile) throws {
         try ensureOpen()
@@ -78,10 +83,15 @@ extension ChatSession {
             blockedPeers = opened.7
         }
         if let vault {
+            AttachmentRepository.registerProtectedBlobIDsProvider(for: value.id) { [weak vault] in
+                guard let vault else { return [] }
+                return ChatSession.protectedOutboxBlobIDs(in: vault)
+            }
             try? saveNotificationLanguage(in: vault)
             translationOwner?.attachCache(vault)
             for owner in translationOwners.values { owner.attachCache(vault) }
             conversationLanguages = (try? ConversationLanguageStore(vault: vault).all()) ?? [:]
+            installNSECommitObserverIfNeeded()
         }
         profile = value
         needsProfile = false
@@ -95,12 +105,42 @@ extension ChatSession {
         voiceCalls = created
         return created
     }
+    func installNSECommitObserverIfNeeded() {
+        guard nseCommitObserverToken == nil, !closed else { return }
+        NotificationAccess.ensureNSECommitObserverRegistered()
+        nseCommitObserverToken = NotificationCenter.default.addObserver(
+            forName: NotificationAccess.nseCommittedNotificationName,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                await self?.handleNSEVaultCommit()
+            }
+        }
+    }
+
+    func handleNSEVaultCommit() async {
+        guard !closed, vault != nil else { return }
+        try? await reloadAsync()
+        if let groups, !groups.closed {
+            try? groups.reloadSavedGroups()
+            for group in groups.groups {
+                groups.store.invalidateInbox(group.id)
+            }
+            groups.revision += 1
+        }
+    }
+
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
         try open(response.profile)
         nextUsernameChangeAt = response.nextUsernameChangeAt
         if response.pushRegistered == false {
             serverReportedPushUnregistered = true
             onPushRegistrationRetired?()
+        }
+        if response.voipPushRegistered == false {
+            serverReportedVoipPushUnregistered = true
+            onVoipPushRegistrationRetired?()
         }
         if response.supportsGroups, let vault, let core {
             (api as? ServiceClient)?.advertisedGroupProtocolVersion = response.groupProtocolVersion
@@ -157,13 +197,37 @@ extension ChatSession {
         revision += 1
     }
 
+    var hasActiveVoiceCall: Bool {
+        voiceCalls?.activeCall != nil || voiceCalls?.hasPendingPushKitCall == true
+    }
+
     /// Runs `PRAGMA wal_checkpoint(TRUNCATE)` and closes the main app's SQLite handle on
     /// `.background` when idle and no voice call is active, eliminating `0xdead10cc` kills
     /// and WAL/SHM bloat against NSE's 24 MB ceiling.
     func prepareForBackgroundSuspension() {
         isInBackground = true
-        events?.stop()
+        outboxRetryTask?.cancel()
+        outboxRetryTask = nil
+        if !hasActiveVoiceCall {
+            events?.stop()
+        }
         scheduleBackgroundSuspensionIfIdle()
+    }
+
+    /// Stops `/v1/events` WebSocket once a call finishes while the app is still backgrounded.
+    func stopEventsIfBackgroundedAndIdle() {
+        guard isInBackground, !hasActiveVoiceCall else { return }
+        events?.stop()
+    }
+
+    /// Keeps `/v1/events` WebSocket running for Lock-Screen / background PushKit calls so ICE
+    /// candidates, hangup, and renegotiation signals arrive in real time.
+    func startEventsForActiveCallIfNeeded() {
+        guard hasActiveVoiceCall, ready, !needsReauthentication, !closed,
+            let core, let api = api as? ServiceClient
+        else { return }
+        ensureEventsStream(core: core, api: api)
+        events?.start()
     }
 
     func cancelPendingBackgroundSuspension() {
@@ -173,7 +237,7 @@ extension ChatSession {
     }
 
     func scheduleBackgroundSuspensionIfIdle() {
-        guard isInBackground, !closed, !syncing, !historyBusy, voiceCalls?.activeCall == nil,
+        guard isInBackground, !closed, !syncing, !historyBusy, !hasActiveVoiceCall,
             let vault, vault.isHandleOpen
         else { return }
         backgroundSuspendTask?.cancel()
@@ -187,7 +251,7 @@ extension ChatSession {
             }
             guard let self, !Task.isCancelled,
                 self.isInBackground, !self.closed, !self.syncing, !self.historyBusy,
-                self.voiceCalls?.activeCall == nil
+                !self.hasActiveVoiceCall
             else { return }
             let checkpointTask = Task.detached(priority: .utility) {
                 guard !Task.isCancelled else { return }
@@ -207,7 +271,7 @@ extension ChatSession {
         busy = true
         notice = nil
         do {
-            let value: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+            let value: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
             try openAuthenticatedProfile(value)
             authenticationRecovery.authenticated()
             try await provision()
@@ -225,22 +289,33 @@ extension ChatSession {
             if serverReportedPushUnregistered {
                 await PushNotifications.shared.recoverRetiredRegistration(for: self)
             }
+            if serverReportedVoipPushUnregistered {
+                await PushKitBridge.shared.recoverRetiredRegistration(for: self)
+            }
             await synchronize()
         }
     }
 
-    /// Re-checks `GET /v1/me` on foreground resume so a server-side retired push token
-    /// (`push_registered == false`) triggers immediate `<1s` APNs re-registration.
-    func verifyServerPushRegistration(notifications: PushNotifications = .shared) async {
+    /// Re-checks `GET /v1/me` on foreground resume so a server-side retired alert or VoIP push
+    /// token (`push_registered == false` / `voip_push_registered == false`) triggers immediate self-heal.
+    func verifyServerPushRegistration(
+        notifications: PushNotifications = .shared,
+        voip: PushKitBridge = .shared
+    ) async {
         guard ready, !closed, !needsReauthentication, !needsDeviceReplacement else { return }
         do {
-            let value: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+            let value: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
             guard !closed else { return }
             nextUsernameChangeAt = value.nextUsernameChangeAt
             if value.pushRegistered == false {
                 serverReportedPushUnregistered = true
                 onPushRegistrationRetired?()
                 await notifications.recoverRetiredRegistration(for: self)
+            }
+            if value.voipPushRegistered == false {
+                serverReportedVoipPushUnregistered = true
+                onVoipPushRegistrationRetired?()
+                await voip.recoverRetiredRegistration(for: self)
             }
         } catch is CancellationError {
             return
@@ -280,7 +355,7 @@ extension ChatSession {
                 where !profileSaved && failure.status == 409 && failure.code == "profile_already_exists"
             {
                 do {
-                    let existing: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+                    let existing: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
                     try openAuthenticatedProfile(existing)
                     authenticationRecovery.authenticated()
                     try await provision()
@@ -433,6 +508,10 @@ extension ChatSession {
                     guard self.core === core, value.version == 1 else { return false }
                     self.advertisedChatDevice = core.device.id
                     self.lastChatAdvertisement = Date()
+                    try? self.vault?.transaction {
+                        try self.vault?.put(
+                            "local", "chat-features-device", Data(core.device.id.uuidString.lowercased().utf8))
+                    }
                     return true
                 } catch { return false }
             }
@@ -516,39 +595,51 @@ extension ChatSession {
     func setForeground(_ active: Bool) {
         if active {
             cancelPendingBackgroundSuspension()
+        } else {
+            outboxRetryTask?.cancel()
+            outboxRetryTask = nil
         }
         guard active, ready, !needsReauthentication, !closed, let core, let api = api as? ServiceClient else {
-            events?.stop()
+            if !hasActiveVoiceCall || !ready || needsReauthentication || closed {
+                events?.stop()
+            }
             return
         }
-        if events == nil {
-            let device = core.device
-            events = ForegroundEvents(
-                connect: { try await api.openEvents(device: device) },
-                hint: { [weak self] in await self?.synchronize() },
-                onConnected: {
-                    await PushKitBridge.shared.publishIfReady()
-                },
-                activity: { [weak self] in self?.peerActivityEvent($0) },
-                authorizationEnded: {},
-                verifyAuthorizationEnded: { [weak self] in
-                    guard let self, !self.closed, self.ready, self.core === core else { return true }
-                    do {
-                        let _: Inventory = try await self.request("GET", "/v1/keys", device: device)
-                        return false
-                    } catch let failure as ServiceFailure where failure.code == "device_revoked" {
-                        // `self.request(...)` already marked `ready = false` & `needsDeviceReplacement = true`.
-                        return true
-                    } catch {
-                        // Keep `ready = true` and back off on captive-portal 403 / 5xx / network errors.
-                        if self.closed || self.needsReauthentication || self.needsDeviceReplacement {
-                            return true
-                        }
-                        return false
-                    }
-                })
-        }
+        ensureEventsStream(core: core, api: api)
         events?.start()
+        scheduleForegroundOutboxRetryIfNeeded()
+    }
+
+    private func ensureEventsStream(core: MessagingCore, api: ServiceClient) {
+        guard events == nil else { return }
+        let device = core.device
+        events = ForegroundEvents(
+            connect: { try await api.openEvents(device: device) },
+            hint: { [weak self] in await self?.synchronize() },
+            onConnected: { [weak self] in
+                self?.outboxRetryAttempt = 0
+                await PushNotifications.shared.publish()
+                await PushKitBridge.shared.publishIfReady()
+                await self?.synchronize()
+            },
+            activity: { [weak self] in self?.peerActivityEvent($0) },
+            authorizationEnded: {},
+            verifyAuthorizationEnded: { [weak self] in
+                guard let self, !self.closed, self.ready, self.core === core else { return true }
+                do {
+                    let _: Inventory = try await self.request("GET", "/v1/keys", device: device)
+                    return false
+                } catch let failure as ServiceFailure where failure.code == "device_revoked" {
+                    // `self.request(...)` already marked `ready = false` & `needsDeviceReplacement = true`.
+                    return true
+                } catch {
+                    // Keep `ready = true` and back off on captive-portal 403 / 5xx / network errors.
+                    if self.closed || self.needsReauthentication || self.needsDeviceReplacement {
+                        return true
+                    }
+                    return false
+                }
+            })
     }
     func registerPush(token: String, environment: String) async throws {
         guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
@@ -568,6 +659,17 @@ extension ChatSession {
     }
 
     func close() throws {
+        if let accountID = vault?.account ?? profile?.id {
+            AttachmentRepository.unregisterProtectedBlobIDsProvider(for: accountID)
+        }
+        outboxRetryTask?.cancel()
+        outboxRetryTask = nil
+        outboxRetryAttempt = 0
+        peerNotices.removeAll()
+        if let token = nseCommitObserverToken {
+            NotificationCenter.default.removeObserver(token)
+            nseCommitObserverToken = nil
+        }
         registeringChatFeatures?.cancel()
         registeringChatFeatures = nil
         advertisedChatDevice = nil

@@ -30,8 +30,12 @@ struct GroupInfoView: View {
     @State private var blockBusy = false
     @State private var memberSearch = ""
     @State private var cachedApprovedIDs: Set<UUID>? = nil
+    @State private var cachedIsUnbootstrapped = false
     @State private var cachedReportableMessages: [GroupMessage] = []
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
+    private var isUnbootstrapped: Bool {
+        groups.isActive(groupID) && (cachedIsUnbootstrapped || groups.isUnbootstrapped(groupID))
+    }
     private func filteredMembers(_ group: GroupSnapshot) -> [GroupMember] {
         let trimmed = memberSearch.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return group.members }
@@ -74,7 +78,7 @@ struct GroupInfoView: View {
             }
             .modifier(
                 GroupMemberBlockModifier(
-                    chat: chat, groups: groups, target: $blockingMember, busy: $blockBusy
+                    chat: chat, groups: groups, isV2: group?.isV2 == true, target: $blockingMember, busy: $blockBusy
                 ) {
                     onMemberBlocked()
                     dismiss()
@@ -124,6 +128,15 @@ struct GroupInfoView: View {
                     Text(
                         "Conflicting encrypted group approvals were received. New messages are held. Ask an admin to resolve the group history or create a new group with confirmed identities."
                     ).font(.body)
+                }
+                if isUnbootstrapped {
+                    Section("Encryption confirmation needed") {
+                        Text(
+                            "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or leave and rejoin the group."
+                        ).font(.body)
+                        Button("Refresh group") { Task { await groups.refreshGroupDetail(groupID) } }
+                            .disabled(groups.busy)
+                    }
                 }
                 if groups.hasRejectedApproval(groupID) {
                     Section("An invalid group approval was blocked") {
@@ -175,7 +188,7 @@ struct GroupInfoView: View {
                 }
                 Section {
                     Text(
-                        "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation."
+                        "Your language practice settings apply to you alone. Other people can practice different languages in the same conversation."
                     ).font(.body)
                     if chat.feedbackVault != nil {
                         let globalSharing = chat.isGlobalLearningSharingEnabled()
@@ -272,133 +285,7 @@ struct GroupInfoView: View {
                         }
                     }
                     ForEach(visibleMembers) { member in
-                        let isSelf = member.id == groups.account
-                        let needsApproval: Bool = {
-                            guard let approvedIDs = cachedApprovedIDs else { return false }
-                            return !approvedIDs.contains(member.id) && groups.isActive(groupID)
-                                && group.canManage(groups.account) && !isSelf
-                        }()
-                        let memberContext =
-                            isSelf
-                            ? (languageSummary.hasSharedLanguages ? languageSummary.selfContext : nil)
-                            : languageSummary.peerContexts[member.id]
-                        let languageTag = PeerLearningCopy.memberPracticingTag(memberContext)
-                        HStack(spacing: 12) {
-                            ContactAvatar(
-                                peer: member.id,
-                                name: member.display_name,
-                                size: 36,
-                                jpeg: chat.avatar(member.id)
-                            )
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(
-                                        isSelf
-                                            ? String(localized: "\(member.display_name) (you)")
-                                            : member.display_name
-                                    )
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .lineLimit(1)
-                                    if member.role != .member {
-                                        Text(member.role.localizedLabel)
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(VipiDesign.highlight)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(VipiDesign.highlight.opacity(0.12), in: Capsule())
-                                    }
-                                }
-                                Text("@\(member.username)")
-                                    .font(.caption)
-                                    .foregroundStyle(VipiDesign.secondary)
-                                    .lineLimit(1)
-                                if let languageTag {
-                                    Text(verbatim: languageTag)
-                                        .font(.caption2)
-                                        .foregroundStyle(VipiDesign.secondary)
-                                        .lineLimit(1)
-                                        .accessibilityIdentifier(
-                                            "group-member-language-" + member.id.uuidString.lowercased())
-                                }
-                                if needsApproval {
-                                    Text("Needs admin approval")
-                                        .font(.caption2.weight(.medium))
-                                        .foregroundStyle(VipiDesign.highlight)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            if !isSelf {
-                                Menu {
-                                    Button {
-                                        reviewIdentity(member.id)
-                                    } label: {
-                                        Label("Encryption details", systemImage: "lock.shield")
-                                    }
-                                    if needsApproval {
-                                        Button {
-                                            confirmation = .approve(member)
-                                        } label: {
-                                            Label("Approve this person", systemImage: "checkmark.shield")
-                                        }
-                                    }
-                                    if groups.isActive(groupID) && group.role(for: groups.account) == .owner {
-                                        Button {
-                                            confirmation = .toggleAdmin(member)
-                                        } label: {
-                                            Label(
-                                                member.role == .admin
-                                                    ? String(localized: "Remove admin role")
-                                                    : String(localized: "Make admin"),
-                                                systemImage: member.role == .admin
-                                                    ? "person.badge.minus" : "person.badge.shield.checkmark"
-                                            )
-                                        }
-                                        Button {
-                                            confirmation = .transferOwnership(member)
-                                        } label: {
-                                            Label("Transfer ownership", systemImage: "crown")
-                                        }
-                                    }
-                                    Divider()
-                                    Button {
-                                        reporting = HumanReportSelection(
-                                            peer: member.id, peerName: member.display_name, groupMessage: nil)
-                                    } label: {
-                                        Label("Report", systemImage: "flag")
-                                    }
-                                    .accessibilityIdentifier("group-member-report-" + member.id.uuidString.lowercased())
-                                    if !chat.blockedPeers.contains(member.id) {
-                                        Button(role: .destructive) {
-                                            blockingMember = GroupMemberBlockTarget(
-                                                id: member.id, name: member.display_name)
-                                        } label: {
-                                            Label("Block", systemImage: "nosign")
-                                        }
-                                        .disabled(blockBusy)
-                                        .accessibilityIdentifier(
-                                            "group-member-block-" + member.id.uuidString.lowercased())
-                                    }
-                                    if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
-                                        Button(role: .destructive) {
-                                            confirmation = .remove(member)
-                                        } label: {
-                                            Label("Remove from group", systemImage: "person.fill.xmark")
-                                        }
-                                    }
-                                } label: {
-                                    Image(systemName: "ellipsis")
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(VipiDesign.secondary)
-                                        .frame(width: 44, height: 44)
-                                        .contentShape(Rectangle())
-                                }
-                                .accessibilityLabel("Actions for \(member.display_name)")
-                                .accessibilityIdentifier("group-member-actions-" + member.id.uuidString.lowercased())
-                            }
-                        }
-                        .padding(.vertical, 2)
+                        groupMemberRow(member, in: group, languageSummary: languageSummary)
                     }
                     if groups.isActive(groupID) && group.canManage(groups.account) {
                         Button("Invite people") { adding = true }
@@ -432,19 +319,7 @@ struct GroupInfoView: View {
                         }
                     }
                 }
-                Section {
-                    Text(
-                        "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages."
-                    ).font(.body)
-                    Text(
-                        group.isV2
-                            ? "Removing someone or leaving can’t erase copies already delivered. Blocking someone hides their messages in this group without forcing you to leave."
-                            : "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share."
-                    ).font(.body)
-                    Button("Leave group", role: .destructive) {
-                        confirmation = .leave(group, isOwner: group.role(for: groups.account) == .owner)
-                    }.disabled(!groups.isActive(groupID))
-                }
+                groupFooterSection(for: group)
                 if let notice = groups.notice {
                     Section {
                         Text(notice).font(.body)
@@ -480,7 +355,9 @@ struct GroupInfoView: View {
             let accountID = groups.account
             let blocked = chat.blockedPeers
             let loaded = await Task.detached(priority: .utility) {
-                let approvedSet = Set(((try? membership.current(targetGroupID))?.members ?? []).map(\.user_id))
+                let approvedRoster = try? membership.current(targetGroupID)
+                let approvedSet: Set<UUID>? = approvedRoster.map { Set($0.members.map(\.user_id)) }
+                let unbootstrapped = approvedRoster == nil
                 let isBackfilled =
                     (try? store.vault.readTransaction {
                         try GroupsStore.isHistoryBackfillDoneInTransaction(store.vault, group: targetGroupID)
@@ -496,11 +373,12 @@ struct GroupInfoView: View {
                         && !blocked.contains($0.sender)
                         && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 }
-                return (approvedSet, reportable)
+                return (approvedSet, unbootstrapped, reportable)
             }.value
             guard !Task.isCancelled else { return }
             cachedApprovedIDs = loaded.0
-            cachedReportableMessages = loaded.1
+            cachedIsUnbootstrapped = loaded.1
+            cachedReportableMessages = loaded.2
         }
         .sheet(isPresented: $adding) {
             if let group { NavigationStack { GroupInviteView(groups: groups, groupID: group.id, people: people) } }
@@ -514,7 +392,7 @@ struct GroupInfoView: View {
             isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
             presenting: confirmation
         ) { action in
-            Button(action.action, role: .destructive) {
+            Button(action.action, role: action.isDestructive ? .destructive : nil) {
                 confirmation = nil
                 Task {
                     guard let group else { return }
@@ -550,6 +428,173 @@ struct GroupInfoView: View {
             )
         }
     }
+
+    @ViewBuilder
+    private func groupMemberRow(
+        _ member: GroupMember, in group: GroupSnapshot, languageSummary: GroupLanguageSummary
+    ) -> some View {
+        let isSelf = member.id == groups.account
+        let needsApproval: Bool = {
+            guard !isUnbootstrapped, let approvedIDs = cachedApprovedIDs else { return false }
+            return !approvedIDs.contains(member.id) && groups.isActive(groupID)
+                && group.canManage(groups.account) && !isSelf
+        }()
+        let memberContext =
+            isSelf
+            ? (languageSummary.hasSharedLanguages ? languageSummary.selfContext : nil)
+            : languageSummary.peerContexts[member.id]
+        let languageTag = PeerLearningCopy.memberPracticingTag(memberContext)
+        HStack(spacing: 12) {
+            ContactAvatar(
+                peer: member.id,
+                name: member.display_name,
+                size: 36,
+                jpeg: chat.avatar(member.id)
+            )
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(isSelf ? String(localized: "\(member.display_name) (you)") : member.display_name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiDesign.ink)
+                        .lineLimit(1)
+                    if member.role != .member {
+                        Text(member.role.localizedLabel)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(VipiDesign.highlight)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(VipiDesign.highlight.opacity(0.12), in: Capsule())
+                    }
+                }
+                Text("@\(member.username)")
+                    .font(.caption)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
+                if let languageTag {
+                    Text(verbatim: languageTag)
+                        .font(.caption2)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("group-member-language-" + member.id.uuidString.lowercased())
+                }
+                if needsApproval {
+                    Text("Needs admin approval")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(VipiDesign.highlight)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !isSelf {
+                groupMemberActionsMenu(member, in: group, needsApproval: needsApproval)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private func groupMemberActionsMenu(
+        _ member: GroupMember, in group: GroupSnapshot, needsApproval: Bool
+    ) -> some View {
+        Menu {
+            Button {
+                reviewIdentity(member.id)
+            } label: {
+                Label("Encryption details", systemImage: "lock.shield")
+            }
+            if groups.isActive(groupID) && !isUnbootstrapped {
+                Button {
+                    Task { _ = await groups.sendResyncToMember(group: group.id, target: member.id) }
+                } label: {
+                    Label("Resync encryption", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(groups.busy)
+                .accessibilityIdentifier("group-member-resync-" + member.id.uuidString.lowercased())
+            }
+            if needsApproval {
+                Button {
+                    confirmation = .approve(member)
+                } label: {
+                    Label("Approve this person", systemImage: "checkmark.shield")
+                }
+            }
+            if groups.isActive(groupID) && group.role(for: groups.account) == .owner {
+                Button {
+                    confirmation = .toggleAdmin(member)
+                } label: {
+                    Label(
+                        member.role == .admin
+                            ? String(localized: "Remove admin role")
+                            : String(localized: "Make admin"),
+                        systemImage: member.role == .admin
+                            ? "person.badge.minus" : "person.badge.shield.checkmark"
+                    )
+                }
+                Button {
+                    confirmation = .transferOwnership(member)
+                } label: {
+                    Label("Transfer ownership", systemImage: "crown")
+                }
+            }
+            Divider()
+            Button {
+                reporting = HumanReportSelection(
+                    peer: member.id, peerName: member.display_name, groupMessage: nil)
+            } label: {
+                Label("Report", systemImage: "flag")
+            }
+            .accessibilityIdentifier("group-member-report-" + member.id.uuidString.lowercased())
+            if !chat.blockedPeers.contains(member.id) {
+                Button(role: .destructive) {
+                    blockingMember = GroupMemberBlockTarget(id: member.id, name: member.display_name)
+                } label: {
+                    Label("Block", systemImage: "nosign")
+                }
+                .disabled(blockBusy)
+                .accessibilityIdentifier("group-member-block-" + member.id.uuidString.lowercased())
+            }
+            if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
+                Button(role: .destructive) {
+                    confirmation = .remove(member)
+                } label: {
+                    Label("Remove from group", systemImage: "person.fill.xmark")
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(VipiDesign.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Actions for \(member.display_name)")
+        .accessibilityIdentifier("group-member-actions-" + member.id.uuidString.lowercased())
+    }
+
+    @ViewBuilder
+    private func groupFooterSection(for group: GroupSnapshot) -> some View {
+        let isOwnerWithOthers =
+            group.role(for: groups.account) == .owner && group.effectiveMemberCount > 1 && !isUnbootstrapped
+        Section {
+            Text(
+                "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages."
+            ).font(.body)
+            Text(
+                group.isV2
+                    ? "Removing someone or leaving can’t erase copies already delivered. Blocking someone hides their messages in this group without forcing you to leave."
+                    : "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share."
+            ).font(.body)
+            Button("Leave group", role: .destructive) {
+                confirmation = .leave(group, isOwner: group.role(for: groups.account) == .owner)
+            }
+            .disabled(!groups.isActive(groupID) || isOwnerWithOthers || groups.busy)
+            if isOwnerWithOthers {
+                Text("Transfer ownership to another person before leaving.")
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+            }
+        }
+    }
 }
 private struct GroupConfirmation: Identifiable {
     let id = UUID()
@@ -559,6 +604,7 @@ private struct GroupConfirmation: Identifiable {
     let suffix: String
     let method: String
     let fields: [String: String]
+    let isDestructive: Bool
 
     static func approve(_ member: GroupMember) -> Self {
         Self(
@@ -570,7 +616,8 @@ private struct GroupConfirmation: Identifiable {
             action: String(localized: "Approve membership"),
             suffix: "/approve/\(member.id.uuidString.lowercased())",
             method: "POST",
-            fields: [:])
+            fields: [:],
+            isDestructive: false)
     }
 
     static func toggleAdmin(_ member: GroupMember) -> Self {
@@ -582,7 +629,8 @@ private struct GroupConfirmation: Identifiable {
             action: String(localized: "Confirm role change"),
             suffix: "/members/\(member.id.uuidString.lowercased())",
             method: "PATCH",
-            fields: ["role": member.role == .admin ? "member" : "admin"])
+            fields: ["role": member.role == .admin ? "member" : "admin"],
+            isDestructive: false)
     }
 
     static func transferOwnership(_ member: GroupMember) -> Self {
@@ -592,7 +640,8 @@ private struct GroupConfirmation: Identifiable {
             action: String(localized: "Transfer ownership"),
             suffix: "/members/\(member.id.uuidString.lowercased())",
             method: "PATCH",
-            fields: ["role": "owner"])
+            fields: ["role": "owner"],
+            isDestructive: false)
     }
 
     static func remove(_ member: GroupMember) -> Self {
@@ -604,7 +653,8 @@ private struct GroupConfirmation: Identifiable {
             action: String(localized: "Remove person"),
             suffix: "/members/\(member.id.uuidString.lowercased())",
             method: "DELETE",
-            fields: [:])
+            fields: [:],
+            isDestructive: true)
     }
 
     static func cancelInvitation(_ invitationID: UUID) -> Self {
@@ -614,7 +664,8 @@ private struct GroupConfirmation: Identifiable {
             action: String(localized: "Cancel invitation"),
             suffix: "/invitations/\(invitationID.uuidString.lowercased())",
             method: "DELETE",
-            fields: [:])
+            fields: [:],
+            isDestructive: true)
     }
 
     static func leave(_ group: GroupSnapshot, isOwner: Bool) -> Self {
@@ -629,7 +680,8 @@ private struct GroupConfirmation: Identifiable {
             action: String(localized: "Leave group"),
             suffix: "/leave",
             method: "POST",
-            fields: [:])
+            fields: [:],
+            isDestructive: true)
     }
 }
 enum GroupInviteFormatting {

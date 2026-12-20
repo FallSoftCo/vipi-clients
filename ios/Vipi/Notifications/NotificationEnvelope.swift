@@ -20,11 +20,15 @@ struct NotificationEnvelope: Decodable {
     }
 
     let id: UUID
+    var message_id: UUID? = nil
+    var already_delivered: Bool? = nil
     let peer: UUID?
     let display_name: String?
     let accepted_at: Double
     let messages: [RoutedMessage.Received]
     var accepted_at_ms: Int64? = nil
+
+    var effectiveMessageID: UUID { message_id ?? id }
 
     static func isAcceptedAtWithinConsent(_ acceptedAt: Double, consent: NotificationConsent) -> Bool {
         acceptedAt.isFinite && acceptedAt + consentClockSkewToleranceSeconds >= consent.since
@@ -58,16 +62,19 @@ struct NotificationEnvelope: Decodable {
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: Int64? = nil,
+        onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID) {
         guard grant.account == vault.account, peer != grant.account,
             messages.count <= 8, messages.allSatisfy({ !$0.hasGroupContext })
         else { throw MessageVault.Failure.invalidRecord }
         let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
-        let idKey = id.uuidString.lowercased()
+        let targetID = effectiveMessageID
+        let idKey = targetID.uuidString.lowercased()
         func checkBase() throws {
             try self.check(grant, vault: vault, device: device, peer: peer, checkGrant: checkGrant)
         }
+        onStage?("check_base")
         try vault.transaction { try checkBase() }
         let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
         guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
@@ -75,6 +82,7 @@ struct NotificationEnvelope: Decodable {
         let envelopeAcceptedAtMs: Int64? =
             accepted_at_ms
             ?? ((accepted_at.isFinite && accepted_at > 0) ? Int64((accepted_at * 1000).rounded()) : nil)
+        onStage?("receive")
         for message in messages {
             guard message.recipient_device_id == device.id else {
                 throw MessageVault.Failure.invalidRecord
@@ -91,7 +99,7 @@ struct NotificationEnvelope: Decodable {
                 commitMetadata: {
                     try vault.put("notification-sync", message.id.uuidString.lowercased(), Data([1]))
                 })
-            if message.id == id {
+            if message.id == targetID {
                 if outcome.isReceipt || outcome.droppedBlocked { throw MessageVault.Failure.invalidRecord }
                 resolvedPeer = outcome.sender
             }
@@ -99,13 +107,14 @@ struct NotificationEnvelope: Decodable {
         guard let targetPeer = resolvedPeer, targetPeer != grant.account else {
             throw MessageVault.Failure.invalidRecord
         }
+        onStage?("build_card")
         return try vault.transaction {
             try self.check(grant, vault: vault, device: device, peer: targetPeer, checkGrant: checkGrant)
             guard let data = try vault.get("incoming", idKey) else {
                 throw MessageVault.Failure.invalidRecord
             }
             let saved = try JSONDecoder().decode(StoredChat.self, from: data)
-            guard saved.envelope.id == id, saved.envelope.sender == targetPeer,
+            guard saved.envelope.id == targetID, saved.envelope.sender == targetPeer,
                 saved.envelope.recipient == grant.account
             else {
                 throw MessageVault.Failure.invalidRecord
@@ -156,7 +165,7 @@ struct NotificationEnvelope: Decodable {
                     let peerKey = saved.envelope.sender.uuidString.lowercased()
                     let peerOK =
                         try vault.get("blocked", peerKey) == nil
-                        && vault.get("identity-change", peerKey) == nil
+                        && !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
                     candidate = peerOK ? saved : nil
                 } else {
                     candidate = nil
@@ -168,7 +177,7 @@ struct NotificationEnvelope: Decodable {
                     guard entry.peer != grant.account else { continue }
                     let peerKey = entry.peer.uuidString.lowercased()
                     guard try vault.get("blocked", peerKey) == nil,
-                        try vault.get("identity-change", peerKey) == nil
+                        !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
                     else { continue }
                     let idKey = entry.messageID.uuidString.lowercased()
                     if try vault.get("notification-shown", peerKey) == Data(idKey.utf8) {
@@ -289,7 +298,7 @@ struct NotificationEnvelope: Decodable {
         try Self.resolveDisplaySender(vault: vault, peerKey: peerKey, serverDisplayName: display_name)
     }
 
-    private static func resolveDisplaySender(
+    static func resolveDisplaySender(
         vault: MessageVault, peerKey: String, serverDisplayName: String?
     ) throws -> String {
         struct ContactName: Decodable { let display_name: String }
@@ -328,7 +337,8 @@ struct NotificationEnvelope: Decodable {
             messages.count <= 8, messages.allSatisfy({ !$0.hasGroupContext })
         else { throw MessageVault.Failure.invalidRecord }
         let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
-        let idKey = id.uuidString.lowercased()
+        let targetID = effectiveMessageID
+        let idKey = targetID.uuidString.lowercased()
         func checkMainAppDeviceAndPeer(_ peerID: UUID?) throws {
             guard try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
                 try vault.get("local", "replacement-consent") == nil,
@@ -337,7 +347,7 @@ struct NotificationEnvelope: Decodable {
             if let peerID {
                 let peerKey = peerID.uuidString.lowercased()
                 guard try vault.get("blocked", peerKey) == nil,
-                    try vault.get("identity-change", peerKey) == nil
+                    !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
                 else { throw MessageVault.Failure.invalidRecord }
             }
         }
@@ -368,9 +378,16 @@ struct NotificationEnvelope: Decodable {
             if let signal = outcome.chat?.callSignal, signal.type == .hangup || signal.type == .busy {
                 cancelledCallIDs.insert(signal.callID)
             }
-            if message.id == id {
+            if message.id == targetID {
                 if outcome.isReceipt || outcome.droppedBlocked { return nil }
                 resolvedPeer = outcome.sender
+            }
+        }
+        if resolvedPeer == nil, already_delivered == true || messages.isEmpty {
+            resolvedPeer = try vault.readTransaction {
+                try vault.get("incoming", idKey).flatMap {
+                    try? JSONDecoder().decode(StoredChat.self, from: $0).envelope.sender
+                }
             }
         }
         guard let targetPeer = resolvedPeer, targetPeer != account else {
@@ -381,7 +398,7 @@ struct NotificationEnvelope: Decodable {
             try checkMainAppDeviceAndPeer(targetPeer)
             guard let data = try vault.get("incoming", idKey),
                 let saved = try? JSONDecoder().decode(StoredChat.self, from: data),
-                saved.envelope.id == id, saved.envelope.sender == targetPeer,
+                saved.envelope.id == targetID, saved.envelope.sender == targetPeer,
                 saved.envelope.recipient == account,
                 let callSignal = saved.callSignal?.validated(),
                 callSignal.type == .offer,
@@ -415,7 +432,7 @@ struct NotificationEnvelope: Decodable {
     }
     #endif
 
-    private static func checkAccess(
+    static func checkAccess(
         _ grant: NotificationGrant, acceptedAt: Double, vault: MessageVault, device: DeviceCredential, peer: UUID?,
         checkGrant: () throws -> NotificationGrant?
     ) throws {
@@ -428,7 +445,7 @@ struct NotificationEnvelope: Decodable {
         if let peer {
             let peerKey = peer.uuidString.lowercased()
             guard try vault.get("blocked", peerKey) == nil,
-                try vault.get("identity-change", peerKey) == nil
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
             else { throw MessageVault.Failure.invalidRecord }
         }
     }

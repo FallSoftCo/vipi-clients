@@ -83,8 +83,8 @@ extension GroupsSession {
         }
         return id
     }
-    func retry(_ value: GroupMessage, mentionUserIDs: [UUID] = []) async {
-        _ = await perform {
+    func retry(_ value: GroupMessage, mentionUserIDs: [UUID] = [], suppressTransientNotice: Bool = false) async {
+        _ = await perform(suppressTransientNotice: suppressTransientNotice) {
             guard isActive(value.groupID), var roster = snapshot(value.groupID), roster.role(for: account) != nil else {
                 throw GroupsFailure.notMember
             }
@@ -93,6 +93,7 @@ extension GroupsSession {
                 var expired = value
                 expired.delivery = .expired
                 try store.saveMessage(expired)
+                try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
                 revision += 1
                 return false
             }
@@ -105,7 +106,9 @@ extension GroupsSession {
                     _ = try await v2.sendBroadcastMessage(value, roster: roster, mentionUserIDs: mentionUserIDs)
                 } catch let failure as ServiceFailure {
                     var terminal = value
-                    if failure.code == "chat_features_unavailable" {
+                    if failure.code == "chat_features_unavailable"
+                        || (failure.status == 409 && failure.code == "group_request_conflict")
+                    {
                         terminal.delivery = .failed
                     } else if [
                         "group_epoch_changed", "stale_group_epoch", "group_recipients_changed", "group_unavailable",
@@ -117,6 +120,7 @@ extension GroupsSession {
                     }
                     if terminal.delivery != value.delivery {
                         try store.saveMessage(terminal)
+                        try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
                         revision += 1
                     }
                     if failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch" {
@@ -226,7 +230,7 @@ extension GroupsSession {
             let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
             for message in queued {
                 guard !closed, !Task.isCancelled else { return }
-                await retry(message)
+                await retry(message, suppressTransientNotice: true)
             }
         } while syncGroupsAgain && !closed && !Task.isCancelled
     }

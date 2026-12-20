@@ -32,6 +32,7 @@ struct GroupMessageOptionsMenu: View {
 struct GroupMemberBlockModifier: ViewModifier {
     let chat: ChatSession
     let groups: GroupsSession
+    var isV2: Bool = false
     @Binding var target: GroupMemberBlockTarget?
     @Binding var busy: Bool
     let onBlocked: () -> Void
@@ -52,7 +53,11 @@ struct GroupMemberBlockModifier: ViewModifier {
                 Button("Cancel", role: .cancel) { target = nil }
             } message: { _ in
                 Text(
-                    "Messages between you will stop and you will leave groups you share with them. You can manage blocked people in Settings."
+                    LocalizedStringKey(
+                        isV2
+                            ? "Their messages will be hidden in this group without forcing you to leave. You can manage blocked people in Settings."
+                            : "Messages between you will stop and you will leave groups you share with them. You can manage blocked people in Settings."
+                    )
                 )
             }
             .alert(
@@ -74,7 +79,9 @@ struct GroupMemberBlockModifier: ViewModifier {
             do {
                 try await chat.setBlocked(true, peer: person.id)
                 await groups.refresh()
-                onBlocked()
+                if !isV2 {
+                    onBlocked()
+                }
             } catch is CancellationError {} catch {
                 blockError = String(localized: "Couldn’t confirm the change. Check your connection and try again.")
             }

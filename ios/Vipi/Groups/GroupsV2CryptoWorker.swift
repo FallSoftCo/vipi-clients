@@ -57,6 +57,20 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     static let cursorKind = "group-broadcast-cursor"
     static let failedControlKind = "group-failed-control"
     static let controlOutboxKind = "group-control-outbox"
+    static let pendingBroadcastKind = GroupsV2SenderKeys.pendingBroadcastKind
+
+    struct PendingBroadcastRecord: Codable, Equatable, Sendable {
+        let message_id: UUID
+        let expected_epoch: Int
+        let kind: String
+        let cipher_type: Int
+        let ciphertext: Data
+    }
+
+    struct ClaimEstablishOutcome: Sendable {
+        let backoffEntries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)]
+        let identityChangedPeers: [UUID]
+    }
 
     struct PreparedDistribution: Sendable {
         let skdmBytes: Data
@@ -201,8 +215,9 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         deviceByUser: [UUID: UUID],
         largeGroupAutoAccept: Bool,
         nowMs: Int64
-    ) -> [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] {
+    ) -> ClaimEstablishOutcome {
         var backoffEntries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] = []
+        var identityChangedPeers: [UUID] = []
         for bundle in claimed.bundles {
             do {
                 _ = try senderKeys.core.keys.establishGroupPeer(
@@ -212,6 +227,12 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                     autoAcceptUnverifiedChange: largeGroupAutoAccept)
             } catch SignalKeys.Failure.existingSession {
                 continue
+            } catch DurableSignalStore.Failure.identityChanged {
+                let peerKey = key(bundle.user_id)
+                try? store.vault.transaction {
+                    try store.vault.put("identity-change", peerKey, Data([1]))
+                }
+                identityChangedPeers.append(bundle.user_id)
             } catch {
                 backoffEntries.append((bundle.user_id, bundle.device_id, .localError))
             }
@@ -230,7 +251,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         if !backoffEntries.isEmpty {
             try? senderKeys.recordSkipBackoff(groupID: groupID, entries: backoffEntries, nowMs: nowMs)
         }
-        return backoffEntries
+        return ClaimEstablishOutcome(backoffEntries: backoffEntries, identityChangedPeers: identityChangedPeers)
     }
 
     func sealSKDMs(
@@ -263,7 +284,11 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         return sealed
     }
 
-    // MARK: - Canonical Broadcast Payload Encode & Encrypt
+    // MARK: - Canonical Broadcast Payload Encode & Encrypt (Idempotent Pending Replay)
+
+    private func pendingBroadcastKey(groupID: UUID, messageID: UUID) -> String {
+        "\(key(groupID))/\(key(messageID))"
+    }
 
     func encodeAndEncryptBroadcast(
         message: GroupMessage,
@@ -271,8 +296,16 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         nowMs: Int64
     ) throws -> (ciphertext: Data, cipherType: Int) {
         let behavior = roster.largeRoomBehavior
-        let payloadBytes = try store.vault.readTransaction {
-            try GroupsV2BroadcastCodec.encodePayloadInTransaction(
+        let rowKey = pendingBroadcastKey(groupID: roster.id, messageID: message.id)
+        return try store.vault.transaction {
+            if let existingBytes = try store.vault.get(Self.pendingBroadcastKind, rowKey),
+                let existing = try? JSONDecoder().decode(PendingBroadcastRecord.self, from: existingBytes),
+                existing.message_id == message.id, existing.kind == "message",
+                existing.expected_epoch == roster.epoch
+            {
+                return (existing.ciphertext, existing.cipher_type)
+            }
+            let payloadBytes = try GroupsV2BroadcastCodec.encodePayloadInTransaction(
                 message: message,
                 roster: roster,
                 account: account,
@@ -280,8 +313,52 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 behavior: behavior,
                 vault: store.vault,
                 nowMs: nowMs)
+            let encrypted = try senderKeys.encryptBroadcastInTransaction(
+                payloadBytes, groupID: roster.id, nowMs: nowMs)
+            let pending = PendingBroadcastRecord(
+                message_id: message.id,
+                expected_epoch: roster.epoch,
+                kind: "message",
+                cipher_type: encrypted.cipherType,
+                ciphertext: encrypted.ciphertext)
+            try store.vault.put(Self.pendingBroadcastKind, rowKey, JSONEncoder().encode(pending))
+            return encrypted
         }
-        return try senderKeys.encryptBroadcast(payloadBytes, groupID: roster.id, nowMs: nowMs)
+    }
+
+    func encryptOrReplayCompactControlBroadcast(
+        messageID: UUID,
+        canonicalBytes: Data,
+        roster: GroupSnapshot,
+        nowMs: Int64
+    ) throws -> (ciphertext: Data, cipherType: Int) {
+        let rowKey = pendingBroadcastKey(groupID: roster.id, messageID: messageID)
+        return try store.vault.transaction {
+            if let existingBytes = try store.vault.get(Self.pendingBroadcastKind, rowKey),
+                let existing = try? JSONDecoder().decode(PendingBroadcastRecord.self, from: existingBytes),
+                existing.message_id == messageID, existing.kind == "control",
+                existing.expected_epoch == roster.epoch
+            {
+                return (existing.ciphertext, existing.cipher_type)
+            }
+            let encrypted = try senderKeys.encryptBroadcastInTransaction(
+                canonicalBytes, groupID: roster.id, nowMs: nowMs)
+            let pending = PendingBroadcastRecord(
+                message_id: messageID,
+                expected_epoch: roster.epoch,
+                kind: "control",
+                cipher_type: encrypted.cipherType,
+                ciphertext: encrypted.ciphertext)
+            try store.vault.put(Self.pendingBroadcastKind, rowKey, JSONEncoder().encode(pending))
+            return encrypted
+        }
+    }
+
+    func clearPendingBroadcast(groupID: UUID, messageID: UUID) throws {
+        try store.vault.transaction {
+            try store.vault.remove(
+                Self.pendingBroadcastKind, pendingBroadcastKey(groupID: groupID, messageID: messageID))
+        }
     }
 
     func commitAcceptedBroadcast(message: GroupMessage, rosterID: UUID, seq: Int, joinedSeq: Int? = nil) throws {
@@ -290,6 +367,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             accepted.delivery = .accepted
             accepted.broadcastSeq = seq
             try store.saveMessageInTransaction(accepted)
+            try store.vault.remove(
+                Self.pendingBroadcastKind, pendingBroadcastKey(groupID: rosterID, messageID: message.id))
             if let reaction = accepted.features?.reaction {
                 let target = try store.messageInTransaction(accepted.groupID, id: reaction.message_id)
                 let known =
@@ -400,7 +479,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         roster: GroupSnapshot,
         seq: Int,
         joinedSeq: Int? = nil,
-        outboxRecord: PendingV2ControlOutboxRecord? = nil
+        outboxRecord: PendingV2ControlOutboxRecord? = nil,
+        controlMessageID: UUID? = nil
     ) throws {
         try store.vault.transaction {
             _ = try membership.applyCompactControlInTransaction(
@@ -416,6 +496,10 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             try advanceCursorContiguouslyInTransaction(groupID: roster.id, seq: seq, joinedSeq: joinedSeq)
             if let outboxRecord {
                 try removeControlOutboxInTransaction(outboxRecord)
+            }
+            if let pendingID = controlMessageID ?? outboxRecord?.id {
+                try store.vault.remove(
+                    Self.pendingBroadcastKind, pendingBroadcastKey(groupID: roster.id, messageID: pendingID))
             }
         }
     }
@@ -553,6 +637,9 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         var decryptedControlIfFailed: CompactGroupControl? = nil
         do {
             return try store.vault.transaction {
+                if item.kind != "control", try store.messageInTransaction(group.id, id: item.message_id) != nil {
+                    return .ignored
+                }
                 let clear = try senderKeys.decryptBroadcastInTransaction(
                     item.ciphertext, from: item.sender_id, groupID: group.id)
                 if item.kind == "control" {

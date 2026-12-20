@@ -178,7 +178,29 @@ final class MessageJournal {
                     result.append(saved)
                 }
             }
+            result.sort {
+                if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
+                return $0.id.uuidString.lowercased() < $1.id.uuidString.lowercased()
+            }
             return result
+        }
+    }
+    func discardFailedOrExpiredOutgoing(_ id: UUID) throws {
+        try vault.transaction {
+            let recordKey = key(id)
+            if let bytes = try vault.get("draft", recordKey),
+                let draft = try? decoder.decode(DraftChat.self, from: bytes),
+                ["failed", "expired"].contains(draft.state)
+            {
+                try vault.remove("draft", recordKey)
+            }
+            if let bytes = try vault.get("outgoing", recordKey),
+                let saved = try? decoder.decode(StoredChat.self, from: bytes),
+                ["failed", "expired"].contains(saved.state)
+            {
+                try vault.remove("outgoing", recordKey)
+                try vault.remove("pending", recordKey)
+            }
         }
     }
     func queue(
@@ -361,6 +383,17 @@ final class MessageJournal {
             || !(payload.attachments ?? []).isEmpty
     }
 
+    private func senderTrustInTransaction(_ sender: UUID) throws -> (messaging: Bool, payment: Bool) {
+        let senderKey = key(sender)
+        let unblocked = try vault.get("blocked", senderKey) == nil
+        let identityReviewed = !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey))
+        let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: sender)
+        let messaging = unblocked && identityReviewed && trusted
+        let paymentLocked =
+            messaging ? try PeerPaymentProfileStore.isIdentityChangeLockedInTransaction(vault, peer: sender) : true
+        return (messaging, messaging && !paymentLocked)
+    }
+
     func receiveInTransaction(
         _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil,
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
@@ -399,24 +432,21 @@ final class MessageJournal {
                 vault, peer: envelope.sender, profile: pp, requireDirectTrust: true, now: now)
         }
         let senderKey = key(envelope.sender)
-        let trustedSender =
-            try vault.get("blocked", senderKey) == nil
-            && vault.get("identity-change", senderKey) == nil
-            && MessageRequests.isTrustedInTransaction(vault, peer: envelope.sender)
+        let trust = try senderTrustInTransaction(envelope.sender)
         let rawCollab = payload.collab_obj?.value?.validated()
-        let validCollab = trustedSender ? rawCollab : nil
+        let validCollab = trust.messaging ? rawCollab : nil
         if let validCollab {
             try VipiCollabStore.applyIncomingInTransaction(
                 vault, ref: .direct(envelope.sender), payload: validCollab, sender: envelope.sender, now: now)
         }
         let rawCallMe = payload.call_me?.value?.validated()
-        let validCallMe = trustedSender ? rawCallMe : nil
+        let validCallMe = trust.messaging ? rawCallMe : nil
         if let validCallMe {
             try CallMeStore.receiveInTransaction(
                 vault, peer: envelope.sender, payload: validCallMe, createdAt: envelope.createdAt, now: now)
         }
         let validPaymentReq: PaymentRequestPayload?
-        if trustedSender, let candidate = payload.payment_request?.value?.validated(),
+        if trust.payment, let candidate = payload.payment_request?.value?.validated(),
             candidate.creditorID == senderKey
         {
             validPaymentReq = candidate
@@ -523,9 +553,16 @@ final class MessageJournal {
                     saved.state = "expired"
                     try vault.put("outgoing", id, encoder.encode(saved))
                     try vault.remove("pending", id)
-                } else if result.count < limit {
+                } else {
                     result.append(saved.envelope)
                 }
+            }
+            result.sort {
+                if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
+                return $0.id.uuidString.lowercased() < $1.id.uuidString.lowercased()
+            }
+            if result.count > limit {
+                return Array(result.prefix(limit))
             }
             return result
         }

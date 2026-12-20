@@ -723,6 +723,19 @@ public enum SdpAudioPolicy: Sendable {
         extractDtlsFingerprint(from: sdp) != nil
     }
 
+    /// Extracts the first `a=ice-ufrag:` token from an SDP payload (trimmed), or `nil` if absent.
+    public static func extractIceUfrag(from sdp: String) -> String? {
+        let (lines, _) = splitSdpLines(sdp)
+        for line in lines where line.hasPrefix("a=ice-ufrag:") {
+            let value = String(line.dropFirst("a=ice-ufrag:".count))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty {
+                return value
+            }
+        }
+        return nil
+    }
+
     private static func splitSdpLines(_ sdp: String) -> ([String], Bool) {
         let normalized = sdp.replacingOccurrences(of: "\r\n", with: "\n")
         let trailingNewline = normalized.hasSuffix("\n")

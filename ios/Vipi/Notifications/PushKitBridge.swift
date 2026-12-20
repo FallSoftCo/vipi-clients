@@ -69,11 +69,15 @@ import os
 
     static let shared = PushKitBridge()
     static let coldLaunchEntryMaxAgeMs: Int64 = 60_000
+    static let serverPushRecoveryThrottle: TimeInterval = 60
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "pushkit")
 
     private let callKit: any CallKitManaging
     private let headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)?
     private let headlessCancelChecker: (@Sendable () async -> Set<UUID>?)?
+    private let pushEnvironmentProvider: () -> String?
+    private let uptimeProvider: () -> TimeInterval
+    private var lastServerPushRecoveryUptime: TimeInterval?
     private var registry: PKPushRegistry?
     private weak var chat: ChatSession?
     private(set) var voipToken: String?
@@ -87,12 +91,18 @@ import os
         callKit: any CallKitManaging = CallKitBridge.shared,
         serviceBaseEndpoint: URL = ServiceClient.defaultBaseURL,
         headlessOfferFetcher: (@Sendable (String) async -> HeadlessVoipOffer?)? = nil,
-        headlessCancelChecker: (@Sendable () async -> Set<UUID>?)? = nil
+        headlessCancelChecker: (@Sendable () async -> Set<UUID>?)? = nil,
+        pushEnvironmentProvider: @escaping () -> String? = {
+            Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String
+        },
+        uptimeProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.callKit = callKit
         self.serviceBaseEndpoint = serviceBaseEndpoint
         self.headlessOfferFetcher = headlessOfferFetcher
         self.headlessCancelChecker = headlessCancelChecker
+        self.pushEnvironmentProvider = pushEnvironmentProvider
+        self.uptimeProvider = uptimeProvider
         super.init()
         if let bridge = callKit as? CallKitBridge {
             bridge.onUnboundAnswerCall = { [weak self] uuid in
@@ -135,7 +145,11 @@ import os
         }
         handoffColdLaunchCalls(to: chat)
         if allowRegistration {
-            await publishIfReady()
+            if chat.serverReportedVoipPushUnregistered {
+                _ = await recoverRetiredRegistration(for: chat)
+            } else {
+                await publishIfReady()
+            }
         }
     }
 
@@ -215,6 +229,31 @@ import os
         registeredToken = nil
     }
 
+    /// Immediately clears any cached VoIP registration and re-publishes `apns_voip`
+    /// (`PUT /v1/devices/push`) when `GET /v1/me` reports `voip_push_registered == false`,
+    /// guarded by a 60-second retry throttle.
+    @discardableResult
+    func recoverRetiredRegistration(for targetChat: ChatSession) async -> Bool {
+        if self.chat === targetChat {
+            registeredToken = nil
+        } else if self.chat == nil {
+            self.chat = targetChat
+            registeredToken = nil
+        } else {
+            return false
+        }
+        targetChat.serverReportedVoipPushUnregistered = false
+        guard voipRegistrationAllowed else { return false }
+        let now = uptimeProvider()
+        guard
+            PushNotifications.shouldTriggerServerPushRecovery(
+                lastUptime: lastServerPushRecoveryUptime, nowUptime: now, throttle: Self.serverPushRecoveryThrottle)
+        else { return false }
+        lastServerPushRecoveryUptime = now
+        await publishIfReady()
+        return true
+    }
+
     func setRegistrationEnabled(_ allowed: Bool) async {
         voipRegistrationAllowed = allowed
         if !allowed {
@@ -244,7 +283,7 @@ import os
         guard !publishing, voipRegistrationAllowed,
             let chat, chat.ready, !chat.closed,
             let token = voipToken, registeredToken != token,
-            let configured = Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String,
+            let configured = pushEnvironmentProvider(),
             ["development", "production"].contains(configured)
         else { return }
         publishing = true
@@ -373,6 +412,9 @@ import os
                 await liveChat.synchronizeWaitingForCompletion()
                 if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true {
                     self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+                }
+                if liveChat.hasActiveVoiceCall {
+                    liveChat.startEventsForActiveCallIfNeeded()
                 }
                 if UIApplication.shared.applicationState == .background {
                     liveChat.prepareForBackgroundSuspension()

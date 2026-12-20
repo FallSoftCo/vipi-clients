@@ -31,7 +31,9 @@ struct GroupPushLevelSection: View {
                 )
             ) {
                 Text("All").tag(GroupPushLevel.all)
-                Text("Mentions & Replies").tag(GroupPushLevel.mentions)
+                if group.isV2 {
+                    Text("Mentions & Replies").tag(GroupPushLevel.mentions)
+                }
                 Text("Muted").tag(GroupPushLevel.muted)
             }
             .accessibilityIdentifier("group-info-push-level")
@@ -42,6 +44,11 @@ struct GroupPushLevelSection: View {
     }
 
     private var footerText: String {
+        if !group.isV2 {
+            return String(
+                localized: "Choose whether to get alerts for every message or mute this group."
+            )
+        }
         if group.effectiveMemberCount > GroupsV2Policy.largeGroupUxThreshold {
             return String(
                 localized:
@@ -80,8 +87,11 @@ struct GroupPendingJoinRequestsSection: View {
                     let person = people.first { $0.id == request.user_id }
                     VStack(alignment: .leading, spacing: 6) {
                         Text(person?.display_name ?? String(localized: "Join request")).font(.headline)
-                        Text(person.map { "@\($0.username)" } ?? request.user_id.uuidString.lowercased())
-                            .font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                        Text(
+                            person.map { "@\($0.username)" }
+                                ?? String(localized: "Requested to join via invite link")
+                        )
+                        .font(.subheadline).foregroundStyle(VipiDesign.secondary)
                         HStack(spacing: 12) {
                             Button("Approve") {
                                 Task { _ = await groups.approvePendingJoinRequests(group, requestIDs: [request.id]) }

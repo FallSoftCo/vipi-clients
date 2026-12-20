@@ -9,6 +9,10 @@ extension VoiceCallController {
     func switchToInstantClips(notifyPeer: Bool = true) {
         guard let call = activeCall else { return }
         if stateMachine.apply(.enterInstantClips) {
+            connectingTimeoutTask?.cancel()
+            connectingTimeoutTask = nil
+            reconnectingTimeoutTask?.cancel()
+            reconnectingTimeoutTask = nil
             engine.setLocalAudioEnabled(false)
             activeCall?.state = .instantClips
             activeCall?.healthState = .calm
@@ -178,6 +182,10 @@ extension VoiceCallController {
         if call.instantClips.contains(where: { $0.id == id }) { return }
         if call.state != .instantClips {
             _ = stateMachine.apply(.enterInstantClips)
+            connectingTimeoutTask?.cancel()
+            connectingTimeoutTask = nil
+            reconnectingTimeoutTask?.cancel()
+            reconnectingTimeoutTask = nil
             engine.setLocalAudioEnabled(false)
             activeCall?.state = .instantClips
         }
@@ -279,10 +287,22 @@ extension VoiceCallController {
         activeCall?.tier1WeakSignal = decision.tier1WeakSignal
         activeCall?.healthState = decision.state
 
-        if decision.state == .handoffReconnecting, call.state == .connected {
-            _ = stateMachine.apply(.networkHandoffStarted)
-            activeCall?.state = stateMachine.state
+        if decision.state == .handoffReconnecting {
+            if call.state == .connected {
+                _ = stateMachine.apply(.networkHandoffStarted)
+                activeCall?.state = stateMachine.state
+            }
+            if activeCall?.state == .reconnecting {
+                let remoteSilenceMs = lastRemoteActivityMs.map { max(0, nowMs - $0) }
+                if CallHealthClassifier.isDeadPeerTimeoutReached(remoteSilenceMs: remoteSilenceMs) {
+                    teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+                    return
+                }
+                scheduleReconnectingDeadPeerTimeout(for: call.callID)
+            }
         } else if decision.state == .recovered {
+            reconnectingTimeoutTask?.cancel()
+            reconnectingTimeoutTask = nil
             if call.state == .reconnecting {
                 _ = stateMachine.apply(.mediaReconnected)
                 activeCall?.state = stateMachine.state
@@ -339,9 +359,90 @@ extension VoiceCallController {
         }
     }
 
+    func scheduleConnectingTimeout(for callID: UUID) {
+        connectingTimeoutTask?.cancel()
+        let timeout = connectingTimeoutDuration
+        connectingTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled, let self, let call = self.activeCall, call.callID == callID,
+                call.state == .connecting
+            else { return }
+            self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+        }
+    }
+
+    func scheduleReconnectingDeadPeerTimeout(for callID: UUID) {
+        guard reconnectingTimeoutTask == nil else { return }
+        let timeout = reconnectingDeadPeerTimeoutDuration
+        reconnectingTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled, let self, let call = self.activeCall, call.callID == callID,
+                call.state == .reconnecting
+            else { return }
+            self.reconnectingTimeoutTask = nil
+            self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+        }
+    }
+
+    func handleIncomingIceRestart(_ signal: CallSignalPayload, callID: UUID, from peer: UUID, nowMs: Int64) {
+        guard activeCall?.callID == callID, activeCall?.peer == peer,
+            let state = activeCall?.state,
+            state == .connecting || state == .connected || state == .reconnecting || state == .instantClips,
+            let sdp = signal.sdp
+        else { return }
+        let isPolite: Bool
+        if let localUserID = chat?.profile?.id ?? chat?.vault?.account {
+            isPolite = CallSessionStateMachine.isPolitePeer(localUserID: localUserID, peerUserID: peer)
+        } else {
+            isPolite = true
+        }
+        if engine.hasLocalOfferPending && !isPolite {
+            return
+        }
+        lastRemoteActivityMs = nowMs
+        let incomingUfrag = SdpAudioPolicy.extractIceUfrag(from: sdp)
+        let iceUfragChanged: Bool
+        if let incomingUfrag, let previousUfrag = lastRemoteIceUfrag {
+            iceUfragChanged = incomingUfrag != previousUfrag
+        } else {
+            iceUfragChanged = false
+        }
+        if let incomingUfrag {
+            lastRemoteIceUfrag = incomingUfrag
+        }
+        if state != .instantClips && iceUfragChanged {
+            _ = stateMachine.apply(.networkHandoffStarted)
+            activeCall?.state = stateMachine.state
+            scheduleReconnectingDeadPeerTimeout(for: callID)
+        }
+        Task { @MainActor [weak self] in
+            guard let self, self.activeCall?.callID == callID else { return }
+            do {
+                guard
+                    let answerSdp = try await self.engine.applyRemoteOfferAndCreateAnswer(
+                        sdp: sdp, polite: isPolite)
+                else { return }
+                guard self.activeCall?.callID == callID else { return }
+                self.updateCallSas(localSdp: answerSdp, remoteSdp: sdp)
+                await self.flushPendingRemoteIce()
+                guard self.activeCall?.callID == callID else { return }
+                try self.dispatchSignal(
+                    .makeAnswer(callID: callID, sdp: answerSdp, sentAtMs: self.clockMs()), to: peer
+                )
+            } catch {
+                guard self.activeCall?.callID == callID else { return }
+                self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
+            }
+        }
+    }
+
     func handleCallFirstConnected(_ call: ActiveVoiceCall) {
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
+        connectingTimeoutTask?.cancel()
+        connectingTimeoutTask = nil
+        reconnectingTimeoutTask?.cancel()
+        reconnectingTimeoutTask = nil
         iceFailedRestartAttempts = 0
         let now = clockMs()
         activeCall?.connectedAtMs = now
@@ -419,6 +520,12 @@ extension VoiceCallController {
     // MARK: - Delegate Wiring
 
     func wireDelegates() {
+        wireEngineDelegates()
+        wireCallKitDelegates()
+        wireAudioRouterDelegates()
+    }
+
+    private func wireEngineDelegates() {
         engine.onLocalIceCandidate = { [weak self] candidate in
             guard let self, let call = self.activeCall else { return }
             // Never leak callee local ICE candidates before the user answers.
@@ -451,7 +558,9 @@ extension VoiceCallController {
                 nowMs: self.clockMs()
             )
         }
+    }
 
+    private func wireCallKitDelegates() {
         callKit.onAnswerCall = { [weak self] callUUID in
             guard let self else { return }
             if self.matchesActiveCallKitUUID(callUUID) {
@@ -502,15 +611,33 @@ extension VoiceCallController {
         }
         callKit.onAudioSessionActivated = { [weak self] session in
             guard let self else { return }
+            self.activeAudioCallID = self.currentCallKitUUID
+            if let current = self.currentCallKitUUID {
+                self.pendingGlareEndedCallIDs.remove(current)
+            }
             self.audioRouter.audioSessionActivatedByCallKit(session)
             self.engine.audioSessionDidActivate(session)
         }
         callKit.onAudioSessionDeactivated = { [weak self] session in
             guard let self else { return }
+            if let current = self.currentCallKitUUID {
+                if let owner = self.activeAudioCallID, owner != current {
+                    self.pendingGlareEndedCallIDs.remove(owner)
+                    self.activeAudioCallID = nil
+                    return
+                }
+                if !self.pendingGlareEndedCallIDs.isEmpty {
+                    self.pendingGlareEndedCallIDs.removeAll()
+                    return
+                }
+            }
+            self.activeAudioCallID = nil
             self.engine.audioSessionDidDeactivate(session)
             self.audioRouter.audioSessionDeactivatedByCallKit(session)
         }
+    }
 
+    private func wireAudioRouterDelegates() {
         audioRouter.onRouteChanged = { [weak self] route in
             guard let self, self.activeCall != nil else { return }
             self.activeCall?.audioRoute = route
@@ -524,6 +651,7 @@ extension VoiceCallController {
                 _ = self.stateMachine.apply(.networkHandoffStarted)
                 self.activeCall?.state = self.stateMachine.state
                 self.activeCall?.healthState = .handoffReconnecting
+                self.scheduleReconnectingDeadPeerTimeout(for: call.callID)
                 self.audioRouter.playEarcon(.linkPaused)
                 self.triggerProactiveIceRestartIfNeeded(
                     nowMs: self.clockMs(), packetLossPercent: 5.0, spottyTier1: false
@@ -536,6 +664,10 @@ extension VoiceCallController {
         guard let call = activeCall else { return }
         switch connectionState {
         case .connected:
+            connectingTimeoutTask?.cancel()
+            connectingTimeoutTask = nil
+            reconnectingTimeoutTask?.cancel()
+            reconnectingTimeoutTask = nil
             let wasConnected = call.connectedAtMs != nil
             if call.state == .reconnecting {
                 _ = stateMachine.apply(.mediaReconnected)
@@ -552,6 +684,7 @@ extension VoiceCallController {
                 _ = stateMachine.apply(.networkHandoffStarted)
                 activeCall?.state = stateMachine.state
                 activeCall?.healthState = .handoffReconnecting
+                scheduleReconnectingDeadPeerTimeout(for: call.callID)
                 triggerProactiveIceRestartIfNeeded(nowMs: clockMs(), packetLossPercent: 5.0, spottyTier1: false)
             }
 

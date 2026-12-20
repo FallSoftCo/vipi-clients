@@ -123,7 +123,7 @@ import VipiCore
         let selected = manualEpoch, active = epoch
         manualTask?.cancel()
         if !cyclingSameMessage {
-            speech.stop()
+            speech.stop(keepSessionActive: true)
         }
         manualTask = Task { @MainActor [weak self, weak immersion, weak speech] in
             guard let self, let immersion, let speech else { return }

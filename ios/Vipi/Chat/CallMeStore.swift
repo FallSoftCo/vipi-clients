@@ -36,7 +36,7 @@ enum CallMeStore {
         guard peer != vault.account, let payload = rawPayload.validated() else { return nil }
         let pKey = peerKey(peer)
         guard try vault.get("blocked", pKey) == nil,
-            try vault.get("identity-change", pKey) == nil,
+            !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: pKey)),
             try MessageRequests.isTrustedInTransaction(vault, peer: peer)
         else { return nil }
 
@@ -154,7 +154,7 @@ enum CallMeStore {
         guard peer != vault.account, let payload = rawPayload.validated() else { return }
         let pKey = peerKey(peer)
         guard try vault.get("blocked", pKey) == nil,
-            try vault.get("identity-change", pKey) == nil,
+            !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: pKey)),
             try MessageRequests.isTrustedInTransaction(vault, peer: peer)
         else { return }
 
@@ -205,7 +205,7 @@ enum CallMeStore {
             guard peer != vault.account else { return nil }
             let pKey = peerKey(peer)
             guard try vault.get("blocked", pKey) == nil,
-                try vault.get("identity-change", pKey) == nil,
+                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: pKey)),
                 try MessageRequests.isTrustedInTransaction(vault, peer: peer)
             else { return nil }
             let prefix = pKey + "/"
@@ -254,7 +254,7 @@ enum CallMeStore {
         guard peer != vault.account else { return nil }
         let pKey = peerKey(peer)
         guard try vault.get("blocked", pKey) == nil,
-            try vault.get("identity-change", pKey) == nil,
+            !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: pKey)),
             try MessageRequests.isTrustedInTransaction(vault, peer: peer)
         else { return nil }
 

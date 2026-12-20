@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Observation
 import VipiCore
@@ -67,6 +68,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     var lastHealthDecision: CallHealthDecision?
 
     var hasActiveOverlay: Bool { activeCall != nil }
+    var hasPendingPushKitCall: Bool { !pendingPushKitCalls.isEmpty }
     var isLocalAudioEnabled: Bool { engine.isLocalAudioEnabled }
     var isRemotePlayoutEnabled: Bool { engine.isRemotePlayoutEnabled }
 
@@ -91,6 +93,13 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     @ObservationIgnored var backOnlineDismissTask: Task<Void, Never>?
     @ObservationIgnored var ringTimeoutTask: Task<Void, Never>?
     @ObservationIgnored var ringTimeoutDuration: Duration = .seconds(45)
+    @ObservationIgnored var connectingTimeoutTask: Task<Void, Never>?
+    @ObservationIgnored var connectingTimeoutDuration: Duration = .seconds(30)
+    @ObservationIgnored var reconnectingTimeoutTask: Task<Void, Never>?
+    @ObservationIgnored var reconnectingDeadPeerTimeoutDuration: Duration = .seconds(40)
+    @ObservationIgnored var lastRemoteIceUfrag: String?
+    @ObservationIgnored var activeAudioCallID: UUID?
+    @ObservationIgnored var pendingGlareEndedCallIDs = Set<UUID>()
     @ObservationIgnored var callStartMonoMs: Int64 = 0
     @ObservationIgnored var isAnsweringCall = false
     @ObservationIgnored var clipRecordingIntentActive = false
@@ -331,9 +340,13 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             ringTimeoutTask?.cancel()
             ringTimeoutTask = nil
             lastRemoteActivityMs = now
+            if let ufrag = SdpAudioPolicy.extractIceUfrag(from: sdp) {
+                lastRemoteIceUfrag = ufrag
+            }
             if stateMachine.state == .outgoingDialing || stateMachine.state == .connecting {
                 _ = stateMachine.apply(.receiveAnswer)
                 activeCall?.state = stateMachine.state
+                scheduleConnectingTimeout(for: callID)
             }
             updateCallSas(remoteSdp: sdp)
             Task { @MainActor [weak self] in
@@ -358,44 +371,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             }
 
         case .iceRestart:
-            guard activeCall?.callID == callID, activeCall?.peer == peer,
-                let state = activeCall?.state,
-                state == .connecting || state == .connected || state == .reconnecting || state == .instantClips,
-                let sdp = validated.sdp
-            else { return }
-            let isPolite: Bool
-            if let localUserID = chat?.profile?.id ?? chat?.vault?.account {
-                isPolite = CallSessionStateMachine.isPolitePeer(localUserID: localUserID, peerUserID: peer)
-            } else {
-                isPolite = true
-            }
-            if engine.hasLocalOfferPending && !isPolite {
-                return
-            }
-            lastRemoteActivityMs = now
-            if state != .instantClips {
-                _ = stateMachine.apply(.networkHandoffStarted)
-                activeCall?.state = stateMachine.state
-            }
-            Task { @MainActor [weak self] in
-                guard let self, self.activeCall?.callID == callID else { return }
-                do {
-                    guard
-                        let answerSdp = try await self.engine.applyRemoteOfferAndCreateAnswer(
-                            sdp: sdp, polite: isPolite)
-                    else { return }
-                    guard self.activeCall?.callID == callID else { return }
-                    self.updateCallSas(localSdp: answerSdp, remoteSdp: sdp)
-                    await self.flushPendingRemoteIce()
-                    guard self.activeCall?.callID == callID else { return }
-                    try self.dispatchSignal(
-                        .makeAnswer(callID: callID, sdp: answerSdp, sentAtMs: self.clockMs()), to: peer
-                    )
-                } catch {
-                    guard self.activeCall?.callID == callID else { return }
-                    self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
-                }
-            }
+            handleIncomingIceRestart(validated, callID: callID, from: peer, nowMs: now)
 
         case .busy:
             guard activeCall?.callID == callID, activeCall?.peer == peer else { return }
@@ -463,7 +439,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             }
             // Polite peer yields its outgoing offer silently and auto-answers the peer's offer.
             let preservedMute = existing.isMuted
+            let yieldedCallKitUUID = activeCallKitUUID ?? existing.callID
+            let yieldedAudioOwner = activeAudioCallID
             teardownCall(reason: .completed, notifyPeer: false, callKitAction: .requestLocalEnd)
+            pendingGlareEndedCallIDs.insert(yieldedCallKitUUID)
+            activeAudioCallID = yieldedAudioOwner
             return IncomingOfferGlareResolution(proceed: true, autoAnswer: true, preservedMute: preservedMute)
         }
         try? dispatchSignal(.makeBusy(callID: callID, sentAtMs: nowMs), to: peer)
@@ -523,6 +503,9 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         missedCallFollowUpPeer = nil
         resetSessionTracking(nowMs: nowMs)
         lastRemoteActivityMs = nowMs
+        if let ufrag = SdpAudioPolicy.extractIceUfrag(from: sdp) {
+            lastRemoteIceUfrag = ufrag
+        }
 
         // Pre-Ring ICE Warm-Up invariant: mic & remote playout stay strictly OFF until Answer.
         _ = stateMachine.apply(.receiveOffer(callID: callID, preRingWarm: true))
@@ -535,19 +518,27 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         // Synchronous CallKit incoming call report BEFORE any async work (or adopt provisional PushKit UUID).
         let adoptedPending = claimPendingPushKitCall(for: callID)
+        var deferGlareAutoAnswerToReportCallback = false
         if let adoptedPending {
             activeCallKitUUID = adoptedPending.provisionalUUID
             callKit.updateIncomingCall(
                 callUUID: adoptedPending.provisionalUUID, peerDisplayName: callKitName, peerHandle: callKitHandle)
         } else {
             activeCallKitUUID = callID
+            let shouldAutoAnswer = glare.autoAnswer
+            deferGlareAutoAnswerToReportCallback = shouldAutoAnswer
             callKit.reportIncomingCallSynchronously(
                 callUUID: callID, peerDisplayName: callKitName, peerHandle: callKitHandle
             ) { [weak self] error in
-                guard error != nil else { return }
                 Task { @MainActor [weak self] in
                     guard let self, self.activeCall?.callID == callID else { return }
-                    self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
+                    if error != nil {
+                        self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
+                        return
+                    }
+                    if shouldAutoAnswer {
+                        self.answerIncomingCall()
+                    }
                 }
             }
         }
@@ -560,6 +551,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         )
         initialCall.isMuted = adoptedPending?.pendingMuted ?? glare.preservedMute
         activeCall = initialCall
+        chat.startEventsForActiveCallIfNeeded()
 
         if adoptedPending?.pendingEnd == true {
             declineIncomingCall(fromCallKit: true)
@@ -572,7 +564,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             Task { @MainActor [weak self] in
                 await self?.answerIncomingCallAsync()
             }
-        } else if glare.autoAnswer {
+        } else if glare.autoAnswer && !deferGlareAutoAnswerToReportCallback {
             answerIncomingCall()
         }
     }
@@ -581,15 +573,17 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
     func answerIncomingCall() {
         guard let call = activeCall, call.state == .incomingRinging, !isAnsweringCall else { return }
+        let callID = call.callID
         callKit.requestAnswerCall(callUUID: currentCallKitUUID ?? call.callID) { [weak self] error in
             guard error != nil else { return }
             Task { @MainActor [weak self] in
-                await self?.answerIncomingCallAsync()
+                guard let self, self.activeCall?.callID == callID else { return }
+                await self.answerIncomingCallAsync(activateAudioDirectlyOnFallback: true)
             }
         }
     }
 
-    func answerIncomingCallAsync() async {
+    func answerIncomingCallAsync(activateAudioDirectlyOnFallback: Bool = false) async {
         guard !isAnsweringCall, let call = activeCall, call.state == .incomingRinging else { return }
         let callID = call.callID
         isAnsweringCall = true
@@ -607,10 +601,22 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
-        audioRouter.prepareForCall()
+        if activateAudioDirectlyOnFallback {
+            audioRouter.activateSessionDirectlyForFallback()
+            activeAudioCallID = currentCallKitUUID
+            engine.audioSessionDidActivate(AVAudioSession.sharedInstance())
+        } else {
+            audioRouter.prepareForCall()
+            if let existingSession = callKit.activeAudioSession, activeAudioCallID != currentCallKitUUID {
+                activeAudioCallID = currentCallKitUUID
+                audioRouter.audioSessionActivatedByCallKit(existingSession)
+                engine.audioSessionDidActivate(existingSession)
+            }
+        }
         _ = stateMachine.apply(.localAnswer)
         activeCall?.state = stateMachine.state
         activeCall?.isPreRingWarm = false
+        scheduleConnectingTimeout(for: callID)
 
         do {
             let answerSdp = try await engine.acceptIncomingAndCreateAnswer()
@@ -708,6 +714,10 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         backOnlineDismissTask = nil
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
+        connectingTimeoutTask?.cancel()
+        connectingTimeoutTask = nil
+        reconnectingTimeoutTask?.cancel()
+        reconnectingTimeoutTask = nil
         clipRecordStartTask?.cancel()
         clipRecordStartTask = nil
         clipRecordingIntentActive = false
@@ -716,6 +726,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         orphanPendingCallKitAnswers.removeAll()
         orphanPendingCallKitEnds.removeAll()
         orphanPendingCallKitMutes.removeAll()
+        pendingGlareEndedCallIDs.removeAll()
+        activeAudioCallID = nil
         for uuid in remainingPending {
             callKit.reportCallEnded(callUUID: uuid, reason: .completed)
         }
@@ -729,6 +741,10 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         backOnlineDismissTask = nil
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
+        connectingTimeoutTask?.cancel()
+        connectingTimeoutTask = nil
+        reconnectingTimeoutTask?.cancel()
+        reconnectingTimeoutTask = nil
         clipRecordStartTask?.cancel()
         clipRecordStartTask = nil
         clipRecordingIntentActive = false
@@ -757,6 +773,9 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         _ = stateMachine.apply(.end(reason))
         activeEngineCallID = nil
         activeCallKitUUID = nil
+        activeAudioCallID = nil
+        pendingGlareEndedCallIDs.removeAll()
+        lastRemoteIceUfrag = nil
         engine.close()
         audioRouter.teardown()
         activeCall = nil
@@ -772,6 +791,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             _ = try? chat?.core?.journal.pruneCallSignals(forCallID: endedCallID)
         }
         PushKitBridge.shared.clearCallState(callID: endedCallID, provisionalUUID: endedCallKitUUID)
+        chat?.stopEventsIfBackgroundedAndIdle()
         chat?.scheduleBackgroundSuspensionIfIdle()
     }
 
@@ -816,6 +836,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         lastRemoteHealthSeq = 0
         lastRemoteHealthPacket = nil
         lastRemoteActivityMs = nil
+        lastRemoteIceUfrag = nil
         pendingRemoteIce.removeAll()
         pendingLocalIceBeforeAnswer.removeAll()
         remoteOfferReady = false

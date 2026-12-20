@@ -92,6 +92,17 @@ extension GroupsSession {
                     outboxRecord: record)
                 revision += 1
             } catch let failure as ServiceFailure
+                where failure.status == 409 && failure.code == "group_request_conflict"
+            {
+                try? v2.removeControlOutbox(record)
+                try? v2.clearPendingBroadcast(groupID: activeGroup.id, messageID: record.id)
+                if let fresh = try? await v2.syncRosterDelta(cached: activeGroup) {
+                    try? put(fresh)
+                    activeGroup = snapshot(fresh.id) ?? fresh
+                }
+                revision += 1
+                continue
+            } catch let failure as ServiceFailure
                 where failure.status == 409
                 && (failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch")
             {
@@ -539,5 +550,25 @@ extension GroupsSession {
             revision += 1
             return true
         } ?? false
+    }
+
+    /// Immediately invalidates cached SKDM delivery state and redistributes our Sender Key
+    /// to a reinstalled peer across every shared active Groups v2 room after identity review.
+    func redistributeSenderKeysAfterPeerRecovery(_ peer: UUID) async {
+        guard !closed, peer != account else { return }
+        for group in groups where group.isV2 {
+            guard !closed, !Task.isCancelled else { return }
+            var activeGroup = group
+            if activeGroup.isCompactSummary {
+                if let synced = try? await v2.syncRosterDelta(cached: activeGroup) {
+                    try? put(synced)
+                    activeGroup = snapshot(synced.id) ?? synced
+                }
+            }
+            guard activeGroup.members.contains(where: { $0.user_id == peer }) else { continue }
+            try? v2.senderKeys.invalidatePeerDevice(groupID: activeGroup.id, userID: peer)
+            _ = try? await v2.ensureSenderKeyDistributed(
+                for: activeGroup, targetSubset: [peer], bypassBackoff: true)
+        }
     }
 }

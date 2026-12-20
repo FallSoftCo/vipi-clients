@@ -58,7 +58,7 @@ import os
         let account: UUID
         let peer: UUID
     }
-    private var destination: (account: UUID?, peer: UUID?, message: UUID?)?
+    private var destination: (account: UUID?, peer: UUID?, group: UUID?, message: UUID?)?
     private var reminderTarget: ReminderNavigationTarget?
     private var callMeSnoozeTarget: CallMeSnoozeTarget?
     private(set) var pendingMessageJump: PendingMessageJump?
@@ -231,12 +231,13 @@ import os
         return chat.revision != before ? .newData : .noData
     }
     func notificationOpened(
-        kind: String?, actionIdentifier: String, account: UUID? = nil, peer: UUID? = nil, message: UUID? = nil
+        kind: String?, actionIdentifier: String, account: UUID? = nil, peer: UUID? = nil, group: UUID? = nil,
+        message: UUID? = nil
     ) async {
         guard kind == "inbox_changed", actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         reminderTarget = nil
         callMeSnoozeTarget = nil
-        destination = (account, peer, message)
+        destination = (account, peer, group, message)
         inboxPresentation = UUID()
         _ = await inboxChanged()
     }
@@ -289,6 +290,11 @@ import os
                     token: UUID(), ref: target.ref, messageID: target.messageID, timestampMs: target.timestampMs)
                 return .group(groupID)
             }
+        }
+        if let group = destination?.group,
+            let resolved = chat.groupNotificationDestination(account: destination?.account, group: group)
+        {
+            return .group(resolved)
         }
         return peerDestination(for: chat).map(HomeDestination.friend)
     }
@@ -406,6 +412,7 @@ import os
             actionIdentifier: response.actionIdentifier,
             account: (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:)),
             peer: (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:)),
+            group: (userInfo["vipi_group_id"] as? String).flatMap(UUID.init(uuidString:)),
             message: (userInfo["local_message"] as? String).flatMap(UUID.init(uuidString:)))
     }
 }

@@ -78,7 +78,7 @@ import AVFoundation
         VoiceAudioHandoff.stopCurrent()
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
             try session.setActive(true)
             ownsSession = true
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

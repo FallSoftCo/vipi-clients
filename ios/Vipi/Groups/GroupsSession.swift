@@ -109,6 +109,14 @@ import VipiCore
                 try store.vault.get("group-membership-conflict", id.uuidString.lowercased()) != nil
             }) == true
     }
+    func isUnbootstrapped(_ id: UUID) -> Bool {
+        _ = revision
+        guard isActive(id) else { return false }
+        return
+            (try? store.vault.readTransaction {
+                try membership.currentInTransaction(id) == nil
+            }) == true
+    }
     private func cachedMessages(_ id: UUID) -> [GroupMessage]? {
         let version = store.inboxVersion(id)
         if let cached = messageCache[id], cached.version == version {
@@ -347,7 +355,9 @@ import VipiCore
         } catch is CancellationError {
             return
         } catch {
-            notice = Self.explanation(error)
+            if !ChatSession.isTransientSyncError(error) {
+                notice = Self.explanation(error)
+            }
         }
     }
     func put(_ raw: GroupSnapshot) throws {
@@ -384,16 +394,18 @@ import VipiCore
     func completed(_ scope: String) throws {
         try store.vault.transaction { try store.vault.remove("group-operation", scope) }
     }
-    func perform<T>(_ action: () async throws -> T) async -> T? {
+    func perform<T>(suppressTransientNotice: Bool = false, _ action: () async throws -> T) async -> T? {
         guard await acquirePerformSlot() else { return nil }
-        notice = nil
+        if !suppressTransientNotice { notice = nil }
         defer { releasePerformSlot() }
         do {
             let result = try await action()
             guard !closed else { return nil }
             return result
         } catch is CancellationError { return nil } catch {
-            notice = Self.explanation(error)
+            if !suppressTransientNotice || !ChatSession.isTransientSyncError(error) {
+                notice = Self.explanation(error)
+            }
             return nil
         }
     }
@@ -536,17 +548,21 @@ import VipiCore
         }
     }
     func leave(_ group: GroupSnapshot) async -> Bool {
+        let scope = "leave/" + group.id.uuidString.lowercased()
+        let needsRecoverLeave =
+            (try? store.vault.readTransaction {
+                guard try store.vault.get("group-mutation", scope) == nil else { return false }
+                let hasConflict =
+                    try store.vault.get("group-membership-conflict", group.id.uuidString.lowercased()) != nil
+                guard let approved = try membership.currentInTransaction(group.id) else { return true }
+                if hasConflict { return true }
+                return !group.isCompactSummary && !approved.matches(group)
+            }) == true
+        if needsRecoverLeave {
+            return await recoverLeave(group)
+        }
         if group.isV2 {
             return await leaveV2(group)
-        }
-        let scope = "leave/" + group.id.uuidString.lowercased()
-        let unbootstrapped =
-            (try? store.vault.readTransaction {
-                try membership.currentInTransaction(group.id) == nil
-                    && store.vault.get("group-mutation", scope) == nil
-            }) == true
-        if unbootstrapped {
-            return await recoverLeave(group)
         }
         return await perform {
             let plan: GroupMutationPlan = try store.vault.transaction {
@@ -587,7 +603,10 @@ import VipiCore
     }
     func recoverLeave(_ group: GroupSnapshot) async -> Bool {
         await perform {
-            guard try membership.current(group.id) == nil else {
+            let approved = try membership.current(group.id)
+            let hasConflict = hasMembershipConflict(group.id)
+            let mismatched = approved.map { !group.isCompactSummary && !$0.matches(group) } ?? false
+            guard approved == nil || hasConflict || mismatched else {
                 throw GroupsFailure.noPermission
             }
             let scope = "recover-leave/" + group.id.uuidString.lowercased()
@@ -598,6 +617,8 @@ import VipiCore
             let cancelledReminders = try store.vault.transaction {
                 try store.saveActiveIDsInTransaction(active)
                 try store.vault.remove("group-operation", scope)
+                try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                    vault: store.vault, core: crypto.messagingCore, groupID: group.id)
                 return try GroupsStore.purgeDerivedIndexesInTransaction(store.vault, group: group.id)
             }
             if !cancelledReminders.isEmpty {

@@ -116,6 +116,7 @@ final class MessageVault: @unchecked Sendable {
                         try put("metadata", "schema", Data([1]))
                         if newAccount {
                             try put("local", "outside-previews", JSONEncoder().encode(NotificationConsent()))
+                            try put("local", "foreground-previews", Data([1]))
                         }
                     }
                 }
@@ -197,6 +198,22 @@ final class MessageVault: @unchecked Sendable {
         guard code == SQLITE_OK else { throw Failure.database(code) }
         self.database = nil
         self.isSuspended = true
+    }
+
+    /// Runs a bounded non-blocking `PRAGMA wal_checkpoint(PASSIVE)` when the `-wal` file
+    /// exceeds `thresholdBytes` (default 2 MiB) so NSE previews never let WAL bloat approach
+    /// iOS's 24 MiB extension Jetsam limit while never stalling behind another process.
+    @discardableResult
+    func checkpointWalPassivelyIfNeeded(thresholdBytes: Int64 = 2 * 1024 * 1024) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard transactionThread == nil, database != nil else { return false }
+        let walPath = url.path + "-wal"
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: walPath),
+            let sizeNumber = attrs[.size] as? NSNumber,
+            sizeNumber.int64Value > thresholdBytes
+        else { return false }
+        return (try? execute("PRAGMA wal_checkpoint(PASSIVE)")) != nil
     }
 
     var isHandleOpen: Bool {

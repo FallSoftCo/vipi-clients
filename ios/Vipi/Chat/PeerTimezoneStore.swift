@@ -131,7 +131,7 @@ enum PeerTimezoneStore {
         guard peer != vault.account else { return nil }
         let peerKey = key(peer)
         guard try vault.get("blocked", peerKey) == nil,
-            try vault.get("identity-change", peerKey) == nil,
+            !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey)),
             try MessageRequests.isTrustedInTransaction(vault, peer: peer)
         else { return nil }
 
@@ -202,7 +202,7 @@ enum PeerTimezoneStore {
         guard let hint, peer != vault.account else { return }
         let peerKey = key(peer)
         guard try vault.get("blocked", peerKey) == nil,
-            try vault.get("identity-change", peerKey) == nil,
+            !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey)),
             try MessageRequests.isTrustedInTransaction(vault, peer: peer)
         else { return }
         guard let validated = hint.validated() else { return }

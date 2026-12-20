@@ -277,6 +277,20 @@ final class ConversationHistory: @unchecked Sendable {
         }
         return results
     }
+    /// Returns the total unread count across all non-blocked direct conversation threads.
+    static func totalUnreadCountInTransaction(_ vault: MessageVault) throws -> Int {
+        let decoder = JSONDecoder()
+        var total = 0
+        for peerKey in try vault.ids("thread") {
+            guard try vault.get("blocked", peerKey) == nil,
+                let data = try vault.get("thread", peerKey),
+                let summary = try? decoder.decode(Summary.self, from: data),
+                summary.unread > 0
+            else { continue }
+            total += summary.unread
+        }
+        return total
+    }
     func markRead(_ peer: UUID) throws {
         try vault.transaction {
             let key = peer.uuidString.lowercased()

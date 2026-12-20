@@ -19,7 +19,55 @@ struct NotificationConsent: Codable, Equatable {
 }
 
 enum NotificationAccess {
+    enum GrantError: Error, Equatable {
+        case keychainInteractionNotAllowed
+        case keychainStatus(OSStatus)
+    }
+
     static let group = "group.co.fallsoft.vipi.notifications"
+    static let nseCommittedDarwinNotification = "co.fallsoft.vipi.nse.committed"
+
+    static func postNSECommittedNotification() {
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        CFNotificationCenterPostNotification(
+            center,
+            CFNotificationName(nseCommittedDarwinNotification as CFString),
+            nil,
+            nil,
+            true
+        )
+    }
+
+    #if !VIPI_NOTIFICATION_EXTENSION
+    static let nseCommittedNotificationName = Notification.Name("co.fallsoft.vipi.nse.committed.local")
+
+    private final class DarwinBridgeToken: NSObject {}
+    private static let darwinBridgeLock = NSLock()
+    private nonisolated(unsafe) static var darwinBridgeToken: DarwinBridgeToken?
+
+    static func ensureNSECommitObserverRegistered() {
+        darwinBridgeLock.lock()
+        defer { darwinBridgeLock.unlock() }
+        guard darwinBridgeToken == nil else { return }
+        let token = DarwinBridgeToken()
+        darwinBridgeToken = token
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        CFNotificationCenterAddObserver(
+            center,
+            Unmanaged.passUnretained(token).toOpaque(),
+            { _, _, _, _, _ in
+                NotificationCenter.default.post(
+                    name: NotificationAccess.nseCommittedNotificationName,
+                    object: nil
+                )
+            },
+            nseCommittedDarwinNotification as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }
+    #endif
+
     static var root: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appendingPathComponent(
             "Messages", isDirectory: true)
@@ -43,7 +91,9 @@ enum NotificationAccess {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw MessageVault.Failure.missingKey }
+        if status == errSecInteractionNotAllowed { throw GrantError.keychainInteractionNotAllowed }
+        guard status == errSecSuccess else { throw GrantError.keychainStatus(status) }
+        guard let data = result as? Data else { throw MessageVault.Failure.missingKey }
         return try JSONDecoder().decode(NotificationGrant.self, from: data)
     }
     static func revoke() throws {

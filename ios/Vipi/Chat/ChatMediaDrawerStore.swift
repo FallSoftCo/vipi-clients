@@ -226,6 +226,33 @@ enum ChatMediaDrawerStore {
             entries: entries)
     }
 
+    @discardableResult
+    static func indexGroupFieldsInTransaction(
+        _ vault: MessageVault,
+        groupID: UUID,
+        messageID: UUID,
+        timestampMs: Int64,
+        senderID: UUID,
+        text: String,
+        attachments: [AttachmentManifest] = [],
+        features: ChatFeatures?
+    ) throws -> Int {
+        guard features?.reaction == nil else { return 0 }
+        let entries = extractEntries(
+            messageID: messageID,
+            timestampMs: timestampMs,
+            outgoing: senderID == vault.account,
+            senderID: senderID,
+            text: text,
+            attachments: attachments,
+            features: features)
+        guard !entries.isEmpty else { return 0 }
+        return try writeEntriesInTransaction(
+            vault,
+            scopeConv: ConversationRef.group(groupID).storageKey,
+            entries: entries)
+    }
+
     #if !VIPI_NOTIFICATION_EXTENSION
     @discardableResult
     static func indexGroupMessageInTransaction(
@@ -236,19 +263,15 @@ enum ChatMediaDrawerStore {
             message.withheldReason == nil,
             message.delivery != .withheld
         else { return 0 }
-        let entries = extractEntries(
+        return try indexGroupFieldsInTransaction(
+            vault,
+            groupID: message.groupID,
             messageID: message.id,
             timestampMs: message.createdAt,
-            outgoing: message.sender == vault.account,
             senderID: message.sender,
             text: message.text,
             attachments: [],
             features: message.features)
-        guard !entries.isEmpty else { return 0 }
-        return try writeEntriesInTransaction(
-            vault,
-            scopeConv: ConversationRef.group(message.groupID).storageKey,
-            entries: entries)
     }
     #endif
 

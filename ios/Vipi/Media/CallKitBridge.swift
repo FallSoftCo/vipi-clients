@@ -13,6 +13,8 @@ import VipiCore
     var onProviderDidReset: (() -> Void)? { get set }
     var onAudioSessionActivated: ((AVAudioSession) -> Void)? { get set }
     var onAudioSessionDeactivated: ((AVAudioSession) -> Void)? { get set }
+    var activeAudioSession: AVAudioSession? { get }
+    var activeAudioCallID: UUID? { get }
 
     /// Synchronously reports an incoming call to CallKit before returning (mandatory PushKit/CallKit invariant).
     func reportIncomingCallSynchronously(
@@ -43,6 +45,8 @@ import VipiCore
 }
 
 extension CallKitManaging {
+    var activeAudioSession: AVAudioSession? { nil }
+    var activeAudioCallID: UUID? { nil }
     func discardQueuedActions(for callUUID: UUID) {
         _ = callUUID
     }
@@ -105,7 +109,9 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     private var queuedEndUUIDs: [UUID] = []
     private var queuedMuteActions: [(UUID, Bool)] = []
     private var queuedActivatedAudioSession: AVAudioSession?
-    private var activeAudioSession: AVAudioSession?
+    private(set) var activeAudioSession: AVAudioSession?
+    private(set) var activeAudioCallID: UUID?
+    private var pendingStaleDeactivationsFromSupersededCalls = 0
 
     nonisolated(unsafe) private let provider: CXProvider
     private let controller: CXCallController
@@ -297,6 +303,8 @@ extension CallKitBridge: CXProviderDelegate {
             self?.queuedMuteActions.removeAll()
             self?.queuedActivatedAudioSession = nil
             self?.activeAudioSession = nil
+            self?.activeAudioCallID = nil
+            self?.pendingStaleDeactivationsFromSupersededCalls = 0
             self?.onProviderDidReset?()
             self?.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
         }
@@ -309,6 +317,7 @@ extension CallKitBridge: CXProviderDelegate {
         CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
+            self?.activeAudioCallID = callUUID
             self?.onStartOutgoing?(callUUID)
         }
     }
@@ -320,6 +329,7 @@ extension CallKitBridge: CXProviderDelegate {
         CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
+            self?.activeAudioCallID = callUUID
             self?.recordIncomingAnswerAction(callUUID: callUUID)
         }
     }
@@ -329,7 +339,13 @@ extension CallKitBridge: CXProviderDelegate {
         let callUUID = action.callUUID
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.recordIncomingEndAction(callUUID: callUUID)
+            guard let self else { return }
+            if self.activeAudioCallID == callUUID {
+                self.activeAudioCallID = nil
+            } else if self.activeAudioCallID != nil {
+                self.pendingStaleDeactivationsFromSupersededCalls += 1
+            }
+            self.recordIncomingEndAction(callUUID: callUUID)
         }
     }
 
@@ -361,9 +377,15 @@ extension CallKitBridge: CXProviderDelegate {
         _ = provider
         let box = UncheckedSendableBox(value: audioSession)
         Task { @MainActor [weak self] in
-            self?.queuedActivatedAudioSession = nil
-            self?.activeAudioSession = nil
-            self?.onAudioSessionDeactivated?(box.value)
+            guard let self else { return }
+            if self.pendingStaleDeactivationsFromSupersededCalls > 0, self.activeAudioCallID != nil {
+                self.pendingStaleDeactivationsFromSupersededCalls -= 1
+                return
+            }
+            self.queuedActivatedAudioSession = nil
+            self.activeAudioSession = nil
+            self.activeAudioCallID = nil
+            self.onAudioSessionDeactivated?(box.value)
         }
     }
 }

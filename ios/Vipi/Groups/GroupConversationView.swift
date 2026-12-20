@@ -74,10 +74,12 @@ struct GroupConversationView: View {
         loadedMessages.filter { !chat.blockedPeers.contains($0.sender) }
     }
     var isActiveMember: Bool { groups.isActive(groupID) && group?.role(for: groups.account) != nil }
+    var isGroupUnbootstrapped: Bool { isActiveMember && groups.isUnbootstrapped(groupID) }
     private var hasReceivedMessages: Bool {
         isActiveMember && messages.contains { $0.delivery == .received && $0.sender != groups.account }
     }
     @State private var headerViewport: CGFloat = 0
+    @State private var voiceNotePlayback = VoiceNotePlaybackController()
     private var conversationRef: ConversationRef { .group(groupID) }
     var languageSelection: ConversationLanguageSelection {
         .init(
@@ -104,6 +106,9 @@ struct GroupConversationView: View {
             if footerMode == .chat {
                 groupTopBannerStack
             }
+            VoiceNoteMiniPlayerBar(controller: voiceNotePlayback) { id in
+                jumpToGroupMessage(id, source: .mediaDrawer)
+            }
             groupMainContent
                 .clipped()
             VStack(spacing: 0) { conversationFooter }
@@ -117,6 +122,7 @@ struct GroupConversationView: View {
                         draft: actionDraft, text: text, vault: groups.store.vault,
                         conversation: conversationRef.storageKey))
         }
+        .environment(voiceNotePlayback)
         .onChange(of: isActiveMember) { _, active in
             if !active { footerMode = .chat }
             refreshGroupBodySnapshots()
@@ -211,15 +217,13 @@ struct GroupConversationView: View {
             }
             .modifier(
                 GroupMemberBlockModifier(
-                    chat: chat, groups: groups, target: $blockingMember, busy: $blockBusy
+                    chat: chat, groups: groups, isV2: group?.isV2 == true, target: $blockingMember, busy: $blockBusy
                 ) {
                     dismiss()
                 }
             )
-            .alert("Speech isn’t available", isPresented: $voiceHelp) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Check the voice for your practice language in language settings.")
+            .sheet(isPresented: $voiceHelp) {
+                groupVoiceHelpSheet
             }
             .alert(
                 "Language download needed",
@@ -257,8 +261,18 @@ struct GroupConversationView: View {
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
                 reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
+                bindGroupPlayback()
                 refreshGroupMessages()
                 captureGroupUnreadDigestIfNeeded()
+            }
+            .onChange(of: groupID) { _, _ in
+                bindGroupPlayback()
+            }
+            .onChange(of: speech.state) { _, value in
+                if value == .ready {
+                    voiceHelp = false
+                    autoplay.voicesReady()
+                }
             }
             .onChange(of: groups.revision) { _, _ in
                 refreshGroupMessages()
@@ -289,6 +303,7 @@ struct GroupConversationView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 autoplay.sceneActive = phase == .active
+                voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
                 if phase != .active {
                     immersion.pauseForBackground()
                     foregroundResumeTask?.cancel()
@@ -327,11 +342,47 @@ struct GroupConversationView: View {
                 restoreNotificationFocus = false
                 if let arrivalObserver { groups.removeObserver(arrivalObserver) }
                 arrivalObserver = nil
+                state.chatReading.unbindPlayback(owner: autoplay.ownerID)
+                voiceNotePlayback.stop()
                 autoplay.stop(speech: speech)
                 speech.close()
                 composerLens.teardown()
                 state.chatReading.cancelInteractions()
             }
+    }
+
+    private var groupVoiceHelpSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Listen in your practice language").font(.title2).fontWeight(.semibold)
+                    Text(speech.error ?? "Prepare the voice for the language you’re learning to listen offline.")
+                    Button("Retry voices") { prepareGroupVoices() }
+                        .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight)
+                        .disabled(speech.state == .preparing)
+                    if speech.state == .preparing { ProgressView("Preparing voices") }
+                }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { voiceHelp = false } }
+            }
+            .background(VipiDesign.canvas)
+        }.presentationDetents([.medium, .large])
+    }
+
+    private func bindGroupPlayback() {
+        state.chatReading.bindPlayback(owner: autoplay.ownerID) { identity, displayed in
+            autoplay.manual(
+                identity, displayed: displayed, immersion: immersion, speech: speech,
+                onModels: { translationHelp = $0 },
+                onVoiceHelp: { voiceHelp = true })
+        }
+    }
+
+    private func prepareGroupVoices() {
+        let language = languageSelection.target
+        speech.prepare(
+            source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
     }
     private func startConversationTask() async {
         text = groups.preferences(groupID).draft
@@ -563,10 +614,11 @@ struct GroupConversationView: View {
             Button("Try opening saved message") { groups.retryHeld(groupID) }
         }.padding(16).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
     }
-    private var groupComposer: some View {
+    @ViewBuilder private var groupComposer: some View {
+        let composerDisabled = groups.busy || isGroupUnbootstrapped
         HStack(alignment: .bottom, spacing: 10) {
             GroupComposerAttachMenu(
-                disabled: groups.busy,
+                disabled: composerDisabled,
                 onPlanTrip: {
                     composing = false
                     collab.showNewTripSheet = true
@@ -599,7 +651,7 @@ struct GroupConversationView: View {
                 immersion: immersion,
                 speech: speech,
                 speechScopeID: "group-\(groupID.uuidString.lowercased())",
-                enabled: true,
+                enabled: !composerDisabled,
                 accessibilityIdentifier: "group-message-input",
                 minimumHeight: 48,
                 cornerRadius: 23
@@ -635,7 +687,7 @@ struct GroupConversationView: View {
             .buttonStyle(VipiPressStyle())
             .sensoryFeedback(VipiHaptics.sendCommit, trigger: sendFeedbackCount)
             .font(.headline).frame(minWidth: 52, minHeight: 48)
-            .disabled(groups.busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(composerDisabled || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }.padding().background(VipiDesign.canvas)
     }
     @ToolbarContentBuilder private var groupToolbar: some ToolbarContent {
