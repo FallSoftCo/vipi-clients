@@ -1,5 +1,6 @@
 import CoreML
 import Foundation
+import os
 import VipiCore
 
 /// Local offline IndicXlit v1.0 INT8 CoreML transliteration engine + MIT native frequency lexicon
@@ -32,6 +33,40 @@ final class IndicXlitNormalizer: @unchecked Sendable {
         let attestedLoanwords: Set<String>
     }
 
+    private final class WeakNormalizerRef: @unchecked Sendable {
+        weak var value: IndicXlitNormalizer?
+        init(_ value: IndicXlitNormalizer) { self.value = value }
+    }
+    private static let activeInstances = OSAllocatedUnfairLock<[ObjectIdentifier: WeakNormalizerRef]>(
+        initialState: [:])
+    static let maxWordCacheEntries = 512
+
+    private static func registerActive(_ instance: IndicXlitNormalizer) {
+        activeInstances.withLock { instances in
+            if instances.count > 16 {
+                instances = instances.filter { $0.value.value != nil }
+            }
+            instances[ObjectIdentifier(instance)] = WeakNormalizerRef(instance)
+        }
+    }
+
+    static func evictActiveMemoryCaches() {
+        let live: [IndicXlitNormalizer] = activeInstances.withLock { instances in
+            var retained: [ObjectIdentifier: WeakNormalizerRef] = [:]
+            var result: [IndicXlitNormalizer] = []
+            for (id, ref) in instances {
+                guard let instance = ref.value else { continue }
+                retained[id] = ref
+                result.append(instance)
+            }
+            instances = retained
+            return result
+        }
+        for instance in live {
+            instance.handleMemoryWarning()
+        }
+    }
+
     private let bundle: Bundle
     private let lock = NSLock()
     private var encoder: MLModel?
@@ -45,6 +80,41 @@ final class IndicXlitNormalizer: @unchecked Sendable {
 
     init(bundle: Bundle = .main) {
         self.bundle = bundle
+        Self.registerActive(self)
+    }
+
+    var wordCacheCount: Int {
+        lock.withLock { wordCache.count }
+    }
+
+    private func touchWordCache(_ key: String) {
+        cacheOrder.removeAll { $0 == key }
+        cacheOrder.append(key)
+    }
+
+    private func storeWordCache(_ key: String, ranked: [(String, Double)]) {
+        if wordCache.count >= Self.maxWordCacheEntries, let oldest = cacheOrder.first {
+            cacheOrder.removeFirst()
+            wordCache.removeValue(forKey: oldest)
+        }
+        wordCache[key] = ranked
+        cacheOrder.append(key)
+    }
+
+    #if DEBUG
+    func seedWordCacheForTesting(key: String, ranked: [(String, Double)]) {
+        lock.withLock { storeWordCache(key, ranked: ranked) }
+    }
+    #endif
+
+    func handleMemoryWarning() {
+        lock.withLock {
+            wordCache.removeAll()
+            cacheOrder.removeAll()
+            encoder = nil
+            decoder = nil
+            lexicon = nil
+        }
     }
 
     func attestedLoanwords() -> Set<String> {
@@ -156,6 +226,7 @@ final class IndicXlitNormalizer: @unchecked Sendable {
         let cacheKey = "\(lang)\u{0}\(word)"
         lock.lock()
         if let cached = wordCache[cacheKey] {
+            touchWordCache(cacheKey)
             lock.unlock()
             return cached
         }
@@ -167,7 +238,10 @@ final class IndicXlitNormalizer: @unchecked Sendable {
 
         lock.lock()
         defer { lock.unlock() }
-        if let cached = wordCache[cacheKey] { return cached }
+        if let cached = wordCache[cacheKey] {
+            touchWordCache(cacheKey)
+            return cached
+        }
         guard ensureModelsLocked(), let enc = encoder, let dec = decoder else { return [] }
 
         let srcLen = charIds.count + 2
@@ -260,12 +334,7 @@ final class IndicXlitNormalizer: @unchecked Sendable {
         }
 
         let ranked = completed.sorted { $0.value > $1.value }.map { ($0.key, $0.value) }
-        if wordCache.count >= 512, let oldest = cacheOrder.first {
-            cacheOrder.removeFirst()
-            wordCache.removeValue(forKey: oldest)
-        }
-        wordCache[cacheKey] = ranked
-        cacheOrder.append(cacheKey)
+        storeWordCache(cacheKey, ranked: ranked)
         return ranked
     }
 

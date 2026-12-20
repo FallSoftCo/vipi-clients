@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import VipiCore
 
@@ -16,9 +15,8 @@ enum PronunciationCdnError: Error, Equatable, Sendable {
 
 /// Ownership: Dedicated UNAUTHENTICATED ephemeral HTTPS client for Vipi's static pronunciation CDN
 /// (`https://voices.mambovipi.app`). Never shares cookies, caches, or identity headers with Vipi API.
-/// Security: Strictly enforces HTTPS-only URLs and redirects (allowing loopback HTTP solely when
-/// `allowLoopbackHTTP == true` for local tests), zero `Authorization`/`Cookie`/`X-Vipi-*` headers,
-/// and hard response byte budgets.
+/// Security: Delegates streaming, redirect refusal, per-request `allowsCellularAccess`, byte budgets,
+/// and SHA-256 verification to `VerifiedFileDownloader`.
 final class PronunciationCdnClient: @unchecked Sendable {
     static let defaultBaseURL = URL(string: "https://voices.mambovipi.app")!
     static let maxCatalogBytes: Int64 = 512 * 1024
@@ -28,119 +26,10 @@ final class PronunciationCdnClient: @unchecked Sendable {
 
     let baseURL: URL
     let allowLoopbackHTTP: Bool
-
-    private final class DelegateProxy: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-        weak var owner: PronunciationCdnClient?
-
-        init(owner: PronunciationCdnClient) {
-            self.owner = owner
-            super.init()
-        }
-
-        func urlSession(
-            _ session: URLSession,
-            task: URLSessionTask,
-            willPerformHTTPRedirection response: HTTPURLResponse,
-            newRequest request: URLRequest,
-            completionHandler: @escaping @Sendable (URLRequest?) -> Void
-        ) {
-            guard let owner else {
-                task.cancel()
-                completionHandler(nil)
-                return
-            }
-            owner.handleWillPerformHTTPRedirection(
-                session, task: task, response: response, newRequest: request, completionHandler: completionHandler)
-        }
-
-        func urlSession(
-            _ session: URLSession,
-            dataTask: URLSessionDataTask,
-            didReceive response: URLResponse,
-            completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
-        ) {
-            guard let owner else {
-                completionHandler(.cancel)
-                return
-            }
-            owner.handleDidReceiveResponse(
-                session, dataTask: dataTask, response: response, completionHandler: completionHandler)
-        }
-
-        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-            guard let owner else {
-                dataTask.cancel()
-                return
-            }
-            owner.handleDidReceiveData(session, dataTask: dataTask, data: data)
-        }
-
-        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-            owner?.handleDidComplete(session, task: task, error: error)
-        }
-    }
-
-    private final class StreamTransfer {
-        let maxBytes: Int64
-        let expectedBytes: Int64?
-        let expectedSha256: String?
-        let destinationFile: URL?
-        let onProgress: (@Sendable (Int64) -> Void)?
-        var buffer = Data()
-        var fileHandle: FileHandle?
-        var hasher = SHA256()
-        var receivedBytes: Int64 = 0
-        var lastReportedPercent = -1
-        var failure: Error?
-        var continuation: OnceThrowingContinuation<Data>?
-
-        init(
-            maxBytes: Int64,
-            expectedBytes: Int64?,
-            expectedSha256: String?,
-            destinationFile: URL?,
-            onProgress: (@Sendable (Int64) -> Void)?,
-            continuation: OnceThrowingContinuation<Data>
-        ) {
-            self.maxBytes = maxBytes
-            self.expectedBytes = expectedBytes
-            self.expectedSha256 = expectedSha256?.lowercased()
-            self.destinationFile = destinationFile
-            self.onProgress = onProgress
-            self.continuation = continuation
-        }
-    }
-
-    private final class TaskBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var task: URLSessionDataTask?
-        private var cancelled = false
-
-        func set(_ dataTask: URLSessionDataTask) {
-            lock.lock()
-            let wasCancelled = cancelled
-            task = dataTask
-            lock.unlock()
-            if wasCancelled { dataTask.cancel() }
-        }
-
-        func cancel() {
-            lock.lock()
-            cancelled = true
-            let current = task
-            lock.unlock()
-            current?.cancel()
-        }
-    }
-
-    private let lock = NSLock()
-    private var transfers: [Int: StreamTransfer] = [:]
-    private let delegateQueue: OperationQueue
-    private var sessionStorage: URLSession?
-    private let requestTimeout: TimeInterval
+    private let downloader: VerifiedFileDownloader
 
     var delegateQueueMaxConcurrentOperationCount: Int {
-        delegateQueue.maxConcurrentOperationCount
+        downloader.delegateQueueMaxConcurrentOperationCount
     }
 
     init(
@@ -150,18 +39,18 @@ final class PronunciationCdnClient: @unchecked Sendable {
     ) {
         self.baseURL = baseURL
         self.allowLoopbackHTTP = allowLoopbackHTTP
-        self.requestTimeout = requestTimeout
-        let queue = OperationQueue()
-        queue.name = "co.fallsoft.vipi.pronunciation-cdn"
-        queue.maxConcurrentOperationCount = 1
-        self.delegateQueue = queue
+        self.downloader = VerifiedFileDownloader(
+            allowedOrigin: baseURL,
+            allowLoopbackHTTP: allowLoopbackHTTP,
+            redirectPolicy: .refuseAll,
+            queueLabel: "co.fallsoft.vipi.pronunciation-cdn",
+            requestTimeout: requestTimeout,
+            resourceTimeout: max(requestTimeout * 4, 120),
+            maxConnectionsPerHost: 8
+        )
     }
 
-    deinit {
-        sessionStorage?.invalidateAndCancel()
-    }
-
-    func fetchCatalog() async throws -> VpackCatalogManifest {
+    func fetchCatalog(allowCellular: Bool = true) async throws -> VpackCatalogManifest {
         let url = try resolvedURL(relativePath: "v1/catalog-v1.json")
         let data = try await fetchData(
             from: url,
@@ -169,8 +58,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
             maxBytes: Self.maxCatalogBytes,
             expectedBytes: nil,
             expectedSha256: nil,
-            destinationFile: nil,
-            onProgress: nil
+            allowsCellularAccess: allowCellular
         )
         return try PronunciationCatalogParser.parse(data, allowLoopbackHTTP: allowLoopbackHTTP)
     }
@@ -179,7 +67,8 @@ final class PronunciationCdnClient: @unchecked Sendable {
         language: String,
         relativePath: String? = nil,
         expectedBytes: Int64? = nil,
-        expectedSha256: String? = nil
+        expectedSha256: String? = nil,
+        allowCellular: Bool = true
     ) async throws -> Data {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         guard PronunciationCatalogParser.isSafeLanguageCode(baseLang) else {
@@ -196,14 +85,18 @@ final class PronunciationCdnClient: @unchecked Sendable {
             maxBytes: Self.maxBloomBytes,
             expectedBytes: expectedBytes,
             expectedSha256: expectedSha256,
-            destinationFile: nil,
-            onProgress: nil
+            allowsCellularAccess: allowCellular
         )
         _ = try VpackBloomFilter.parse(data)
         return data
     }
 
-    func fetchBucket(language: String, bucketHex: String, relativePath: String? = nil) async throws -> Data {
+    func fetchBucket(
+        language: String,
+        bucketHex: String,
+        relativePath: String? = nil,
+        allowCellular: Bool = true
+    ) async throws -> Data {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
         let cleanHex = bucketHex.lowercased()
         guard PronunciationCatalogParser.isSafeLanguageCode(baseLang),
@@ -219,8 +112,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
             maxBytes: Self.maxBucketBytes,
             expectedBytes: nil,
             expectedSha256: nil,
-            destinationFile: nil,
-            onProgress: nil
+            allowsCellularAccess: allowCellular
         )
     }
 
@@ -231,6 +123,7 @@ final class PronunciationCdnClient: @unchecked Sendable {
         to tempURL: URL,
         expectedBytes: Int64,
         expectedSha256: String,
+        allowCellular: Bool = true,
         onProgress: @escaping @Sendable (Int64) -> Void
     ) async throws {
         let normalizedSha = expectedSha256.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -241,15 +134,23 @@ final class PronunciationCdnClient: @unchecked Sendable {
             throw PronunciationCdnError.invalidPayload
         }
         let url = try resolvedURL(relativePath: relativePath)
-        _ = try await fetchData(
-            from: url,
-            accept: "application/octet-stream",
-            maxBytes: expectedBytes,
-            expectedBytes: expectedBytes,
-            expectedSha256: normalizedSha,
-            destinationFile: tempURL,
-            onProgress: onProgress
-        )
+        do {
+            try await downloader.downloadFile(
+                from: url,
+                to: tempURL,
+                options: .init(
+                    accept: "application/octet-stream",
+                    maxBytes: expectedBytes,
+                    expectedBytes: expectedBytes,
+                    expectedSha256: normalizedSha,
+                    allowsCellularAccess: allowCellular,
+                    stripIdentityHeaders: true,
+                    onProgress: onProgress
+                )
+            )
+        } catch let failure as VerifiedFileDownloader.Failure {
+            throw Self.mapError(failure, maxBytes: expectedBytes)
+        }
     }
 
     func resolvedURL(relativePath: String) throws -> URL {
@@ -273,57 +174,11 @@ final class PronunciationCdnClient: @unchecked Sendable {
     }
 
     func isAllowedURL(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased(),
-            let host = url.host?.lowercased(),
-            !host.isEmpty,
-            let baseHost = baseURL.host?.lowercased(),
-            !baseHost.isEmpty,
-            host == baseHost,
-            effectivePort(for: url) == effectivePort(for: baseURL),
-            url.user == nil,
-            url.password == nil
-        else {
-            return false
-        }
-        if scheme == "https" {
-            return true
-        }
-        if allowLoopbackHTTP && scheme == "http" {
-            return host == "127.0.0.1" || host == "localhost" || host == "::1"
-        }
-        return false
-    }
-
-    private func effectivePort(for url: URL) -> Int? {
-        if let port = url.port { return port }
-        switch url.scheme?.lowercased() {
-        case "https": return 443
-        case "http": return 80
-        default: return nil
-        }
-    }
-
-    private func activeSession() -> URLSession {
-        lock.lock()
-        defer { lock.unlock() }
-        if let existing = sessionStorage {
-            return existing
-        }
-        let config = URLSessionConfiguration.ephemeral
-        config.httpShouldSetCookies = false
-        config.httpCookieStorage = nil
-        config.httpCookieAcceptPolicy = .never
-        config.urlCache = nil
-        config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        config.timeoutIntervalForRequest = requestTimeout
-        config.timeoutIntervalForResource = max(requestTimeout * 4, 120)
-        config.httpMaximumConnectionsPerHost = 8
-        config.waitsForConnectivity = false
-        config.httpAdditionalHeaders = nil
-        let proxy = DelegateProxy(owner: self)
-        let created = URLSession(configuration: config, delegate: proxy, delegateQueue: delegateQueue)
-        sessionStorage = created
-        return created
+        VerifiedFileDownloader.isAllowedURL(
+            url,
+            allowedOrigin: baseURL,
+            allowLoopbackHTTP: allowLoopbackHTTP
+        )
     }
 
     private func fetchData(
@@ -332,216 +187,33 @@ final class PronunciationCdnClient: @unchecked Sendable {
         maxBytes: Int64,
         expectedBytes: Int64?,
         expectedSha256: String?,
-        destinationFile: URL?,
-        onProgress: (@Sendable (Int64) -> Void)?
+        allowsCellularAccess: Bool
     ) async throws -> Data {
-        guard isAllowedURL(url) else {
-            throw PronunciationCdnError.insecureURL
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.httpShouldHandleCookies = false
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = requestTimeout
-        request.setValue(accept, forHTTPHeaderField: "Accept")
-        // Explicitly strip any identity headers so anonymous CDN requests carry zero user metadata.
-        request.setValue(nil, forHTTPHeaderField: "Authorization")
-        request.setValue(nil, forHTTPHeaderField: "Cookie")
-
-        let taskBox = TaskBox()
-        let urlSession = activeSession()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                let once = OnceThrowingContinuation(continuation)
-                let dataTask = urlSession.dataTask(with: request)
-                let transfer = StreamTransfer(
+        do {
+            return try await downloader.fetchData(
+                from: url,
+                options: .init(
+                    accept: accept,
                     maxBytes: maxBytes,
                     expectedBytes: expectedBytes,
                     expectedSha256: expectedSha256,
-                    destinationFile: destinationFile,
-                    onProgress: onProgress,
-                    continuation: once
+                    allowsCellularAccess: allowsCellularAccess,
+                    stripIdentityHeaders: true
                 )
-                lock.lock()
-                transfers[dataTask.taskIdentifier] = transfer
-                lock.unlock()
-                taskBox.set(dataTask)
-                if Task.isCancelled {
-                    lock.lock()
-                    transfers.removeValue(forKey: dataTask.taskIdentifier)
-                    lock.unlock()
-                    dataTask.cancel()
-                    once.resume(throwing: CancellationError())
-                    return
-                }
-                dataTask.resume()
-            }
-        } onCancel: {
-            taskBox.cancel()
+            )
+        } catch let failure as VerifiedFileDownloader.Failure {
+            throw Self.mapError(failure, maxBytes: maxBytes)
         }
     }
 
-    private func handleWillPerformHTTPRedirection(
-        _ session: URLSession,
-        task: URLSessionTask,
-        response: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        // Static CDN endpoints must never redirect (blocks cross-origin redirect tracking & SSRF).
-        recordFailure(PronunciationCdnError.insecureRedirect, for: task.taskIdentifier)
-        task.cancel()
-        completionHandler(nil)
-    }
-
-    private func handleDidReceiveResponse(
-        _ session: URLSession,
-        dataTask: URLSessionDataTask,
-        response: URLResponse,
-        completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
-    ) {
-        guard let http = response as? HTTPURLResponse else {
-            recordFailure(PronunciationCdnError.httpStatus(0), for: dataTask.taskIdentifier)
-            completionHandler(.cancel)
-            return
+    private static func mapError(_ failure: VerifiedFileDownloader.Failure, maxBytes: Int64) -> PronunciationCdnError {
+        switch failure {
+        case .insecureURL: .insecureURL
+        case .insecureRedirect: .insecureRedirect
+        case .httpStatus(let code): .httpStatus(code)
+        case .sizeExceeded: .sizeExceeded(maxBytes)
+        case .sizeMismatch(let actual, let expected): .sizeMismatch(actual: actual, expected: expected)
+        case .checksumMismatch: .checksumMismatch
         }
-        guard let finalURL = http.url, isAllowedURL(finalURL) else {
-            recordFailure(PronunciationCdnError.insecureRedirect, for: dataTask.taskIdentifier)
-            completionHandler(.cancel)
-            return
-        }
-        guard (200..<300).contains(http.statusCode) else {
-            recordFailure(PronunciationCdnError.httpStatus(http.statusCode), for: dataTask.taskIdentifier)
-            completionHandler(.cancel)
-            return
-        }
-
-        lock.lock()
-        guard let transfer = transfers[dataTask.taskIdentifier] else {
-            lock.unlock()
-            completionHandler(.cancel)
-            return
-        }
-        if http.expectedContentLength > 0 {
-            if http.expectedContentLength > transfer.maxBytes {
-                transfer.failure = PronunciationCdnError.sizeExceeded(transfer.maxBytes)
-                lock.unlock()
-                completionHandler(.cancel)
-                return
-            }
-            if let expected = transfer.expectedBytes, http.expectedContentLength != expected {
-                transfer.failure = PronunciationCdnError.sizeMismatch(
-                    actual: http.expectedContentLength, expected: expected)
-                lock.unlock()
-                completionHandler(.cancel)
-                return
-            }
-        }
-        if let destinationFile = transfer.destinationFile {
-            do {
-                FileManager.default.createFile(atPath: destinationFile.path, contents: nil)
-                transfer.fileHandle = try FileHandle(forWritingTo: destinationFile)
-            } catch {
-                transfer.failure = error
-                lock.unlock()
-                completionHandler(.cancel)
-                return
-            }
-        }
-        lock.unlock()
-        completionHandler(.allow)
-    }
-
-    private func handleDidReceiveData(_ session: URLSession, dataTask: URLSessionDataTask, data: Data) {
-        var progressEvent: (@Sendable (Int64) -> Void, Int64)?
-        var shouldCancel = false
-
-        lock.lock()
-        if let transfer = transfers[dataTask.taskIdentifier], transfer.failure == nil {
-            transfer.receivedBytes += Int64(data.count)
-            if transfer.receivedBytes > transfer.maxBytes {
-                transfer.failure = PronunciationCdnError.sizeExceeded(transfer.maxBytes)
-                shouldCancel = true
-            } else {
-                transfer.hasher.update(data: data)
-                if let handle = transfer.fileHandle {
-                    do {
-                        try handle.write(contentsOf: data)
-                    } catch {
-                        transfer.failure = error
-                        shouldCancel = true
-                    }
-                } else {
-                    transfer.buffer.append(data)
-                }
-                if !shouldCancel, let callback = transfer.onProgress {
-                    let denom = max(1, transfer.expectedBytes ?? transfer.maxBytes)
-                    let pct = Int((transfer.receivedBytes * 100) / denom)
-                    if pct != transfer.lastReportedPercent {
-                        transfer.lastReportedPercent = pct
-                        progressEvent = (callback, transfer.receivedBytes)
-                    }
-                }
-            }
-        }
-        lock.unlock()
-
-        if shouldCancel {
-            dataTask.cancel()
-        } else if let (callback, received) = progressEvent {
-            callback(received)
-        }
-    }
-
-    private func handleDidComplete(_ session: URLSession, task: URLSessionTask, error: Error?) {
-        lock.lock()
-        guard let transfer = transfers.removeValue(forKey: task.taskIdentifier) else {
-            lock.unlock()
-            return
-        }
-        let handle = transfer.fileHandle
-        transfer.fileHandle = nil
-        let recordedFailure = transfer.failure
-        let continuation = transfer.continuation
-        transfer.continuation = nil
-        lock.unlock()
-
-        try? handle?.synchronize()
-        try? handle?.close()
-
-        guard let continuation else { return }
-        if let recordedFailure {
-            continuation.resume(throwing: recordedFailure)
-            return
-        }
-        if let error {
-            if let urlError = error as? URLError, urlError.code == .cancelled {
-                continuation.resume(throwing: CancellationError())
-            } else {
-                continuation.resume(throwing: error)
-            }
-            return
-        }
-        if let expectedBytes = transfer.expectedBytes, transfer.receivedBytes != expectedBytes {
-            continuation.resume(
-                throwing: PronunciationCdnError.sizeMismatch(actual: transfer.receivedBytes, expected: expectedBytes))
-            return
-        }
-        if let expectedSha256 = transfer.expectedSha256 {
-            let actual = transfer.hasher.finalize().map { String(format: "%02x", $0) }.joined()
-            guard actual == expectedSha256 else {
-                continuation.resume(throwing: PronunciationCdnError.checksumMismatch)
-                return
-            }
-        }
-        continuation.resume(returning: transfer.buffer)
-    }
-
-    private func recordFailure(_ error: Error, for taskID: Int) {
-        lock.lock()
-        if let transfer = transfers[taskID], transfer.failure == nil {
-            transfer.failure = error
-        }
-        lock.unlock()
     }
 }

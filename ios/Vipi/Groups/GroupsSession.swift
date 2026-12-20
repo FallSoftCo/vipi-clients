@@ -250,6 +250,8 @@ import os
         return Array(cached.visible.suffix(limit))
     }
     func handleMemoryWarning(activeGroupID: UUID? = nil) {
+        let liveGroupIDs = Set(groups.map(\.id))
+        unbootstrappedCache = unbootstrappedCache.filter { liveGroupIDs.contains($0.key) }
         if let activeGroupID {
             messageCache = messageCache.filter { $0.key == activeGroupID }
             messageCacheOrder = messageCache[activeGroupID] != nil ? [activeGroupID] : []

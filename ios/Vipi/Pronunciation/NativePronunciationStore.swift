@@ -78,7 +78,7 @@ enum CellularDownloadPreference {
 
     let storage: NativePronunciationStorage
     let cdnClient: PronunciationCdnClient
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
 
     private(set) var corePackStates: [String: PronunciationPackState] = [:]
     private(set) var revision: Int = 0
@@ -350,7 +350,7 @@ enum CellularDownloadPreference {
                         return
                     }
                 }
-                let manifest = try await self.fetchCatalogIfNeeded()
+                let manifest = try await self.fetchCatalogIfNeeded(allowCellular: allowCellular)
                 guard !Task.isCancelled, self.downloadEpochs[code] == epoch else { return }
                 // Fail closed when the language is absent from the signed catalog: never download unpinned packs.
                 guard let entry = manifest.entry(for: code) else {
@@ -369,6 +369,7 @@ enum CellularDownloadPreference {
                     to: tempURL,
                     expectedBytes: expectedBytes,
                     expectedSha256: expectedSha256,
+                    allowCellular: allowCellular,
                     onProgress: { [weak self] received in
                         let denom = Double(max(1, expectedBytes))
                         let fraction = min(max(Double(received) / denom, 0), 1)
@@ -400,28 +401,13 @@ enum CellularDownloadPreference {
                     urlTemplate: entry.buckets.urlTemplate
                 )
                 if let bloomSpec = entry.bloom {
-                    let bloomGen = storage.currentErasureGeneration()
-                    if let bloomBytes = try? await client.fetchBloomFilter(
-                        language: code,
-                        relativePath: bloomSpec.path,
-                        expectedBytes: bloomSpec.bytes,
-                        expectedSha256: bloomSpec.sha256
-                    ) {
-                        guard !Task.isCancelled, self.downloadEpochs[code] == epoch else { return }
-                        if (try? self.installBloomFilterData(
-                            bloomBytes,
-                            language: code,
-                            bucketCount: entry.buckets.numBuckets,
-                            expectedErasureGeneration: bloomGen
-                        )) != nil {
-                            storage.recordBloomMetadata(
-                                language: code,
-                                sha256: bloomSpec.sha256,
-                                bucketCount: entry.buckets.numBuckets,
-                                urlTemplate: entry.buckets.urlTemplate
-                            )
-                        }
-                    }
+                    await self.fetchAndInstallBloom(
+                        bloomSpec,
+                        code: code,
+                        entry: entry,
+                        epoch: epoch,
+                        allowCellular: allowCellular
+                    )
                 }
                 self.revision += 1
             } catch is CancellationError {
@@ -441,6 +427,39 @@ enum CellularDownloadPreference {
         }
         activeCoreDownloads[code] = task
         return true
+    }
+
+    private func fetchAndInstallBloom(
+        _ bloomSpec: VpackCatalogBloom,
+        code: String,
+        entry: VpackCatalogEntry,
+        epoch: UInt64,
+        allowCellular: Bool
+    ) async {
+        let bloomGen = storage.currentErasureGeneration()
+        guard
+            let bloomBytes = try? await cdnClient.fetchBloomFilter(
+                language: code,
+                relativePath: bloomSpec.path,
+                expectedBytes: bloomSpec.bytes,
+                expectedSha256: bloomSpec.sha256,
+                allowCellular: allowCellular
+            )
+        else { return }
+        guard !Task.isCancelled, downloadEpochs[code] == epoch else { return }
+        if (try? installBloomFilterData(
+            bloomBytes,
+            language: code,
+            bucketCount: entry.buckets.numBuckets,
+            expectedErasureGeneration: bloomGen
+        )) != nil {
+            storage.recordBloomMetadata(
+                language: code,
+                sha256: bloomSpec.sha256,
+                bucketCount: entry.buckets.numBuckets,
+                urlTemplate: entry.buckets.urlTemplate
+            )
+        }
     }
 
     func cancelCorePackDownload(language: String) {
@@ -593,10 +612,12 @@ enum CellularDownloadPreference {
 
     // MARK: - Atomic Privacy Erasure & Attribution Registry
 
-    /// Evicts in-memory Stage 2 `VpackReader` mmaps under OS memory pressure without deleting disk caches.
+    /// Evicts in-memory Stage 2 `VpackReader` mmaps and cached catalog metadata under OS memory
+    /// pressure without deleting disk caches.
     func evictInMemoryBucketReaders() {
         bucketReaders.removeAll()
         bucketReaderOrder.removeAll()
+        cachedCatalog = nil
     }
 
     func clearOfflineOnlyPreference() {

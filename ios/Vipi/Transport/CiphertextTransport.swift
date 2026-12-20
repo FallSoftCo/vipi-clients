@@ -356,11 +356,7 @@ final class CiphertextTransport: Sendable {
         }
         try sink.synchronizeAndClose()
         try Task.checkCancellation()
-        if FileManager.default.fileExists(atPath: destination.path) {
-            _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
-        } else {
-            try FileManager.default.moveItem(at: temporary, to: destination)
-        }
+        try VerifiedFileDownloader.publishAtomically(from: temporary, to: destination)
         try MediaDurability.sync(destination)
         return destination
     }

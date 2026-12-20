@@ -138,7 +138,8 @@ extension NativePronunciationStore {
                     language: code,
                     relativePath: bloomSpec.path,
                     expectedBytes: bloomSpec.bytes,
-                    expectedSha256: bloomSpec.sha256
+                    expectedSha256: bloomSpec.sha256,
+                    allowCellular: CellularDownloadPreference.isAllowed(defaults: self.defaults)
                 )
                 guard !Task.isCancelled, !self.offlineOnly,
                     (self.downloadEpochs[code] ?? 0) == epoch,
@@ -188,6 +189,7 @@ extension NativePronunciationStore {
                     to: tempURL,
                     expectedBytes: entry.corePack.bytes,
                     expectedSha256: entry.corePack.sha256,
+                    allowCellular: false,
                     onProgress: { _ in }
                 )
                 guard !Task.isCancelled, !self.offlineOnly,

@@ -258,6 +258,79 @@ struct ConversationInlinePlansView: View {
     }
 }
 
+/// Loads Plans & Media badge counts off `@MainActor` via `.task(id:)` so `View.body` stays pure
+/// (zero synchronous `MessageVault` reads inside computed view properties).
+struct ConversationFooterModeBarHost: View {
+    @Binding var mode: ConversationFooterMode
+    let vault: MessageVault?
+    let ref: ConversationRef
+    let revision: Int
+    let vaultWork: VaultWorkRunner
+    let isHidden: Bool
+
+    @State private var plansCount = 0
+    @State private var mediaCount = 0
+    @State private var loadedScope: ScopeKey?
+
+    private struct ScopeKey: Equatable {
+        let storageKey: String
+        let vaultID: ObjectIdentifier?
+    }
+
+    private struct LoadKey: Equatable {
+        let scope: ScopeKey
+        let revision: Int
+        let isHidden: Bool
+    }
+
+    var body: some View {
+        let scope = ScopeKey(
+            storageKey: ref.storageKey,
+            vaultID: vault.map(ObjectIdentifier.init)
+        )
+        ChatFooterModeBar(
+            mode: $mode,
+            plansCount: loadedScope == scope ? plansCount : 0,
+            mediaCount: loadedScope == scope ? mediaCount : 0,
+            isHidden: isHidden
+        )
+        .task(id: LoadKey(scope: scope, revision: revision, isHidden: isHidden)) {
+            if loadedScope != scope {
+                plansCount = 0
+                mediaCount = 0
+                loadedScope = scope
+            }
+            guard !isHidden, let vault else {
+                plansCount = 0
+                mediaCount = 0
+                return
+            }
+            let loaded = await Self.loadBadgeCountsAsync(vault: vault, ref: ref, vaultWork: vaultWork)
+            guard !Task.isCancelled else { return }
+            plansCount = loaded.plans
+            mediaCount = loaded.media
+        }
+    }
+
+    static func loadBadgeCountsAsync(
+        vault: MessageVault?,
+        ref: ConversationRef,
+        vaultWork: VaultWorkRunner
+    ) async -> (plans: Int, media: Int) {
+        guard let vault else { return (plans: 0, media: 0) }
+        let generation = vaultWork.currentGeneration
+        let loaded = try? await vaultWork.run(expectedGeneration: generation) { () -> (plans: Int, media: Int) in
+            guard !vaultWork.isClosed, vaultWork.currentGeneration == generation else {
+                throw CancellationError()
+            }
+            let plans = VipiCollabStore.list(vault, ref: ref).count
+            let media = (try? ChatMediaDrawerStore.loadCounts(vault, ref: ref))?.totalCount ?? 0
+            return (plans: plans, media: media)
+        }
+        return loaded ?? (plans: 0, media: 0)
+    }
+}
+
 // MARK: - 1:1 Direct Conversation Paging & Footer Integration
 
 extension FriendConversationView {
@@ -265,24 +338,13 @@ extension FriendConversationView {
         canOpenMediaDrawer && !composing && !keyboardObserver.isVisible && !voice.active
     }
 
-    var directPlansBadgeCount: Int {
-        _ = chat.revision
-        guard canOpenMediaDrawer, let vault = chat.vault else { return 0 }
-        return VipiCollabStore.list(vault, ref: .direct(peer)).count
-    }
-
-    var directMediaBadgeCount: Int {
-        _ = chat.revision
-        guard canOpenMediaDrawer, let vault = chat.vault else { return 0 }
-        let counts = (try? ChatMediaDrawerStore.loadCounts(vault, ref: .direct(peer))) ?? DrawerCategoryCounts()
-        return counts.totalCount
-    }
-
     @ViewBuilder var directFooterModeBar: some View {
-        ChatFooterModeBar(
+        ConversationFooterModeBarHost(
             mode: $footerMode,
-            plansCount: directPlansBadgeCount,
-            mediaCount: directMediaBadgeCount,
+            vault: chat.vault,
+            ref: .direct(peer),
+            revision: chat.revision,
+            vaultWork: chat.vaultWork,
             isHidden: !showDirectFooterModeBar
         )
     }
@@ -377,26 +439,13 @@ extension GroupConversationView {
         isActiveMember && !composing && !keyboardObserver.isVisible
     }
 
-    var groupPlansBadgeCount: Int {
-        _ = groups.revision
-        guard isActiveMember else { return 0 }
-        return VipiCollabStore.list(groups.store.vault, ref: .group(groupID)).count
-    }
-
-    var groupMediaBadgeCount: Int {
-        _ = groups.revision
-        guard isActiveMember else { return 0 }
-        let counts =
-            (try? ChatMediaDrawerStore.loadCounts(groups.store.vault, ref: .group(groupID)))
-            ?? DrawerCategoryCounts()
-        return counts.totalCount
-    }
-
     @ViewBuilder var groupFooterModeBar: some View {
-        ChatFooterModeBar(
+        ConversationFooterModeBarHost(
             mode: $footerMode,
-            plansCount: groupPlansBadgeCount,
-            mediaCount: groupMediaBadgeCount,
+            vault: groups.store.vault,
+            ref: .group(groupID),
+            revision: groups.revision,
+            vaultWork: groups.vaultWork,
             isHidden: !showGroupFooterModeBar
         )
     }

@@ -10,8 +10,18 @@ struct TimelineDayDivider: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
 
+    @MainActor static let maxCachedFormatters = 16
     @MainActor
     private static var formatterCache: [String: DateFormatter] = [:]
+    @MainActor
+    private static var formatterOrder: [String] = []
+
+    @MainActor static var cachedFormatterCount: Int { formatterCache.count }
+
+    @MainActor static func handleMemoryWarning() {
+        formatterCache.removeAll()
+        formatterOrder.removeAll()
+    }
 
     private var label: String {
         Self.formattedDay(
@@ -74,6 +84,8 @@ struct TimelineDayDivider: View {
         let key = "\(locale.identifier)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
         let formatter: DateFormatter
         if let cached = formatterCache[key] {
+            formatterOrder.removeAll { $0 == key }
+            formatterOrder.append(key)
             formatter = cached
         } else {
             let created = TimelineDayGrouping.makeDayFormatter(
@@ -81,7 +93,12 @@ struct TimelineDayDivider: View {
                 calendar: calendar,
                 timeZone: calendar.timeZone
             )
+            if formatterCache.count >= maxCachedFormatters, let oldest = formatterOrder.first {
+                formatterOrder.removeFirst()
+                formatterCache.removeValue(forKey: oldest)
+            }
             formatterCache[key] = created
+            formatterOrder.append(key)
             formatter = created
         }
         return formatter.string(from: date)

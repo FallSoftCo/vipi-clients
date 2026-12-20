@@ -91,6 +91,40 @@ enum BoundedHTTPClient {
             delegate.cancel()
         }
     }
+
+    /// Creates an isolated, ephemeral, non-caching `URLSession` owned by a centralized
+    /// transport delegate (`VerifiedFileDownloader`). Per-request `allowsCellularAccess`
+    /// governs cellular policy unless the caller supplies a custom restrictive configuration.
+    static func makeEphemeralSession(
+        configuration: URLSessionConfiguration? = nil,
+        requestTimeout: TimeInterval = 30,
+        resourceTimeout: TimeInterval = 600,
+        maxConnectionsPerHost: Int = 8,
+        delegate: URLSessionDelegate,
+        delegateQueue: OperationQueue
+    ) -> URLSession {
+        let resolved: URLSessionConfiguration
+        if let configuration, let copied = configuration.copy() as? URLSessionConfiguration {
+            resolved = copied
+        } else if let configuration {
+            resolved = configuration
+        } else {
+            let config = URLSessionConfiguration.ephemeral
+            config.urlCache = nil
+            config.httpCookieStorage = nil
+            config.httpShouldSetCookies = false
+            config.httpCookieAcceptPolicy = .never
+            config.requestCachePolicy = .reloadIgnoringLocalCacheData
+            config.httpAdditionalHeaders = nil
+            config.timeoutIntervalForRequest = requestTimeout
+            config.timeoutIntervalForResource = resourceTimeout
+            config.httpMaximumConnectionsPerHost = maxConnectionsPerHost
+            config.waitsForConnectivity = false
+            config.allowsCellularAccess = true
+            resolved = config
+        }
+        return URLSession(configuration: resolved, delegate: delegate, delegateQueue: delegateQueue)
+    }
 }
 
 private final class MemoryStreamDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {

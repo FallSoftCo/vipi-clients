@@ -118,6 +118,9 @@ import VipiCore
                 NativePronunciationStore.shared.evictInMemoryBucketReaders()
                 ConversationImmersion.evictActiveMemoryCaches()
                 GroupsSession.evictActiveMemoryCaches()
+                LocalSpeechPair.evictActiveMemoryCaches()
+                TimelineDayDivider.handleMemoryWarning()
+                IndicXlitNormalizer.evictActiveMemoryCaches()
                 DecodedImageCache.shared.handleMemoryWarning()
                 Task {
                     await BergamotTranslationEngine.shared.evictAll()

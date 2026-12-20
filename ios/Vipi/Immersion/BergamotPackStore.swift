@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import VipiCore
 
@@ -25,12 +24,14 @@ struct ResolvedBergamotDirection: Equatable, Sendable {
 
 /// Ownership: Dedicated UNAUTHENTICATED ephemeral HTTPS downloader & local verified storage for
 /// Vipi's 63 bidirectional Bergamot packs (`https://voices.mambovipi.app/models/bergamot/v1/`).
-/// Threading: `@unchecked Sendable` with lock-protected streaming transfers and actor-serialized
-/// per-language downloads so concurrent callers share one download.
+/// Threading: `@unchecked Sendable` with lock-protected per-language generation tokens & in-flight
+/// deduplication, serialized `installLock` for atomic commit vs `removeLanguage`, and streaming
+/// transfers delegated to `VerifiedFileDownloader`.
 /// Security: Strictly HTTPS-only (loopback HTTP allowed only when `allowLoopbackHTTP == true`),
 /// refuses cross-origin/protocol-downgrade redirects, verifies compressed SHA-256 while streaming,
 /// bounds Zstandard decompression to prevent zip bombs, verifies decompressed SHA-256, excludes
-/// model directories from iCloud backups (`isExcludedFromBackup = true`), and swaps atomically.
+/// model directories from iCloud backups (`isExcludedFromBackup = true`), and swaps atomically via
+/// `replaceItemAt`.
 final class BergamotPackStore: @unchecked Sendable {
     static let shared = BergamotPackStore()
 
@@ -47,95 +48,9 @@ final class BergamotPackStore: @unchecked Sendable {
         let xxToEn: [FileEntry]
     }
 
-    private final class DelegateProxy: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-        weak var owner: BergamotPackStore?
-        init(owner: BergamotPackStore) {
-            self.owner = owner
-            super.init()
-        }
-        func urlSession(
-            _ session: URLSession,
-            task: URLSessionTask,
-            willPerformHTTPRedirection response: HTTPURLResponse,
-            newRequest request: URLRequest,
-            completionHandler: @escaping @Sendable (URLRequest?) -> Void
-        ) {
-            guard let owner else {
-                task.cancel()
-                completionHandler(nil)
-                return
-            }
-            owner.handleRedirect(task: task, newRequest: request, completionHandler: completionHandler)
-        }
-        func urlSession(
-            _ session: URLSession,
-            dataTask: URLSessionDataTask,
-            didReceive response: URLResponse,
-            completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
-        ) {
-            guard let owner else {
-                completionHandler(.cancel)
-                return
-            }
-            owner.handleResponse(dataTask: dataTask, response: response, completionHandler: completionHandler)
-        }
-        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-            guard let owner else {
-                dataTask.cancel()
-                return
-            }
-            owner.handleData(dataTask: dataTask, data: data)
-        }
-        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-            owner?.handleComplete(task: task, error: error)
-        }
-    }
-
-    private final class StreamTransfer {
-        let maxBytes: Int64
-        let expectedBytes: Int64?
-        let expectedSha256: String?
-        let destinationFile: URL?
-        var buffer = Data()
-        var fileHandle: FileHandle?
-        var hasher = SHA256()
-        var receivedBytes: Int64 = 0
-        var failure: Error?
-        var continuation: OnceThrowingContinuation<Data>?
-
-        init(
-            maxBytes: Int64,
-            expectedBytes: Int64?,
-            expectedSha256: String?,
-            destinationFile: URL?,
-            continuation: OnceThrowingContinuation<Data>
-        ) {
-            self.maxBytes = maxBytes
-            self.expectedBytes = expectedBytes
-            self.expectedSha256 = expectedSha256?.lowercased()
-            self.destinationFile = destinationFile
-            self.continuation = continuation
-        }
-    }
-
-    private final class TaskBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var task: URLSessionDataTask?
-        private var cancelled = false
-        func set(_ dataTask: URLSessionDataTask) {
-            lock.lock()
-            let wasCancelled = cancelled
-            task = dataTask
-            lock.unlock()
-            if wasCancelled { dataTask.cancel() }
-        }
-        func cancel() {
-            lock.lock()
-            cancelled = true
-            let current = task
-            lock.unlock()
-            current?.cancel()
-        }
+    private struct InFlightEntry {
+        let generation: UInt64
+        let task: Task<Void, Error>
     }
 
     private static let receiptSchema = "vipi-bergamot-installed-1"
@@ -144,12 +59,12 @@ final class BergamotPackStore: @unchecked Sendable {
     let storageRoot: URL
     let allowLoopbackHTTP: Bool
 
+    /// Lock ordering: always acquire `installLock` before `lock` (never reverse).
+    private let installLock = NSLock()
     private let lock = NSLock()
-    private var transfers: [Int: StreamTransfer] = [:]
-    private var inFlightDownloads: [String: Task<Void, Error>] = [:]
-    private let delegateQueue: OperationQueue
-    private var sessionStorage: URLSession?
-    private let requestTimeout: TimeInterval
+    private var inFlightDownloads: [String: InFlightEntry] = [:]
+    private var languageGenerations: [String: UInt64] = [:]
+    private let downloader: VerifiedFileDownloader
     private let bundledCatalogCache: BergamotCdnCatalog?
 
     init(
@@ -161,16 +76,15 @@ final class BergamotPackStore: @unchecked Sendable {
         self.baseURL = baseURL
         self.storageRoot = storageRoot ?? Self.defaultStorageRoot()
         self.allowLoopbackHTTP = allowLoopbackHTTP
-        self.requestTimeout = requestTimeout
-        let queue = OperationQueue()
-        queue.name = "co.fallsoft.vipi.bergamot-cdn"
-        queue.maxConcurrentOperationCount = 1
-        self.delegateQueue = queue
+        self.downloader = VerifiedFileDownloader(
+            allowedOrigin: baseURL,
+            allowLoopbackHTTP: allowLoopbackHTTP,
+            redirectPolicy: .sameOrigin(maxRedirects: 5),
+            queueLabel: "co.fallsoft.vipi.bergamot-cdn",
+            requestTimeout: requestTimeout,
+            resourceTimeout: max(600, requestTimeout * 10)
+        )
         self.bundledCatalogCache = Self.loadBundledCatalog()
-    }
-
-    deinit {
-        sessionStorage?.invalidateAndCancel()
     }
 
     static func defaultStorageRoot() -> URL {
@@ -264,20 +178,26 @@ final class BergamotPackStore: @unchecked Sendable {
         )
     }
 
-    func fetchCatalog() async throws -> BergamotCdnCatalog {
+    func fetchCatalog(allowCellular: Bool = true) async throws -> BergamotCdnCatalog {
         let url = try resolvedURL(relativePath: "\(BergamotCatalogParser.defaultCdnPrefix)/catalog-v1.json")
-        let data = try await fetchData(
-            from: url,
-            accept: "application/json",
-            maxBytes: BergamotCatalogParser.maxCatalogBytes,
-            expectedBytes: nil,
-            expectedSha256: nil,
-            destinationFile: nil
-        )
+        let data: Data
+        do {
+            data = try await downloader.fetchData(
+                from: url,
+                options: .init(
+                    accept: "application/json",
+                    maxBytes: BergamotCatalogParser.maxCatalogBytes,
+                    allowsCellularAccess: allowCellular,
+                    acceptedStatusCodes: 200..<201
+                )
+            )
+        } catch let failure as VerifiedFileDownloader.Failure {
+            throw Self.mapError(failure)
+        }
         return try BergamotCatalogParser.parse(data, allowLoopbackHTTP: allowLoopbackHTTP)
     }
 
-    func ensureLanguageInstalled(_ code: String) async throws {
+    func ensureLanguageInstalled(_ code: String, allowCellular: Bool = true) async throws {
         let canonical = LocalLanguageCatalog.canonicalCode(code)
         if canonical == "en" { return }
         guard BergamotCatalogParser.supportedPackCodes.contains(canonical) else {
@@ -287,38 +207,64 @@ final class BergamotPackStore: @unchecked Sendable {
 
         let task: Task<Void, Error> = lock.withLock {
             if let existing = inFlightDownloads[canonical] {
-                return existing
+                return existing.task
             }
+            let generation = (languageGenerations[canonical] ?? 0) &+ 1
+            languageGenerations[canonical] = generation
             let created = Task { [weak self] in
                 guard let self else { throw BergamotPackError.cancelled }
                 defer {
-                    self.lock.withLock { _ = self.inFlightDownloads.removeValue(forKey: canonical) }
+                    self.lock.withLock {
+                        if self.inFlightDownloads[canonical]?.generation == generation {
+                            _ = self.inFlightDownloads.removeValue(forKey: canonical)
+                        }
+                    }
                 }
-                try await self.performDownloadAndInstall(languageCode: canonical)
+                try await self.performDownloadAndInstall(
+                    languageCode: canonical,
+                    generation: generation,
+                    allowCellular: allowCellular
+                )
             }
-            inFlightDownloads[canonical] = created
+            inFlightDownloads[canonical] = InFlightEntry(generation: generation, task: created)
             return created
         }
         try await task.value
     }
 
-    func ensurePairInstalled(_ pair: TranslationPair) async throws {
+    func ensurePairInstalled(_ pair: TranslationPair, allowCellular: Bool = true) async throws {
         guard supportsPair(pair) else {
             throw BergamotPackError.unsupportedLanguage("\(pair.source)->\(pair.target)")
         }
         for code in BergamotCatalogParser.requiredPacks(source: pair.source, target: pair.target) {
             try Task.checkCancellation()
-            try await ensureLanguageInstalled(code)
+            try await ensureLanguageInstalled(code, allowCellular: allowCellular)
         }
     }
 
+    /// Cancels any in-flight download for `code`, bumps its monotonic generation token so a stale
+    /// download can never resurrect it, and deletes the installed pack directory atomically under
+    /// `installLock`.
     func removeLanguage(_ code: String) throws {
         let canonical = LocalLanguageCatalog.canonicalCode(code)
         guard canonical != "en", BergamotCatalogParser.supportedPackCodes.contains(canonical) else { return }
-        let dir = languageDirectory(for: canonical)
-        if FileManager.default.fileExists(atPath: dir.path) {
-            try FileManager.default.removeItem(at: dir)
+        let taskToCancel: Task<Void, Error>? = try installLock.withLock {
+            let active = lock.withLock { () -> Task<Void, Error>? in
+                languageGenerations[canonical, default: 0] &+= 1
+                return inFlightDownloads.removeValue(forKey: canonical)?.task
+            }
+            let dir = languageDirectory(for: canonical)
+            if FileManager.default.fileExists(atPath: dir.path) {
+                try FileManager.default.removeItem(at: dir)
+            }
+            return active
         }
+        taskToCancel?.cancel()
+    }
+
+    func currentGeneration(for code: String) -> UInt64 {
+        let canonical = LocalLanguageCatalog.canonicalCode(code)
+        return lock.withLock { languageGenerations[canonical] ?? 0 }
     }
 
     func resolvedURL(relativePath: String) throws -> URL {
@@ -339,24 +285,54 @@ final class BergamotPackStore: @unchecked Sendable {
     }
 
     func isAllowedURL(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased(),
-            let host = url.host?.lowercased(), !host.isEmpty,
-            let baseHost = baseURL.host?.lowercased(), !baseHost.isEmpty,
-            host == baseHost,
-            effectivePort(for: url) == effectivePort(for: baseURL),
-            url.user == nil, url.password == nil
-        else { return false }
-        if scheme == "https" { return true }
-        if allowLoopbackHTTP && scheme == "http" {
-            return host == "127.0.0.1" || host == "localhost" || host == "::1"
-        }
-        return false
+        VerifiedFileDownloader.isAllowedURL(
+            url,
+            allowedOrigin: baseURL,
+            allowLoopbackHTTP: allowLoopbackHTTP
+        )
     }
 
-    private func performDownloadAndInstall(languageCode: String) async throws {
+    /// Commits a prepared staging directory into `finalDir` via atomic `replaceItemAt` (or
+    /// `moveItem` on first install) only if `expectedGeneration` still matches the language's
+    /// monotonic generation token.
+    func commitStagingDirectory(
+        _ stagingDir: URL,
+        for canonical: String,
+        expectedGeneration: UInt64
+    ) throws {
+        try installLock.withLock {
+            try Task.checkCancellation()
+            let stillCurrent = lock.withLock {
+                languageGenerations[canonical] == expectedGeneration
+            }
+            guard stillCurrent else {
+                throw BergamotPackError.cancelled
+            }
+            excludeFromBackup(stagingDir)
+            let finalDir = languageDirectory(for: canonical)
+            let committed = try VerifiedFileDownloader.publishAtomically(from: stagingDir, to: finalDir)
+            excludeFromBackup(committed)
+        }
+    }
+
+    static func sha256File(_ url: URL) throws -> String {
+        try VerifiedFileDownloader.sha256File(url, checkCancellation: false).sha256Hex
+    }
+
+    private func ensureGenerationCurrent(_ canonical: String, expected: UInt64) throws {
+        try Task.checkCancellation()
+        let current = lock.withLock { languageGenerations[canonical] == expected }
+        guard current else { throw BergamotPackError.cancelled }
+    }
+
+    private func performDownloadAndInstall(
+        languageCode: String,
+        generation: UInt64,
+        allowCellular: Bool
+    ) async throws {
         let catalog: BergamotCdnCatalog
         do {
-            catalog = try await fetchCatalog()
+            catalog = try await fetchCatalog(allowCellular: allowCellular)
         } catch {
             if let bundled = bundledCatalogCache, !allowLoopbackHTTP {
                 catalog = bundled
@@ -364,6 +340,7 @@ final class BergamotPackStore: @unchecked Sendable {
                 throw error
             }
         }
+        try ensureGenerationCurrent(languageCode, expected: generation)
         guard let spec = catalog.language(for: languageCode) else {
             throw BergamotPackError.unsupportedLanguage(languageCode)
         }
@@ -375,9 +352,22 @@ final class BergamotPackStore: @unchecked Sendable {
         defer { try? FileManager.default.removeItem(at: stagingDir) }
 
         let enToXxEntries = try await downloadDirection(
-            spec.enToXx, dirName: "en_to_xx", into: stagingDir)
+            spec.enToXx,
+            dirName: "en_to_xx",
+            languageCode: languageCode,
+            generation: generation,
+            allowCellular: allowCellular,
+            into: stagingDir
+        )
         let xxToEnEntries = try await downloadDirection(
-            spec.xxToEn, dirName: "xx_to_en", into: stagingDir)
+            spec.xxToEn,
+            dirName: "xx_to_en",
+            languageCode: languageCode,
+            generation: generation,
+            allowCellular: allowCellular,
+            into: stagingDir
+        )
+        try ensureGenerationCurrent(languageCode, expected: generation)
 
         let receipt = InstalledReceipt(
             schema: Self.receiptSchema,
@@ -387,19 +377,15 @@ final class BergamotPackStore: @unchecked Sendable {
         )
         let receiptData = try JSONEncoder().encode(receipt)
         try receiptData.write(to: stagingDir.appendingPathComponent(".ready-v1.json"), options: .atomic)
-        excludeFromBackup(stagingDir)
-
-        let finalDir = languageDirectory(for: languageCode)
-        if FileManager.default.fileExists(atPath: finalDir.path) {
-            try FileManager.default.removeItem(at: finalDir)
-        }
-        try FileManager.default.moveItem(at: stagingDir, to: finalDir)
-        excludeFromBackup(finalDir)
+        try commitStagingDirectory(stagingDir, for: languageCode, expectedGeneration: generation)
     }
 
     private func downloadDirection(
         _ spec: BergamotDirectionSpec,
         dirName: String,
+        languageCode: String,
+        generation: UInt64,
+        allowCellular: Bool,
         into stagingDir: URL
     ) async throws -> [InstalledReceipt.FileEntry] {
         let dirURL = stagingDir.appendingPathComponent(dirName, isDirectory: true)
@@ -408,20 +394,33 @@ final class BergamotPackStore: @unchecked Sendable {
         entries.reserveCapacity(spec.files.count)
 
         for file in spec.files {
-            try Task.checkCancellation()
+            try ensureGenerationCurrent(languageCode, expected: generation)
             let zstURL = dirURL.appendingPathComponent(".\(file.name).download.zst")
             let rawURL = dirURL.appendingPathComponent(file.name)
             defer { try? FileManager.default.removeItem(at: zstURL) }
 
             let remoteURL = try resolvedURL(relativePath: file.path)
-            _ = try await fetchData(
-                from: remoteURL,
-                accept: "application/octet-stream",
-                maxBytes: file.compressedBytes,
-                expectedBytes: file.compressedBytes,
-                expectedSha256: file.compressedSha256,
-                destinationFile: zstURL
-            )
+            do {
+                try await downloader.downloadFile(
+                    from: remoteURL,
+                    to: zstURL,
+                    options: .init(
+                        accept: "application/octet-stream",
+                        maxBytes: file.compressedBytes,
+                        expectedBytes: file.compressedBytes,
+                        expectedSha256: file.compressedSha256,
+                        allowsCellularAccess: allowCellular,
+                        acceptedStatusCodes: 200..<201
+                    ),
+                    beforeCommit: { [weak self] in
+                        guard let self else { throw BergamotPackError.cancelled }
+                        try self.ensureGenerationCurrent(languageCode, expected: generation)
+                    }
+                )
+            } catch let failure as VerifiedFileDownloader.Failure {
+                throw Self.mapError(failure)
+            }
+            try ensureGenerationCurrent(languageCode, expected: generation)
             let written = try await Task.detached(priority: .userInitiated) {
                 try BergamotNative.decompressZstd(
                     from: zstURL.path,
@@ -429,6 +428,7 @@ final class BergamotPackStore: @unchecked Sendable {
                     maxOutputBytes: UInt64(file.decompressedBytes)
                 )
             }.value
+            try ensureGenerationCurrent(languageCode, expected: generation)
             guard Int64(written) == file.decompressedBytes else {
                 throw BergamotPackError.sizeMismatch(actual: Int64(written), expected: file.decompressedBytes)
             }
@@ -487,221 +487,14 @@ final class BergamotPackStore: @unchecked Sendable {
         return true
     }
 
-    static func sha256File(_ url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while true {
-            let chunk = try handle.read(upToCount: 1_048_576) ?? Data()
-            if chunk.isEmpty { break }
-            hasher.update(data: chunk)
+    private static func mapError(_ failure: VerifiedFileDownloader.Failure) -> BergamotPackError {
+        switch failure {
+        case .insecureURL: .insecureURL
+        case .insecureRedirect: .insecureRedirect
+        case .httpStatus(let code): .httpStatus(code)
+        case .sizeExceeded(let actual, _): .sizeExceeded(actual)
+        case .sizeMismatch(let actual, let expected): .sizeMismatch(actual: actual, expected: expected)
+        case .checksumMismatch: .checksumMismatch
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
-    }
-
-    private func effectivePort(for url: URL) -> Int? {
-        if let port = url.port { return port }
-        switch url.scheme?.lowercased() {
-        case "https": return 443
-        case "http": return 80
-        default: return nil
-        }
-    }
-
-    private func activeSession() -> URLSession {
-        lock.withLock {
-            if let existing = sessionStorage { return existing }
-            let config = URLSessionConfiguration.ephemeral
-            config.urlCache = nil
-            config.httpCookieStorage = nil
-            config.httpShouldSetCookies = false
-            config.httpAdditionalHeaders = nil
-            config.timeoutIntervalForRequest = requestTimeout
-            config.timeoutIntervalForResource = max(600, requestTimeout * 10)
-            config.waitsForConnectivity = false
-            let created = URLSession(
-                configuration: config, delegate: DelegateProxy(owner: self), delegateQueue: delegateQueue)
-            sessionStorage = created
-            return created
-        }
-    }
-
-    private func fetchData(
-        from url: URL,
-        accept: String,
-        maxBytes: Int64,
-        expectedBytes: Int64?,
-        expectedSha256: String?,
-        destinationFile: URL?
-    ) async throws -> Data {
-        guard isAllowedURL(url) else { throw BergamotPackError.insecureURL }
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue(accept, forHTTPHeaderField: "Accept")
-        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-
-        let taskBox = TaskBox()
-        let session = activeSession()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                let once = OnceThrowingContinuation(continuation)
-                let dataTask = session.dataTask(with: request)
-                let transfer = StreamTransfer(
-                    maxBytes: maxBytes,
-                    expectedBytes: expectedBytes,
-                    expectedSha256: expectedSha256,
-                    destinationFile: destinationFile,
-                    continuation: once
-                )
-                lock.withLock { transfers[dataTask.taskIdentifier] = transfer }
-                taskBox.set(dataTask)
-                if Task.isCancelled {
-                    lock.withLock { _ = transfers.removeValue(forKey: dataTask.taskIdentifier) }
-                    dataTask.cancel()
-                    once.resume(throwing: CancellationError())
-                    return
-                }
-                dataTask.resume()
-            }
-        } onCancel: {
-            taskBox.cancel()
-        }
-    }
-
-    private func handleRedirect(
-        task: URLSessionTask,
-        newRequest: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        guard let nextURL = newRequest.url, isAllowedURL(nextURL) else {
-            lock.withLock {
-                if let transfer = transfers[task.taskIdentifier], transfer.failure == nil {
-                    transfer.failure = BergamotPackError.insecureRedirect
-                }
-            }
-            task.cancel()
-            completionHandler(nil)
-            return
-        }
-        var sanitized = URLRequest(url: nextURL)
-        sanitized.httpMethod = "GET"
-        sanitized.cachePolicy = .reloadIgnoringLocalCacheData
-        sanitized.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        completionHandler(sanitized)
-    }
-
-    private func handleResponse(
-        dataTask: URLSessionDataTask,
-        response: URLResponse,
-        completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
-    ) {
-        guard let transfer = lock.withLock({ transfers[dataTask.taskIdentifier] }) else {
-            completionHandler(.cancel)
-            return
-        }
-        guard let http = response as? HTTPURLResponse else {
-            transfer.failure = BergamotPackError.httpStatus(0)
-            completionHandler(.cancel)
-            return
-        }
-        guard http.statusCode == 200 else {
-            transfer.failure = BergamotPackError.httpStatus(http.statusCode)
-            completionHandler(.cancel)
-            return
-        }
-        let announced = http.expectedContentLength
-        if announced > transfer.maxBytes {
-            transfer.failure = BergamotPackError.sizeExceeded(announced)
-            completionHandler(.cancel)
-            return
-        }
-        if let expectedBytes = transfer.expectedBytes, announced >= 0, announced != expectedBytes {
-            transfer.failure = BergamotPackError.sizeMismatch(actual: announced, expected: expectedBytes)
-            completionHandler(.cancel)
-            return
-        }
-        if let dest = transfer.destinationFile {
-            do {
-                try FileManager.default.createDirectory(
-                    at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-                FileManager.default.createFile(atPath: dest.path, contents: nil)
-                transfer.fileHandle = try FileHandle(forWritingTo: dest)
-            } catch {
-                transfer.failure = error
-                completionHandler(.cancel)
-                return
-            }
-        }
-        completionHandler(.allow)
-    }
-
-    private func handleData(dataTask: URLSessionDataTask, data: Data) {
-        guard let transfer = lock.withLock({ transfers[dataTask.taskIdentifier] }),
-            transfer.failure == nil
-        else {
-            dataTask.cancel()
-            return
-        }
-        let nextTotal = transfer.receivedBytes + Int64(data.count)
-        if nextTotal > transfer.maxBytes {
-            transfer.failure = BergamotPackError.sizeExceeded(nextTotal)
-            dataTask.cancel()
-            return
-        }
-        transfer.receivedBytes = nextTotal
-        if transfer.expectedSha256 != nil {
-            transfer.hasher.update(data: data)
-        }
-        if let handle = transfer.fileHandle {
-            do {
-                try handle.write(contentsOf: data)
-            } catch {
-                transfer.failure = error
-                dataTask.cancel()
-            }
-        } else {
-            transfer.buffer.append(data)
-        }
-    }
-
-    private func handleComplete(task: URLSessionTask, error: Error?) {
-        guard let transfer = lock.withLock({ transfers.removeValue(forKey: task.taskIdentifier) }) else { return }
-        if let handle = transfer.fileHandle {
-            try? handle.close()
-            transfer.fileHandle = nil
-        }
-        guard let continuation = transfer.continuation else { return }
-        transfer.continuation = nil
-
-        if let explicit = transfer.failure {
-            if let dest = transfer.destinationFile { try? FileManager.default.removeItem(at: dest) }
-            continuation.resume(throwing: explicit)
-            return
-        }
-        if let error {
-            if let dest = transfer.destinationFile { try? FileManager.default.removeItem(at: dest) }
-            if let urlError = error as? URLError, urlError.code == .cancelled {
-                continuation.resume(throwing: CancellationError())
-            } else {
-                continuation.resume(throwing: error)
-            }
-            return
-        }
-        if let expected = transfer.expectedBytes, transfer.receivedBytes != expected {
-            if let dest = transfer.destinationFile { try? FileManager.default.removeItem(at: dest) }
-            continuation.resume(
-                throwing: BergamotPackError.sizeMismatch(actual: transfer.receivedBytes, expected: expected))
-            return
-        }
-        if let expectedSha = transfer.expectedSha256 {
-            let actual = transfer.hasher.finalize().map { String(format: "%02x", $0) }.joined()
-            guard actual == expectedSha else {
-                if let dest = transfer.destinationFile { try? FileManager.default.removeItem(at: dest) }
-                continuation.resume(throwing: BergamotPackError.checksumMismatch)
-                return
-            }
-        }
-        continuation.resume(returning: transfer.buffer)
     }
 }

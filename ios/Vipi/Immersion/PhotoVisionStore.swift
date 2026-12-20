@@ -1,5 +1,4 @@
 import CoreML
-import CryptoKit
 import Foundation
 import VipiCore
 
@@ -220,15 +219,7 @@ final class PhotoVisionStore: @unchecked Sendable {
         guard fm.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else {
             throw Failure.missingFile
         }
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while let chunk = try handle.read(upToCount: 65_536), !chunk.isEmpty {
-            try Task.checkCancellation()
-            hasher.update(data: chunk)
-        }
-        let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        return digest == expectedHex.lowercased()
+        return try VerifiedFileDownloader.verifyFileSHA256(url, expectedHex: expectedHex)
     }
 
     /// Atomically installs a verified `.mlmodelc` directory (or compiles `.mlpackage`/`.mlmodel`)
@@ -267,11 +258,7 @@ final class PhotoVisionStore: @unchecked Sendable {
             try? fm.removeItem(at: staging)
             try fm.copyItem(at: compiledSource, to: staging)
             do {
-                if fm.fileExists(atPath: destination.path) {
-                    _ = try fm.replaceItemAt(destination, withItemAt: staging)
-                } else {
-                    try fm.moveItem(at: staging, to: destination)
-                }
+                try VerifiedFileDownloader.publishAtomically(from: staging, to: destination)
                 coreMLDisabledDueToCorruption = false
                 consecutiveCoreMLFailures = 0
             } catch {

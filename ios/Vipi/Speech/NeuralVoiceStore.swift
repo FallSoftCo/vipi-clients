@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import Observation
 
@@ -99,29 +98,15 @@ struct NeuralVoiceStorage: Sendable {
     }
 
     func verifyFileSHA256(_ url: URL, expectedBytes: Int64, expectedHex: String) throws -> Bool {
-        guard isRegularFile(url, expectedBytes: expectedBytes) else { return false }
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        var total: Int64 = 0
-        while let chunk = try handle.read(upToCount: 65_536), !chunk.isEmpty {
-            try Task.checkCancellation()
-            total += Int64(chunk.count)
-            if total > expectedBytes { return false }
-            hasher.update(data: chunk)
-        }
-        guard total == expectedBytes else { return false }
-        let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        return actual == expectedHex.lowercased()
+        try VerifiedFileDownloader.verifyFileSHA256(
+            url,
+            expectedBytes: expectedBytes,
+            expectedHex: expectedHex
+        )
     }
 
     func publishVerifiedFile(from tempURL: URL, to targetURL: URL) throws {
-        let fm = FileManager.default
-        if fm.fileExists(atPath: targetURL.path) {
-            _ = try fm.replaceItemAt(targetURL, withItemAt: tempURL)
-        } else {
-            try fm.moveItem(at: tempURL, to: targetURL)
-        }
+        try VerifiedFileDownloader.publishAtomically(from: tempURL, to: targetURL)
     }
 
     func writeVerifiedMarker(for spec: NeuralVoiceSpec, in directory: URL) throws {
@@ -300,6 +285,7 @@ struct NeuralVoiceStorage: Sendable {
                     spec,
                     storage: storage,
                     downloader: downloader,
+                    allowCellular: allowCellular,
                     onProgress: { [weak self] progress in
                         Task { @MainActor [weak self] in
                             guard let self, self.epochs[code] == epoch else { return }
@@ -402,6 +388,7 @@ struct NeuralVoiceStorage: Sendable {
         _ spec: NeuralVoiceSpec,
         storage: NeuralVoiceStorage,
         downloader: VerifiedVoiceDownloader,
+        allowCellular: Bool,
         onProgress: @escaping @Sendable (Double) -> Void
     ) async throws {
         guard let configURL = spec.configURL, let onnxURL = spec.onnxURL else {
@@ -423,6 +410,7 @@ struct NeuralVoiceStorage: Sendable {
             expectedSha256: spec.configSha256,
             storage: storage,
             downloader: downloader,
+            allowCellular: allowCellular,
             onBytes: { _ in })
 
         try await downloadVerifiedFile(
@@ -432,6 +420,7 @@ struct NeuralVoiceStorage: Sendable {
             expectedSha256: spec.onnxSha256,
             storage: storage,
             downloader: downloader,
+            allowCellular: allowCellular,
             onBytes: { received in
                 let fraction = min(max(Double(received) / Double(max(1, spec.onnxBytes)), 0), 1)
                 onProgress(fraction)
@@ -450,6 +439,7 @@ struct NeuralVoiceStorage: Sendable {
         expectedSha256: String,
         storage: NeuralVoiceStorage,
         downloader: VerifiedVoiceDownloader,
+        allowCellular: Bool,
         onBytes: @escaping @Sendable (Int64) -> Void
     ) async throws {
         let alreadyVerified = await Task.detached(priority: .utility) {
@@ -468,6 +458,7 @@ struct NeuralVoiceStorage: Sendable {
             to: tempURL,
             expectedBytes: expectedBytes,
             expectedSha256: expectedSha256,
+            allowCellular: allowCellular,
             onBytes: onBytes)
 
         try Task.checkCancellation()

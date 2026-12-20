@@ -483,11 +483,11 @@ extension NativePronunciationStore {
         }
     }
 
-    func fetchCatalogIfNeeded() async throws -> VpackCatalogManifest {
+    func fetchCatalogIfNeeded(allowCellular: Bool = true) async throws -> VpackCatalogManifest {
         if let cached = cachedCatalog, hasFreshCachedCatalog() {
             return cached.manifest
         }
-        let manifest = try await cdnClient.fetchCatalog()
+        let manifest = try await cdnClient.fetchCatalog(allowCellular: allowCellular)
         cachedCatalog = (manifest, clock())
         reconcileCatalogUpdate(manifest)
         return manifest

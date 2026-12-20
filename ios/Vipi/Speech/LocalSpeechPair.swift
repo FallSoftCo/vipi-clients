@@ -29,6 +29,27 @@ extension PreparedSpeechPair {
 }
 
 @MainActor final class LocalSpeechPair: PreparedSpeechPair {
+    private final class WeakPairRef {
+        weak var value: LocalSpeechPair?
+        init(_ value: LocalSpeechPair) { self.value = value }
+    }
+    private static var activeInstances: [ObjectIdentifier: WeakPairRef] = [:]
+    private static func registerActive(_ instance: LocalSpeechPair) {
+        if activeInstances.count > 16 {
+            activeInstances = activeInstances.filter { $0.value.value != nil }
+        }
+        activeInstances[ObjectIdentifier(instance)] = WeakPairRef(instance)
+    }
+    static func evictActiveMemoryCaches() {
+        var live: [ObjectIdentifier: WeakPairRef] = [:]
+        for (id, ref) in activeInstances {
+            guard let instance = ref.value else { continue }
+            live[id] = ref
+            instance.clearMemoryCache()
+        }
+        activeInstances = live
+    }
+
     private let root: URL
     private let languages: [String]
     private var voices: [String: LocalVoice] = [:]
@@ -50,6 +71,7 @@ extension PreparedSpeechPair {
         let dst = LocalLanguageCatalog.canonicalCode(target)
         languages = src == dst ? [src] : [src, dst]
         try MessageSpeechCache.ensureProtectedDirectory(at: root)
+        Self.registerActive(self)
     }
 
     func supports(language: String) -> Bool {
@@ -78,11 +100,19 @@ extension PreparedSpeechPair {
         return (normalized, hash, output, metadata)
     }
 
-    private func clearMemoryCache() {
+    var memoryCacheByteCount: Int { memoryBytes }
+
+    func clearMemoryCache() {
         memoryCache.removeAll()
         memoryOrder.removeAll()
         memoryBytes = 0
     }
+
+    #if DEBUG
+    func cacheInMemoryForTesting(key: String, speech: RenderedSpeech) {
+        storeInMemory(hash: key, speech: speech)
+    }
+    #endif
 
     private func storeInMemory(hash: String, speech: RenderedSpeech) {
         let bytes = speech.pcm?.byteCount ?? 0
