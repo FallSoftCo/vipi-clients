@@ -211,6 +211,7 @@ import Observation
             } else {
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+                AudioSessionCoordinator.markNonCallAudioActivated()
                 try session.setActive(true)
             }
             ownsAudioSession = true

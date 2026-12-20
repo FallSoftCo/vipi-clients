@@ -14,6 +14,7 @@ import Foundation
     /// Thread-safe mirror checked by `deinit` / background cleanup helpers before deactivating `AVAudioSession`.
     nonisolated(unsafe) private static var nonisolatedCallActive = false
     nonisolated(unsafe) private static var nonisolatedOwnerID: ObjectIdentifier?
+    nonisolated(unsafe) private static var nonisolatedNonCallGeneration: UInt64 = 0
     nonisolated private static let stateLock = NSLock()
 
     static var isCallActive: Bool {
@@ -58,14 +59,47 @@ import Foundation
         !isCallActive
     }
 
-    static func deactivateNonCallAudioSessionIfSafe() {
+    nonisolated static var currentNonCallSessionGeneration: UInt64 {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return nonisolatedNonCallGeneration
+    }
+
+    /// Marks a new non-call recorder/player audio activation so delayed background deactivations
+    /// queued from a previous instance cannot call `setActive(false)` on the newer session.
+    static func markNonCallAudioActivated() {
+        stateLock.lock()
+        nonisolatedNonCallGeneration &+= 1
+        stateLock.unlock()
+    }
+
+    #if DEBUG
+    static var deactivateActionForTesting: (@MainActor () -> Void)?
+    #endif
+
+    static func deactivateNonCallAudioSessionIfSafe(expectedGeneration: UInt64? = nil) {
         guard !isCallActive else { return }
+        if let expectedGeneration, expectedGeneration != currentNonCallSessionGeneration {
+            return
+        }
+        #if DEBUG
+        if let deactivateActionForTesting {
+            deactivateActionForTesting()
+            return
+        }
+        #endif
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     nonisolated static func deactivateNonCallAudioSessionIfSafeFromAnyThread() {
-        guard !isCallActiveAtomic else { return }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        stateLock.lock()
+        let callActive = nonisolatedCallActive
+        let capturedGeneration = nonisolatedNonCallGeneration
+        stateLock.unlock()
+        guard !callActive else { return }
+        Task { @MainActor in
+            deactivateNonCallAudioSessionIfSafe(expectedGeneration: capturedGeneration)
+        }
     }
 
     private static func setAtomicCallActive(_ active: Bool, ownerID: ObjectIdentifier?) {

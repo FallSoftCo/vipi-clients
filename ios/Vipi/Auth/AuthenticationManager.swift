@@ -597,9 +597,38 @@ import WorkOS
         }
         return result
     }
+    func signOutWithPushCleanup(chat: ChatSession? = nil, timeoutSeconds: TimeInterval = 2.5) async {
+        let startGeneration = sessionGeneration
+        let wasBusy = busy
+        if !wasBusy { busy = true }
+        if let chat, !chat.closed {
+            await chat.unregisterPushBestEffort(timeoutSeconds: timeoutSeconds)
+        }
+        guard sessionGeneration == startGeneration else {
+            if let chat, !chat.closed {
+                PushNotifications.shared.detachIfMatching(chat)
+                PushKitBridge.shared.detachIfMatching(chat)
+                try? chat.close()
+            }
+            if !wasBusy { busy = false }
+            return
+        }
+        PushNotifications.shared.detach(forcePushKitDetach: true)
+        PushNotifications.shared.clearInboxPresentation()
+        if let chat, !chat.closed {
+            try? chat.close()
+        }
+        signOutLocally()
+    }
     func signOutLocally() {
         ServerClock.shared.reset()
+        VoiceTranscriptCoordinator.bumpPurgeEpochSync()
+        ChatMediaDrawerThumbnailCache.bumpPurgeEpochSync()
+        LocalPhotoVision.bumpPurgeEpochSync()
+        VoiceNotePlaybackController.stopAll()
+        PushNotifications.shared.detach(forcePushKitDetach: true)
         PushNotifications.shared.clearOutsidePreviews()
+        PushNotifications.shared.clearInboxPresentation()
         SessionKeepAlive.shared.cancel()
         NativePronunciationStore.shared.clearTransientCache()
         try? MessageSpeechCache.erase()
@@ -607,10 +636,12 @@ import WorkOS
         AttachmentRepository.sweepTemporaryFiles()
         HistoryBackupStore.sweepStagedBackupsOnLaunch()
         ConversationImmersion.evictActiveMemoryCaches()
+        UserDefaults.standard.removeObject(forKey: "invitationUsername")
+        UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")
         Task {
-            await VoiceTranscriptCoordinator.shared.reset()
-            await ChatMediaDrawerThumbnailCache.shared.reset()
-            await LocalPhotoVision.shared.reset()
+            await VoiceTranscriptCoordinator.shared.evictStaleForEpoch()
+            await ChatMediaDrawerThumbnailCache.shared.evictStaleForEpoch()
+            await LocalPhotoVision.shared.evictStaleForEpoch()
         }
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()

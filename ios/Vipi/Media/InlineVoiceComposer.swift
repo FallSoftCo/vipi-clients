@@ -364,6 +364,7 @@ import VipiCore
                 try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
                 let audio = prepared.player
                 self.player = audio
+                AudioSessionCoordinator.markNonCallAudioActivated()
                 try session.setActive(true)
                 guard !Task.isCancelled, self.playbackAttemptToken == attempt, VoiceAudioHandoff.owns(self) else {
                     audio.stop()

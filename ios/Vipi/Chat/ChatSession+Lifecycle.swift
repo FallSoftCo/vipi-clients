@@ -1,4 +1,5 @@
 import Foundation
+import os
 import VipiCore
 
 extension ChatSession {
@@ -666,20 +667,57 @@ extension ChatSession {
             })
     }
     func registerPush(token: String, environment: String) async throws {
-        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        guard ready, !closed, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         let _: PushResult = try await request(
             "PUT", "/v1/devices/push",
             body: body(["provider": "apns", "token": token, "environment": environment]), device: core.device)
     }
     func registerVoipPush(token: String, environment: String) async throws {
-        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        guard ready, !closed, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         let _: PushResult = try await request(
             "PUT", "/v1/devices/push",
             body: body(["provider": "apns_voip", "token": token, "environment": environment]), device: core.device)
     }
     func removePushRegistration() async throws {
-        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        guard ready, !closed, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         let _: PushResult = try await request("DELETE", "/v1/devices/push", device: core.device)
+    }
+
+    /// Best-effort bounded `DELETE /v1/devices/push` before local sign-out credential wipe.
+    /// Uses a one-shot continuation gate so hanging transports that ignore cooperative cancellation
+    /// never stall logout past `timeoutSeconds` (clamped to `0.25...5.0s`, default `2.5s`).
+    func unregisterPushBestEffort(timeoutSeconds: TimeInterval = 2.5) async {
+        guard ready, !closed, core != nil else { return }
+        let clampedMs = Int64(max(250, min(5_000, timeoutSeconds * 1_000)))
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let gate = OSAllocatedUnfairLock(initialState: (resumed: false, timer: Task<Void, Never>?.none))
+            let finish: @Sendable () -> Void = {
+                let outcome = gate.withLock { state -> (resume: Bool, timer: Task<Void, Never>?) in
+                    guard !state.resumed else { return (false, nil) }
+                    state.resumed = true
+                    let timer = state.timer
+                    state.timer = nil
+                    return (true, timer)
+                }
+                outcome.timer?.cancel()
+                if outcome.resume { continuation.resume() }
+            }
+            let requestTask = Task { @MainActor [weak self] in
+                try? await self?.removePushRegistration()
+                finish()
+            }
+            let timeoutTask = Task {
+                try? await Task.sleep(for: .milliseconds(clampedMs))
+                requestTask.cancel()
+                finish()
+            }
+            let cancelImmediately = gate.withLock { state -> Bool in
+                if state.resumed { return true }
+                state.timer = timeoutTask
+                return false
+            }
+            if cancelImmediately { timeoutTask.cancel() }
+        }
     }
 
     func close() throws {
@@ -714,6 +752,8 @@ extension ChatSession {
         backgroundSuspendTask = nil
         isInBackground = false
         backgroundGate.isInBackground = false
+        PushNotifications.shared.detachIfMatching(self)
+        PushKitBridge.shared.detachIfMatching(self)
         vaultWork.invalidate()
         for entry in avatarLoadTasks.values { entry.task.cancel() }
         avatarLoadTasks.removeAll()
@@ -734,10 +774,13 @@ extension ChatSession {
         mediaCapabilityEpochs.removeAll()
         try vault?.close()
         vault = nil
+        VoiceTranscriptCoordinator.bumpPurgeEpochSync()
+        ChatMediaDrawerThumbnailCache.bumpPurgeEpochSync()
+        LocalPhotoVision.bumpPurgeEpochSync()
         Task {
-            await VoiceTranscriptCoordinator.shared.reset()
-            await ChatMediaDrawerThumbnailCache.shared.reset()
-            await LocalPhotoVision.shared.reset()
+            await VoiceTranscriptCoordinator.shared.evictStaleForEpoch()
+            await ChatMediaDrawerThumbnailCache.shared.evictStaleForEpoch()
+            await LocalPhotoVision.shared.evictStaleForEpoch()
         }
         core = nil
         history = nil

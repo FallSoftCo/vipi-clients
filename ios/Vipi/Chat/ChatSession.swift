@@ -325,7 +325,7 @@ struct AuthenticatedChatProfile: Decodable {
             authenticationRecovery.failed(error, deviceRecovery: needsDeviceReplacement || hasPendingDeviceReplacement)
             if needsReauthentication {
                 closeGroups()
-                PushNotifications.shared.clearOutsidePreviews()
+                PushNotifications.shared.clearOutsidePreviewsIfMatching(self)
                 events?.stop()
                 events = nil
             }
@@ -334,7 +334,7 @@ struct AuthenticatedChatProfile: Decodable {
                     failure.code)
             {
                 authenticationRecovery.authenticated()
-                PushNotifications.shared.clearOutsidePreviews()
+                PushNotifications.shared.clearOutsidePreviewsIfMatching(self)
                 closeGroups()
                 ready = false
                 needsDeviceReplacement = true

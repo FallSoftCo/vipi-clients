@@ -438,7 +438,9 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         audioRouter.prepareForCall()
         let peerName = chat.name(peer)
         let peerHandle = chat.contacts[peer]?.username ?? peer.uuidString.lowercased()
-        callKit.requestStartOutgoingCall(callUUID: callID, peerDisplayName: peerName, peerHandle: peerHandle)
+        callKit.requestStartOutgoingCall(
+            callUUID: callID, peerDisplayName: peerName, peerHandle: peerHandle,
+            previewsAllowed: chat.previewsOutsideApp)
 
         activeCallKitUUID = callID
         activeCall = makeInitialCall(
@@ -930,6 +932,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             callKit.reportCallEnded(callUUID: uuid, reason: .completed)
         }
         teardownCall(reason: .completed, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
+        unbindCallKitDelegates()
         preOfferIceBuffer.removeAll()
         callTombstones.removeAll()
         pushKitCancelledCallIDs.removeAll()

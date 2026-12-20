@@ -36,6 +36,7 @@ import UIKit
         } else {
             try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
         }
+        AudioSessionCoordinator.markNonCallAudioActivated()
         try session.setActive(true)
     }
 }
@@ -44,6 +45,23 @@ import UIKit
 /// drives the pinned mini-player bar when the playing bubble scrolls off-screen, and routes
 /// active playback to the iPhone earpiece when held to the ear.
 @MainActor @Observable final class VoiceNotePlaybackController {
+    private final class WeakControllerBox {
+        weak var value: VoiceNotePlaybackController?
+        init(_ value: VoiceNotePlaybackController) { self.value = value }
+    }
+    private static var activeControllers: [ObjectIdentifier: WeakControllerBox] = [:]
+
+    static func stopAll() {
+        var live: [ObjectIdentifier: WeakControllerBox] = [:]
+        for (id, box) in activeControllers {
+            if let controller = box.value {
+                controller.stop(persistPosition: false)
+                live[id] = box
+            }
+        }
+        activeControllers = live
+    }
+
     let player: VoiceNotePlayer
     private(set) var activeAttachmentID: String?
     private(set) var activeMessageID: UUID?
@@ -102,6 +120,8 @@ import UIKit
         self.proximityAdapter = proximityAdapter ?? SystemVoiceNoteProximityAdapter()
         wirePlayer()
         installObservers()
+        Self.activeControllers = Self.activeControllers.filter { $0.value.value != nil }
+        Self.activeControllers[ObjectIdentifier(self)] = WeakControllerBox(self)
     }
 
     deinit {

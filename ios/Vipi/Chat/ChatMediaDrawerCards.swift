@@ -320,6 +320,7 @@ struct DrawerPhotoGridTile: View {
     static func loadLocalThumbnail(entry: DrawerIndexEntry, vault: MessageVault) async -> CGImage? {
         guard let attachmentID = entry.attachmentID else { return nil }
         let account = vault.account
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
         if let cached = await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: attachmentID) {
             return cached
         }
@@ -331,7 +332,8 @@ struct DrawerPhotoGridTile: View {
         guard let image = await repository.cachedThumbnailImage(manifest, maxPixelSize: 320) else {
             return nil
         }
-        await ChatMediaDrawerThumbnailCache.shared.store(image, account: account, attachmentID: attachmentID)
+        await ChatMediaDrawerThumbnailCache.shared.store(
+            image, account: account, attachmentID: attachmentID, epoch: thumbEpoch)
         return image
     }
 }

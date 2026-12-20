@@ -394,6 +394,7 @@ struct ProfileSetupView: View {
     private static let nameServerCodes: Set<String> = ["invalid_display_name", "display_name_too_long"]
 
     let chat: ChatSession
+    @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     @State private var name: String
     @State private var username: String
@@ -701,13 +702,10 @@ struct ProfileSetupView: View {
                 }.buttonStyle(VipiProminentButtonStyle()).disabled(!valid || chat.busy || chat.needsReauthentication)
                     .accessibilityIdentifier("profile-submit")
                 HStack(spacing: 16) {
-                    Button("Sign out") {
-                        try? chat.close()
-                        ConnectedChatRoot.recoverOpenFailureSignOut(authentication: authentication)
-                    }
-                    .foregroundStyle(VipiDesign.secondary)
-                    .disabled(chat.busy || authentication.busy)
-                    .accessibilityIdentifier("profile-sign-out")
+                    Button("Sign out") { signOutFromProfileSetup() }
+                        .foregroundStyle(VipiDesign.secondary)
+                        .disabled(chat.busy || authentication.busy)
+                        .accessibilityIdentifier("profile-sign-out")
                     Spacer()
                     Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
                         VipiDesign.destructive
@@ -723,5 +721,31 @@ struct ProfileSetupView: View {
                         }
                 }
             }
+    }
+
+    private func signOutFromProfileSetup() {
+        guard !authentication.busy else { return }
+        let sessionToClose = chat
+        let auth = authentication
+        let appState = state
+        let startGeneration = auth.currentSessionGeneration()
+        auth.setAuthBusy(true)
+        Task { @MainActor in
+            defer { auth.setAuthBusy(false) }
+            await sessionToClose.unregisterPushBestEffort(timeoutSeconds: 2.5)
+            guard auth.currentSessionGeneration() == startGeneration else {
+                PushNotifications.shared.detachIfMatching(sessionToClose)
+                PushKitBridge.shared.detachIfMatching(sessionToClose)
+                try? sessionToClose.close()
+                return
+            }
+            PushNotifications.shared.detach(forcePushKitDetach: true)
+            PushNotifications.shared.clearInboxPresentation()
+            appState.invitationUsername = nil
+            appState.pendingNotificationPreviews = nil
+            appState.invitations.cancel()
+            try? sessionToClose.close()
+            ConnectedChatRoot.recoverOpenFailureSignOut(authentication: auth)
+        }
     }
 }

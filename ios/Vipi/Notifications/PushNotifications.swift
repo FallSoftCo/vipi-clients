@@ -11,10 +11,15 @@ import os
     private weak var chat: ChatSession?
     private var token: String?
     private var registered: String?
-    private var publishing = false
+    private var sessionEpoch: UInt64 = 0
+    private var optOutEpoch: UInt64 = 0
+    private var publishingTokenID: UUID?
+    private var publishingEpoch: UInt64?
     @ObservationIgnored private var lastServerPushRecoveryUptime: TimeInterval?
     @ObservationIgnored private let authorizationStatusProvider: @MainActor () async -> UNAuthorizationStatus
     @ObservationIgnored private let registerRemoteNotificationsHandler: @MainActor () -> Void
+    @ObservationIgnored private let removeDeliveredNotificationsHandler: @MainActor () -> Void
+    @ObservationIgnored private let resetBadgeCountHandler: @MainActor () -> Void
     @ObservationIgnored private let pushEnvironmentProvider: () -> String?
     @ObservationIgnored private let uptimeProvider: () -> TimeInterval
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
@@ -29,6 +34,12 @@ import os
         registerRemoteNotificationsHandler: @escaping @MainActor () -> Void = {
             UIApplication.shared.registerForRemoteNotifications()
         },
+        removeDeliveredNotificationsHandler: @escaping @MainActor () -> Void = {
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        },
+        resetBadgeCountHandler: @escaping @MainActor () -> Void = {
+            UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
+        },
         pushEnvironmentProvider: @escaping () -> String? = {
             Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String
         },
@@ -36,11 +47,17 @@ import os
     ) {
         self.authorizationStatusProvider = authorizationStatusProvider
         self.registerRemoteNotificationsHandler = registerRemoteNotificationsHandler
+        self.removeDeliveredNotificationsHandler = removeDeliveredNotificationsHandler
+        self.resetBadgeCountHandler = resetBadgeCountHandler
         self.pushEnvironmentProvider = pushEnvironmentProvider
         self.uptimeProvider = uptimeProvider
     }
 
     var registeredTokenForTesting: String? { registered }
+    #if DEBUG
+    var attachedChatForTesting: ChatSession? { chat }
+    func setEnabledForTesting(_ value: Bool) { enabled = value }
+    #endif
 
     static func shouldTriggerServerPushRecovery(
         lastUptime: TimeInterval?, nowUptime: TimeInterval, throttle: TimeInterval = serverPushRecoveryThrottle
@@ -70,8 +87,10 @@ import os
 
     func attach(_ chat: ChatSession) async {
         if self.chat !== chat {
+            sessionEpoch &+= 1
             self.chat = chat
             registered = nil
+            lastServerPushRecoveryUptime = nil
         }
         if let key = preferenceKey { enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true }
         await PushKitBridge.shared.attach(chat, allowRegistration: enabled)
@@ -85,13 +104,27 @@ import os
     }
     func clearOutsidePreviews() {
         try? NotificationAccess.revoke()
-        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        removeDeliveredNotificationsHandler()
     }
-    func detach() {
-        if chat != nil { clearOutsidePreviews() }
-        PushKitBridge.shared.detach()
+    func clearOutsidePreviewsIfMatching(_ target: ChatSession) {
+        guard chat == nil || chat === target else { return }
+        clearOutsidePreviews()
+    }
+    func detach(forcePushKitDetach: Bool = false) {
+        sessionEpoch &+= 1
+        let hadChat = chat != nil
+        if hadChat { clearOutsidePreviews() }
+        if hadChat || forcePushKitDetach {
+            PushKitBridge.shared.detach()
+        }
         chat = nil
         registered = nil
+        lastServerPushRecoveryUptime = nil
+        notice = nil
+    }
+    func detachIfMatching(_ target: ChatSession) {
+        guard chat === target else { return }
+        detach()
     }
     func refresh() async {
         authorization = await authorizationStatusProvider()
@@ -117,6 +150,7 @@ import os
         if self.chat === targetChat {
             registered = nil
         } else if self.chat == nil {
+            sessionEpoch &+= 1
             self.chat = targetChat
             registered = nil
             if let key = preferenceKey {
@@ -170,6 +204,7 @@ import os
         defer { busy = false }
         // Persist the user's opt-out before the network operation, including
         // when a token publication is already suspended in flight.
+        optOutEpoch &+= 1
         enabled = false
         registered = nil
         PushKitBridge.shared.clearRegisteredToken()
@@ -192,31 +227,44 @@ import os
         notice = String(localized: "Notifications couldn’t connect. Open Vipi to check for new messages.")
     }
     func publish() async {
-        guard !publishing, enabled, authorization == .authorized || authorization == .provisional,
+        let startEpoch = sessionEpoch
+        let startOptOutEpoch = optOutEpoch
+        guard publishingEpoch != startEpoch, enabled, authorization == .authorized || authorization == .provisional,
             let chat, chat.ready, !chat.closed, let token, registered != token,
             let configured = pushEnvironmentProvider(),
             ["development", "production"].contains(configured)
         else { return }
-        publishing = true
+        let publishID = UUID()
+        publishingTokenID = publishID
+        publishingEpoch = startEpoch
         defer {
-            publishing = false
-            if enabled && (self.token != token || self.chat !== chat) {
+            if publishingTokenID == publishID {
+                publishingTokenID = nil
+                publishingEpoch = nil
+            }
+            if self.sessionEpoch == startEpoch, enabled, self.chat === chat, !chat.closed,
+                (self.token != token || (self.optOutEpoch != startOptOutEpoch && self.registered != self.token))
+            {
                 Task { await publish() }
             }
         }
         do {
             let env = configured == "production" ? "production" : "sandbox"
             try await chat.registerPush(token: token, environment: env)
-            guard self.chat === chat, self.token == token, enabled else {
-                // A PUT that finishes after opt-out must not undo the DELETE.
-                if self.chat === chat && !enabled { try? await chat.removePushRegistration() }
+            guard self.sessionEpoch == startEpoch, self.optOutEpoch == startOptOutEpoch,
+                self.chat === chat, !chat.closed, self.token == token, enabled
+            else {
+                // A PUT that finishes after opt-out on the same session must not undo the DELETE.
+                if self.sessionEpoch == startEpoch, self.chat === chat, !chat.closed, !enabled {
+                    try? await chat.removePushRegistration()
+                }
                 return
             }
             registered = token
             notice = nil
             Self.logger.notice("apns_alert_token_registered environment=\(env, privacy: .public)")
         } catch {
-            if self.chat === chat {
+            if self.sessionEpoch == startEpoch, self.optOutEpoch == startOptOutEpoch, self.chat === chat {
                 notice = String(localized: "Notifications couldn’t connect. Open Vipi to check for new messages.")
             }
         }
@@ -311,11 +359,16 @@ import os
             callMeSnoozeTarget = nil
         }
     }
-    func clearInboxPresentation() {
+    func clearInboxPresentation(clearDeliveredAndBadge: Bool = true) {
         inboxPresentation = nil
         destination = nil
         reminderTarget = nil
         callMeSnoozeTarget = nil
+        pendingMessageJump = nil
+        if clearDeliveredAndBadge {
+            removeDeliveredNotificationsHandler()
+            resetBadgeCountHandler()
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import VipiCore
 
 /// Ownership: Encrypted per-account cache of strictly on-device voice note transcripts inside `MessageVault`.
@@ -73,17 +74,52 @@ actor VoiceTranscriptCoordinator {
     static let shared = VoiceTranscriptCoordinator()
 
     private static let maxPurgedIDs = 512
+    private static let globalPurgeEpoch = OSAllocatedUnfairLock<UInt64>(initialState: 0)
 
+    static func currentPurgeEpoch() -> UInt64 {
+        globalPurgeEpoch.withLock { $0 }
+    }
+
+    @discardableResult
+    static func bumpPurgeEpochSync() -> UInt64 {
+        globalPurgeEpoch.withLock { epoch in
+            epoch &+= 1
+            return epoch
+        }
+    }
+
+    private var observedGlobalEpoch: UInt64 = 0
     private var resetEpoch: UInt64 = 0
     private var inFlight: [String: (token: UUID, epoch: UInt64, task: Task<VoiceTranscriptMetadata?, Error>)] = [:]
     private var purgedIDs: Set<String> = []
     private var purgedOrder: [String] = []
 
+    private func evictIfEpochAdvanced() {
+        let current = Self.currentPurgeEpoch()
+        guard current != observedGlobalEpoch else { return }
+        observedGlobalEpoch = current
+        resetEpoch &+= 1
+        for entry in inFlight.values {
+            entry.task.cancel()
+        }
+        inFlight.removeAll()
+        purgedIDs.removeAll()
+        purgedOrder.removeAll()
+    }
+
+    /// Evicts state only if a synchronous purge epoch bump has occurred since this actor last ran,
+    /// avoiding canceling brand-new Account B work started after the bump.
+    func evictStaleForEpoch() {
+        evictIfEpochAdvanced()
+    }
+
     func isPurged(_ attachmentID: String) -> Bool {
-        purgedIDs.contains(attachmentID)
+        evictIfEpochAdvanced()
+        return purgedIDs.contains(attachmentID)
     }
 
     func cancelAndPurge(attachmentIDs: Set<String>, vault: MessageVault? = nil) {
+        evictIfEpochAdvanced()
         guard !attachmentIDs.isEmpty else { return }
         for id in attachmentIDs where !id.isEmpty {
             if purgedIDs.insert(id).inserted {
@@ -112,6 +148,7 @@ actor VoiceTranscriptCoordinator {
     /// Cancels all in-flight transcriptions, advances the reset epoch so late completions cannot
     /// re-populate the cache, and wipes all cached transcripts from the encrypted vault.
     func purgeAll(vault: MessageVault? = nil) {
+        evictIfEpochAdvanced()
         resetEpoch &+= 1
         for entry in inFlight.values {
             entry.task.cancel()
@@ -124,6 +161,7 @@ actor VoiceTranscriptCoordinator {
 
     /// Resets transient coordinator state on sign-out, session close, or account erasure.
     func reset() {
+        observedGlobalEpoch = Self.currentPurgeEpoch()
         resetEpoch &+= 1
         for entry in inFlight.values {
             entry.task.cancel()
@@ -142,6 +180,7 @@ actor VoiceTranscriptCoordinator {
         engine: any VoiceNoteTranscriptEngine,
         loadAudio: @escaping @MainActor () async throws -> URL
     ) async throws -> VoiceTranscriptMetadata {
+        evictIfEpochAdvanced()
         let canonicalLang = VoiceTranscriptCatalog.canonicalBaseCode(languageCode)
         guard isTrusted, !attachmentID.isEmpty, !canonicalLang.isEmpty, !purgedIDs.contains(attachmentID) else {
             throw CancellationError()
@@ -155,12 +194,17 @@ actor VoiceTranscriptCoordinator {
         {
             return cached
         }
+        let capturedGlobalEpoch = Self.currentPurgeEpoch()
         let flightKey = "\(attachmentID)|\(canonicalLang)"
         if let existing = inFlight[flightKey] {
-            if let value = try await existing.task.value {
-                return value
+            guard let value = try await existing.task.value,
+                !Task.isCancelled,
+                capturedGlobalEpoch == Self.currentPurgeEpoch(),
+                !purgedIDs.contains(attachmentID)
+            else {
+                throw CancellationError()
             }
-            throw CancellationError()
+            return value
         }
 
         let capturedEpoch = resetEpoch
@@ -169,6 +213,9 @@ actor VoiceTranscriptCoordinator {
             let url = try await loadAudio()
             defer { try? FileManager.default.removeItem(at: url) }
             try Task.checkCancellation()
+            guard capturedGlobalEpoch == Self.currentPurgeEpoch() else {
+                throw CancellationError()
+            }
             return try await engine.transcribe(
                 audioURL: url,
                 languageCode: canonicalLang,
@@ -185,6 +232,7 @@ actor VoiceTranscriptCoordinator {
             guard let result,
                 !Task.isCancelled,
                 capturedEpoch == resetEpoch,
+                capturedGlobalEpoch == Self.currentPurgeEpoch(),
                 !purgedIDs.contains(attachmentID)
             else {
                 throw CancellationError()

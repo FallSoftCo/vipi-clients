@@ -107,6 +107,7 @@ struct LocalMediaPlayer: View {
         }
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .default)
+        AudioSessionCoordinator.markNonCallAudioActivated()
         try session.setActive(true)
         ownsSession = true
     }

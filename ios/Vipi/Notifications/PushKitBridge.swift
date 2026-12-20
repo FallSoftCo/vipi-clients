@@ -149,6 +149,10 @@ import os
     private var registry: PKPushRegistry?
     private weak var chat: ChatSession?
     private var sessionEpoch: UInt64 = 0
+    private var pushEpoch: UInt64 = 0
+    private var optOutEpoch: UInt64 = 0
+    private var publishingTokenID: UUID?
+    private var publishingEpoch: UInt64?
     private(set) var voipToken: String?
     private(set) var registeredToken: String?
     private(set) var voipRegistrationAllowed = true
@@ -158,7 +162,11 @@ import os
     private var cancelledCallEntries: [UUID: CancelledCallEntry] = [:]
     private var nextCancelSeq: UInt64 = 0
     private var abortedProvisionalUUIDs: [UUID: Int64] = [:]
-    private var publishing = false
+
+    #if DEBUG
+    var attachedChatForTesting: ChatSession? { chat }
+    var onDetachForTesting: ((ChatSession) -> Void)?
+    #endif
 
     init(
         callKit: any CallKitManaging = CallKitBridge.shared,
@@ -213,8 +221,10 @@ import os
             if self.chat != nil {
                 sessionEpoch &+= 1
             }
+            pushEpoch &+= 1
             self.chat = chat
             registeredToken = nil
+            lastServerPushRecoveryUptime = nil
         }
         if let client = chat.api as? ServiceClient {
             serviceBaseEndpoint = client.endpoint
@@ -267,8 +277,15 @@ import os
 
     func detach() {
         sessionEpoch &+= 1
+        pushEpoch &+= 1
+        #if DEBUG
+        if let active = chat {
+            onDetachForTesting?(active)
+        }
+        #endif
         chat = nil
         registeredToken = nil
+        lastServerPushRecoveryUptime = nil
         cancelledCallEntries.removeAll()
         pendingCancelledCallIDs.removeAll()
         abortedProvisionalUUIDs.removeAll()
@@ -278,6 +295,14 @@ import os
             callKit.discardQueuedActions(for: uuid)
             callKit.reportCallEnded(callUUID: uuid, reason: .completed)
         }
+        if !AudioSessionCoordinator.isCallActive {
+            callKit.resetTransientSessionState()
+        }
+    }
+
+    func detachIfMatching(_ target: ChatSession) {
+        guard chat === target else { return }
+        detach()
     }
 
     /// Removes stale cold-launch provisional entries older than `maxAgeMs` and reports them ended to CallKit.
@@ -336,6 +361,7 @@ import os
         if self.chat === targetChat {
             registeredToken = nil
         } else if self.chat == nil {
+            pushEpoch &+= 1
             self.chat = targetChat
             registeredToken = nil
         } else {
@@ -356,6 +382,7 @@ import os
     func setRegistrationEnabled(_ allowed: Bool) async {
         voipRegistrationAllowed = allowed
         if !allowed {
+            optOutEpoch &+= 1
             registeredToken = nil
             return
         }
@@ -379,16 +406,26 @@ import os
     }
 
     func publishIfReady() async {
-        guard !publishing, voipRegistrationAllowed,
+        let startEpoch = pushEpoch
+        let startOptOutEpoch = optOutEpoch
+        guard publishingEpoch != startEpoch, voipRegistrationAllowed,
             let chat, chat.ready, !chat.closed,
             let token = voipToken, registeredToken != token,
             let configured = pushEnvironmentProvider(),
             ["development", "production"].contains(configured)
         else { return }
-        publishing = true
+        let publishID = UUID()
+        publishingTokenID = publishID
+        publishingEpoch = startEpoch
         defer {
-            publishing = false
-            if voipRegistrationAllowed && (self.voipToken != token || self.chat !== chat) {
+            if publishingTokenID == publishID {
+                publishingTokenID = nil
+                publishingEpoch = nil
+            }
+            if self.pushEpoch == startEpoch, voipRegistrationAllowed, self.chat === chat, !chat.closed,
+                (self.voipToken != token
+                    || (self.optOutEpoch != startOptOutEpoch && self.registeredToken != self.voipToken))
+            {
                 Task { await publishIfReady() }
             }
         }
@@ -398,8 +435,10 @@ import os
                 token: token,
                 environment: env
             )
-            guard self.chat === chat, self.voipToken == token, self.voipRegistrationAllowed else {
-                if self.chat === chat && !self.voipRegistrationAllowed {
+            guard self.pushEpoch == startEpoch, self.optOutEpoch == startOptOutEpoch,
+                self.chat === chat, !chat.closed, self.voipToken == token, self.voipRegistrationAllowed
+            else {
+                if self.pushEpoch == startEpoch, self.chat === chat, !chat.closed, !self.voipRegistrationAllowed {
                     try? await chat.removePushRegistration()
                 }
                 return

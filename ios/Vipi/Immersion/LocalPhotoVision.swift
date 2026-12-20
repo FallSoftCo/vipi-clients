@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreVideo
 import Foundation
+import os
 import VipiCore
 @preconcurrency import Vision
 
@@ -30,25 +31,66 @@ actor LocalPhotoVision {
     static let shared = LocalPhotoVision()
 
     private static let maxPurgedIDs = 512
+    private static let globalPurgeEpoch = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+
+    static func currentPurgeEpoch() -> UInt64 {
+        globalPurgeEpoch.withLock { $0 }
+    }
+
+    @discardableResult
+    static func bumpPurgeEpochSync() -> UInt64 {
+        globalPurgeEpoch.withLock { epoch in
+            epoch &+= 1
+            return epoch
+        }
+    }
 
     private let store: PhotoVisionStore
     private let coreMLEngine: CoreMLPhotoVisionEngine
+    private let pipelineYield: (@Sendable () async -> Void)?
+    private var observedGlobalEpoch: UInt64 = 0
     private var inFlight: [String: (token: UUID, task: Task<PhotoVisionMetadata?, Never>)] = [:]
     private var ocrInFlight: [String: (token: UUID, task: Task<PhotoTextOcrSnapshot, Never>)] = [:]
     private var purgedIDs: Set<String> = []
     private var purgedOrder: [String] = []
 
-    init(store: PhotoVisionStore = .shared) {
+    init(store: PhotoVisionStore = .shared, pipelineYield: (@Sendable () async -> Void)? = nil) {
         self.store = store
         self.coreMLEngine = CoreMLPhotoVisionEngine(store: store)
+        self.pipelineYield = pipelineYield
+    }
+
+    private func evictIfEpochAdvanced() {
+        let current = Self.currentPurgeEpoch()
+        guard current != observedGlobalEpoch else { return }
+        observedGlobalEpoch = current
+        for entry in inFlight.values {
+            entry.task.cancel()
+        }
+        inFlight.removeAll()
+        for entry in ocrInFlight.values {
+            entry.task.cancel()
+        }
+        ocrInFlight.removeAll()
+        purgedIDs.removeAll()
+        purgedOrder.removeAll()
+        coreMLEngine.unloadModels()
+        store.evictWordPackMemoryCache()
+    }
+
+    /// Evicts in-flight vision work and model caches only if a synchronous purge epoch bump occurred.
+    func evictStaleForEpoch() {
+        evictIfEpochAdvanced()
     }
 
     func handleMemoryWarning() {
+        evictIfEpochAdvanced()
         coreMLEngine.unloadModels()
         store.evictWordPackMemoryCache()
     }
 
     func reset() {
+        observedGlobalEpoch = Self.currentPurgeEpoch()
         for entry in inFlight.values {
             entry.task.cancel()
         }
@@ -64,16 +106,19 @@ actor LocalPhotoVision {
     }
 
     func isPurged(_ attachmentID: String) -> Bool {
-        purgedIDs.contains(attachmentID)
+        evictIfEpochAdvanced()
+        return purgedIDs.contains(attachmentID)
     }
 
     func purgedCount() -> Int {
-        purgedIDs.count
+        evictIfEpochAdvanced()
+        return purgedIDs.count
     }
 
     /// Cancels any in-flight inference for deleted attachments, marks their IDs purged so
     /// late completions cannot re-populate the cache, and removes any raced cache rows.
     func cancelAndPurge(attachmentIDs: Set<String>, vault: MessageVault? = nil) {
+        evictIfEpochAdvanced()
         guard !attachmentIDs.isEmpty else { return }
         for id in attachmentIDs where !id.isEmpty {
             if purgedIDs.insert(id).inserted {
@@ -110,8 +155,10 @@ actor LocalPhotoVision {
             engine: PhotoVisionMetadata.appleVisionEngine,
             tags: [],
             generatedAtEpochMs: 0)
+        evictIfEpochAdvanced()
         guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return emptyResult }
 
+        let capturedGlobalEpoch = Self.currentPurgeEpoch()
         let coreMLInstalled = store.isCoreMLPackInstalled()
         if let vault, let cached = PhotoVisionCache.load(attachmentID: attachmentID, vault: vault),
             !PhotoVisionCache.shouldUpgrade(cached: cached, coreMLAvailable: coreMLInstalled)
@@ -119,24 +166,37 @@ actor LocalPhotoVision {
             return cached
         }
         if let existing = inFlight[attachmentID] {
-            return await existing.task.value ?? emptyResult
+            let existingResult = await existing.task.value
+            guard !Task.isCancelled,
+                capturedGlobalEpoch == Self.currentPurgeEpoch(),
+                !purgedIDs.contains(attachmentID)
+            else {
+                return emptyResult
+            }
+            return existingResult ?? emptyResult
         }
         let token = UUID()
         let storeRef = store
         let coreMLRef = coreMLEngine
+        let yieldHook = pipelineYield
         let task = Task.detached(priority: .userInitiated) { () -> PhotoVisionMetadata? in
-            Self.runPipeline(
+            let output = Self.runPipeline(
                 image: image,
                 store: storeRef,
                 coreMLEngine: coreMLRef,
                 coreMLInstalled: coreMLInstalled)
+            if let yieldHook { await yieldHook() }
+            return output
         }
         inFlight[attachmentID] = (token, task)
         let result = await task.value
         if inFlight[attachmentID]?.token == token {
             inFlight.removeValue(forKey: attachmentID)
         }
-        guard let result, !Task.isCancelled, !purgedIDs.contains(attachmentID) else {
+        guard let result, !Task.isCancelled,
+            capturedGlobalEpoch == Self.currentPurgeEpoch(),
+            !purgedIDs.contains(attachmentID)
+        else {
             return emptyResult
         }
         if let vault {
@@ -488,26 +548,39 @@ actor LocalPhotoVision {
         practiceLanguage: String,
         nativeLanguage: String
     ) async -> PhotoTextOcrSnapshot {
+        evictIfEpochAdvanced()
         guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return .empty }
+        let capturedGlobalEpoch = Self.currentPurgeEpoch()
         let practice = PhotoTextOverlayLayout.canonicalLanguageCode(practiceLanguage)
         let native = PhotoTextOverlayLayout.canonicalLanguageCode(nativeLanguage)
         let cacheKey = "\(attachmentID)|\(practice)|\(native)"
         if let existing = ocrInFlight[cacheKey] {
-            return await existing.task.value
+            let existingSnapshot = await existing.task.value
+            guard !Task.isCancelled,
+                capturedGlobalEpoch == Self.currentPurgeEpoch(),
+                !purgedIDs.contains(attachmentID)
+            else { return .empty }
+            return existingSnapshot
         }
         let token = UUID()
+        let yieldHook = pipelineYield
         let task = Task.detached(priority: .userInitiated) { () -> PhotoTextOcrSnapshot in
-            Self.runScopedAccurateOCR(
+            let output = Self.runScopedAccurateOCR(
                 in: image,
                 practiceLanguage: practice,
                 nativeLanguage: native)
+            if let yieldHook { await yieldHook() }
+            return output
         }
         ocrInFlight[cacheKey] = (token, task)
         let snapshot = await task.value
         if ocrInFlight[cacheKey]?.token == token {
             ocrInFlight.removeValue(forKey: cacheKey)
         }
-        guard !Task.isCancelled, !purgedIDs.contains(attachmentID) else { return .empty }
+        guard !Task.isCancelled,
+            capturedGlobalEpoch == Self.currentPurgeEpoch(),
+            !purgedIDs.contains(attachmentID)
+        else { return .empty }
         return snapshot
     }
 

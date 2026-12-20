@@ -76,13 +76,19 @@ import VipiCore
             .onChange(of: authentication.session?.userID, initial: true) { previous, value in
                 SessionKeepAlive.shared.bind(authentication: authentication)
                 guard !QualificationLaunch.shouldIgnoreAuthSessionChange else { return }
-                if let current = state.invitations.pending, let owner = current.owner, owner != value,
+                let accountSignedOut = previous != nil && value == nil && !authentication.pendingProtectedDataReload
+                let accountSwitched = previous != nil && value != nil && previous != value
+                if accountSignedOut || accountSwitched {
+                    state.invitationUsername = nil
+                    state.pendingNotificationPreviews = nil
+                    state.invitations.cancel()
+                } else if let current = state.invitations.pending, let owner = current.owner, owner != value,
                     previous != nil || value != nil
                 {
                     state.invitations.cancel()
                 }
                 if let value { _ = try? state.invitations.bind(to: value) }
-                if previous != nil && value == nil && !authentication.pendingProtectedDataReload {
+                if accountSignedOut {
                     SessionKeepAlive.shared.cancel()
                 }
                 state.isAuthenticated = value != nil
@@ -131,14 +137,14 @@ import VipiCore
                 if deletion.active || !state.acceptInvitation(url, owner: authentication.session?.userID) {
                     Task { await authentication.complete(url) }
                 } else {
-                    PushNotifications.shared.clearInboxPresentation()
+                    PushNotifications.shared.clearInboxPresentation(clearDeliveredAndBadge: false)
                 }
             }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                 if let url = activity.webpageURL, !deletion.active,
                     state.acceptInvitation(url, owner: authentication.session?.userID)
                 {
-                    PushNotifications.shared.clearInboxPresentation()
+                    PushNotifications.shared.clearInboxPresentation(clearDeliveredAndBadge: false)
                 }
             }
             .onChange(of: deletion.active, initial: true) { previous, active in

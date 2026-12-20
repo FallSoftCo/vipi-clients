@@ -1,6 +1,7 @@
 import AVFoundation
 import CallKit
 import Foundation
+import os
 import VipiCore
 
 /// Abstract interface over native iOS `CallKit` (`CXProvider` + `CXCallController`)
@@ -35,6 +36,9 @@ import VipiCore
     func updateIncomingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String)
 
     func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String)
+    func requestStartOutgoingCall(
+        callUUID: UUID, peerDisplayName: String, peerHandle: String, previewsAllowed: Bool
+    )
     func requestAnswerCall(callUUID: UUID, completion: @escaping @Sendable (Error?) -> Void)
     func reportOutgoingCallConnecting(callUUID: UUID)
     func reportOutgoingCallConnected(callUUID: UUID)
@@ -42,6 +46,9 @@ import VipiCore
     func requestSetMuted(callUUID: UUID, muted: Bool)
     func reportCallEnded(callUUID: UUID, reason: CallHangupReason)
     func discardQueuedActions(for callUUID: UUID)
+    func bindDelegateOwner(_ owner: AnyObject)
+    func unbindDelegateOwner(_ owner: AnyObject, clearPendingSessionState: Bool)
+    func resetTransientSessionState()
 }
 
 extension CallKitManaging {
@@ -49,6 +56,22 @@ extension CallKitManaging {
     var activeAudioCallID: UUID? { nil }
     func discardQueuedActions(for callUUID: UUID) {
         _ = callUUID
+    }
+    func bindDelegateOwner(_ owner: AnyObject) {
+        _ = owner
+    }
+    func unbindDelegateOwner(_ owner: AnyObject, clearPendingSessionState: Bool) {
+        _ = (owner, clearPendingSessionState)
+    }
+    func resetTransientSessionState() {}
+    func requestStartOutgoingCall(
+        callUUID: UUID, peerDisplayName: String, peerHandle: String, previewsAllowed: Bool
+    ) {
+        requestStartOutgoingCall(
+            callUUID: callUUID,
+            peerDisplayName: previewsAllowed ? peerDisplayName : "",
+            peerHandle: previewsAllowed ? peerHandle : callUUID.uuidString.lowercased()
+        )
     }
     func reportIncomingVoipCall(
         callUUID: UUID,
@@ -105,6 +128,8 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     var onUnboundEndCall: ((UUID) -> Void)?
     var onUnboundSetMuted: ((UUID, Bool) -> Void)?
 
+    private weak var delegateOwner: AnyObject?
+    nonisolated private let resetEpochLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
     private var queuedAnswerUUIDs: [UUID] = []
     private var queuedEndUUIDs: [UUID] = []
     private var queuedMuteActions: [(UUID, Bool)] = []
@@ -113,11 +138,59 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     private(set) var activeAudioCallID: UUID?
     private var pendingStaleDeactivationsFromSupersededCalls = 0
 
+    nonisolated private func currentResetEpoch() -> UInt64 {
+        resetEpochLock.withLock { $0 }
+    }
+
+    @discardableResult
+    nonisolated private func bumpResetEpoch() -> UInt64 {
+        resetEpochLock.withLock { epoch in
+            epoch &+= 1
+            return epoch
+        }
+    }
+
+    func bindDelegateOwner(_ owner: AnyObject) {
+        delegateOwner = owner
+    }
+
+    func unbindDelegateOwner(_ owner: AnyObject, clearPendingSessionState: Bool = true) {
+        guard delegateOwner === owner else { return }
+        delegateOwner = nil
+        onStartOutgoing = nil
+        onAnswerCall = nil
+        onEndCall = nil
+        onSetMuted = nil
+        onProviderDidReset = nil
+        onAudioSessionActivated = nil
+        onAudioSessionDeactivated = nil
+        if clearPendingSessionState {
+            resetTransientSessionState()
+        }
+    }
+
+    func resetTransientSessionState() {
+        bumpResetEpoch()
+        queuedAnswerUUIDs.removeAll()
+        queuedEndUUIDs.removeAll()
+        queuedMuteActions.removeAll()
+        queuedActivatedAudioSession = nil
+        activeAudioSession = nil
+        activeAudioCallID = nil
+        pendingStaleDeactivationsFromSupersededCalls = 0
+    }
+
     nonisolated(unsafe) private let provider: CXProvider
     private let controller: CXCallController
 
     var providerConfiguration: CXProviderConfiguration { provider.configuration }
     var cxProvider: CXProvider { provider }
+    #if DEBUG
+    var hasQueuedActionsForTesting: Bool {
+        !queuedAnswerUUIDs.isEmpty || !queuedEndUUIDs.isEmpty || !queuedMuteActions.isEmpty
+            || queuedActivatedAudioSession != nil
+    }
+    #endif
 
     private func replayPendingAnswersIfBound() {
         guard let handler = onAnswerCall, !queuedAnswerUUIDs.isEmpty else { return }
@@ -248,11 +321,31 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
         provider.reportCall(with: callUUID, updated: update)
     }
 
-    func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
-        let handle = CXHandle(type: .generic, value: peerHandle)
+    static func makeOutgoingStartCallAction(
+        callUUID: UUID, peerDisplayName: String, peerHandle: String, previewsAllowed: Bool
+    ) -> CXStartCallAction {
+        let handle = CXHandle(
+            type: .generic, value: previewsAllowed ? peerHandle : callUUID.uuidString.lowercased())
         let action = CXStartCallAction(call: callUUID, handle: handle)
-        action.contactIdentifier = peerDisplayName
+        action.contactIdentifier = previewsAllowed ? peerDisplayName : nil
         action.isVideo = false
+        return action
+    }
+
+    static let legacyOutgoingPreviewsAllowed = false
+
+    func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String) {
+        requestStartOutgoingCall(
+            callUUID: callUUID, peerDisplayName: peerDisplayName, peerHandle: peerHandle,
+            previewsAllowed: Self.legacyOutgoingPreviewsAllowed)
+    }
+
+    func requestStartOutgoingCall(
+        callUUID: UUID, peerDisplayName: String, peerHandle: String, previewsAllowed: Bool
+    ) {
+        let action = Self.makeOutgoingStartCallAction(
+            callUUID: callUUID, peerDisplayName: peerDisplayName, peerHandle: peerHandle,
+            previewsAllowed: previewsAllowed)
         controller.request(CXTransaction(action: action)) { _ in }
     }
 
@@ -297,49 +390,50 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
 extension CallKitBridge: CXProviderDelegate {
     nonisolated func providerDidReset(_ provider: CXProvider) {
         _ = provider
+        let capturedEpoch = currentResetEpoch()
         Task { @MainActor [weak self] in
-            self?.queuedAnswerUUIDs.removeAll()
-            self?.queuedEndUUIDs.removeAll()
-            self?.queuedMuteActions.removeAll()
-            self?.queuedActivatedAudioSession = nil
-            self?.activeAudioSession = nil
-            self?.activeAudioCallID = nil
-            self?.pendingStaleDeactivationsFromSupersededCalls = 0
-            self?.onProviderDidReset?()
-            self?.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
+            self.resetTransientSessionState()
+            self.onProviderDidReset?()
+            self.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
         }
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         _ = provider
         let callUUID = action.callUUID
+        let capturedEpoch = currentResetEpoch()
         // Configure AVAudioSession BEFORE fulfilling so CallKit activates `.voiceChat` cleanly.
         CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.activeAudioCallID = callUUID
-            self?.onStartOutgoing?(callUUID)
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
+            self.activeAudioCallID = callUUID
+            self.onStartOutgoing?(callUUID)
         }
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
         _ = provider
         let callUUID = action.callUUID
+        let capturedEpoch = currentResetEpoch()
         // Configure AVAudioSession BEFORE fulfilling so iOS does not activate a stale `.playback`/`.ambient` session.
         CallAudioRouter.configureVoiceChatSessionSynchronously()
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.activeAudioCallID = callUUID
-            self?.recordIncomingAnswerAction(callUUID: callUUID)
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
+            self.activeAudioCallID = callUUID
+            self.recordIncomingAnswerAction(callUUID: callUUID)
         }
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
         _ = provider
         let callUUID = action.callUUID
+        let capturedEpoch = currentResetEpoch()
         action.fulfill()
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
             if self.activeAudioCallID == callUUID {
                 self.activeAudioCallID = nil
             } else if self.activeAudioCallID != nil {
@@ -353,17 +447,20 @@ extension CallKitBridge: CXProviderDelegate {
         _ = provider
         let callUUID = action.callUUID
         let muted = action.isMuted
+        let capturedEpoch = currentResetEpoch()
         action.fulfill()
         Task { @MainActor [weak self] in
-            self?.recordIncomingMuteAction(callUUID: callUUID, muted: muted)
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
+            self.recordIncomingMuteAction(callUUID: callUUID, muted: muted)
         }
     }
 
     nonisolated func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         _ = provider
         let box = UncheckedSendableBox(value: audioSession)
+        let capturedEpoch = currentResetEpoch()
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
             self.activeAudioSession = box.value
             if let handler = self.onAudioSessionActivated {
                 handler(box.value)
@@ -376,8 +473,9 @@ extension CallKitBridge: CXProviderDelegate {
     nonisolated func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
         _ = provider
         let box = UncheckedSendableBox(value: audioSession)
+        let capturedEpoch = currentResetEpoch()
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, self.currentResetEpoch() == capturedEpoch else { return }
             if self.pendingStaleDeactivationsFromSupersededCalls > 0, self.activeAudioCallID != nil {
                 self.pendingStaleDeactivationsFromSupersededCalls -= 1
                 return

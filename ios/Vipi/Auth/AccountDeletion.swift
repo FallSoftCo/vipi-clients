@@ -183,6 +183,13 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         _ record: DeletionRecord,
         reminderCenter: any LocalReminderNotificationCenter
     ) async throws {
+        // Bump shared-actor purge epochs, stop playback, and detach push synchronously before awaiting erasure.
+        VoiceTranscriptCoordinator.bumpPurgeEpochSync()
+        ChatMediaDrawerThumbnailCache.bumpPurgeEpochSync()
+        LocalPhotoVision.bumpPurgeEpochSync()
+        VoiceNotePlaybackController.stopAll()
+        PushNotifications.shared.detach(forcePushKitDetach: true)
+        PushNotifications.shared.clearInboxPresentation()
         // The chat coordinator must be closed before entering this operation.
         try KeychainStore.deleteChecked(account: "messages-" + record.account.uuidString.lowercased())
         if try NotificationAccess.grant()?.account == record.account { try NotificationAccess.revoke() }
@@ -223,9 +230,9 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         ConversationImmersion.evictActiveMemoryCaches()
         try KeychainStore.deleteChecked(account: "pending-identity-link")
         try KeychainStore.deleteChecked(account: "profile-" + record.userID)
-        await VoiceTranscriptCoordinator.shared.reset()
-        await ChatMediaDrawerThumbnailCache.shared.reset()
-        await LocalPhotoVision.shared.reset()
+        await VoiceTranscriptCoordinator.shared.evictStaleForEpoch()
+        await ChatMediaDrawerThumbnailCache.shared.evictStaleForEpoch()
+        await LocalPhotoVision.shared.evictStaleForEpoch()
         await MessageReminderScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()

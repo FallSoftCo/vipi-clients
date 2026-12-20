@@ -1,4 +1,5 @@
 import Foundation
+import os
 import CryptoKit
 import ImageIO
 import CoreGraphics
@@ -947,11 +948,39 @@ final class AttachmentRepository: Sendable {
 actor ChatMediaDrawerThumbnailCache {
     static let shared = ChatMediaDrawerThumbnailCache()
     private static let maxEntries = 96
+    private static let globalPurgeEpoch = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+
+    static func currentPurgeEpoch() -> UInt64 {
+        globalPurgeEpoch.withLock { $0 }
+    }
+
+    @discardableResult
+    static func bumpPurgeEpochSync() -> UInt64 {
+        globalPurgeEpoch.withLock { epoch in
+            epoch &+= 1
+            return epoch
+        }
+    }
 
     private var images: [String: CGImage] = [:]
     private var order: [String] = []
+    private var observedGlobalEpoch: UInt64 = 0
+
+    private func evictIfEpochAdvanced() {
+        let current = Self.currentPurgeEpoch()
+        guard current != observedGlobalEpoch else { return }
+        images.removeAll()
+        order.removeAll()
+        observedGlobalEpoch = current
+    }
+
+    /// Evicts cached thumbnails only if a synchronous purge epoch bump occurred since last access.
+    func evictStaleForEpoch() {
+        evictIfEpochAdvanced()
+    }
 
     func image(account: UUID, attachmentID: String) -> CGImage? {
+        evictIfEpochAdvanced()
         let key = "\(account.uuidString.lowercased())/\(attachmentID)"
         guard let value = images[key] else { return nil }
         if let idx = order.firstIndex(of: key) {
@@ -961,7 +990,9 @@ actor ChatMediaDrawerThumbnailCache {
         return value
     }
 
-    func store(_ image: CGImage, account: UUID, attachmentID: String) {
+    func store(_ image: CGImage, account: UUID, attachmentID: String, epoch: UInt64? = nil) {
+        evictIfEpochAdvanced()
+        if let epoch, epoch != Self.currentPurgeEpoch() { return }
         let key = "\(account.uuidString.lowercased())/\(attachmentID)"
         images[key] = image
         if let idx = order.firstIndex(of: key) {
@@ -978,6 +1009,7 @@ actor ChatMediaDrawerThumbnailCache {
     }
 
     func purge(attachmentIDs: Set<String>) {
+        evictIfEpochAdvanced()
         guard !attachmentIDs.isEmpty else { return }
         let suffixMatches = images.keys.filter { key in
             attachmentIDs.contains { key.hasSuffix("/" + $0) }
@@ -989,6 +1021,7 @@ actor ChatMediaDrawerThumbnailCache {
     }
 
     func reset() {
+        observedGlobalEpoch = Self.currentPurgeEpoch()
         images.removeAll()
         order.removeAll()
     }

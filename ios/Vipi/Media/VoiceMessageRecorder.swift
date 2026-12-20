@@ -81,6 +81,7 @@ import AVFoundation
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
+            AudioSessionCoordinator.markNonCallAudioActivated()
             try session.setActive(true)
             ownsSession = true
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

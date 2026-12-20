@@ -133,15 +133,21 @@ extension ChatSession {
                 try? vault.transaction { try vault.remove("peer-media-device", peerKey) }
                 throw ServiceFailure(status: 0, code: "peer_media_unavailable")
             }
-            if mediaCapabilityEpochs[peer, default: 0] == capEpoch {
-                cachedMediaCapablePeers.insert(peer)
+            guard !closed, self.vault === vault, mediaCapabilityEpochs[peer, default: 0] == capEpoch else {
+                throw ServiceFailure(status: 0, code: "peer_media_unavailable")
             }
+            cachedMediaCapablePeers.insert(peer)
             try? vault.transaction {
+                guard !closed, self.vault === vault, mediaCapabilityEpochs[peer, default: 0] == capEpoch else {
+                    return
+                }
                 try vault.put("peer-media-device", peerKey, Data(device.uuidString.lowercased().utf8))
             }
         } catch let failure as ServiceFailure where failure.code == "peer_media_unavailable" {
-            mediaCapabilityEpochs[peer, default: 0] &+= 1
-            cachedMediaCapablePeers.remove(peer)
+            if mediaCapabilityEpochs[peer, default: 0] == capEpoch {
+                mediaCapabilityEpochs[peer, default: 0] &+= 1
+                cachedMediaCapablePeers.remove(peer)
+            }
             throw failure
         } catch let failure as ServiceFailure where [403, 404, 409].contains(failure.status) {
             mediaCapabilityEpochs[peer, default: 0] &+= 1
@@ -423,6 +429,7 @@ extension ChatSession {
         guard canViewPhoto(peer: peer), let account = profile?.id, let device = core?.device,
             let bytes = mediaTransport
         else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
         let repository = try AttachmentRepository(account: account)
         let image = try await repository.viewPhoto(manifest, bytes: bytes, device: device)
         try Task.checkCancellation()
@@ -430,18 +437,21 @@ extension ChatSession {
             throw CancellationError()
         }
         if await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) == nil {
-            await ChatMediaDrawerThumbnailCache.shared.store(image, account: account, attachmentID: manifest.id)
+            await ChatMediaDrawerThumbnailCache.shared.store(
+                image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
         }
         return image
     }
     func loadPhotoThumbnail(_ manifest: AttachmentManifest, peer: UUID) async -> CGImage? {
         guard manifest.kind == .photo, canViewPhoto(peer: peer), let account = profile?.id else { return nil }
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
         if let cached = await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) {
             return cached
         }
         guard let repository = try? AttachmentRepository(account: account) else { return nil }
         if let local = await repository.cachedThumbnailImage(manifest, maxPixelSize: 512) {
-            await ChatMediaDrawerThumbnailCache.shared.store(local, account: account, attachmentID: manifest.id)
+            await ChatMediaDrawerThumbnailCache.shared.store(
+                local, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
             return local
         }
         guard let device = core?.device, let bytes = mediaTransport else { return nil }
@@ -453,7 +463,8 @@ extension ChatSession {
             profile?.id == account,
             core?.device.id == device.id
         else { return nil }
-        await ChatMediaDrawerThumbnailCache.shared.store(image, account: account, attachmentID: manifest.id)
+        await ChatMediaDrawerThumbnailCache.shared.store(
+            image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
         return image
     }
     func enqueue(

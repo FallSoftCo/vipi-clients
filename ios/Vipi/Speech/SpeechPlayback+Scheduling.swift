@@ -34,6 +34,7 @@ extension SpeechPlayback {
             VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }
             Self.sessionOwner?.stop()
             try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+            AudioSessionCoordinator.markNonCallAudioActivated()
             try session.setActive(true)
             Self.sessionOwner = self
         }

@@ -564,6 +564,7 @@ extension VoiceCallController {
     }
 
     private func wireCallKitDelegates() {
+        callKit.bindDelegateOwner(self)
         callKit.onAnswerCall = { [weak self] callUUID in
             guard let self else { return }
             if self.matchesActiveCallKitUUID(callUUID) {
@@ -639,6 +640,10 @@ extension VoiceCallController {
             self.engine.audioSessionDidDeactivate(session)
             self.audioRouter.audioSessionDeactivatedByCallKit(session)
         }
+    }
+
+    func unbindCallKitDelegates() {
+        callKit.unbindDelegateOwner(self, clearPendingSessionState: activeCall == nil)
     }
 
     private func wireAudioRouterDelegates() {

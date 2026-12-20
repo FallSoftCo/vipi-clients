@@ -14,6 +14,66 @@ import VipiCore
 final class MessageJournal {
     enum Failure: Error { case invalidMessage, conflict, terminal, missingMessage }
     static let ttl: Int64 = 72 * 60 * 60 * 1000
+    static let maxSealedSenderNameCharacters = 80
+    static let maxSealedSenderNameScalars = 256
+    private static let maxCombiningMarksPerBase = 2
+    private static let sealedSenderStripScalars: Set<UInt32> = [
+        0x00AD, 0x061C, 0x200B, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2060, 0x2066, 0x2067, 0x2068,
+        0x2069, 0xFEFF
+    ]
+
+    /// Strips BiDi overrides/isolates, zero-width/soft-hyphen/word-joiner spoofing marks, and
+    /// non-whitespace controls (C0/C1), caps combining-mark floods per base scalar (Zalgo protection),
+    /// collapses whitespace/newline runs to single ASCII spaces, and bounds graphemes & scalars without
+    /// splitting multi-scalar emoji clusters.
+    static func sanitizeSealedSenderName(
+        _ raw: String,
+        limit: Int = maxSealedSenderNameCharacters,
+        maxScalars: Int = maxSealedSenderNameScalars
+    ) -> String {
+        guard limit > 0, maxScalars > 0 else { return "" }
+        var stripped = String.UnicodeScalarView()
+        stripped.reserveCapacity(min(raw.unicodeScalars.count, maxScalars))
+        var combiningRun = 0
+        for scalar in raw.unicodeScalars {
+            let cat = scalar.properties.generalCategory
+            let isStripFormat = cat == .format && scalar.value != 0x200C && scalar.value != 0x200D
+            let isNonWhitespaceControl = cat == .control && !CharacterSet.whitespacesAndNewlines.contains(scalar)
+            if sealedSenderStripScalars.contains(scalar.value) || isStripFormat || isNonWhitespaceControl {
+                continue
+            }
+            if cat == .nonspacingMark || cat == .enclosingMark || cat == .spacingMark {
+                combiningRun += 1
+                if combiningRun > maxCombiningMarksPerBase { continue }
+            } else {
+                combiningRun = 0
+            }
+            stripped.append(scalar)
+        }
+        let collapsed = String(stripped)
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        var result = ""
+        var charCount = 0
+        var scalarCount = 0
+        for ch in collapsed {
+            let nextScalars = scalarCount + ch.unicodeScalars.count
+            guard charCount < limit, nextScalars <= maxScalars else { break }
+            result.append(ch)
+            charCount += 1
+            scalarCount = nextScalars
+        }
+        return result.trimmingCharacters(in: .whitespaces)
+    }
+
+    private func storeSealedSenderNameInTransaction(_ rawName: String?, senderKey: String) throws {
+        guard let rawName else { return }
+        let cleanName = Self.sanitizeSealedSenderName(rawName)
+        if !cleanName.isEmpty {
+            try vault.put("sealed-sender-name", senderKey, Data(cleanName.utf8))
+        }
+    }
     let vault: MessageVault
     private let encoder = JSONEncoder(), decoder = JSONDecoder()
     init(vault: MessageVault) { self.vault = vault }
@@ -456,9 +516,7 @@ final class MessageJournal {
             validPaymentReq = nil
         }
         let validCallSignal = payload.call_signal?.value?.validated()
-        if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            try vault.put("sealed-sender-name", senderKey, Data(name.utf8))
-        }
+        try storeSealedSenderNameInTransaction(payload.sender_name, senderKey: senderKey)
         try MessageAttachments.validate(payload.attachments ?? [])
         var features = payload.chat_features?.value?.validated(in: payload.text)
         if let reply = features?.reply, ![vault.account, envelope.sender].contains(reply.sender_id) {
