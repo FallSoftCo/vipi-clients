@@ -1337,4 +1337,8 @@
     <string name="inbox_search_prompt" formatted="false">Chats durchsuchen</string>
     <string name="inbox_search_empty">Keine Chats passend zu „%1$s“.</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">Verschlüsselung wird synchronisiert…</string>
+    <string name="call_status_declined" formatted="false">Abgelehnt</string>
+    <string name="call_status_busy" formatted="false">Besetzt</string>
+    <string name="call_status_no_answer" formatted="false">Keine Antwort</string>
+    <string name="call_status_failed" formatted="false">Verbindung fehlgeschlagen</string>
 </resources>

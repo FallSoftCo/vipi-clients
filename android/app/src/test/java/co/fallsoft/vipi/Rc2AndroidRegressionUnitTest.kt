@@ -681,7 +681,7 @@ class Rc2AndroidRegressionUnitTest {
                 wallClockMs = { 10_000L },
                 monoClockMs = { 10_000L },
                 autoStartTimers = false,
-                onClearIncomingCallNotification = { clearedNotifications++ },
+                onClearIncomingCallNotification = { _ -> clearedNotifications++ },
             )
 
         // Incoming offer populates 4-byte DTLS SAS prefix; notification Decline ends & sends

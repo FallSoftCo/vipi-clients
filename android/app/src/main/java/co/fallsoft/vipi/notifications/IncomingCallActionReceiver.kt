@@ -13,7 +13,7 @@ class IncomingCallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != PushDelivery.ACTION_DECLINE_CALL) return
         val callId = intent.getStringExtra("notification_call_id")
-        PushDelivery.clearIncomingCall(context.applicationContext)
+        PushDelivery.clearIncomingCall(context.applicationContext, callId)
         if (!callId.isNullOrBlank()) {
             VoiceCallController.declineIncomingCallFromNotification(callId)
         }

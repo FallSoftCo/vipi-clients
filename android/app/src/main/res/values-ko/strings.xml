@@ -1323,4 +1323,8 @@
     <string name="inbox_search_prompt" formatted="false">채팅 검색</string>
     <string name="inbox_search_empty">“%1$s”와 일치하는 채팅이 없습니다.</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">암호화 동기화 중…</string>
+    <string name="call_status_declined" formatted="false">거절됨</string>
+    <string name="call_status_busy" formatted="false">통화 중</string>
+    <string name="call_status_no_answer" formatted="false">응답 없음</string>
+    <string name="call_status_failed" formatted="false">연결할 수 없음</string>
 </resources>

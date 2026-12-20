@@ -92,15 +92,18 @@ class MainActivity : ComponentActivity() {
         }
         if (intent.action == PushDelivery.ACTION_OPEN_CALL) {
             consumed = true
-            PushDelivery.clearIncomingCall(applicationContext)
+            intent
+                .getStringExtra("notification_call_id")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { callId -> PushDelivery.clearIncomingCall(applicationContext, callId) }
         }
         if (intent.action == PushDelivery.ACTION_ANSWER_CALL) {
             consumed = true
-            PushDelivery.clearIncomingCall(applicationContext)
             intent
                 .getStringExtra("notification_call_id")
                 ?.takeIf { it.isNotBlank() }
                 ?.let { callId ->
+                    PushDelivery.clearIncomingCall(applicationContext, callId)
                     VoiceCallController.ensureInitialized(applicationContext)
                         .requestNotificationAnswer(callId)
                 }

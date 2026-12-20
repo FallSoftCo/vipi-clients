@@ -1393,4 +1393,8 @@
     <string name="inbox_search_prompt" formatted="false">البحث في المحادثات</string>
     <string name="inbox_search_empty">لا توجد محادثات تطابق «%1$s».</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">جارٍ مزامنة التشفير…</string>
+    <string name="call_status_declined" formatted="false">مرفوضة</string>
+    <string name="call_status_busy" formatted="false">مشغول</string>
+    <string name="call_status_no_answer" formatted="false">لا يوجد رد</string>
+    <string name="call_status_failed" formatted="false">تعذّر الاتصال</string>
 </resources>

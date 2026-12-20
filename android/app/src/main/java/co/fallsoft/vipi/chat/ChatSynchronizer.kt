@@ -386,6 +386,18 @@ internal fun filterCancelledCallSignals(
     }
 }
 
+internal fun shouldClearNotificationForIncomingSignal(
+    accepted: Boolean,
+    signal: CallSignalPayload,
+    peerAllowed: Boolean,
+    nowMs: Long,
+): Boolean {
+    if (signal.type != CallSignalType.HANGUP && signal.type != CallSignalType.BUSY) return false
+    if (accepted) return true
+    return peerAllowed &&
+        CallSignalBuffer.isSignalFresh(signal.sentAtMs, nowMs, CallSignalBuffer.TOMBSTONE_TTL_MS)
+}
+
 private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, CallSignalPayload>>) {
     val controller = VoiceCallController.ensureInitialized(appContext)
     val activeKey =
@@ -394,6 +406,7 @@ private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, Call
             ?.let { it.peer to it.callId }
     val filtered = filterCancelledCallSignals(signals, activeKey)
     val nowMs = System.currentTimeMillis()
+    val bridge by lazy(LazyThreadSafetyMode.NONE) { createCallSignalingBridge() }
     for ((peer, signal) in filtered) {
         val accepted = controller.onIncomingSignal(this, peer, signal, nowMs)
         if (accepted && signal.type == CallSignalType.OFFER && signal.isAcceptableAt(nowMs)) {
@@ -403,9 +416,14 @@ private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, Call
                 callId = signal.callId,
                 callerName = name(peer),
                 notificationPreviews = notificationPreviews,
+                callerPeer = peer,
             )
         } else if (signal.type == CallSignalType.HANGUP || signal.type == CallSignalType.BUSY) {
-            PushDelivery.clearIncomingCall(appContext)
+            val peerAllowed =
+                accepted || evaluatePeerVoiceCallGate(bridge, peer) == CallTrustGateResult.ALLOWED
+            if (shouldClearNotificationForIncomingSignal(accepted, signal, peerAllowed, nowMs)) {
+                PushDelivery.clearIncomingCall(appContext, signal.callId, peer = peer)
+            }
         }
     }
 }

@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ContextWrapper
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -72,6 +73,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -219,6 +221,88 @@ class Rc2AndroidHardwareDeviceTest {
             )
         assertNotNull("CallStyle must wire Answer PendingIntent", answerIntent)
         assertNotNull("CallStyle must wire Decline PendingIntent", declineIntent)
+        if (Build.VERSION.SDK_INT >= 31) {
+            assertTrue(
+                "Answer PendingIntent must be Activity-backed (no Android 12+ trampoline)",
+                answerIntent!!.isActivity,
+            )
+            assertTrue("Answer PendingIntent must be immutable", answerIntent.isImmutable)
+            assertTrue(
+                "Decline PendingIntent must remain Broadcast-backed",
+                declineIntent!!.isBroadcast,
+            )
+            assertTrue("Decline PendingIntent must be immutable", declineIntent.isImmutable)
+            assertTrue(
+                "Content PendingIntent must be Activity-backed",
+                unlockedWithPreviews.contentIntent.isActivity,
+            )
+            assertTrue(
+                "Content PendingIntent must be immutable",
+                unlockedWithPreviews.contentIntent.isImmutable,
+            )
+        }
+
+        val secondCallNotification =
+            PushDelivery.buildIncomingCallNotification(
+                context = context,
+                account = "acct-call",
+                callId = UUID.randomUUID().toString(),
+                callerName = "Marco",
+                notificationPreviews = true,
+                protectedStorageAvailable = true,
+                deviceLocked = false,
+            )
+        val answerIntent2 =
+            secondCallNotification.extras.getParcelable(
+                Notification.EXTRA_ANSWER_INTENT,
+                PendingIntent::class.java,
+            )
+        val declineIntent2 =
+            secondCallNotification.extras.getParcelable(
+                Notification.EXTRA_DECLINE_INTENT,
+                PendingIntent::class.java,
+            )
+        assertNotEquals(
+            "Distinct callIds must produce distinct Answer PendingIntents",
+            answerIntent,
+            answerIntent2,
+        )
+        assertNotEquals(
+            "Distinct callIds must produce distinct Decline PendingIntents",
+            declineIntent,
+            declineIntent2,
+        )
+
+        // Stale callId clear must preserve the active incoming-call notification.
+        if (PushDelivery.incomingCallAllowed(context)) {
+            val activePeer = UUID.randomUUID()
+            val nm = context.getSystemService(NotificationManager::class.java)
+            PushDelivery.resetActivityVisibilityForTests()
+            PushDelivery.setActivityVisible(false)
+            try {
+                PushDelivery.notifyIncomingCall(
+                    context = context,
+                    account = "acct-call",
+                    callId = callId,
+                    callerName = "Sofía Mendoza",
+                    notificationPreviews = false,
+                    callerPeer = activePeer,
+                )
+                PushDelivery.clearIncomingCall(context, UUID.randomUUID().toString())
+                assertTrue(
+                    "Stale callId must not cancel active incoming-call notification",
+                    nm.activeNotifications.any { it.tag == "vipi-incoming-call" && it.id == 4 },
+                )
+                PushDelivery.clearIncomingCall(context, callId, peer = activePeer)
+                assertFalse(
+                    "Matching callId+peer must cancel active incoming-call notification",
+                    nm.activeNotifications.any { it.tag == "vipi-incoming-call" && it.id == 4 },
+                )
+            } finally {
+                PushDelivery.clearIncomingCall(context)
+                PushDelivery.resetActivityVisibilityForTests()
+            }
+        }
         val person =
             unlockedWithPreviews.extras.getParcelable(
                 Notification.EXTRA_CALL_PERSON,

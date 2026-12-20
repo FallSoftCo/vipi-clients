@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +50,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.media.CallEndReason
 import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -308,6 +310,17 @@ internal fun formatCallElapsedTime(elapsedSec: Long): String {
     }
 }
 
+@StringRes
+internal fun callEndReasonStringRes(reason: CallEndReason?): Int =
+    when (reason) {
+        CallEndReason.DECLINED -> R.string.call_status_declined
+        CallEndReason.BUSY -> R.string.call_status_busy
+        CallEndReason.MISSED -> R.string.call_status_no_answer
+        CallEndReason.FAILED -> R.string.call_status_failed
+        CallEndReason.COMPLETED,
+        null -> R.string.call_status_ended
+    }
+
 @Composable
 private fun formatCallStatusLine(call: ActiveVoiceCallState, elapsedSec: Long): String =
     when (call.sessionState) {
@@ -316,7 +329,7 @@ private fun formatCallStatusLine(call: ActiveVoiceCallState, elapsedSec: Long): 
         CallSessionState.CONNECTING -> stringResource(R.string.call_status_connecting)
         CallSessionState.RECONNECTING -> stringResource(R.string.call_status_reconnecting)
         CallSessionState.INSTANT_CLIPS -> stringResource(R.string.call_clips_title)
-        CallSessionState.ENDED -> stringResource(R.string.call_status_ended)
+        CallSessionState.ENDED -> stringResource(callEndReasonStringRes(call.endReason))
         CallSessionState.CONNECTED,
         CallSessionState.IDLE -> formatCallElapsedTime(elapsedSec)
     }

@@ -1337,4 +1337,8 @@
     <string name="inbox_search_prompt" formatted="false">Rechercher dans les discussions</string>
     <string name="inbox_search_empty">Aucune discussion ne correspond à « %1$s ».</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">Synchronisation du chiffrement…</string>
+    <string name="call_status_declined" formatted="false">Refusé</string>
+    <string name="call_status_busy" formatted="false">Occupé</string>
+    <string name="call_status_no_answer" formatted="false">Sans réponse</string>
+    <string name="call_status_failed" formatted="false">Connexion impossible</string>
 </resources>

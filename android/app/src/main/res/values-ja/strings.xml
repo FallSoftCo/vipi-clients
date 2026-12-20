@@ -1323,4 +1323,8 @@
     <string name="inbox_search_prompt" formatted="false">チャットを検索</string>
     <string name="inbox_search_empty">「%1$s」に一致するチャットはありません。</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">暗号化を同期しています…</string>
+    <string name="call_status_declined" formatted="false">拒否されました</string>
+    <string name="call_status_busy" formatted="false">話し中</string>
+    <string name="call_status_no_answer" formatted="false">応答なし</string>
+    <string name="call_status_failed" formatted="false">接続できませんでした</string>
 </resources>

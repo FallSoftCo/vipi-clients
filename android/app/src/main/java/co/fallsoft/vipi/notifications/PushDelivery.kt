@@ -325,12 +325,38 @@ internal object PushDelivery {
 
     private const val ALERT_ID = 1
     private const val INCOMING_CALL_ALERT_ID = 4
-    private const val INCOMING_CALL_ANSWER_REQ = 5
-    private const val INCOMING_CALL_DECLINE_REQ = 6
     private const val TAG_PREFIX = "vipi-message-"
     private const val GROUP_TAG_PREFIX = "vipi-group-"
     private const val FALLBACK_TAG = "vipi-fallback-sync"
     private const val INCOMING_CALL_TAG = "vipi-incoming-call"
+    private val incomingCallLock = Any()
+    private var activeIncomingCallId: String? = null
+    private var activeIncomingCallPeer: UUID? = null
+
+    internal fun incomingCallRequestCode(kind: Int, callId: String): Int {
+        val maskedKind = kind and 0x7
+        val maskedHash = callId.hashCode() and 0x0FFF_FFFF
+        return (maskedKind shl 28) or maskedHash
+    }
+
+    internal fun incomingCallIdentifier(kindLabel: String, callId: String): String =
+        "$INCOMING_CALL_TAG-$kindLabel-$callId"
+
+    internal fun shouldClearIncomingCall(
+        postedCallId: String?,
+        requestedCallId: String?,
+        postedPeer: UUID? = null,
+        requestedPeer: UUID? = null,
+    ): Boolean {
+        if (requestedCallId != null && requestedCallId.isBlank()) return false
+        if (requestedCallId != null && postedCallId != null && postedCallId != requestedCallId) {
+            return false
+        }
+        if (requestedPeer != null && postedPeer != null && postedPeer != requestedPeer) {
+            return false
+        }
+        return true
+    }
 
     internal data class Alert(
         val tag: String?,
@@ -377,8 +403,23 @@ internal object PushDelivery {
         }
     }
 
-    fun clearIncomingCall(context: Context) {
-        NotificationManagerCompat.from(context).cancel(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID)
+    fun clearIncomingCall(context: Context, callId: String? = null, peer: UUID? = null) {
+        synchronized(incomingCallLock) {
+            if (
+                !shouldClearIncomingCall(
+                    activeIncomingCallId,
+                    callId,
+                    activeIncomingCallPeer,
+                    peer,
+                )
+            ) {
+                return
+            }
+            activeIncomingCallId = null
+            activeIncomingCallPeer = null
+            NotificationManagerCompat.from(context)
+                .cancel(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID)
+        }
     }
 
     internal fun buildIncomingCallNotification(
@@ -407,14 +448,14 @@ internal object PushDelivery {
         val openIntent =
             Intent(context, MainActivity::class.java)
                 .setAction(ACTION_OPEN_CALL)
-                .setIdentifier("$INCOMING_CALL_TAG-open-$callId")
+                .setIdentifier(incomingCallIdentifier("open", callId))
                 .putExtra("notification_account", account)
                 .putExtra("notification_call_id", callId)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val openPending =
             PendingIntent.getActivity(
                 context,
-                INCOMING_CALL_ALERT_ID,
+                incomingCallRequestCode(1, callId),
                 openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -422,14 +463,14 @@ internal object PushDelivery {
         val answerIntent =
             Intent(context, MainActivity::class.java)
                 .setAction(ACTION_ANSWER_CALL)
-                .setIdentifier("$INCOMING_CALL_TAG-answer-$callId")
+                .setIdentifier(incomingCallIdentifier("answer", callId))
                 .putExtra("notification_account", account)
                 .putExtra("notification_call_id", callId)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val answerPending =
             PendingIntent.getActivity(
                 context,
-                INCOMING_CALL_ANSWER_REQ,
+                incomingCallRequestCode(2, callId),
                 answerIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -437,13 +478,13 @@ internal object PushDelivery {
         val declineIntent =
             Intent(context, IncomingCallActionReceiver::class.java)
                 .setAction(ACTION_DECLINE_CALL)
-                .setIdentifier("$INCOMING_CALL_TAG-decline-$callId")
+                .setIdentifier(incomingCallIdentifier("decline", callId))
                 .putExtra("notification_account", account)
                 .putExtra("notification_call_id", callId)
         val declinePending =
             PendingIntent.getBroadcast(
                 context,
-                INCOMING_CALL_DECLINE_REQ,
+                incomingCallRequestCode(3, callId),
                 declineIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -495,6 +536,7 @@ internal object PushDelivery {
         callId: String,
         callerName: String? = null,
         notificationPreviews: Boolean = false,
+        callerPeer: UUID? = null,
     ) {
         if (!incomingCallAllowed(context) || isUiActivelyVisible(context)) return
         val notification =
@@ -505,11 +547,15 @@ internal object PushDelivery {
                 callerName = callerName,
                 notificationPreviews = notificationPreviews,
             )
-        try {
-            NotificationManagerCompat.from(context)
-                .notify(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID, notification)
-        } catch (_: SecurityException) {
-            /* permission changed */
+        synchronized(incomingCallLock) {
+            try {
+                NotificationManagerCompat.from(context)
+                    .notify(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID, notification)
+                activeIncomingCallId = callId
+                activeIncomingCallPeer = callerPeer
+            } catch (_: SecurityException) {
+                /* permission changed */
+            }
         }
     }
 

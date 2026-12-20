@@ -1337,4 +1337,8 @@
     <string name="inbox_search_prompt" formatted="false">Tafuta gumzo</string>
     <string name="inbox_search_empty">Hakuna gumzo zinazolingana na “%1$s”.</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">Inasawazisha usimbaji…</string>
+    <string name="call_status_declined" formatted="false">Imekataliwa</string>
+    <string name="call_status_busy" formatted="false">Ana shughuli</string>
+    <string name="call_status_no_answer" formatted="false">Hakuna jibu</string>
+    <string name="call_status_failed" formatted="false">Imeshindwa kuunganisha</string>
 </resources>

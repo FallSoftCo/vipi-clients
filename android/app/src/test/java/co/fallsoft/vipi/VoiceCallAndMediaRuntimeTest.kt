@@ -291,7 +291,7 @@ class VoiceCallAndMediaRuntimeTest {
                 wallClockMs = wall::get,
                 monoClockMs = mono::get,
                 autoStartTimers = false,
-                onClearIncomingCallNotification = { clearedNotifications++ },
+                onClearIncomingCallNotification = { _ -> clearedNotifications++ },
             )
 
         // Trust gates: self-call, blocked peer, recovery-needed peer all fail closed!

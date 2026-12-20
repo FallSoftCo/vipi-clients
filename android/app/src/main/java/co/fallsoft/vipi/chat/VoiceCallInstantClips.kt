@@ -288,6 +288,16 @@ private fun sendLocalOfferSignal(
     )
 }
 
+private fun applyIncomingIceSignal(controller: VoiceCallController, ice: IceCandidatePayload) {
+    if (controller.awaitingIncomingOfferPrepare) {
+        if (controller.pendingActiveCallIce.size < CallSignalBuffer.MAX_ACTIVE_CALL_PENDING_ICE) {
+            controller.pendingActiveCallIce.addLast(ice)
+        }
+    } else {
+        controller.activeEngine?.addRemoteIceCandidate(ice)
+    }
+}
+
 internal fun VoiceCallController.dispatchActiveCallSignal(
     current: ActiveVoiceCallState,
     signal: CallSignalPayload,
@@ -302,7 +312,7 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
         CallSignalType.ICE -> {
             if (!current.sessionState.isActiveSession) return false
             val ice = signal.ice ?: return false
-            activeEngine?.addRemoteIceCandidate(ice)
+            applyIncomingIceSignal(this, ice)
             true
         }
         CallSignalType.ICE_RESTART -> {

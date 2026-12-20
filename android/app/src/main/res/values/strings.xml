@@ -1415,4 +1415,8 @@
     <string name="inbox_search_prompt" formatted="false">Search chats</string>
     <string name="inbox_search_empty">No chats matching “%1$s”.</string>
     <string name="group_unbootstrapped_syncing_title" formatted="false">Syncing encryption…</string>
+    <string name="call_status_declined" formatted="false">Declined</string>
+    <string name="call_status_busy" formatted="false">Busy</string>
+    <string name="call_status_no_answer" formatted="false">No answer</string>
+    <string name="call_status_failed" formatted="false">Couldn’t connect</string>
 </resources>
