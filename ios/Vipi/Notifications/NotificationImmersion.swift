@@ -225,16 +225,68 @@ struct NotificationImmersion: Sendable {
             cached: nil)
     }
 
+    private static let rtlCodes: Set<String> = [
+        "ar", "he", "iw", "fa", "ur", "ps", "sd", "yi", "ug", "dv", "ku", "ckb"
+    ]
+
+    private static func isRTLCode(_ code: String) -> Bool {
+        let base = code.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? ""
+        return rtlCodes.contains(base)
+    }
+
+    private static func hasRTLScript(_ text: String) -> Bool {
+        text.unicodeScalars.contains { s in
+            let v = s.value
+            return (0x0590...0x05FF).contains(v) || (0x0600...0x06FF).contains(v)
+                || (0x0750...0x077F).contains(v) || (0x08A0...0x08FF).contains(v)
+                || (0xFB50...0xFDFF).contains(v) || (0xFE70...0xFEFF).contains(v)
+        }
+    }
+
+    private static let peerBidiControls = CharacterSet(
+        charactersIn: "\u{061c}\u{200e}\u{200f}\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}"
+    )
+
+    private static func stripPeerBidiControls(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter { !peerBidiControls.contains($0) }))
+    }
+
     func face(prediction: String?) -> String {
-        if let cached { return cached }
+        if let cached { return NotificationAccess.line(cached) }
         let translated = prediction?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = translated.flatMap { !$0.isEmpty && $0.utf8.count <= 2048 ? $0 : nil }
-        if language.full { return value ?? original }
-        let result = NSMutableString(string: original)
-        for item in replacements.reversed() {
-            if let display = item.known ?? value { result.replaceCharacters(in: item.range, with: display) }
+        if language.full {
+            let candidate = value ?? original
+            return NotificationAccess.line(candidate)
         }
-        return result as String
+        let nsOriginal = original as NSString
+        let needsIsolation = Self.isRTLCode(input) || Self.isRTLCode(language.target)
+        var built = ""
+        var cursor = 0
+        for item in replacements.sorted(by: { $0.range.location < $1.range.location }) {
+            let start = item.range.location
+            let end = NSMaxRange(item.range)
+            guard start >= cursor, end <= nsOriginal.length else { continue }
+            if start > cursor {
+                let peerSlice = nsOriginal.substring(with: NSRange(location: cursor, length: start - cursor))
+                built += Self.stripPeerBidiControls(peerSlice)
+            }
+            if let display = item.known ?? value {
+                let clean = NotificationAccess.line(display, limit: 160)
+                let wrapped =
+                    needsIsolation || Self.hasRTLScript(clean)
+                    ? "\u{2068}" + clean + "\u{2069}" : clean
+                built += wrapped
+            } else {
+                built += Self.stripPeerBidiControls(nsOriginal.substring(with: item.range))
+            }
+            cursor = end
+        }
+        if cursor < nsOriginal.length {
+            built += Self.stripPeerBidiControls(nsOriginal.substring(from: cursor))
+        }
+        // Peer-authored bidi controls/isolates were stripped before inserting Vipi's FSI/PDI spans.
+        return NotificationAccess.line(built, preserveIsolates: true)
     }
 
     func installedPrediction(

@@ -66,18 +66,38 @@ extension GroupConversationView {
         }
     }
 
+    private func quotedGroupExcerpt(original: GroupMessage?, reply: ChatFeatures.Reply) -> (String, String?) {
+        let cached = original.flatMap { immersion.cachedTranslation($0.text, messageID: $0.renderID) }
+        guard let cached else { return (original?.text ?? reply.excerpt, nil) }
+        if state.immersionMode == .fullMessages {
+            return (cached.practiceReading ?? cached.practiceText, cached.inputLanguage)
+        }
+        if let words = cached.words, !words.isEmpty {
+            let showReading = cached.readingState?.status == .available && cached.practiceReading != nil
+            let rendered = showReading ? (cached.practiceReading ?? cached.practiceText) : cached.practiceText
+            let isolated =
+                ImmersionBidi.isolateInsertedRanges(
+                    text: rendered,
+                    highlights: WordReplacement.ranges(words, reading: showReading),
+                    dominantLanguage: cached.inputLanguage,
+                    practiceLanguage: cached.practiceLanguage
+                ).text
+            return (isolated, cached.inputLanguage)
+        }
+        let fallback =
+            cached.practiceReading
+            ?? cached.presentation.speech(source: state.knownLanguage, target: state.targetLanguage)
+            .map(\.text).joined()
+        return (fallback, cached.inputLanguage)
+    }
+
     @ViewBuilder func replyDecoration(
         _ message: GroupMessage, reply: ChatFeatures.Reply, proxy: ScrollViewProxy
     ) -> some View {
         let original = messages.first {
             $0.id == reply.message_id && $0.sender == reply.sender_id && $0.delivery != .withheld
         }
-        let cached = original.flatMap { immersion.cached($0.text, messageID: $0.renderID) }
-        let text =
-            (state.immersionMode == .fullMessages
-                ? cached?.translation
-                : cached?.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined())
-            ?? original?.text ?? reply.excerpt
+        let (text, dominantLanguage) = quotedGroupExcerpt(original: original, reply: reply)
         let jump: (() -> Void)? = original.map { orig in
             {
                 jumpBack.recordJump(
@@ -97,17 +117,19 @@ extension GroupConversationView {
                 }
             }
         }
-        BubbleQuotedReplyCard(author: authorName(reply.sender_id), excerpt: text)
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                state.chatReading.setQuoteFrame($0, for: message.renderID, onTap: jump)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(jump != nil ? .isButton : [])
-            .accessibilityAction { jump?() }
-            .padding(.horizontal, 6).padding(.top, 4)
+        BubbleQuotedReplyCard(
+            author: authorName(reply.sender_id), excerpt: text, dominantLanguage: dominantLanguage
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            state.chatReading.setQuoteFrame($0, for: message.renderID, onTap: jump)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(jump != nil ? .isButton : [])
+        .accessibilityAction { jump?() }
+        .padding(.horizontal, 6).padding(.top, 4)
     }
 
     @ViewBuilder func linkDecoration(_ message: GroupMessage) -> some View {

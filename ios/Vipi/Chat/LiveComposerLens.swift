@@ -555,13 +555,15 @@ struct LiveComposerLensInput: View {
             !words.isEmpty
         {
             let baseDirection = ImmersionBidi.baseWritingDirection(
-                for: preview.translation.inputLanguage, text: preview.displayText)
+                for: preview.translation.inputLanguage, text: preview.displayText, preferDominantLanguage: true)
             Text(
                 Self.shallowAttributedText(
                     original: preview.translation.original,
                     words: words,
                     dominantLanguage: preview.translation.inputLanguage,
-                    practiceLanguage: preview.translation.practiceLanguage
+                    practiceLanguage: preview.translation.practiceLanguage,
+                    showReadingGuide: preview.translation.readingState?.status == .available
+                        || words.contains { !($0.reading ?? "").isEmpty }
                 )
             )
             .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
@@ -584,13 +586,18 @@ struct LiveComposerLensInput: View {
         original: String,
         words: [WordReplacement],
         dominantLanguage: String,
-        practiceLanguage: String
+        practiceLanguage: String,
+        showReadingGuide: Bool = false
     ) -> AttributedString {
         let source = original as NSString
+        func renderedWord(_ word: WordReplacement) -> String {
+            if showReadingGuide, let guide = word.reading, !guide.isEmpty { return guide }
+            return word.target
+        }
         let needsIsolation =
             ImmersionBidi.isRTL(language: dominantLanguage)
             || ImmersionBidi.isRTL(language: practiceLanguage)
-            || words.contains { ImmersionBidi.hasStrongRTLScript($0.target) }
+            || words.contains { ImmersionBidi.hasStrongRTLScript(renderedWord($0)) }
         var output = AttributedString()
         var cursor = 0
         for word in words {
@@ -607,7 +614,7 @@ struct LiveComposerLensInput: View {
                 open.foregroundColor = VipiDesign.ink
                 output.append(open)
             }
-            var targetPart = AttributedString(word.target)
+            var targetPart = AttributedString(renderedWord(word))
             targetPart.font = .body.weight(.semibold)
             targetPart.foregroundColor = VipiDesign.practiceInk
             output.append(targetPart)

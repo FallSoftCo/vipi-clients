@@ -20,7 +20,13 @@ tasks.named<JacocoReport>("jacocoTestReport") {
 
 tasks.named<Copy>("processTestResources") {
     from("../../data/readings") {
-        include("arabic-vocalized.tsv.gz")
+        include(
+            "arabic-vocalized.tsv.gz",
+            "thai-reading.tsv.gz",
+            "persian-reading.tsv.gz",
+            "urdu-reading.tsv.gz",
+            "hebrew-reading.tsv.gz",
+        )
         into("readings")
     }
 }

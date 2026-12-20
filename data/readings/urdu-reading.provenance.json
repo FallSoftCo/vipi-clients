@@ -1,0 +1,45 @@
+{
+  "schema": "vipi-reading-data-provenance-1",
+  "language": "ur",
+  "policy": "ur-readings-1",
+  "runtime_data": "urdu-reading.tsv.gz",
+  "entries": 24000,
+  "bytes": 197897,
+  "uncompressed_bytes": 438574,
+  "sha256": "f9b127b42605966fe57e73fc4dc82956c9eed5cc3edc88eaadcb7a57e7fdcbd3",
+  "source_export": "scripts/curate-reading-lexicons.py",
+  "license": "CC-BY-SA-4.0 + Apache-2.0 + MIT",
+  "upstreams": [
+    {
+      "name": "Kaikki / English Wiktionary Urdu",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "Wiktionary contributors via Kaikki.org (CC BY-SA 4.0).",
+      "url": "https://kaikki.org/dictionary/index.html"
+    },
+    {
+      "name": "humair025/zuhri",
+      "license": "Apache-2.0",
+      "attribution": "humair025/zuhri Urdu G2P dataset (Apache-2.0).",
+      "url": "https://huggingface.co/datasets/humair025/zuhri"
+    },
+    {
+      "name": "AI4Bharat IndicXlit v1.0 (wasi-master/indicxlit-onnx)",
+      "license": "MIT",
+      "attribution": "Copyright (c) 2022 AI4Bharat (MIT License); ONNX export wasi-master/indicxlit-onnx.",
+      "url": "https://github.com/AI4Bharat/IndicXlit"
+    },
+    {
+      "name": "HermitDave FrequencyWords 2018 (ur_full.txt) & rspeer/wordfreq",
+      "license": "MIT / Apache-2.0 / CC-BY-SA-4.0",
+      "attribution": "Frequency selection from HermitDave FrequencyWords and rspeer/wordfreq (CC BY-SA 4.0 data).",
+      "url": "https://github.com/hermitdave/FrequencyWords"
+    }
+  ],
+  "curation": {
+    "stripped_keys": 0,
+    "overrides_applied": 16,
+    "overrides_added": 0
+  },
+  "reproduce": "python3 scripts/curate-reading-lexicons.py --input-dir <lexicon-out-dir>",
+  "semantics": "Frequency-ordered clean learner Roman Urdu reading lexicon with deterministic noon-ghunna nasalization, zero dotted circles, and curated overrides for top-frequency IndicXlit English-bias spellings; zero GPL/LGPL sources."
+}

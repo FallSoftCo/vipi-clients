@@ -221,13 +221,11 @@ internal fun FriendConversationRow(
                                     remember(chat.revision, q) {
                                         chat.quoteTarget(peer, q.message, q.sender)
                                     }
+                                val translated = original?.let {
+                                    translation?.state(it.id.toString(), it.text)?.value
+                                }
                                 val display =
-                                    original?.let {
-                                        translation
-                                            ?.state(it.id.toString(), it.text)
-                                            ?.value
-                                            ?.practiceText ?: it.text
-                                    } ?: q.excerpt
+                                    formatQuotedReplySnippet(translated, original?.text, q.excerpt)
                                 val quoteJump: (() -> Unit)? = original?.let { row ->
                                     { onJumpToQuote(row) }
                                 }
@@ -238,6 +236,7 @@ internal fun FriendConversationRow(
                                         gestures.registerQuote(item.id.toString(), it, quoteJump)
                                     },
                                     jump = quoteJump,
+                                    dominantLanguage = translated?.inputLanguage,
                                 )
                             }
                         },
@@ -375,6 +374,8 @@ internal fun FriendConversationRow(
                                                         motionEnabled = motionEnabled,
                                                         initialPositionMs = initialResumeMs,
                                                         autoPlayTrigger = autoPlayVoiceTrigger,
+                                                        attachmentId = attachment.id.toString(),
+                                                        senderName = author(sender),
                                                         onSaveResumePosition = { posMs, durMs ->
                                                             chat.streakVault?.let { vault ->
                                                                 runCatching {

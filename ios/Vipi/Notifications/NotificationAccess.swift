@@ -158,13 +158,16 @@ enum NotificationAccess {
         return root
     }
     #endif
-    static func line(_ text: String, limit: Int = 160) -> String {
-        let breaks = CharacterSet.controlCharacters.union(.whitespacesAndNewlines)
-            .union(
-                CharacterSet(
-                    charactersIn:
-                        "\u{061c}\u{200e}\u{200f}\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}"
-                ))
+    static func line(_ text: String, limit: Int = 160, preserveIsolates: Bool = false) -> String {
+        let bidiControls =
+            preserveIsolates
+            ? "\u{061c}\u{200e}\u{200f}\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}"
+            : "\u{061c}\u{200e}\u{200f}\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}"
+        var breaks = CharacterSet.controlCharacters.union(.whitespacesAndNewlines)
+        if preserveIsolates {
+            breaks.subtract(CharacterSet(charactersIn: "\u{2068}\u{2069}"))
+        }
+        breaks.formUnion(CharacterSet(charactersIn: bidiControls))
         let line = text.components(separatedBy: breaks).filter { !$0.isEmpty }.joined(separator: " ")
         return line.count > limit ? String(line.prefix(limit - 1)) + "…" : line
     }

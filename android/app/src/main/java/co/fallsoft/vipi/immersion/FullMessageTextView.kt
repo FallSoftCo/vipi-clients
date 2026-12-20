@@ -103,7 +103,11 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
     ) {
         rawOriginal = original
         val resolvedDirection =
-            ImmersionBidiText.resolveBaseTextDirection(dominantLanguage, displayed)
+            ImmersionBidiText.resolveBaseTextDirection(
+                dominantLanguage = dominantLanguage,
+                text = displayed,
+                preferDominantLanguage = highlights.isNotEmpty(),
+            )
         if (textDirection != resolvedDirection) {
             textDirection = resolvedDirection
             requestLayoutSafely()
@@ -501,7 +505,15 @@ internal object ImmersionBidiText {
         return false
     }
 
-    fun resolveBaseTextDirection(dominantLanguage: String?, text: CharSequence? = null): Int {
+    fun resolveBaseTextDirection(
+        dominantLanguage: String?,
+        text: CharSequence? = null,
+        preferDominantLanguage: Boolean = false,
+    ): Int {
+        if (preferDominantLanguage && !dominantLanguage.isNullOrBlank()) {
+            return if (isRtlLanguage(dominantLanguage)) View.TEXT_DIRECTION_RTL
+            else View.TEXT_DIRECTION_LTR
+        }
         if (!text.isNullOrEmpty()) {
             val hasRtl = containsRtlScript(text)
             val hasLtr = containsLtrScript(text)

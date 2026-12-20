@@ -193,7 +193,8 @@ internal class PracticeOptions(
         installed != null &&
             code !in neuralAvailable &&
             code !in installed &&
-            code !in humanInstalled
+            code !in humanInstalled &&
+            code in googleTtsDownloadableCodes
 
     fun targets(source: String?, saved: String?): List<VipiLanguage> {
         val languages = availableTranslationLanguages(bergamotEnabled)
@@ -229,6 +230,61 @@ internal class PracticeOptions(
     }
 }
 
+private val googleTtsDownloadableCodes: Set<String> =
+    setOf(
+        "ar",
+        "bg",
+        "bn",
+        "ca",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "gu",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "is",
+        "it",
+        "ja",
+        "kn",
+        "ko",
+        "lt",
+        "lv",
+        "ml",
+        "mr",
+        "ms",
+        "nb",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sq",
+        "sr",
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "th",
+        "tl",
+        "tr",
+        "uk",
+        "ur",
+        "vi",
+        "zh",
+    )
+
 @Composable
 internal fun rememberPracticeOptions(): PracticeOptions {
     val context = LocalContext.current.applicationContext
@@ -254,8 +310,10 @@ internal fun rememberPracticeOptions(): PracticeOptions {
             .value
     val bergamotEnabled = isBergamotLanguagesEnabled(demoted = bergamotDemoted)
     val downloadableVoices =
-        remember(bergamotEnabled) {
-            if (bergamotEnabled) allKnownTranslationCodes else mlKitOnlyTranslationCodes
+        remember(bergamotEnabled, neuralAvailable, humanInstalled) {
+            val active =
+                if (bergamotEnabled) allKnownTranslationCodes else mlKitOnlyTranslationCodes
+            (googleTtsDownloadableCodes + neuralAvailable + humanInstalled).intersect(active)
         }
     return remember(
         neuralAvailable,

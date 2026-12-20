@@ -622,8 +622,10 @@ private fun lensTextStyle(
     val direction =
         when (
             ImmersionBidiText.resolveBaseTextDirection(
-                preview.dominantLanguage,
-                preview.displayText,
+                dominantLanguage = preview.dominantLanguage,
+                text = preview.displayText,
+                preferDominantLanguage =
+                    !preview.isReverseMeaning && preview.targetHighlights.isNotEmpty(),
             )
         ) {
             View.TEXT_DIRECTION_RTL -> TextDirection.Rtl

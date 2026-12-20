@@ -441,7 +441,9 @@ extension ConversationImmersion {
             }
         }
         let candidateTokens = tokens.filter { known[$0.key] == nil && $0.eligibleForNew }.map {
-            IncrementalWords.Token(range: $0.range, text: $0.lookupText, key: $0.key, preferred: true)
+            IncrementalWords.Token(
+                range: $0.range, text: $0.lookupText, key: $0.key,
+                preferred: !TranslationIntegrityGuard.isLowPriorityFunctionWord($0.lookupText, language: input))
         }
         let ordered = IncrementalWords.candidates(
             candidateTokens,

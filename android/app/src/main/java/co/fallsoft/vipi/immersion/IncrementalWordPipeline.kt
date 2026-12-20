@@ -543,87 +543,133 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
     // ICU supplies lexical boundaries, not POS. Randomize only the
     // unfamiliar, literal-safe distinct candidates; old plans bypass this.
     val distinctTokenCount = tokens.distinctBy { it.key }.size
-    val candidates = tokens.distinctBy { it.key }.filterNot { it.key in known }
+    val candidates = prioritizeContentCandidates(tokens, known, input)
     val encounters =
         withContext(Dispatchers.IO) { vocabulary.encounters(input, candidates.map { it.key }) }
+    val readingCache = mutableMapOf<String, FullMessageReading>()
     val selected =
         selectAttestedNativeCandidate(
-            id = id,
-            text = text,
-            target = target,
-            distinctTokenCount = distinctTokenCount,
-            candidates = candidates,
-            mayIntroduce = mayIntroduce,
-            shouldSkipCandidate = { token ->
-                !distinctScripts &&
-                    candidates.size > 1 &&
-                    MessageSegmentation.matchesShortTarget(
-                        token.text,
-                        target,
-                        input,
-                        possibleLanguages(token.text),
-                    )
-            },
-            ensureReady = {
-                if (
-                    (input != source || translator.requiresStrictPrimaryReadiness) &&
-                        !translator.isReady(input, target)
-                ) {
-                    recordMissingLanguages(input, target)
-                    error("Required language models are not prepared; no download fallback")
-                }
-            },
-            onTranslating = {
-                publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
-            },
-            translateFullSentence = {
-                val mixed = distinctScripts && MessageSegmentation.containsLetters(text, target)
-                translateForDirection(text, input, target, mixed)
-            },
-            translateWordInContext = { word ->
-                translateWordInContextWithBoundedRetry(word, text, input, target)
-            },
-            normalizeForInput = { IncrementalWords.normalized(it, input) },
-            encounterFor = { encounters[it.key] },
+            NativeCandidateConfig(id, text, target, distinctTokenCount, candidates, mayIntroduce),
+            NativeCandidateHooks(
+                shouldSkipCandidate = { token ->
+                    !distinctScripts &&
+                        candidates.size > 1 &&
+                        MessageSegmentation.matchesShortTarget(
+                            token.text,
+                            target,
+                            input,
+                            possibleLanguages(token.text),
+                        )
+                },
+                ensureReady = {
+                    if (
+                        (input != source || translator.requiresStrictPrimaryReadiness) &&
+                            !translator.isReady(input, target)
+                    ) {
+                        recordMissingLanguages(input, target)
+                        error("Required language models are not prepared; no download fallback")
+                    }
+                },
+                onTranslating = {
+                    publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
+                },
+                translateFullSentence = {
+                    val mixed = distinctScripts && MessageSegmentation.containsLetters(text, target)
+                    translateForDirection(text, input, target, mixed)
+                },
+                translateWordInContext = { word ->
+                    translateWordInContextWithBoundedRetry(word, text, input, target)
+                },
+                normalizeForInput = { IncrementalWords.normalized(it, input) },
+                encounterFor = { encounters[it.key] },
+                isAcceptedReading = { _, translated ->
+                    readingCache.getOrPut(translated) { safeReading(translated) }.status !=
+                        FullMessageReadingStatus.UNAVAILABLE
+                },
+            ),
         )
     if (selected != null) {
         val (token, translated) = selected
-        val guide = safeReading(translated)
-        check(guide.status != FullMessageReadingStatus.UNAVAILABLE) {
-            "Required word reading unavailable"
-        }
-        val word = IntroducedWord(input, target, token.key, translated, guide.text, readingPolicy)
-        known[token.key] = word
-        addition = word
-    }
-    val spans = tokens.mapNotNull { token ->
-        known[token.key]?.let { word ->
-            WordReplacement(
-                token.start,
-                token.end - token.start,
-                token.text,
-                word.translation,
-                word.reading,
-            )
+        val guide = readingCache.getOrPut(translated) { safeReading(translated) }
+        if (guide.status != FullMessageReadingStatus.UNAVAILABLE) {
+            val word =
+                IntroducedWord(input, target, token.key, translated, guide.text, readingPolicy)
+            known[token.key] = word
+            addition = word
         }
     }
+    return finalizeNativeTokens(this, text, input, target, source, tokens, known, addition)
+}
+
+private fun prioritizeContentCandidates(
+    tokens: List<IncrementalWords.Token>,
+    known: Map<String, IntroducedWord>,
+    input: String,
+): List<IncrementalWords.Token> {
+    val all = tokens.distinctBy { it.key }.filterNot { it.key in known }
+    return all.filterNot { TranslationIntegrityGuard.isLowPriorityFunctionWord(it.text, input) }
+        .ifEmpty { all }
+}
+
+private suspend fun finalizeNativeTokens(
+    owner: ConversationTranslation,
+    text: String,
+    input: String,
+    target: String,
+    source: String,
+    tokens: List<IncrementalWords.Token>,
+    known: Map<String, IntroducedWord>,
+    initialAddition: IntroducedWord?,
+): Pair<FullMessageTranslation, IntroducedWord?> {
+    var addition = initialAddition
+    val spans = buildWordSpans(tokens, known)
     var value =
-        FullMessageTranslation(
-            text,
-            WordReplacement.compose(text, spans, reading = false),
-            text,
-            input,
-            target,
-            source,
-            words = spans,
+        owner.refreshWordReading(
+            FullMessageTranslation(
+                text,
+                WordReplacement.compose(text, spans, reading = false),
+                text,
+                input,
+                target,
+                source,
+                words = spans,
+            )
         )
-    // Only inserted practice text is transliterated; source words and all
-    // punctuation remain exactly authored. A policy refresh cannot add words.
-    value = refreshWordReading(value)
-    check(value.readingStatus != FullMessageReadingStatus.UNAVAILABLE) {
-        "Required word reading unavailable"
+    if (value.readingStatus == FullMessageReadingStatus.UNAVAILABLE && addition != null) {
+        val droppedKey = addition.key
+        addition = null
+        val filtered = spans.filterNot {
+            IncrementalWords.normalized(it.source, input) == droppedKey
+        }
+        value =
+            owner.refreshWordReading(
+                FullMessageTranslation(
+                    text,
+                    WordReplacement.compose(text, filtered, reading = false),
+                    text,
+                    input,
+                    target,
+                    source,
+                    words = filtered,
+                )
+            )
     }
     return value to addition
+}
+
+private fun buildWordSpans(
+    tokens: List<IncrementalWords.Token>,
+    known: Map<String, IntroducedWord>,
+): List<WordReplacement> = tokens.mapNotNull { token ->
+    known[token.key]?.let { word ->
+        WordReplacement(
+            token.start,
+            token.end - token.start,
+            token.text,
+            word.translation,
+            word.reading,
+        )
+    }
 }
 
 private fun hasStaleEmptyPlan(

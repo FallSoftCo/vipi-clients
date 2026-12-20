@@ -130,12 +130,18 @@ object KanaRomanizer {
         }
         while (i < kana.length) {
             if (kana[i] == 'ッ') {
-                val next = syllable(i + 1)?.first ?: return null
+                val next = syllable(i + 1)?.first
+                if (next == null) {
+                    // Terminal small-tsu (e.g. `あっ!`, `えっ?`) represents an abrupt glottal stop.
+                    out.append('\'')
+                    i++
+                    continue
+                }
                 val initial =
                     when {
                         next.startsWith("ch") -> 't'
                         next.first() in "bdfghjkpstvwz" -> next.first()
-                        else -> return null
+                        else -> '\''
                     }
                 out.append(initial)
                 i++

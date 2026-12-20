@@ -241,7 +241,10 @@ struct ChatMessageArrival {
     func phase(for identity: ImmersionRequestIdentity) -> Phase { phases[identity] ?? .translating }
     func requiredPair(for identity: ImmersionRequestIdentity) -> TranslationPair { requiredPairs[identity] ?? pair }
     func cached(_ text: String, messageID: String? = nil) -> ImmersionPresentation? {
-        translation(for: identity(messageID: messageID ?? "anonymous", text: text))?.presentation
+        cachedTranslation(text, messageID: messageID)?.presentation
+    }
+    func cachedTranslation(_ text: String, messageID: String? = nil) -> FullMessageTranslation? {
+        translation(for: identity(messageID: messageID ?? "anonymous", text: text))
     }
     func configure(pair: TranslationPair, mode: ImmersionMode = .incremental) async {
         if !closed, self.pair == pair {

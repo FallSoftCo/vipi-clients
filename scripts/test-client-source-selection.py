@@ -62,7 +62,16 @@ class SourceSelectionTest(unittest.TestCase):
         for path in (
             "data/readings/arabic-vocalized.tsv.gz",
             "data/readings/arabic-vocalized.provenance.json",
+            "data/readings/thai-reading.tsv.gz",
+            "data/readings/thai-reading.provenance.json",
+            "data/readings/persian-reading.tsv.gz",
+            "data/readings/persian-reading.provenance.json",
+            "data/readings/urdu-reading.tsv.gz",
+            "data/readings/urdu-reading.provenance.json",
+            "data/readings/hebrew-reading.tsv.gz",
+            "data/readings/hebrew-reading.provenance.json",
             "scripts/build-arabic-reading-lexicon.py",
+            "scripts/curate-reading-lexicons.py",
         ):
             self.assertTrue(MODULE["selected_source"](path), path)
             self.assertTrue((ROOT / path).is_file(), path)
@@ -91,6 +100,14 @@ class SourceSelectionTest(unittest.TestCase):
                 "chinese-ordinary.provenance.json",
                 "arabic-vocalized.tsv.gz",
                 "arabic-vocalized.provenance.json",
+                "thai-reading.tsv.gz",
+                "thai-reading.provenance.json",
+                "persian-reading.tsv.gz",
+                "persian-reading.provenance.json",
+                "urdu-reading.tsv.gz",
+                "urdu-reading.provenance.json",
+                "hebrew-reading.tsv.gz",
+                "hebrew-reading.provenance.json",
             ):
                 (isolated / name).write_bytes((directory / name).read_bytes())
             self.assertEqual(READINGS["verify"](isolated), expected)

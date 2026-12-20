@@ -6,7 +6,16 @@ let package = Package(
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [.library(name: "VipiCore", targets: ["VipiCore"])],
     targets: [
-        .target(name: "VipiCore", resources: [.copy("Resources/arabic-vocalized.tsv.gz")]),
+        .target(
+            name: "VipiCore",
+            resources: [
+                .copy("Resources/arabic-vocalized.tsv.gz"),
+                .copy("Resources/thai-reading.tsv.gz"),
+                .copy("Resources/persian-reading.tsv.gz"),
+                .copy("Resources/urdu-reading.tsv.gz"),
+                .copy("Resources/hebrew-reading.tsv.gz")
+            ]
+        ),
         .testTarget(name: "VipiCoreTests", dependencies: ["VipiCore"])
     ]
 )

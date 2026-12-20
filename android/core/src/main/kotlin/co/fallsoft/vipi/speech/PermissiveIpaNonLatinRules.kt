@@ -58,7 +58,9 @@ internal object PermissiveIpaNonLatinRules {
         mapOf(
             'а' to IpaSegment("a", true),
             'е' to IpaSegment("ɛ", true),
+            'ѐ' to IpaSegment("ɛ", true),
             'и' to IpaSegment("i", true),
+            'ѝ' to IpaSegment("i", true),
             'о' to IpaSegment("ɔ", true),
             'у' to IpaSegment("u", true),
             'б' to IpaSegment("b", false),

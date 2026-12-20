@@ -183,7 +183,7 @@ struct PracticeLanguageNotice: View {
                     )
                 }
             }
-            if target == "ar" || LocalLanguageCatalog.limitedReading.contains(target) {
+            if LocalLanguageCatalog.limitedReading.contains(target) {
                 Text("Reading guides can vary by message.")
             }
         }

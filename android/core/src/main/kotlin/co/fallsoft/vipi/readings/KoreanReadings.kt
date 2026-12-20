@@ -83,18 +83,7 @@ object KoreanReadings {
             if (match.range.any { mask[it] }) continue
             for (index in match.range) mask[index] = true
         }
-        fun kind(index: Int): String {
-            val point = text.codePointAt(index)
-            val length = Character.charCount(point)
-            if ((index until index + length).all { mask[it] }) return "opaque"
-            if (point in 0xAC00..0xD7A3) return "hangul"
-            return if (
-                Character.isLetter(point) &&
-                    Character.UnicodeScript.of(point) != Character.UnicodeScript.LATIN
-            )
-                "unresolved"
-            else "literal"
-        }
+        fun kind(index: Int): String = classifyCodePoint(text.codePointAt(index), mask, index)
         val pieces = mutableListOf<Piece>()
         val issues = linkedSetOf<String>()
         val output = StringBuilder()
@@ -108,8 +97,8 @@ object KoreanReadings {
             while (index < text.length && kind(index) == type) index +=
                 Character.charCount(text.codePointAt(index))
             val source = text.substring(start, index)
-            val converted = type == "hangul"
-            val rendered = if (converted) KoreanLetterRules.romanize(source) else source
+            val converted = type == "hangul" || type == "compat_jamo"
+            val rendered = renderRun(type, source)
             val separator =
                 (previousConverted || converted) &&
                     output.isNotEmpty() &&
@@ -141,4 +130,84 @@ object KoreanReadings {
             issues.toSet(),
         )
     }
+
+    private fun classifyCodePoint(point: Int, mask: BooleanArray, index: Int): String {
+        val length = Character.charCount(point)
+        if ((index until index + length).all { mask[it] }) return "opaque"
+        if (point in 0xAC00..0xD7A3) return "hangul"
+        if (point in 0x3131..0x318E) return "compat_jamo"
+        return if (
+            Character.isLetter(point) &&
+                Character.UnicodeScript.of(point) != Character.UnicodeScript.LATIN
+        )
+            "unresolved"
+        else "literal"
+    }
+
+    private fun renderRun(type: String, source: String): String =
+        when (type) {
+            "hangul" -> KoreanLetterRules.romanize(source)
+            "compat_jamo" -> romanizeCompatJamo(source)
+            else -> source
+        }
+
+    private fun romanizeCompatJamo(source: String): String =
+        buildString(source.length * 2) {
+            for (ch in source) append(COMPAT_JAMO[ch] ?: "")
+        }
+
+    private val COMPAT_JAMO: Map<Char, String> =
+        mapOf(
+            'ㄱ' to "g",
+            'ㄲ' to "kk",
+            'ㄳ' to "gs",
+            'ㄴ' to "n",
+            'ㄵ' to "nj",
+            'ㄶ' to "nh",
+            'ㄷ' to "d",
+            'ㄸ' to "tt",
+            'ㄹ' to "r",
+            'ㄺ' to "lg",
+            'ㄻ' to "lm",
+            'ㄼ' to "lb",
+            'ㄽ' to "ls",
+            'ㄾ' to "lt",
+            'ㄿ' to "lp",
+            'ㅀ' to "lh",
+            'ㅁ' to "m",
+            'ㅂ' to "b",
+            'ㅃ' to "pp",
+            'ㅄ' to "bs",
+            'ㅅ' to "s",
+            'ㅆ' to "ss",
+            'ㅇ' to "ng",
+            'ㅈ' to "j",
+            'ㅉ' to "jj",
+            'ㅊ' to "ch",
+            'ㅋ' to "k",
+            'ㅌ' to "t",
+            'ㅍ' to "p",
+            'ㅎ' to "h",
+            'ㅏ' to "a",
+            'ㅐ' to "ae",
+            'ㅑ' to "ya",
+            'ㅒ' to "yae",
+            'ㅓ' to "eo",
+            'ㅔ' to "e",
+            'ㅕ' to "yeo",
+            'ㅖ' to "ye",
+            'ㅗ' to "o",
+            'ㅘ' to "wa",
+            'ㅙ' to "wae",
+            'ㅚ' to "oe",
+            'ㅛ' to "yo",
+            'ㅜ' to "u",
+            'ㅝ' to "wo",
+            'ㅞ' to "we",
+            'ㅟ' to "wi",
+            'ㅠ' to "yu",
+            'ㅡ' to "eu",
+            'ㅢ' to "ui",
+            'ㅣ' to "i",
+        )
 }

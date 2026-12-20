@@ -30,6 +30,8 @@ FILES = (
     "scripts/prepare-client-source.py",
     "scripts/export-marked-chinese-readings.mjs",
     "scripts/build-arabic-reading-lexicon.py",
+    "scripts/curate-reading-lexicons.py",
+    "qa/protocol/multilang-immersion-vectors-v1.json",
     "qa/immersion/chinese-reading-upstream-r01/pinyin-pro-3.29.5.tgz",
     "qa/immersion/chinese-reading-upstream-r01/LICENSE.upstream",
     "qa/immersion/chinese-reading-upstream-r01/provenance.json",

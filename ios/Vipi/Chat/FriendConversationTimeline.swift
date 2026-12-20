@@ -610,28 +610,47 @@ extension FriendConversationView {
     func authorName(_ id: UUID) -> String { id == chat.profile?.id ? String(localized: "You") : chat.name(id) }
     @ViewBuilder func replyDecoration(_ item: ChatItem, reply: ChatFeatures.Reply) -> some View {
         let original = quotedOriginalsSnapshot[reply.message_id]
+        let cached = original.flatMap { immersion.cachedTranslation($0.text, messageID: $0.id.uuidString) }
         let value = original.map { quotedText($0, reply: reply) } ?? reply.excerpt
         let jump: (() -> Void)? = original.map { orig in { jumpToQuote(orig) } }
-        BubbleQuotedReplyCard(author: authorName(reply.sender_id), excerpt: value)
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                state.chatReading.setQuoteFrame($0, for: item.id.uuidString, onTap: jump)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(jump != nil ? .isButton : [])
-            .accessibilityAction { jump?() }
-            .padding(.horizontal, 6).padding(.top, 8)
+        BubbleQuotedReplyCard(
+            author: authorName(reply.sender_id), excerpt: value, dominantLanguage: cached?.inputLanguage
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            state.chatReading.setQuoteFrame($0, for: item.id.uuidString, onTap: jump)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(jump != nil ? .isButton : [])
+        .accessibilityAction { jump?() }
+        .padding(.horizontal, 6).padding(.top, 8)
     }
 
     func quotedText(_ item: ChatItem, reply: ChatFeatures.Reply) -> String {
         if reply.kind != "text", let account = chat.profile?.id {
             return actionTarget(item, account: account).quote.excerpt
         }
-        guard let cached = immersion.cached(item.text, messageID: item.id.uuidString) else { return item.text }
-        if state.immersionMode == .fullMessages { return cached.translation ?? item.text }
-        return cached.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined()
+        guard let cached = immersion.cachedTranslation(item.text, messageID: item.id.uuidString) else {
+            return item.text
+        }
+        if state.immersionMode == .fullMessages {
+            return cached.practiceReading ?? cached.practiceText
+        }
+        let words = cached.words ?? []
+        if !words.isEmpty {
+            let showReading = cached.readingState?.status == .available && cached.practiceReading != nil
+            let rendered = showReading ? (cached.practiceReading ?? cached.practiceText) : cached.practiceText
+            let spans = WordReplacement.ranges(words, reading: showReading)
+            return ImmersionBidi.isolateInsertedRanges(
+                text: rendered, highlights: spans, dominantLanguage: cached.inputLanguage,
+                practiceLanguage: cached.practiceLanguage
+            ).text
+        }
+        return cached.practiceReading
+            ?? cached.presentation.speech(source: state.knownLanguage, target: state.targetLanguage)
+            .map(\.text).joined()
     }
     func messageReactions(_ item: ChatItem) -> [MessageReactions.Entry] {
         reactionsSnapshot[item.id] ?? []

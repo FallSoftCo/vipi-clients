@@ -113,7 +113,7 @@ struct SentenceSpan {
     /// high-confidence cross-linguistic misrouting (e.g., `sw -> id`, `tl -> id`, `af -> nl`).
     private static let nlBlindCodes: Set<String> = [
         "af", "az", "be", "bs", "cy", "eo", "et", "eu", "ga", "gl",
-        "ht", "lt", "lv", "mk", "mt", "sl", "sq", "sr", "sw", "tl"
+        "ht", "lt", "lv", "mk", "mt", "sl", "sq", "sr", "sw", "tl", "ug"
     ]
 
     /// Unique Uyghur Arabic-script vowels/consonants (`ۆ`, `ۈ`, `ې`, `ڭ`, `ھ`, `ۇ`, `ە`)
@@ -341,12 +341,14 @@ struct SentenceSpan {
         if distinctScripts {
             if hasSourceScript && hasTargetScript { return sourceCode }
             if hasTargetScript && !hasSourceScript {
+                if targetCode == "ug", Self.looksLikeUyghur(trimmed) { return "ug" }
                 let targetTokens = tokenCount(language: targetCode)
                 if customIdentify == nil {
                     if let matched = cld3PairMatch(trimmed, sourceCode: sourceCode, targetCode: targetCode) {
                         return matched
                     }
                     if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) { return targetCode }
+                    if hasNonLatin { return targetCode }
                     if !hasNonLatin && targetTokens < 3 {
                         let recognizer = NLLanguageRecognizer()
                         recognizer.processString(trimmed)

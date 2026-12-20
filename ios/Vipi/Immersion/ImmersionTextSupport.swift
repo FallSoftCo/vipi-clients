@@ -71,7 +71,14 @@ enum ImmersionBidi {
     /// Resolves explicit paragraph writing direction from actual script scalars first so LTR text
     /// (e.g. English/Spanish outgoing group bubbles in Shallow mode) never renders RTL punctuation
     /// even if language detection returned an RTL code or `nil`.
-    static func baseWritingDirection(for language: String?, text: String) -> NSWritingDirection {
+    static func baseWritingDirection(
+        for language: String?, text: String, preferDominantLanguage: Bool = false
+    ) -> NSWritingDirection {
+        if preferDominantLanguage, let language,
+            !language.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+            return isRTL(language: language) ? .rightToLeft : .leftToRight
+        }
         let hasRTL = hasStrongRTLScript(text)
         let hasLTR = hasStrongLTRScript(text)
         if hasRTL && !hasLTR { return .rightToLeft }

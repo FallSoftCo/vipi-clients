@@ -50,6 +50,14 @@ targets:
         buildPhase: resources
       - path: ../data/readings/arabic-vocalized.tsv.gz
         buildPhase: resources
+      - path: ../data/readings/thai-reading.tsv.gz
+        buildPhase: resources
+      - path: ../data/readings/persian-reading.tsv.gz
+        buildPhase: resources
+      - path: ../data/readings/urdu-reading.tsv.gz
+        buildPhase: resources
+      - path: ../data/readings/hebrew-reading.tsv.gz
+        buildPhase: resources
       - path: ../data/speech/neural-voices.json
         buildPhase: resources
       - path: ../data/translation/bergamot-ios-catalog-v1.json
@@ -296,6 +304,8 @@ targets:
       - path: ../qa/protocol/phonemizer-vectors-v1.json
         buildPhase: resources
       - path: ../qa/protocol/arabic-immersion-vectors-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/multilang-immersion-vectors-v1.json
         buildPhase: resources
     dependencies:
       - target: Vipi

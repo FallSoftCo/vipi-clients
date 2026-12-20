@@ -19,6 +19,28 @@ internal const val MAX_GATE3_CANDIDATE_REJECTIONS = 6
  * [distinctTokenCount] >= 2), and caps rejected Gate 3 probes at [maxGate3Rejections] so idiomatic
  * long messages abstain quickly.
  */
+internal data class NativeCandidateConfig(
+    val id: String,
+    val text: String,
+    val target: String,
+    val distinctTokenCount: Int,
+    val candidates: List<IncrementalWords.Token>,
+    val mayIntroduce: Boolean,
+    val maxGate3Rejections: Int = MAX_GATE3_CANDIDATE_REJECTIONS,
+    val nowMs: Long = System.currentTimeMillis(),
+)
+
+internal data class NativeCandidateHooks(
+    val shouldSkipCandidate: suspend (IncrementalWords.Token) -> Boolean = { false },
+    val ensureReady: suspend () -> Unit = {},
+    val onTranslating: () -> Unit = {},
+    val translateFullSentence: suspend () -> String,
+    val translateWordInContext: suspend (String) -> String,
+    val normalizeForInput: (String) -> String,
+    val encounterFor: (IncrementalWords.Token) -> VocabEncounter? = { null },
+    val isAcceptedReading: suspend (IncrementalWords.Token, String) -> Boolean = { _, _ -> true },
+)
+
 internal suspend fun selectAttestedNativeCandidate(
     id: String,
     text: String,
@@ -35,7 +57,49 @@ internal suspend fun selectAttestedNativeCandidate(
     maxGate3Rejections: Int = MAX_GATE3_CANDIDATE_REJECTIONS,
     encounterFor: (IncrementalWords.Token) -> VocabEncounter? = { null },
     nowMs: Long = System.currentTimeMillis(),
+): NativeCandidateResult? =
+    selectAttestedNativeCandidate(
+        NativeCandidateConfig(
+            id,
+            text,
+            target,
+            distinctTokenCount,
+            candidates,
+            mayIntroduce,
+            maxGate3Rejections,
+            nowMs,
+        ),
+        NativeCandidateHooks(
+            shouldSkipCandidate,
+            ensureReady,
+            onTranslating,
+            translateFullSentence,
+            translateWordInContext,
+            normalizeForInput,
+            encounterFor,
+        ),
+    )
+
+internal suspend fun selectAttestedNativeCandidate(
+    config: NativeCandidateConfig,
+    hooks: NativeCandidateHooks,
 ): NativeCandidateResult? {
+    val id = config.id
+    val text = config.text
+    val target = config.target
+    val distinctTokenCount = config.distinctTokenCount
+    val candidates = config.candidates
+    val mayIntroduce = config.mayIntroduce
+    val maxGate3Rejections = config.maxGate3Rejections
+    val nowMs = config.nowMs
+    val shouldSkipCandidate = hooks.shouldSkipCandidate
+    val ensureReady = hooks.ensureReady
+    val onTranslating = hooks.onTranslating
+    val translateFullSentence = hooks.translateFullSentence
+    val translateWordInContext = hooks.translateWordInContext
+    val normalizeForInput = hooks.normalizeForInput
+    val encounterFor = hooks.encounterFor
+    val isAcceptedReading = hooks.isAcceptedReading
     if (!mayIntroduce || candidates.isEmpty()) return null
     val start = IncrementalWords.candidateStart(id, candidates.size)
     val orderedCandidates =
@@ -73,8 +137,14 @@ internal suspend fun selectAttestedNativeCandidate(
                 }
             currentCoroutineContext().ensureActive()
         }
-        val translated = translateWordInContext(token.text).trim()
+        val rawTranslated = translateWordInContext(token.text).trim()
         currentCoroutineContext().ensureActive()
+        val translated =
+            TranslationIntegrityGuard.stripRedundantLeadingArticle(
+                text.substring(0, token.start),
+                rawTranslated,
+                target,
+            )
         require(translated.toByteArray(Charsets.UTF_8).size <= 2_097_152) {
             "Word equivalent exceeds record capacity"
         }
@@ -93,6 +163,7 @@ internal suspend fun selectAttestedNativeCandidate(
             if (gate3Rejections >= maxGate3Rejections) return null
             continue
         }
+        if (!isAcceptedReading(token, translated)) continue
         return NativeCandidateResult(token, translated)
     }
     return null

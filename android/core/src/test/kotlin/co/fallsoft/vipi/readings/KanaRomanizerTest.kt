@@ -34,9 +34,10 @@ class KanaRomanizerTest {
     }
 
     @Test
-    fun failsClosedOnEmptyTerminalGeminateLeadingProlongationOrNonKana() {
+    fun rendersTerminalGeminateAndFailsClosedOnEmptyLeadingProlongationOrNonKana() {
+        assertEquals("a'", KanaRomanizer.romanize("あっ"))
+        assertEquals("e'", KanaRomanizer.romanize("えっ"))
         assertNull(KanaRomanizer.romanize(""))
-        assertNull(KanaRomanizer.romanize("あっ"))
         assertNull(KanaRomanizer.romanize("ーあ"))
         assertNull(KanaRomanizer.romanize("abc"))
         assertNull(KanaRomanizer.romanize("あ".repeat(FullReadingLimits.MAX_KANA_UTF16 + 1)))

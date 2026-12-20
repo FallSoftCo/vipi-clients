@@ -416,7 +416,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             }
         }
         if current == plan.language {
-            let line = NotificationAccess.line(plan.face(prediction: prediction))
+            let line = NotificationAccess.line(plan.face(prediction: prediction), preserveIsolates: true)
             if !line.isEmpty { return line }
         }
         return card.body

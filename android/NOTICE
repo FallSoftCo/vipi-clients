@@ -49,6 +49,20 @@ Offline Romanized (-Latn) script normalization incorporates:
   2024 by New York University Abu Dhabi is licensed under CC BY 4.0
   (LREC-COLING 2024), used to derive Vipi's offline Modern Standard Arabic
   vocalization reading lexicon (data/readings/arabic-vocalized.tsv.gz).
+- Offline reading lexicons for Thai, Persian, Urdu, and Hebrew
+  (data/readings/{thai,persian,urdu,hebrew}-reading.tsv.gz; zero GPL/LGPL):
+  - Thai: wannaphong/thai-romanization thai2rom-dataset (CC0-1.0 / Apache-2.0),
+    PyThaiNLP tnc_freq.txt & words_th.txt (CC0-1.0), thai2rom_onnx (Apache-2.0),
+    and icubrk_th.txt (Unicode License).
+  - Persian: MahtaFetrat/HomoRich-G2P-Persian (CC0-1.0),
+    mehdi-hf/persian-g2p-tiny (MIT; base google/byt5-small Apache-2.0),
+    HermitDave FrequencyWords fa_50k & rspeer/wordfreq (CC BY-SA 4.0 selection).
+  - Urdu: Kaikki / English Wiktionary Urdu (CC BY-SA 4.0), humair025/zuhri
+    (Apache-2.0), AI4Bharat IndicXlit v1.0 (MIT), and FrequencyWords / wordfreq
+    (CC BY-SA 4.0 selection).
+  - Hebrew: dicta-il/dictabert-large-char-menaked (CC BY 4.0), Kaikki / English
+    Wiktionary Hebrew (CC BY-SA 4.0), elazarg/nakdimon v2.0.0 (MIT), and
+    FrequencyWords / wordfreq (CC BY-SA 4.0 selection).
 - Microsoft ONNX Runtime Android 1.24.3 (com.microsoft.onnxruntime:onnxruntime-android),
   MIT License, Copyright (c) Microsoft Corporation.
 

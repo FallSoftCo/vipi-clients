@@ -148,47 +148,8 @@ enum JapaneseFullReading {
                         range: NSRange(location: span.location + end, length: run.length - end), latin: nil,
                         issue: "untokenized_japanese"))
             }
-            var resolved: [Unit] = [], i = 0
-            while i < units.count {
-                let unit = units[i]
-                if let raw = unit.latin, raw.hasSuffix("~tsu"),
-                    let last = native.substring(with: unit.range).unicodeScalars.last,
-                    [0x3063, 0x30C3, 0xFF6F].contains(last.value), i + 1 < units.count
-                {
-                    let next = units[i + 1], prefix = String(raw.dropLast(4))
-                    if NSMaxRange(unit.range) == next.range.location,
-                        let latin = next.latin, usable(latin), let initial = geminate(latin),
-                        prefix.isEmpty || usable(prefix)
-                    {
-                        var range = NSRange(
-                            location: unit.range.location, length: NSMaxRange(next.range) - unit.range.location)
-                        var value = prefix + initial + latin
-                        if prefix.isEmpty {
-                            guard let previous = resolved.last, let text = previous.latin, usable(text),
-                                NSMaxRange(previous.range) == range.location
-                            else {
-                                resolved.append(.init(range: unit.range, latin: nil, issue: "unresolved_geminate"))
-                                i += 1
-                                continue
-                            }
-                            resolved.removeLast()
-                            range = NSRange(
-                                location: previous.range.location, length: NSMaxRange(range) - previous.range.location)
-                            value = text + value
-                        }
-                        resolved.append(.init(range: range, latin: value, issue: nil))
-                        i += 2
-                        continue
-                    }
-                }
-                if let latin = unit.latin, usable(latin) {
-                    resolved.append(unit)
-                } else {
-                    resolved.append(
-                        .init(range: unit.range, latin: nil, issue: unit.issue ?? "missing_or_non_latin_reading"))
-                }
-                i += 1
-            }
+            var resolved: [Unit] = []
+            resolvedUnits(from: units, native: native, into: &resolved)
             for unit in resolved {
                 if let latin = unit.latin {
                     append(unit.range, rendered: latin, kind: "converted")
@@ -201,5 +162,58 @@ enum JapaneseFullReading {
         return .init(
             reading: issues.isEmpty && convertedAny ? inspection : nil, inspection: inspection, pieces: pieces,
             tokens: tokens, issues: issues)
+    }
+
+    private static func resolvedUnits(from units: [Unit], native: NSString, into resolved: inout [Unit]) {
+        var i = 0
+        while i < units.count {
+            let unit = units[i]
+            if let composed = tryComposeSokuon(units: units, index: i, native: native, resolved: &resolved) {
+                resolved.append(composed.unit)
+                i += composed.consumed
+                continue
+            }
+            if let latin = unit.latin, usable(latin) {
+                resolved.append(unit)
+            } else {
+                resolved.append(
+                    .init(range: unit.range, latin: nil, issue: unit.issue ?? "missing_or_non_latin_reading"))
+            }
+            i += 1
+        }
+    }
+
+    private static func tryComposeSokuon(
+        units: [Unit], index i: Int, native: NSString, resolved: inout [Unit]
+    ) -> (unit: Unit, consumed: Int)? {
+        let unit = units[i]
+        guard let raw = unit.latin, raw.hasSuffix("~tsu"),
+            let last = native.substring(with: unit.range).unicodeScalars.last,
+            [0x3063, 0x30C3, 0xFF6F].contains(last.value)
+        else { return nil }
+        let prefix = String(raw.dropLast(4))
+        if i + 1 < units.count {
+            let next = units[i + 1]
+            if NSMaxRange(unit.range) == next.range.location,
+                let latin = next.latin, usable(latin), let initial = geminate(latin),
+                prefix.isEmpty || usable(prefix)
+            {
+                var range = NSRange(
+                    location: unit.range.location, length: NSMaxRange(next.range) - unit.range.location)
+                var value = prefix + initial + latin
+                if prefix.isEmpty {
+                    guard let previous = resolved.last, let text = previous.latin, usable(text),
+                        NSMaxRange(previous.range) == range.location
+                    else { return (.init(range: unit.range, latin: "'", issue: nil), 1) }
+                    resolved.removeLast()
+                    range = NSRange(
+                        location: previous.range.location, length: NSMaxRange(range) - previous.range.location)
+                    value = text + value
+                }
+                return (.init(range: range, latin: value, issue: nil), 2)
+            }
+        }
+        guard prefix.isEmpty || usable(prefix) else { return nil }
+        return (.init(range: unit.range, latin: prefix + "'", issue: nil), 1)
     }
 }

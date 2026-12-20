@@ -298,26 +298,42 @@ private fun VipiAppContent(model: VipiModel) {
                                 activeChat != null &&
                                 peer != null -> {
                                 val ref = ConversationRef.Direct(peer)
-                                FriendConversationScreen(
-                                    activeChat,
-                                    peer,
-                                    model.knownLanguage,
-                                    animateBackground = model.animateConversationBackground,
-                                    waterClock = waterClock,
-                                    onConversationLanguage = {
-                                        model.selectConversationLanguage(ref, it)
-                                    },
-                                    onUseDefaultConversationLanguage = {
-                                        model.useDefaultConversationLanguage(ref)
-                                    },
-                                    onImmersionMode = model::selectImmersionMode,
-                                    notificationEducation = model.replyNotificationEducation,
-                                    onNotificationPermission = model::notificationPermissionChanged,
-                                    downloadsEnabled = model.translationFactory == null,
-                                    pendingJumpMessageId = model.pendingJumpMessageId,
-                                    onConsumeJumpMessage = { model.pendingJumpMessageId = null },
+                                val voiceContext = androidx.compose.ui.platform.LocalContext.current
+                                val voiceMotion = co.fallsoft.vipi.ui.rememberVipiMotionEnabled()
+                                val voicePlayback =
+                                    co.fallsoft.vipi.media.rememberVoiceNotePlaybackController(
+                                        peer,
+                                        voiceContext,
+                                        voiceMotion,
+                                    )
+                                androidx.compose.runtime.CompositionLocalProvider(
+                                    co.fallsoft.vipi.media.LocalVoiceNotePlaybackController provides
+                                        voicePlayback
                                 ) {
-                                    model.back()
+                                    FriendConversationScreen(
+                                        activeChat,
+                                        peer,
+                                        model.knownLanguage,
+                                        animateBackground = model.animateConversationBackground,
+                                        waterClock = waterClock,
+                                        onConversationLanguage = {
+                                            model.selectConversationLanguage(ref, it)
+                                        },
+                                        onUseDefaultConversationLanguage = {
+                                            model.useDefaultConversationLanguage(ref)
+                                        },
+                                        onImmersionMode = model::selectImmersionMode,
+                                        notificationEducation = model.replyNotificationEducation,
+                                        onNotificationPermission =
+                                            model::notificationPermissionChanged,
+                                        downloadsEnabled = model.translationFactory == null,
+                                        pendingJumpMessageId = model.pendingJumpMessageId,
+                                        onConsumeJumpMessage = {
+                                            model.pendingJumpMessageId = null
+                                        },
+                                    ) {
+                                        model.back()
+                                    }
                                 }
                             }
                             else -> {

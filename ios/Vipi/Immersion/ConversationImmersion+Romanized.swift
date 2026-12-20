@@ -354,14 +354,17 @@ extension ConversationImmersion {
             let remaining = ContinuousClock.now.duration(to: deadline)
             guard remaining > .zero else { throw ProviderError.timedOut }
             calls += 1
-            let target = try await enqueue(
+            let rawTarget = try await enqueue(
                 candidate.text, pair: direction, epoch: active, timeout: remaining,
                 priority: visibleTranslations[identity] != nil
             )
             .trimmingCharacters(in: .whitespacesAndNewlines)
             guard valid() else { return .aborted }
+            let sourcePrefix = (identity.text as NSString).substring(to: candidate.range.location)
+            let target = TranslationIntegrityGuard.stripRedundantLeadingArticle(
+                sourcePrefix: sourcePrefix, translation: rawTarget, targetLanguage: pair.target)
             guard !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else {
-                throw ProviderError.unavailable
+                continue
             }
             if target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
                 candidate.text.precomposedStringWithCanonicalMapping) != .orderedSame
@@ -380,9 +383,9 @@ extension ConversationImmersion {
                 guard valid() else { return .aborted }
                 let state = FullSentenceReadings.state(
                     text: target, language: pair.target, reading: resolved.value, failure: resolved.failure)
-                // A mandatory guide must actually exist before introducing the word.
+                // Skip only the candidate whose reading guide is unavailable instead of failing the message.
                 guard state.status != .unavailable else {
-                    throw ProviderError.unavailable
+                    continue
                 }
                 let word = IntroducedWord(
                     source: input, target: pair.target, key: candidate.key,

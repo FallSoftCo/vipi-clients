@@ -285,11 +285,15 @@ internal fun GroupMessageRow(
                                         it.sender == q.sender &&
                                         it.delivery != GroupDelivery.WITHHELD
                                 }
+                                val translated = original?.let {
+                                    translation.state(it.renderID, it.text)?.value
+                                }
                                 val display =
-                                    original?.let {
-                                        translation.state(it.renderID, it.text)?.value?.practiceText
-                                            ?: it.text
-                                    } ?: q.excerpt
+                                    co.fallsoft.vipi.chat.formatQuotedReplySnippet(
+                                        translated,
+                                        original?.text,
+                                        q.excerpt,
+                                    )
                                 val quoteJump: (() -> Unit)? = original?.let { row ->
                                     {
                                         if (onJumpToQuote != null) {
@@ -315,6 +319,7 @@ internal fun GroupMessageRow(
                                         gestures.registerQuote(message.renderID, it, quoteJump)
                                     },
                                     jump = quoteJump,
+                                    dominantLanguage = translated?.inputLanguage,
                                 )
                             }
                         },

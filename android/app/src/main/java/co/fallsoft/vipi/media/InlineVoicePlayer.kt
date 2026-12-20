@@ -67,10 +67,11 @@ import kotlinx.coroutines.launch
 
 /** Stop speech from the active note before a new microphone capture starts. */
 internal fun stopInlineVoicePlayback() {
+    VoiceNotePlaybackController.stopCurrent()
     NotePlayback.stopCurrent()
 }
 
-private enum class NoteState {
+internal enum class NoteState {
     IDLE,
     LOADING,
     PLAYING,
@@ -80,7 +81,7 @@ private enum class NoteState {
 }
 
 /** Only the current row owns a decoder or requests audio focus. All callbacks run on main. */
-private class NotePlayback(
+internal class NotePlayback(
     context: Context,
     private val scope: CoroutineScope,
     initialPositionMs: Long = 0L,
@@ -360,6 +361,8 @@ internal fun InlineVoicePlayer(
     motionEnabled: Boolean = defaultMediaMotionEnabled(),
     initialPositionMs: Long = 0L,
     autoPlayTrigger: Int = 0,
+    attachmentId: String? = null,
+    senderName: String? = null,
     onSaveResumePosition: ((positionMs: Long, durationMs: Long) -> Unit)? = null,
     onCompleted: (() -> Unit)? = null,
     onPlaybackPositionChanged: ((Long) -> Unit)? = null,
@@ -367,6 +370,30 @@ internal fun InlineVoicePlayer(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val shared = LocalVoiceNotePlaybackController.current
+    if (shared != null && attachmentId != null) {
+        HoistedInlineVoicePlayer(
+            controller = shared,
+            spec =
+                HoistedVoiceNoteSpec(
+                    attachmentId = attachmentId,
+                    senderName = senderName,
+                    duration = duration,
+                    motionEnabled = motionEnabled,
+                    initialPositionMs = initialPositionMs,
+                    autoPlayTrigger = autoPlayTrigger,
+                ),
+            callbacks =
+                HoistedVoiceNoteCallbacks(
+                    onSaveResumePosition = onSaveResumePosition,
+                    onCompleted = onCompleted,
+                    onPlaybackPositionChanged = onPlaybackPositionChanged,
+                    open = open,
+                ),
+            modifier = modifier,
+        )
+        return
+    }
     val scope = rememberCoroutineScope()
     val note =
         remember(context, scope) {
@@ -420,28 +447,155 @@ internal fun InlineVoicePlayer(
         }
     }
     val total = if (note.actualDuration > 0) note.actualDuration else duration.coerceAtLeast(0)
+    InlineVoicePlayerContent(
+        state = note.state,
+        position = note.position,
+        total = total,
+        speed = note.speed,
+        motionEnabled = motionEnabled,
+        motionSpecs = motionSpecs,
+        modifier = modifier,
+        onToggle = {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                note.activate { latestOpen() }
+        },
+        onSeekFraction = { fraction -> note.seekToFraction(fraction, total) },
+        onCycleSpeed = note::cycleSpeed,
+    )
+}
+
+private data class HoistedVoiceNoteSpec(
+    val attachmentId: String,
+    val senderName: String?,
+    val duration: Long,
+    val motionEnabled: Boolean,
+    val initialPositionMs: Long,
+    val autoPlayTrigger: Int,
+)
+
+private data class HoistedVoiceNoteCallbacks(
+    val onSaveResumePosition: ((positionMs: Long, durationMs: Long) -> Unit)?,
+    val onCompleted: (() -> Unit)?,
+    val onPlaybackPositionChanged: ((Long) -> Unit)?,
+    val open: suspend () -> ParcelFileDescriptor,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HoistedInlineVoicePlayer(
+    controller: VoiceNotePlaybackController,
+    spec: HoistedVoiceNoteSpec,
+    callbacks: HoistedVoiceNoteCallbacks,
+    modifier: Modifier,
+) {
+    val attachmentId = spec.attachmentId
+    val senderName = spec.senderName
+    val duration = spec.duration
+    val motionEnabled = spec.motionEnabled
+    val initialPositionMs = spec.initialPositionMs
+    val autoPlayTrigger = spec.autoPlayTrigger
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestOpen by rememberUpdatedState(callbacks.open)
+    val latestOnPositionChanged by rememberUpdatedState(callbacks.onPlaybackPositionChanged)
+    val latestOnSaveResume by rememberUpdatedState(callbacks.onSaveResumePosition)
+    val latestOnCompleted by rememberUpdatedState(callbacks.onCompleted)
+    val state = controller.stateFor(attachmentId, initialPositionMs)
+    val position = controller.positionFor(attachmentId, initialPositionMs)
+    val total = controller.durationFor(attachmentId, duration)
+    val speed = controller.speedFor(attachmentId)
+    val motionSpecs = remember { MediaMotionSpecs() }
+    DisposableEffect(controller, attachmentId) {
+        controller.setVisible(attachmentId, true)
+        onDispose { controller.setVisible(attachmentId, false) }
+    }
+    LaunchedEffect(position) { latestOnPositionChanged?.invoke(position) }
+    LaunchedEffect(autoPlayTrigger) {
+        if (
+            autoPlayTrigger > 0 &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                state != VoiceNotePlayState.PLAYING &&
+                state != VoiceNotePlayState.LOADING
+        ) {
+            controller.toggle(
+                attachmentId = attachmentId,
+                senderName = senderName,
+                initialPositionMs = initialPositionMs,
+                durationHintMs = duration,
+                onPersistPosition = { pos, dur -> latestOnSaveResume?.invoke(pos, dur) },
+                onFinished = { latestOnCompleted?.invoke() },
+                open = { latestOpen() },
+            )
+            controller.applyInheritedSpeed(attachmentId, NotePlayback.sharedAutoAdvanceSpeed)
+        }
+    }
+    val mappedState =
+        when (state) {
+            VoiceNotePlayState.IDLE -> NoteState.IDLE
+            VoiceNotePlayState.LOADING -> NoteState.LOADING
+            VoiceNotePlayState.PLAYING -> NoteState.PLAYING
+            VoiceNotePlayState.PAUSED -> NoteState.PAUSED
+            VoiceNotePlayState.FINISHED -> NoteState.FINISHED
+            VoiceNotePlayState.FAILED -> NoteState.FAILED
+        }
+    InlineVoicePlayerContent(
+        state = mappedState,
+        position = position,
+        total = total,
+        speed = speed,
+        motionEnabled = motionEnabled,
+        motionSpecs = motionSpecs,
+        modifier = modifier,
+        onToggle = {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                controller.toggle(
+                    attachmentId = attachmentId,
+                    senderName = senderName,
+                    initialPositionMs = initialPositionMs,
+                    durationHintMs = duration,
+                    onPersistPosition = { pos, dur -> latestOnSaveResume?.invoke(pos, dur) },
+                    onFinished = { latestOnCompleted?.invoke() },
+                    open = { latestOpen() },
+                )
+            }
+        },
+        onSeekFraction = { fraction -> controller.seekToFraction(attachmentId, fraction, total) },
+        onCycleSpeed = controller::cycleSpeed,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InlineVoicePlayerContent(
+    state: NoteState,
+    position: Long,
+    total: Long,
+    speed: Float,
+    motionEnabled: Boolean,
+    motionSpecs: MediaMotionSpecs,
+    modifier: Modifier,
+    onToggle: () -> Unit,
+    onSeekFraction: (Float) -> Unit,
+    onCycleSpeed: () -> Unit,
+) {
     val action =
-        when (note.state) {
+        when (state) {
             NoteState.PLAYING -> R.string.media_pause
             NoteState.FAILED -> R.string.try_again
             else -> R.string.media_open_voice
         }
     val showSpeed =
         VoiceNoteSpeedPolicy.shouldShowControl(
-            isPlaying = note.state == NoteState.PLAYING,
-            isPaused = note.state == NoteState.PAUSED,
+            isPlaying = state == NoteState.PLAYING,
+            isPaused = state == NoteState.PAUSED,
         )
     Column(modifier.widthIn(min = 150.dp, max = 216.dp).testTag("inline-voice-player")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
-                onClick = {
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-                        note.activate { latestOpen() }
-                },
+                onClick = onToggle,
                 modifier = Modifier.size(48.dp),
-                enabled = note.state != NoteState.LOADING,
+                enabled = state != NoteState.LOADING,
             ) {
-                if (note.state == NoteState.LOADING) {
+                if (state == NoteState.LOADING) {
                     val label = stringResource(R.string.media_voice)
                     CircularProgressIndicator(
                         Modifier.size(20.dp).semantics { contentDescription = label },
@@ -449,7 +603,7 @@ internal fun InlineVoicePlayer(
                     )
                 } else
                     Icon(
-                        when (note.state) {
+                        when (state) {
                             NoteState.PLAYING -> Icons.Outlined.Pause
                             NoteState.FAILED -> Icons.Outlined.Refresh
                             else -> Icons.Outlined.PlayArrow
@@ -459,10 +613,9 @@ internal fun InlineVoicePlayer(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 VoiceNoteScrubTrack(
-                    progress =
-                        if (total > 0) (note.position.toFloat() / total).coerceIn(0f, 1f) else 0f,
+                    progress = if (total > 0) (position.toFloat() / total).coerceIn(0f, 1f) else 0f,
                     enabled = total > 0L,
-                    onSeekFraction = { fraction -> note.seekToFraction(fraction, total) },
+                    onSeekFraction = onSeekFraction,
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -471,7 +624,7 @@ internal fun InlineVoicePlayer(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        DateUtils.formatElapsedTime(note.position / 1000) +
+                        DateUtils.formatElapsedTime(position / 1000) +
                             " / " +
                             DateUtils.formatElapsedTime(total / 1000),
                         modifier = Modifier.testTag("voice-playback-position"),
@@ -500,7 +653,7 @@ internal fun InlineVoicePlayer(
                                 ExitTransition.None
                             },
                     ) {
-                        val speedLabel = VoiceNoteSpeedPolicy.label(note.speed)
+                        val speedLabel = VoiceNoteSpeedPolicy.label(speed)
                         val speedDesc =
                             stringResource(R.string.voice_playback_speed_desc, speedLabel)
                         val cycleSpeedAction = stringResource(R.string.voice_playback_speed_action)
@@ -512,14 +665,14 @@ internal fun InlineVoicePlayer(
                                     .clickable(
                                         role = Role.Button,
                                         onClickLabel = cycleSpeedAction,
-                                        onClick = note::cycleSpeed,
+                                        onClick = onCycleSpeed,
                                     )
                                     .semantics(mergeDescendants = true) {
                                         contentDescription = speedDesc
                                         customActions =
                                             listOf(
                                                 CustomAccessibilityAction(cycleSpeedAction) {
-                                                    note.cycleSpeed()
+                                                    onCycleSpeed()
                                                     true
                                                 }
                                             )
@@ -550,7 +703,7 @@ internal fun InlineVoicePlayer(
                 }
             }
         }
-        if (note.state == NoteState.FAILED)
+        if (state == NoteState.FAILED)
             Text(
                 stringResource(R.string.media_open_error),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -78,7 +78,7 @@ enum LocalLanguageCatalog {
 
     // These languages retain their source and saved settings. The platform
     // reading leaves unwritten vowels or produces unreadable marked output.
-    static let limitedReading: Set<String> = ["fa", "he", "th", "ur"]
+    static let limitedReading: Set<String> = []
     static let additionalPractice = codes.subtracting(commonPractice).subtracting(limitedReading)
 
     static func offersPractice(

@@ -78,10 +78,18 @@ enum IncrementalWords {
                 if name == .personalName || name == .placeName || name == .organizationName { continue }
             }
             let kind = tagger.tag(at: item.range.lowerBound, unit: .word, scheme: .lexicalClass).0
+            let isPreferred: Bool =
+                if kind == .noun || kind == .verb || kind == .adjective || kind == .adverb {
+                    true
+                } else if kind == nil || kind == .other || kind == .otherWord {
+                    !TranslationIntegrityGuard.isLowPriorityFunctionWord(item.word, language: language)
+                } else {
+                    false
+                }
             values.append(
                 Token(
                     range: item.ns, text: item.word, key: normalized(item.word, language: language),
-                    preferred: kind == .noun || kind == .verb || kind == .adjective || kind == .adverb))
+                    preferred: isPreferred))
         }
         return values
     }

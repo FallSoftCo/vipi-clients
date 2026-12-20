@@ -71,17 +71,18 @@ internal object FullMessageReadings {
             "te" to "Telugu-Latin",
             "ug" to "Arabic-Latin; Latin-ASCII",
         )
-    private val dedicatedReaders = setOf("ar", "ja", "ko", "zh")
+    private val dedicatedReaders = setOf("ar", "fa", "he", "ja", "ko", "th", "ur", "zh")
 
     fun supports(language: String) = language in dedicatedReaders || language in scriptTransforms
 
     fun policy(language: String): String =
         listOf(
-                "full-message-readings-5:indo-aryan-schwa-1:${ArabicReadings.POLICY}:status-1:full-text-65536:kana-65536:ja-native-span-16384:reading-720896",
+                "full-message-readings-6:indo-aryan-schwa-2:${ArabicReadings.POLICY}:lex-1:script-fixes-1:status-1:full-text-65536:kana-65536:ja-native-span-16384:reading-720896",
                 language,
                 when (language) {
                     "zh" -> "${ChineseReadings.POLICY}:${ChineseReadings.DATA_SHA256}"
                     "ar" -> "${ArabicReadings.POLICY}:${ArabicReadings.DATA_SHA256}"
+                    in LexiconReadings.supportedLanguages -> LexiconReadings.policyFor(language)
                     else -> "native-reader-1"
                 },
                 android.os.Build.VERSION.SDK_INT.toString(),
@@ -91,6 +92,48 @@ internal object FullMessageReadings {
 
     private var chinese: ChineseReadings? = null
     private var arabic: ArabicReadings? = null
+    private val lexicons = mutableMapOf<String, LexiconReadings>()
+
+    @Synchronized
+    private fun lexicon(context: Context, language: String): LexiconReadings {
+        lexicons[language]?.let {
+            return it
+        }
+        val stem = LexiconReadings.resourceStem(language)
+        val loaded =
+            runCatching {
+                context.assets.open("readings/$stem.tsv").use {
+                    LexiconReadings.fromTsvStream(language, it)
+                }
+            }
+                .getOrNull()
+                ?: runCatching {
+                    context.assets.open("readings/$stem.tsv.gz").use {
+                        LexiconReadings.fromGzipStream(language, it)
+                    }
+                }
+                    .getOrNull()
+                ?: LexiconReadings.fromClasspath(language)
+                ?: LexiconReadings.empty(language)
+        lexicons[language] = loaded
+        return loaded
+    }
+
+    internal fun thaiWordRanges(slice: String): List<IntRange> {
+        if (slice.isEmpty()) return emptyList()
+        val iterator =
+            android.icu.text.BreakIterator.getWordInstance(java.util.Locale.forLanguageTag("th"))
+        iterator.setText(slice)
+        val ranges = mutableListOf<IntRange>()
+        var start = iterator.first()
+        var end = iterator.next()
+        while (end != android.icu.text.BreakIterator.DONE) {
+            if (end > start) ranges += start until end
+            start = end
+            end = iterator.next()
+        }
+        return ranges
+    }
 
     @Synchronized
     private fun chinese(context: Context): ChineseReadings? {
@@ -236,6 +279,40 @@ internal object FullMessageReadings {
             Character.ENCLOSING_MARK.toInt(),
         )
 
+    internal fun normalizeForPlatform(slice: String, language: String?): String =
+        when (language) {
+            "bg" -> slice.replace('\u040D', '\u0418').replace('\u045D', '\u0438')
+            "mk" ->
+                slice
+                    .replace('\u040D', '\u0418')
+                    .replace('\u045D', '\u0438')
+                    .replace('\u0400', '\u0415')
+                    .replace('\u0450', '\u0435')
+            "ka" ->
+                buildString(slice.length) {
+                    for (ch in slice) {
+                        if (ch in '\u1C90'..'\u1CBA') append((ch.code - 0x1C90 + 0x10D0).toChar())
+                        else append(ch)
+                    }
+                }
+            else -> slice
+        }
+
+    internal fun sanitizePlatformOutput(output: String, language: String?): String =
+        when (language) {
+            "ml" ->
+                output
+                    .replace("\u0D7F", "k")
+                    .replace("\u0D54", "m")
+                    .replace("\u0D55", "y")
+                    .replace("\u0D56", "l")
+                    .replace("\u0D3D", "")
+            "ta" -> output.replace("\u0BD0", "om")
+            "te" -> output.replace("\u0C3D", "").replace("\u0C58", "ts").replace("\u0C59", "dz")
+            "kn" -> output.replace("\u0CDD", "n")
+            else -> output
+        }
+
     private fun platform(
         text: String,
         id: String,
@@ -244,9 +321,9 @@ internal object FullMessageReadings {
     ): String {
         val converter = Transliterator.getInstance(id)
         fun convertSlice(slice: String): String {
-            val base = converter.transliterate(slice)
-            // ICU's Malayalam-Latin converts 5 of 6 chillu letters but leaves chillu-k (U+0D7F).
-            return if (language == "ml") base.replace("\u0D7F", "k") else base
+            val normalized = normalizeForPlatform(slice, language)
+            val base = converter.transliterate(normalized)
+            return sanitizePlatformOutput(base, language)
         }
         val output = StringBuilder()
         var offset = 0
@@ -279,19 +356,8 @@ internal object FullMessageReadings {
         return output.toString()
     }
 
-    private fun indoAryan(text: String, language: String, protected: List<IntRange>): String {
-        val output = StringBuilder()
-        var offset = 0
-        for (range in protected) {
-            output.append(
-                IndoAryanReadings.resolve(text.substring(offset, range.first), language).reading
-            )
-            output.append(text, range.first, range.last + 1)
-            offset = range.last + 1
-        }
-        output.append(IndoAryanReadings.resolve(text.substring(offset), language).reading)
-        return output.toString()
-    }
+    private fun indoAryan(text: String, language: String, protected: List<IntRange>): String =
+        IndoAryanReadings.resolve(text, language).reading
 
     private fun complete(text: String?): FullMessageReading =
         when {
@@ -330,8 +396,9 @@ internal object FullMessageReadings {
                     literalIndex++
                 } else {
                     end = minOf(words.following(offset), literal?.first ?: text.length)
-                    val base = converter.transliterate(text.substring(offset, end))
-                    rendered = if (language == "ml") base.replace("\u0D7F", "k") else base
+                    val normalized = normalizeForPlatform(text.substring(offset, end), language)
+                    val base = converter.transliterate(normalized)
+                    rendered = sanitizePlatformOutput(base, language)
                 }
                 add((offset until end) to rendered)
                 offset = end
@@ -363,6 +430,11 @@ internal object FullMessageReadings {
                     arabic(context).resolve(text).pieces.map {
                         (it.startUTF16 until it.endUTF16) to it.rendered
                     }
+                in LexiconReadings.supportedLanguages ->
+                    lexicon(context, language)
+                        .resolve(text, if (language == "th") ::thaiWordRanges else null)
+                        .pieces
+                        .map { (it.startUTF16 until it.endUTF16) to it.rendered }
                 "ug" ->
                     UyghurReadings.resolve(text).pieces.map {
                         (it.startUTF16 until it.endUTF16) to it.rendered
@@ -435,6 +507,8 @@ internal object FullMessageReadings {
                             ?: platform(text, "Han-Latin", protected)
                     )
                 "ar" -> complete(arabic(context).resolve(text).reading)
+                in LexiconReadings.supportedLanguages ->
+                    complete(readLexicon(context, text, language))
                 "ug" -> complete(uyghur(text, protected))
                 in IndoAryanReadings.supportedLanguages ->
                     complete(indoAryan(text, language, protected))
@@ -449,4 +523,9 @@ internal object FullMessageReadings {
             FullMessageReading.unavailable(FullMessageReadingFailure.PRODUCER_FAILURE)
         }
     }
+
+    private fun readLexicon(context: Context, text: String, language: String): String =
+        lexicon(context, language)
+            .resolve(text, if (language == "th") ::thaiWordRanges else null)
+            .reading
 }

@@ -139,13 +139,14 @@ class TranslationIntegrityGuardTest {
                 "ug",
             )
         )
+        // Non-English 4-char inflected nouns (e.g. Serbian `кафа -> кафу`) now attest cleanly
+        // via 3-scalar stem tolerance while English `work` vs `world` remains strict.
         assertTrue(
             TranslationIntegrityGuard.isContextuallyAttested(
-                    "кафа",
-                    "Пијемо кафу сутра",
-                    "sr",
-                )
-                .not()
+                "кафа",
+                "Пијемо кафу сутра",
+                "sr",
+            )
         )
         assertTrue(
             TranslationIntegrityGuard.isContextuallyAttested(

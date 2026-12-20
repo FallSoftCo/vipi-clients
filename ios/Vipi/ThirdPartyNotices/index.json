@@ -1335,5 +1335,40 @@
     "file": "license-592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22.txt",
     "sha256": "592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22",
     "origin": "Camel Morph MSA v1.0 \u00a9 2024 by New York University Abu Dhabi is licensed under CC BY 4.0 (LREC-COLING 2024; https://github.com/CAMeL-Lab/camel_morph)."
+  },
+  {
+    "id": "reading-lexicons-CC0-1.0",
+    "title": "Reading Lexicon CC0-1.0 Sources (thai2rom, PyThaiNLP, HomoRich-G2P-Persian)",
+    "file": "license-377c930db9d5460a962a23412c9c9a12ea7eb504978104e6656b3582deb255db.txt",
+    "sha256": "377c930db9d5460a962a23412c9c9a12ea7eb504978104e6656b3582deb255db",
+    "origin": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "reading-lexicons-CC-BY-SA-4.0",
+    "title": "Reading Lexicon CC BY-SA 4.0 Sources (Kaikki/Wiktionary Urdu & Hebrew, FrequencyWords, wordfreq)",
+    "file": "license-571bdcc4766d40a0992938d120fa9470f10a665e2798b510809b943e89492332.txt",
+    "sha256": "571bdcc4766d40a0992938d120fa9470f10a665e2798b510809b943e89492332",
+    "origin": "https://kaikki.org/dictionary/index.html"
+  },
+  {
+    "id": "dictabert-menaked-CC-BY-4.0",
+    "title": "DictaBERT-large-char-menaked \u2014 Dicta (CC BY 4.0, Hebrew reading lexicon)",
+    "file": "license-651be80c80007d9eb4601f2814cb3e431386c278d3e7a4a7b46f29cf4d4c1319.txt",
+    "sha256": "651be80c80007d9eb4601f2814cb3e431386c278d3e7a4a7b46f29cf4d4c1319",
+    "origin": "https://huggingface.co/dicta-il/dictabert-large-char-menaked"
+  },
+  {
+    "id": "reading-lexicons-MIT-NOTICE",
+    "title": "Reading Lexicon MIT Components (persian-g2p-tiny, Nakdimon, IndicXlit, FrequencyWords)",
+    "file": "license-df665bb9f1b423aff842007f51576be02e49b98e0c21cea6c25014457f563bcc.txt",
+    "sha256": "df665bb9f1b423aff842007f51576be02e49b98e0c21cea6c25014457f563bcc",
+    "origin": "https://github.com/elazarg/nakdimon"
+  },
+  {
+    "id": "icu-thai-breakiterator-Unicode-3.0",
+    "title": "ICU Thai BreakIterator Dictionary (Unicode License, Thai reading lexicon)",
+    "file": "license-a43278401c46460e00c4a3e0a2e2202ae092ffd1ac4bae50c62cc47aed15fe82.txt",
+    "sha256": "a43278401c46460e00c4a3e0a2e2202ae092ffd1ac4bae50c62cc47aed15fe82",
+    "origin": "https://www.unicode.org/license.txt"
   }
 ]

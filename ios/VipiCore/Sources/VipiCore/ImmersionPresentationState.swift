@@ -38,6 +38,17 @@ public struct WordReplacement: Sendable, Equatable, Codable {
         self.target = target
         self.reading = reading
     }
+
+    public static func ranges(_ words: [WordReplacement], reading: Bool) -> [NSRange] {
+        var shift = 0
+        return words.map { word in
+            let inserted = reading ? (word.reading ?? word.target) : word.target
+            let insertedLen = inserted.utf16.count
+            let start = word.start + shift
+            shift += insertedLen - word.length
+            return NSRange(location: start, length: insertedLen)
+        }
+    }
 }
 
 public struct FullMessageTranslation: Sendable, Equatable, Codable {

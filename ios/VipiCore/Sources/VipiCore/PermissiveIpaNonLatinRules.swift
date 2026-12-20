@@ -44,7 +44,8 @@ enum PermissiveIpaNonLatinRules {
     // 13. Macedonian (mk)
     private static let mkTable: [Unicode.Scalar: IpaSegment] = [
         "а": IpaSegment(ipa: "a", isVowel: true), "е": IpaSegment(ipa: "ɛ", isVowel: true),
-        "и": IpaSegment(ipa: "i", isVowel: true), "о": IpaSegment(ipa: "ɔ", isVowel: true),
+        "ѐ": IpaSegment(ipa: "ɛ", isVowel: true), "и": IpaSegment(ipa: "i", isVowel: true),
+        "ѝ": IpaSegment(ipa: "i", isVowel: true), "о": IpaSegment(ipa: "ɔ", isVowel: true),
         "у": IpaSegment(ipa: "u", isVowel: true), "б": IpaSegment(ipa: "b", isVowel: false),
         "в": IpaSegment(ipa: "v", isVowel: false), "г": IpaSegment(ipa: "ɡ", isVowel: false),
         "д": IpaSegment(ipa: "d", isVowel: false), "ѓ": IpaSegment(ipa: "ɟ", isVowel: false),

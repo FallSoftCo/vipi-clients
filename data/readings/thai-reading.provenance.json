@@ -1,0 +1,45 @@
+{
+  "schema": "vipi-reading-data-provenance-1",
+  "language": "th",
+  "policy": "th-readings-1",
+  "runtime_data": "thai-reading.tsv.gz",
+  "entries": 31913,
+  "bytes": 275037,
+  "uncompressed_bytes": 851000,
+  "sha256": "db9ab703a669066c652bff9192a72dcafc4898c8fc1f5d3618605272e21db6f1",
+  "source_export": "scripts/curate-reading-lexicons.py",
+  "license": "CC0-1.0 + Apache-2.0 + Unicode-3.0",
+  "upstreams": [
+    {
+      "name": "wannaphong/thai-romanization (thai2rom-dataset)",
+      "license": "CC0-1.0 / Apache-2.0",
+      "attribution": "thai2rom-dataset (CC0-1.0) and thai-romanization (Apache-2.0) by Wannaphong Phatthiyaphaibun.",
+      "url": "https://github.com/wannaphong/thai-romanization"
+    },
+    {
+      "name": "PyThaiNLP corpus (tnc_freq.txt, words_th.txt)",
+      "license": "CC0-1.0",
+      "attribution": "PyThaiNLP tnc_freq.txt and words_th.txt (CC0-1.0).",
+      "url": "https://github.com/PyThaiNLP/pythainlp"
+    },
+    {
+      "name": "PyThaiNLP icubrk_th.txt (ICU Thai BreakIterator dictionary)",
+      "license": "Unicode License Agreement (2016) / Unicode-3.0",
+      "attribution": "Copyright © Unicode, Inc. ICU Thai word-break dictionary.",
+      "url": "https://www.unicode.org/license.txt"
+    },
+    {
+      "name": "PyThaiNLP thai2rom_onnx",
+      "license": "Apache-2.0",
+      "attribution": "PyThaiNLP thai2rom_onnx (Apache-2.0) fallback for rare OOV ICU tokens.",
+      "url": "https://github.com/PyThaiNLP/pythainlp"
+    }
+  ],
+  "curation": {
+    "stripped_keys": 87,
+    "overrides_applied": 0,
+    "overrides_added": 0
+  },
+  "reproduce": "python3 scripts/curate-reading-lexicons.py --input-dir <lexicon-out-dir>",
+  "semantics": "Frequency-ordered RTGS Thai reading lexicon derived from pure CC0-1.0, Apache-2.0, and Unicode-licensed sources (zero GPL/LGPL, zero CC BY-SA). Keys containing maiyamok (ๆ) are excluded so runtime ICU/NLTokenizer segmentation expands reduplication cleanly."
+}

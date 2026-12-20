@@ -496,27 +496,15 @@ object MessageSegmentation {
                 return SegmentClassification(sourceCode, mixedDistinctScripts = true)
             }
             if (hasTargetScript && !hasSourceScript) {
-                if (matchesShortTarget(trimmed, targetCode, sourceCode, normalizedHyps)) {
-                    return SegmentClassification(targetCode)
-                }
-                val tCount = tokenCountProvider(trimmed, targetCode)
-                if (!nonLatin && tCount < 3 && (top == null || top.first == targetCode)) {
-                    return SegmentClassification(targetCode)
-                }
-                if (!nonLatin && tCount >= 3) {
-                    if (
-                        top != null &&
-                            top.first != sourceCode &&
-                            top.first != targetCode &&
-                            top.second >= 0.75f &&
-                            top.second > targetScore + 0.25f
-                    ) {
-                        return SegmentClassification(top.first)
-                    }
-                    if (top == null || top.first == targetCode)
-                        return SegmentClassification(targetCode)
-                }
-                return SegmentClassification(sourceCode)
+                return classifyTargetScriptSegment(
+                    trimmed,
+                    sourceCode,
+                    targetCode,
+                    nonLatin,
+                    normalizedHyps,
+                    targetScore,
+                    tokenCountProvider,
+                )
             }
             if (!hasSourceScript && !hasTargetScript) {
                 if (
@@ -566,5 +554,60 @@ object MessageSegmentation {
             }
         }
         return SegmentClassification(sourceCode)
+    }
+
+    private fun classifyTargetScriptSegment(
+        trimmed: String,
+        sourceCode: String,
+        targetCode: String,
+        nonLatin: Boolean,
+        normalizedHyps: List<Pair<String, Float>>,
+        targetScore: Float,
+        tokenCountProvider: (String, String) -> Int,
+    ): SegmentClassification {
+        if (targetCode == "ug" && looksLikeUyghur(trimmed)) return SegmentClassification("ug")
+        if (matchesShortTarget(trimmed, targetCode, sourceCode, normalizedHyps)) {
+            return SegmentClassification(targetCode)
+        }
+        if (nonLatin) return SegmentClassification(targetCode)
+        val top = normalizedHyps.firstOrNull()
+        val tCount = tokenCountProvider(trimmed, targetCode)
+        if (tCount < 3 && (top == null || top.first == targetCode)) {
+            return SegmentClassification(targetCode)
+        }
+        if (tCount >= 3) {
+            if (
+                top != null &&
+                    top.first != sourceCode &&
+                    top.first != targetCode &&
+                    top.second >= 0.75f &&
+                    top.second > targetScore + 0.25f
+            ) {
+                return SegmentClassification(top.first)
+            }
+            if (top == null || top.first == targetCode) return SegmentClassification(targetCode)
+        }
+        return SegmentClassification(sourceCode)
+    }
+
+    private val uyghurDistinctCodePoints =
+        setOf(0x06C6, 0x06C7, 0x06C8, 0x06CB, 0x06D0, 0x06D5, 0x06AD)
+
+    fun looksLikeUyghur(text: String): Boolean {
+        var arabicLetters = 0
+        var uyghurMarkers = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            if (
+                Character.UnicodeScript.of(cp) == Character.UnicodeScript.ARABIC &&
+                    Character.isLetter(cp)
+            ) {
+                arabicLetters++
+                if (cp in uyghurDistinctCodePoints) uyghurMarkers++
+            }
+            i += Character.charCount(cp)
+        }
+        return arabicLetters >= 3 && uyghurMarkers >= 2
     }
 }

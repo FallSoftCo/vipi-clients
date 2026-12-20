@@ -97,12 +97,18 @@ extension ChatFeatures.Reply {
 struct ReplyExcerptView: View {
     let author: String
     let excerpt: String
+    var dominantLanguage: String? = nil
     var body: some View {
+        let direction = ImmersionBidi.baseWritingDirection(
+            for: dominantLanguage, text: excerpt, preferDominantLanguage: dominantLanguage != nil)
         HStack(spacing: 8) {
             Capsule().fill(VipiDesign.focus).frame(width: 3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(author).font(.caption.weight(.semibold)).foregroundStyle(VipiDesign.focus)
-                Text(excerpt).font(.subheadline).lineLimit(2)
+                Text(excerpt)
+                    .font(.subheadline)
+                    .lineLimit(2)
+                    .environment(\.layoutDirection, direction == .rightToLeft ? .rightToLeft : .leftToRight)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -116,10 +122,11 @@ struct BubbleQuotedReplyCard: View {
     let author: String
     let excerpt: String
     var fill: Color = Color.primary.opacity(0.08)
+    var dominantLanguage: String? = nil
     var body: some View {
         BubbleQuoteCardLayout {
             RoundedRectangle(cornerRadius: 9, style: .continuous).fill(fill)
-            ReplyExcerptView(author: author, excerpt: excerpt)
+            ReplyExcerptView(author: author, excerpt: excerpt, dominantLanguage: dominantLanguage)
         }
     }
 }

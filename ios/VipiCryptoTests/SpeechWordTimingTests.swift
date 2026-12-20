@@ -189,8 +189,8 @@ import VipiCore
         XCTAssertNil(player.activeWord)
     }
     func testCompleteNativeWordMapsToCompleteReaderPieces() throws {
-        // Unvocalized Arabic is intentionally shielded from synthetic phonetic romanization.
-        XCTAssertNil(FullSentenceReadings.resolve("الماء والخبز", language: "ar"))
+        // Unvocalized Arabic now resolves via the bundled Camel Morph MSA lexicon (RC3 d2cd60d9).
+        XCTAssertNotNil(FullSentenceReadings.resolve("الماء والخبز", language: "ar"))
         for (language, text, word) in [
             ("zh", "水和面包", "面包"), ("ja", "明日はコーヒーを飲みましょう。", "コーヒー"), ("ko", "내일 커피를 마셔요.", "커피"),
             ("ar", "المَاءُ وَالخُبْزُ", "وَالخُبْزُ")

@@ -1,0 +1,254 @@
+{
+  "schema": "vipi-multilang-immersion-vectors-v1",
+  "lexicons": {
+    "th": {
+      "policy": "th-readings-1",
+      "sha256": "db9ab703a669066c652bff9192a72dcafc4898c8fc1f5d3618605272e21db6f1",
+      "min_entries": 31000
+    },
+    "fa": {
+      "policy": "fa-readings-1",
+      "sha256": "b35fa4a8a8bd8c9baea2f515ce9194cf2c61c73498ee1de0ca46aaace7b67e49",
+      "min_entries": 30000
+    },
+    "ur": {
+      "policy": "ur-readings-1",
+      "sha256": "f9b127b42605966fe57e73fc4dc82956c9eed5cc3edc88eaadcb7a57e7fdcbd3",
+      "min_entries": 23000
+    },
+    "he": {
+      "policy": "he-readings-1",
+      "sha256": "98658968b4ffc3370901734b1abaef82796f62c3918f63b7eab8a66d9b30c6e6",
+      "min_entries": 29000
+    }
+  },
+  "forbidden_artifacts": [
+    "◌",
+    "slạm",
+    "ḥạlt",
+    "şlwm",
+    "šlwm"
+  ],
+  "reading_vectors": [
+    {
+      "name": "th_greeting",
+      "language": "th",
+      "input": "สวัสดีครับ",
+      "expected_reading": "sawatdi khrap"
+    },
+    {
+      "name": "th_maiyamok_attached",
+      "language": "th",
+      "input": "ช้าๆ",
+      "expected_reading": "cha cha"
+    },
+    {
+      "name": "th_maiyamok_spaced",
+      "language": "th",
+      "input": "ช้า ๆ",
+      "expected_reading": "cha cha"
+    },
+    {
+      "name": "th_url_preserved",
+      "language": "th",
+      "input": "สวัสดี https://vipi.example/th",
+      "expected_reading": "sawatdi https://vipi.example/th"
+    },
+    {
+      "name": "fa_greeting_punct",
+      "language": "fa",
+      "input": "سلام، حالت چطوره؟",
+      "expected_reading": "salam, halat chetore?"
+    },
+    {
+      "name": "fa_zwnj_and_plain",
+      "language": "fa",
+      "input": "می‌خوام برم",
+      "expected_reading": "mikham beram"
+    },
+    {
+      "name": "fa_curated_overrides",
+      "language": "fa",
+      "input": "خوشوقتم عصر خوشحالم",
+      "expected_reading": "khoshvaqtam asr khoshhalam"
+    },
+    {
+      "name": "fa_arabic_variants_normalized",
+      "language": "fa",
+      "input": "خوشوقتم",
+      "expected_reading": "khoshvaqtam"
+    },
+    {
+      "name": "ur_greeting_and_punct",
+      "language": "ur",
+      "input": "سلام، آپ کیسے ہیں؟",
+      "expected_reading": "salaam, aap kaise hain?"
+    },
+    {
+      "name": "ur_full_stop_excluded_from_token",
+      "language": "ur",
+      "input": "آپ سے مل کر۔",
+      "expected_reading": "aap se mil kar."
+    },
+    {
+      "name": "ur_curated_overrides",
+      "language": "ur",
+      "input": "بہتر براہ دیر ٹریفک ہوٹل ملتے اللہ",
+      "expected_reading": "behtar barah der traffic hotel milte allah"
+    },
+    {
+      "name": "he_greeting",
+      "language": "he",
+      "input": "שלום, מה שלומך?",
+      "expected_reading": "shalom, ma shlomkha?"
+    },
+    {
+      "name": "he_curated_overrides",
+      "language": "he",
+      "input": "טובה נעים בבוקר נתראה מזג מאחר הבית",
+      "expected_reading": "tova na'im baboker nitra'e mezeg me'acher habayit"
+    },
+    {
+      "name": "he_proclitic_fallback_ashrai_wifi",
+      "language": "he",
+      "input": "באשראי והוויפי",
+      "expected_reading": "be'ashrai vehawaifai"
+    },
+    {
+      "name": "he_niqqud_stripped_lookup",
+      "language": "he",
+      "input": "שָׁלוֹם",
+      "expected_reading": "shalom"
+    },
+    {
+      "name": "ug_greeting_full_vowels",
+      "language": "ug",
+      "input": "ياخشىمۇسىز؟",
+      "expected_reading": "yaxshimusiz?"
+    },
+    {
+      "name": "ug_extended_vowels_and_hamza",
+      "language": "ug",
+      "input": "ئۇيغۇرچە، ئۆي، ۋە",
+      "expected_reading": "uyghurche, öy, we"
+    }
+  ],
+  "indo_aryan_vectors": [
+    {
+      "name": "bn_khanda_ta_dead_t",
+      "language": "bn",
+      "input": "উৎসব",
+      "expected_reading": "utsob"
+    },
+    {
+      "name": "hi_om_and_avagraha",
+      "language": "hi",
+      "input": "ॐ नमः",
+      "expected_reading": "oṃ namaḥ"
+    },
+    {
+      "name": "hi_url_preserved",
+      "language": "hi",
+      "input": "नमस्ते https://vipi.example/hi",
+      "expected_reading": "namaste https://vipi.example/hi"
+    }
+  ],
+  "korean_jamo_vectors": [
+    {
+      "name": "ko_kkk_laughter",
+      "input": "ㅋㅋㅋ",
+      "expected_reading": "kkk"
+    },
+    {
+      "name": "ko_hhh_laughter",
+      "input": "ㅎㅎ",
+      "expected_reading": "hh"
+    },
+    {
+      "name": "ko_crying_yuyu",
+      "input": "ㅠㅠ",
+      "expected_reading": "yuyu"
+    },
+    {
+      "name": "ko_crying_uu",
+      "input": "ㅜㅜ",
+      "expected_reading": "uu"
+    }
+  ],
+  "japanese_terminal_tsu_vectors": [
+    {
+      "name": "ja_ah_tsu",
+      "input": "あっ",
+      "expected_reading": "a'"
+    },
+    {
+      "name": "ja_eh_tsu",
+      "input": "えっ",
+      "expected_reading": "e'"
+    }
+  ],
+  "mk_ipa_vectors": [
+    {
+      "name": "mk_grave_i_and_e",
+      "input": "ѝѐ",
+      "expected_non_empty": true
+    }
+  ],
+  "gate3_multilang_vectors": [
+    { "name": "sw_infinitive_to_conjugated", "lang": "sw", "isolated": "kula", "sentence": "tunakula chakula", "expected": true },
+    { "name": "sw_verb_chain_kunywa", "lang": "sw", "isolated": "kunywa", "sentence": "ninakunywa kahawa", "expected": true },
+    { "name": "sw_noun_class_and_locative", "lang": "sw", "isolated": "nyumba", "sentence": "tuko nyumbani leo", "expected": true },
+    { "name": "sw_anti_collision_nyumba_nyama", "lang": "sw", "isolated": "nyumba", "sentence": "ninakula nyama leo", "expected": false },
+    { "name": "he_proclitic_rakevet", "lang": "he", "isolated": "רכבת", "sentence": "איפה תחנת הרכבת", "expected": true },
+    { "name": "he_sofit_and_niqqud", "lang": "he", "isolated": "שָׁלוֹם", "sentence": "שלום לכולם", "expected": true },
+    { "name": "he_plural_suffix", "lang": "he", "isolated": "ספר", "sentence": "קראתי ספרים טובים", "expected": true },
+    { "name": "he_anti_collision", "lang": "he", "isolated": "קפה", "sentence": "אני שותה מים קרים", "expected": false },
+    { "name": "ko_single_syllable_water", "lang": "ko", "isolated": "물", "sentence": "물을 마셨어요", "expected": true },
+    { "name": "ko_single_syllable_house", "lang": "ko", "isolated": "집", "sentence": "집에 갔어요", "expected": true },
+    { "name": "ko_single_syllable_book", "lang": "ko", "isolated": "책", "sentence": "책을 읽어요", "expected": true },
+    { "name": "ko_single_syllable_anti_collision", "lang": "ko", "isolated": "물", "sentence": "물론 괜찮아요", "expected": false },
+    { "name": "ko_verb_da_strip", "lang": "ko", "isolated": "먹다", "sentence": "점심을 먹었어요", "expected": true },
+    { "name": "ja_kanji_verb_drink", "lang": "ja", "isolated": "飲む", "sentence": "コーヒーを飲みましょう", "expected": true },
+    { "name": "ja_kanji_verb_eat", "lang": "ja", "isolated": "食べる", "sentence": "朝ごはんを食べました", "expected": true },
+    { "name": "ja_anti_collision", "lang": "ja", "isolated": "飲む", "sentence": "公園を歩きました", "expected": false },
+    { "name": "el_tonos_and_final_sigma", "lang": "el", "isolated": "καφές", "sentence": "Θέλω έναν καφέ", "expected": true },
+    { "name": "el_anti_collision", "lang": "el", "isolated": "νερό", "sentence": "Θέλω έναν καφέ", "expected": false },
+    { "name": "fa_arabic_yeh_kaf_norm", "lang": "fa", "isolated": "كافه", "sentence": "دم کافه می‌بینمت", "expected": true },
+    { "name": "fa_mi_prefix", "lang": "fa", "isolated": "خوام", "sentence": "می‌خوام برم خونه", "expected": true },
+    { "name": "ur_variant_heh_yeh", "lang": "ur", "isolated": "كهانا", "sentence": "کھانا بہت اچھا ہے", "expected": true },
+    { "name": "ug_exact_and_variant", "lang": "ug", "isolated": "كەھۋە", "sentence": "بىز کەھۋە ئىچەيلى", "expected": true },
+    { "name": "ru_4char_inflection", "lang": "ru", "isolated": "вода", "sentence": "я пью холодную воду", "expected": true },
+    { "name": "ru_4char_delo", "lang": "ru", "isolated": "дело", "sentence": "как дела сегодня", "expected": true },
+    { "name": "sr_4char_kafa", "lang": "sr", "isolated": "кафа", "sentence": "пијем јутарњу кафу", "expected": true },
+    { "name": "en_strict_work_vs_world", "lang": "en", "isolated": "work", "sentence": "hello world today", "expected": false },
+    { "name": "hi_scalar_length_coffee", "lang": "hi", "isolated": "कॉफ़ी", "sentence": "मैं कॉफ़ी पी रहा हूँ", "expected": true },
+    { "name": "ml_scalar_length_namaskaram", "lang": "ml", "isolated": "നമസ്കാരം", "sentence": "നമസ്കാരം സുഹൃത്തേ", "expected": true }
+  ],
+  "double_article_vectors": [
+    { "source_prefix": "the ", "translation": "القهوة", "target": "ar", "expected": "قهوة" },
+    { "source_prefix": "the ", "translation": "הקפה", "target": "he", "expected": "קפה" },
+    { "source_prefix": "the ", "translation": "el café", "target": "es", "expected": "café" },
+    { "source_prefix": "the ", "translation": "le café", "target": "fr", "expected": "café" },
+    { "source_prefix": "the ", "translation": "der Kaffee", "target": "de", "expected": "Kaffee" },
+    { "source_prefix": "the ", "translation": "il caffè", "target": "it", "expected": "caffè" },
+    { "source_prefix": "the ", "translation": "o café", "target": "pt", "expected": "café" },
+    { "source_prefix": "my ", "translation": "el café", "target": "es", "expected": "el café" }
+  ],
+  "function_word_vectors": [
+    { "word": "the", "lang": "en", "expected": true },
+    { "word": "is", "lang": "en", "expected": true },
+    { "word": "coffee", "lang": "en", "expected": false },
+    { "word": "house", "lang": "en", "expected": false },
+    { "word": "el", "lang": "es", "expected": true },
+    { "word": "casa", "lang": "es", "expected": false },
+    { "word": "der", "lang": "de", "expected": true },
+    { "word": "kaffee", "lang": "de", "expected": false }
+  ],
+  "segment_classification_vectors": [
+    { "name": "ug_native_only", "text": "ياخشىمۇسىز، قانداق ئەھۋالىڭىز؟", "source": "en", "target": "ug", "expected": "ug" },
+    { "name": "fa_native_only", "text": "سلام، حالت چطوره؟", "source": "en", "target": "fa", "expected": "fa" },
+    { "name": "he_native_only", "text": "שלום, מה שלומך?", "source": "en", "target": "he", "expected": "he" },
+    { "name": "th_native_only", "text": "สวัสดีครับ", "source": "en", "target": "th", "expected": "th" },
+    { "name": "ur_native_only", "text": "سلام، آپ کیسے ہیں؟", "source": "en", "target": "ur", "expected": "ur" }
+  ]
+}

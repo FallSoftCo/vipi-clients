@@ -238,7 +238,14 @@ val stageClientResources =
         // Live pinyin transliteration data, not a message translation catalog.
         from("../../data/tutorial/coffee-lesson.json") { into("tutorial") }
         from("../../data/readings") {
-            include("chinese-ordinary.json", "arabic-vocalized.tsv.gz")
+            include(
+                "chinese-ordinary.json",
+                "arabic-vocalized.tsv.gz",
+                "thai-reading.tsv.gz",
+                "persian-reading.tsv.gz",
+                "urdu-reading.tsv.gz",
+                "hebrew-reading.tsv.gz",
+            )
             into("readings")
         }
         from("../../data/scriptcore") {

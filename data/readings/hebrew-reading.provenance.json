@@ -1,0 +1,45 @@
+{
+  "schema": "vipi-reading-data-provenance-1",
+  "language": "he",
+  "policy": "he-readings-1",
+  "runtime_data": "hebrew-reading.tsv.gz",
+  "entries": 30000,
+  "bytes": 246929,
+  "uncompressed_bytes": 587081,
+  "sha256": "98658968b4ffc3370901734b1abaef82796f62c3918f63b7eab8a66d9b30c6e6",
+  "source_export": "scripts/curate-reading-lexicons.py",
+  "license": "CC-BY-4.0 + CC-BY-SA-4.0 + MIT + Apache-2.0",
+  "upstreams": [
+    {
+      "name": "dicta-il/dictabert-large-char-menaked",
+      "license": "CC-BY-4.0",
+      "attribution": "DictaBERT-large-char-menaked by Dicta (The Israel Center for Text Analysis), CC BY 4.0.",
+      "url": "https://huggingface.co/dicta-il/dictabert-large-char-menaked"
+    },
+    {
+      "name": "Kaikki / English Wiktionary Hebrew",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "Wiktionary contributors via Kaikki.org (CC BY-SA 4.0).",
+      "url": "https://kaikki.org/dictionary/index.html"
+    },
+    {
+      "name": "elazarg/nakdimon v2.0.0",
+      "license": "MIT",
+      "attribution": "Nakdimon Hebrew diacritizer by Elazar Gershuni (MIT License).",
+      "url": "https://github.com/elazarg/nakdimon"
+    },
+    {
+      "name": "HermitDave FrequencyWords 2018 (he_50k.txt) & rspeer/wordfreq",
+      "license": "MIT / Apache-2.0 / CC-BY-SA-4.0",
+      "attribution": "Frequency selection from HermitDave FrequencyWords and rspeer/wordfreq (CC BY-SA 4.0 data).",
+      "url": "https://github.com/hermitdave/FrequencyWords"
+    }
+  ],
+  "curation": {
+    "stripped_keys": 0,
+    "overrides_applied": 12,
+    "overrides_added": 1
+  },
+  "reproduce": "python3 scripts/curate-reading-lexicons.py --input-dir <lexicon-out-dir>",
+  "semantics": "Frequency-ordered Modern Israeli Hebrew phonetic reading lexicon built from DictaBERT (CC BY 4.0), canonical Wiktionary lemmas (CC BY-SA 4.0), and Nakdimon v2.0.0 (MIT) with curated conversational overrides; zero GPL/LGPL sources."
+}

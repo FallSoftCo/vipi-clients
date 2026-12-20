@@ -23,26 +23,54 @@ object IndoAryanReadings {
 
     fun resolve(text: String, language: String): Result {
         require(supports(language)) { "Unsupported Indo-Aryan reading language: $language" }
+        val protected = LexiconReadings.protectedRanges(text)
         val pieces = mutableListOf<Piece>()
         val out = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
+        var offset = 0
+        for (range in protected) {
+            if (range.first > offset) {
+                resolveSlice(text, offset, range.first, language, pieces, out)
+            }
+            val start = maxOf(offset, range.first)
+            val end = range.last + 1
+            if (end > start) {
+                val literal = text.substring(start, end)
+                pieces += Piece(start, end, literal, literal)
+                out.append(literal)
+                offset = end
+            }
+        }
+        if (offset < text.length) {
+            resolveSlice(text, offset, text.length, language, pieces, out)
+        }
+        return Result(out.toString(), pieces)
+    }
+
+    private fun resolveSlice(
+        text: String,
+        sliceStart: Int,
+        sliceEnd: Int,
+        language: String,
+        pieces: MutableList<Piece>,
+        out: StringBuilder,
+    ) {
+        var i = sliceStart
+        while (i < sliceEnd) {
             if (isScriptChar(text[i], language)) {
                 val start = i
-                while (i < text.length && isScriptChar(text[i], language)) i++
+                while (i < sliceEnd && isScriptChar(text[i], language)) i++
                 val word = text.substring(start, i)
                 val rendered = romanizeWord(word, language)
                 pieces += Piece(start, i, word, rendered)
                 out.append(rendered)
             } else {
                 val start = i
-                while (i < text.length && !isScriptChar(text[i], language)) i++
+                while (i < sliceEnd && !isScriptChar(text[i], language)) i++
                 val literal = text.substring(start, i)
                 pieces += Piece(start, i, literal, literal)
                 out.append(literal)
             }
         }
-        return Result(out.toString(), pieces)
     }
 
     private fun isScriptChar(ch: Char, language: String): Boolean =
@@ -150,12 +178,14 @@ object IndoAryanReadings {
                     next++
                 }
                 val afterHalant = units.lastOrNull()?.hasHalant == true
+                val isKhandaTa = ch == '\u09CE'
                 val u =
                     Unit(
                         kind = UnitKind.CONSONANT,
                         base = roman,
-                        vowel = inherent,
-                        hasExplicitVowel = false,
+                        vowel = if (isKhandaTa) "" else inherent,
+                        hasExplicitVowel = isKhandaTa,
+                        hasHalant = isKhandaTa,
                         rawConsonant = ch,
                         isConjunct = afterHalant,
                     )
@@ -175,23 +205,7 @@ object IndoAryanReadings {
                         }
                     }
                 }
-                while (next < word.length) {
-                    when (word[next]) {
-                        anusvara -> {
-                            u.hasAnusvara = true
-                            next++
-                        }
-                        chandrabindu -> {
-                            u.hasChandrabindu = true
-                            next++
-                        }
-                        visarga -> {
-                            u.hasVisarga = true
-                            next++
-                        }
-                        else -> break
-                    }
-                }
+                next = appendTrailingModifiers(word, next, u, anusvara, chandrabindu, visarga)
                 units += u
                 i = next
                 continue
@@ -199,24 +213,7 @@ object IndoAryanReadings {
             val indVowel = independentVowelMap(ch, language)
             if (indVowel != null) {
                 val u = Unit(kind = UnitKind.VOWEL, base = indVowel, hasExplicitVowel = true)
-                var next = i + 1
-                while (next < word.length) {
-                    when (word[next]) {
-                        anusvara -> {
-                            u.hasAnusvara = true
-                            next++
-                        }
-                        chandrabindu -> {
-                            u.hasChandrabindu = true
-                            next++
-                        }
-                        visarga -> {
-                            u.hasVisarga = true
-                            next++
-                        }
-                        else -> break
-                    }
-                }
+                val next = appendTrailingModifiers(word, i + 1, u, anusvara, chandrabindu, visarga)
                 units += u
                 i = next
                 continue
@@ -233,7 +230,12 @@ object IndoAryanReadings {
                 i++
                 continue
             }
-            if (ch == '\u200C' || ch == '\u200D' || ch == halant || ch == nukta) {
+            if (ch == '\u200C' || ch == '\u200D' || ch == halant || ch == nukta || isAvagraha(ch)) {
+                i++
+                continue
+            }
+            specialUnit(ch)?.let {
+                units += it
                 i++
                 continue
             }
@@ -242,6 +244,34 @@ object IndoAryanReadings {
         }
         return units
     }
+
+    private fun appendTrailingModifiers(
+        word: String,
+        startIndex: Int,
+        unit: Unit,
+        anusvara: Char,
+        chandrabindu: Char,
+        visarga: Char,
+    ): Int {
+        var next = startIndex
+        while (next < word.length) {
+            when (word[next]) {
+                anusvara -> unit.hasAnusvara = true
+                chandrabindu -> unit.hasChandrabindu = true
+                visarga -> unit.hasVisarga = true
+                else -> return next
+            }
+            next++
+        }
+        return next
+    }
+
+    private fun isAvagraha(ch: Char): Boolean = ch == '\u093D' || ch == '\u09BD' || ch == '\u0ABD'
+
+    private fun specialUnit(ch: Char): Unit? =
+        if (ch == '\u0950' || ch == '\u0AD0') {
+            Unit(kind = UnitKind.VOWEL, base = "oṃ", hasExplicitVowel = true)
+        } else null
 
     private fun applySchwaDeletion(units: MutableList<Unit>, language: String) {
         if (units.size <= 1) return

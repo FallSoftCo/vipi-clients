@@ -7,22 +7,76 @@ struct FullSentenceReadings: Sendable {
     let chinese: ChineseFullReading?
     static let policy =
         "live-full-text-2-byte-contract:" + ChineseFullReading.policy + ":" + ChineseFullReading.dataSHA256 + ":"
-        + KoreanFullReading.policy + ":" + JapaneseFullReading.policy
-        + ":indo-aryan-schwa-1:" + ArabicReadings.policy + ":" + ArabicReadings.dataSHA256
-        + ":cf-language-latin-literals-2"
-    static let statePolicy = "reading-status-4:" + policy
+        + KoreanFullReading.policy + "-jamo-1:" + JapaneseFullReading.policy + "-sokuon-end-1"
+        + ":indo-aryan-schwa-2:" + ArabicReadings.policy + ":" + ArabicReadings.dataSHA256
+        + ":lex-1:" + LexiconReadings.policy(for: "th") + ":" + LexiconReadings.policy(for: "fa")
+        + ":" + LexiconReadings.policy(for: "ur") + ":" + LexiconReadings.policy(for: "he")
+        + ":uyghur-uly-1:script-fixes-1:cf-language-latin-literals-2"
+    static let statePolicy = "reading-status-5:" + policy
     private static let namedTransforms = [
         "be": "Belarusian-Latin/BGN", "bg": "Bulgarian-Latin/BGN", "mk": "Macedonian-Latin/BGN",
-        "ru": "Russian-Latin/BGN", "uk": "Ukrainian-Latin/BGN", "el": "Greek-Latin/BGN"
+        "ru": "Russian-Latin/BGN", "sr": "Serbian-Latin/BGN", "uk": "Ukrainian-Latin/BGN",
+        "el": "Greek-Latin/BGN"
     ]
 
-    private static func romanize(_ text: String, language: String) -> String? {
-        if let name = namedTransforms[language],
-            let value = text.applyingTransform(.init(rawValue: name), reverse: false)
-        {
-            return value
+    static func normalizePlatformScript(_ text: String, language: String) -> String {
+        switch language {
+        case "bg":
+            return text.replacingOccurrences(of: "\u{040D}", with: "\u{0418}")
+                .replacingOccurrences(of: "\u{045D}", with: "\u{0438}")
+        case "mk":
+            return text.replacingOccurrences(of: "\u{040D}", with: "\u{0418}")
+                .replacingOccurrences(of: "\u{045D}", with: "\u{0438}")
+                .replacingOccurrences(of: "\u{0400}", with: "\u{0415}")
+                .replacingOccurrences(of: "\u{0450}", with: "\u{0435}")
+        case "ka":
+            var out = ""
+            out.reserveCapacity(text.count)
+            for s in text.unicodeScalars {
+                if (0x1C90...0x1CBA).contains(s.value), let folded = Unicode.Scalar(s.value - 0x1C90 + 0x10D0) {
+                    out.unicodeScalars.append(folded)
+                } else {
+                    out.unicodeScalars.append(s)
+                }
+            }
+            return out
+        default:
+            return text
         }
-        return text.applyingTransform(.toLatin, reverse: false)
+    }
+
+    static func sanitizePlatformOutput(_ output: String, language: String) -> String {
+        switch language {
+        case "ml":
+            return output.replacingOccurrences(of: "\u{0D7F}", with: "k")
+                .replacingOccurrences(of: "\u{0D54}", with: "m")
+                .replacingOccurrences(of: "\u{0D55}", with: "y")
+                .replacingOccurrences(of: "\u{0D56}", with: "l")
+                .replacingOccurrences(of: "\u{0D3D}", with: "")
+        case "ta":
+            return output.replacingOccurrences(of: "\u{0BD0}", with: "om")
+        case "te":
+            return output.replacingOccurrences(of: "\u{0C3D}", with: "")
+                .replacingOccurrences(of: "\u{0C58}", with: "ts")
+                .replacingOccurrences(of: "\u{0C59}", with: "dz")
+        case "kn":
+            return output.replacingOccurrences(of: "\u{0CDD}", with: "n")
+        default:
+            return output
+        }
+    }
+
+    private static func romanize(_ text: String, language: String) -> String? {
+        let normalized = normalizePlatformScript(text, language: language)
+        let raw: String?
+        if let name = namedTransforms[language],
+            let value = normalized.applyingTransform(.init(rawValue: name), reverse: false)
+        {
+            raw = value
+        } else {
+            raw = normalized.applyingTransform(.toLatin, reverse: false)
+        }
+        return raw.map { sanitizePlatformOutput($0, language: language) }
     }
     static func state(text: String, language: String, reading: FullReading?, failure: FullReading.Failure? = nil)
         -> FullMessageReadingState
@@ -83,10 +137,17 @@ struct FullSentenceReadings: Sendable {
             value = result.reading
         case "ar":
             value = ArabicReadings.shared.resolve(text).reading
-        case _ where IndoAryanReadings.supports(language):
-            value = FullReadingRequirement.transformingReadableText(text) {
-                IndoAryanReadings.resolve($0, language: language).reading
+        case _ where LexiconReadings.supports(language):
+            value = LexiconReadings.shared(for: language)?.resolve(text).reading
+        case "ug":
+            value = FullReadingRequirement.transformingReadableText(text) { slice in
+                let uly = UyghurReadings.resolve(slice).reading
+                return UyghurReadings.containsRemainingArabicLetters(uly)
+                    ? uly.applyingTransform(.toLatin, reverse: false)
+                    : uly
             }
+        case _ where IndoAryanReadings.supports(language):
+            value = IndoAryanReadings.resolve(text, language: language).reading
         default:
             guard LocalLanguageCatalog.codes.contains(language) else { return nil }
             value = FullReadingRequirement.transformingReadableText(text) {
@@ -106,6 +167,78 @@ struct FullSentenceReadings: Sendable {
     }
     /// The same complete reader that produced the visible face supplies its
     /// alignment. Never divide romanization proportionally or guess syllables.
+    private static func alignmentPieces(text: String, reading: String, language: String) -> [(NSRange, String)]? {
+        switch language {
+        case "ja":
+            let result = JapaneseFullReading.resolve(text)
+            guard result.reading?.utf8.elementsEqual(reading.utf8) == true else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
+            }
+        case "ko":
+            let result = KoreanFullReading.resolve(text)
+            guard result.reading?.utf8.elementsEqual(reading.utf8) == true else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
+            }
+        case "zh":
+            guard let result = try? current.chinese?.resolve(text),
+                result.reading?.utf8.elementsEqual(reading.utf8) == true
+            else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.reading)
+            }
+        case "ar":
+            let result = ArabicReadings.shared.resolve(text)
+            guard result.reading.utf8.elementsEqual(reading.utf8) else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
+            }
+        case _ where LexiconReadings.supports(language):
+            guard let reader = LexiconReadings.shared(for: language) else { return nil }
+            let result = reader.resolve(text)
+            guard result.reading.utf8.elementsEqual(reading.utf8) else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
+            }
+        case "ug":
+            let result = UyghurReadings.resolve(text)
+            guard result.reading.utf8.elementsEqual(reading.utf8) else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
+            }
+        case _ where IndoAryanReadings.supports(language):
+            let result = IndoAryanReadings.resolve(text, language: language)
+            guard result.reading.utf8.elementsEqual(reading.utf8) else { return nil }
+            return result.pieces.map {
+                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
+            }
+        default:
+            return wordAlignmentPieces(text: text, language: language)
+        }
+    }
+
+    private static func wordAlignmentPieces(text: String, language: String) -> [(NSRange, String)] {
+        let source = text as NSString
+        var cursor = 0
+        var pieces: [(NSRange, String)] = []
+        text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .byWords) { _, range, _, _ in
+            let native = NSRange(range, in: text)
+            if native.location > cursor {
+                let gap = NSRange(location: cursor, length: native.location - cursor)
+                pieces.append((gap, source.substring(with: gap)))
+            }
+            let word = source.substring(with: native)
+            pieces.append((native, romanize(word, language: language) ?? word))
+            cursor = NSMaxRange(native)
+        }
+        if cursor < source.length {
+            let gap = NSRange(location: cursor, length: source.length - cursor)
+            pieces.append((gap, source.substring(with: gap)))
+        }
+        return pieces
+    }
+
     static func alignment(text: String, reading: String, language: String) -> [Alignment] {
         if text.utf8.elementsEqual(reading.utf8) {
             return [
@@ -114,57 +247,7 @@ struct FullSentenceReadings: Sendable {
                     displayed: NSRange(location: 0, length: reading.utf16.count))
             ]
         }
-        var pieces: [(NSRange, String)] = []
-        switch language {
-        case "ja":
-            let result = JapaneseFullReading.resolve(text)
-            guard result.reading?.utf8.elementsEqual(reading.utf8) == true else { return [] }
-            pieces = result.pieces.map {
-                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
-            }
-        case "ko":
-            let result = KoreanFullReading.resolve(text)
-            guard result.reading?.utf8.elementsEqual(reading.utf8) == true else { return [] }
-            pieces = result.pieces.map {
-                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
-            }
-        case "zh":
-            guard let result = try? current.chinese?.resolve(text),
-                result.reading?.utf8.elementsEqual(reading.utf8) == true
-            else { return [] }
-            pieces = result.pieces.map {
-                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.reading)
-            }
-        case "ar":
-            let result = ArabicReadings.shared.resolve(text)
-            guard result.reading.utf8.elementsEqual(reading.utf8) else { return [] }
-            pieces = result.pieces.map {
-                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
-            }
-        case _ where IndoAryanReadings.supports(language):
-            let result = IndoAryanReadings.resolve(text, language: language)
-            guard result.reading.utf8.elementsEqual(reading.utf8) else { return [] }
-            pieces = result.pieces.map {
-                (NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16), $0.rendered)
-            }
-        default:
-            let source = text as NSString
-            var cursor = 0
-            text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: .byWords) { _, range, _, _ in
-                let native = NSRange(range, in: text)
-                if native.location > cursor {
-                    let gap = NSRange(location: cursor, length: native.location - cursor)
-                    pieces.append((gap, source.substring(with: gap)))
-                }
-                let word = source.substring(with: native)
-                pieces.append((native, romanize(word, language: language) ?? word))
-                cursor = NSMaxRange(native)
-            }
-            if cursor < source.length {
-                let gap = NSRange(location: cursor, length: source.length - cursor)
-                pieces.append((gap, source.substring(with: gap)))
-            }
-        }
+        guard let pieces = alignmentPieces(text: text, reading: reading, language: language) else { return [] }
         let display = reading as NSString
         var cursor = 0, result: [Alignment] = []
         for (source, value) in pieces {

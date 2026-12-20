@@ -76,6 +76,27 @@ private object LinkThumbnailCache {
     }
 }
 
+internal fun formatQuotedReplySnippet(
+    translated: co.fallsoft.vipi.immersion.FullMessageTranslation?,
+    originalText: String?,
+    fallbackExcerpt: String,
+): String {
+    if (translated == null) return originalText ?: fallbackExcerpt
+    val words = translated.words.orEmpty()
+    if (words.isEmpty()) return translated.practiceReading ?: translated.practiceText
+    val showReading = !translated.practiceReading.isNullOrBlank()
+    val raw = if (showReading) translated.practiceReading!! else translated.practiceText
+    return co.fallsoft.vipi.immersion.ImmersionBidiText.isolateInsertedRanges(
+            text = raw,
+            highlights =
+                co.fallsoft.vipi.immersion.WordReplacement.ranges(words, reading = showReading),
+            spoken = null,
+            dominantLanguage = translated.inputLanguage,
+            practiceLanguage = translated.practiceLanguage,
+        )
+        .text
+}
+
 @Composable
 internal fun QuoteStrip(
     author: String,
@@ -83,6 +104,7 @@ internal fun QuoteStrip(
     jump: (() -> Unit)? = null,
     remove: (() -> Unit)? = null,
     onBounds: ((Rect) -> Unit)? = null,
+    dominantLanguage: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -129,9 +151,23 @@ internal fun QuoteStrip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val snippetDirection =
+                when (
+                    co.fallsoft.vipi.immersion.ImmersionBidiText.resolveBaseTextDirection(
+                        dominantLanguage = dominantLanguage,
+                        text = snippet,
+                        preferDominantLanguage = !dominantLanguage.isNullOrBlank(),
+                    )
+                ) {
+                    android.view.View.TEXT_DIRECTION_RTL ->
+                        androidx.compose.ui.text.style.TextDirection.Rtl
+                    android.view.View.TEXT_DIRECTION_LTR ->
+                        androidx.compose.ui.text.style.TextDirection.Ltr
+                    else -> androidx.compose.ui.text.style.TextDirection.Content
+                }
             Text(
                 snippet,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = snippetDirection),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

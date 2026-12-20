@@ -14,7 +14,8 @@ import VipiCore
         XCTAssertFalse(LocalLanguageCatalog.offersPractice("nl", source: "en", saved: "es", deviceOptions: []))
         XCTAssertTrue(LocalLanguageCatalog.offersPractice("nl", source: "en", saved: "es", deviceOptions: ["nl"]))
         XCTAssertTrue(LocalLanguageCatalog.offersPractice("ru", source: "en", saved: "es", deviceOptions: ["ru"]))
-        XCTAssertFalse(LocalLanguageCatalog.offersPractice("ur", source: "en", saved: "es", deviceOptions: ["ur"]))
+        // RC4-C ships the 24,000-entry CC BY-SA/Apache/MIT Urdu reading lexicon so Urdu is now offered.
+        XCTAssertTrue(LocalLanguageCatalog.offersPractice("ur", source: "en", saved: "es", deviceOptions: ["ur"]))
         XCTAssertTrue(LocalLanguageCatalog.offersPractice("ur", source: "en", saved: "ur", deviceOptions: []))
         XCTAssertFalse(LocalLanguageCatalog.offersPractice("en", source: "en", saved: "en", deviceOptions: ["en"]))
         XCTAssertTrue(TranslationPair(source: "hi", target: "ur").valid)

@@ -297,6 +297,7 @@ internal fun FriendConversationScreen(
         overlayOpen = overlayOpen,
         isMessageRequest = isMessageRequest,
     )
+    val voicePlayback = co.fallsoft.vipi.media.LocalVoiceNotePlaybackController.current
     ImmersionBrowserHost(
         sourceLanguage = source,
         targetLanguage = target,
@@ -397,76 +398,84 @@ internal fun FriendConversationScreen(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    FriendConversationTopBar(
-                        chat = chat,
-                        peer = peer,
-                        messages = messages,
-                        source = source,
-                        target = target,
-                        targetUsesDefault = targetUsesDefault,
-                        blocked = blocked,
-                        blockBusy = dialogs.blockBusy,
-                        options = dialogs.options,
-                        isMessageRequest = isMessageRequest,
-                        compact = metrics.compact,
-                        compactBarHeight = metrics.compactBarHeight,
-                        translation = translation,
-                        switcher = switcher,
-                        audio = audio,
-                        onConversationLanguage = onConversationLanguage,
-                        onUseDefaultConversationLanguage = onUseDefaultConversationLanguage,
-                        onImmersionMode = onImmersionMode,
-                        onTopBarHeightChanged = { topBarHeightPx = it },
-                        onOpenOptions = {
-                            dialogs.copyOriginImeVisible = keyboardInsets.getBottom(viewDensity) > 0
-                            dialogs.copyOriginComposerFocused = composing
-                            dialogs.options = true
-                        },
-                        onDismissOptions = { dialogs.options = false },
-                        onCopyOriginal =
-                            menuOption {
-                                audio?.setAutoplayEnabled(false)
-                                // A hidden keyboard must not reopen when the modal returns focus to
-                                // the
-                                // composer. Keep its text/selection; active typing restores
-                                // normally.
-                                if (
-                                    !dialogs.copyOriginImeVisible &&
-                                        dialogs.copyOriginComposerFocused
-                                )
-                                    focusManager.clearFocus(force = true)
-                                dialogs.chooseCopy = true
+                    Column {
+                        FriendConversationTopBar(
+                            chat = chat,
+                            peer = peer,
+                            messages = messages,
+                            source = source,
+                            target = target,
+                            targetUsesDefault = targetUsesDefault,
+                            blocked = blocked,
+                            blockBusy = dialogs.blockBusy,
+                            options = dialogs.options,
+                            isMessageRequest = isMessageRequest,
+                            compact = metrics.compact,
+                            compactBarHeight = metrics.compactBarHeight,
+                            translation = translation,
+                            switcher = switcher,
+                            audio = audio,
+                            onConversationLanguage = onConversationLanguage,
+                            onUseDefaultConversationLanguage = onUseDefaultConversationLanguage,
+                            onImmersionMode = onImmersionMode,
+                            onTopBarHeightChanged = { topBarHeightPx = it },
+                            onOpenOptions = {
+                                dialogs.copyOriginImeVisible =
+                                    keyboardInsets.getBottom(viewDensity) > 0
+                                dialogs.copyOriginComposerFocused = composing
+                                dialogs.options = true
                             },
-                        onOpenGesturesGuide = menuOption { dialogs.showGesturesGuide = true },
-                        onOpenReport = menuOption { dialogs.chooseReport = true },
-                        onOpenSecurityNumber = menuOption { dialogs.showSecurityNumber = true },
-                        onOpenBlockConfirm =
-                            menuOption {
-                                if (isMessageRequest) requestDialogs.confirmBlockRequest = true
-                                else dialogs.confirmBlock = true
-                            },
-                        onOpenDeleteChat =
-                            menuOption {
-                                if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
-                                else requestDialogs.confirmDeleteChat = true
-                            },
-                        onOpenLanguageBridge =
-                            if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
-                            else null,
-                        onOpenMediaDrawer =
-                            if (drawerAllowed) menuOption { dialogs.showMediaDrawer = true }
-                            else null,
-                        onOpenSearch =
-                            if (drawerAllowed) menuOption { qol.showSearchSheet = true } else null,
-                        onOpenCallMe =
-                            if (drawerAllowed && !blocked)
-                                menuOption { dialogs.showCallMeSheet = true }
-                            else null,
-                        plans = if (drawerAllowed && !blocked) dialogs.plans else null,
-                        scope = scope,
-                        onError = { error = it },
-                        onBack = back,
-                    )
+                            onDismissOptions = { dialogs.options = false },
+                            onCopyOriginal =
+                                menuOption {
+                                    audio?.setAutoplayEnabled(false)
+                                    // A hidden keyboard must not reopen when the modal returns
+                                    // focus to
+                                    // the
+                                    // composer. Keep its text/selection; active typing restores
+                                    // normally.
+                                    if (
+                                        !dialogs.copyOriginImeVisible &&
+                                            dialogs.copyOriginComposerFocused
+                                    )
+                                        focusManager.clearFocus(force = true)
+                                    dialogs.chooseCopy = true
+                                },
+                            onOpenGesturesGuide = menuOption { dialogs.showGesturesGuide = true },
+                            onOpenReport = menuOption { dialogs.chooseReport = true },
+                            onOpenSecurityNumber = menuOption { dialogs.showSecurityNumber = true },
+                            onOpenBlockConfirm =
+                                menuOption {
+                                    if (isMessageRequest) requestDialogs.confirmBlockRequest = true
+                                    else dialogs.confirmBlock = true
+                                },
+                            onOpenDeleteChat =
+                                menuOption {
+                                    if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
+                                    else requestDialogs.confirmDeleteChat = true
+                                },
+                            onOpenLanguageBridge =
+                                if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
+                                else null,
+                            onOpenMediaDrawer =
+                                if (drawerAllowed) menuOption { dialogs.showMediaDrawer = true }
+                                else null,
+                            onOpenSearch =
+                                if (drawerAllowed) menuOption { qol.showSearchSheet = true }
+                                else null,
+                            onOpenCallMe =
+                                if (drawerAllowed && !blocked)
+                                    menuOption { dialogs.showCallMeSheet = true }
+                                else null,
+                            plans = if (drawerAllowed && !blocked) dialogs.plans else null,
+                            scope = scope,
+                            onError = { error = it },
+                            onBack = back,
+                        )
+                        voicePlayback?.let {
+                            co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it)
+                        }
+                    }
                 },
                 bottomBar = {
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
@@ -581,15 +590,7 @@ internal fun FriendConversationScreen(
                     DirectConversationChatPaneShell(
                         isRefreshing = userRefreshing,
                         onRefresh = {
-                            scope.launch {
-                                userRefreshing = true
-                                try {
-                                    chat.synchronize()
-                                    refresh()
-                                } finally {
-                                    userRefreshing = false
-                                }
-                            }
+                            syncDirectConversation(scope, chat, ::refresh) { userRefreshing = it }
                         },
                         imeVisible = imeVisible,
                         messageLineHeight = metrics.messageLineHeight,
@@ -685,6 +686,23 @@ internal fun FriendConversationScreen(
                 scope,
                 { selectArtifactPage(ChatArtifactPage.CHAT) },
             )
+        }
+    }
+}
+
+private fun syncDirectConversation(
+    scope: kotlinx.coroutines.CoroutineScope,
+    chat: ChatSession,
+    onRefresh: () -> Unit,
+    setRefreshing: (Boolean) -> Unit,
+) {
+    scope.launch {
+        setRefreshing(true)
+        try {
+            chat.synchronize()
+            onRefresh()
+        } finally {
+            setRefreshing(false)
         }
     }
 }

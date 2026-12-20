@@ -174,19 +174,24 @@ private suspend fun ConversationTranslation.previewShallowReadOnly(
             prepared != null &&
                 spans.isNotEmpty() &&
                 prepared.readingStatus != FullMessageReadingStatus.UNAVAILABLE &&
-                LiveComposerLensPolicy.shouldDisplayPreview(draftText, prepared.practiceText)
+                LiveComposerLensPolicy.shouldDisplayPreview(
+                    draftText,
+                    prepared.practiceReading ?: prepared.practiceText,
+                )
         ) {
             val spoken = spans.joinToString(" ") { it.target }
             if (spoken.isNotBlank()) {
+                val reading = prepared.practiceReading?.takeIf { it.isNotBlank() }
+                val showReading = reading != null
                 return LiveDraftTranslation(
                     preview =
                         LiveComposerLensPreview(
                             sourceText = draftText,
-                            displayText = prepared.practiceText,
+                            displayText = reading ?: prepared.practiceText,
                             spokenText = spoken,
                             spokenLanguage = target,
                             isReverseMeaning = false,
-                            targetHighlights = WordReplacement.ranges(spans, reading = false),
+                            targetHighlights = WordReplacement.ranges(spans, reading = showReading),
                             dominantLanguage = prepared.inputLanguage,
                         ),
                     prepared = prepared,

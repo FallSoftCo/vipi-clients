@@ -24,25 +24,50 @@ public enum IndoAryanReadings {
     public static func resolve(_ text: String, language: String) -> Result {
         precondition(supports(language), "Unsupported Indo-Aryan reading language: \(language)")
         let utf16 = Array(text.utf16)
+        let protected = LexiconReadings.protectedRanges(in: text)
         var pieces: [Piece] = []
         var out = ""
-        var i = 0
-        while i < utf16.count {
+        var offset = 0
+        for range in protected {
+            if range.location > offset {
+                resolveSlice(
+                    utf16, start: offset, end: range.location, language: language, pieces: &pieces, out: &out)
+            }
+            let start = max(offset, range.location)
+            let end = NSMaxRange(range)
+            if end > start {
+                let literal = String(decoding: utf16[start..<end], as: UTF16.self)
+                pieces.append(Piece(startUTF16: start, endUTF16: end, source: literal, rendered: literal))
+                out += literal
+                offset = end
+            }
+        }
+        if offset < utf16.count {
+            resolveSlice(utf16, start: offset, end: utf16.count, language: language, pieces: &pieces, out: &out)
+        }
+        return Result(reading: out, pieces: pieces)
+    }
+
+    private static func resolveSlice(
+        _ utf16: [UInt16], start sliceStart: Int, end sliceEnd: Int, language: String,
+        pieces: inout [Piece], out: inout String
+    ) {
+        var i = sliceStart
+        while i < sliceEnd {
             let start = i
             if isScriptCodeUnit(utf16[i], language: language) {
-                while i < utf16.count && isScriptCodeUnit(utf16[i], language: language) { i += 1 }
+                while i < sliceEnd && isScriptCodeUnit(utf16[i], language: language) { i += 1 }
                 let word = String(decoding: utf16[start..<i], as: UTF16.self)
                 let rendered = romanizeWord(word, language: language)
                 pieces.append(Piece(startUTF16: start, endUTF16: i, source: word, rendered: rendered))
                 out += rendered
             } else {
-                while i < utf16.count && !isScriptCodeUnit(utf16[i], language: language) { i += 1 }
+                while i < sliceEnd && !isScriptCodeUnit(utf16[i], language: language) { i += 1 }
                 let literal = String(decoding: utf16[start..<i], as: UTF16.self)
                 pieces.append(Piece(startUTF16: start, endUTF16: i, source: literal, rendered: literal))
                 out += literal
             }
         }
-        return Result(reading: out, pieces: pieces)
     }
 
     private static func isScriptCodeUnit(_ cu: UInt16, language: String) -> Bool {
@@ -115,8 +140,10 @@ public enum IndoAryanReadings {
                     next += 1
                 }
                 let afterHalant = units.last?.hasHalant == true
+                let isKhandaTa = v == 0x09CE
                 var u = Unit(
-                    kind: .consonant, base: roman, vowel: inherent, hasExplicitVowel: false, isConjunct: afterHalant)
+                    kind: .consonant, base: roman, vowel: isKhandaTa ? "" : inherent,
+                    hasExplicitVowel: isKhandaTa, hasHalant: isKhandaTa, isConjunct: afterHalant)
                 if next < scalars.count {
                     let m = scalars[next]
                     if m == halant {
@@ -130,41 +157,16 @@ public enum IndoAryanReadings {
                         next += 1
                     }
                 }
-                while next < scalars.count {
-                    if scalars[next] == anusvara {
-                        u.hasAnusvara = true
-                        next += 1
-                    } else if scalars[next] == chandrabindu {
-                        u.hasChandrabindu = true
-                        next += 1
-                    } else if scalars[next] == visarga {
-                        u.hasVisarga = true
-                        next += 1
-                    } else {
-                        break
-                    }
-                }
+                next = appendTrailingModifiers(
+                    scalars, from: next, into: &u, anusvara: anusvara, chandrabindu: chandrabindu, visarga: visarga)
                 units.append(u)
                 i = next
                 continue
             }
             if let indVowel = independentVowelMap(v, language: language) {
                 var u = Unit(kind: .vowel, base: indVowel, hasExplicitVowel: true, isConjunct: false)
-                var next = i + 1
-                while next < scalars.count {
-                    if scalars[next] == anusvara {
-                        u.hasAnusvara = true
-                        next += 1
-                    } else if scalars[next] == chandrabindu {
-                        u.hasChandrabindu = true
-                        next += 1
-                    } else if scalars[next] == visarga {
-                        u.hasVisarga = true
-                        next += 1
-                    } else {
-                        break
-                    }
-                }
+                let next = appendTrailingModifiers(
+                    scalars, from: i + 1, into: &u, anusvara: anusvara, chandrabindu: chandrabindu, visarga: visarga)
                 units.append(u)
                 i = next
                 continue
@@ -179,7 +181,12 @@ public enum IndoAryanReadings {
                 i += 1
                 continue
             }
-            if v == 0x200C || v == 0x200D || v == halant || v == nukta {
+            if v == 0x200C || v == 0x200D || v == halant || v == nukta || isAvagraha(v) {
+                i += 1
+                continue
+            }
+            if let special = specialUnit(for: v) {
+                units.append(special)
                 i += 1
                 continue
             }
@@ -189,6 +196,37 @@ public enum IndoAryanReadings {
             i += 1
         }
         return units
+    }
+
+    private static func appendTrailingModifiers(
+        _ scalars: [UInt32], from start: Int, into unit: inout Unit,
+        anusvara: UInt32, chandrabindu: UInt32, visarga: UInt32
+    ) -> Int {
+        var next = start
+        while next < scalars.count {
+            if scalars[next] == anusvara {
+                unit.hasAnusvara = true
+            } else if scalars[next] == chandrabindu {
+                unit.hasChandrabindu = true
+            } else if scalars[next] == visarga {
+                unit.hasVisarga = true
+            } else {
+                break
+            }
+            next += 1
+        }
+        return next
+    }
+
+    private static func isAvagraha(_ v: UInt32) -> Bool {
+        v == 0x093D || v == 0x09BD || v == 0x0ABD
+    }
+
+    private static func specialUnit(for v: UInt32) -> Unit? {
+        if v == 0x0950 || v == 0x0AD0 {
+            return Unit(kind: .vowel, base: "oṃ", hasExplicitVowel: true, isConjunct: false)
+        }
+        return nil
     }
 
     private static func applySchwaDeletion(_ units: inout [Unit], language: String) {

@@ -556,7 +556,10 @@ struct StableImmersionText: UIViewRepresentable {
         _ current: NSAttributedString, on view: ImmersionNativeTextView, font: UIFont, bodyInk: UIColor
     ) {
         view.attributedText = current
-        let primaryDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage, text: current.string)
+        let isShallow = !result.spans.isEmpty
+        let primaryDirection = ImmersionBidi.baseWritingDirection(
+            for: baseLanguage, text: isShallow ? result.original : current.string,
+            preferDominantLanguage: isShallow)
         view.semanticContentAttribute = primaryDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
         LiveImmersionQualification.recordNativeFace(
             showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
@@ -580,7 +583,9 @@ struct StableImmersionText: UIViewRepresentable {
     ) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 5
-        paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(for: baseLanguage, text: result.original)
+        paragraph.baseWritingDirection = ImmersionBidi.baseWritingDirection(
+            for: baseLanguage, text: result.original,
+            preferDominantLanguage: !result.spans.isEmpty)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font, .foregroundColor: bodyInk, .paragraphStyle: paragraph
         ]

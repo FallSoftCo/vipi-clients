@@ -231,6 +231,41 @@
       "asset": "legal/upstream/camel-morph-msa-v1.0-CC-BY-4.0.txt",
       "sha256": "592320d7ceb60625f8d62a44c1f5c2e424c2fb628fea81c99e6733abb8014c22",
       "bytes": 19071
+    },
+    {
+      "coordinate": "vipi-reading-lexicons-cc0:1.0:CC0-1.0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "asset": "legal/upstream/reading-lexicons-CC0-1.0.txt",
+      "sha256": "377c930db9d5460a962a23412c9c9a12ea7eb504978104e6656b3582deb255db",
+      "bytes": 7468
+    },
+    {
+      "coordinate": "vipi-reading-lexicons-ccbysa:4.0:CC-BY-SA-4.0",
+      "url": "https://kaikki.org/dictionary/index.html",
+      "asset": "legal/upstream/reading-lexicons-CC-BY-SA-4.0.txt",
+      "sha256": "571bdcc4766d40a0992938d120fa9470f10a665e2798b510809b943e89492332",
+      "bytes": 20701
+    },
+    {
+      "coordinate": "dicta-il:dictabert-large-char-menaked:CC-BY-4.0",
+      "url": "https://huggingface.co/dicta-il/dictabert-large-char-menaked",
+      "asset": "legal/upstream/dictabert-menaked-CC-BY-4.0.txt",
+      "sha256": "651be80c80007d9eb4601f2814cb3e431386c278d3e7a4a7b46f29cf4d4c1319",
+      "bytes": 19000
+    },
+    {
+      "coordinate": "vipi-reading-lexicons-mit:1.0:MIT",
+      "url": "https://github.com/elazarg/nakdimon",
+      "asset": "legal/upstream/reading-lexicons-MIT-NOTICE.txt",
+      "sha256": "df665bb9f1b423aff842007f51576be02e49b98e0c21cea6c25014457f563bcc",
+      "bytes": 1831
+    },
+    {
+      "coordinate": "unicode:icubrk-th:Unicode-3.0",
+      "url": "https://www.unicode.org/license.txt",
+      "asset": "legal/upstream/icu-thai-breakiterator-Unicode-3.0.txt",
+      "sha256": "a43278401c46460e00c4a3e0a2e2202ae092ffd1ac4bae50c62cc47aed15fe82",
+      "bytes": 2219
     }
   ]
 }
