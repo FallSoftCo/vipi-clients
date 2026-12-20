@@ -84,6 +84,7 @@ extension ChatSession {
         }
         guard !closed, self.vault === vault else { return }
         changedIdentities.insert(peer)
+        invalidatePeerTrustDerivedCaches(peer)
         voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
     }
 

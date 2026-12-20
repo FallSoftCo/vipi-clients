@@ -264,7 +264,14 @@ struct AttachmentComposeButton: View {
         work = Task { @MainActor in
             defer { busy = false }
             do {
-                try await chat.confirmMediaCapability(peer)
+                let hasCached = await chat.hasCachedMediaCapabilityAsync(peer)
+                if !hasCached {
+                    try await chat.confirmMediaCapability(peer)
+                }
+                try Task.checkCancellation()
+                guard chat.canViewPhoto(peer: peer) else {
+                    throw ServiceFailure(status: 0, code: "device_not_ready")
+                }
                 let repository = try AttachmentRepository(account: account)
                 let manifest = try await repository.prepare(
                     source: file.url, kind: file.kind, skipPhotoReencode: file.isAlreadyStrippedCameraJPEG)

@@ -135,7 +135,7 @@ extension ConversationImmersion {
         let translationValue = prepared.translation
         let messageIDValue = targetIdentity.messageID
         let introducedCandidate = shallowSeed.introduced
-        Task.detached(priority: .userInitiated) { [weak self] in
+        let writeTask = Task.detached(priority: .userInitiated) { [weak self] in
             let committed =
                 await writer.run { () -> Bool in
                     do {
@@ -188,6 +188,7 @@ extension ConversationImmersion {
                 }
             }
         }
+        trackCacheWrite(writeTask)
     }
 
     private func resolveReadOnlyReverseMeaning(

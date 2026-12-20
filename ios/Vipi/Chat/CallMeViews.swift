@@ -2,20 +2,13 @@ import SwiftUI
 import VipiCore
 
 /// Compact missed-call-style indicator badge shown on `HomeConversationRow` when an active,
-/// non-expired, trusted `"Call Me"` ping exists for this peer.
+/// non-expired, trusted `"Call Me"` ping exists for this peer. Reads pure memory only.
 struct CallMeInboxBadge: View {
-    let vault: MessageVault?
+    let record: CallMeActiveRecord?
     let peer: UUID
-    let revision: Int
-
-    private var activeRecord: CallMeActiveRecord? {
-        _ = revision
-        guard let vault else { return nil }
-        return CallMeStore.activePing(in: vault, peer: peer)
-    }
 
     var body: some View {
-        if let record = activeRecord {
+        if let record {
             HStack(spacing: 4) {
                 Image(systemName: record.outgoing ? "phone.arrow.up.right" : "phone.arrow.down.left")
                     .font(.system(size: 10, weight: .semibold))

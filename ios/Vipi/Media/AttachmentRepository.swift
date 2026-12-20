@@ -19,12 +19,16 @@ final class AttachmentRepository: Sendable {
     private let crypto = MediaCryptography.shared
     private let protectedBlobIDsProvider: (@Sendable () -> Set<String>)?
     private let uploadCompletePollDelaysMs: [UInt64]
+    private let transientRetryDelaysMs: [UInt64]
+    private let transientRetryJitterMs: UInt64
     static let maxCiphertextDiskBytes = 512 * 1024 * 1024
     static let maxVerifiedDiskBytes = 64 * 1024 * 1024
     static let maxRawStagingBytes = 200 * 1024 * 1024
     static let maxPhotoSidePixels = 4096
     static let stagingDirectoryName = "vipi-media-staging"
     static let defaultUploadCompletePollDelaysMs: [UInt64] = [300, 600, 1_200, 2_000]
+    static let defaultTransientRetryDelaysMs: [UInt64] = [500, 1_500]
+    static let defaultTransientRetryJitterMs: UInt64 = 250
 
     private final class ProtectedProviderRegistry: @unchecked Sendable {
         private let lock = NSLock()
@@ -60,11 +64,15 @@ final class AttachmentRepository: Sendable {
         account: UUID,
         directory: URL? = nil,
         protectedBlobIDsProvider: (@Sendable () -> Set<String>)? = nil,
-        uploadCompletePollDelaysMs: [UInt64] = AttachmentRepository.defaultUploadCompletePollDelaysMs
+        uploadCompletePollDelaysMs: [UInt64] = AttachmentRepository.defaultUploadCompletePollDelaysMs,
+        transientRetryDelaysMs: [UInt64] = AttachmentRepository.defaultTransientRetryDelaysMs,
+        transientRetryJitterMs: UInt64 = AttachmentRepository.defaultTransientRetryJitterMs
     ) throws {
         self.account = account
         self.protectedBlobIDsProvider = protectedBlobIDsProvider
         self.uploadCompletePollDelaysMs = uploadCompletePollDelaysMs
+        self.transientRetryDelaysMs = transientRetryDelaysMs
+        self.transientRetryJitterMs = transientRetryJitterMs
         let manager = FileManager.default
         root =
             (try directory
@@ -613,6 +621,27 @@ final class AttachmentRepository: Sendable {
             try await ensurePartUploaded(part, api: api, bytes: bytes, device: device)
         }
     }
+    private static func isTransientUploadError(_ error: Error) -> Bool {
+        guard let urlError = error as? URLError else { return false }
+        switch urlError.code {
+        case .networkConnectionLost, .notConnectedToInternet, .timedOut:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func sleepForTransientRetry(attempt: Int) async throws {
+        try Task.checkCancellation()
+        let baseMs = transientRetryDelaysMs[attempt]
+        let jitter = transientRetryJitterMs > 0 ? UInt64.random(in: 0...transientRetryJitterMs) : 0
+        let totalMs = baseMs + jitter
+        if totalMs > 0 {
+            try await Task.sleep(for: .milliseconds(totalMs))
+        }
+        try Task.checkCancellation()
+    }
+
     @MainActor private func ensurePartUploaded(
         _ part: MediaPart, api: any ChatTransport,
         bytes: CiphertextTransport, device: DeviceCredential
@@ -622,14 +651,24 @@ final class AttachmentRepository: Sendable {
             "ciphertext_bytes": part.ciphertextBytes, "ciphertext_sha256": part.ciphertextSHA256
         ])
         var rateLimitRetries = 0
-        for attempt in 0...1 {
+        var transientRetries = 0
+        var serverOrAuthRetries = 0
+        var incompleteRetries = 0
+        while true {
             try Task.checkCancellation()
             let state: MediaUploadState
             do {
                 state = try await api.request("POST", "/v1/media/uploads", body: body, device: device)
+            } catch is CancellationError {
+                throw CancellationError()
             } catch let error as ServiceFailure where error.status == 429 && rateLimitRetries < 2 {
                 rateLimitRetries += 1
                 try await sleepForRateLimit(error)
+                continue
+            } catch  where Self.isTransientUploadError(error) && transientRetries < transientRetryDelaysMs.count {
+                let attempt = transientRetries
+                transientRetries += 1
+                try await sleepForTransientRetry(attempt: attempt)
                 continue
             }
             guard state.matches(part) else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
@@ -651,16 +690,23 @@ final class AttachmentRepository: Sendable {
                     try await sleepForRateLimit(error)
                     continue
                 } catch let error as ServiceFailure
-                    where attempt == 0 && (error.status == 403 || error.status >= 500)
+                    where serverOrAuthRetries == 0 && (error.status == 403 || error.status >= 500)
                 {
                     // Refresh signed upload ticket or recover if Bunny already stored the object.
+                    serverOrAuthRetries += 1
                     continue
-                } catch is URLError where attempt == 0 {
+                } catch  where Self.isTransientUploadError(error) && transientRetries < transientRetryDelaysMs.count {
+                    let attempt = transientRetries
+                    transientRetries += 1
+                    try await sleepForTransientRetry(attempt: attempt)
                     continue
                 }
                 let completed = try await pollUploadComplete(part: part, api: api, device: device)
                 if completed { return }
-                if attempt == 0 { continue }
+                if incompleteRetries == 0 {
+                    incompleteRetries += 1
+                    continue
+                }
                 throw ServiceFailure(status: 409, code: "media_upload_incomplete")
             default:
                 throw ServiceFailure(status: 404, code: "media_unavailable")

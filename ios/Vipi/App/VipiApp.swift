@@ -119,6 +119,8 @@ import VipiCore
                 NeuralVoiceStore.shared.handleMemoryWarning()
                 NativePronunciationStore.shared.evictInMemoryBucketReaders()
                 ConversationImmersion.evictActiveMemoryCaches()
+                GroupsSession.evictActiveMemoryCaches()
+                DecodedImageCache.shared.handleMemoryWarning()
                 Task {
                     await BergamotTranslationEngine.shared.evictAll()
                     await LocalPhotoVision.shared.handleMemoryWarning()

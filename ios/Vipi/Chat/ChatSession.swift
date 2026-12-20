@@ -184,6 +184,9 @@ struct AuthenticatedChatProfile: Decodable {
     }()
     @ObservationIgnored var avatarMissCache = Set<UUID>()
     @ObservationIgnored var avatarLoadTasks: [UUID: (id: UUID, task: Task<Void, Never>)] = [:]
+    @ObservationIgnored var cachedMediaCapablePeers = Set<UUID>()
+    @ObservationIgnored var mediaCapabilityEpochs: [UUID: Int] = [:]
+    var activeCallMePings: [UUID: CallMeActiveRecord] = [:]
     var avatarRevision = 0
     var profile: ChatProfile?
     var nextUsernameChangeAt: Date?
@@ -432,6 +435,9 @@ struct AuthenticatedChatProfile: Decodable {
     }
     static func terminalDraftState(_ failure: ServiceFailure) -> String? {
         if let state = terminalSendState(failure) { return state }
+        if ["peer_media_unavailable", "recipient_media_unsupported"].contains(failure.code) {
+            return "failed"
+        }
         if failure.status == 413 {
             return "failed"
         }

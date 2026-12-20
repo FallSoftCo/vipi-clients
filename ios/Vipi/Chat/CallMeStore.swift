@@ -202,34 +202,65 @@ enum CallMeStore {
         includeSnoozed: Bool = false
     ) -> CallMeActiveRecord? {
         (try? vault.readTransaction {
-            guard peer != vault.account else { return nil }
-            let pKey = peerKey(peer)
-            guard try vault.get("blocked", pKey) == nil,
-                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: pKey)),
-                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
-            else { return nil }
-            let prefix = pKey + "/"
-            var candidates: [CallMeActiveRecord] = []
-            var before: String? = nil
-            while true {
-                let page = try vault.pageIDs(activeKind, prefix: prefix, before: before, limit: 100)
-                if page.isEmpty { break }
-                for key in page {
-                    guard let raw = try vault.get(activeKind, key),
-                        let record = try? decoder.decode(CallMeActiveRecord.self, from: raw),
-                        !record.isTerminal(at: now),
-                        record.isActionable(at: now, includeSnoozed: includeSnoozed)
-                    else { continue }
-                    candidates.append(record)
-                }
-                if page.count < 100 { break }
-                before = page.last
-            }
-            return candidates.max { lhs, rhs in
-                if lhs.outgoing != rhs.outgoing { return lhs.outgoing }
-                return (lhs.createdAtMs, lhs.payload.id) < (rhs.createdAtMs, rhs.payload.id)
-            }
+            try selectActivePingInReadTransaction(vault, peer: peer, now: now, includeSnoozed: includeSnoozed)
         }) ?? nil
+    }
+
+    /// Pure read-only batch lookup for inbox rows (single `BEGIN DEFERRED` transaction, zero writes).
+    static func readActivePings(
+        in vault: MessageVault,
+        peers: [UUID],
+        now: Int64 = currentEpochMs(),
+        includeSnoozed: Bool = false
+    ) -> [UUID: CallMeActiveRecord] {
+        guard !peers.isEmpty else { return [:] }
+        return
+            (try? vault.readTransaction {
+                var result: [UUID: CallMeActiveRecord] = [:]
+                for peer in peers {
+                    if let record = try selectActivePingInReadTransaction(
+                        vault, peer: peer, now: now, includeSnoozed: includeSnoozed)
+                    {
+                        result[peer] = record
+                    }
+                }
+                return result
+            }) ?? [:]
+    }
+
+    private static func selectActivePingInReadTransaction(
+        _ vault: MessageVault,
+        peer: UUID,
+        now: Int64,
+        includeSnoozed: Bool
+    ) throws -> CallMeActiveRecord? {
+        guard peer != vault.account else { return nil }
+        let pKey = peerKey(peer)
+        guard try vault.get("blocked", pKey) == nil,
+            !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: pKey)),
+            try MessageRequests.isTrustedInTransaction(vault, peer: peer)
+        else { return nil }
+        let prefix = pKey + "/"
+        var candidates: [CallMeActiveRecord] = []
+        var before: String? = nil
+        while true {
+            let page = try vault.pageIDs(activeKind, prefix: prefix, before: before, limit: 100)
+            if page.isEmpty { break }
+            for key in page {
+                guard let raw = try vault.get(activeKind, key),
+                    let record = try? decoder.decode(CallMeActiveRecord.self, from: raw),
+                    !record.isTerminal(at: now),
+                    record.isActionable(at: now, includeSnoozed: includeSnoozed)
+                else { continue }
+                candidates.append(record)
+            }
+            if page.count < 100 { break }
+            before = page.last
+        }
+        return candidates.max { lhs, rhs in
+            if lhs.outgoing != rhs.outgoing { return lhs.outgoing }
+            return (lhs.createdAtMs, lhs.payload.id) < (rhs.createdAtMs, rhs.payload.id)
+        }
     }
 
     /// Returns the most recent actionable `"Call Me"` ping for `peer`, automatically pruning any
@@ -451,6 +482,52 @@ enum CallMeSnoozeScheduler {
 }
 
 extension ChatSession {
+    /// Pure in-memory lookup for inbox rows (zero vault transactions inside `View.body`).
+    func activeCallMeRecord(for peer: UUID, now: Int64? = nil) -> CallMeActiveRecord? {
+        _ = revision
+        let trustedInMemory =
+            (acceptedPeers.contains(peer) || peer == profile?.id) && !pendingRequestPeers.contains(peer)
+        guard !closed, trustedInMemory, !blockedPeers.contains(peer), !changedIdentities.contains(peer),
+            let record = activeCallMePings[peer]
+        else { return nil }
+        let checkNow = now ?? self.now
+        guard !record.isTerminal(at: checkNow), record.isActionable(at: checkNow) else { return nil }
+        return record
+    }
+
+    /// Precomputes active `"Call Me"` badges off `@MainActor` via `vaultWork` (read-only).
+    func refreshActiveCallMePings(for peers: [UUID]? = nil, now: Int64? = nil) async {
+        guard !closed, let vault else {
+            activeCallMePings = [:]
+            return
+        }
+        let ownID = profile?.id
+        let candidatePeers = (peers ?? acceptedThreads.map(\.peer)).filter { peer in
+            let trustedInMemory = (acceptedPeers.contains(peer) || peer == ownID) && !pendingRequestPeers.contains(peer)
+            return trustedInMemory && !blockedPeers.contains(peer) && !changedIdentities.contains(peer)
+        }
+        guard !candidatePeers.isEmpty else {
+            activeCallMePings = [:]
+            return
+        }
+        let effectiveNow = now ?? self.now
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let loaded = try? await runner.run(expectedGeneration: generation) { () -> [UUID: CallMeActiveRecord] in
+            guard !runner.isClosed, runner.currentGeneration == generation else { throw CancellationError() }
+            return CallMeStore.readActivePings(in: vault, peers: candidatePeers, now: effectiveNow)
+        }
+        guard !Task.isCancelled, !closed, self.vault === vault, runner.currentGeneration == generation,
+            let loaded
+        else { return }
+        activeCallMePings = loaded.filter { peer, record in
+            let trustedInMemory =
+                (acceptedPeers.contains(peer) || peer == profile?.id) && !pendingRequestPeers.contains(peer)
+            return trustedInMemory && !blockedPeers.contains(peer) && !changedIdentities.contains(peer)
+                && !record.isTerminal(at: self.now) && record.isActionable(at: self.now)
+        }
+    }
+
     func activeCallMePing(for peer: UUID, now: Int64? = nil) -> CallMeActiveRecord? {
         _ = revision
         guard !closed, !blockedPeers.contains(peer), !changedIdentities.contains(peer),

@@ -105,11 +105,12 @@ final class GroupsStore: @unchecked Sendable {
                 ?? .init()
         }
     }
+    @discardableResult
     func updatePreferences(
         _ id: UUID, isCurrent: (() -> Bool)? = nil, _ change: (inout GroupLocalPreferences) -> Void
-    ) throws {
+    ) throws -> GroupLocalPreferences {
         if let isCurrent, !isCurrent() { throw CancellationError() }
-        try vault.transaction {
+        return try vault.transaction {
             if let isCurrent, !isCurrent() { throw CancellationError() }
             var value =
                 try vault.get("group-preferences", key(id)).map {
@@ -117,6 +118,7 @@ final class GroupsStore: @unchecked Sendable {
                 } ?? GroupLocalPreferences()
             change(&value)
             try vault.put("group-preferences", key(id), encoder.encode(value))
+            return value
         }
     }
     func messageInTransaction(_ group: UUID, id: UUID) throws -> GroupMessage? {

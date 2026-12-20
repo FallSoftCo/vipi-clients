@@ -32,7 +32,12 @@ extension ChatSession {
         groups?.v2.onPeerIdentityChanged = { [weak self] peer in
             guard let self, !self.closed else { return }
             self.changedIdentities.insert(peer)
+            self.invalidatePeerTrustDerivedCaches(peer)
             self.voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
+        }
+        groups?.activeGroupIDProvider = { [weak self] in
+            if case .group(let groupID) = self?.activeConversation { return groupID }
+            return nil
         }
     }
     func open(_ value: ChatProfile) throws {
@@ -724,6 +729,9 @@ extension ChatSession {
         groups?.close()
         groups = nil
         clearAvatarCache()
+        activeCallMePings.removeAll()
+        cachedMediaCapablePeers.removeAll()
+        mediaCapabilityEpochs.removeAll()
         try vault?.close()
         vault = nil
         Task {

@@ -312,7 +312,7 @@ struct GroupMessage: Codable, Identifiable, Equatable, Sendable {
         Array(sorted(messages).reversed())
     }
 }
-struct GroupLocalPreferences: Codable, Equatable {
+struct GroupLocalPreferences: Codable, Equatable, Sendable {
     static let maxOutOfOrderReadIDs = 128
     static let maxExplicitUnreadIDs = 256
 

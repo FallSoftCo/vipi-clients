@@ -50,8 +50,10 @@ import AVFoundation
         set { resources.ownsSession = newValue }
     }
     private var generation = UUID()
+    @ObservationIgnored private var stopFallbackTask: Task<Void, Never>?
 
     deinit {
+        stopFallbackTask?.cancel()
         resources.teardown()
     }
     func begin() async {
@@ -114,19 +116,40 @@ import AVFoundation
     func stop() {
         guard phase == .recording, let recorder else { return }
         seconds = recorder.currentTime
+        let fileURL = recorder.url
+        recorder.delegate = nil
         recorder.stop()
         // Interruption can reset the recorder clock before the delegate fires.
-        // The finished file retains the duration of the samples already recorded.
-        if seconds <= 0.1, let audio = try? AVAudioPlayer(contentsOf: recorder.url) {
-            seconds = min(175, audio.duration)
+        // Read fallback file duration off `@MainActor` so UI stop never blocks on audio decode.
+        if seconds <= 0.1 {
+            let attempt = generation
+            self.recorder = nil
+            deactivate()
+            stopFallbackTask?.cancel()
+            stopFallbackTask = Task.detached(priority: .userInitiated) { [weak self] in
+                guard !Task.isCancelled else { return }
+                let fallbackDuration = (try? AVAudioPlayer(contentsOf: fileURL))?.duration ?? 0
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    guard let self, self.generation == attempt, self.phase == .recording else { return }
+                    self.stopFallbackTask = nil
+                    self.seconds = min(175, max(self.seconds, fallbackDuration))
+                    self.finish(success: self.seconds > 0.1)
+                }
+            }
+            return
         }
         finish(success: seconds > 0.1)
     }
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        Task { @MainActor [weak self] in
-            guard let self, self.recorder === recorder, self.phase == .recording else { return }
-            self.seconds = min(175, max(self.seconds, (try? AVAudioPlayer(contentsOf: recorder.url))?.duration ?? 0))
-            self.finish(success: flag && self.seconds > 0.1)
+        let fileURL = recorder.url
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let fallbackDuration = (try? AVAudioPlayer(contentsOf: fileURL))?.duration ?? 0
+            await MainActor.run {
+                guard let self, self.recorder === recorder, self.phase == .recording else { return }
+                self.seconds = min(175, max(self.seconds, fallbackDuration))
+                self.finish(success: flag && self.seconds > 0.1)
+            }
         }
     }
     nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
@@ -161,6 +184,8 @@ import AVFoundation
     }
     func cancel() {
         generation = UUID()
+        stopFallbackTask?.cancel()
+        stopFallbackTask = nil
         recorder?.delegate = nil
         recorder?.stop()
         recorder = nil

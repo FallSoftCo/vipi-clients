@@ -340,48 +340,7 @@ extension GroupsSession {
         }
     }
     func pendingDescriptions(_ group: UUID, people: [ChatProfile]) -> [String] {
-        do {
-            let plans: [GroupMutationPlan] = try store.vault.readTransaction {
-                try store.vault.ids("group-mutation").compactMap { key in
-                    try store.vault.get("group-mutation", key).map {
-                        try JSONDecoder().decode(GroupMutationPlan.self, from: $0)
-                    }
-                }.filter { $0.group.id == group }
-            }
-            let joins: [GroupJoinApprovalPlan] = try store.vault.readTransaction {
-                try store.vault.ids("group-join-plan").filter { $0.hasPrefix(group.uuidString.lowercased() + "/") }
-                    .compactMap { key in
-                        try store.vault.get("group-join-plan", key).map {
-                            try JSONDecoder().decode(GroupJoinApprovalPlan.self, from: $0)
-                        }
-                    }
-            }
-            func name(_ id: UUID) -> String {
-                people.first { $0.id == id }?.display_name ?? savedSenderName(group, person: id)
-                    ?? String(localized: "this person")
-            }
-            return plans.map { plan in
-                if plan.suffix == "/leave" { return String(localized: "Leave \(plan.group.title)") }
-                if let title = plan.fields["title"] {
-                    return String(localized: "Rename \(plan.group.title) to \(title)")
-                }
-                if plan.method == "PATCH" { return String(localized: "Rename \(plan.group.title)") }
-                if plan.suffix.hasPrefix("/members/"),
-                    let person = UUID(uuidString: String(plan.suffix.dropFirst("/members/".count)))
-                {
-                    if plan.method == "DELETE" {
-                        return String(localized: "Remove \(name(person)) from the group")
-                    }
-                    return plan.fields["role"] == "owner"
-                        ? String(localized: "Make \(name(person)) the group owner")
-                        : String(localized: "Change \(name(person))’s admin role")
-                }
-                if let person = plan.fields["user_id"].flatMap(UUID.init(uuidString:)) {
-                    return String(localized: "Invite \(name(person)) to the group")
-                }
-                return String(localized: "Cancel a group invitation")
-            } + joins.map { String(localized: "Approve \(name($0.change.target_id)) joining the group") }
-        } catch { return [] }
+        Self.loadPendingDescriptionItems(group: group, people: people, store: store).map(\.text)
     }
     func pendingChanges(_ group: UUID) -> Int {
         _ = revision
@@ -518,6 +477,11 @@ extension GroupsSession {
         guard !closed else { throw CancellationError() }
         let duplicate = try store.message(item.group_id, id: item.group_message_id) != nil
         let value = try crypto.receive(item, now: ServerClock.shared.effectiveServerNowMs())
+        if let refreshed = try? store.preferences(item.group_id) {
+            recordPreferencesWrite(item.group_id, refreshed)
+        } else {
+            invalidatePreferencesCache(item.group_id)
+        }
         revision += 1
         if let value, !duplicate, value.features?.reaction == nil, value.delivery == .received {
             committed(value)

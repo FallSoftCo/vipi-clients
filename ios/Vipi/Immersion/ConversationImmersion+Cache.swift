@@ -415,7 +415,7 @@ extension ConversationImmersion {
         let key = durableKey(identity)
         let writer = cacheWriter
         // Derivative cache failure cannot replace or erase the committed message.
-        Task.detached(priority: .userInitiated) {
+        let writeTask = Task.detached(priority: .userInitiated) {
             _ = await writer.run {
                 try? vault.transaction {
                     guard !writer.isClosed else { throw CancellationError() }
@@ -424,6 +424,7 @@ extension ConversationImmersion {
                 }
             }
         }
+        trackCacheWrite(writeTask)
     }
     var memoryCacheCount: Int { translations.count }
     var residentStateCount: Int { residentCosts.count }

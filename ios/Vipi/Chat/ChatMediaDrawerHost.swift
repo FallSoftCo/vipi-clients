@@ -16,14 +16,28 @@ struct DirectMediaDrawerHostModifier: ViewModifier {
     @Binding var showLanguageBridge: Bool
     @Binding var showMediaDrawer: Bool
     var collabContext: CollabConversationContext? = nil
-    let languageBridgeBuilder: (@escaping () -> Void) -> LanguageBridgeSheet
+    let languageBridgeBuilder: (@escaping () -> Void, String?) -> LanguageBridgeSheet
     let onJumpToMessage: (UUID, Int64) -> Void
 
     @State private var openDrawerAfterBridgeDismiss = false
     @State private var pendingJump: (id: UUID, timestampMs: Int64)?
+    @State private var sharedMediaSummary: String?
 
     func body(content: Content) -> some View {
         content
+            .task(
+                id:
+                    "\(peer.uuidString)|\(chat.revision)|\(isTrusted)|\(showLanguageBridge)|\(chat.closed)"
+            ) {
+                guard isTrusted, !chat.closed, let vault = chat.vault else {
+                    sharedMediaSummary = nil
+                    return
+                }
+                let counts = await ChatMediaDrawerStore.loadCountsAsync(
+                    vault: vault, ref: .direct(peer), vaultWork: chat.vaultWork)
+                guard !Task.isCancelled, !chat.closed else { return }
+                sharedMediaSummary = DrawerCountsSummary.subtitle(for: counts, isGroup: false)
+            }
             .sheet(
                 isPresented: $showLanguageBridge,
                 onDismiss: {
@@ -35,10 +49,13 @@ struct DirectMediaDrawerHostModifier: ViewModifier {
                     }
                 }
             ) {
-                languageBridgeBuilder {
-                    openDrawerAfterBridgeDismiss = true
-                    showLanguageBridge = false
-                }
+                languageBridgeBuilder(
+                    {
+                        openDrawerAfterBridgeDismiss = true
+                        showLanguageBridge = false
+                    },
+                    sharedMediaSummary
+                )
             }
             .sheet(
                 isPresented: $showMediaDrawer,
@@ -99,12 +116,6 @@ extension FriendConversationView {
     var canOpenMediaDrawer: Bool {
         !isMessageRequest && !blocked && !chat.changedIdentities.contains(peer) && chat.isTrustedLive(peer)
             && chat.vault != nil
-    }
-
-    var directDrawerSummarySubtitle: String? {
-        guard canOpenMediaDrawer, let vault = chat.vault else { return nil }
-        let counts = (try? ChatMediaDrawerStore.loadCounts(vault, ref: .direct(peer))) ?? DrawerCategoryCounts()
-        return DrawerCountsSummary.subtitle(for: counts, isGroup: false)
     }
 
     var conversationOptions: some View {
@@ -254,10 +265,15 @@ struct GroupMediaDrawerSummaryLink: View {
             .padding(.vertical, 4)
         }
         .accessibilityIdentifier("group-info-media-drawer")
-        .task(id: "\(groupID.uuidString)-\(groups.revision)") {
-            counts =
-                (try? ChatMediaDrawerStore.loadCounts(groups.store.vault, ref: .group(groupID)))
-                ?? DrawerCategoryCounts()
+        .task(id: "\(groupID.uuidString)-\(groups.revision)-\(groups.closed)") {
+            guard !groups.closed else {
+                counts = DrawerCategoryCounts()
+                return
+            }
+            let loaded = await ChatMediaDrawerStore.loadCountsAsync(
+                vault: groups.store.vault, ref: .group(groupID), vaultWork: groups.vaultWork)
+            guard !Task.isCancelled, !groups.closed else { return }
+            counts = loaded
         }
     }
 }

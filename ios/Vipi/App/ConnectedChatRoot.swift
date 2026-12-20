@@ -326,6 +326,11 @@ struct ConnectedChatRoot: View {
             NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
         ) { _ in
             chat?.clearAvatarCache()
+            if let chat {
+                let activeGroupID: UUID? =
+                    if case .group(let gid) = chat.activeConversation { gid } else { nil }
+                chat.groups?.handleMemoryWarning(activeGroupID: activeGroupID)
+            }
         }
         .task(id: chat?.ready == true && chat?.needsReauthentication == false) {
             chat?.setForeground(scenePhase == .active)

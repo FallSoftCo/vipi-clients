@@ -20,11 +20,21 @@ struct ContactAvatar: View {
     var jpeg: Data? = nil
     var isGroup = false
     @ScaledMetric(relativeTo: .headline) private var scale: CGFloat = 1
+    @State private var decodedImage: UIImage?
+    @State private var decodedKey: String?
     private var diameter: CGFloat { min(size * scale, size * 1.45) }
+    private var maxPixelSize: Int { max(64, Int((diameter * 3).rounded(.up))) }
     private var tint: Color { VipiPalette.avatar(ContactMonogram.colorIndex(peer)) }
+    private var imageKey: String? {
+        jpeg.map { DecodedImageCache.avatarKey(peer: peer, data: $0, maxPixelSize: maxPixelSize) }
+    }
     var body: some View {
+        let currentKey = imageKey
+        let photo = currentKey.flatMap { key in
+            DecodedImageCache.shared.cachedImage(for: key) ?? (decodedKey == key ? decodedImage : nil)
+        }
         Group {
-            if let jpeg, let photo = UIImage(data: jpeg) {
+            if let photo {
                 Image(uiImage: photo).resizable().scaledToFill()
             } else if isGroup {
                 Image(systemName: "person.2.fill")
@@ -38,6 +48,23 @@ struct ContactAvatar: View {
         .clipShape(Circle()).background(tint, in: Circle())
         .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
         .accessibilityHidden(true)
+        .task(id: currentKey) {
+            guard let jpeg, let key = currentKey else {
+                decodedKey = nil
+                decodedImage = nil
+                return
+            }
+            if let cached = DecodedImageCache.shared.cachedImage(for: key) {
+                decodedKey = key
+                decodedImage = cached
+                return
+            }
+            let image = await DecodedImageCache.shared.decodeAndCache(
+                data: jpeg, key: key, maxPixelSize: maxPixelSize)
+            guard !Task.isCancelled else { return }
+            decodedKey = key
+            decodedImage = image
+        }
     }
 }
 

@@ -81,7 +81,8 @@ struct HomeConversationRow: View {
     var revision = 0
     var jpeg: Data? = nil
     let name: String
-    let thread: ChatThread
+    var thread: ChatThread
+    var callMeRecord: CallMeActiveRecord? = nil
     let owner: ConversationImmersion?
     let expectedPair: TranslationPair
     @Environment(\.dynamicTypeSize) private var textSize
@@ -101,7 +102,7 @@ struct HomeConversationRow: View {
                     if !textSize.isAccessibilitySize { timestamp.fixedSize(horizontal: true, vertical: false) }
                 }
                 if textSize.isAccessibilitySize { timestamp }
-                CallMeInboxBadge(vault: vault, peer: thread.peer, revision: revision)
+                CallMeInboxBadge(record: callMeRecord, peer: thread.peer)
                 HStack(alignment: .top, spacing: 6) {
                     if let latest = thread.latest {
                         if latest.outgoing { MessageDeliveryMark(state: latest.state) }

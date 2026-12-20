@@ -159,10 +159,25 @@ enum ChatMediaDrawerStore {
     // MARK: - 1-Read Counts
 
     static func loadCounts(_ vault: MessageVault, ref: ConversationRef) throws -> DrawerCategoryCounts {
-        try vault.transaction {
+        try vault.readTransaction {
             try loadCountsInTransaction(vault, scopeConv: ref.storageKey)
         }
     }
+
+    #if !VIPI_NOTIFICATION_EXTENSION
+    static func loadCountsAsync(
+        vault: MessageVault,
+        ref: ConversationRef,
+        vaultWork: VaultWorkRunner
+    ) async -> DrawerCategoryCounts {
+        let generation = vaultWork.currentGeneration
+        let loaded = try? await vaultWork.run(expectedGeneration: generation) { () -> DrawerCategoryCounts in
+            guard !vaultWork.isClosed, vaultWork.currentGeneration == generation else { throw CancellationError() }
+            return try loadCounts(vault, ref: ref)
+        }
+        return loaded ?? DrawerCategoryCounts()
+    }
+    #endif
 
     static func loadCountsInTransaction(_ vault: MessageVault, scopeConv: String) throws -> DrawerCategoryCounts {
         guard let bytes = try vault.get(countsKind, scopeConv) else {

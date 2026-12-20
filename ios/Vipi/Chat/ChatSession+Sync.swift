@@ -353,7 +353,7 @@ extension ChatSession {
             if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
                 return
             }
-            try await uploadAttachments(draft.attachments, core: core)
+            try await uploadAttachments(draft.attachments, core: core, peer: draft.recipient)
             if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
                 return
             }
@@ -400,7 +400,9 @@ extension ChatSession {
     ) async throws -> Bool {
         if blockedPeers.contains(snapshot.recipient) { return false }
         do {
-            if snapshot.state == "queued" { try await uploadAttachments(snapshot.attachments, core: core) }
+            if snapshot.state == "queued" {
+                try await uploadAttachments(snapshot.attachments, core: core, peer: snapshot.recipient)
+            }
             if blockedPeers.contains(snapshot.recipient) || changedIdentities.contains(snapshot.recipient) {
                 return false
             }

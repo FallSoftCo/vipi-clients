@@ -4,6 +4,7 @@ import Observation
 import UIKit
 import VipiCore
 import WebKit
+import os
 
 /// Ownership: Session coordinator for Vipi's Hybrid In-App Immersion Browser, enforcing
 /// Shallow-only live WKWebView immersion and progressive on-device translation for the
@@ -91,6 +92,9 @@ import WebKit
             modelStatus: immersion.modelStatus,
             fullTranslationTimeout: .seconds(8),
             nativeTranslation: immersion.nativeTranslation)
+        Task.detached(priority: .utility) {
+            _ = Self.loadDomScript()
+        }
     }
 
     var isShowingReader: Bool {
@@ -140,11 +144,29 @@ import WebKit
         readerArticle?.paragraphs.count ?? 0
     }
 
-    static func loadDomScript() -> String {
+    private nonisolated static let domScriptCache = OSAllocatedUnfairLock<String?>(initialState: nil)
+
+    nonisolated static func loadDomScript() -> String {
+        if let cached = domScriptCache.withLock({ $0 }) {
+            return cached
+        }
         guard let url = Bundle.main.url(forResource: "vipi-immersion-dom", withExtension: "js"),
             let source = try? String(contentsOf: url, encoding: .utf8)
         else { return "" }
-        return source
+        return domScriptCache.withLock { current in
+            if let current { return current }
+            current = source
+            return source
+        }
+    }
+
+    static func loadDomScriptAsync() async -> String {
+        if let cached = domScriptCache.withLock({ $0 }) {
+            return cached
+        }
+        return await Task.detached(priority: .userInitiated) {
+            Self.loadDomScript()
+        }.value
     }
 
     static func paletteColors() -> BrowserPaletteColors {

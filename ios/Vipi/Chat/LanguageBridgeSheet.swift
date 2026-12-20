@@ -373,7 +373,10 @@ extension FriendConversationView {
         )
     }
 
-    func languageBridgeSheetContent(onOpenMediaDrawer: (() -> Void)? = nil) -> LanguageBridgeSheet {
+    func languageBridgeSheetContent(
+        sharedMediaSummary: String? = nil,
+        onOpenMediaDrawer: (() -> Void)? = nil
+    ) -> LanguageBridgeSheet {
         LanguageBridgeSheet(
             peerName: chat.name(peer),
             myKnown: state.knownLanguage,
@@ -395,7 +398,7 @@ extension FriendConversationView {
                 )
             },
             peerTimeZoneID: (!isMessageRequest && !blocked) ? chat.peerTimezoneHint(direct: peer)?.tz : nil,
-            sharedMediaSummary: directDrawerSummarySubtitle,
+            sharedMediaSummary: sharedMediaSummary,
             onOpenMediaDrawer: canOpenMediaDrawer ? onOpenMediaDrawer : nil
         )
     }

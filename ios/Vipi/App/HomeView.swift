@@ -27,7 +27,7 @@ struct HomeView: View {
     @State private var composeLabelWidth: CGFloat = 44
     @State private var path: [HomeDestination] = []
     @State private var searchQuery = ""
-    @State private var searchMatchedDestinations: Set<HomeDestination>?
+    @State private var searchState = HomeInboxSearchState()
     @State private var inboxWidth: CGFloat = 0
     @State private var languageLabelWidth: CGFloat = 0
     @State private var bannerBridge = ForegroundBannerBridge()
@@ -56,7 +56,7 @@ struct HomeView: View {
         let base = inbox
         guard isSearchingInbox, let chat else { return base }
         let matches =
-            searchMatchedDestinations
+            searchState.matched
             ?? HomeInboxSearch.quickMatchingDestinations(
                 query: searchQuery, conversations: base, chat: chat, groups: groupSession)
         return base.filter { matches.contains($0.id) }
@@ -177,7 +177,9 @@ struct HomeView: View {
                                             HomeConversationRow(
                                                 vault: chat.feedbackVault, revision: chat.revision,
                                                 jpeg: chat.cachedAvatar(thread.peer), name: chat.name(thread.peer),
-                                                thread: thread, owner: chat.translationFor(ref),
+                                                thread: thread,
+                                                callMeRecord: chat.activeCallMeRecord(for: thread.peer),
+                                                owner: chat.translationFor(ref),
                                                 expectedPair: .init(
                                                     source: state.knownLanguage, target: chat.targetLanguage(ref)))
                                         case .group(let group, let summary):
@@ -316,24 +318,11 @@ struct HomeView: View {
                     text: $searchQuery
                 )
             )
-            .task(
-                id:
-                    "\(searchQuery)|\(chat?.revision ?? 0)|\(groupSession?.revision ?? 0)|\(chat?.translationGeneration ?? 0)"
-            ) {
-                guard isSearchingInbox, let chat else {
-                    searchMatchedDestinations = nil
-                    return
-                }
-                do {
-                    try await Task.sleep(for: .milliseconds(200))
-                } catch {
-                    return
-                }
-                guard !Task.isCancelled else { return }
-                let matches = await HomeInboxSearch.matchingDestinationsAsync(
-                    query: searchQuery, conversations: inbox, chat: chat, groups: groupSession)
-                guard !Task.isCancelled else { return }
-                searchMatchedDestinations = matches
+            .task(id: searchTaskKey) {
+                await runInboxSearchTask()
+            }
+            .task(id: callMeTaskKey) {
+                await chat?.refreshActiveCallMePings()
             }
             .toolbar {
                 ToolbarItem(placement: narrowPadToolbar ? .topBarTrailing : .principal) {
@@ -754,6 +743,42 @@ struct HomeView: View {
         showingSettings = false
         path.removeAll()
         showingInvite = true
+    }
+    private struct CallMeTaskKey: Equatable {
+        let userID: String
+        let revision: Int
+        let closed: Bool
+        let blockedPeers: Set<UUID>
+        let changedIdentities: Set<UUID>
+    }
+    private var searchTaskKey: String {
+        "\(searchQuery)|\(chat?.revision ?? 0)|\(groupSession?.revision ?? 0)|\(chat?.translationGeneration ?? 0)"
+    }
+    private var callMeTaskKey: CallMeTaskKey {
+        CallMeTaskKey(
+            userID: chat?.userID ?? "",
+            revision: chat?.revision ?? 0,
+            closed: chat?.closed ?? true,
+            blockedPeers: chat?.blockedPeers ?? [],
+            changedIdentities: chat?.changedIdentities ?? [])
+    }
+    private func runInboxSearchTask() async {
+        let generation = searchState.nextGeneration()
+        let requestedQuery = searchQuery
+        guard isSearchingInbox, let chat else {
+            searchState.clear(for: generation)
+            return
+        }
+        do {
+            try await Task.sleep(for: .milliseconds(200))
+        } catch {
+            return
+        }
+        guard !Task.isCancelled, searchState.isCurrent(generation), searchQuery == requestedQuery else { return }
+        let matches = await HomeInboxSearch.matchingDestinationsAsync(
+            query: requestedQuery, conversations: inbox, chat: chat, groups: groupSession)
+        guard !Task.isCancelled, searchState.isCurrent(generation), searchQuery == requestedQuery else { return }
+        searchState.apply(matches, for: generation)
     }
     private func presentInboxIfReady() {
         guard chat?.ready == true, let request = PushNotifications.shared.inboxPresentation else { return }

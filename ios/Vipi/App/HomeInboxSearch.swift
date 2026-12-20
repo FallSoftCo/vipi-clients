@@ -48,9 +48,36 @@ enum InboxConversation: Identifiable {
     }
 }
 
+/// Tracks the latest async inbox search generation so fast typing never displays
+/// stale results from an earlier cancelled query.
+@MainActor @Observable final class HomeInboxSearchState {
+    private(set) var matched: Set<HomeDestination>?
+    @ObservationIgnored private var generation = 0
+
+    func nextGeneration() -> Int {
+        generation &+= 1
+        return generation
+    }
+
+    func isCurrent(_ candidate: Int) -> Bool {
+        candidate == generation
+    }
+
+    func apply(_ matches: Set<HomeDestination>, for candidate: Int) {
+        guard candidate == generation else { return }
+        matched = matches
+    }
+
+    func clear(for candidate: Int) {
+        guard candidate == generation else { return }
+        matched = nil
+    }
+}
+
 /// Bilingual local encrypted inbox search matching across contact/group metadata,
 /// original message bodies, and local cached immersion/link-title translations in `MessageVault`.
 enum HomeInboxSearch {
+    /// Pure in-memory matcher safe for `View.body`: performs zero `MessageVault` reads or writes.
     @MainActor
     static func quickMatchingDestinations(
         query: String,
@@ -65,7 +92,7 @@ enum HomeInboxSearch {
             switch conversation {
             case .friend(let thread):
                 let ref = ConversationRef.direct(thread.peer)
-                let owner = chat.translationFor(ref)
+                let owner = chat.closed ? nil : chat.translationOwners[chat.pair(for: ref)]
                 var fields: [String?] = [
                     chat.name(thread.peer),
                     chat.contacts[thread.peer]?.username,
@@ -77,10 +104,11 @@ enum HomeInboxSearch {
                     if let value = owner.translation(for: key) {
                         fields += [value.practiceText, value.meaningText, value.practiceReading]
                     }
-                    if let link = latest.features?.link_preview,
-                        let linkValue = owner.cachedLinkTitle(messageID: latest.id.uuidString, title: link.title)
-                    {
-                        fields += [linkValue.practiceText, linkValue.meaningText, linkValue.practiceReading]
+                    if let link = latest.features?.link_preview {
+                        let linkKey = owner.identity(messageID: latest.id.uuidString, text: link.title)
+                        if let linkValue = owner.linkTitles[linkKey] {
+                            fields += [linkValue.practiceText, linkValue.meaningText, linkValue.practiceReading]
+                        }
                     }
                 }
                 if BilingualSearchMatcher.matchesAcrossFields(query: query, fields: fields) {
@@ -89,8 +117,9 @@ enum HomeInboxSearch {
             case .group(let group, let summary):
                 var fields: [String?] = [group.title, summary?.latest?.line]
                 fields += group.members.map(\.display_name)
-                if let owner = chat.translationFor(.group(group.id)), let groups {
-                    for message in groups.recentMessages(group.id, limit: 25) {
+                if let owner = chat.closed ? nil : chat.translationOwners[chat.pair(for: .group(group.id))], let groups
+                {
+                    for message in groups.cachedRecentMessages(group.id, limit: 25) {
                         fields.append(message.text)
                         fields.append(message.features?.link_preview?.title)
                         let key = owner.identity(messageID: message.renderID, text: message.text)
@@ -122,11 +151,12 @@ enum HomeInboxSearch {
             chat: chat,
             groups: groups
         )
-        guard let vault = chat.vault else { return initialMatched }
+        guard !chat.closed, let vault = chat.vault else { return initialMatched }
 
         let residentByMessage = collectResidentTranslations(chat: chat)
         let history = chat.history
         let groupStore = groups?.store
+        let groupsClosed = groups?.closedState
         let unmatchedFriends = conversations.compactMap { conversation -> (HomeDestination, UUID)? in
             guard case .friend(let thread) = conversation, !initialMatched.contains(conversation.id) else { return nil }
             return (conversation.id, thread.peer)
@@ -141,11 +171,17 @@ enum HomeInboxSearch {
             return initialMatched
         }
 
-        return await Task.detached(priority: .userInitiated) {
+        let runner = chat.vaultWork
+        let generation = runner.currentGeneration
+        let loaded = try? await runner.run(expectedGeneration: generation) { () -> Set<HomeDestination> in
             var matched = initialMatched
+            let isStillValid: @Sendable () -> Bool = {
+                !Task.isCancelled && !runner.isClosed && runner.currentGeneration == generation
+                    && (groupsClosed?.withLock { $0 } != true)
+            }
             if let history {
                 for (destination, peer) in unmatchedFriends {
-                    if Task.isCancelled { return matched }
+                    guard isStillValid() else { return matched }
                     if matchesDirectHistory(
                         query: query, peer: peer, history: history, vault: vault,
                         residentByMessage: residentByMessage)
@@ -156,7 +192,7 @@ enum HomeInboxSearch {
             }
             if let groupStore {
                 for (destination, groupID) in unmatchedGroups {
-                    if Task.isCancelled { return matched }
+                    guard isStillValid() else { return matched }
                     if matchesGroupHistory(
                         query: query, groupID: groupID, store: groupStore, vault: vault,
                         residentByMessage: residentByMessage)
@@ -166,7 +202,18 @@ enum HomeInboxSearch {
                 }
             }
             return matched
-        }.value
+        }
+        guard !Task.isCancelled, !chat.closed, runner.currentGeneration == generation else {
+            return initialMatched
+        }
+        let resolved = loaded ?? initialMatched
+        if groupsClosed?.withLock({ $0 }) == true {
+            return resolved.filter {
+                if case .group = $0 { return false }
+                return true
+            }
+        }
+        return resolved
     }
 
     @MainActor

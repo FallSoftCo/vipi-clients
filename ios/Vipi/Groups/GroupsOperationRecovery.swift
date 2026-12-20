@@ -549,6 +549,9 @@ extension GroupsSession {
         if !cancelledReminders.isEmpty {
             MessageReminderScheduler.cancel(identifiers: cancelledReminders)
         }
+        if plan.suffix == "/leave" {
+            invalidatePreferencesCache(plan.group.id)
+        }
         try reloadSavedGroups()
     }
 

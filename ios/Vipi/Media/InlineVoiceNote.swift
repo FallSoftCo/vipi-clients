@@ -55,6 +55,10 @@ import Observation
 
 /// Owns one decoded note and its temporary plaintext file only while that row is in use.
 @MainActor final class VoiceNotePlayer: NSObject, ObservableObject, @preconcurrency AVAudioPlayerDelegate {
+    private final class SendableAudioPlayer: @unchecked Sendable {
+        let player: AVAudioPlayer
+        init(_ player: AVAudioPlayer) { self.player = player }
+    }
     enum State { case idle, loading, playing, paused, finished, failed }
     static let speedOptions: [Float] = [1.0, 0.75, 1.5]
     @Published private(set) var state = State.idle {
@@ -169,15 +173,27 @@ import Observation
                     return
                 }
                 self.file = url
-                let decoded = try AVAudioPlayer(contentsOf: url)
-                guard decoded.duration.isFinite, decoded.duration > 0 else {
-                    throw MediaCryptography.Failure.invalidFile
+                let desiredRate = self.playbackRate
+                let prepared = try await Task.detached(priority: .userInitiated) { () -> SendableAudioPlayer in
+                    try Task.checkCancellation()
+                    let decoded = try AVAudioPlayer(contentsOf: url)
+                    guard decoded.duration.isFinite, decoded.duration > 0 else {
+                        throw MediaCryptography.Failure.invalidFile
+                    }
+                    decoded.enableRate = true
+                    decoded.rate = desiredRate
+                    decoded.prepareToPlay()
+                    return SendableAudioPlayer(decoded)
+                }.value
+                guard !Task.isCancelled, VoiceAudioHandoff.owns(self), self.state == .loading, self.file == url else {
+                    prepared.player.stop()
+                    return
                 }
+                let decoded = prepared.player
                 self.player = decoded
                 decoded.delegate = self
                 decoded.enableRate = true
                 decoded.rate = self.playbackRate
-                decoded.prepareToPlay()
                 self.duration = decoded.duration
                 decoded.currentTime = min(self.savedPosition, decoded.duration)
                 self.start()

@@ -42,7 +42,8 @@ extension GroupsSession {
         await perform {
             let reply = try await api.setPushLevel(groupID: groupID, level: level)
             let resolved = GroupPushLevel(rawValue: reply.push_level) ?? level
-            try store.updatePreferences(groupID) { $0.muted = (resolved == .muted) }
+            let updated = try store.updatePreferences(groupID) { $0.muted = (resolved == .muted) }
+            recordPreferencesWrite(groupID, updated)
             if var current = snapshot(groupID) {
                 current.push_level = resolved.rawValue
                 try put(current)
@@ -522,6 +523,7 @@ extension GroupsSession {
             }
             v2.clearBootstrapState(groupID: activeGroup.id)
             cancelPendingSends(for: activeGroup.id)
+            invalidatePreferencesCache(activeGroup.id)
             try reloadSavedGroups()
             return true
         } ?? false

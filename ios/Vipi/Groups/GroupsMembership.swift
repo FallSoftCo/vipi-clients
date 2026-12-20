@@ -81,8 +81,8 @@ struct GroupApprovedRoster: Codable, Equatable, Sendable {
         return result
     }
 }
-enum GroupControlAction: String, Codable { case add, remove, role, transfer, leave, rename, resync }
-struct GroupRosterTransition: Codable, Equatable {
+enum GroupControlAction: String, Codable, Sendable { case add, remove, role, transfer, leave, rename, resync }
+struct GroupRosterTransition: Codable, Equatable, Sendable {
     let actor_id: UUID
     let action: GroupControlAction
     let target_id: UUID

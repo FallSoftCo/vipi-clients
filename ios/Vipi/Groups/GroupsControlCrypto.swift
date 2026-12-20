@@ -7,7 +7,7 @@ import LibSignalClient
 /// atomically inside `MessageVault` transactions with bounded hold budgets.
 /// Security: Pins sender identity keys on bootstrap controls and blocks unverified
 /// or conflicting roster transitions without erasing existing local history.
-struct GroupPendingControl: Codable, Identifiable {
+struct GroupPendingControl: Codable, Identifiable, Sendable {
     let id: UUID
     let group: UUID
     let sender: UUID

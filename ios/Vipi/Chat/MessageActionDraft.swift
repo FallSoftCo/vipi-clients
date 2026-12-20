@@ -227,9 +227,21 @@ struct BubbleQuotedReplyCard: View {
 struct EmbeddedLinkCard: View {
     let preview: ChatFeatures.Preview
     var showThumbnail = true
+    @State private var decodedThumbnail: UIImage?
+    @State private var decodedKey: String?
+    private static let thumbnailMaxPixels = 160
+    private var thumbnailKey: String? {
+        guard showThumbnail, let data = preview.thumbnail_jpeg else { return nil }
+        return DecodedImageCache.linkPreviewKey(
+            url: preview.url, data: data, maxPixelSize: Self.thumbnailMaxPixels)
+    }
     var body: some View {
+        let currentKey = thumbnailKey
+        let image = currentKey.flatMap { key in
+            DecodedImageCache.shared.cachedImage(for: key) ?? (decodedKey == key ? decodedThumbnail : nil)
+        }
         HStack(spacing: 10) {
-            if showThumbnail, let data = preview.thumbnail_jpeg, let image = UIImage(data: data) {
+            if showThumbnail, let image {
                 Image(uiImage: image).resizable().scaledToFill().frame(width: 48, height: 48).clipShape(
                     RoundedRectangle(cornerRadius: 7)
                 ).accessibilityHidden(true)
@@ -246,6 +258,23 @@ struct EmbeddedLinkCard: View {
             }
         }.padding(9).background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
             .accessibilityElement(children: .combine)
+            .task(id: currentKey) {
+                guard showThumbnail, let data = preview.thumbnail_jpeg, let key = currentKey else {
+                    decodedKey = nil
+                    decodedThumbnail = nil
+                    return
+                }
+                if let cached = DecodedImageCache.shared.cachedImage(for: key) {
+                    decodedKey = key
+                    decodedThumbnail = cached
+                    return
+                }
+                let decoded = await DecodedImageCache.shared.decodeAndCache(
+                    data: data, key: key, maxPixelSize: Self.thumbnailMaxPixels)
+                guard !Task.isCancelled else { return }
+                decodedKey = key
+                decodedThumbnail = decoded
+            }
     }
 }
 

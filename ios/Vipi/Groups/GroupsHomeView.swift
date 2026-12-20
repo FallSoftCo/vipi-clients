@@ -102,6 +102,7 @@ struct GroupsHomeView: View {
                                 Text("Left group · Messages saved here").font(.body)
                             }
                         }
+                        .id(group.id)
                     }
                 }
             }

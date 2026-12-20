@@ -7,6 +7,7 @@ struct GroupsRefreshOffMainOutcome: Sendable {
     let invitations: [GroupInvitation]
     let newlyDeparted: Set<UUID>
     let unbootstrappedByID: [UUID: Bool]
+    let preferencesByID: [UUID: GroupLocalPreferences]
 }
 
 struct GroupHistoryPageResult: Sendable {
@@ -30,6 +31,26 @@ extension GroupsSession {
         }) ?? [:]
     }
 
+    nonisolated static func computePreferencesMap(
+        groups: [GroupSnapshot],
+        vault: MessageVault
+    ) -> [UUID: GroupLocalPreferences] {
+        let decoder = JSONDecoder()
+        return
+            (try? vault.readTransaction {
+                var map: [UUID: GroupLocalPreferences] = [:]
+                for group in groups {
+                    let key = group.id.uuidString.lowercased()
+                    let prefs =
+                        try vault.get("group-preferences", key).map {
+                            try decoder.decode(GroupLocalPreferences.self, from: $0)
+                        } ?? GroupLocalPreferences()
+                    map[group.id] = prefs
+                }
+                return map
+            }) ?? [:]
+    }
+
     func setUnbootstrapped(_ id: UUID, _ value: Bool) {
         unbootstrappedCache[id] = value
     }
@@ -41,19 +62,28 @@ extension GroupsSession {
         let latch = closedState
         let runner = vaultWork
         let generation = runner.currentGeneration
-        let loaded: (groups: [GroupSnapshot], departed: [GroupSnapshot], unbootstrapped: [UUID: Bool])? =
-            try? await runner.run(expectedGeneration: generation) {
-                guard !latch.withLock({ $0 }) else { throw CancellationError() }
-                let cached = try store.snapshots()
-                let active = try store.activeIDs()
-                let activeGroups = cached.filter { active?.contains($0.id) ?? true }
-                let departed = cached.filter { active?.contains($0.id) == false }
-                let unboot = Self.computeUnbootstrappedMap(
-                    groups: activeGroups, membership: membership, vault: store.vault)
-                return (activeGroups, departed, unboot)
-            }
+        let expectedPrefVersions = preferencesVersion
+        let loaded:
+            (
+                groups: [GroupSnapshot], departed: [GroupSnapshot], unbootstrapped: [UUID: Bool],
+                preferences: [UUID: GroupLocalPreferences]
+            )? =
+                try? await runner.run(expectedGeneration: generation) {
+                    guard !latch.withLock({ $0 }) else { throw CancellationError() }
+                    let cached = try store.snapshots()
+                    let active = try store.activeIDs()
+                    let activeGroups = cached.filter { active?.contains($0.id) ?? true }
+                    let departed = cached.filter { active?.contains($0.id) == false }
+                    let unboot = Self.computeUnbootstrappedMap(
+                        groups: activeGroups, membership: membership, vault: store.vault)
+                    let prefs = Self.computePreferencesMap(
+                        groups: activeGroups + departed, vault: store.vault)
+                    return (activeGroups, departed, unboot, prefs)
+                }
         guard !closed, let loaded else { return }
-        applyReloadedGroups(groups: loaded.groups, departed: loaded.departed, unbootstrapped: loaded.unbootstrapped)
+        applyReloadedGroups(
+            groups: loaded.groups, departed: loaded.departed, unbootstrapped: loaded.unbootstrapped,
+            preferences: loaded.preferences, expectedPrefVersions: expectedPrefVersions)
     }
 
     func saveDraftOffMainActor(
@@ -64,7 +94,8 @@ extension GroupsSession {
         let runner = vaultWork
         let latch = closedState
         let generation = runner.currentGeneration
-        try await runner.run(expectedGeneration: generation) {
+        let expectedPrefVersion = preferencesVersion[id, default: 0]
+        let updated = try await runner.run(expectedGeneration: generation) {
             try store.updatePreferences(
                 id,
                 isCurrent: {
@@ -72,6 +103,8 @@ extension GroupsSession {
                 }
             ) { $0.draft = value }
         }
+        guard !closed, runner.currentGeneration == generation else { return }
+        applyPreferencesIfUnchanged(id, value: updated, expectedVersion: expectedPrefVersion)
     }
 
     func clearDraftOffMainActor(
@@ -82,7 +115,8 @@ extension GroupsSession {
         let runner = vaultWork
         let latch = closedState
         let generation = runner.currentGeneration
-        try await runner.run(expectedGeneration: generation) {
+        let expectedPrefVersion = preferencesVersion[id, default: 0]
+        let updated = try await runner.run(expectedGeneration: generation) {
             try store.updatePreferences(
                 id,
                 isCurrent: {
@@ -94,6 +128,8 @@ extension GroupsSession {
                 }
             }
         }
+        guard !closed, runner.currentGeneration == generation else { return }
+        applyPreferencesIfUnchanged(id, value: updated, expectedVersion: expectedPrefVersion)
     }
 
     func historyPageAsync(
@@ -170,15 +206,23 @@ extension GroupsSession {
         let runner = vaultWork
         let nowMs = ServerClock.shared.effectiveServerNowMs()
         let generation = runner.currentGeneration
+        let expectedPrefVersion = preferencesVersion[item.group_id, default: 0]
         let result = try await runner.run(expectedGeneration: generation) {
             guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
                 throw CancellationError()
             }
             let duplicate = try store.message(item.group_id, id: item.group_message_id) != nil
             let value = try cryptoBox.value.receive(item, now: nowMs)
-            return (duplicate: duplicate, value: value)
+            let updatedPrefs = try? store.preferences(item.group_id)
+            return (duplicate: duplicate, value: value, updatedPrefs: updatedPrefs)
         }
         guard !closed else { throw CancellationError() }
+        if let updatedPrefs = result.updatedPrefs {
+            applyPreferencesIfUnchanged(
+                item.group_id, value: updatedPrefs, expectedVersion: expectedPrefVersion)
+        } else {
+            invalidatePreferencesIfUnchanged(item.group_id, expectedVersion: expectedPrefVersion)
+        }
         revision += 1
         if let value = result.value, !result.duplicate, value.features?.reaction == nil, value.delivery == .received {
             committed(value)
@@ -298,9 +342,11 @@ extension GroupsSession {
             let departedGroups = try store.snapshots().filter { !activeIDs.contains($0.id) }
             let unboot = Self.computeUnbootstrappedMap(
                 groups: resolvedGroups, membership: membership, vault: store.vault)
+            let prefs = Self.computePreferencesMap(
+                groups: resolvedGroups + departedGroups, vault: store.vault)
             return GroupsRefreshOffMainOutcome(
                 groups: resolvedGroups, departedGroups: departedGroups, invitations: resolvedInvitations,
-                newlyDeparted: newlyDeparted, unbootstrappedByID: unboot)
+                newlyDeparted: newlyDeparted, unbootstrappedByID: unboot, preferencesByID: prefs)
         }
     }
 
@@ -321,23 +367,36 @@ extension GroupsSession {
         let latch = closedState
         let runner = vaultWork
         let generation = runner.currentGeneration
-        return try await runner.run(expectedGeneration: generation) {
-            let isCurrent: @Sendable () -> Bool = {
-                !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+        let expectedPrefVersion = preferencesVersion[resolvedGroup.id, default: 0]
+        let outcome: (message: GroupMessage, updatedPrefs: GroupLocalPreferences?)? =
+            try await runner.run(expectedGeneration: generation) {
+                let isCurrent: @Sendable () -> Bool = {
+                    !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+                }
+                guard isCurrent() else { throw CancellationError() }
+                guard let approved = try? membership.current(resolvedGroup.id), approved.matches(resolvedGroup) else {
+                    return nil
+                }
+                var value = GroupMessage(
+                    id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch,
+                    membershipRevision: approved.revision, sender: account, text: text,
+                    createdAt: createdAt, delivery: .queued, features: features,
+                    collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
+                value.features = try cryptoBox.value.featuresToSend(value)
+                try store.enqueueMessage(value, isCurrent: isCurrent)
+                let refreshedPrefs = try? store.preferences(resolvedGroup.id)
+                return (value, refreshedPrefs)
             }
-            guard isCurrent() else { throw CancellationError() }
-            guard let approved = try? membership.current(resolvedGroup.id), approved.matches(resolvedGroup) else {
-                return nil
+        guard let outcome else { return nil }
+        if !closed, runner.currentGeneration == generation {
+            if let prefs = outcome.updatedPrefs {
+                applyPreferencesIfUnchanged(
+                    resolvedGroup.id, value: prefs, expectedVersion: expectedPrefVersion)
+            } else {
+                invalidatePreferencesIfUnchanged(resolvedGroup.id, expectedVersion: expectedPrefVersion)
             }
-            var value = GroupMessage(
-                id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch,
-                membershipRevision: approved.revision, sender: account, text: text,
-                createdAt: createdAt, delivery: .queued, features: features,
-                collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
-            value.features = try cryptoBox.value.featuresToSend(value)
-            try store.enqueueMessage(value, isCurrent: isCurrent)
-            return value
         }
+        return outcome.message
     }
 
     func prepareV1FanoutOffMainActor(

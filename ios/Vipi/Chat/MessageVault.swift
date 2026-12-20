@@ -31,6 +31,18 @@ final class MessageVault: @unchecked Sendable {
     private var transactionThread: Thread?
     private var transactionMode: TransactionMode?
     private var preparedStatements: [PreparedQuery: OpaquePointer] = [:]
+    #if DEBUG
+    private var readTransactionCounter = 0
+    private var writeTransactionCounter = 0
+    var debugReadTransactionCount: Int { lock.withLock { readTransactionCounter } }
+    var debugWriteTransactionCount: Int { lock.withLock { writeTransactionCounter } }
+    func debugResetTransactionCounts() {
+        lock.withLock {
+            readTransactionCounter = 0
+            writeTransactionCounter = 0
+        }
+    }
+    #endif
     private static let keyLock = NSLock()
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -294,6 +306,12 @@ final class MessageVault: @unchecked Sendable {
         guard transactionThread == nil else { throw Failure.nestedTransaction }
         try reopenIfSuspendedLocked()
         try execute(beginSQL)
+        #if DEBUG
+        switch mode {
+        case .readOnly: readTransactionCounter &+= 1
+        case .readWrite: writeTransactionCounter &+= 1
+        }
+        #endif
         transactionThread = Thread.current
         transactionMode = mode
         defer {

@@ -35,11 +35,75 @@ import os
     @ObservationIgnored private var refreshAgain = false
     @ObservationIgnored var synchronizingGroups = false
     @ObservationIgnored var syncGroupsAgain = false
+    static let maxCachedMessageGroups = 6
+    private final class WeakSessionRef {
+        weak var value: GroupsSession?
+        init(_ value: GroupsSession) { self.value = value }
+    }
+    private static var activeInstances: [ObjectIdentifier: WeakSessionRef] = [:]
+    private static func registerActive(_ instance: GroupsSession) {
+        if activeInstances.count > 16 {
+            activeInstances = activeInstances.filter { $0.value.value != nil }
+        }
+        activeInstances[ObjectIdentifier(instance)] = WeakSessionRef(instance)
+    }
+    static func evictActiveMemoryCaches() {
+        var live: [ObjectIdentifier: WeakSessionRef] = [:]
+        for (id, ref) in activeInstances {
+            guard let instance = ref.value else { continue }
+            live[id] = ref
+            instance.handleMemoryWarning(activeGroupID: instance.activeGroupIDProvider?())
+        }
+        activeInstances = live
+    }
+    @ObservationIgnored var activeGroupIDProvider: (() -> UUID?)?
     private(set) var inboxSummaries: [UUID: GroupInboxSummary] = [:]
     @ObservationIgnored private var inboxVersions: [UUID: Int] = [:]
-    @ObservationIgnored private var messageCache: [UUID: (version: Int, visible: [GroupMessage])] = [:]
+    @ObservationIgnored var messageCache: [UUID: (version: Int, visible: [GroupMessage])] = [:]
+    @ObservationIgnored private var messageCacheOrder: [UUID] = []
     @ObservationIgnored private var unreadCache: [UUID: (version: Int, count: Int)] = [:]
     @ObservationIgnored var unbootstrappedCache: [UUID: Bool] = [:]
+    @ObservationIgnored var preferencesCache: [UUID: GroupLocalPreferences] = [:]
+    @ObservationIgnored var preferencesVersion: [UUID: Int] = [:]
+
+    func recordPreferencesWrite(_ id: UUID, _ value: GroupLocalPreferences) {
+        preferencesVersion[id, default: 0] &+= 1
+        preferencesCache[id] = value
+    }
+
+    func invalidatePreferencesCache(_ id: UUID) {
+        preferencesVersion[id, default: 0] &+= 1
+        preferencesCache.removeValue(forKey: id)
+    }
+
+    func applyPreferencesIfUnchanged(
+        _ id: UUID, value: GroupLocalPreferences, expectedVersion: Int
+    ) {
+        guard preferencesVersion[id, default: 0] == expectedVersion else { return }
+        preferencesCache[id] = value
+    }
+
+    func invalidatePreferencesIfUnchanged(_ id: UUID, expectedVersion: Int) {
+        guard preferencesVersion[id, default: 0] == expectedVersion else { return }
+        preferencesCache.removeValue(forKey: id)
+    }
+
+    func applyReloadedPreferences(
+        _ next: [UUID: GroupLocalPreferences],
+        expectedVersions: [UUID: Int],
+        validIDs: Set<UUID>
+    ) {
+        for existingID in Array(preferencesCache.keys) where !validIDs.contains(existingID) {
+            if preferencesVersion[existingID, default: 0] == expectedVersions[existingID, default: 0] {
+                preferencesCache.removeValue(forKey: existingID)
+            }
+        }
+        for (id, value) in next {
+            if preferencesVersion[id, default: 0] == expectedVersions[id, default: 0] {
+                preferencesCache[id] = value
+            }
+        }
+    }
     @ObservationIgnored var inFlightSendTasks: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored var inFlightSendGroups: [UUID: UUID] = [:]
     @ObservationIgnored var pendingRetryChain: [UUID: (id: UUID, task: Task<Void, Never>)] = [:]
@@ -107,12 +171,14 @@ import os
         departedGroups = cached.filter { active?.contains($0.id) == false }
         unbootstrappedCache = Self.computeUnbootstrappedMap(
             groups: groups, membership: membershipStore, vault: store.vault)
+        preferencesCache = Self.computePreferencesMap(groups: groups + departedGroups, vault: store.vault)
         v2.onRosterRefreshed = { [weak self] fresh in
             try? self?.put(fresh)
         }
         v2.onBootstrapStateChanged = { [weak self] groupID, unbootstrapped in
             self?.unbootstrappedCache[groupID] = unbootstrapped
         }
+        Self.registerActive(self)
     }
     func reloadSavedGroups() throws {
         let cached = try store.snapshots(), active = try store.activeIDs()
@@ -120,14 +186,25 @@ import os
         departedGroups = cached.filter { active?.contains($0.id) == false }
         unbootstrappedCache = Self.computeUnbootstrappedMap(
             groups: groups, membership: membership, vault: store.vault)
+        preferencesCache = Self.computePreferencesMap(groups: groups + departedGroups, vault: store.vault)
         revision += 1
     }
     func applyReloadedGroups(
-        groups nextGroups: [GroupSnapshot], departed: [GroupSnapshot], unbootstrapped: [UUID: Bool]
+        groups nextGroups: [GroupSnapshot], departed: [GroupSnapshot], unbootstrapped: [UUID: Bool],
+        preferences: [UUID: GroupLocalPreferences],
+        expectedPrefVersions: [UUID: Int]? = nil
     ) {
         groups = nextGroups
         departedGroups = departed
         unbootstrappedCache = unbootstrapped
+        if let expectedPrefVersions {
+            applyReloadedPreferences(
+                preferences,
+                expectedVersions: expectedPrefVersions,
+                validIDs: Set((nextGroups + departed).map(\.id)))
+        } else {
+            preferencesCache = preferences
+        }
         revision += 1
     }
     func snapshot(_ id: UUID) -> GroupSnapshot? { (groups + departedGroups).first { $0.id == id } }
@@ -146,15 +223,48 @@ import os
         guard isActive(id) else { return false }
         return unbootstrappedCache[id] ?? false
     }
+    private func touchMessageCacheOrder(_ id: UUID) {
+        messageCacheOrder.removeAll { $0 == id }
+        messageCacheOrder.append(id)
+        while messageCacheOrder.count > Self.maxCachedMessageGroups {
+            let evicted = messageCacheOrder.removeFirst()
+            messageCache.removeValue(forKey: evicted)
+        }
+    }
     private func cachedMessages(_ id: UUID) -> [GroupMessage]? {
         let version = store.inboxVersion(id)
         if let cached = messageCache[id], cached.version == version {
+            touchMessageCacheOrder(id)
             return cached.visible
         }
         guard let loaded = try? store.messages(id) else { return nil }
         let visible = loaded.filter { $0.features?.reaction == nil && $0.collabObj?.op != .patch }
         messageCache[id] = (version, visible)
+        touchMessageCacheOrder(id)
         return visible
+    }
+    /// Pure in-memory lookup of already-cached visible messages (zero vault reads or writes).
+    func cachedRecentMessages(_ id: UUID, limit: Int = 25) -> [GroupMessage] {
+        _ = revision
+        guard let cached = messageCache[id] else { return [] }
+        return Array(cached.visible.suffix(limit))
+    }
+    func handleMemoryWarning(activeGroupID: UUID? = nil) {
+        if let activeGroupID {
+            messageCache = messageCache.filter { $0.key == activeGroupID }
+            messageCacheOrder = messageCache[activeGroupID] != nil ? [activeGroupID] : []
+            unreadCache = unreadCache.filter { $0.key == activeGroupID }
+            preferencesCache = preferencesCache.filter { $0.key == activeGroupID }
+            inboxSummaries = inboxSummaries.filter { $0.key == activeGroupID }
+            inboxVersions = inboxVersions.filter { $0.key == activeGroupID }
+        } else {
+            messageCache.removeAll()
+            messageCacheOrder.removeAll()
+            unreadCache.removeAll()
+            preferencesCache.removeAll()
+            inboxSummaries.removeAll()
+            inboxVersions.removeAll()
+        }
     }
     func messages(_ id: UUID) -> [GroupMessage] {
         _ = revision
@@ -193,7 +303,10 @@ import os
     }
     func preferences(_ id: UUID) -> GroupLocalPreferences {
         _ = revision
-        return (try? store.preferences(id)) ?? .init()
+        if let cached = preferencesCache[id] { return cached }
+        let loaded = (try? store.preferences(id)) ?? .init()
+        preferencesCache[id] = loaded
+        return loaded
     }
     func unread(_ id: UUID) -> Int {
         _ = revision
@@ -220,17 +333,26 @@ import os
             }
             guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty else { return }
             try store.markRead(id, visible: eligible)
+            if let refreshed = try? store.preferences(id) {
+                recordPreferencesWrite(id, refreshed)
+            } else {
+                invalidatePreferencesCache(id)
+            }
             revision += 1
         } catch { notice = Self.explanation(error) }
     }
     func setMuted(_ id: UUID, _ muted: Bool) {
         do {
-            try store.updatePreferences(id) { $0.muted = muted }
+            let updated = try store.updatePreferences(id) { $0.muted = muted }
+            recordPreferencesWrite(id, updated)
             revision += 1
         } catch { notice = Self.explanation(error) }
     }
     func saveDraft(_ id: UUID, _ value: String) {
-        do { try store.updatePreferences(id) { $0.draft = value } } catch { notice = Self.explanation(error) }
+        do {
+            let updated = try store.updatePreferences(id) { $0.draft = value }
+            recordPreferencesWrite(id, updated)
+        } catch { notice = Self.explanation(error) }
     }
     private func acquirePerformSlot() async -> Bool {
         if closed { return false }
@@ -292,6 +414,7 @@ import os
             let cachedByID = Dictionary(
                 (groups + departedGroups).map { ($0.id, $0) },
                 uniquingKeysWith: { _, latest in latest })
+            let expectedPrefVersions = preferencesVersion
             let result = try await api.list()
             try Task.checkCancellation()
             guard !closed else { return }
@@ -309,6 +432,10 @@ import os
             groups = outcome.groups
             invitations = outcome.invitations
             unbootstrappedCache = outcome.unbootstrappedByID
+            applyReloadedPreferences(
+                outcome.preferencesByID,
+                expectedVersions: expectedPrefVersions,
+                validIDs: Set((outcome.groups + outcome.departedGroups).map(\.id)))
             loaded = true
             notice = nil
             revision += 1
@@ -602,6 +729,7 @@ import os
             }
             v2.clearBootstrapState(groupID: group.id)
             cancelPendingSends(for: group.id)
+            invalidatePreferencesCache(group.id)
             try reloadSavedGroups()
             return true
         } ?? false
@@ -684,8 +812,14 @@ import os
         arrivals.removeAll()
         v2.close()
         messageCache.removeAll()
+        messageCacheOrder.removeAll()
         unreadCache.removeAll()
         unbootstrappedCache.removeAll()
+        preferencesCache.removeAll()
+        preferencesVersion.removeAll()
+        inboxSummaries.removeAll()
+        inboxVersions.removeAll()
+        Self.activeInstances.removeValue(forKey: ObjectIdentifier(self))
         groups = []
         departedGroups = []
         invitations = []

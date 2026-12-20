@@ -477,7 +477,9 @@ struct FriendConversationView: View {
                     autoplay: autoplay, knownLanguage: state.knownLanguage, targetLanguage: languageSelection.target,
                     immersionMode: state.immersionMode, showLanguageBridge: $showLanguageBridge,
                     showMediaDrawer: $showMediaDrawer, collabContext: directCollabContext,
-                    languageBridgeBuilder: { openDrawer in languageBridgeSheetContent(onOpenMediaDrawer: openDrawer) },
+                    languageBridgeBuilder: { openDrawer, summary in
+                        languageBridgeSheetContent(sharedMediaSummary: summary, onOpenMediaDrawer: openDrawer)
+                    },
                     onJumpToMessage: jumpToDrawerMessage)
             )
             .modifier(

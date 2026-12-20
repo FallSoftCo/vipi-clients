@@ -572,6 +572,7 @@ import XCTest
         // Seamless send handoff seeds ConversationImmersion cache and commits plan only on send
         let prepared = try XCTUnwrap(controller.consumePreparedPreview(for: "I need water"))
         immersion.seedOutgoingTranslation(prepared, messageID: "sent-shallow-1")
+        await immersion.flushPendingCacheWrites()
         let seeded = try XCTUnwrap(
             immersion.translation(for: immersion.identity(messageID: "sent-shallow-1", text: "I need water"))
         )
@@ -1067,6 +1068,7 @@ import XCTest
             for: immersion.identity(messageID: msg1Latest.uuidString, text: "See you soon"))
         _ = await immersion.translatedMessage(
             for: immersion.identity(messageID: msg2.uuidString, text: "Matcha at the park"))
+        await immersion.flushPendingCacheWrites()
         immersion.close()
 
         let history = try ConversationHistory(vault: vault)

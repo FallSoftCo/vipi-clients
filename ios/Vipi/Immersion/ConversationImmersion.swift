@@ -121,6 +121,27 @@ struct ChatMessageArrival {
     @ObservationIgnored var exposureClock: @MainActor () -> TimeInterval = { Date().timeIntervalSince1970 }
     @ObservationIgnored weak var cacheVault: MessageVault?
     @ObservationIgnored let cacheWriter = ImmersionCacheWriter()
+    @ObservationIgnored var cacheWriteTail: (id: UUID, task: Task<Void, Never>)?
+
+    func trackCacheWrite(_ task: Task<Void, Never>) {
+        let id = UUID()
+        let previous = cacheWriteTail?.task
+        let chained = Task {
+            await previous?.value
+            await task.value
+        }
+        cacheWriteTail = (id, chained)
+    }
+
+    func flushPendingCacheWrites() async {
+        while let current = cacheWriteTail {
+            await current.task.value
+            if cacheWriteTail?.id == current.id {
+                cacheWriteTail = nil
+                break
+            }
+        }
+    }
     let introducedWords = IntroducedWords()
     @ObservationIgnored var progressionTail: Task<Void, Never>?
     typealias MessagePlan = MessageTranslationCache.MessagePlan
@@ -441,6 +462,7 @@ struct ChatMessageArrival {
     func close() {
         Self.activeInstances.removeValue(forKey: ObjectIdentifier(self))
         cacheWriter.invalidate()
+        cacheWriteTail = nil
         introducedWords.close()
         transientPlans.removeAll()
         linkTitles.removeAll()

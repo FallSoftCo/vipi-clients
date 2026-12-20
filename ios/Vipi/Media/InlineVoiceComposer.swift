@@ -3,6 +3,10 @@ import SwiftUI
 import VipiCore
 
 @MainActor @Observable final class InlineVoiceComposer {
+    private final class SendableAudioPlayer: @unchecked Sendable {
+        let player: AVAudioPlayer
+        init(_ player: AVAudioPlayer) { self.player = player }
+    }
     enum Phase { case idle, starting, holding, locked, saving, preview, sending }
     private(set) var phase = Phase.idle
     private(set) var notice: String?
@@ -15,9 +19,10 @@ import VipiCore
     let recorder: any VoiceCapture
     private var capture: ChosenMedia?
     private var player: AVAudioPlayer?
-    private var playbackURL: URL?
+    private(set) var playbackURL: URL?
     private var activation: Task<Void, Never>?
     private var playback: Task<Void, Never>?
+    @ObservationIgnored private var playbackAttemptToken = UUID()
     private var wantsLock = false
     private var sendWhenReady = false
     private var sending: Task<Void, Never>?
@@ -147,18 +152,31 @@ import VipiCore
         cancelProgress = 0
         lockProgress = 0
         VoiceAudioHandoff.release(self)
+        let shouldSend = send || sendWhenReady
         recorder.stop()
+        if recorder.phase == .recording {
+            // Waiting for off-@MainActor fallback duration check; `recorderChanged()` resumes.
+            if !foreground {
+                recorder.cancel()
+                sendWhenReady = false
+                phase = .idle
+                return
+            }
+            sendWhenReady = shouldSend
+            return
+        }
         guard let audio = recorder.take() else {
+            sendWhenReady = false
             notice = String(localized: "Couldn’t record that message.")
             phase = .idle
             return
         }
         capture = audio
-        seal(send: send)
+        seal(send: shouldSend)
     }
     func recorderChanged() {
         if recorder.phase == .review && (phase == .holding || phase == .locked) {
-            finish()
+            finish(send: sendWhenReady)
         } else if recorder.phase == .failed && (phase == .holding || phase == .locked) {
             cancelProgress = 0
             lockProgress = 0
@@ -209,24 +227,38 @@ import VipiCore
             return
         }
         phase = .sending
-        sending = Task { @MainActor in
+        sending = Task { @MainActor [weak self] in
+            defer { self?.sending = nil }
             do {
-                try await chat.confirmMediaCapability(peer)
+                let hasCached = await chat.hasCachedMediaCapabilityAsync(peer)
+                if !hasCached {
+                    try await chat.confirmMediaCapability(peer)
+                }
                 try Task.checkCancellation()
-                guard foreground, phase == .sending else { throw CancellationError() }
+                guard let self, self.foreground, self.phase == .sending else { throw CancellationError() }
+                guard chat.canViewPhoto(peer: peer) else {
+                    throw ServiceFailure(status: 0, code: "device_not_ready")
+                }
                 try chat.sendVoiceDraft(draft, peer: peer)
                 self.draft = nil
-                phase = .idle
-                wantsLock = false
-                sendWhenReady = false
-                onCommitted?()
+                self.phase = .idle
+                self.wantsLock = false
+                self.sendWhenReady = false
+                self.onCommitted?()
             } catch {
-                guard !Task.isCancelled else { return }
-                phase = .preview
-                sendWhenReady = false
-                notice = String(localized: "Couldn’t send. Your recording is saved here.")
+                guard let self, !Task.isCancelled else { return }
+                self.phase = .preview
+                self.sendWhenReady = false
+                self.notice = String(localized: "Couldn’t send. Your recording is saved here.")
             }
         }
+    }
+    func cancelSend() {
+        guard phase == .sending else { return }
+        sending?.cancel()
+        sending = nil
+        phase = .preview
+        sendWhenReady = false
     }
     func discard() {
         guard phase != .saving, phase != .sending else { return }
@@ -282,37 +314,84 @@ import VipiCore
             return
         }
         guard phase == .preview, AudioSessionCoordinator.canStartNonCallAudio(), let chat, let peer else { return }
+        let attempt = UUID()
+        playbackAttemptToken = attempt
         VoiceAudioHandoff.claim(self) { [weak self] in self?.stopPlayback() }
-        playback = Task { @MainActor in
+        playback = Task { @MainActor [weak self] in
+            var ownedTempURL: URL?
+            let cleanupAttemptFile: @MainActor () -> Void = { [weak self] in
+                guard let tempURL = ownedTempURL else { return }
+                ownedTempURL = nil
+                try? FileManager.default.removeItem(at: tempURL)
+                if let self, self.playbackURL == tempURL {
+                    self.playbackURL = nil
+                }
+            }
             do {
+                guard let self, self.playbackAttemptToken == attempt else { return }
                 let url: URL
-                if let capture {
+                if let capture = self.capture {
                     url = capture.url
-                } else if let draft {
-                    url = try await chat.openMedia(draft, peer: peer)
-                    playbackURL = url
+                } else if let draft = self.draft {
+                    let opened = try await chat.openMedia(draft, peer: peer)
+                    ownedTempURL = opened
+                    guard !Task.isCancelled, self.playbackAttemptToken == attempt, self.phase == .preview,
+                        VoiceAudioHandoff.owns(self)
+                    else {
+                        cleanupAttemptFile()
+                        return
+                    }
+                    self.playbackURL = opened
+                    url = opened
                 } else {
                     return
                 }
                 try Task.checkCancellation()
+                let prepared = try await Task.detached(priority: .userInitiated) { () -> SendableAudioPlayer in
+                    try Task.checkCancellation()
+                    let audio = try AVAudioPlayer(contentsOf: url)
+                    audio.prepareToPlay()
+                    return SendableAudioPlayer(audio)
+                }.value
+                guard !Task.isCancelled, self.playbackAttemptToken == attempt, self.playback != nil,
+                    self.phase == .preview, VoiceAudioHandoff.owns(self)
+                else {
+                    prepared.player.stop()
+                    cleanupAttemptFile()
+                    return
+                }
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-                let audio = try AVAudioPlayer(contentsOf: url)
-                player = audio
+                let audio = prepared.player
+                self.player = audio
                 try session.setActive(true)
+                guard !Task.isCancelled, self.playbackAttemptToken == attempt, VoiceAudioHandoff.owns(self) else {
+                    audio.stop()
+                    cleanupAttemptFile()
+                    return
+                }
                 guard audio.play() else { throw MediaCryptography.Failure.invalidFile }
-                playing = true
+                self.playing = true
                 while audio.isPlaying { try await Task.sleep(for: .milliseconds(120)) }
-                stopPlayback()
+                if self.playbackAttemptToken == attempt {
+                    self.stopPlayback()
+                }
             } catch {
-                if !Task.isCancelled {
-                    stopPlayback()
-                    notice = String(localized: "Couldn’t play this attachment.")
+                guard let self else {
+                    if let tempURL = ownedTempURL { try? FileManager.default.removeItem(at: tempURL) }
+                    return
+                }
+                if self.playbackAttemptToken == attempt && !Task.isCancelled {
+                    self.stopPlayback()
+                    self.notice = String(localized: "Couldn’t play this attachment.")
+                } else {
+                    cleanupAttemptFile()
                 }
             }
         }
     }
     private func stopPlayback() {
+        playbackAttemptToken = UUID()
         VoiceAudioHandoff.release(self)
         playback?.cancel()
         playback = nil
@@ -487,14 +566,19 @@ struct InlineVoiceStatus: View {
     var body: some View {
         HStack(spacing: 8) {
             if voice.locked || voice.reviewing {
-                Button(role: .destructive) {
-                    VipiHaptics.voiceDiscard()
-                    voice.discard()
+                Button(role: voice.phase == .sending ? .cancel : .destructive) {
+                    if voice.phase == .sending {
+                        voice.cancelSend()
+                    } else {
+                        VipiHaptics.voiceDiscard()
+                        voice.discard()
+                    }
                 } label: {
-                    Image(systemName: "trash").frame(minWidth: 44, minHeight: 44)
+                    Image(systemName: voice.phase == .sending ? "xmark" : "trash")
+                        .frame(minWidth: 44, minHeight: 44)
                 }
-                .accessibilityLabel("Discard recording").accessibilityIdentifier("voice-discard")
-                .disabled(voice.phase == .sending)
+                .accessibilityLabel(voice.phase == .sending ? "Cancel sending" : "Discard recording")
+                .accessibilityIdentifier(voice.phase == .sending ? "voice-cancel-send" : "voice-discard")
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
             }
             if voice.reviewing {

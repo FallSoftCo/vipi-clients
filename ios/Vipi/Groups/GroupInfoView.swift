@@ -30,12 +30,28 @@ struct GroupInfoView: View {
     @State private var blockingMember: GroupMemberBlockTarget?
     @State private var blockBusy = false
     @State private var memberSearch = ""
-    @State private var cachedApprovedIDs: Set<UUID>? = nil
-    @State private var cachedIsUnbootstrapped = false
-    @State private var cachedReportableMessages: [GroupMessage] = []
+    @State private var rawInfoSnapshot = GroupInfoSnapshot()
+    private var infoSnapshot: GroupInfoSnapshot {
+        rawInfoSnapshot.groupID == groupID ? rawInfoSnapshot : GroupInfoSnapshot()
+    }
+    private struct InfoTaskKey: Equatable {
+        let groupID: UUID
+        let revision: Int
+        let closed: Bool
+        let blockedPeers: Set<UUID>
+        let peopleIDs: [UUID]
+    }
+    private var infoTaskKey: InfoTaskKey {
+        InfoTaskKey(
+            groupID: groupID,
+            revision: groups.revision,
+            closed: groups.closed,
+            blockedPeers: chat.blockedPeers,
+            peopleIDs: people.map(\.id))
+    }
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
     private var isUnbootstrapped: Bool {
-        groups.isActive(groupID) && (cachedIsUnbootstrapped || groups.isUnbootstrapped(groupID))
+        groups.isActive(groupID) && (infoSnapshot.isUnbootstrapped || groups.isUnbootstrapped(groupID))
     }
     private func filteredMembers(_ group: GroupSnapshot) -> [GroupMember] {
         let trimmed = memberSearch.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,9 +81,9 @@ struct GroupInfoView: View {
                 }
             ) {
                 ReportMessagePicker(
-                    choices: cachedReportableMessages.map { .init(id: $0.id.uuidString, original: $0.text) }
+                    choices: infoSnapshot.reportableMessages.map { .init(id: $0.id.uuidString, original: $0.text) }
                 ) { id in
-                    chosenReportMessage = cachedReportableMessages.first { $0.id.uuidString == id }
+                    chosenReportMessage = infoSnapshot.reportableMessages.first { $0.id.uuidString == id }
                 }
             }
             .sheet(item: $reporting) { selection in
@@ -125,7 +141,7 @@ struct GroupInfoView: View {
                         "You’re no longer in this group. These people and roles describe the last saved roster. Your messages remain available here."
                     ).font(.body)
                 }
-                if groups.hasMembershipConflict(groupID) {
+                if infoSnapshot.hasMembershipConflict {
                     Text(
                         "Conflicting encrypted group approvals were received. New messages are held. Ask an admin to resolve the group history or create a new group with confirmed identities."
                     ).font(.body)
@@ -139,7 +155,7 @@ struct GroupInfoView: View {
                             .disabled(groups.busy)
                     }
                 }
-                if groups.hasRejectedApproval(groupID) {
+                if infoSnapshot.hasRejectedApproval {
                     Section("An invalid group approval was blocked") {
                         Text(
                             "That approval couldn’t change who’s in this group. Your existing messages are still saved. Review the people and their encryption details before continuing."
@@ -147,17 +163,17 @@ struct GroupInfoView: View {
                         Button("Dismiss this notice") { groups.dismissRejectedApproval(groupID) }
                     }
                 }
-                if groups.pendingChanges(groupID) > 0 {
+                if infoSnapshot.pendingChanges > 0 {
                     Section("Saved group change") {
-                        ForEach(groups.pendingDescriptions(groupID, people: people), id: \.self) {
-                            Text($0).font(.headline)
+                        ForEach(infoSnapshot.pendingDescriptions) { item in
+                            Text(item.text).font(.headline)
                         }
                         Text(
                             "This change is waiting to be confirmed. Continue it before making another change or sending messages."
                         ).font(.body)
                         Button("Resume saved group change") { Task { await groups.resumePending(groupID) } }.disabled(
                             groups.busy)
-                        if groups.hasRecoverableChange(groupID) {
+                        if infoSnapshot.hasRecoverableChange {
                             Button("Check or cancel saved change") {
                                 Task { _ = await groups.checkSavedGroupChange(groupID) }
                             }.disabled(groups.busy)
@@ -205,12 +221,12 @@ struct GroupInfoView: View {
                     }
                     Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
                         .accessibilityIdentifier("conversation-gestures-guide")
-                    if !cachedReportableMessages.isEmpty {
+                    if !infoSnapshot.reportableMessages.isEmpty {
                         Button("Report a message", systemImage: "flag") { choosingReport = true }
                             .accessibilityIdentifier("group-report-message-picker")
                     }
                 }
-                ForEach(groups.heldControls(groupID), id: \.id) { item in
+                ForEach(infoSnapshot.heldControls, id: \.id) { item in
                     Section("Group approval waiting for encryption review") {
                         Text(
                             "Confirm the inviter’s existing encryption details, then try opening the saved group approval."
@@ -219,7 +235,7 @@ struct GroupInfoView: View {
                         Button("Try opening group approval") { groups.retryHeld(groupID) }
                     }
                 }
-                ForEach(groups.pendingApprovals(groupID)) { control in
+                ForEach(infoSnapshot.pendingApprovals) { control in
                     Section("Confirm group membership") {
                         Text(
                             "This approval came through an existing encrypted conversation. Review the inviter’s encryption details and everyone listed below before you confirm."
@@ -235,7 +251,7 @@ struct GroupInfoView: View {
                                 ).font(.body)
                             }
                         }
-                        if groups.canBootstrap(control) {
+                        if infoSnapshot.canBootstrapControlIDs.contains(control.id) {
                             Button("Confirm these people") { bootstrap = control }.disabled(groups.busy)
                         } else {
                             Text(
@@ -353,37 +369,22 @@ struct GroupInfoView: View {
                 name = group?.title ?? name
             }
         }
-        .task(id: groups.revision) {
-            let store = groups.store
-            let membership = groups.membership
+        .onChange(of: groupID) { _, _ in
+            rawInfoSnapshot = GroupInfoSnapshot()
+        }
+        .task(id: infoTaskKey) {
+            guard !groups.closed else {
+                rawInfoSnapshot = GroupInfoSnapshot()
+                return
+            }
+            if rawInfoSnapshot.groupID != groupID {
+                rawInfoSnapshot = GroupInfoSnapshot()
+            }
             let targetGroupID = groupID
-            let accountID = groups.account
-            let blocked = chat.blockedPeers
-            let loaded = await Task.detached(priority: .utility) {
-                let approvedRoster = try? membership.current(targetGroupID)
-                let approvedSet: Set<UUID>? = approvedRoster.map { Set($0.members.map(\.user_id)) }
-                let unbootstrapped = approvedRoster == nil
-                let isBackfilled =
-                    (try? store.vault.readTransaction {
-                        try GroupsStore.isHistoryBackfillDoneInTransaction(store.vault, group: targetGroupID)
-                    }) == true
-                let recent: [GroupMessage]
-                if isBackfilled {
-                    recent = (try? store.historyPage(group: targetGroupID, before: nil, limit: 100)) ?? []
-                } else {
-                    recent = Array(((try? store.messages(targetGroupID)) ?? []).suffix(100).reversed())
-                }
-                let reportable = recent.filter {
-                    $0.sender != accountID && $0.delivery == .received && $0.features?.reaction == nil
-                        && !blocked.contains($0.sender)
-                        && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                }
-                return (approvedSet, unbootstrapped, reportable)
-            }.value
-            guard !Task.isCancelled else { return }
-            cachedApprovedIDs = loaded.0
-            cachedIsUnbootstrapped = loaded.1
-            cachedReportableMessages = loaded.2
+            let loaded = await groups.loadGroupInfoSnapshot(
+                groupID: targetGroupID, people: people, blockedPeers: chat.blockedPeers)
+            guard !Task.isCancelled, !groups.closed, groupID == targetGroupID, let loaded else { return }
+            rawInfoSnapshot = loaded
         }
         .sheet(isPresented: $adding) {
             if let group { NavigationStack { GroupInviteView(groups: groups, groupID: group.id, people: people) } }
@@ -440,7 +441,7 @@ struct GroupInfoView: View {
     ) -> some View {
         let isSelf = member.id == groups.account
         let needsApproval: Bool = {
-            guard !isUnbootstrapped, let approvedIDs = cachedApprovedIDs else { return false }
+            guard !isUnbootstrapped, let approvedIDs = infoSnapshot.approvedIDs else { return false }
             return !approvedIDs.contains(member.id) && groups.isActive(groupID)
                 && group.canManage(groups.account) && !isSelf
         }()

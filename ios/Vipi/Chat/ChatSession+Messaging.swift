@@ -81,25 +81,71 @@ extension ChatSession {
     func canOpenMediaPickerOffline(_ peer: UUID) -> Bool {
         canViewPhoto(peer: peer) && mediaTransport != nil
     }
+    func invalidatePeerTrustDerivedCaches(_ peer: UUID) {
+        mediaCapabilityEpochs[peer, default: 0] &+= 1
+        cachedMediaCapablePeers.remove(peer)
+        activeCallMePings.removeValue(forKey: peer)
+    }
+    /// Fast cached-capability check (pure memory or single off-`@MainActor` `readTransaction`).
+    /// Never performs HTTP; used so voice/media Send enqueues locally immediately when cached.
+    func hasCachedMediaCapabilityAsync(_ peer: UUID) async -> Bool {
+        guard canOpenMediaPickerOffline(peer), let vault else { return false }
+        if cachedMediaCapablePeers.contains(peer) { return true }
+        let peerKey = peer.uuidString.lowercased()
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let capEpoch = mediaCapabilityEpochs[peer, default: 0]
+        let cachedMatch =
+            (try? await runner.run(expectedGeneration: generation) { () -> Bool in
+                guard !runner.isClosed, runner.currentGeneration == generation else { throw CancellationError() }
+                return
+                    (try? vault.readTransaction {
+                        guard let cached = try vault.get("peer-media-device", peerKey), !cached.isEmpty else {
+                            return false
+                        }
+                        if let currentPeerDevice = try vault.get("peer-device", peerKey) {
+                            return cached == currentPeerDevice
+                        }
+                        return true
+                    }) == true
+            }) == true
+        guard !Task.isCancelled, !closed, self.vault === vault, runner.currentGeneration == generation,
+            mediaCapabilityEpochs[peer, default: 0] == capEpoch, canOpenMediaPickerOffline(peer)
+        else {
+            return false
+        }
+        if cachedMatch { cachedMediaCapablePeers.insert(peer) }
+        return cachedMatch
+    }
     func confirmMediaCapability(_ peer: UUID) async throws {
         guard canViewPhoto(peer: peer), let core, let vault, mediaTransport != nil else {
             throw ServiceFailure(status: 0, code: "device_not_ready")
         }
         if let mediaRegistration { _ = await mediaRegistration.value }
         let peerKey = peer.uuidString.lowercased()
+        let capEpoch = mediaCapabilityEpochs[peer, default: 0]
         do {
             let value: MediaCapability = try await request(
                 "GET", "/v1/media/capability/" + peerKey, device: core.device)
             guard canViewPhoto(peer: peer), self.core === core, value.version == 1, let device = value.device_id else {
+                mediaCapabilityEpochs[peer, default: 0] &+= 1
+                cachedMediaCapablePeers.remove(peer)
                 try? vault.transaction { try vault.remove("peer-media-device", peerKey) }
                 throw ServiceFailure(status: 0, code: "peer_media_unavailable")
+            }
+            if mediaCapabilityEpochs[peer, default: 0] == capEpoch {
+                cachedMediaCapablePeers.insert(peer)
             }
             try? vault.transaction {
                 try vault.put("peer-media-device", peerKey, Data(device.uuidString.lowercased().utf8))
             }
         } catch let failure as ServiceFailure where failure.code == "peer_media_unavailable" {
+            mediaCapabilityEpochs[peer, default: 0] &+= 1
+            cachedMediaCapablePeers.remove(peer)
             throw failure
         } catch let failure as ServiceFailure where [403, 404, 409].contains(failure.status) {
+            mediaCapabilityEpochs[peer, default: 0] &+= 1
+            cachedMediaCapablePeers.remove(peer)
             try? vault.transaction { try vault.remove("peer-media-device", peerKey) }
             throw ServiceFailure(status: failure.status, code: "peer_media_unavailable")
         } catch {
@@ -117,7 +163,11 @@ extension ChatSession {
                     }
                     return true
                 }) == true
-            if !cachedMatch {
+            if cachedMatch {
+                if mediaCapabilityEpochs[peer, default: 0] == capEpoch {
+                    cachedMediaCapablePeers.insert(peer)
+                }
+            } else {
                 throw error
             }
         }
@@ -439,9 +489,14 @@ extension ChatSession {
         outboxRetryAttempt = 0
         return id
     }
-    func uploadAttachments(_ attachments: [AttachmentManifest], core: MessagingCore) async throws {
+    func uploadAttachments(_ attachments: [AttachmentManifest], core: MessagingCore, peer: UUID? = nil) async throws {
         if attachments.isEmpty { return }
         try ensureOpen()
+        if let peer {
+            try await confirmMediaCapability(peer)
+            try ensureOpen()
+            guard self.core === core else { throw CancellationError() }
+        }
         guard let bytes = mediaTransport, let profile else {
             throw ServiceFailure(status: 0, code: "media_not_enabled")
         }
