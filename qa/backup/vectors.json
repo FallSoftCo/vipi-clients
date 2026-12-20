@@ -70,5 +70,62 @@
     "oversized_frame",
     "wrong_password",
     "different_account"
-  ]
+  ],
+  "boundary_cases": {
+    "description": "Backward-compatible RC6 Unicode/BiDi/whitespace boundary cases kept separate from golden records/vectors.",
+    "cases": [
+      {
+        "name": "peer_display_name_bidi_marks",
+        "record": {
+          "type": "peer",
+          "id": "55555555-5555-4555-8555-555555555555",
+          "username": "ahmed_bidi",
+          "display_name": "\u200eأحمد\u200f"
+        },
+        "expected_valid": false,
+        "expected_reason": "banned_format_bidi_mark",
+        "note": "U+200E (LRM) and U+200F (RLM) are Unicode Cf/format characters; only U+200C (ZWNJ) and U+200D (ZWJ) are permitted in peer display_name."
+      },
+      {
+        "name": "peer_display_name_whitespace_only",
+        "record": {
+          "type": "peer",
+          "id": "66666666-6666-4666-8666-666666666666",
+          "username": "blank_name",
+          "display_name": "   "
+        },
+        "expected_normalized_display_name": null,
+        "expected_valid_after_normalization": true,
+        "note": "Android HistoryBackupCodec normalizes blank display_name to JSONObject.NULL; iOS should trim/normalize whitespace-only names to nil symmetrically."
+      },
+      {
+        "name": "message_text_nbsp_only",
+        "record": {
+          "type": "message",
+          "id": "77777777-7777-4777-8777-777777777777",
+          "peer_id": "22222222-2222-4222-8222-222222222222",
+          "direction": "incoming",
+          "sent_at_ms": 1794088200000,
+          "text": "\u00a0"
+        },
+        "expected_valid": false,
+        "expected_reason": "whitespace_only_message_text",
+        "note": "U+00A0 (NBSP) is rejected by Swift Unicode.Scalar.Properties.isWhitespace; Kotlin String.isBlank() returns false for U+00A0 so Android must check Unicode whitespace explicitly."
+      },
+      {
+        "name": "message_text_nel_only",
+        "record": {
+          "type": "message",
+          "id": "88888888-8888-4888-8888-888888888888",
+          "peer_id": "22222222-2222-4222-8222-222222222222",
+          "direction": "incoming",
+          "sent_at_ms": 1794088300000,
+          "text": "\u0085"
+        },
+        "expected_valid": false,
+        "expected_reason": "whitespace_only_message_text",
+        "note": "U+0085 (NEL, NEXT LINE) is rejected by Swift Unicode.Scalar.Properties.isWhitespace and Python str.strip(), whereas Kotlin String.isBlank() (Java Character.isWhitespace) returns false; Android must treat Unicode whitespace and Cc control-only text as blank."
+      }
+    ]
+  }
 }

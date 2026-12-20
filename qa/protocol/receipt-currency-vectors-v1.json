@@ -1,0 +1,1992 @@
+{
+  "schema_version": 1,
+  "protocol_family": "vipi-receipt-currency-v1",
+  "description": "Canonical cross-platform golden vectors for ISO 4217 zero-/three-decimal currencies, overflow safety, OCR receipt layout parsing (including RTL), serviceMinor/totalMinor handling, and 32-participant tab-split caps.",
+  "test_only": true,
+  "constants": {
+    "max_amount_minor": 1000000000,
+    "max_tab_split_participants": 32,
+    "zero_decimal_currencies": [
+      "JPY",
+      "KRW",
+      "VND",
+      "CLP",
+      "ISK"
+    ],
+    "three_decimal_currencies": [
+      "BHD",
+      "IQD",
+      "JOD",
+      "KWD",
+      "LYD",
+      "OMR",
+      "TND"
+    ],
+    "default_minor_unit_digits": 2
+  },
+  "schema_notes": {
+    "zero_decimal_ocr_policy": "For zero-decimal currencies (JPY, KRW, VND, CLP, ISK; exponent 0), OCR price parsing MUST parse decimals with exact decimal arithmetic (never strip the dot to concatenate digits, which caused 100x overcharges like 1200.00 -> 120000 and 1200.50 -> 120050). Trailing .00/.00-equivalent yields the exact integer (1200). Non-zero 1-2 digit fractional tails round half-away-from-zero (HALF_UP) to the nearest whole minor unit (¥1,200.49 -> 1200, ¥1,200.50 -> 1201, ¥1,200.99 -> 1201). Three trailing digits after a dot with no other decimal separator (¥1.200) are treated as a thousands separator (1200).",
+    "zero_decimal_user_input_policy": "For manual user input (parse_user_amount / parseMajorInputToMinor) on zero-decimal currencies, exact integers ('1200', '1,200') and exact zero-valued tails ('1200.00') yield 1200, whereas non-zero fractional input ('1200.50') MUST be rejected (null) rather than silently rounding user-entered money.",
+    "three_decimal_currency_policy": "ISO 4217 3-decimal currencies (BHD, IQD, JOD, KWD, LYD, OMR, TND) have exponent 3 (factor 1000). A dot with 1..3 trailing digits (e.g., '10.500 KWD', '1.250 KWD') is a decimal separator, NOT a thousands separator. Comma-only thousands grouping matching ^\\d{1,3}(?:,\\d{3})+$ ('1,000 KWD') multiplies by 1000 (-> 1000000). When both '.' and ',' appear, the rightmost separator is decimal ('1,234.567' and '1.234,567' -> 1234567). OCR extra fractional digits beyond 3 round HALF_UP ('10.5004' -> 10500, '10.5005' -> 10501); manual user input rejects >3 fractional digits.",
+    "overflow_and_bounds_policy": "All OCR and manual parsers MUST reject (return null) zero/negative amounts, scientific-notation overflows ('¥5e18'), values exceeding max_amount_minor (1000000000), and values overflowing signed 64-bit integer range (no Long wrap on JVM, no SIGTRAP on Swift Int64 conversion).",
+    "rtl_receipt_policy": "RTL receipts (Arabic, Hebrew) frequently place prices on the left side of a row (smaller x) and item labels on the right side (larger x). Parsers MUST inspect both ends of each horizontal row cluster rather than assuming row.last() always holds the price, and MUST recognize Arabic/Hebrew currency tokens (₪, ILS, د.ك, KWD, SAR, etc.) and anchor keywords (المجموع, ضريبة, الخدمة, סה\"כ, מע\"מ, שירות).",
+    "service_minor_and_total_policy": "Service charges (SERVICE row kind) are tracked distinctly in service_minor rather than folded into tip_minor. Both total_minor (explicitly printed total) and computed_total_minor (sum(items) + tax_minor + tip_minor + service_minor) are preserved so callers can surface discrepancies instead of silently dropping either figure.",
+    "display_format_policy": "format_decimal_amount outputs exact minor-unit decimal digits (0, 2, or 3) without thousands separators (e.g., '1200', '14.50', '10.500'). format_display_amount uses symbol prefix for known symbols (USD '$', EUR '€', GBP '£', JPY '¥', INR '₹', BRL 'R$', KRW '₩', CHF 'CHF ', CAD 'CA$', AUD 'A$') and '{decimal} {CODE}' for 3-decimal and other ISO codes ('10.500 KWD').",
+    "current_platform_discrepancies": "As of 2026-12-20 before A6/I6/A11/I11 fixes: (1) Neither Kotlin nor Swift defines 3-decimal currencies (both default KWD/BHD/IQD/JOD/LYD/OMR/TND to exponent 2, causing 10x undercharge). (2) Swift ReceiptLayoutParser.parseNumberToMinor strips '.' and ',' for zero-decimal currencies, turning ¥1,200.00 into 120000 and ¥1,200.50 into 120050 (100x overcharge). (3) Kotlin ReceiptLayoutParser.parseNumberToMinor only strips '.00' and turns ¥1,200.50 into 120050 (100x overcharge). (4) Neither platform checks max_amount_minor on zero-decimal OCR inputs. (5) Swift ReceiptLayoutParser folds service fees into tipMinor and prioritizes totalMinor in effectiveTotalMinor, whereas Kotlin tracks serviceMinor separately and prioritizes item sum in computedTotalMinor. (6) Swift TabSplitCurrency.format uses 'KWD 10.50' prefix instead of '10.500 KWD' and shares '$' across USD/CAD/AUD instead of 'CA$'/'A$'. (7) Swift TabSplitCurrency.parseUserAmount rejects '1200.00' for JPY while Kotlin TabSplitCalculator.parseMajorInputToMinor rounds '1200.50' to 1201 instead of rejecting manual non-integer JPY input."
+  },
+  "currency_metadata": [
+    {
+      "code": "JPY",
+      "minor_unit_digits": 0
+    },
+    {
+      "code": "KRW",
+      "minor_unit_digits": 0
+    },
+    {
+      "code": "VND",
+      "minor_unit_digits": 0
+    },
+    {
+      "code": "CLP",
+      "minor_unit_digits": 0
+    },
+    {
+      "code": "ISK",
+      "minor_unit_digits": 0
+    },
+    {
+      "code": "BHD",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "IQD",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "JOD",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "KWD",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "LYD",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "OMR",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "TND",
+      "minor_unit_digits": 3
+    },
+    {
+      "code": "USD",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "EUR",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "GBP",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "INR",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "BRL",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "CHF",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "CAD",
+      "minor_unit_digits": 2
+    },
+    {
+      "code": "AUD",
+      "minor_unit_digits": 2
+    }
+  ],
+  "ocr_price_parse_cases": [
+    {
+      "id": "jpy_dot_zero_tail",
+      "input": "¥1,200.00",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY",
+      "note": "Must NOT 100x overcharge to 120000."
+    },
+    {
+      "id": "jpy_dot_49_half_up",
+      "input": "¥1,200.49",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "jpy_dot_50_half_up",
+      "input": "¥1,200.50",
+      "default_currency": "USD",
+      "expected_amount_minor": 1201,
+      "expected_currency": "JPY",
+      "note": "Canonical OCR HALF_UP rounding policy; must NOT concatenate to 120050."
+    },
+    {
+      "id": "jpy_dot_99_half_up",
+      "input": "¥1,200.99",
+      "default_currency": "USD",
+      "expected_amount_minor": 1201,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "jpy_comma_thousands",
+      "input": "¥1,200",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "jpy_dot_thousands_three_digits",
+      "input": "¥1.200",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "jpy_plain_integer",
+      "input": "¥680",
+      "default_currency": "USD",
+      "expected_amount_minor": 680,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "jpy_fullwidth_symbol_dot_zero",
+      "input": "￥1,200.00",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "krw_dot_zero_tail",
+      "input": "₩12,000.00",
+      "default_currency": "USD",
+      "expected_amount_minor": 12000,
+      "expected_currency": "KRW"
+    },
+    {
+      "id": "krw_dot_50_half_up",
+      "input": "₩12,000.50",
+      "default_currency": "USD",
+      "expected_amount_minor": 12001,
+      "expected_currency": "KRW"
+    },
+    {
+      "id": "vnd_integer",
+      "input": "45,000 VND",
+      "default_currency": "VND",
+      "expected_amount_minor": 45000,
+      "expected_currency": "VND"
+    },
+    {
+      "id": "clp_dot_thousands",
+      "input": "15.000 CLP",
+      "default_currency": "CLP",
+      "expected_amount_minor": 15000,
+      "expected_currency": "CLP"
+    },
+    {
+      "id": "isk_integer",
+      "input": "2,500 ISK",
+      "default_currency": "ISK",
+      "expected_amount_minor": 2500,
+      "expected_currency": "ISK"
+    },
+    {
+      "id": "kwd_three_decimals_10_500",
+      "input": "10.500 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 10500,
+      "expected_currency": "KWD",
+      "note": "Must NOT 10x undercharge to 1050."
+    },
+    {
+      "id": "kwd_one_decimal_10_5",
+      "input": "10.5 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 10500,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_two_decimals_10_50",
+      "input": "10.50 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 10500,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_integer_10",
+      "input": "10 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 10000,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_comma_thousands_1000",
+      "input": "1,000 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 1000000,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_dot_decimal_1_250",
+      "input": "1.250 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 1250,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_four_decimals_round_down",
+      "input": "10.5004 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 10500,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_four_decimals_round_up",
+      "input": "10.5005 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 10501,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "bhd_grouped_us_three_decimals",
+      "input": "1,234.567 BHD",
+      "default_currency": "USD",
+      "expected_amount_minor": 1234567,
+      "expected_currency": "BHD"
+    },
+    {
+      "id": "bhd_grouped_eu_three_decimals",
+      "input": "1.234,567 BHD",
+      "default_currency": "USD",
+      "expected_amount_minor": 1234567,
+      "expected_currency": "BHD"
+    },
+    {
+      "id": "omr_three_decimals",
+      "input": "5.125 OMR",
+      "default_currency": "USD",
+      "expected_amount_minor": 5125,
+      "expected_currency": "OMR"
+    },
+    {
+      "id": "jod_three_decimals",
+      "input": "2.050 JOD",
+      "default_currency": "USD",
+      "expected_amount_minor": 2050,
+      "expected_currency": "JOD"
+    },
+    {
+      "id": "iqd_three_decimals",
+      "input": "1500.250 IQD",
+      "default_currency": "USD",
+      "expected_amount_minor": 1500250,
+      "expected_currency": "IQD"
+    },
+    {
+      "id": "lyd_three_decimals",
+      "input": "3.750 LYD",
+      "default_currency": "USD",
+      "expected_amount_minor": 3750,
+      "expected_currency": "LYD"
+    },
+    {
+      "id": "tnd_three_decimals",
+      "input": "4.321 TND",
+      "default_currency": "USD",
+      "expected_amount_minor": 4321,
+      "expected_currency": "TND"
+    },
+    {
+      "id": "usd_two_decimals",
+      "input": "$14.50",
+      "default_currency": "USD",
+      "expected_amount_minor": 1450,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "eur_comma_decimal",
+      "input": "14,50 €",
+      "default_currency": "EUR",
+      "expected_amount_minor": 1450,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "usd_grouped_two_decimals",
+      "input": "1,250.00 USD",
+      "default_currency": "USD",
+      "expected_amount_minor": 125000,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "eur_grouped_two_decimals",
+      "input": "1.250,00 EUR",
+      "default_currency": "EUR",
+      "expected_amount_minor": 125000,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "jpy_max_amount_minor_inclusive",
+      "input": "¥1,000,000,000",
+      "default_currency": "USD",
+      "expected_amount_minor": 1000000000,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "jpy_max_amount_minor_plus_one",
+      "input": "¥1,000,000,001",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "exceeds_max_amount_minor"
+    },
+    {
+      "id": "kwd_max_amount_minor_inclusive",
+      "input": "1,000,000.000 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": 1000000000,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "kwd_max_amount_minor_plus_one",
+      "input": "1,000,000.001 KWD",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "exceeds_max_amount_minor"
+    },
+    {
+      "id": "usd_max_amount_minor_inclusive",
+      "input": "$10,000,000.00",
+      "default_currency": "USD",
+      "expected_amount_minor": 1000000000,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "usd_max_amount_minor_plus_one",
+      "input": "$10,000,000.01",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "exceeds_max_amount_minor"
+    },
+    {
+      "id": "jpy_scientific_overflow_5e18",
+      "input": "¥5e18",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "scientific_or_overflow_rejected"
+    },
+    {
+      "id": "jpy_int64_max_exceeds_cap",
+      "input": "¥9223372036854775807",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "exceeds_max_amount_minor"
+    },
+    {
+      "id": "jpy_int64_max_plus_one_overflow",
+      "input": "¥9223372036854775808",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "integer_overflow_rejected"
+    },
+    {
+      "id": "jpy_huge_integer_overflow",
+      "input": "¥99999999999999999999",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "integer_overflow_rejected"
+    },
+    {
+      "id": "jpy_zero_rejected",
+      "input": "¥0",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "non_positive_amount"
+    }
+  ],
+  "user_amount_input_cases": [
+    {
+      "id": "user_jpy_integer",
+      "raw": "1200",
+      "currency": "JPY",
+      "expected_minor": 1200
+    },
+    {
+      "id": "user_jpy_comma_thousands",
+      "raw": "1,200",
+      "currency": "JPY",
+      "expected_minor": 1200
+    },
+    {
+      "id": "user_jpy_dot_zero_tail",
+      "raw": "1200.00",
+      "currency": "JPY",
+      "expected_minor": 1200,
+      "note": "Exact zero fractional tail allowed and stripped; never 120000."
+    },
+    {
+      "id": "user_jpy_dot_fifty_rejected",
+      "raw": "1200.50",
+      "currency": "JPY",
+      "expected_minor": null,
+      "expected_reason": "fractional_not_allowed_for_zero_decimal"
+    },
+    {
+      "id": "user_kwd_three_decimals",
+      "raw": "10.500",
+      "currency": "KWD",
+      "expected_minor": 10500
+    },
+    {
+      "id": "user_kwd_one_decimal",
+      "raw": "10.5",
+      "currency": "KWD",
+      "expected_minor": 10500
+    },
+    {
+      "id": "user_kwd_four_decimals_rejected",
+      "raw": "10.5005",
+      "currency": "KWD",
+      "expected_minor": null,
+      "expected_reason": "too_many_fractional_digits"
+    },
+    {
+      "id": "user_jpy_max_inclusive",
+      "raw": "1000000000",
+      "currency": "JPY",
+      "expected_minor": 1000000000
+    },
+    {
+      "id": "user_jpy_max_plus_one",
+      "raw": "1000000001",
+      "currency": "JPY",
+      "expected_minor": null,
+      "expected_reason": "exceeds_max_amount_minor"
+    },
+    {
+      "id": "user_jpy_scientific_5e18",
+      "raw": "5e18",
+      "currency": "JPY",
+      "expected_minor": null,
+      "expected_reason": "scientific_or_overflow_rejected"
+    },
+    {
+      "id": "user_usd_dot_decimal",
+      "raw": "14.50",
+      "currency": "USD",
+      "expected_minor": 1450
+    },
+    {
+      "id": "user_eur_comma_decimal",
+      "raw": "14,50",
+      "currency": "EUR",
+      "expected_minor": 1450
+    }
+  ],
+  "format_amount_cases": [
+    {
+      "id": "fmt_usd_zero",
+      "amount_minor": 0,
+      "currency": "USD",
+      "expected_decimal": "0.00",
+      "expected_display": "$0.00"
+    },
+    {
+      "id": "fmt_usd_one_cent",
+      "amount_minor": 1,
+      "currency": "USD",
+      "expected_decimal": "0.01",
+      "expected_display": "$0.01"
+    },
+    {
+      "id": "fmt_eur_1450",
+      "amount_minor": 1450,
+      "currency": "EUR",
+      "expected_decimal": "14.50",
+      "expected_display": "€14.50"
+    },
+    {
+      "id": "fmt_jpy_1200",
+      "amount_minor": 1200,
+      "currency": "JPY",
+      "expected_decimal": "1200",
+      "expected_display": "¥1200"
+    },
+    {
+      "id": "fmt_krw_12000",
+      "amount_minor": 12000,
+      "currency": "KRW",
+      "expected_decimal": "12000",
+      "expected_display": "₩12000"
+    },
+    {
+      "id": "fmt_vnd_45000",
+      "amount_minor": 45000,
+      "currency": "VND",
+      "expected_decimal": "45000",
+      "expected_display": "45000 VND"
+    },
+    {
+      "id": "fmt_kwd_10500",
+      "amount_minor": 10500,
+      "currency": "KWD",
+      "expected_decimal": "10.500",
+      "expected_display": "10.500 KWD"
+    },
+    {
+      "id": "fmt_kwd_1",
+      "amount_minor": 1,
+      "currency": "KWD",
+      "expected_decimal": "0.001",
+      "expected_display": "0.001 KWD"
+    },
+    {
+      "id": "fmt_bhd_1234567",
+      "amount_minor": 1234567,
+      "currency": "BHD",
+      "expected_decimal": "1234.567",
+      "expected_display": "1234.567 BHD"
+    },
+    {
+      "id": "fmt_omr_5125",
+      "amount_minor": 5125,
+      "currency": "OMR",
+      "expected_decimal": "5.125",
+      "expected_display": "5.125 OMR"
+    },
+    {
+      "id": "fmt_jod_2050",
+      "amount_minor": 2050,
+      "currency": "JOD",
+      "expected_decimal": "2.050",
+      "expected_display": "2.050 JOD"
+    },
+    {
+      "id": "fmt_iqd_1500250",
+      "amount_minor": 1500250,
+      "currency": "IQD",
+      "expected_decimal": "1500.250",
+      "expected_display": "1500.250 IQD"
+    },
+    {
+      "id": "fmt_lyd_3750",
+      "amount_minor": 3750,
+      "currency": "LYD",
+      "expected_decimal": "3.750",
+      "expected_display": "3.750 LYD"
+    },
+    {
+      "id": "fmt_tnd_4321",
+      "amount_minor": 4321,
+      "currency": "TND",
+      "expected_decimal": "4.321",
+      "expected_display": "4.321 TND"
+    },
+    {
+      "id": "fmt_kwd_max",
+      "amount_minor": 1000000000,
+      "currency": "KWD",
+      "expected_decimal": "1000000.000",
+      "expected_display": "1000000.000 KWD"
+    }
+  ],
+  "receipt_layout_cases": [
+    {
+      "id": "jpy_ramen_receipt_dot_zero_tail",
+      "fallback_currency": "USD",
+      "lines": [
+        {
+          "text": "Ramen",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 100
+            },
+            "top_right": {
+              "x": 400,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "¥1,200.00",
+          "quad": {
+            "top_left": {
+              "x": 650,
+              "y": 100
+            },
+            "top_right": {
+              "x": 950,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 650,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "Gyoza",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 170
+            },
+            "top_right": {
+              "x": 400,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "¥450.00",
+          "quad": {
+            "top_left": {
+              "x": 650,
+              "y": 170
+            },
+            "top_right": {
+              "x": 950,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 650,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "消費税",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 240
+            },
+            "top_right": {
+              "x": 400,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "¥165.00",
+          "quad": {
+            "top_left": {
+              "x": 650,
+              "y": 240
+            },
+            "top_right": {
+              "x": 950,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 650,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "合計",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 310
+            },
+            "top_right": {
+              "x": 400,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "¥1,815.00",
+          "quad": {
+            "top_left": {
+              "x": 650,
+              "y": 310
+            },
+            "top_right": {
+              "x": 950,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 650,
+              "y": 350
+            }
+          }
+        }
+      ],
+      "expected": {
+        "currency": "JPY",
+        "is_likely_receipt": true,
+        "has_anchor_keyword": true,
+        "items": [
+          {
+            "label": "Ramen",
+            "amount_minor": 1200
+          },
+          {
+            "label": "Gyoza",
+            "amount_minor": 450
+          }
+        ],
+        "subtotal_minor": null,
+        "tax_minor": 165,
+        "tip_minor": 0,
+        "service_minor": 0,
+        "total_minor": 1815,
+        "computed_total_minor": 1815
+      }
+    },
+    {
+      "id": "kwd_cafe_three_decimal_with_service",
+      "fallback_currency": "USD",
+      "lines": [
+        {
+          "text": "Cardamom Latte",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 100
+            },
+            "top_right": {
+              "x": 500,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 500,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "2.750 KWD",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 100
+            },
+            "top_right": {
+              "x": 950,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "Breakfast Plate",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 170
+            },
+            "top_right": {
+              "x": 500,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 500,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "7.750 KWD",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 170
+            },
+            "top_right": {
+              "x": 950,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "Service",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 240
+            },
+            "top_right": {
+              "x": 400,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "1.000 KWD",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 240
+            },
+            "top_right": {
+              "x": 950,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "Total",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 310
+            },
+            "top_right": {
+              "x": 400,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "11.500 KWD",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 310
+            },
+            "top_right": {
+              "x": 950,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 350
+            }
+          }
+        }
+      ],
+      "expected": {
+        "currency": "KWD",
+        "is_likely_receipt": true,
+        "has_anchor_keyword": true,
+        "items": [
+          {
+            "label": "Cardamom Latte",
+            "amount_minor": 2750
+          },
+          {
+            "label": "Breakfast Plate",
+            "amount_minor": 7750
+          }
+        ],
+        "subtotal_minor": null,
+        "tax_minor": 0,
+        "tip_minor": 0,
+        "service_minor": 1000,
+        "total_minor": 11500,
+        "computed_total_minor": 11500
+      }
+    },
+    {
+      "id": "usd_service_vs_tip_and_total_mismatch",
+      "fallback_currency": "USD",
+      "lines": [
+        {
+          "text": "Pasta",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 100
+            },
+            "top_right": {
+              "x": 400,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "$30.00",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 100
+            },
+            "top_right": {
+              "x": 950,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "Salad",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 170
+            },
+            "top_right": {
+              "x": 400,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "$20.00",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 170
+            },
+            "top_right": {
+              "x": 950,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "Tax",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 240
+            },
+            "top_right": {
+              "x": 400,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "$4.50",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 240
+            },
+            "top_right": {
+              "x": 950,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "Tip",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 310
+            },
+            "top_right": {
+              "x": 400,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "$9.00",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 310
+            },
+            "top_right": {
+              "x": 950,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "Service Fee",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 380
+            },
+            "top_right": {
+              "x": 400,
+              "y": 380
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 420
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 420
+            }
+          }
+        },
+        {
+          "text": "$5.00",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 380
+            },
+            "top_right": {
+              "x": 950,
+              "y": 380
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 420
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 420
+            }
+          }
+        },
+        {
+          "text": "Total",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 450
+            },
+            "top_right": {
+              "x": 400,
+              "y": 450
+            },
+            "bottom_right": {
+              "x": 400,
+              "y": 490
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 490
+            }
+          }
+        },
+        {
+          "text": "$70.00",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 450
+            },
+            "top_right": {
+              "x": 950,
+              "y": 450
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 490
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 490
+            }
+          }
+        }
+      ],
+      "expected": {
+        "currency": "USD",
+        "is_likely_receipt": true,
+        "has_anchor_keyword": true,
+        "items": [
+          {
+            "label": "Pasta",
+            "amount_minor": 3000
+          },
+          {
+            "label": "Salad",
+            "amount_minor": 2000
+          }
+        ],
+        "subtotal_minor": null,
+        "tax_minor": 450,
+        "tip_minor": 900,
+        "service_minor": 500,
+        "total_minor": 7000,
+        "computed_total_minor": 6850
+      },
+      "parity_note": "Exercises both service_minor separation (Swift currently folds Service Fee into tipMinor) and mismatch between printed total_minor (7000) and computed_total_minor (6850)."
+    },
+    {
+      "id": "rtl_arabic_kwd_left_side_price",
+      "direction": "rtl",
+      "fallback_currency": "KWD",
+      "lines": [
+        {
+          "text": "2.500 KWD",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 100
+            },
+            "top_right": {
+              "x": 320,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 320,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "شاورما",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 100
+            },
+            "top_right": {
+              "x": 950,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "1.250 KWD",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 170
+            },
+            "top_right": {
+              "x": 320,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 320,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "فلافل",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 170
+            },
+            "top_right": {
+              "x": 950,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "0.500 KWD",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 240
+            },
+            "top_right": {
+              "x": 320,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 320,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "الخدمة",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 240
+            },
+            "top_right": {
+              "x": 950,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "4.250 KWD",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 310
+            },
+            "top_right": {
+              "x": 320,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 320,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "المجموع",
+          "quad": {
+            "top_left": {
+              "x": 620,
+              "y": 310
+            },
+            "top_right": {
+              "x": 950,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 620,
+              "y": 350
+            }
+          }
+        }
+      ],
+      "expected": {
+        "currency": "KWD",
+        "is_likely_receipt": true,
+        "has_anchor_keyword": true,
+        "items": [
+          {
+            "label": "شاورما",
+            "amount_minor": 2500
+          },
+          {
+            "label": "فلافل",
+            "amount_minor": 1250
+          }
+        ],
+        "subtotal_minor": null,
+        "tax_minor": 0,
+        "tip_minor": 0,
+        "service_minor": 500,
+        "total_minor": 4250,
+        "computed_total_minor": 4250
+      },
+      "parity_note": "Both Kotlin and Swift currently try row.last() (rightmost box) first and lack Arabic anchor keywords (الخدمة, المجموع) and KWD detection."
+    },
+    {
+      "id": "rtl_hebrew_ils_left_side_price",
+      "direction": "rtl",
+      "fallback_currency": "ILS",
+      "lines": [
+        {
+          "text": "₪32.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 100
+            },
+            "top_right": {
+              "x": 280,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 280,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "חומוס",
+          "quad": {
+            "top_left": {
+              "x": 640,
+              "y": 100
+            },
+            "top_right": {
+              "x": 950,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 640,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "₪14.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 170
+            },
+            "top_right": {
+              "x": 280,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 280,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "לימונדה",
+          "quad": {
+            "top_left": {
+              "x": 640,
+              "y": 170
+            },
+            "top_right": {
+              "x": 950,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 640,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "₪7.82",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 240
+            },
+            "top_right": {
+              "x": 280,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 280,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "מע\"מ",
+          "quad": {
+            "top_left": {
+              "x": 640,
+              "y": 240
+            },
+            "top_right": {
+              "x": 950,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 640,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "₪53.82",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 310
+            },
+            "top_right": {
+              "x": 280,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 280,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "סה\"כ",
+          "quad": {
+            "top_left": {
+              "x": 640,
+              "y": 310
+            },
+            "top_right": {
+              "x": 950,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 950,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 640,
+              "y": 350
+            }
+          }
+        }
+      ],
+      "expected": {
+        "currency": "ILS",
+        "is_likely_receipt": true,
+        "has_anchor_keyword": true,
+        "items": [
+          {
+            "label": "חומוס",
+            "amount_minor": 3200
+          },
+          {
+            "label": "לימונדה",
+            "amount_minor": 1400
+          }
+        ],
+        "subtotal_minor": null,
+        "tax_minor": 782,
+        "tip_minor": 0,
+        "service_minor": 0,
+        "total_minor": 5382,
+        "computed_total_minor": 5382
+      },
+      "parity_note": "Both Kotlin and Swift currently lack ₪/ILS symbol mapping, Hebrew anchor keywords (מע\"מ, סה\"כ), and left-side price extraction for RTL rows."
+    }
+  ],
+  "receipt_split_and_cap_cases": {
+    "participant_cap_boundaries": [
+      {
+        "id": "cap_0_invalid",
+        "count": 0,
+        "expected_valid": false
+      },
+      {
+        "id": "cap_1_valid",
+        "count": 1,
+        "expected_valid": true
+      },
+      {
+        "id": "cap_31_valid",
+        "count": 31,
+        "expected_valid": true
+      },
+      {
+        "id": "cap_32_valid",
+        "count": 32,
+        "expected_valid": true
+      },
+      {
+        "id": "cap_33_invalid",
+        "count": 33,
+        "expected_valid": false
+      }
+    ],
+    "equal_split_cases": [
+      {
+        "id": "equal_split_32_participants_usd_10000",
+        "currency": "USD",
+        "total_minor": 10000,
+        "participant_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004",
+          "00000000-0000-4000-8000-000000000005",
+          "00000000-0000-4000-8000-000000000006",
+          "00000000-0000-4000-8000-000000000007",
+          "00000000-0000-4000-8000-000000000008",
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000011",
+          "00000000-0000-4000-8000-000000000012",
+          "00000000-0000-4000-8000-000000000013",
+          "00000000-0000-4000-8000-000000000014",
+          "00000000-0000-4000-8000-000000000015",
+          "00000000-0000-4000-8000-000000000016",
+          "00000000-0000-4000-8000-000000000017",
+          "00000000-0000-4000-8000-000000000018",
+          "00000000-0000-4000-8000-000000000019",
+          "00000000-0000-4000-8000-000000000020",
+          "00000000-0000-4000-8000-000000000021",
+          "00000000-0000-4000-8000-000000000022",
+          "00000000-0000-4000-8000-000000000023",
+          "00000000-0000-4000-8000-000000000024",
+          "00000000-0000-4000-8000-000000000025",
+          "00000000-0000-4000-8000-000000000026",
+          "00000000-0000-4000-8000-000000000027",
+          "00000000-0000-4000-8000-000000000028",
+          "00000000-0000-4000-8000-000000000029",
+          "00000000-0000-4000-8000-000000000030",
+          "00000000-0000-4000-8000-000000000031",
+          "00000000-0000-4000-8000-000000000032"
+        ],
+        "remainder_absorber_id": null,
+        "expected_shares_minor": {
+          "00000000-0000-4000-8000-000000000001": 313,
+          "00000000-0000-4000-8000-000000000002": 313,
+          "00000000-0000-4000-8000-000000000003": 313,
+          "00000000-0000-4000-8000-000000000004": 313,
+          "00000000-0000-4000-8000-000000000005": 313,
+          "00000000-0000-4000-8000-000000000006": 313,
+          "00000000-0000-4000-8000-000000000007": 313,
+          "00000000-0000-4000-8000-000000000008": 313,
+          "00000000-0000-4000-8000-000000000009": 313,
+          "00000000-0000-4000-8000-000000000010": 313,
+          "00000000-0000-4000-8000-000000000011": 313,
+          "00000000-0000-4000-8000-000000000012": 313,
+          "00000000-0000-4000-8000-000000000013": 313,
+          "00000000-0000-4000-8000-000000000014": 313,
+          "00000000-0000-4000-8000-000000000015": 313,
+          "00000000-0000-4000-8000-000000000016": 313,
+          "00000000-0000-4000-8000-000000000017": 312,
+          "00000000-0000-4000-8000-000000000018": 312,
+          "00000000-0000-4000-8000-000000000019": 312,
+          "00000000-0000-4000-8000-000000000020": 312,
+          "00000000-0000-4000-8000-000000000021": 312,
+          "00000000-0000-4000-8000-000000000022": 312,
+          "00000000-0000-4000-8000-000000000023": 312,
+          "00000000-0000-4000-8000-000000000024": 312,
+          "00000000-0000-4000-8000-000000000025": 312,
+          "00000000-0000-4000-8000-000000000026": 312,
+          "00000000-0000-4000-8000-000000000027": 312,
+          "00000000-0000-4000-8000-000000000028": 312,
+          "00000000-0000-4000-8000-000000000029": 312,
+          "00000000-0000-4000-8000-000000000030": 312,
+          "00000000-0000-4000-8000-000000000031": 312,
+          "00000000-0000-4000-8000-000000000032": 312
+        },
+        "expected_sum_minor": 10000,
+        "expected_max_share_minor": 313,
+        "expected_min_share_minor": 312
+      },
+      {
+        "id": "equal_split_32_participants_kwd_10001",
+        "currency": "KWD",
+        "total_minor": 10001,
+        "participant_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004",
+          "00000000-0000-4000-8000-000000000005",
+          "00000000-0000-4000-8000-000000000006",
+          "00000000-0000-4000-8000-000000000007",
+          "00000000-0000-4000-8000-000000000008",
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000011",
+          "00000000-0000-4000-8000-000000000012",
+          "00000000-0000-4000-8000-000000000013",
+          "00000000-0000-4000-8000-000000000014",
+          "00000000-0000-4000-8000-000000000015",
+          "00000000-0000-4000-8000-000000000016",
+          "00000000-0000-4000-8000-000000000017",
+          "00000000-0000-4000-8000-000000000018",
+          "00000000-0000-4000-8000-000000000019",
+          "00000000-0000-4000-8000-000000000020",
+          "00000000-0000-4000-8000-000000000021",
+          "00000000-0000-4000-8000-000000000022",
+          "00000000-0000-4000-8000-000000000023",
+          "00000000-0000-4000-8000-000000000024",
+          "00000000-0000-4000-8000-000000000025",
+          "00000000-0000-4000-8000-000000000026",
+          "00000000-0000-4000-8000-000000000027",
+          "00000000-0000-4000-8000-000000000028",
+          "00000000-0000-4000-8000-000000000029",
+          "00000000-0000-4000-8000-000000000030",
+          "00000000-0000-4000-8000-000000000031",
+          "00000000-0000-4000-8000-000000000032"
+        ],
+        "remainder_absorber_id": null,
+        "expected_shares_minor": {
+          "00000000-0000-4000-8000-000000000001": 313,
+          "00000000-0000-4000-8000-000000000002": 313,
+          "00000000-0000-4000-8000-000000000003": 313,
+          "00000000-0000-4000-8000-000000000004": 313,
+          "00000000-0000-4000-8000-000000000005": 313,
+          "00000000-0000-4000-8000-000000000006": 313,
+          "00000000-0000-4000-8000-000000000007": 313,
+          "00000000-0000-4000-8000-000000000008": 313,
+          "00000000-0000-4000-8000-000000000009": 313,
+          "00000000-0000-4000-8000-000000000010": 313,
+          "00000000-0000-4000-8000-000000000011": 313,
+          "00000000-0000-4000-8000-000000000012": 313,
+          "00000000-0000-4000-8000-000000000013": 313,
+          "00000000-0000-4000-8000-000000000014": 313,
+          "00000000-0000-4000-8000-000000000015": 313,
+          "00000000-0000-4000-8000-000000000016": 313,
+          "00000000-0000-4000-8000-000000000017": 313,
+          "00000000-0000-4000-8000-000000000018": 312,
+          "00000000-0000-4000-8000-000000000019": 312,
+          "00000000-0000-4000-8000-000000000020": 312,
+          "00000000-0000-4000-8000-000000000021": 312,
+          "00000000-0000-4000-8000-000000000022": 312,
+          "00000000-0000-4000-8000-000000000023": 312,
+          "00000000-0000-4000-8000-000000000024": 312,
+          "00000000-0000-4000-8000-000000000025": 312,
+          "00000000-0000-4000-8000-000000000026": 312,
+          "00000000-0000-4000-8000-000000000027": 312,
+          "00000000-0000-4000-8000-000000000028": 312,
+          "00000000-0000-4000-8000-000000000029": 312,
+          "00000000-0000-4000-8000-000000000030": 312,
+          "00000000-0000-4000-8000-000000000031": 312,
+          "00000000-0000-4000-8000-000000000032": 312
+        },
+        "expected_sum_minor": 10001,
+        "expected_max_share_minor": 313,
+        "expected_min_share_minor": 312
+      },
+      {
+        "id": "equal_split_32_participants_max_amount_overflow_safe",
+        "currency": "JPY",
+        "total_minor": 1000000000,
+        "participant_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004",
+          "00000000-0000-4000-8000-000000000005",
+          "00000000-0000-4000-8000-000000000006",
+          "00000000-0000-4000-8000-000000000007",
+          "00000000-0000-4000-8000-000000000008",
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000010",
+          "00000000-0000-4000-8000-000000000011",
+          "00000000-0000-4000-8000-000000000012",
+          "00000000-0000-4000-8000-000000000013",
+          "00000000-0000-4000-8000-000000000014",
+          "00000000-0000-4000-8000-000000000015",
+          "00000000-0000-4000-8000-000000000016",
+          "00000000-0000-4000-8000-000000000017",
+          "00000000-0000-4000-8000-000000000018",
+          "00000000-0000-4000-8000-000000000019",
+          "00000000-0000-4000-8000-000000000020",
+          "00000000-0000-4000-8000-000000000021",
+          "00000000-0000-4000-8000-000000000022",
+          "00000000-0000-4000-8000-000000000023",
+          "00000000-0000-4000-8000-000000000024",
+          "00000000-0000-4000-8000-000000000025",
+          "00000000-0000-4000-8000-000000000026",
+          "00000000-0000-4000-8000-000000000027",
+          "00000000-0000-4000-8000-000000000028",
+          "00000000-0000-4000-8000-000000000029",
+          "00000000-0000-4000-8000-000000000030",
+          "00000000-0000-4000-8000-000000000031",
+          "00000000-0000-4000-8000-000000000032"
+        ],
+        "remainder_absorber_id": null,
+        "expected_shares_minor": {
+          "00000000-0000-4000-8000-000000000001": 31250000,
+          "00000000-0000-4000-8000-000000000002": 31250000,
+          "00000000-0000-4000-8000-000000000003": 31250000,
+          "00000000-0000-4000-8000-000000000004": 31250000,
+          "00000000-0000-4000-8000-000000000005": 31250000,
+          "00000000-0000-4000-8000-000000000006": 31250000,
+          "00000000-0000-4000-8000-000000000007": 31250000,
+          "00000000-0000-4000-8000-000000000008": 31250000,
+          "00000000-0000-4000-8000-000000000009": 31250000,
+          "00000000-0000-4000-8000-000000000010": 31250000,
+          "00000000-0000-4000-8000-000000000011": 31250000,
+          "00000000-0000-4000-8000-000000000012": 31250000,
+          "00000000-0000-4000-8000-000000000013": 31250000,
+          "00000000-0000-4000-8000-000000000014": 31250000,
+          "00000000-0000-4000-8000-000000000015": 31250000,
+          "00000000-0000-4000-8000-000000000016": 31250000,
+          "00000000-0000-4000-8000-000000000017": 31250000,
+          "00000000-0000-4000-8000-000000000018": 31250000,
+          "00000000-0000-4000-8000-000000000019": 31250000,
+          "00000000-0000-4000-8000-000000000020": 31250000,
+          "00000000-0000-4000-8000-000000000021": 31250000,
+          "00000000-0000-4000-8000-000000000022": 31250000,
+          "00000000-0000-4000-8000-000000000023": 31250000,
+          "00000000-0000-4000-8000-000000000024": 31250000,
+          "00000000-0000-4000-8000-000000000025": 31250000,
+          "00000000-0000-4000-8000-000000000026": 31250000,
+          "00000000-0000-4000-8000-000000000027": 31250000,
+          "00000000-0000-4000-8000-000000000028": 31250000,
+          "00000000-0000-4000-8000-000000000029": 31250000,
+          "00000000-0000-4000-8000-000000000030": 31250000,
+          "00000000-0000-4000-8000-000000000031": 31250000,
+          "00000000-0000-4000-8000-000000000032": 31250000
+        },
+        "expected_sum_minor": 1000000000,
+        "expected_max_share_minor": 31250000,
+        "expected_min_share_minor": 31250000
+      }
+    ],
+    "itemized_receipt_split_with_service": {
+      "id": "receipt_split_hamilton_with_service_minor",
+      "currency": "USD",
+      "items": [
+        {
+          "id": "item-1",
+          "label": "Entree A",
+          "amount_minor": 3000
+        },
+        {
+          "id": "item-2",
+          "label": "Entree B",
+          "amount_minor": 1000
+        }
+      ],
+      "claims_by_item_id": {
+        "item-1": [
+          "11111111-1111-4111-8111-111111111111"
+        ],
+        "item-2": [
+          "22222222-2222-4222-8222-222222222222"
+        ]
+      },
+      "tax_minor": 100,
+      "tip_minor": 200,
+      "service_minor": 150,
+      "expected_breakdown": {
+        "11111111-1111-4111-8111-111111111111": {
+          "item_subtotal_minor": 3000,
+          "tax_minor": 75,
+          "tip_minor": 150,
+          "service_minor": 113,
+          "total_minor": 3338
+        },
+        "22222222-2222-4222-8222-222222222222": {
+          "item_subtotal_minor": 1000,
+          "tax_minor": 25,
+          "tip_minor": 50,
+          "service_minor": 37,
+          "total_minor": 1112
+        }
+      },
+      "expected_grand_total_minor": 4450,
+      "tiebreak_note": "Hamilton largest-remainder ties (112.5 vs 37.5 for service_minor=150) break by ascending lowercase participant ID."
+    }
+  }
+}

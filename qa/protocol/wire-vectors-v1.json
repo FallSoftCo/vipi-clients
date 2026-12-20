@@ -516,6 +516,339 @@
           "wire_json": "[\"not\",\"an\",\"object\"]"
         }
       ]
+    },
+    "boundary_cases": {
+      "description": "Backward-compatible RC6 boundary cases kept outside fixed-size valid_envelopes/invalid_envelopes arrays.",
+      "availability_rank_tiebreak": {
+        "name": "availability_equal_rank_tiebreak_by_item_id",
+        "wire_json": "{\"version\":1,\"id\":\"a7777777-7777-4777-8777-777777777777\",\"kind\":\"availability\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Rank Tiebreak Call\",\"fields\":{},\"items\":{\"slot-a\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"end_ms\":1766088200000,\"label\":\"First by ID\",\"start_ms\":1766086400000}},\"slot-b\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"end_ms\":1766001800000,\"label\":\"Second by ID\",\"start_ms\":1766000000000}}},\"actor_state\":{},\"digest\":\"2efd2842\"}",
+        "expected_digest": "2efd2842",
+        "expected_digest_preimage": "v1\na7777777-7777-4777-8777-777777777777\navailability\nRank Tiebreak Call\nI:slot-a=1765670400000-0000-11111111:a0:false:{\"end_ms\":1766088200000,\"label\":\"First by ID\",\"start_ms\":1766086400000}\nI:slot-b=1765670400000-0000-11111111:a0:false:{\"end_ms\":1766001800000,\"label\":\"Second by ID\",\"start_ms\":1766000000000}\n",
+        "expected_live_item_ids": [
+          "slot-a",
+          "slot-b"
+        ],
+        "tiebreak_rule": "Ascending (item.rank, item_id) lexicographical UTF-8 order"
+      },
+      "tab_split_zero_total_minor": {
+        "name": "tab_split_total_minor_zero",
+        "wire_json": "{\"version\":1,\"id\":\"a8888888-8888-4888-8888-888888888888\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Zero Total Split\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":0,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{},\"actor_state\":{},\"digest\":\"6e0ba2c5\"}",
+        "expected_digest": "6e0ba2c5",
+        "expected_digest_preimage": "v1\na8888888-8888-4888-8888-888888888888\ntab_split\nZero Total Split\nF:creditor_id=1765670400000-0000-11111111:\"11111111-1111-4111-8111-111111111111\"\nF:currency=1765670400000-0000-11111111:\"USD\"\nF:shares_minor=1765670400000-0000-11111111:{}\nF:total_minor=1765670400000-0000-11111111:0\n",
+        "expected_total_minor": 0,
+        "expected_receipt_split_empty": true,
+        "expected_valid_bill_total": false
+      },
+      "hlc_clock_clamp_cases": [
+        {
+          "id": "hlc_at_exact_24h_future_skew_unclamped",
+          "now_ms": 1765670400000,
+          "max_future_drift_ms": 86400000,
+          "incoming_hlc": "1765756800000-0005-22222222",
+          "expected_clamped_hlc": "1765756800000-0005-22222222"
+        },
+        {
+          "id": "hlc_one_ms_beyond_24h_clamped_seq_zero",
+          "now_ms": 1765670400000,
+          "max_future_drift_ms": 86400000,
+          "incoming_hlc": "1765756800001-0005-22222222",
+          "expected_clamped_hlc": "1765756800000-0000-22222222",
+          "current_swift_clamped_hlc": "1765756800000-0005-22222222",
+          "parity_note": "Kotlin CollabHlc.clamp resets seq=0 when clamping so forged far-future HLCs cannot outrank honest now+24h ticks; Swift VipiCollabHLC.clampEpoch currently preserves seq."
+        },
+        {
+          "id": "hlc_now_near_int64_max_no_wrap",
+          "now_ms": 9223372036854774807,
+          "max_future_drift_ms": 86400000,
+          "incoming_hlc": "9223372036854775807-0002-22222222",
+          "expected_clamped_hlc": "9223372036854775807-0002-22222222"
+        },
+        {
+          "id": "hlc_now_at_int64_max_no_wrap",
+          "now_ms": 9223372036854775807,
+          "max_future_drift_ms": 86400000,
+          "incoming_hlc": "9223372036854775807-9999-22222222",
+          "expected_clamped_hlc": "9223372036854775807-9999-22222222"
+        },
+        {
+          "id": "hlc_far_future_int64_max_clamped",
+          "now_ms": 1765670400000,
+          "max_future_drift_ms": 86400000,
+          "incoming_hlc": "9223372036854775807-9999-22222222",
+          "expected_clamped_hlc": "1765756800000-0000-22222222",
+          "current_swift_clamped_hlc": "1765756800000-9999-22222222"
+        }
+      ],
+      "actor_eviction_max_cap_cases": {
+        "max_actors_standard_kinds": 64,
+        "standard_kinds": [
+          "tab_split",
+          "trip",
+          "checklist"
+        ],
+        "max_actors_large_group_kinds": 500,
+        "large_group_kinds": [
+          "availability",
+          "decision"
+        ],
+        "eviction_case": {
+          "id": "checklist_64_actors_plus_newer_65th_actor",
+          "max_actors": 64,
+          "local_wire_json": "{\"actor_state\":{\"00000000-0000-4000-8000-000000000001\":{\"claim:i1\":{\"hlc\":\"1765670400001-0000-00000001\",\"v\":true}},\"00000000-0000-4000-8000-000000000002\":{\"claim:i1\":{\"hlc\":\"1765670400002-0000-00000002\",\"v\":true}},\"00000000-0000-4000-8000-000000000003\":{\"claim:i1\":{\"hlc\":\"1765670400003-0000-00000003\",\"v\":true}},\"00000000-0000-4000-8000-000000000004\":{\"claim:i1\":{\"hlc\":\"1765670400004-0000-00000004\",\"v\":true}},\"00000000-0000-4000-8000-000000000005\":{\"claim:i1\":{\"hlc\":\"1765670400005-0000-00000005\",\"v\":true}},\"00000000-0000-4000-8000-000000000006\":{\"claim:i1\":{\"hlc\":\"1765670400006-0000-00000006\",\"v\":true}},\"00000000-0000-4000-8000-000000000007\":{\"claim:i1\":{\"hlc\":\"1765670400007-0000-00000007\",\"v\":true}},\"00000000-0000-4000-8000-000000000008\":{\"claim:i1\":{\"hlc\":\"1765670400008-0000-00000008\",\"v\":true}},\"00000000-0000-4000-8000-000000000009\":{\"claim:i1\":{\"hlc\":\"1765670400009-0000-00000009\",\"v\":true}},\"00000000-0000-4000-8000-000000000010\":{\"claim:i1\":{\"hlc\":\"1765670400010-0000-00000010\",\"v\":true}},\"00000000-0000-4000-8000-000000000011\":{\"claim:i1\":{\"hlc\":\"1765670400011-0000-00000011\",\"v\":true}},\"00000000-0000-4000-8000-000000000012\":{\"claim:i1\":{\"hlc\":\"1765670400012-0000-00000012\",\"v\":true}},\"00000000-0000-4000-8000-000000000013\":{\"claim:i1\":{\"hlc\":\"1765670400013-0000-00000013\",\"v\":true}},\"00000000-0000-4000-8000-000000000014\":{\"claim:i1\":{\"hlc\":\"1765670400014-0000-00000014\",\"v\":true}},\"00000000-0000-4000-8000-000000000015\":{\"claim:i1\":{\"hlc\":\"1765670400015-0000-00000015\",\"v\":true}},\"00000000-0000-4000-8000-000000000016\":{\"claim:i1\":{\"hlc\":\"1765670400016-0000-00000016\",\"v\":true}},\"00000000-0000-4000-8000-000000000017\":{\"claim:i1\":{\"hlc\":\"1765670400017-0000-00000017\",\"v\":true}},\"00000000-0000-4000-8000-000000000018\":{\"claim:i1\":{\"hlc\":\"1765670400018-0000-00000018\",\"v\":true}},\"00000000-0000-4000-8000-000000000019\":{\"claim:i1\":{\"hlc\":\"1765670400019-0000-00000019\",\"v\":true}},\"00000000-0000-4000-8000-000000000020\":{\"claim:i1\":{\"hlc\":\"1765670400020-0000-00000020\",\"v\":true}},\"00000000-0000-4000-8000-000000000021\":{\"claim:i1\":{\"hlc\":\"1765670400021-0000-00000021\",\"v\":true}},\"00000000-0000-4000-8000-000000000022\":{\"claim:i1\":{\"hlc\":\"1765670400022-0000-00000022\",\"v\":true}},\"00000000-0000-4000-8000-000000000023\":{\"claim:i1\":{\"hlc\":\"1765670400023-0000-00000023\",\"v\":true}},\"00000000-0000-4000-8000-000000000024\":{\"claim:i1\":{\"hlc\":\"1765670400024-0000-00000024\",\"v\":true}},\"00000000-0000-4000-8000-000000000025\":{\"claim:i1\":{\"hlc\":\"1765670400025-0000-00000025\",\"v\":true}},\"00000000-0000-4000-8000-000000000026\":{\"claim:i1\":{\"hlc\":\"1765670400026-0000-00000026\",\"v\":true}},\"00000000-0000-4000-8000-000000000027\":{\"claim:i1\":{\"hlc\":\"1765670400027-0000-00000027\",\"v\":true}},\"00000000-0000-4000-8000-000000000028\":{\"claim:i1\":{\"hlc\":\"1765670400028-0000-00000028\",\"v\":true}},\"00000000-0000-4000-8000-000000000029\":{\"claim:i1\":{\"hlc\":\"1765670400029-0000-00000029\",\"v\":true}},\"00000000-0000-4000-8000-000000000030\":{\"claim:i1\":{\"hlc\":\"1765670400030-0000-00000030\",\"v\":true}},\"00000000-0000-4000-8000-000000000031\":{\"claim:i1\":{\"hlc\":\"1765670400031-0000-00000031\",\"v\":true}},\"00000000-0000-4000-8000-000000000032\":{\"claim:i1\":{\"hlc\":\"1765670400032-0000-00000032\",\"v\":true}},\"00000000-0000-4000-8000-000000000033\":{\"claim:i1\":{\"hlc\":\"1765670400033-0000-00000033\",\"v\":true}},\"00000000-0000-4000-8000-000000000034\":{\"claim:i1\":{\"hlc\":\"1765670400034-0000-00000034\",\"v\":true}},\"00000000-0000-4000-8000-000000000035\":{\"claim:i1\":{\"hlc\":\"1765670400035-0000-00000035\",\"v\":true}},\"00000000-0000-4000-8000-000000000036\":{\"claim:i1\":{\"hlc\":\"1765670400036-0000-00000036\",\"v\":true}},\"00000000-0000-4000-8000-000000000037\":{\"claim:i1\":{\"hlc\":\"1765670400037-0000-00000037\",\"v\":true}},\"00000000-0000-4000-8000-000000000038\":{\"claim:i1\":{\"hlc\":\"1765670400038-0000-00000038\",\"v\":true}},\"00000000-0000-4000-8000-000000000039\":{\"claim:i1\":{\"hlc\":\"1765670400039-0000-00000039\",\"v\":true}},\"00000000-0000-4000-8000-000000000040\":{\"claim:i1\":{\"hlc\":\"1765670400040-0000-00000040\",\"v\":true}},\"00000000-0000-4000-8000-000000000041\":{\"claim:i1\":{\"hlc\":\"1765670400041-0000-00000041\",\"v\":true}},\"00000000-0000-4000-8000-000000000042\":{\"claim:i1\":{\"hlc\":\"1765670400042-0000-00000042\",\"v\":true}},\"00000000-0000-4000-8000-000000000043\":{\"claim:i1\":{\"hlc\":\"1765670400043-0000-00000043\",\"v\":true}},\"00000000-0000-4000-8000-000000000044\":{\"claim:i1\":{\"hlc\":\"1765670400044-0000-00000044\",\"v\":true}},\"00000000-0000-4000-8000-000000000045\":{\"claim:i1\":{\"hlc\":\"1765670400045-0000-00000045\",\"v\":true}},\"00000000-0000-4000-8000-000000000046\":{\"claim:i1\":{\"hlc\":\"1765670400046-0000-00000046\",\"v\":true}},\"00000000-0000-4000-8000-000000000047\":{\"claim:i1\":{\"hlc\":\"1765670400047-0000-00000047\",\"v\":true}},\"00000000-0000-4000-8000-000000000048\":{\"claim:i1\":{\"hlc\":\"1765670400048-0000-00000048\",\"v\":true}},\"00000000-0000-4000-8000-000000000049\":{\"claim:i1\":{\"hlc\":\"1765670400049-0000-00000049\",\"v\":true}},\"00000000-0000-4000-8000-000000000050\":{\"claim:i1\":{\"hlc\":\"1765670400050-0000-00000050\",\"v\":true}},\"00000000-0000-4000-8000-000000000051\":{\"claim:i1\":{\"hlc\":\"1765670400051-0000-00000051\",\"v\":true}},\"00000000-0000-4000-8000-000000000052\":{\"claim:i1\":{\"hlc\":\"1765670400052-0000-00000052\",\"v\":true}},\"00000000-0000-4000-8000-000000000053\":{\"claim:i1\":{\"hlc\":\"1765670400053-0000-00000053\",\"v\":true}},\"00000000-0000-4000-8000-000000000054\":{\"claim:i1\":{\"hlc\":\"1765670400054-0000-00000054\",\"v\":true}},\"00000000-0000-4000-8000-000000000055\":{\"claim:i1\":{\"hlc\":\"1765670400055-0000-00000055\",\"v\":true}},\"00000000-0000-4000-8000-000000000056\":{\"claim:i1\":{\"hlc\":\"1765670400056-0000-00000056\",\"v\":true}},\"00000000-0000-4000-8000-000000000057\":{\"claim:i1\":{\"hlc\":\"1765670400057-0000-00000057\",\"v\":true}},\"00000000-0000-4000-8000-000000000058\":{\"claim:i1\":{\"hlc\":\"1765670400058-0000-00000058\",\"v\":true}},\"00000000-0000-4000-8000-000000000059\":{\"claim:i1\":{\"hlc\":\"1765670400059-0000-00000059\",\"v\":true}},\"00000000-0000-4000-8000-000000000060\":{\"claim:i1\":{\"hlc\":\"1765670400060-0000-00000060\",\"v\":true}},\"00000000-0000-4000-8000-000000000061\":{\"claim:i1\":{\"hlc\":\"1765670400061-0000-00000061\",\"v\":true}},\"00000000-0000-4000-8000-000000000062\":{\"claim:i1\":{\"hlc\":\"1765670400062-0000-00000062\",\"v\":true}},\"00000000-0000-4000-8000-000000000063\":{\"claim:i1\":{\"hlc\":\"1765670400063-0000-00000063\",\"v\":true}},\"00000000-0000-4000-8000-000000000064\":{\"claim:i1\":{\"hlc\":\"1765670400064-0000-00000064\",\"v\":true}}},\"digest\":\"5b453642\",\"fields\":{},\"hlc\":\"1765670400064-0000-00000064\",\"id\":\"a9999999-9999-4999-8999-999999999999\",\"items\":{},\"kind\":\"checklist\",\"op\":\"snapshot\",\"title\":\"Actor Cap Test\",\"version\":1}",
+          "local_digest": "5b453642",
+          "remote_patch_wire_json": "{\"actor_state\":{\"00000000-0000-4000-8000-000000000065\":{\"claim:i1\":{\"hlc\":\"1765670400065-0000-00000065\",\"v\":true}}},\"digest\":\"3e40290e\",\"fields\":{},\"hlc\":\"1765670400065-0000-00000065\",\"id\":\"a9999999-9999-4999-8999-999999999999\",\"items\":{},\"kind\":\"checklist\",\"op\":\"patch\",\"title\":\"\",\"version\":1}",
+          "remote_patch_digest": "3e40290e",
+          "oldest_evicted_actor_id": "00000000-0000-4000-8000-000000000001",
+          "newest_retained_actor_id": "00000000-0000-4000-8000-000000000065",
+          "expected_canonical_actor_count": 64,
+          "expected_evicted_merged_digest": "fdcff2fb",
+          "expected_evicted_merged_digest_preimage": "v1\na9999999-9999-4999-8999-999999999999\nchecklist\nActor Cap Test\nA:00000000-0000-4000-8000-000000000002:claim:i1=1765670400002-0000-00000002:true\nA:00000000-0000-4000-8000-000000000003:claim:i1=1765670400003-0000-00000003:true\nA:00000000-0000-4000-8000-000000000004:claim:i1=1765670400004-0000-00000004:true\nA:00000000-0000-4000-8000-000000000005:claim:i1=1765670400005-0000-00000005:true\nA:00000000-0000-4000-8000-000000000006:claim:i1=1765670400006-0000-00000006:true\nA:00000000-0000-4000-8000-000000000007:claim:i1=1765670400007-0000-00000007:true\nA:00000000-0000-4000-8000-000000000008:claim:i1=1765670400008-0000-00000008:true\nA:00000000-0000-4000-8000-000000000009:claim:i1=1765670400009-0000-00000009:true\nA:00000000-0000-4000-8000-000000000010:claim:i1=1765670400010-0000-00000010:true\nA:00000000-0000-4000-8000-000000000011:claim:i1=1765670400011-0000-00000011:true\nA:00000000-0000-4000-8000-000000000012:claim:i1=1765670400012-0000-00000012:true\nA:00000000-0000-4000-8000-000000000013:claim:i1=1765670400013-0000-00000013:true\nA:00000000-0000-4000-8000-000000000014:claim:i1=1765670400014-0000-00000014:true\nA:00000000-0000-4000-8000-000000000015:claim:i1=1765670400015-0000-00000015:true\nA:00000000-0000-4000-8000-000000000016:claim:i1=1765670400016-0000-00000016:true\nA:00000000-0000-4000-8000-000000000017:claim:i1=1765670400017-0000-00000017:true\nA:00000000-0000-4000-8000-000000000018:claim:i1=1765670400018-0000-00000018:true\nA:00000000-0000-4000-8000-000000000019:claim:i1=1765670400019-0000-00000019:true\nA:00000000-0000-4000-8000-000000000020:claim:i1=1765670400020-0000-00000020:true\nA:00000000-0000-4000-8000-000000000021:claim:i1=1765670400021-0000-00000021:true\nA:00000000-0000-4000-8000-000000000022:claim:i1=1765670400022-0000-00000022:true\nA:00000000-0000-4000-8000-000000000023:claim:i1=1765670400023-0000-00000023:true\nA:00000000-0000-4000-8000-000000000024:claim:i1=1765670400024-0000-00000024:true\nA:00000000-0000-4000-8000-000000000025:claim:i1=1765670400025-0000-00000025:true\nA:00000000-0000-4000-8000-000000000026:claim:i1=1765670400026-0000-00000026:true\nA:00000000-0000-4000-8000-000000000027:claim:i1=1765670400027-0000-00000027:true\nA:00000000-0000-4000-8000-000000000028:claim:i1=1765670400028-0000-00000028:true\nA:00000000-0000-4000-8000-000000000029:claim:i1=1765670400029-0000-00000029:true\nA:00000000-0000-4000-8000-000000000030:claim:i1=1765670400030-0000-00000030:true\nA:00000000-0000-4000-8000-000000000031:claim:i1=1765670400031-0000-00000031:true\nA:00000000-0000-4000-8000-000000000032:claim:i1=1765670400032-0000-00000032:true\nA:00000000-0000-4000-8000-000000000033:claim:i1=1765670400033-0000-00000033:true\nA:00000000-0000-4000-8000-000000000034:claim:i1=1765670400034-0000-00000034:true\nA:00000000-0000-4000-8000-000000000035:claim:i1=1765670400035-0000-00000035:true\nA:00000000-0000-4000-8000-000000000036:claim:i1=1765670400036-0000-00000036:true\nA:00000000-0000-4000-8000-000000000037:claim:i1=1765670400037-0000-00000037:true\nA:00000000-0000-4000-8000-000000000038:claim:i1=1765670400038-0000-00000038:true\nA:00000000-0000-4000-8000-000000000039:claim:i1=1765670400039-0000-00000039:true\nA:00000000-0000-4000-8000-000000000040:claim:i1=1765670400040-0000-00000040:true\nA:00000000-0000-4000-8000-000000000041:claim:i1=1765670400041-0000-00000041:true\nA:00000000-0000-4000-8000-000000000042:claim:i1=1765670400042-0000-00000042:true\nA:00000000-0000-4000-8000-000000000043:claim:i1=1765670400043-0000-00000043:true\nA:00000000-0000-4000-8000-000000000044:claim:i1=1765670400044-0000-00000044:true\nA:00000000-0000-4000-8000-000000000045:claim:i1=1765670400045-0000-00000045:true\nA:00000000-0000-4000-8000-000000000046:claim:i1=1765670400046-0000-00000046:true\nA:00000000-0000-4000-8000-000000000047:claim:i1=1765670400047-0000-00000047:true\nA:00000000-0000-4000-8000-000000000048:claim:i1=1765670400048-0000-00000048:true\nA:00000000-0000-4000-8000-000000000049:claim:i1=1765670400049-0000-00000049:true\nA:00000000-0000-4000-8000-000000000050:claim:i1=1765670400050-0000-00000050:true\nA:00000000-0000-4000-8000-000000000051:claim:i1=1765670400051-0000-00000051:true\nA:00000000-0000-4000-8000-000000000052:claim:i1=1765670400052-0000-00000052:true\nA:00000000-0000-4000-8000-000000000053:claim:i1=1765670400053-0000-00000053:true\nA:00000000-0000-4000-8000-000000000054:claim:i1=1765670400054-0000-00000054:true\nA:00000000-0000-4000-8000-000000000055:claim:i1=1765670400055-0000-00000055:true\nA:00000000-0000-4000-8000-000000000056:claim:i1=1765670400056-0000-00000056:true\nA:00000000-0000-4000-8000-000000000057:claim:i1=1765670400057-0000-00000057:true\nA:00000000-0000-4000-8000-000000000058:claim:i1=1765670400058-0000-00000058:true\nA:00000000-0000-4000-8000-000000000059:claim:i1=1765670400059-0000-00000059:true\nA:00000000-0000-4000-8000-000000000060:claim:i1=1765670400060-0000-00000060:true\nA:00000000-0000-4000-8000-000000000061:claim:i1=1765670400061-0000-00000061:true\nA:00000000-0000-4000-8000-000000000062:claim:i1=1765670400062-0000-00000062:true\nA:00000000-0000-4000-8000-000000000063:claim:i1=1765670400063-0000-00000063:true\nA:00000000-0000-4000-8000-000000000064:claim:i1=1765670400064-0000-00000064:true\nA:00000000-0000-4000-8000-000000000065:claim:i1=1765670400065-0000-00000065:true\n",
+          "current_swift_drop_new_digest": "5b453642",
+          "parity_note": "Kotlin VipiCollabCore.mergeOrNull(maxActors=64) evicts oldest actor by (max HLC desc, actorId asc), keeping ...0002..0065. Swift VipiCollabReducer.mergeActorStates currently drops the incoming 65th actor when count >= maxActors, keeping ...0001..0064."
+        }
+      },
+      "numeric_and_counter_overflow_cases": [
+        {
+          "id": "hlc_seq_9999_tick_rollover",
+          "now_ms": 1765670400000,
+          "last_hlc": "1765670400000-9999-11111111",
+          "actor_id": "11111111-1111-4111-8111-111111111111",
+          "expected_next_hlc": "1765670400001-0000-11111111"
+        },
+        {
+          "id": "hlc_int64_max_seq_9999_saturates",
+          "now_ms": 9223372036854775807,
+          "last_hlc": "9223372036854775807-9999-11111111",
+          "actor_id": "11111111-1111-4111-8111-111111111111",
+          "expected_next_hlc": "9223372036854775807-9999-11111111",
+          "current_swift_next_hlc": "9223372036854775807-0000-11111111",
+          "parity_note": "Kotlin CollabHlc.tick saturates at (Long.MAX_VALUE, 9999); Swift VipiCollabHLC.next wraps seq back to 0 when epochMs == Int64.max (non-monotonic!)."
+        },
+        {
+          "id": "hlc_seq_10000_rejected",
+          "raw_hlc": "1765670400000-10000-11111111",
+          "expected_parsed": null
+        },
+        {
+          "id": "hlc_negative_epoch_rejected",
+          "raw_hlc": "-1-0000-11111111",
+          "expected_parsed": null
+        },
+        {
+          "id": "hlc_epoch_int64_max_plus_one_rejected",
+          "raw_hlc": "9223372036854775808-0000-11111111",
+          "expected_parsed": null
+        },
+        {
+          "id": "json_int64_max_roundtrip",
+          "raw_json": "9223372036854775807",
+          "expected_canonical": "9223372036854775807",
+          "expected_int64": 9223372036854775807
+        },
+        {
+          "id": "json_int64_min_roundtrip",
+          "raw_json": "-9223372036854775808",
+          "expected_canonical": "-9223372036854775808",
+          "expected_int64": -9223372036854775808
+        },
+        {
+          "id": "json_int64_max_plus_one_not_int64",
+          "raw_json": "9223372036854775808",
+          "expected_int64": null,
+          "parity_note": "Exceeds signed Int64 range; must NOT cast/wrap to -9223372036854775808 or trap."
+        },
+        {
+          "id": "tab_split_total_minor_max_plus_one_rejected",
+          "total_minor": 1000000001,
+          "expected_valid_tab_split_total": false
+        },
+        {
+          "id": "tab_split_total_minor_int64_max_rejected",
+          "total_minor": 9223372036854775807,
+          "expected_valid_tab_split_total": false
+        }
+      ],
+      "nesting_depth_limit_cases": {
+        "kotlin_value_max_depth": 16,
+        "kotlin_parser_max_depth": 24,
+        "swift_value_max_depth": 6,
+        "canonical_recommended_value_max_depth": 6,
+        "cases": [
+          {
+            "id": "value_depth_6_valid_both",
+            "nesting_depth": 6,
+            "value_json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}",
+            "expected_valid_kotlin": true,
+            "expected_valid_swift": true
+          },
+          {
+            "id": "value_depth_7_swift_rejects",
+            "nesting_depth": 7,
+            "value_json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}",
+            "expected_valid_kotlin": true,
+            "expected_valid_swift": false,
+            "parity_note": "Swift CollabJsonValue.maxNestingDepth is 6; Kotlin isValueWithinBounds allows up to 16."
+          },
+          {
+            "id": "value_depth_16_kotlin_max",
+            "nesting_depth": 16,
+            "value_json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}",
+            "expected_valid_kotlin": true,
+            "expected_valid_swift": false
+          },
+          {
+            "id": "value_depth_17_kotlin_value_rejects",
+            "nesting_depth": 17,
+            "value_json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}",
+            "expected_valid_kotlin": false,
+            "expected_valid_swift": false
+          },
+          {
+            "id": "value_depth_25_kotlin_parser_rejects",
+            "nesting_depth": 25,
+            "value_json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}",
+            "expected_valid_kotlin": false,
+            "expected_valid_swift": false
+          }
+        ]
+      },
+      "title_length_and_normalization_cases": {
+        "max_title_length": 200,
+        "cases": [
+          {
+            "id": "title_200_ascii_valid",
+            "raw_title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "grapheme_count": 200,
+            "utf16_code_units": 200,
+            "utf8_bytes": 200,
+            "expected_valid_both": true
+          },
+          {
+            "id": "title_201_ascii_over_cap",
+            "raw_title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "grapheme_count": 201,
+            "utf16_code_units": 201,
+            "utf8_bytes": 201,
+            "expected_kotlin_truncated_length": 200,
+            "expected_swift_valid": false,
+            "parity_note": "Kotlin sanitizeTitle silently truncates via .take(200); Swift validated() rejects titles > 200 Characters."
+          },
+          {
+            "id": "title_199_ascii_plus_sushi_emoji_surrogate_split",
+            "raw_title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🍣",
+            "grapheme_count": 200,
+            "utf16_code_units": 201,
+            "utf8_bytes": 203,
+            "expected_swift_valid": true,
+            "parity_note": "CRITICAL BUG: Kotlin String.take(200) slices U+1F363 (UTF-16 D83C DF63) after the high surrogate, throwing IllegalArgumentException in CollabJsonValue.appendEscapedString! Must clamp by code points / grapheme clusters."
+          },
+          {
+            "id": "title_embedded_bel_control_char",
+            "raw_title": "Trip\u0007Plan",
+            "expected_kotlin_sanitized": "TripPlan",
+            "expected_swift_valid": false,
+            "parity_note": "Kotlin sanitizeTitle strips ISO control chars; Swift validated() rejects any CharacterSet.controlCharacters scalar."
+          },
+          {
+            "id": "title_leading_trailing_ascii_whitespace",
+            "raw_title": "  Dinner  ",
+            "expected_trimmed": "Dinner",
+            "expected_valid_both": true
+          },
+          {
+            "id": "title_nbsp_only",
+            "raw_title": " ",
+            "expected_swift_trimmed": "",
+            "expected_kotlin_current_trimmed": " ",
+            "parity_note": "Kotlin String.trim() uses Char.isWhitespace() which returns false for U+00A0 (NBSP); Swift trims U+00A0 to empty."
+          },
+          {
+            "id": "title_zwj_family_emoji",
+            "raw_title": "👨‍👩‍👧‍👦",
+            "grapheme_count": 1,
+            "utf16_code_units": 11,
+            "utf8_bytes": 25,
+            "expected_valid_both": true
+          }
+        ]
+      },
+      "non_bmp_unicode_scalar_sort_cases": {
+        "sort_rule": "Canonical order MUST compare Unicode scalar values (code points), NOT UTF-16 code units: U+E000 < U+FF01 < U+1F600.",
+        "canonical_json_object_case": {
+          "id": "non_bmp_json_key_sort",
+          "raw_json": "{\"😀\":1,\"\":2,\"！\":3}",
+          "expected_canonical": "{\"\":2,\"！\":3,\"😀\":1}",
+          "expected_key_order": [
+            "",
+            "！",
+            "😀"
+          ],
+          "wrong_utf16_key_order": [
+            "😀",
+            "",
+            "！"
+          ]
+        },
+        "envelope_field_key_sort_case": {
+          "id": "non_bmp_envelope_field_keys_digest",
+          "wire_json": "{\"actor_state\":{},\"digest\":\"cd6238cf\",\"fields\":{\"\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":2},\"！\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":3},\"😀\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":1}},\"hlc\":\"1765670400000-0000-11111111\",\"id\":\"abbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\",\"items\":{},\"kind\":\"checklist\",\"op\":\"create\",\"title\":\"Non-BMP Key Sort\",\"version\":1}",
+          "expected_digest": "cd6238cf",
+          "expected_digest_preimage": "v1\nabbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\nchecklist\nNon-BMP Key Sort\nF:=1765670400000-0000-11111111:2\nF:！=1765670400000-0000-11111111:3\nF:😀=1765670400000-0000-11111111:1\n",
+          "expected_field_key_order": [
+            "",
+            "！",
+            "😀"
+          ],
+          "current_kotlin_utf16_digest": "9034d564",
+          "current_kotlin_utf16_preimage": "v1\nabbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\nchecklist\nNon-BMP Key Sort\nF:😀=1765670400000-0000-11111111:1\nF:=1765670400000-0000-11111111:2\nF:！=1765670400000-0000-11111111:3\n",
+          "parity_note": "Both platforms agree on Unicode scalar order inside CollabJsonValue.Obj (Kotlin UNICODE_SCALAR_COMPARATOR, Swift scalarSort). However, top-level VipiCollabCore.kt fields/items/actor_state/liveItems/merge ties use Kotlin String.sorted() (UTF-16 order), diverging from Swift VipiCollabCore.swift scalarSort!"
+        }
+      },
+      "tab_split_auth_and_immutability_cases": [
+        {
+          "id": "tab_split_creditor_patch_immutable_financial_terms",
+          "base_wire_json": "{\"actor_state\":{},\"digest\":\"3148b336\",\"fields\":{\"creditor_id\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":\"11111111-1111-4111-8111-111111111111\"},\"currency\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":\"USD\"},\"shares_minor\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000}},\"total_minor\":{\"hlc\":\"1765670400000-0000-11111111\",\"v\":10000}},\"hlc\":\"1765670400000-0000-11111111\",\"id\":\"a1111111-1111-4111-8111-111111111111\",\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"data\":{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"},\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"rank\":\"a0\"},\"share:22222222-2222-4222-8222-222222222222\":{\"data\":{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"},\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"rank\":\"a1\"}},\"kind\":\"tab_split\",\"op\":\"create\",\"title\":\"Sushi Dinner\",\"version\":1}",
+          "base_digest": "3148b336",
+          "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+          "creditor_patch_wire_json": "{\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"confirmed_22222222-2222-4222-8222-222222222222\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":\"confirmed\"}}},\"digest\":\"65978463\",\"fields\":{\"creditor_id\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":\"33333333-3333-4333-8333-333333333333\"},\"currency\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":\"EUR\"},\"shares_minor\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":94999}},\"total_minor\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":99999}},\"hlc\":\"1765670405000-0000-11111111\",\"id\":\"a1111111-1111-4111-8111-111111111111\",\"items\":{\"share:22222222-2222-4222-8222-222222222222\":{\"data\":{\"amount_minor\":94999,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"},\"deleted\":false,\"hlc\":\"1765670405000-0000-11111111\",\"rank\":\"a1\"}},\"kind\":\"tab_split\",\"op\":\"patch\",\"title\":\"Mutated Dinner\",\"version\":1}",
+          "creditor_patch_digest": "65978463",
+          "expected_creditor_id": "11111111-1111-4111-8111-111111111111",
+          "expected_currency": "USD",
+          "expected_total_minor": 10000,
+          "expected_debtor_share_minor": 5000,
+          "expected_title": "Sushi Dinner",
+          "expected_debtor_confirmed": true,
+          "expected_merged_digest": "ced3dccc",
+          "expected_merged_digest_preimage": "v1\na1111111-1111-4111-8111-111111111111\ntab_split\nSushi Dinner\nF:creditor_id=1765670400000-0000-11111111:\"11111111-1111-4111-8111-111111111111\"\nF:currency=1765670400000-0000-11111111:\"USD\"\nF:shares_minor=1765670400000-0000-11111111:{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000}\nF:total_minor=1765670400000-0000-11111111:10000\nI:share:11111111-1111-4111-8111-111111111111=1765670400000-0000-11111111:a0:false:{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}\nI:share:22222222-2222-4222-8222-222222222222=1765670400000-0000-11111111:a1:false:{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}\nA:11111111-1111-4111-8111-111111111111:confirmed_22222222-2222-4222-8222-222222222222=1765670405000-0000-11111111:\"confirmed\"\n",
+          "parity_note": "GAP ON BOTH PLATFORMS: Neither VipiCollabCore.kt nor VipiCollabCore.swift currently freezes financial fields (creditor_id, currency, total_minor, shares_minor, share:* items) on a creditor-authored PATCH after CREATE; both strip them only for non-creditors."
+        },
+        {
+          "id": "tab_split_initial_create_missing_creditor_id",
+          "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+          "incoming_wire_json": "{\"actor_state\":{},\"digest\":\"6b089c55\",\"fields\":{\"currency\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":\"USD\"},\"total_minor\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":5000}},\"hlc\":\"1765670405000-0000-11111111\",\"id\":\"accccccc-cccc-4ccc-8ccc-cccccccccccc\",\"items\":{},\"kind\":\"tab_split\",\"op\":\"create\",\"title\":\"No Creditor\",\"version\":1}",
+          "expected_rejected_when_local_nil": true
+        },
+        {
+          "id": "tab_split_initial_create_malformed_creditor_uuid",
+          "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+          "incoming_wire_json": "{\"actor_state\":{},\"digest\":\"bebea994\",\"fields\":{\"creditor_id\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":\"not-a-uuid\"},\"currency\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":\"USD\"},\"total_minor\":{\"hlc\":\"1765670405000-0000-11111111\",\"v\":5000}},\"hlc\":\"1765670405000-0000-11111111\",\"id\":\"addddddd-dddd-4ddd-8ddd-dddddddddddd\",\"items\":{},\"kind\":\"tab_split\",\"op\":\"create\",\"title\":\"Bad Creditor UUID\",\"version\":1}",
+          "expected_rejected_when_local_nil": true
+        },
+        {
+          "id": "tab_split_initial_create_uppercase_creditor_uuid_normalized",
+          "authenticated_sender_id": "aaaaaaaa-1111-4111-8111-111111111111",
+          "incoming_wire_json": "{\"actor_state\":{},\"digest\":\"752d9301\",\"fields\":{\"creditor_id\":{\"hlc\":\"1765670405000-0000-aaaaaaaa\",\"v\":\"AAAAAAAA-1111-4111-8111-111111111111\"},\"currency\":{\"hlc\":\"1765670405000-0000-aaaaaaaa\",\"v\":\"USD\"},\"total_minor\":{\"hlc\":\"1765670405000-0000-aaaaaaaa\",\"v\":5000}},\"hlc\":\"1765670405000-0000-aaaaaaaa\",\"id\":\"aeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\",\"items\":{},\"kind\":\"tab_split\",\"op\":\"create\",\"title\":\"Uppercase Creditor\",\"version\":1}",
+          "expected_accepted_when_local_nil": true,
+          "expected_normalized_creditor_id": "aaaaaaaa-1111-4111-8111-111111111111",
+          "note": "Both TabSplitCollabCodec.creditorId (Kotlin) and VipiCollabReducer.merge (Swift) lowercase creditor_id before UUID validation and sender equality comparison."
+        },
+        {
+          "id": "tab_split_patch_before_create_rejected",
+          "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+          "incoming_wire_json": "{\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"payment_status\":{\"hlc\":\"1765670405000-0000-22222222\",\"v\":\"claimed_paid\"}}},\"digest\":\"26df2ffe\",\"fields\":{},\"hlc\":\"1765670405000-0000-22222222\",\"id\":\"afffffff-ffff-4fff-8fff-ffffffffffff\",\"items\":{},\"kind\":\"tab_split\",\"op\":\"patch\",\"title\":\"\",\"version\":1}",
+          "expected_rejected_when_local_nil": true
+        }
+      ]
     }
   },
   "payment_profile": {
@@ -1498,7 +1831,38 @@
         "name": "non_positive_sent_at_ms",
         "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ringing\",\"sent_at_ms\":0}"
       }
-    ]
+    ],
+    "boundary_cases": {
+      "description": "Backward-compatible RC6 call signaling boundary vectors kept outside existing invalid_signals array.",
+      "sdp_control_char_cases": [
+        {
+          "name": "offer_sdp_bell_control_char",
+          "wire_json": "{\"version\":1,\"call_id\":\"c1111111-1111-4111-8111-111111111111\",\"type\":\"offer\",\"sent_at_ms\":1765670400000,\"sdp\":\"v=0\\r\\ns=-\\u0007\\r\\n\"}",
+          "expected_is_valid_sdp": false,
+          "expected_parsed": null,
+          "parity_note": "Android rejects all ISO control chars except \\r/\\n; iOS validated() previously only rejected \\u0000."
+        },
+        {
+          "name": "offer_sdp_escape_control_char",
+          "wire_json": "{\"version\":1,\"call_id\":\"c1111111-1111-4111-8111-111111111111\",\"type\":\"offer\",\"sent_at_ms\":1765670400000,\"sdp\":\"v=0\\r\\ns=\\u001b[31mred\\r\\n\"}",
+          "expected_is_valid_sdp": false,
+          "expected_parsed": null
+        }
+      ],
+      "ice_empty_sdp_mid": {
+        "name": "ice_candidate_empty_sdp_mid",
+        "wire_json": "{\"version\":1,\"call_id\":\"c1111111-1111-4111-8111-111111111111\",\"type\":\"ice\",\"sent_at_ms\":1765670400000,\"ice\":{\"sdp_mid\":\"\",\"sdp_m_line_index\":0,\"candidate\":\"candidate:1 1 UDP 2122252543 192.0.2.1 50000 typ host\"}}",
+        "expected_parsed": true,
+        "expected_android_sdp_mid": "",
+        "expected_ios_sdp_mid": null
+      },
+      "instant_clip_mime_only": {
+        "name": "instant_clip_mime_only_incomplete_metadata",
+        "wire_json": "{\"version\":1,\"call_id\":\"c1111111-1111-4111-8111-111111111111\",\"type\":\"instant_clip\",\"sent_at_ms\":1765670400000,\"clip_mime\":\"audio/mp4\"}",
+        "expected_parsed": null,
+        "parity_note": "Android rejects partial clip metadata when clip_mime is set without clip_id/clip_data_b64/clip_duration_ms; iOS previously accepted mime-only."
+      }
+    }
   },
   "vipi_health_packet": {
     "spec": {
@@ -1792,6 +2156,34 @@
         "fingerprint_b": "0F:1E:2D:3C:4B:5A:69:78:87:96:A5:B4:C3:D2:E1:F0:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:01",
         "expected_symmetric_sas": "12:2B:20:7C"
       }
+    ],
+    "dtls_boundary_cases": [
+      {
+        "name": "missing_m_audio",
+        "sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\n",
+        "expected_has_valid_dtls_sdp": false,
+        "parity_note": "Android requires m=audio, a=ice-ufrag:, a=ice-pwd:, and valid SHA-256+ fingerprint; iOS hasValidDtlsFingerprint must match."
+      },
+      {
+        "name": "missing_ice_ufrag",
+        "sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\n",
+        "expected_has_valid_dtls_sdp": false
+      },
+      {
+        "name": "missing_ice_pwd",
+        "sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:ufrag1234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\n",
+        "expected_has_valid_dtls_sdp": false
+      },
+      {
+        "name": "empty_ice_ufrag",
+        "sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\n",
+        "expected_has_valid_dtls_sdp": false
+      },
+      {
+        "name": "empty_ice_pwd",
+        "sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\n",
+        "expected_has_valid_dtls_sdp": false
+      }
     ]
   },
   "timezone_hint": {
@@ -2030,7 +2422,88 @@
         "parent_text": "Reaction",
         "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":0,\"emoji\":\"🎉\"}}"
       }
-    ]
+    ],
+    "boundary_cases": {
+      "description": "Backward-compatible RC6 negative/boundary vectors kept outside fixed-size valid_features/invalid_features arrays.",
+      "blank_text_attachment_dm": {
+        "name": "blank_text_attachment_dm_accepted",
+        "parent_texts": [
+          "",
+          "   "
+        ],
+        "outer_dm_json": "{\"text\":\"\",\"attachment\":{\"version\":1,\"id\":\"77777777-0000-4000-8000-000000000001\",\"kind\":\"image\",\"content_type\":\"image/jpeg\",\"filename\":\"photo.jpg\",\"width\":1200,\"height\":900,\"key\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"original\":{\"blob_id\":\"88888888-0000-4000-8000-000000000001\",\"role\":\"original\",\"size\":4096,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}",
+        "expected_accepted_with_attachment": true,
+        "expected_rejected_without_attachment_or_features": true
+      },
+      "invalid_feature_cases": [
+        {
+          "name": "reaction_with_unknown_extra_key",
+          "parent_text": "Reaction",
+          "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":1,\"emoji\":\"🎉\"},\"future_ext\":true}",
+          "expected_reaction_accepted": false,
+          "expected_is_non_timeline_event": true,
+          "parity_note": "Android checks raw JSONObject.length() == 2; iOS CodingKeys allKeys.count misses unknown keys unless checked explicitly."
+        },
+        {
+          "name": "reaction_emoji_with_nul_iso_control",
+          "parent_text": "Reaction",
+          "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":1,\"emoji\":\"🎉\\u0000\"}}",
+          "expected_reaction_accepted": false,
+          "expected_is_non_timeline_event": true
+        },
+        {
+          "name": "reaction_emoji_with_bel_iso_control",
+          "parent_text": "Reaction",
+          "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":1,\"emoji\":\"🎉\\u0007\"}}",
+          "expected_reaction_accepted": false,
+          "expected_is_non_timeline_event": true
+        },
+        {
+          "name": "reply_whitespace_only_excerpt",
+          "parent_text": "Following up",
+          "wire_json": "{\"version\":1,\"reply\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"sender_id\":\"11111111-1111-4111-8111-111111111111\",\"kind\":\"text\",\"excerpt\":\"   \\t\\n\"}}",
+          "expected_reply_accepted": false,
+          "parity_note": "Android enforces excerpt.isNotBlank(); iOS must trim whitespace rather than only checking !excerpt.isEmpty."
+        },
+        {
+          "name": "link_preview_whitespace_only_title",
+          "parent_text": "Check out https://example.com/guide",
+          "wire_json": "{\"version\":1,\"link_preview\":{\"url\":\"https://example.com/guide\",\"title\":\"   \\t\"}}",
+          "expected_preview_accepted": false,
+          "parity_note": "Android enforces title.isNotBlank(); iOS must trim whitespace rather than only checking !title.isEmpty."
+        }
+      ],
+      "safe_link_rejected_urls": [
+        {
+          "name": "trailing_dot_host",
+          "url": "https://example.com./guide",
+          "expected_safe_link": false,
+          "parity_note": "iOS ChatFeatures.Preview.publicURL rejects host.hasSuffix(\".\"); Android safeLink must also reject trailing-dot hosts."
+        },
+        {
+          "name": "arpa_reverse_dns_host",
+          "url": "https://1.0.0.127.in-addr.arpa/lookup",
+          "expected_safe_link": false,
+          "parity_note": "iOS rejects .arpa; Android safeLink only blocked .home.arpa prior to RC6."
+        },
+        {
+          "name": "arpa_bare_tld_host",
+          "url": "https://host.arpa/path",
+          "expected_safe_link": false
+        },
+        {
+          "name": "test_reserved_tld_host",
+          "url": "https://app.test/login",
+          "expected_safe_link": false,
+          "parity_note": "iOS rejects .test; Android safeLink must also reject .test."
+        },
+        {
+          "name": "home_arpa_host",
+          "url": "https://router.home.arpa/admin",
+          "expected_safe_link": false
+        }
+      ]
+    }
   },
   "smart_link_classifier": {
     "scope": "cross_platform_local_classifier",
@@ -2174,6 +2647,47 @@
       "http://api.mambovipi.app/invite/maya_chen",
       "https://api.mambovipi.app/invite/maya_chen//",
       "https://api.mambovipi.app/invite/maya_chen/extra"
+    ]
+  },
+  "sealed_receipt": {
+    "field_name": "receipt",
+    "scope": "sealed_sender_1to1_receipt_payload",
+    "version": 1,
+    "valid_receipts": [
+      {
+        "name": "canonical_delivery_receipt",
+        "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+        "recipient_account_id": "22222222-2222-4222-8222-222222222222",
+        "wire_json": "{\"version\":1,\"kind\":\"receipt\",\"sender\":\"11111111-1111-4111-8111-111111111111\",\"recipient\":\"22222222-2222-4222-8222-222222222222\",\"sender_device_id\":\"a1a1a1a1-0000-4000-8000-000000000011\",\"receipt_type\":\"delivery\",\"message_ids\":[\"bbbbbbbb-1111-4111-8111-111111111111\"],\"createdAt\":1765670400000}",
+        "expected_accepted": true,
+        "expected_target_state": "delivered"
+      }
+    ],
+    "invalid_receipts": [
+      {
+        "name": "malformed_message_id_uuid",
+        "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+        "recipient_account_id": "22222222-2222-4222-8222-222222222222",
+        "wire_json": "{\"version\":1,\"kind\":\"receipt\",\"sender\":\"11111111-1111-4111-8111-111111111111\",\"recipient\":\"22222222-2222-4222-8222-222222222222\",\"sender_device_id\":\"a1a1a1a1-0000-4000-8000-000000000011\",\"receipt_type\":\"delivery\",\"message_ids\":[\"not-a-uuid\"],\"createdAt\":1765670400000}",
+        "expected_accepted": false,
+        "expected_error": "invalid_message_id_uuid"
+      },
+      {
+        "name": "uppercase_sender_uuid",
+        "authenticated_sender_id": "aaaaaaaa-1111-4111-8111-111111111111",
+        "recipient_account_id": "22222222-2222-4222-8222-222222222222",
+        "wire_json": "{\"version\":1,\"kind\":\"receipt\",\"sender\":\"AAAAAAAA-1111-4111-8111-111111111111\",\"recipient\":\"22222222-2222-4222-8222-222222222222\",\"sender_device_id\":\"a1a1a1a1-0000-4000-8000-000000000011\",\"receipt_type\":\"read\",\"message_ids\":[\"bbbbbbbb-1111-4111-8111-111111111111\"],\"createdAt\":1765670400000}",
+        "expected_accepted": false,
+        "expected_error": "non_canonical_sender_uuid"
+      },
+      {
+        "name": "uppercase_message_id_uuid",
+        "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+        "recipient_account_id": "22222222-2222-4222-8222-222222222222",
+        "wire_json": "{\"version\":1,\"kind\":\"receipt\",\"sender\":\"11111111-1111-4111-8111-111111111111\",\"recipient\":\"22222222-2222-4222-8222-222222222222\",\"sender_device_id\":\"a1a1a1a1-0000-4000-8000-000000000011\",\"receipt_type\":\"read\",\"message_ids\":[\"BBBBBBBB-1111-4111-8111-111111111111\"],\"createdAt\":1765670400000}",
+        "expected_accepted": false,
+        "expected_error": "non_canonical_message_id_uuid"
+      }
     ]
   }
 }
