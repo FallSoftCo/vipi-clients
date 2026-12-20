@@ -293,6 +293,7 @@ struct ChatMediaDrawerView: View {
                     Image(systemName: "lock.shield")
                         .font(.title2)
                         .foregroundStyle(VipiDesign.secondary)
+                        .accessibilityLabel("Conversation locked until accepted")
                     Text("Accept this conversation to browse shared media and links.")
                         .font(.subheadline)
                         .foregroundStyle(VipiDesign.secondary)

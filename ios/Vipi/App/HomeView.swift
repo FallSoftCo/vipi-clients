@@ -22,8 +22,12 @@ struct HomeView: View {
     @State private var showingSettings = false
     @State private var showingInvite = false
     @State private var showingFriendInvite = false
+    @State private var showingGroupCreate = false
     @State private var showingMessageRequests = false
     @State private var showingAccount = false
+    @State private var developerLookupBusy = false
+    @State private var developerLookupError: String?
+    @State private var developerLookupTask: Task<Void, Never>?
     @State private var composeLabelWidth: CGFloat = 44
     @State private var path: [HomeDestination] = []
     @State private var searchQuery = ""
@@ -234,45 +238,16 @@ struct HomeView: View {
                             let showEmptyNotificationCard = NotificationPromptCoordinator.shared.shouldShowEmptyInbox(
                                 signedInReady: canPromptForNotifications, isEmpty: true,
                                 notifications: PushNotifications.shared)
-                            VStack(alignment: .center, spacing: 20) {
-                                if showEmptyNotificationCard {
-                                    EmptyInboxNotificationCard(coordinator: NotificationPromptCoordinator.shared)
-                                }
-                                Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 40))
-                                    .foregroundStyle(VipiDesign.secondary).accessibilityHidden(true)
-                                VStack(alignment: .center, spacing: 8) {
-                                    Text("Find a friend by username or send them an invite.").font(
-                                        .title2.weight(.semibold)
-                                    ).fixedSize(horizontal: false, vertical: true)
-                                    Text("Your friend can write in their own language—Vipi translates on your phone.")
-                                        .font(.body).foregroundStyle(VipiDesign.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                if let chat, chat.ready, chat.profile != nil {
-                                    VStack(spacing: 10) {
-                                        Button {
-                                            showingFriendInvite = true
-                                        } label: {
-                                            Label("Invite a friend", systemImage: "person.badge.plus")
-                                                .font(.body.weight(.semibold))
-                                                .frame(maxWidth: 280, minHeight: 48)
-                                        }
-                                        .buttonStyle(VipiProminentButtonStyle(cornerRadius: 14, verticalPadding: 0))
-                                        .accessibilityIdentifier("inbox-invite-friend")
-
-                                        Button {
-                                            showingInvite = true
-                                        } label: {
-                                            Label("Find by username", systemImage: "magnifyingglass")
-                                                .font(.body.weight(.medium))
-                                                .frame(maxWidth: 280, minHeight: 48)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .accessibilityIdentifier("inbox-find-username")
-                                    }
-                                }
-                            }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                                .padding(.vertical, showEmptyNotificationCard ? 16 : 60)
+                            EmptyInboxContentView(
+                                chat: chat,
+                                showNotificationCard: showEmptyNotificationCard,
+                                developerBusy: developerLookupBusy,
+                                developerError: developerLookupError,
+                                onStartDeveloperChat: startDeveloperChatLookup,
+                                onInviteFriend: { showingFriendInvite = true },
+                                onFindUsername: { showingInvite = true },
+                                onCreateGroup: { showingGroupCreate = true }
+                            )
                         }
 
                     }.padding(.horizontal, 20).padding(.vertical, 20).frame(maxWidth: 680).frame(maxWidth: .infinity)
@@ -309,7 +284,8 @@ struct HomeView: View {
             .onChange(of: state.targetLanguage) { _, selected in
                 downloadCoordinator.onCompleted = { Task { await chat?.translationOwner?.refreshAvailability() } }
                 downloadCoordinator.request(
-                    languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected)
+                    languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected,
+                    allowCellular: state.allowCellularDownloads)
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
             .modifier(
@@ -403,6 +379,24 @@ struct HomeView: View {
                 if let chat, let profile = chat.profile {
                     FriendInviteView(chat: chat, username: profile.username).id(profile.id)
                 }
+            }
+            .sheet(isPresented: $showingGroupCreate) {
+                if let chat, let drafts = chat.groupDraftStore {
+                    NavigationStack {
+                        GroupCreateView(
+                            groups: chat.groupComposeSession, drafts: drafts, people: chat.groupCandidates,
+                            onCreated: { id in
+                                showingGroupCreate = false
+                                path.append(.group(id))
+                            })
+                    }
+                }
+            }
+            .alert(
+                developerLookupError ?? "",
+                isPresented: nonEmptyDeveloperErrorPresented
+            ) {
+                Button("OK", role: .cancel) { developerLookupError = nil }
             }
             .sheet(isPresented: $showingMessageRequests) {
                 if let chat, !messageRequests.isEmpty {
@@ -500,9 +494,11 @@ struct HomeView: View {
             if returnedToChats { presentInvitationIfReady() }
             breakAfterConversation = UUID()
         }
-        .onChange(of: showingInvite || showingSettings || choosingLanguage) { _, covering in
+        .onChange(of: showingInvite || showingSettings || choosingLanguage || showingGroupCreate) { _, covering in
             if covering { chat?.dismissFundingCard() }
         }
+        .task(id: developerChatTrigger) { consumePendingDeveloperChatIfReady() }
+        .onDisappear { developerLookupTask?.cancel() }
         .task(id: breakAfterConversation) {
             guard returnedToChats, let chat else { return }
             try? await Task.sleep(for: .milliseconds(700))
@@ -565,7 +561,7 @@ struct HomeView: View {
         }
     }
     private var isOnSecondaryScreen: Bool {
-        !path.isEmpty || showingSettings || showingInvite || showingFriendInvite
+        !path.isEmpty || showingSettings || showingInvite || showingFriendInvite || showingGroupCreate
             || showingMessageRequests || bannerBridge.isModalOverlayOpen
     }
     private func openPreviewDestination(_ preview: ChatSession.IncomingPreview, chat: ChatSession) {
@@ -574,6 +570,7 @@ struct HomeView: View {
         showingSettings = false
         showingInvite = false
         showingFriendInvite = false
+        showingGroupCreate = false
         showingMessageRequests = false
         bannerBridge.activeBanner = nil
         bannerBridge.dismissOverlayRequestID = UUID()
@@ -719,7 +716,7 @@ struct HomeView: View {
     }
     private var idleInChats: Bool {
         returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite
-            && !showingMessageRequests && !choosingLanguage
+            && !showingGroupCreate && !showingMessageRequests && !choosingLanguage
             && !authenticationBusy && chat?.busy == false && chat?.notice == nil
             && chat?.incomingPreview == nil
             && state.invitationUsername == nil && state.invitations.pending == nil
@@ -728,10 +725,55 @@ struct HomeView: View {
     }
     private func dismissOverlaysAndOpen(_ destination: HomeDestination) {
         showingInvite = false
+        showingGroupCreate = false
         showingSettings = false
         choosingLanguage = false
         showingAccount = false
         path = [destination]
+    }
+    private var showsEmptyDeveloperCard: Bool {
+        chat?.ready == true && chat?.profile != nil && inbox.isEmpty && messageRequests.isEmpty
+            && !isSearchingInbox && DeveloperContactPolicy.shouldShow(for: chat)
+    }
+    private var nonEmptyDeveloperErrorPresented: Binding<Bool> {
+        Binding(
+            get: { developerLookupError != nil && !showsEmptyDeveloperCard },
+            set: { if !$0 { developerLookupError = nil } }
+        )
+    }
+    private var developerChatTrigger: String {
+        "\(state.pendingDeveloperChat)|\(showingSettings)|\(chat?.ready == true)|\(chat?.needsReauthentication == false)|\(chat?.profile?.id.uuidString ?? "")"
+    }
+    private func consumePendingDeveloperChatIfReady() {
+        guard state.pendingDeveloperChat, !showingSettings, let chat, chat.ready, !chat.needsReauthentication,
+            chat.profile != nil
+        else { return }
+        state.pendingDeveloperChat = false
+        guard DeveloperContactPolicy.shouldShow(for: chat) else { return }
+        startDeveloperChatLookup()
+    }
+    private func startDeveloperChatLookup() {
+        guard !developerLookupBusy, let chat, chat.ready, !chat.needsReauthentication,
+            let account = chat.profile?.id
+        else { return }
+        developerLookupBusy = true
+        developerLookupError = nil
+        developerLookupTask?.cancel()
+        developerLookupTask = Task { @MainActor in
+            defer {
+                developerLookupBusy = false
+                developerLookupTask = nil
+            }
+            do {
+                let person = try await chat.find(DeveloperContactPolicy.handle)
+                guard !Task.isCancelled, chat.savedFriend(person.id, account: account) != nil else { return }
+                path.append(.friend(person.id))
+            } catch is CancellationError {
+                return
+            } catch {
+                developerLookupError = DeveloperContactPolicy.errorMessage(for: error)
+            }
+        }
     }
     private func openCreatedGroup(_ id: UUID) {
         showingInvite = false

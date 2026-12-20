@@ -708,7 +708,7 @@ struct ProfileSetupView: View {
                         .accessibilityIdentifier("profile-sign-out")
                     Spacer()
                     Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
-                        VipiDesign.destructive
+                        VipiDesign.destructiveText
                     ).disabled(chat.busy)
                 }
             }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)

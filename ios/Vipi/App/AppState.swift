@@ -54,6 +54,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var animateConversationBackground: Bool {
         didSet { defaults.set(animateConversationBackground, forKey: "animateConversationBackground") }
     }
+    var allowCellularDownloads: Bool {
+        didSet { defaults.set(allowCellularDownloads, forKey: CellularDownloadPreference.defaultsKey) }
+    }
     /// Default ON on iOS 26+ (zero mic-fallback hazard, zero Siri/TCC prompt); strictly OFF on older OSes.
     var voiceNoteCaptionsEnabled: Bool {
         didSet { defaults.set(voiceNoteCaptionsEnabled, forKey: "voiceNoteCaptionsEnabled") }
@@ -62,6 +65,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     let translationServices: MessageTranslationServices
     let onboardingLanguagePreparation: LanguagePreparation
     var onboardingDownloadPair: TranslationPair?
+    var pendingDeveloperChat = false
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -125,8 +129,26 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 
     func continueWithoutAccount() {
+        pendingDeveloperChat = false
         guestMode = true
         onboarding = .account
+    }
+
+    func handleAuthSessionTransition(previous: String?, value: String?, pendingProtectedDataReload: Bool) {
+        let accountSignedOut = previous != nil && value == nil && !pendingProtectedDataReload
+        let accountSwitched = previous != nil && value != nil && previous != value
+        if accountSignedOut || accountSwitched {
+            invitationUsername = nil
+            pendingNotificationPreviews = nil
+            pendingDeveloperChat = false
+            invitations.cancel()
+        } else if let current = invitations.pending, let owner = current.owner, owner != value,
+            previous != nil || value != nil
+        {
+            invitations.cancel()
+        }
+        if let value { _ = try? invitations.bind(to: value) }
+        isAuthenticated = value != nil
     }
 
     func resetForFreshStart() {
@@ -136,6 +158,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         invitationUsername = nil
         pendingNotificationPreviews = nil
         onboardingDownloadPair = nil
+        pendingDeveloperChat = false
         invitations.cancel()
     }
 
@@ -157,6 +180,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         animateConversationBackground =
             defaults.object(forKey: "animateConversationBackground") == nil
             ? true : defaults.bool(forKey: "animateConversationBackground")
+        allowCellularDownloads = CellularDownloadPreference.isAllowed(defaults: defaults)
         voiceNoteCaptionsEnabled =
             Self.supportsOfflineVoiceCaptionsOS
             && (defaults.object(forKey: "voiceNoteCaptionsEnabled") == nil

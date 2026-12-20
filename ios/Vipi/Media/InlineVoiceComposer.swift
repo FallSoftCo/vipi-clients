@@ -260,6 +260,13 @@ import VipiCore
         phase = .preview
         sendWhenReady = false
     }
+    func clearDeniedNoticeIfAuthorized(
+        recordPermissionGranted: Bool = AVAudioApplication.shared.recordPermission == .granted
+    ) {
+        guard denied, recordPermissionGranted else { return }
+        denied = false
+        notice = nil
+    }
     func discard() {
         guard phase != .saving, phase != .sending else { return }
         activation?.cancel()
@@ -620,7 +627,7 @@ struct InlineVoiceStatus: View {
                     Label("Slide to cancel", systemImage: "arrow.backward").font(.caption)
                     Image(systemName: "arrow.backward")
                 }
-                .foregroundStyle(voice.cancelProgress > 0.55 ? VipiDesign.destructive : VipiDesign.secondary)
+                .foregroundStyle(voice.cancelProgress > 0.55 ? VipiDesign.destructiveText : VipiDesign.secondary)
                 .opacity(cancelOpacity)
                 .offset(x: cancelShift)
 

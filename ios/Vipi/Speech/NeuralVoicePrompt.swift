@@ -89,7 +89,7 @@ struct ConversationNeuralVoiceBanner: View {
                     } label: {
                         Text("Retry natural \(name) voice download")
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(VipiDesign.destructive)
+                            .foregroundStyle(VipiDesign.destructiveText)
                             .padding(.vertical, 4)
                     }
                     .buttonStyle(VipiPressStyle(scale: 0.97))
@@ -160,7 +160,7 @@ struct NeuralVoiceSettingsRow: View {
                                     localized:
                                         "Download natural \(name) voice (~\(spec.approximateMegabytes) MB)")
                         )
-                        .foregroundStyle(state == .failed ? VipiDesign.destructive : VipiDesign.highlight)
+                        .foregroundStyle(state == .failed ? VipiDesign.destructiveText : VipiDesign.highlight)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

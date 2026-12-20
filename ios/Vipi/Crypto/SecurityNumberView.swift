@@ -79,6 +79,7 @@ struct SecurityNumberView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Image(systemName: "lock.shield").font(.system(size: 34)).foregroundStyle(VipiDesign.highlight)
+                        .accessibilityLabel("End-to-end encryption verification")
                     Text(chat.name(peer)).font(.title2.weight(.semibold))
                     if let candidate {
                         Text("Encryption keys changed").font(.headline)

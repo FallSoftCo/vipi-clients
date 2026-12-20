@@ -138,6 +138,7 @@ extension FriendConversationView {
                 if loaded && messages.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "lock.shield").font(.title2)
+                            .accessibilityLabel("End-to-end encrypted")
                         Text("Just between you two").font(.headline)
                         Text("Say hello. Your messages are end-to-end encrypted.")
                             .font(.subheadline).multilineTextAlignment(.center)

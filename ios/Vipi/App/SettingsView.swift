@@ -6,12 +6,14 @@ struct SettingsView: View {
     @State private var inviteCreation: Task<Void, Never>?
     @State private var inviteFailed = false
     @State private var showingPrivacy = false
+    @State private var showingTour = false
     @State private var editingUsername = false
     @State private var sharePracticeLanguage = true
     @State private var shareLocalTime = true
     var chat: ChatSession? = nil
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         @Bindable var state = state
         Form {
@@ -91,6 +93,19 @@ struct SettingsView: View {
                 } label: {
                     Text("help_title", tableName: "NativeHelp")
                 }.accessibilityIdentifier("settings-help")
+                Button {
+                    showingTour = true
+                } label: {
+                    LabeledContent {
+                        Text("Replay tour").foregroundStyle(VipiDesign.secondary)
+                    } label: {
+                        Text("Tour Vipi").foregroundStyle(VipiDesign.ink)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings-tour-vipi")
                 Picker("Immersion", selection: $state.immersionMode) {
                     ForEach(ImmersionMode.allCases) { Text($0.title).tag($0) }
                 }.accessibilityIdentifier("settings-immersion-picker")
@@ -121,71 +136,8 @@ struct SettingsView: View {
                     BlockedPeopleSection(chat: chat)
                 }
             }
-            Section("Privacy") {
-                Button {
-                    showingPrivacy = true
-                } label: {
-                    VStack(spacing: 8) {
-                        PrivacyPromiseMark(maxWidth: 304).accessibilityHidden(true)
-                        HStack(spacing: 6) {
-                            Text("FallSoft’s privacy promise").font(.headline)
-                                .multilineTextAlignment(.center)
-                            Image(systemName: "chevron.forward").font(.caption.bold())
-                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
-                        }
-                    }
-                    .padding(.vertical, 10).frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityValue("FallSoft’s privacy mark")
-                .accessibilityIdentifier("settings-privacy-promise")
-                if let vault = chat?.feedbackVault {
-                    ShareLearningLanguageToggle(
-                        vault: vault,
-                        isOn: $sharePracticeLanguage,
-                        identifier: "settings-share-learning-language",
-                        onChanged: { chat?.revision += 1 })
-                    ShareLocalTimeToggle(
-                        vault: vault,
-                        isOn: $shareLocalTime,
-                        identifier: "settings-share-local-time",
-                        onChanged: { chat?.revision += 1 })
-                }
-                if let chat {
-                    PaymentProfileSettingsRow(chat: chat)
-                }
-                if AppState.supportsOfflineVoiceCaptionsOS {
-                    Toggle("On-device voice captions", isOn: $state.voiceNoteCaptionsEnabled)
-                        .accessibilityIdentifier("settings-voice-captions")
-                        .sensoryFeedback(VipiHaptics.selection, trigger: state.voiceNoteCaptionsEnabled)
-                        .onChange(of: state.voiceNoteCaptionsEnabled) { _, enabled in
-                            if !enabled {
-                                let vaultRef = chat?.vault
-                                Task {
-                                    await VoiceTranscriptCoordinator.shared.purgeAll(vault: vaultRef)
-                                }
-                            }
-                        }
-                    Text(
-                        "Create optional captions for voice messages strictly on this device. Audio never leaves your phone."
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.secondary)
-                }
-            }
-            Section {
-                Link("Privacy Policy", destination: URL(string: "https://mambovipi.app/privacy.html")!)
-                Link("Terms of Service", destination: URL(string: "https://mambovipi.app/terms.html")!)
-                NavigationLink("Licenses and notices") { NoticesView() }
-                LabeledContent("Made by") {
-                    Text(verbatim: "FallSoft.Co").foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("settings-maker-value")
-                }
-            } header: {
-                Text("About Vipi").foregroundStyle(VipiDesign.secondary)
-            }
+            privacySection(state: state)
+            aboutSection
             if let chat {
                 Section {
                     if authentication.canLinkFallsoft {
@@ -214,7 +166,7 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat) }
-                        .foregroundStyle(VipiDesign.destructive)
+                        .foregroundStyle(VipiDesign.destructiveText)
                 } header: {
                     Text("Account").foregroundStyle(VipiDesign.secondary)
                 }
@@ -223,12 +175,96 @@ struct SettingsView: View {
             .navigationDestination(isPresented: $showingPrivacy) {
                 PrivacyPromiseView(vault: chat?.feedbackVault) { chat?.revision += 1 }
             }
+            .fullScreenCover(isPresented: $showingTour) {
+                OnboardingView(
+                    isReplay: true,
+                    chat: chat,
+                    onCloseReplay: { showingTour = false },
+                    onReplayDeveloperChat: {
+                        showingTour = false
+                        state.pendingDeveloperChat = true
+                        dismiss()
+                    }
+                )
+            }
             .task(id: "\(chat?.feedbackVault?.account.uuidString ?? "")-\(chat?.revision ?? 0)") {
                 sharePracticeLanguage = PeerLearningStore.isGlobalSharingEnabled(in: chat?.feedbackVault)
                 shareLocalTime = PeerTimezoneStore.isSharingEnabled(in: chat?.feedbackVault)
             }
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func privacySection(state: AppState) -> some View {
+        @Bindable var state = state
+        return Section("Privacy") {
+            Button {
+                showingPrivacy = true
+            } label: {
+                VStack(spacing: 8) {
+                    PrivacyPromiseMark(maxWidth: 304).accessibilityHidden(true)
+                    HStack(spacing: 6) {
+                        Text("FallSoft’s privacy promise").font(.headline)
+                            .multilineTextAlignment(.center)
+                        Image(systemName: "chevron.forward").font(.caption.bold())
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
+                    }
+                }
+                .padding(.vertical, 10).frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue("FallSoft’s privacy mark")
+            .accessibilityIdentifier("settings-privacy-promise")
+            if let vault = chat?.feedbackVault {
+                ShareLearningLanguageToggle(
+                    vault: vault,
+                    isOn: $sharePracticeLanguage,
+                    identifier: "settings-share-learning-language",
+                    onChanged: { chat?.revision += 1 })
+                ShareLocalTimeToggle(
+                    vault: vault,
+                    isOn: $shareLocalTime,
+                    identifier: "settings-share-local-time",
+                    onChanged: { chat?.revision += 1 })
+            }
+            if let chat {
+                PaymentProfileSettingsRow(chat: chat)
+            }
+            if AppState.supportsOfflineVoiceCaptionsOS {
+                Toggle("On-device voice captions", isOn: $state.voiceNoteCaptionsEnabled)
+                    .accessibilityIdentifier("settings-voice-captions")
+                    .sensoryFeedback(VipiHaptics.selection, trigger: state.voiceNoteCaptionsEnabled)
+                    .onChange(of: state.voiceNoteCaptionsEnabled) { _, enabled in
+                        if !enabled {
+                            let vaultRef = chat?.vault
+                            Task {
+                                await VoiceTranscriptCoordinator.shared.purgeAll(vault: vaultRef)
+                            }
+                        }
+                    }
+                Text(
+                    "Create optional captions for voice messages strictly on this device. Audio never leaves your phone."
+                )
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+            }
+        }
+    }
+
+    private var aboutSection: some View {
+        Section {
+            Link("Privacy Policy", destination: URL(string: "https://mambovipi.app/privacy.html")!)
+            Link("Terms of Service", destination: URL(string: "https://mambovipi.app/terms.html")!)
+            NavigationLink("Licenses and notices") { NoticesView() }
+            LabeledContent("Made by") {
+                Text(verbatim: "FallSoft.Co").foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings-maker-value")
+            }
+        } header: {
+            Text("About Vipi").foregroundStyle(VipiDesign.secondary)
+        }
     }
 }
 
@@ -277,7 +313,7 @@ private struct BlockedPeopleSection: View {
             if let notice {
                 Text(notice)
                     .font(.footnote)
-                    .foregroundStyle(VipiDesign.destructive)
+                    .foregroundStyle(VipiDesign.destructiveText)
             }
         }
         .alert(

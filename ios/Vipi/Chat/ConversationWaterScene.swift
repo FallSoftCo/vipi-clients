@@ -7,7 +7,16 @@ struct ConversationWaterScene: View {
     let mode: ImmersionMode
     let motionEnabled: Bool
     var listSurface = false
+    var calmWatermark = false
     @Environment(\.colorScheme) private var scheme
+
+    static func mackerelOpacity(listSurface: Bool, calmWatermark: Bool, deep: Bool, dark: Bool) -> Double {
+        if calmWatermark {
+            if deep { return dark ? 0.15 : 0.13 }
+            return dark ? 0.12 : 0.10
+        }
+        return listSurface ? (dark ? 0.17 : 0.12) : deep ? 0.36 : dark ? 0.29 : 0.27
+    }
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -86,9 +95,11 @@ struct ConversationWaterScene: View {
                             ray.addLine(to: CGPoint(x: x + size.width * 0.7, y: size.height))
                             ray.addLine(to: CGPoint(x: x + size.width * 0.38, y: size.height))
                             ray.closeSubpath()
-                            context.fill(ray, with: .color(.white.opacity(dark ? 0.015 : 0.04)))
+                            let rayOpacity = calmWatermark ? (dark ? 0.01 : 0.022) : (dark ? 0.015 : 0.04)
+                            context.fill(ray, with: .color(.white.opacity(rayOpacity)))
                         }
-                        let opacity = listSurface ? (dark ? 0.17 : 0.12) : deep ? 0.36 : dark ? 0.29 : 0.27
+                        let opacity = Self.mackerelOpacity(
+                            listSurface: listSurface, calmWatermark: calmWatermark, deep: deep, dark: dark)
                         for pass in frame.passes {
                             guard let pose = pass.pose(at: frame.time, width: size.width, height: size.height) else {
                                 continue
@@ -114,10 +125,12 @@ struct ConversationWaterScene: View {
                             let bubble = Path(
                                 ellipseIn: CGRect(
                                     x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
+                            let bubbleAlpha = calmWatermark ? 0.16 : 0.3
                             context.stroke(
                                 bubble,
                                 with: .color(
-                                    sceneColor(dark ? 0xBBD0D2 : 0x8B8A8C).opacity(max(0, sin(fraction * .pi) * 0.3))),
+                                    sceneColor(dark ? 0xBBD0D2 : 0x8B8A8C).opacity(
+                                        max(0, sin(fraction * .pi) * bubbleAlpha))),
                                 lineWidth: 0.65)
                         }
                     }

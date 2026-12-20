@@ -58,7 +58,8 @@ import VipiCore
             .modifier(ConversationStreakClock())
             .task(id: state.onboardingDownloadPair) {
                 if let pair = state.onboardingDownloadPair {
-                    _ = NativePronunciationStore.shared.startCorePackDownload(for: pair.target, allowCellular: false)
+                    _ = NativePronunciationStore.shared.startCorePackDownload(
+                        for: pair.target, allowCellular: state.allowCellularDownloads)
                     await state.onboardingLanguagePreparation.downloadSelectedPair(pair)
                 }
             }
@@ -77,21 +78,12 @@ import VipiCore
                 SessionKeepAlive.shared.bind(authentication: authentication)
                 guard !QualificationLaunch.shouldIgnoreAuthSessionChange else { return }
                 let accountSignedOut = previous != nil && value == nil && !authentication.pendingProtectedDataReload
-                let accountSwitched = previous != nil && value != nil && previous != value
-                if accountSignedOut || accountSwitched {
-                    state.invitationUsername = nil
-                    state.pendingNotificationPreviews = nil
-                    state.invitations.cancel()
-                } else if let current = state.invitations.pending, let owner = current.owner, owner != value,
-                    previous != nil || value != nil
-                {
-                    state.invitations.cancel()
-                }
-                if let value { _ = try? state.invitations.bind(to: value) }
+                state.handleAuthSessionTransition(
+                    previous: previous, value: value,
+                    pendingProtectedDataReload: authentication.pendingProtectedDataReload)
                 if accountSignedOut {
                     SessionKeepAlive.shared.cancel()
                 }
-                state.isAuthenticated = value != nil
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {

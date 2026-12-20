@@ -140,7 +140,7 @@ struct CallScreenView: View {
                             HStack(spacing: 8) {
                                 Text(error)
                                     .font(.footnote.weight(.medium))
-                                    .foregroundStyle(VipiDesign.destructive)
+                                    .foregroundStyle(VipiDesign.destructiveText)
                                     .multilineTextAlignment(.center)
                                 if controller.lastErrorIsMicDenied,
                                     let url = URL(string: UIApplication.openSettingsURLString)
@@ -193,6 +193,7 @@ struct CallScreenView: View {
             Image(systemName: "lock.fill")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(VipiDesign.highlight)
+                .accessibilityHidden(true)
             Text("End-to-end encrypted")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(VipiDesign.secondary)
@@ -205,6 +206,7 @@ struct CallScreenView: View {
                     .foregroundStyle(VipiDesign.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(VipiDesign.surface, in: Capsule())

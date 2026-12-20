@@ -2,6 +2,16 @@ import Foundation
 import Observation
 import VipiCore
 
+/// Shared preference key & reader for automatic cellular language-pack and voice downloads.
+/// Lives in `Pronunciation` so lower-layer stores stay acyclic relative to `AppState`.
+enum CellularDownloadPreference {
+    static let defaultsKey = "allowCellularDownloads"
+
+    static func isAllowed(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: defaultsKey)
+    }
+}
+
 /// Ownership: Two-stage privacy-preserving human pronunciation store coordinating:
 /// 1. Stage 1 Offline Core Packs (`Application Support/PronunciationPacks/{lang}-core-v1.vpack`),
 /// 2. Stage 2 Hybrid `k ≈ 100` CDN Privacy Buckets (`Caches/PronunciationBuckets/`, `<= 30 MB` LRU),

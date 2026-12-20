@@ -11,9 +11,14 @@ import SwiftUI
     private var prepareTask: Task<Void, Never>?
     private var revision = UUID()
     private let pronunciationStore: NativePronunciationStore
+    private let allowCellularProvider: @MainActor () -> Bool
 
-    init(pronunciationStore: NativePronunciationStore = .shared) {
+    init(
+        pronunciationStore: NativePronunciationStore = .shared,
+        allowCellularProvider: @escaping @MainActor () -> Bool = { CellularDownloadPreference.isAllowed() }
+    ) {
         self.pronunciationStore = pronunciationStore
+        self.allowCellularProvider = allowCellularProvider
     }
 
     func cancel() {
@@ -61,9 +66,13 @@ import SwiftUI
         }
     }
 
-    func request(languages: Set<String>, source: String, target: String, sampleTexts: [String] = []) {
+    func request(
+        languages: Set<String>, source: String, target: String, sampleTexts: [String] = [],
+        allowCellular: Bool? = nil
+    ) {
         _ = sampleTexts
-        _ = pronunciationStore.startCorePackDownload(for: target, allowCellular: false)
+        let resolvedAllowCellular = allowCellular ?? allowCellularProvider()
+        _ = pronunciationStore.startCorePackDownload(for: target, allowCellular: resolvedAllowCellular)
         prepareTask?.cancel()
         let run = UUID()
         revision = run
@@ -79,9 +88,10 @@ import SwiftUI
         }
     }
 
-    func request(pairs: [TranslationPair]) {
+    func request(pairs: [TranslationPair], allowCellular: Bool? = nil) {
+        let resolvedAllowCellular = allowCellular ?? allowCellularProvider()
         if let firstTarget = pairs.first(where: \.valid)?.target {
-            _ = pronunciationStore.startCorePackDownload(for: firstTarget, allowCellular: false)
+            _ = pronunciationStore.startCorePackDownload(for: firstTarget, allowCellular: resolvedAllowCellular)
         }
         prepareTask?.cancel()
         let run = UUID()
@@ -170,7 +180,7 @@ struct LanguageSwitchDownloadHost: View {
                     if let error = coordinator.errorMessage {
                         Text(error)
                             .font(.caption)
-                            .foregroundStyle(VipiDesign.destructive)
+                            .foregroundStyle(VipiDesign.destructiveText)
                             .padding(.vertical, 2)
                     }
                     if let request = coordinator.active {

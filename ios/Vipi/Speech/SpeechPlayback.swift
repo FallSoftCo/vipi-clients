@@ -68,6 +68,8 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     @ObservationIgnored private var activeCycleTargetID: String?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
+    private let allowCellularProvider: @MainActor () -> Bool
+    private let neuralAutoDownload: @MainActor (String, Bool) async -> Void
     private var clock: @MainActor () -> TimeInterval
     func clockValue() -> TimeInterval { clock() }
     private var autoDownloadTask: Task<Void, Never>? {
@@ -80,10 +82,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         pronunciationStore: NativePronunciationStore = .shared,
         pairFactory: @escaping (String, String, URL) throws -> any PreparedSpeechPair = {
             try LocalSpeechPair(source: $0, target: $1, root: $2)
+        },
+        allowCellularProvider: @escaping @MainActor () -> Bool = { CellularDownloadPreference.isAllowed() },
+        neuralAutoDownload: @escaping @MainActor (String, Bool) async -> Void = { language, allowCellular in
+            await NeuralVoiceStore.shared.autoDownloadIfNeeded(language: language, allowCellular: allowCellular)
         }
     ) {
         self.autoDownloadNeuralVoice = autoDownloadNeuralVoice
         self.pronunciationStore = pronunciationStore
+        self.allowCellularProvider = allowCellularProvider
+        self.neuralAutoDownload = neuralAutoDownload
         self.clock = { ProcessInfo.processInfo.systemUptime }
         self.pairFactory = pairFactory
         super.init()
@@ -344,18 +352,19 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         }
     }
 
-    private func maybeStartVoiceAutoDownloads(target: String, includeNeural: Bool) {
+    func maybeStartVoiceAutoDownloads(target: String, includeNeural: Bool) {
         guard autoDownloadNeuralVoice else { return }
         let targetCode = LocalLanguageCatalog.canonicalCode(target)
-        _ = pronunciationStore.startCorePackDownload(for: targetCode, allowCellular: false)
+        let allowCellular = allowCellularProvider()
+        _ = pronunciationStore.startCorePackDownload(for: targetCode, allowCellular: allowCellular)
         if includeNeural, NeuralVoiceCatalog.forLanguage(targetCode) != nil,
             !autoDownloadRequestedLanguages.contains(targetCode)
         {
             autoDownloadRequestedLanguages.insert(targetCode)
             autoDownloadTask?.cancel()
+            let autoDownload = self.neuralAutoDownload
             autoDownloadTask = Task { @MainActor in
-                await NeuralVoiceStore.shared.autoDownloadIfNeeded(
-                    language: targetCode, allowCellular: false)
+                await autoDownload(targetCode, allowCellular)
             }
         }
     }

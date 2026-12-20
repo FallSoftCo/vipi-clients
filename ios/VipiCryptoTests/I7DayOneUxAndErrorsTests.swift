@@ -301,7 +301,7 @@ final class I7DayOneUxAndErrorsTests: XCTestCase {
         XCTAssertNotNil(inbox.pending, "Retryable 429 must keep saved invite link")
         XCTAssertEqual(
             inbox.notice,
-            String(localized: "Please wait a moment before trying again. Your messages are saved.")
+            String(localized: "Too many attempts. Wait a few minutes and try again.")
         )
 
         let id4 = try seed()

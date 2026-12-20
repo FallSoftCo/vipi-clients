@@ -22,11 +22,11 @@ enum VipiDesign {
     static let destructive = VipiPalette.color(.failed)
     /// Saturated crimson fill for call termination controls; guarantees >= 5.0:1 contrast with white ink in Light & Dark Mode.
     static let callEndBackground = Color(red: 0.82, green: 0.18, blue: 0.21)
-    /// High-contrast destructive text distinct from soft rose primary accent in Dark Mode (>= 5.4:1 on dark surface).
+    /// High-contrast destructive text distinct from soft rose primary accent in Dark Mode (>= 4.7:1 on all dark surfaces).
     static let destructiveText = Color(
         uiColor: UIColor { traits in
             if traits.userInterfaceStyle == .dark {
-                return UIColor(red: 1.0, green: 0.44, blue: 0.42, alpha: 1)
+                return UIColor(red: 1.0, green: 0.48, blue: 0.45, alpha: 1)
             }
             return VipiPalette.uiColor(.failed).resolvedColor(with: traits)
         })

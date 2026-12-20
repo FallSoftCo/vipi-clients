@@ -54,7 +54,7 @@ struct NewChatView: View {
                             .onSubmit { findFriend() }
                             .focused($editingName)
                         if let error {
-                            Text(error).font(.subheadline).foregroundStyle(VipiDesign.destructive)
+                            Text(error).font(.subheadline).foregroundStyle(VipiDesign.destructiveText)
                                 .accessibilityIdentifier("friend-lookup-error")
                                 .fixedSize(horizontal: false, vertical: true)
                                 .vipiValidationErrorTransition()

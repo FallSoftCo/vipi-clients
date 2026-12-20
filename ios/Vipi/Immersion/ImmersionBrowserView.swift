@@ -239,6 +239,7 @@ struct ImmersionBrowserView: View {
                         Image(systemName: "lock.fill")
                             .font(.caption2)
                             .foregroundStyle(VipiDesign.secondary)
+                            .accessibilityLabel("Secure HTTPS connection")
                         Text(verbatim: model.displayHost)
                             .font(.caption2)
                             .foregroundStyle(VipiDesign.secondary)

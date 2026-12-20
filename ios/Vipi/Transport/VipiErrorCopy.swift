@@ -388,7 +388,7 @@ enum VipiErrorCopy {
         if context == .group, code == "recipient_identity_changed" {
             return VipiErrorDescriptor(key: keyGroupIdentityChanged, isTerminal: true)
         }
-        if context == .auth, code == "too_many_requests" {
+        if context == .auth || context == .invitation, code == "too_many_requests" {
             return VipiErrorDescriptor(key: keyAuthRateLimited, isTerminal: false)
         }
         if let mapped = mappedBackendCodes[code] {
@@ -399,7 +399,7 @@ enum VipiErrorCopy {
             return VipiErrorDescriptor(key: keyTooLarge, isTerminal: true)
         case 429:
             return VipiErrorDescriptor(
-                key: context == .auth ? keyAuthRateLimited : keyRateLimited,
+                key: (context == .auth || context == .invitation) ? keyAuthRateLimited : keyRateLimited,
                 isTerminal: false
             )
         case 401:

@@ -277,7 +277,8 @@ struct PaymentRequestDMCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "lock.trianglebadge.exclamationmark")
-                    .foregroundStyle(VipiDesign.destructive)
+                    .foregroundStyle(VipiDesign.destructiveText)
+                    .accessibilityLabel("Security number changed")
                 Text(
                     "\(peerName)’s security number changed. Verify their encryption keys before sending money."
                 )

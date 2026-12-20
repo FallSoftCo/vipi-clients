@@ -18,8 +18,28 @@ private enum MamboLanguagePicker: String, Identifiable {
     var id: String { rawValue }
 }
 
+/// Ephemeral copy of preferences used while replaying the 4-screen onboarding tour from Settings
+/// so replay never mutates auth, onboarding progress, languages, downloads, or notification settings.
+struct TourVipiReplayState: Equatable {
+    var knownLanguage: String
+    var targetLanguage: String
+    var allowCellularDownloads: Bool
+    var notificationPreviews: Bool
+
+    mutating func selectKnownLanguage(_ value: String) {
+        guard VipiLanguage.initial.contains(where: { $0.id == value }) else { return }
+        if value == targetLanguage { targetLanguage = value == "es" ? "en" : "es" }
+        knownLanguage = value
+    }
+}
+
 /// The example follows the selected pair while its translation models download.
 struct OnboardingView: View {
+    var isReplay = false
+    var chat: ChatSession? = nil
+    var onCloseReplay: (() -> Void)? = nil
+    var onReplayDeveloperChat: (() -> Void)? = nil
+
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,22 +52,48 @@ struct OnboardingView: View {
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
     @State private var slideDirection: StepSlideDirection = .forward
+    @State private var replayState: TourVipiReplayState?
 
-    private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
+    private var activeKnownLanguage: String {
+        isReplay ? (replayState?.knownLanguage ?? state.knownLanguage) : state.knownLanguage
+    }
+    private var activeTargetLanguage: String {
+        isReplay ? (replayState?.targetLanguage ?? state.targetLanguage) : state.targetLanguage
+    }
+    private var activeAllowCellular: Bool {
+        isReplay ? (replayState?.allowCellularDownloads ?? state.allowCellularDownloads) : state.allowCellularDownloads
+    }
+    private var pair: TranslationPair { .init(source: activeKnownLanguage, target: activeTargetLanguage) }
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
     private var sceneMode: ImmersionMode {
         current == .preview && previewMode == .fullMessages ? .fullMessages : .incremental
+    }
+    private var hasPendingInvitation: Bool {
+        !isReplay && (state.invitationUsername != nil || state.invitations.pending != nil)
     }
 
     static func shouldAdvanceOnAccountSheetSkip(pageRawValue: Int) -> Bool {
         (MamboPage(rawValue: pageRawValue) ?? .name) == .name
     }
 
+    static func shouldClearPendingDeveloperChatOnAccountSheetDismiss(signedInUserID: String?) -> Bool {
+        signedInUserID == nil
+    }
+
+    @MainActor static func canShowDeveloperContact(hasPendingInvitation: Bool, chat: ChatSession?) -> Bool {
+        guard !hasPendingInvitation else { return false }
+        return DeveloperContactPolicy.shouldShow(for: chat)
+    }
+
     var body: some View {
         ZStack {
-            ConversationWaterScene(mode: sceneMode, motionEnabled: state.animateConversationBackground)
-                .ignoresSafeArea()
-                .accessibilityIdentifier("mambo-background")
+            ConversationWaterScene(
+                mode: sceneMode,
+                motionEnabled: state.animateConversationBackground,
+                calmWatermark: true
+            )
+            .ignoresSafeArea()
+            .accessibilityIdentifier("mambo-background")
             VStack(spacing: 0) {
                 header
                 ZStack {
@@ -67,8 +113,18 @@ struct OnboardingView: View {
                 .clipped()
             }
         }
+        .onAppear {
+            if isReplay && replayState == nil {
+                replayState = TourVipiReplayState(
+                    knownLanguage: state.knownLanguage,
+                    targetLanguage: state.targetLanguage,
+                    allowCellularDownloads: state.allowCellularDownloads,
+                    notificationPreviews: state.pendingNotificationPreviews ?? true
+                )
+            }
+        }
         .onChange(of: state.invitations.pending?.id, initial: true) { _, invite in
-            if invite != nil {
+            if !isReplay && invite != nil {
                 picker = nil
                 let target = MamboPage.name.rawValue
                 slideDirection = NavigationMotionMath.stepDirection(from: page, to: target)
@@ -78,8 +134,18 @@ struct OnboardingView: View {
             }
         }
         .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
-        .sheet(isPresented: $accountSheet) {
+        .sheet(
+            isPresented: $accountSheet,
+            onDismiss: {
+                if Self.shouldClearPendingDeveloperChatOnAccountSheetDismiss(
+                    signedInUserID: authentication.session?.userID)
+                {
+                    state.pendingDeveloperChat = false
+                }
+            }
+        ) {
             OnboardingAccountSheet(continueWithoutAccount: {
+                state.pendingDeveloperChat = false
                 if Self.shouldAdvanceOnAccountSheetSkip(pageRawValue: page) {
                     accountSheet = false
                     advance()
@@ -113,6 +179,19 @@ struct OnboardingView: View {
                 .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: page)
                 .accessibilityLabel("Step \(page + 1) of \(MamboPage.allCases.count)")
                 .accessibilityIdentifier("mambo-step")
+            if isReplay {
+                Button {
+                    onCloseReplay?()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("mambo-tour-close")
+            }
         }
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: current != .name)
         .padding(.horizontal, 20).padding(.top, 8).frame(minHeight: 52)
@@ -136,11 +215,11 @@ struct OnboardingView: View {
                 .font(.footnote)
                 .foregroundStyle(VipiDesign.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let notice = state.invitations.notice {
+            if !isReplay, let notice = state.invitations.notice {
                 Text(notice)
                     .vipiValidationErrorTransition()
             }
-            if state.invitationUsername != nil || state.invitations.pending != nil {
+            if hasPendingInvitation {
                 if let username = state.invitationUsername {
                     PendingFriendInvitation(username: username)
                 } else {
@@ -162,7 +241,7 @@ struct OnboardingView: View {
                 Spacer(minLength: typeSize.isAccessibilitySize ? 8 : 14)
                 PrimaryButton(title: "Continue") { advance() }
                     .accessibilityIdentifier("mambo-continue")
-                if authentication.session?.userID == nil {
+                if !isReplay && authentication.session?.userID == nil {
                     Button {
                         accountSheet = true
                     } label: {
@@ -183,14 +262,15 @@ struct OnboardingView: View {
                 "Choose what you speak and what you want to learn. Your friends don’t need to change how they text—Vipi translates your chats privately on your device.",
                 titleIdentifier: "mambo-languages-title")
             VStack(alignment: .leading, spacing: 18) {
-                languageField("I speak", code: state.knownLanguage, identifier: "mambo-known-language") {
+                languageField("I speak", code: activeKnownLanguage, identifier: "mambo-known-language") {
                     picker = .known
                 }
-                languageField("I’m learning", code: state.targetLanguage, identifier: "mambo-target-language") {
+                languageField("I’m learning", code: activeTargetLanguage, identifier: "mambo-target-language") {
                     picker = .target
                 }
             }
-            downloadStatus
+            allowCellularToggle
+            if !isReplay { downloadStatus }
         } footer: {
             PrimaryButton(title: "Continue") {
                 beginLanguageDownload()
@@ -198,6 +278,44 @@ struct OnboardingView: View {
             }
             .accessibilityIdentifier("mambo-continue")
         }
+    }
+
+    private var allowCellularToggle: some View {
+        let cellularEnabled = activeAllowCellular
+        return Toggle(
+            isOn: Binding(
+                get: { activeAllowCellular },
+                set: { value in
+                    if isReplay {
+                        ensureReplayState()
+                        replayState?.allowCellularDownloads = value
+                    } else {
+                        state.allowCellularDownloads = value
+                    }
+                })
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Download over cellular data")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(VipiDesign.ink)
+                Text(
+                    cellularEnabled
+                        ? String(localized: "Language packs can also download over mobile data.")
+                        : String(localized: "Uses Wi-Fi only so language packs don’t use mobile data.")
+                )
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(VipiDesign.highlight)
+        .padding(16)
+        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(VipiDesign.secondary.opacity(0.16), lineWidth: 1)
+        }
+        .accessibilityIdentifier("mambo-allow-cellular")
     }
 
     private var previewPage: some View {
@@ -217,7 +335,7 @@ struct OnboardingView: View {
             .fixedSize(horizontal: false, vertical: true)
             BundledImmersionPreview(pair: pair, mode: previewMode)
                 .id(previewMode)
-            downloadStatus
+            if !isReplay { downloadStatus }
         } footer: {
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
@@ -265,9 +383,22 @@ struct OnboardingView: View {
         }
     }
 
+    private func ensureReplayState() {
+        if replayState == nil {
+            replayState = TourVipiReplayState(
+                knownLanguage: state.knownLanguage,
+                targetLanguage: state.targetLanguage,
+                allowCellularDownloads: state.allowCellularDownloads,
+                notificationPreviews: state.pendingNotificationPreviews ?? true
+            )
+        }
+    }
+
     private func beginLanguageDownload() {
+        guard !isReplay else { return }
         if state.onboardingDownloadPair != pair { state.onboardingDownloadPair = pair }
-        _ = NativePronunciationStore.shared.startCorePackDownload(for: pair.target, allowCellular: false)
+        _ = NativePronunciationStore.shared.startCorePackDownload(
+            for: pair.target, allowCellular: state.allowCellularDownloads)
     }
 
     private func applyLanguageSelection() {
@@ -277,16 +408,135 @@ struct OnboardingView: View {
     }
 
     private var showNotificationPreviews: Bool {
-        state.pendingNotificationPreviews ?? true
+        if isReplay {
+            return replayState?.notificationPreviews ?? (state.pendingNotificationPreviews ?? true)
+        }
+        return state.pendingNotificationPreviews ?? true
     }
 
     private func finishNotifications(skipped: Bool = false) {
+        if isReplay {
+            onCloseReplay?()
+            return
+        }
         PushNotifications.shared.notice = nil
         if skipped {
             NotificationPromptCoordinator.shared.dismiss(.emptyInbox)
         }
         state.pendingNotificationPreviews = showNotificationPreviews
         start()
+    }
+
+    private func handleDeveloperChatTap() {
+        if isReplay {
+            if let onReplayDeveloperChat {
+                onReplayDeveloperChat()
+            } else {
+                onCloseReplay?()
+            }
+            return
+        }
+        state.pendingDeveloperChat = true
+        state.pendingNotificationPreviews = showNotificationPreviews
+        if authentication.session?.userID != nil {
+            finishNotifications()
+        } else {
+            accountSheet = true
+        }
+    }
+
+    private var notificationPreviewToggle: some View {
+        let previewsEnabled = showNotificationPreviews
+        return Toggle(
+            isOn: Binding(
+                get: { showNotificationPreviews },
+                set: { value in
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                        if isReplay {
+                            ensureReplayState()
+                            replayState?.notificationPreviews = value
+                        } else {
+                            state.pendingNotificationPreviews = value
+                        }
+                    }
+                })
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Show sender and message")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(VipiDesign.ink)
+                Text(
+                    previewsEnabled
+                        ? String(localized: "Shows who wrote and a message preview on alerts.")
+                        : String(localized: "Hides sender and message text for private alerts.")
+                )
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(VipiDesign.highlight)
+        .padding(16)
+        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(VipiDesign.secondary.opacity(0.16), lineWidth: 1)
+        }
+        .accessibilityIdentifier("mambo-notification-previews")
+    }
+
+    @ViewBuilder private var notificationsActionFooter: some View {
+        let notifications = PushNotifications.shared
+        if isReplay {
+            PrimaryButton(title: "Done") { onCloseReplay?() }
+                .accessibilityIdentifier("mambo-tour-done")
+        } else if notifications.canShowAlerts {
+            PrimaryButton(title: "Start using Vipi") { finishNotifications() }
+                .accessibilityIdentifier("mambo-start")
+        } else if notifications.authorization == .denied {
+            PrimaryButton(title: "Notification settings") {
+                state.pendingNotificationPreviews = showNotificationPreviews
+                openNotificationSettings(using: openURL)
+            }
+            .accessibilityIdentifier("mambo-notification-settings")
+            Button {
+                finishNotifications(skipped: true)
+            } label: {
+                Text("Not now")
+                    .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("mambo-start")
+        } else {
+            Button {
+                state.pendingNotificationPreviews = showNotificationPreviews
+                Task {
+                    await notifications.enable()
+                    if notifications.canShowAlerts { finishNotifications() }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "bell.badge").font(.body.weight(.semibold))
+                    Text("Turn on notifications").font(.body.weight(.semibold))
+                }
+                .foregroundStyle(VipiDesign.onHighlight)
+                .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
+                .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
+            .disabled(notifications.busy)
+            .accessibilityIdentifier("mambo-enable-notifications")
+            Button {
+                finishNotifications(skipped: true)
+            } label: {
+                Text("Not now")
+                    .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("mambo-start")
+        }
     }
 
     private var notificationsPage: some View {
@@ -332,48 +582,24 @@ struct OnboardingView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("mambo-notification-preview")
             }
-            Toggle(
-                isOn: Binding(
-                    get: { showNotificationPreviews },
-                    set: { value in
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                            state.pendingNotificationPreviews = value
-                        }
-                    })
-            ) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Show sender and message")
+            notificationPreviewToggle
+            if !isReplay {
+                if notifications.canShowAlerts {
+                    Label("Notifications are on", systemImage: "checkmark.circle")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(VipiDesign.ink)
-                    Text(
-                        previewsEnabled
-                            ? String(localized: "Shows who wrote and a message preview on alerts.")
-                            : String(localized: "Hides sender and message text for private alerts.")
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(VipiDesign.highlight)
+                        .accessibilityIdentifier("mambo-notifications-enabled")
+                } else if let notice = notifications.notice {
+                    Text(notice)
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .vipiValidationErrorTransition()
                 }
             }
-            .tint(VipiDesign.highlight)
-            .padding(16)
-            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(VipiDesign.secondary.opacity(0.16), lineWidth: 1)
-            }
-            .accessibilityIdentifier("mambo-notification-previews")
-            if notifications.canShowAlerts {
-                Label("Notifications are on", systemImage: "checkmark.circle")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .accessibilityIdentifier("mambo-notifications-enabled")
-            } else if let notice = notifications.notice {
-                Text(notice)
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .vipiValidationErrorTransition()
+            if Self.canShowDeveloperContact(hasPendingInvitation: hasPendingInvitation, chat: chat) {
+                DeveloperContactCard(action: handleDeveloperChatTap)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             Text(
                 "Change this anytime in Settings. Every chat—friend or group—is end-to-end encrypted with Signal Protocol."
@@ -382,64 +608,25 @@ struct OnboardingView: View {
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 16)
-            if notifications.canShowAlerts {
-                PrimaryButton(title: "Start using Vipi") { finishNotifications() }
-                    .accessibilityIdentifier("mambo-start")
-            } else if notifications.authorization == .denied {
-                PrimaryButton(title: "Notification settings") {
-                    state.pendingNotificationPreviews = showNotificationPreviews
-                    openNotificationSettings(using: openURL)
-                }
-                .accessibilityIdentifier("mambo-notification-settings")
-                Button {
-                    finishNotifications(skipped: true)
-                } label: {
-                    Text("Not now")
-                        .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier("mambo-start")
-            } else {
-                Button {
-                    state.pendingNotificationPreviews = showNotificationPreviews
-                    Task {
-                        await notifications.enable()
-                        if notifications.canShowAlerts { finishNotifications() }
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "bell.badge").font(.body.weight(.semibold))
-                        Text("Turn on notifications").font(.body.weight(.semibold))
-                    }
-                    .foregroundStyle(VipiDesign.onHighlight)
-                    .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
-                    .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
-                .disabled(notifications.busy)
-                .accessibilityIdentifier("mambo-enable-notifications")
-                Button {
-                    finishNotifications(skipped: true)
-                } label: {
-                    Text("Not now")
-                        .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier("mambo-start")
-            }
+            notificationsActionFooter
         }
-        .task { await notifications.refresh() }
+        .task { if !isReplay { await notifications.refresh() } }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await notifications.refresh() } }
+            if !isReplay && phase == .active { Task { await notifications.refresh() } }
         }
-        .onDisappear { notifications.notice = nil }
-        .vipiValidationErrorAnimation(hasError: notifications.notice != nil, value: notifications.notice)
-        .vipiValidationErrorFeedback(trigger: notifications.notice) { $0 != nil }
+        .onDisappear { if !isReplay { notifications.notice = nil } }
+        .vipiValidationErrorAnimation(
+            hasError: !isReplay && notifications.notice != nil,
+            value: isReplay ? nil : notifications.notice
+        )
+        .vipiValidationErrorFeedback(trigger: isReplay ? nil : notifications.notice) { $0 != nil }
     }
 
     private func start() {
+        if isReplay {
+            onCloseReplay?()
+            return
+        }
         if authentication.session?.userID != nil { state.onboarding = .account } else { accountSheet = true }
     }
 
@@ -574,28 +761,37 @@ struct OnboardingView: View {
     }
 
     private func languageSheet(_ kind: MamboLanguagePicker) -> some View {
-        @Bindable var state = state
         let choices =
-            kind == .known ? VipiLanguage.initial : VipiLanguage.initial.filter { $0.id != state.knownLanguage }
+            kind == .known ? VipiLanguage.initial : VipiLanguage.initial.filter { $0.id != activeKnownLanguage }
         let selection =
             kind == .known
             ? Binding(
-                get: { state.knownLanguage },
+                get: { activeKnownLanguage },
                 set: {
-                    state.selectKnownLanguage($0)
-                    pendingLanguageSelection = state.onboardingDownloadPair != nil
+                    if isReplay {
+                        ensureReplayState()
+                        replayState?.selectKnownLanguage($0)
+                    } else {
+                        state.selectKnownLanguage($0)
+                        pendingLanguageSelection = state.onboardingDownloadPair != nil
+                    }
                 })
             : Binding(
-                get: { state.targetLanguage },
+                get: { activeTargetLanguage },
                 set: {
-                    state.targetLanguage = $0
-                    pendingLanguageSelection = true
+                    if isReplay {
+                        ensureReplayState()
+                        replayState?.targetLanguage = $0
+                    } else {
+                        state.targetLanguage = $0
+                        pendingLanguageSelection = true
+                    }
                 })
         return NavigationStack {
             LanguageSelectionView(
                 title: kind == .known ? "I speak" : "I’m learning", selection: selection,
                 choices: choices, localName: kind == .target,
-                practiceSource: kind == .target ? state.knownLanguage : nil
+                practiceSource: kind == .target ? activeKnownLanguage : nil
             )
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picker = nil } } }
         }
@@ -645,6 +841,7 @@ struct OnboardingHeroChatCard: View {
             } icon: {
                 Image(systemName: "lock.fill")
                     .font(.caption2)
+                    .accessibilityHidden(true)
             }
             .font(.caption)
             .foregroundStyle(VipiDesign.secondary)

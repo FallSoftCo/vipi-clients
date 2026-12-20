@@ -75,7 +75,7 @@ extension FriendConversationView {
         HStack(alignment: .center, spacing: 10) {
             Text(error)
                 .font(.subheadline)
-                .foregroundStyle(VipiDesign.destructive)
+                .foregroundStyle(VipiDesign.destructiveText)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("composer-send-error")
@@ -159,7 +159,7 @@ extension FriendConversationView {
                                     ? "That text is too long. Your previous draft is still here."
                                     : "This message is too long. Send a shorter message.")
                         )
-                        .font(.subheadline).foregroundStyle(VipiDesign.destructive)
+                        .font(.subheadline).foregroundStyle(VipiDesign.destructiveText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 14).accessibilityIdentifier("message-length-notice")
                     }
@@ -337,20 +337,23 @@ extension FriendConversationView {
                 voice.interruption()
             }
         }
-        .onChange(of: scenePhase) { _, value in
-            if value == .background { voice.interruption() }
-            if value == .active, cameraNotice != nil,
-                AVCaptureDevice.authorizationStatus(for: .video) == .authorized
-            {
-                cameraNotice = nil
-            }
-        }
+        .onChange(of: scenePhase) { _, value in handleComposerScenePhase(value) }
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
         } action: { value in
             composerFrame = value
             reportVisibleMessages()
             LiveImmersionQualification.recordComposerGeometry(value)
+        }
+    }
+
+    private func handleComposerScenePhase(_ value: ScenePhase) {
+        if value == .background { voice.interruption() }
+        if value == .active {
+            voice.clearDeniedNoticeIfAuthorized()
+            if cameraNotice != nil, AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
+                cameraNotice = nil
+            }
         }
     }
 

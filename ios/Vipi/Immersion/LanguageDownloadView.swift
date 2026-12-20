@@ -48,9 +48,10 @@ struct LanguageDownloadView: View {
                     Button {
                         preparation.prepare()
                         _ = NativePronunciationStore.shared.startCorePackDownload(
-                            for: pair.target, allowCellular: false)
+                            for: pair.target, allowCellular: state.allowCellularDownloads)
                         if NeuralVoiceCatalog.forLanguage(pair.target) != nil {
-                            _ = NeuralVoiceStore.shared.startDownload(language: pair.target, allowCellular: false)
+                            _ = NeuralVoiceStore.shared.startDownload(
+                                language: pair.target, allowCellular: state.allowCellularDownloads)
                         }
                     } label: {
                         Text("Download languages").foregroundStyle(VipiDesign.highlight)
@@ -81,6 +82,28 @@ struct LanguageDownloadView: View {
                 Text("On-device translation")
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            Section {
+                Toggle(
+                    isOn: Binding(
+                        get: { state.allowCellularDownloads },
+                        set: { state.allowCellularDownloads = $0 })
+                ) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Download over cellular data")
+                            .foregroundStyle(VipiDesign.ink)
+                        Text(
+                            state.allowCellularDownloads
+                                ? String(localized: "Language packs can also download over mobile data.")
+                                : String(localized: "Uses Wi-Fi only so language packs don’t use mobile data.")
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(VipiDesign.highlight)
+                .accessibilityIdentifier("language-allow-cellular")
             }
             HumanPronunciationSettingsSection(target: pair.target)
             NeuralVoiceSettingsSection(target: pair.target)
@@ -131,7 +154,8 @@ struct LanguageDownloadView: View {
         }
         .onChange(of: state.targetLanguage) { _, nextTarget in
             if requestedPair == nil {
-                _ = NativePronunciationStore.shared.startCorePackDownload(for: nextTarget, allowCellular: false)
+                _ = NativePronunciationStore.shared.startCorePackDownload(
+                    for: nextTarget, allowCellular: state.allowCellularDownloads)
             }
         }
         .onChange(of: scenePhase) { _, phase in

@@ -67,7 +67,7 @@ struct GroupCreateView: View {
                 selected: $selected, notice: $selectionNotice)
             if let notice = activeNotice {
                 Section {
-                    Text(notice).font(.body).foregroundStyle(VipiDesign.destructive)
+                    Text(notice).font(.body).foregroundStyle(VipiDesign.destructiveText)
                         .vipiValidationErrorTransition()
                 }
             }
