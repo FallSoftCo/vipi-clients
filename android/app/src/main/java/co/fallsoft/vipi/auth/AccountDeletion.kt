@@ -9,6 +9,7 @@ import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ContactAvatarCache
 import co.fallsoft.vipi.chat.DrawerThumbnailCache
+import co.fallsoft.vipi.chat.LinkThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.core.suspendRunCatching
@@ -16,12 +17,15 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
+import co.fallsoft.vipi.media.NotePlayback
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
+import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import co.fallsoft.vipi.transport.VipiHttpClients
@@ -432,10 +436,14 @@ internal class AccountDeletion(
         }
 
         fun eraseLocal(context: Context, record: DeletionRecord) {
+            ServerClock.shared.reset()
             VoiceCallController.onAccountSignedOutSynchronously()
+            runCatching { VoiceNotePlaybackController.stopAndClearCurrent() }
+            runCatching { NotePlayback.stopAndClearCurrent() }
             ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
             PhotoVisionCache.bumpGlobalPurgeEpoch()
             DrawerThumbnailCache.clear()
+            runCatching { LinkThumbnailCache.clear() }
             ContactAvatarCache.clear()
             Wave6BChatHooks.onAccountEraseLocal(context)
             VoiceCaptionOptInPrefs.clearForAccountErase(context)
@@ -451,7 +459,7 @@ internal class AccountDeletion(
             SessionKeepAliveWorker.cancel(context)
             MessageReminderWorker.cancelAll(context)
             CallMeReminderWorker.cancelAll(context)
-            PushDelivery.clearPosted(context)
+            PushDelivery.cancel(context)
             PushDelivery.clearPushRegistered(context)
             LocalPhotoVision.evictAsync()
             PrivateSpeechCache.erase(context)

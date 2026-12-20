@@ -39,11 +39,14 @@ import co.fallsoft.vipi.immersion.restoredLanguagePair
 import co.fallsoft.vipi.immersion.savedImmersionMode
 import co.fallsoft.vipi.immersion.translationCode
 import co.fallsoft.vipi.media.MediaComposerHost
+import co.fallsoft.vipi.media.NotePlayback
+import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.transport.DeliverySessions
+import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.ui.Appearance
 import com.google.firebase.messaging.FirebaseMessaging
@@ -55,6 +58,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val ONBOARDING_VERSION = 3
 
@@ -69,6 +73,8 @@ internal constructor(
     private val savedStateHandle: SavedStateHandle,
     private val translator: LanguageTranslation,
     private val workflow: VipiWorkflowBoundary?,
+    internal val inviteRecords: PrivateRecords = PrivateRecords(application),
+    val authentication: Authentication = Authentication(application),
     private val tourStore: () -> LanguageDownloadStore = {
         NativeLanguageDownloadStore(application.applicationContext)
     },
@@ -101,12 +107,21 @@ internal constructor(
         application: Application,
         translator: LanguageTranslation,
         workflow: VipiWorkflowBoundary?,
+        inviteRecords: PrivateRecords = PrivateRecords(application),
+        authentication: Authentication = Authentication(application),
         tourStore: () -> LanguageDownloadStore = {
             NativeLanguageDownloadStore(application.applicationContext)
         },
-    ) : this(application, SavedStateHandle(), translator, workflow, tourStore)
+    ) : this(
+        application,
+        SavedStateHandle(),
+        translator,
+        workflow,
+        inviteRecords,
+        authentication,
+        tourStore,
+    )
 
-    val authentication = Authentication(application)
     internal val deletion =
         AccountDeletion(
             application,
@@ -114,7 +129,6 @@ internal constructor(
             workflow?.deletionTransport(authentication) ?: AccountDeletionService(authentication),
         )
     internal val prefs = application.getSharedPreferences("preferences", 0)
-    internal val inviteRecords = PrivateRecords(application)
     internal var pendingInvitation by
         mutableStateOf(
             runCatching {
@@ -547,6 +561,7 @@ internal constructor(
         if (!BuildConfig.FIREBASE_CONFIGURED) return
         runCatching { FirebaseMessaging.getInstance().isAutoInitEnabled = true }
         val user = current.userID
+        val startedGeneration = authentication.generation
         viewModelScope.launch(Dispatchers.IO) {
             val liveToken = suspendRunCatching {
                 FirebaseMessaging.getInstance().token.await()
@@ -560,6 +575,8 @@ internal constructor(
                     val active = chat
                     if (
                         !deletion.active &&
+                            authentication.generation == startedGeneration &&
+                            authentication.userID == user &&
                             active != null &&
                             active.userID == user &&
                             active.eventDevice()?.id == device
@@ -635,45 +652,151 @@ internal constructor(
                 onSkdmRequested = current::skdmRequestedEvent,
             )
 
+    var signingOut by mutableStateOf(false)
+        internal set
+
+    private fun clearOutgoingInvitationsForAccount(account: String?) {
+        if (account.isNullOrBlank()) return
+        val items = inviteRecords.read("outgoing-invitations")?.optJSONArray("items") ?: return
+        val kept =
+            (0 until items.length()).map(items::getJSONObject).filter {
+                it.optString("account") != account
+            }
+        if (kept.isEmpty()) inviteRecords.remove("outgoing-invitations")
+        else if (kept.size != items.length()) {
+            inviteRecords.write(
+                "outgoing-invitations",
+                org.json.JSONObject().put("items", org.json.JSONArray(kept)),
+            )
+        }
+    }
+
+    internal fun clearAccountUiState(signedOutUser: String? = authentication.userID) {
+        clearPendingNotificationPreviews()
+        lastPushAttemptKey = null
+        lastPushAttemptMonoMs = 0L
+        chatError = null
+        clearInvitationUsername()
+        waitingForInviter = false
+        inviteRecords.remove("pending-invitation")
+        pendingInvitation = null
+        clearOutgoingInvitationsForAccount(signedOutUser)
+        invitationError = null
+        invitationStatus = null
+        pendingGroupJoin = null
+        joiningGroupByLink = false
+        claimingInvitation = false
+        groupPickerState = null
+        createGroupOnEntry = false
+        selectedPeer = null
+        inboxGroup = null
+        pendingJumpMessageId = null
+        notificationPeer = null
+        notificationGroup = null
+        notificationMessageId = null
+        notificationRequested = false
+        notificationAccount = null
+        languageReturnScreen = Screen.SETTINGS
+        licensesReturnScreen = Screen.SETTINGS
+        tutorialReturnScreen = Screen.ACCOUNT
+        guideReturnScreen = null
+        openAudioNoticesOnEntry = false
+        feedbackSession = UUID.randomUUID().toString()
+        mediaComposerHost.discardAndClose()
+    }
+
     internal fun beginDeletion() {
         val current = requireNotNull(chat)
         check(current.profile != null || current.needsProfile)
         val account = current.profile?.id ?: UUID.randomUUID()
+        val deletedUser = current.userID
         deletion.begin(account, current.userID) {
             if (workflow == null) PushDelivery.cancel(getApplication())
             else workflow.cancelPush(getApplication())
+            VoiceNotePlaybackController.stopAndClearCurrent()
+            NotePlayback.stopAndClearCurrent()
             VoiceCallController.onAccountSignedOutIfInitialized()
-            clearInvitationUsername()
-            persistPendingInvitation(null)
-            invitationError = null
-            invitationStatus = null
             current.onPushRegistrationRetired = null
             current.onVaultOpened = null
-            clearPendingNotificationPreviews()
             DeliverySessions.delete(current)
             chat = null
-            lastPushAttemptKey = null
-            lastPushAttemptMonoMs = 0L
-            selectedPeer = null
-            inboxGroup = null
-            pendingJumpMessageId = null
-            mediaComposerHost.discardAndClose()
+            clearAccountUiState(deletedUser)
+        }
+    }
+
+    internal suspend fun executeSignOutWithBoundedPushDeregistration(
+        deregisterPush: suspend (String, DeviceCredential, String) -> Boolean =
+            { _, device, token ->
+                Authentication.deregisterDevicePushBounded(token, device)
+            },
+        timeoutMs: Long = Authentication.PUSH_DEREGISTER_TIMEOUT_MS,
+        overrideDevice: DeviceCredential? = null,
+    ) {
+        if (signingOut) return
+        signingOut = true
+        val activeChat = chat
+        val activeUser = activeChat?.userID ?: authentication.userID
+        val activeDevice = overrideDevice ?: activeChat?.eventDevice()
+        val capturedToken = activeUser?.let { authentication.peekCurrentAccessToken(it) }
+        val startedGeneration = authentication.generation
+        activeChat?.onPushRegistrationRetired = null
+        activeChat?.onVaultOpened = null
+        if (workflow == null) PushDelivery.cancel(getApplication())
+        else workflow.cancelPush(getApplication())
+        VoiceNotePlaybackController.stopAndClearCurrent()
+        NotePlayback.stopAndClearCurrent()
+        VoiceCallController.onAccountSignedOutIfInitialized()
+        try {
+            // Best-effort bounded DELETE /v1/devices/push before clearing local credentials;
+            // never enqueues deferred FirebaseMessaging.deleteToken() (protects Account B token).
+            if (activeUser != null && activeDevice != null && capturedToken != null) {
+                withTimeoutOrNull(timeoutMs.coerceIn(500L, 3_000L)) {
+                    deregisterPush(activeUser, activeDevice, capturedToken)
+                }
+            }
+        } finally {
+            if (authentication.generation == startedGeneration) {
+                chat?.onPushRegistrationRetired = null
+                chat?.onVaultOpened = null
+                chat?.let(DeliverySessions::release)
+                chat = null
+                clearAccountUiState(activeUser)
+                authentication.signOutLocally()
+                navigate(Screen.ACCOUNT)
+            } else if (activeChat != null && chat === activeChat) {
+                // Account switched while DELETE was in flight: release only Account A's stale chat
+                // without touching Account B's live authentication session or UI state.
+                activeChat.onPushRegistrationRetired = null
+                activeChat.onVaultOpened = null
+                DeliverySessions.release(activeChat)
+                chat = null
+            }
+            signingOut = false
         }
     }
 
     internal fun signOutFromOnboarding() {
-        chat?.onPushRegistrationRetired = null
-        chat?.onVaultOpened = null
-        clearPendingNotificationPreviews()
-        chat?.let(DeliverySessions::release)
+        if (signingOut) return
+        val activeChat = chat
+        val activeUser = activeChat?.userID ?: authentication.userID
+        val activeDevice = activeChat?.eventDevice()
+        val capturedToken = activeUser?.let { authentication.peekCurrentAccessToken(it) }
+        if (
+            workflow == null && activeUser != null && activeDevice != null && capturedToken != null
+        ) {
+            viewModelScope.launch { executeSignOutWithBoundedPushDeregistration() }
+            return
+        }
+        activeChat?.onPushRegistrationRetired = null
+        activeChat?.onVaultOpened = null
+        if (workflow == null) PushDelivery.cancel(getApplication())
+        else workflow.cancelPush(getApplication())
+        VoiceNotePlaybackController.stopAndClearCurrent()
+        NotePlayback.stopAndClearCurrent()
+        VoiceCallController.onAccountSignedOutIfInitialized()
+        activeChat?.let(DeliverySessions::release)
         chat = null
-        lastPushAttemptKey = null
-        lastPushAttemptMonoMs = 0L
-        invitationStatus = null
-        selectedPeer = null
-        inboxGroup = null
-        pendingJumpMessageId = null
-        mediaComposerHost.discardAndClose()
+        clearAccountUiState(activeUser)
         authentication.signOutLocally()
         navigate(Screen.ACCOUNT)
     }

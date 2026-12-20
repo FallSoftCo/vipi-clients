@@ -100,7 +100,7 @@ internal interface VoiceNoteProximityAdapter {
  */
 internal class SystemVoiceNoteProximityAdapter(context: Context) : VoiceNoteProximityAdapter {
     private val appContext = context.applicationContext
-    private val audio = appContext.getSystemService(AudioManager::class.java)
+    private val audio = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val sensors = appContext.getSystemService(SensorManager::class.java)
     private val power = appContext.getSystemService(PowerManager::class.java)
     private val proximitySensor: Sensor? = sensors?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
@@ -254,10 +254,34 @@ internal class VoiceNotePlaybackController(
         SystemVoiceNoteProximityAdapter(context),
 ) {
     companion object {
-        private var activeController: VoiceNotePlaybackController? = null
+        @Volatile private var activeController: VoiceNotePlaybackController? = null
 
         fun stopCurrent() {
             activeController?.pauseAndRelease()
+        }
+
+        fun stopAndClearCurrent() {
+            val target = activeController ?: return
+            activeController = null
+            val mainLooper = runCatching { android.os.Looper.getMainLooper() }.getOrNull()
+            if (mainLooper == null || android.os.Looper.myLooper() == mainLooper) {
+                target.stopAndClear(persistPosition = false)
+            } else {
+                val latch = java.util.concurrent.CountDownLatch(1)
+                val posted =
+                    android.os.Handler(mainLooper).post {
+                        try {
+                            target.stopAndClear(persistPosition = false)
+                        } finally {
+                            latch.countDown()
+                        }
+                    }
+                if (posted) {
+                    runCatching { latch.await(2L, java.util.concurrent.TimeUnit.SECONDS) }
+                } else {
+                    target.stopAndClear(persistPosition = false)
+                }
+            }
         }
     }
 
@@ -304,7 +328,7 @@ internal class VoiceNotePlaybackController(
             if (actualDurationMs > 0L) actualDurationMs else expectedDurationMs.coerceAtLeast(0L)
 
     private val appContext = context.applicationContext
-    private val audio = appContext.getSystemService(AudioManager::class.java)
+    private val audio = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var noisyRegistered = false
     private val noisyReceiver =
         object : BroadcastReceiver() {
@@ -492,7 +516,13 @@ internal class VoiceNotePlaybackController(
         MediaAudioHandoff.unregister(this)
     }
 
-    fun stopAndClear() {
+    fun stopAndClear(persistPosition: Boolean = true) {
+        if (!persistPosition) {
+            activeOpen = null
+            activePersistPosition = null
+            activeOnFinished = null
+            visibleIds.clear()
+        }
         pauseAndRelease()
         activeAttachmentId = null
         activeSenderName = null
@@ -502,6 +532,7 @@ internal class VoiceNotePlaybackController(
         positionMs = 0L
         actualDurationMs = 0L
         expectedDurationMs = 0L
+        speed = VoiceNoteSpeedPolicy.SPEED_NORMAL
         state = VoiceNotePlayState.IDLE
         if (activeController === this) activeController = null
     }

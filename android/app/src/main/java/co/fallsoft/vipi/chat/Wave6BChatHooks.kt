@@ -5,6 +5,7 @@ import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import java.util.UUID
 import org.json.JSONObject
@@ -200,10 +201,15 @@ internal object Wave6BChatHooks {
         PeerLearningContextStore.wipeGroupInTransaction(vault, groupId)
     }
 
-    fun onAccountEraseLocal(context: Context) {
+    fun bumpGlobalPurgeEpochs() {
         VipiCollabStore.bumpGlobalPurgeEpoch()
         CallMeStore.bumpGlobalPurgeEpoch()
         PeerPaymentProfileStore.bumpGlobalPurgeEpoch()
+        VoicePlaybackResumeStore.bumpGlobalPurgeEpoch()
+    }
+
+    fun onAccountEraseLocal(context: Context) {
+        bumpGlobalPurgeEpochs()
         CallMeReminderWorker.cancelAll(context)
         VoiceCallController.onAccountSignedOutIfInitialized()
     }

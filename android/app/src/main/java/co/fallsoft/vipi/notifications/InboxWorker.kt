@@ -23,6 +23,7 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.BackgroundPushBudget
 import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessaging
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -32,10 +33,136 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
+internal fun isPushRegistrationAllowed(
+    messagesAllowed: Boolean,
+    incomingCallsAllowed: Boolean,
+): Boolean = messagesAllowed || incomingCallsAllowed
+
+internal fun isPushRegistrationAllowed(context: Context): Boolean =
+    isPushRegistrationAllowed(
+        messagesAllowed = PushDelivery.allowed(context),
+        incomingCallsAllowed = PushDelivery.incomingCallAllowed(context),
+    )
+
 internal fun shouldRetryWhenSessionNotReady(
     userUnlocked: Boolean,
     cachedVaultLoadFailed: Boolean,
 ): Boolean = !userUnlocked || cachedVaultLoadFailed
+
+internal fun isAccountActiveForPush(
+    expectedUser: String,
+    startedGeneration: UUID,
+    currentGeneration: UUID,
+    isCurrentAccount: (String) -> Boolean,
+    hasPendingDeletion: () -> Boolean,
+): Boolean =
+    startedGeneration == currentGeneration &&
+        isCurrentAccount(expectedUser) &&
+        !hasPendingDeletion()
+
+internal fun shouldPostInboxAlert(
+    expectedUser: String,
+    startedGeneration: UUID,
+    currentGeneration: UUID,
+    urgency: String?,
+    notificationsAllowed: Boolean,
+    isCurrentAccount: (String) -> Boolean,
+    hasPendingDeletion: () -> Boolean,
+): Boolean =
+    urgency != "skdm_sync" &&
+        notificationsAllowed &&
+        isAccountActiveForPush(
+            expectedUser = expectedUser,
+            startedGeneration = startedGeneration,
+            currentGeneration = currentGeneration,
+            isCurrentAccount = isCurrentAccount,
+            hasPendingDeletion = hasPendingDeletion,
+        )
+
+internal fun shouldPostFallbackAlert(
+    synced: Boolean,
+    runAttemptCount: Int,
+    urgency: String?,
+    expectedUser: String,
+    startedGeneration: UUID,
+    currentGeneration: UUID,
+    notificationsAllowed: Boolean,
+    isCurrentAccount: (String) -> Boolean,
+    hasPendingDeletion: () -> Boolean,
+): Boolean =
+    !synced &&
+        runAttemptCount == InboxWorker.FALLBACK_ALERT_ATTEMPT &&
+        shouldPostInboxAlert(
+            expectedUser = expectedUser,
+            startedGeneration = startedGeneration,
+            currentGeneration = currentGeneration,
+            urgency = urgency,
+            notificationsAllowed = notificationsAllowed,
+            isCurrentAccount = isCurrentAccount,
+            hasPendingDeletion = hasPendingDeletion,
+        )
+
+internal fun shouldRunPushRegistration(
+    expectedUser: String,
+    startedGeneration: UUID,
+    currentGeneration: UUID,
+    notificationsAllowed: Boolean,
+    isCurrentAccount: (String) -> Boolean,
+    hasPendingDeletion: () -> Boolean,
+): Boolean =
+    notificationsAllowed &&
+        isAccountActiveForPush(
+            expectedUser = expectedUser,
+            startedGeneration = startedGeneration,
+            currentGeneration = currentGeneration,
+            isCurrentAccount = isCurrentAccount,
+            hasPendingDeletion = hasPendingDeletion,
+        )
+
+internal suspend fun executeGuardedPushRegistration(
+    expectedUser: String,
+    startedGeneration: UUID,
+    currentGeneration: () -> UUID,
+    notificationsAllowed: () -> Boolean,
+    isCurrentAccount: (String) -> Boolean,
+    hasPendingDeletion: suspend () -> Boolean,
+    acquireAndCheckReady: suspend () -> Boolean?,
+    fetchToken: suspend () -> String,
+    registerToken: suspend (String) -> Unit,
+    release: suspend () -> Unit,
+): Boolean {
+    suspend fun stillEligible(): Boolean {
+        val deletionPending = hasPendingDeletion()
+        return shouldRunPushRegistration(
+            expectedUser = expectedUser,
+            startedGeneration = startedGeneration,
+            currentGeneration = currentGeneration(),
+            notificationsAllowed = notificationsAllowed(),
+            isCurrentAccount = isCurrentAccount,
+            hasPendingDeletion = { deletionPending },
+        )
+    }
+    if (!stillEligible()) return true
+    var acquired = false
+    return try {
+        val ready = acquireAndCheckReady()
+        acquired = true
+        when (ready) {
+            null -> return false
+            false -> return true
+            true -> Unit
+        }
+        if (!stillEligible()) return true
+        val token = fetchToken()
+        if (!stillEligible()) return true
+        registerToken(token)
+        true
+    } finally {
+        if (acquired) {
+            withContext(NonCancellable) { release() }
+        }
+    }
+}
 
 private fun isDeviceUserUnlocked(context: Context): Boolean =
     runCatching { context.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull()
@@ -52,8 +179,10 @@ private suspend fun executePushSessionSync(
     active: ChatSession,
     auth: Authentication,
     user: String,
+    startedGeneration: UUID,
     userUnlocked: Boolean,
     urgency: String?,
+    debugNotificationsAllowed: ((Context) -> Boolean)?,
     onNotified: () -> Unit,
 ): Boolean {
     // Push must never register a replacement phone or create a profile.
@@ -88,7 +217,16 @@ private suspend fun executePushSessionSync(
         BackgroundSyncOutcome.NOT_READY_TERMINAL -> return true
         BackgroundSyncOutcome.RAN -> Unit
     }
-    notifyIfEligible(app, active, auth, user, urgency, onNotified)
+    notifyIfEligible(
+        app,
+        active,
+        auth,
+        user,
+        startedGeneration,
+        urgency,
+        debugNotificationsAllowed,
+        onNotified,
+    )
     if (deferredProtocolRefresh) {
         val upgraded =
             withContext(Dispatchers.Main.immediate) {
@@ -98,7 +236,16 @@ private suspend fun executePushSessionSync(
             }
         if (upgraded) {
             withContext(Dispatchers.Main.immediate) { active.synchronize(backgroundPush = true) }
-            notifyIfEligible(app, active, auth, user, urgency, onNotified)
+            notifyIfEligible(
+                app,
+                active,
+                auth,
+                user,
+                startedGeneration,
+                urgency,
+                debugNotificationsAllowed,
+                onNotified,
+            )
         }
     }
     return withContext(Dispatchers.Main.immediate) { protocolVerified && active.lastSyncComplete }
@@ -109,23 +256,66 @@ private suspend fun notifyIfEligible(
     active: ChatSession,
     auth: Authentication,
     user: String,
+    startedGeneration: UUID,
     urgency: String?,
+    debugNotificationsAllowed: ((Context) -> Boolean)?,
     onNotified: () -> Unit,
 ) {
-    if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
-        if (urgency == "skdm_sync") {
-            return
-        }
-        if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
-            PushDelivery.clearIncomingCall(app)
-        }
-        if (!VipiMessagingService.isUrgentPush(urgency)) {
-            PushDelivery.awaitNotificationImmersion(app, active)
-        }
-        if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
-            PushDelivery.notifyAsync(app, active)
-            onNotified()
-        }
+    suspend fun deletionPending(): Boolean =
+        suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() != null
+    val allowedForUrgency: () -> Boolean = {
+        debugNotificationsAllowed?.invoke(app)
+            ?: if (urgency == "call") PushDelivery.incomingCallAllowed(app)
+            else PushDelivery.allowed(app)
+    }
+    val initialDeletionPending = deletionPending()
+    if (
+        !isAccountActiveForPush(
+            expectedUser = user,
+            startedGeneration = startedGeneration,
+            currentGeneration = auth.generation,
+            isCurrentAccount = auth::isCurrentAccount,
+            hasPendingDeletion = { initialDeletionPending },
+        )
+    ) {
+        return
+    }
+    if (urgency == "skdm_sync") {
+        return
+    }
+    if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
+        PushDelivery.clearIncomingCall(app)
+    }
+    if (
+        !shouldPostInboxAlert(
+            expectedUser = user,
+            startedGeneration = startedGeneration,
+            currentGeneration = auth.generation,
+            urgency = urgency,
+            notificationsAllowed = allowedForUrgency(),
+            isCurrentAccount = auth::isCurrentAccount,
+            hasPendingDeletion = { initialDeletionPending },
+        )
+    ) {
+        return
+    }
+    if (!VipiMessagingService.isUrgentPush(urgency)) {
+        PushDelivery.awaitNotificationImmersion(app, active)
+    }
+    val postImmersionDeletionPending = deletionPending()
+    if (
+        shouldPostInboxAlert(
+            expectedUser = user,
+            startedGeneration = startedGeneration,
+            currentGeneration = auth.generation,
+            urgency = urgency,
+            notificationsAllowed = allowedForUrgency(),
+            isCurrentAccount = auth::isCurrentAccount,
+            hasPendingDeletion = { postImmersionDeletionPending },
+        )
+    ) {
+        PushDelivery.notifyAsync(app, active)
+        onNotified()
     }
 }
 
@@ -140,8 +330,10 @@ internal suspend fun syncInboxAndNotify(
     timeoutMs: Long,
     preloadedAuth: Authentication? = null,
     preloadedUser: String? = null,
+    preloadedGeneration: UUID? = null,
     debugTransport: co.fallsoft.vipi.transport.ChatTransport? = null,
     debugForceFirebaseConfigured: Boolean = false,
+    debugNotificationsAllowed: ((Context) -> Boolean)? = null,
     urgency: String? = null,
 ): Boolean =
     withContext(Dispatchers.IO) {
@@ -150,10 +342,12 @@ internal suspend fun syncInboxAndNotify(
             BuildConfig.FIREBASE_CONFIGURED || (BuildConfig.DEBUG && debugForceFirebaseConfigured)
         if (!firebaseConfigured) return@withContext true
         check(debugTransport == null || BuildConfig.DEBUG)
+        check(debugNotificationsAllowed == null || BuildConfig.DEBUG)
         val userUnlocked = isDeviceUserUnlocked(app)
         if (preloadedUser == null && !userUnlocked) return@withContext false
         val auth = preloadedAuth ?: Authentication(app)
         val user = preloadedUser ?: auth.userID ?: return@withContext true
+        val startedGeneration = preloadedGeneration ?: auth.generation
         if (
             preloadedAuth == null &&
                 suspendRunCatching { PrivateDeletionStore(app).load() }
@@ -178,7 +372,16 @@ internal suspend fun syncInboxAndNotify(
                             DeliverySessions.acquire(app, auth, user, transport = debugTransport)
                                 .also { chat = it }
                         }
-                    executePushSessionSync(app, active, auth, user, userUnlocked, urgency) {
+                    executePushSessionSync(
+                        app,
+                        active,
+                        auth,
+                        user,
+                        startedGeneration,
+                        userUnlocked,
+                        urgency,
+                        debugNotificationsAllowed,
+                    ) {
                         notified = true
                     }
                 }
@@ -195,7 +398,15 @@ internal suspend fun syncInboxAndNotify(
             val leased = chat
             if (leased != null) {
                 if (!notified) {
-                    postPendingNotificationsBestEffort(app, leased, auth, user, urgency)
+                    postPendingNotificationsBestEffort(
+                        app,
+                        leased,
+                        auth,
+                        user,
+                        startedGeneration,
+                        urgency,
+                        debugNotificationsAllowed,
+                    )
                 }
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
                     DeliverySessions.release(leased)
@@ -209,21 +420,49 @@ private suspend fun postPendingNotificationsBestEffort(
     leased: ChatSession,
     auth: Authentication,
     user: String,
+    startedGeneration: UUID,
     urgency: String?,
+    debugNotificationsAllowed: ((Context) -> Boolean)?,
 ) {
     withContext(NonCancellable) {
         withTimeoutOrNull(1_500L) {
             val sessionUsable =
                 withContext(Dispatchers.Main.immediate) { leased.ready && !leased.isSessionClosed }
-            val canNotify =
-                sessionUsable &&
-                    auth.isCurrentAccount(user) &&
-                    suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() == null
-            if (!canNotify || urgency == "skdm_sync") return@withTimeoutOrNull
+            if (!sessionUsable) return@withTimeoutOrNull
+            val deletionPending =
+                suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() != null
+            if (
+                !isAccountActiveForPush(
+                    expectedUser = user,
+                    startedGeneration = startedGeneration,
+                    currentGeneration = auth.generation,
+                    isCurrentAccount = auth::isCurrentAccount,
+                    hasPendingDeletion = { deletionPending },
+                )
+            ) {
+                return@withTimeoutOrNull
+            }
+            if (urgency == "skdm_sync") return@withTimeoutOrNull
             if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
                 PushDelivery.clearIncomingCall(app)
             }
-            suspendRunCatching { PushDelivery.notifyAsync(app, leased) }
+            val allowed =
+                debugNotificationsAllowed?.invoke(app)
+                    ?: if (urgency == "call") PushDelivery.incomingCallAllowed(app)
+                    else PushDelivery.allowed(app)
+            if (
+                shouldPostInboxAlert(
+                    expectedUser = user,
+                    startedGeneration = startedGeneration,
+                    currentGeneration = auth.generation,
+                    urgency = urgency,
+                    notificationsAllowed = allowed,
+                    isCurrentAccount = auth::isCurrentAccount,
+                    hasPendingDeletion = { deletionPending },
+                )
+            ) {
+                suspendRunCatching { PushDelivery.notifyAsync(app, leased) }
+            }
         }
     }
 }
@@ -250,6 +489,14 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
             val user =
                 auth.userID
                     ?: return@withContext if (!userUnlocked) retryOrFail() else Result.success()
+            val startedGeneration = auth.generation
+            val loadDeletion: suspend () -> Boolean = {
+                suspendRunCatching {
+                    testConfig?.deletionLoader?.invoke(applicationContext)
+                        ?: PrivateDeletionStore(applicationContext).load()
+                }
+                    .getOrNull() != null
+            }
             val pendingDeletion = suspendRunCatching {
                 testConfig?.deletionLoader?.invoke(applicationContext)
                     ?: PrivateDeletionStore(applicationContext).load()
@@ -258,6 +505,14 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                     return@withContext Result.failure()
                 }
             if (pendingDeletion != null) return@withContext Result.success()
+            val notificationsAllowed: () -> Boolean = {
+                testConfig?.notificationsAllowed?.invoke(applicationContext)
+                    ?: PushDelivery.allowed(applicationContext)
+            }
+            val registrationAllowed: () -> Boolean = {
+                testConfig?.notificationsAllowed?.invoke(applicationContext)
+                    ?: isPushRegistrationAllowed(applicationContext)
+            }
             if (!inputData.getBoolean("registration", false)) {
                 val urgency = inputData.getString("urgency")
                 val synced =
@@ -269,28 +524,115 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                             timeoutMs = 90_000,
                             preloadedAuth = auth,
                             preloadedUser = user,
+                            preloadedGeneration = startedGeneration,
+                            debugNotificationsAllowed = testConfig?.notificationsAllowed,
                             urgency = urgency,
                         )
                     }
+                val postSyncDeletionPending = loadDeletion()
                 if (
-                    !synced && urgency != "skdm_sync" && runAttemptCount == FALLBACK_ALERT_ATTEMPT
+                    shouldPostFallbackAlert(
+                        synced = synced,
+                        runAttemptCount = runAttemptCount,
+                        urgency = urgency,
+                        expectedUser = user,
+                        startedGeneration = startedGeneration,
+                        currentGeneration = auth.generation,
+                        notificationsAllowed = notificationsAllowed(),
+                        isCurrentAccount = auth::isCurrentAccount,
+                        hasPendingDeletion = { postSyncDeletionPending },
+                    )
                 ) {
                     PushDelivery.postFallbackNewMessagesAlert(applicationContext, user)
                 }
                 return@withContext if (synced) Result.success() else retryOrFail()
             }
-            runRegistrationWork(auth, user, userUnlocked, testConfig)
+            runRegistrationWork(
+                auth = auth,
+                user = user,
+                startedGeneration = startedGeneration,
+                userUnlocked = userUnlocked,
+                testConfig = testConfig,
+                notificationsAllowed = registrationAllowed,
+                loadDeletion = loadDeletion,
+            )
         }
 
     private fun retryOrFail(): Result =
         if (runAttemptCount < MAX_TRANSIENT_RETRY_ATTEMPTS) Result.retry() else Result.failure()
 
-    private suspend fun runRegistrationWork(
+    private suspend fun registerTokenIfStillActive(
+        active: ChatSession?,
+        auth: Authentication,
+        user: String,
+        startedGeneration: UUID,
+        regAllowed: () -> Boolean,
+        token: String,
+    ) {
+        val session = active ?: return
+        val deletionPending =
+            suspendRunCatching { PrivateDeletionStore(applicationContext).load() }.getOrNull() !=
+                null
+        withContext(Dispatchers.Main.immediate) {
+            if (
+                !session.isSessionClosed &&
+                    session.userID == user &&
+                    auth.generation == startedGeneration &&
+                    auth.isCurrentAccount(user) &&
+                    regAllowed() &&
+                    !deletionPending
+            ) {
+                session.registerPush(token)
+            }
+        }
+    }
+
+    private suspend fun acquireSessionForRegistration(
         auth: Authentication,
         user: String,
         userUnlocked: Boolean,
+        onAcquired: (ChatSession) -> Unit,
+    ): Boolean? {
+        val active =
+            withContext(Dispatchers.Main.immediate) {
+                DeliverySessions.acquire(applicationContext, auth, user).also(onAcquired)
+            }
+        val (ready, cachedVaultLoadFailed) =
+            withContext(Dispatchers.Main.immediate) { active.ready to active.cachedVaultLoadFailed }
+        if (ready) return true
+        return if (shouldRetryWhenSessionNotReady(userUnlocked, cachedVaultLoadFailed)) null
+        else false
+    }
+
+    private suspend fun runRegistrationWork(
+        auth: Authentication,
+        user: String,
+        startedGeneration: UUID,
+        userUnlocked: Boolean,
         testConfig: DebugTestConfig?,
+        notificationsAllowed: () -> Boolean,
+        loadDeletion: suspend () -> Boolean,
     ): Result {
+        val regAllowed: () -> Boolean = {
+            if (testConfig?.registerExecutor != null && testConfig.notificationsAllowed == null) {
+                true
+            } else {
+                notificationsAllowed()
+            }
+        }
+        val initialDeletionPending = loadDeletion()
+        if (
+            !shouldRunPushRegistration(
+                expectedUser = user,
+                startedGeneration = startedGeneration,
+                currentGeneration = auth.generation,
+                notificationsAllowed = regAllowed(),
+                isCurrentAccount = auth::isCurrentAccount,
+                hasPendingDeletion = { initialDeletionPending },
+            )
+        ) {
+            return Result.success()
+        }
         if (testConfig?.registerExecutor != null) {
             return try {
                 testConfig.registerExecutor.invoke(applicationContext, auth, user)
@@ -303,34 +645,47 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
         }
         var chat: ChatSession? = null
         return try {
-            val outcome =
+            val completed =
                 withTimeout(90_000) {
-                    val active =
-                        withContext(Dispatchers.Main.immediate) {
-                            DeliverySessions.acquire(applicationContext, auth, user).also {
-                                chat = it
+                    executeGuardedPushRegistration(
+                        expectedUser = user,
+                        startedGeneration = startedGeneration,
+                        currentGeneration = { auth.generation },
+                        notificationsAllowed = regAllowed,
+                        isCurrentAccount = auth::isCurrentAccount,
+                        hasPendingDeletion = {
+                            suspendRunCatching { PrivateDeletionStore(applicationContext).load() }
+                                .getOrNull() != null
+                        },
+                        acquireAndCheckReady = {
+                            acquireSessionForRegistration(auth, user, userUnlocked) { chat = it }
+                        },
+                        fetchToken = {
+                            val messaging = FirebaseMessaging.getInstance()
+                            messaging.isAutoInitEnabled = true
+                            messaging.token.await()
+                        },
+                        registerToken = { token ->
+                            registerTokenIfStillActive(
+                                active = chat,
+                                auth = auth,
+                                user = user,
+                                startedGeneration = startedGeneration,
+                                regAllowed = regAllowed,
+                                token = token,
+                            )
+                        },
+                        release = {
+                            chat?.let { leased ->
+                                chat = null
+                                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                                    DeliverySessions.release(leased)
+                                }
                             }
-                        }
-                    val (ready, cachedVaultLoadFailed) =
-                        withContext(Dispatchers.Main.immediate) {
-                            active.ready to active.cachedVaultLoadFailed
-                        }
-                    if (!ready) {
-                        return@withTimeout if (
-                            shouldRetryWhenSessionNotReady(userUnlocked, cachedVaultLoadFailed)
-                        ) {
-                            retryOrFail()
-                        } else {
-                            Result.success()
-                        }
-                    }
-                    val messaging = FirebaseMessaging.getInstance()
-                    messaging.isAutoInitEnabled = true
-                    val token = messaging.token.await()
-                    withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
-                    Result.success()
+                        },
+                    )
                 }
-            outcome
+            if (completed) Result.success() else retryOrFail()
         } catch (cancelled: CancellationException) {
             if (cancelled is TimeoutCancellationException) retryOrFail() else throw cancelled
         } catch (_: Exception) {
@@ -348,6 +703,7 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
         val forceFirebaseConfigured: Boolean = true,
         val authFactory: ((Context) -> Authentication)? = null,
         val deletionLoader: ((Context) -> DeletionRecord?)? = null,
+        val notificationsAllowed: ((Context) -> Boolean)? = null,
         val syncExecutor: (suspend (Context, Long, Authentication, String) -> Boolean)? = null,
         val registerExecutor: (suspend (Context, Authentication, String) -> Unit)? = null,
     )

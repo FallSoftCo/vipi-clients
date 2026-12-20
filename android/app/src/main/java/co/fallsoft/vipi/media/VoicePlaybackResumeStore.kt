@@ -29,6 +29,14 @@ internal object VoicePlaybackResumeStore {
 
     fun currentDeletionToken(): Long = deletionEpoch.get()
 
+    fun currentPurgeEpoch(): Long = globalPurgeEpoch.get()
+
+    fun bumpGlobalPurgeEpoch() {
+        val token = deletionEpoch.incrementAndGet()
+        globalPurgeEpoch.set(token)
+        synchronized(purgeLock) { purgedAtEpoch.clear() }
+    }
+
     fun readPosition(vault: VaultStore, attachmentId: String, durationMs: Long): Long =
         vault.transaction {
             readPositionInTransaction(vault, attachmentId, durationMs)

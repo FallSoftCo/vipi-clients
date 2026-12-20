@@ -15,12 +15,17 @@ import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ContactAvatarCache
 import co.fallsoft.vipi.chat.DrawerThumbnailCache
+import co.fallsoft.vipi.chat.LinkThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.NotePlayback
+import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
+import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -30,10 +35,13 @@ import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.VipiHttpClients
 import com.workos.android.helpers.PublicClient
 import java.io.IOException
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -43,13 +51,19 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONObject
 
 /**
@@ -735,6 +749,31 @@ internal constructor(
     }
         .getOrDefault(false)
 
+    internal fun peekCurrentAccessToken(expectedUser: String): String? =
+        synchronized(coordinator.sessionStateLock) {
+            if (userID != null && userID != expectedUser) return@synchronized null
+            val cached = cachedToken.get()
+            if (
+                cached != null &&
+                    cached.generation == generation &&
+                    cached.tokenRevision == coordinator.tokenRevision.get() &&
+                    cached.userID == expectedUser
+            ) {
+                return@synchronized cached.token
+            }
+            runCatching {
+                records
+                    .read("session")
+                    ?.takeIf {
+                        IdentityAuthority.read(it)
+                        it.optString("userID") == expectedUser
+                    }
+                    ?.optString("accessToken")
+                    ?.takeIf { it.isNotBlank() }
+            }
+                .getOrNull()
+        }
+
     internal fun markForceFreshAuthNextSignIn() {
         runCatching {
             writeRecordRecoveringKeyStore(
@@ -769,25 +808,103 @@ internal constructor(
         appContextOrNull?.let { ctx ->
             MessageReminderWorker.cancelAll(ctx)
             CallMeReminderWorker.cancelAll(ctx)
-            PushDelivery.clearPosted(ctx)
+            PushDelivery.cancel(ctx)
             PushDelivery.clearPushRegistered(ctx)
             HistoryTransferFiles.sweepStranded(ctx)
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
             AttachmentRepository.cleanupAllTransientCaches(ctx)
+            runCatching { VoiceCaptionOptInPrefs.clearForAccountErase(ctx) }
+            runCatching { Wave6BChatHooks.onAccountEraseLocal(ctx) }
             clearWebViewLocalData(ctx)
         }
+        Wave6BChatHooks.bumpGlobalPurgeEpochs()
         LocalPhotoVision.evictAsync()
         ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
         PhotoVisionCache.bumpGlobalPurgeEpoch()
         runCatching { DrawerThumbnailCache.clear() }
+        runCatching { LinkThumbnailCache.clear() }
         runCatching { ContactAvatarCache.clear() }
+        runCatching { VoiceNotePlaybackController.stopAndClearCurrent() }
+        runCatching { NotePlayback.stopAndClearCurrent() }
         VoiceCallController.onAccountSignedOutIfInitialized()
         onKeepAliveChanged(false)
     }
 
     companion object {
         internal const val RECORD_FORCE_FRESH_AUTH = "force-fresh-auth"
+        internal const val PUSH_DEREGISTER_TIMEOUT_MS = 2_500L
+
+        /**
+         * Best-effort bounded `DELETE /v1/devices/push` on sign-out so offline logout never hangs
+         * and never triggers deferred `FirebaseMessaging.deleteToken()`.
+         */
+        internal suspend fun deregisterDevicePushBounded(
+            accessToken: String,
+            device: DeviceCredential,
+            endpoint: String = "https://api.mambovipi.app",
+            timeoutMs: Long = PUSH_DEREGISTER_TIMEOUT_MS,
+            client: OkHttpClient = VipiHttpClients.apiClient,
+        ): Boolean {
+            if (accessToken.isBlank()) return false
+            return try {
+                val base = endpoint.toHttpUrl()
+                require(
+                    base.encodedPath == "/" &&
+                        base.query == null &&
+                        base.fragment == null &&
+                        base.username.isEmpty() &&
+                        base.password.isEmpty()
+                )
+                require(
+                    base.isHttps ||
+                        (BuildConfig.DEBUG && base.scheme == "http" && base.host == "127.0.0.1")
+                )
+                val boundedMs = timeoutMs.coerceIn(500L, 3_000L)
+                val url = base.newBuilder().encodedPath("/v1/devices/push").build()
+                val request =
+                    Request.Builder()
+                        .url(url)
+                        .delete()
+                        .header("Accept", "application/json")
+                        .header("Authorization", "Bearer $accessToken")
+                        .header("X-Vipi-Device-ID", device.id.toString().lowercase(Locale.ROOT))
+                        .header("X-Vipi-Device-Secret", device.secret)
+                        .build()
+                val boundedClient =
+                    client
+                        .newBuilder()
+                        .followRedirects(false)
+                        .followSslRedirects(false)
+                        .connectTimeout(boundedMs, TimeUnit.MILLISECONDS)
+                        .readTimeout(boundedMs, TimeUnit.MILLISECONDS)
+                        .writeTimeout(boundedMs, TimeUnit.MILLISECONDS)
+                        .callTimeout(boundedMs, TimeUnit.MILLISECONDS)
+                        .build()
+                withTimeoutOrNull(boundedMs) {
+                    suspendCancellableCoroutine { continuation ->
+                        val call = boundedClient.newCall(request)
+                        continuation.invokeOnCancellation { call.cancel() }
+                        call.enqueue(
+                            object : Callback {
+                                override fun onFailure(call: Call, e: IOException) {
+                                    if (continuation.isActive) continuation.resume(false)
+                                }
+
+                                override fun onResponse(call: Call, response: Response) {
+                                    val ok = response.use { it.isSuccessful }
+                                    if (continuation.isActive) continuation.resume(ok)
+                                }
+                            }
+                        )
+                    }
+                } ?: false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+        }
 
         internal fun extractSuggestedDisplayName(result: JSONObject): String? {
             val userObj = result.optJSONObject("user")

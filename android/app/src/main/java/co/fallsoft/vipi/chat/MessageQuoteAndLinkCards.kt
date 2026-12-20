@@ -63,7 +63,7 @@ import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 
-private object LinkThumbnailCache {
+internal object LinkThumbnailCache {
     private val cache =
         object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
             override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
@@ -73,6 +73,10 @@ private object LinkThumbnailCache {
 
     fun put(encoded: String, bitmap: Bitmap) {
         if (!bitmap.isRecycled) cache.put(encoded, bitmap)
+    }
+
+    fun clear() {
+        cache.evictAll()
     }
 }
 

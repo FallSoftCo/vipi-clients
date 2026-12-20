@@ -167,12 +167,52 @@ internal object PushDelivery {
 
     private const val ENQUEUE_COMMIT_TIMEOUT_MS = 2_500L
 
+    private val workQueueLock = Any()
+    private val cancelEpoch = AtomicLong(0L)
+
+    @Volatile
+    internal var debugWorkCanceller: ((Context, String) -> Unit)? = null
+        set(value) {
+            check(BuildConfig.DEBUG)
+            field = value
+        }
+
+    internal fun currentCancelEpoch(): Long = synchronized(workQueueLock) { cancelEpoch.get() }
+
+    internal fun shouldProceedWithEnqueue(capturedEpoch: Long, currentEpoch: Long): Boolean =
+        capturedEpoch == currentEpoch
+
+    internal fun executeCancelWork(cancelWork: () -> Unit): Long =
+        synchronized(workQueueLock) {
+            val next = cancelEpoch.incrementAndGet()
+            cancelWork()
+            next
+        }
+
+    internal fun executeGuardedWorkEnqueue(
+        capturedEpoch: Long,
+        isStillCurrent: () -> Boolean = { true },
+        enqueueWork: () -> Unit,
+    ): Boolean =
+        synchronized(workQueueLock) {
+            if (!shouldProceedWithEnqueue(capturedEpoch, cancelEpoch.get()) || !isStillCurrent()) {
+                return false
+            }
+            enqueueWork()
+            true
+        }
+
     internal fun enqueueUniqueCoalesced(
         workManager: WorkManager,
         uniqueName: String,
         request: OneTimeWorkRequest,
         awaitCommit: Boolean = false,
+        capturedEpoch: Long = currentCancelEpoch(),
+        isStillCurrent: () -> Boolean = { true },
     ): InboxEnqueueAction {
+        if (!shouldProceedWithEnqueue(capturedEpoch, currentCancelEpoch()) || !isStillCurrent()) {
+            return InboxEnqueueAction.COALESCE_NOOP
+        }
         val workItems = runCatching {
             workManager
                 .getWorkInfosForUniqueWork(uniqueName)
@@ -185,20 +225,30 @@ internal object PushDelivery {
                 workItems,
                 incomingIsSkdmSyncOnly = TAG_SKDM_SYNC_ONLY in request.tags,
             )
-        val operation =
-            when (action) {
-                InboxEnqueueAction.COALESCE_NOOP -> null
-                InboxEnqueueAction.APPEND_SUCCESSOR ->
-                    workManager.enqueueUniqueWork(
-                        uniqueName,
-                        ExistingWorkPolicy.APPEND_OR_REPLACE,
-                        request,
-                    )
-                InboxEnqueueAction.ENQUEUE_REPLACE ->
-                    workManager.enqueueUniqueWork(uniqueName, ExistingWorkPolicy.REPLACE, request)
+        var operation: androidx.work.Operation? = null
+        val enqueued =
+            executeGuardedWorkEnqueue(capturedEpoch, isStillCurrent) {
+                operation =
+                    when (action) {
+                        InboxEnqueueAction.COALESCE_NOOP -> null
+                        InboxEnqueueAction.APPEND_SUCCESSOR ->
+                            workManager.enqueueUniqueWork(
+                                uniqueName,
+                                ExistingWorkPolicy.APPEND_OR_REPLACE,
+                                request,
+                            )
+                        InboxEnqueueAction.ENQUEUE_REPLACE ->
+                            workManager.enqueueUniqueWork(
+                                uniqueName,
+                                ExistingWorkPolicy.REPLACE,
+                                request,
+                            )
+                    }
             }
-        if (awaitCommit && operation != null) {
-            runCatching { operation.result.get(ENQUEUE_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+        if (!enqueued) return InboxEnqueueAction.COALESCE_NOOP
+        val committed = operation
+        if (awaitCommit && committed != null) {
+            runCatching { committed.result.get(ENQUEUE_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
         }
         return action
     }
@@ -253,14 +303,18 @@ internal object PushDelivery {
                 urgency = urgency,
             )
         val uniqueName = if (registration) REGISTER_WORK else INBOX_WORK
+        val capturedEpoch = currentCancelEpoch()
         val enqueue = {
-            runCatching {
-                enqueueUniqueCoalesced(
-                    WorkManager.getInstance(appContext),
-                    uniqueName,
-                    request,
-                    awaitCommit = true,
-                )
+            if (shouldProceedWithEnqueue(capturedEpoch, currentCancelEpoch())) {
+                runCatching {
+                    enqueueUniqueCoalesced(
+                        WorkManager.getInstance(appContext),
+                        uniqueName,
+                        request,
+                        awaitCommit = true,
+                        capturedEpoch = capturedEpoch,
+                    )
+                }
             }
             Unit
         }
@@ -272,8 +326,13 @@ internal object PushDelivery {
     }
 
     fun cancel(context: Context) {
-        WorkManager.getInstance(context).cancelAllWorkByTag(GROUP)
-        clearPosted(context)
+        val appContext = context.applicationContext ?: context
+        val canceller = if (BuildConfig.DEBUG) debugWorkCanceller else null
+        executeCancelWork {
+            if (canceller != null) canceller(appContext, GROUP)
+            else WorkManager.getInstance(appContext).cancelAllWorkByTag(GROUP)
+        }
+        clearPosted(appContext)
     }
 
     fun ensureIncomingCallChannel(context: Context) {
@@ -371,24 +430,33 @@ internal object PushDelivery {
     internal fun groupTag(account: String, groupId: UUID): String =
         GROUP_TAG_PREFIX + UUID.nameUUIDFromBytes("$account/group/$groupId".toByteArray())
 
+    private fun notificationManagerCompatOrNull(context: Context): NotificationManagerCompat? =
+        if (context.getSystemService(Context.NOTIFICATION_SERVICE) is NotificationManager) {
+            NotificationManagerCompat.from(context)
+        } else null
+
     private fun posted(context: Context) =
-        context.getSystemService(NotificationManager::class.java).activeNotifications.filter {
-            it.id == ALERT_ID &&
-                (it.tag == null ||
-                    it.tag == FALLBACK_TAG ||
-                    it.tag.startsWith(TAG_PREFIX) ||
-                    it.tag.startsWith(GROUP_TAG_PREFIX))
-        }
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+            ?.activeNotifications
+            ?.filter {
+                it.id == ALERT_ID &&
+                    (it.tag == null ||
+                        it.tag == FALLBACK_TAG ||
+                        it.tag.startsWith(TAG_PREFIX) ||
+                        it.tag.startsWith(GROUP_TAG_PREFIX))
+            }
+            .orEmpty()
 
     fun clearPosted(context: Context) {
-        val manager = NotificationManagerCompat.from(context)
-        posted(context).forEach { manager.cancel(it.tag, it.id) }
+        notificationManagerCompatOrNull(context)?.let { manager ->
+            posted(context).forEach { manager.cancel(it.tag, it.id) }
+        }
         clearFallbackAlert(context)
         clearIncomingCall(context)
     }
 
     fun clearFallbackAlert(context: Context) {
-        NotificationManagerCompat.from(context).cancel(FALLBACK_TAG, ALERT_ID)
+        notificationManagerCompatOrNull(context)?.cancel(FALLBACK_TAG, ALERT_ID)
     }
 
     fun postFallbackNewMessagesAlert(context: Context, account: String) {
@@ -417,8 +485,8 @@ internal object PushDelivery {
             }
             activeIncomingCallId = null
             activeIncomingCallPeer = null
-            NotificationManagerCompat.from(context)
-                .cancel(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID)
+            notificationManagerCompatOrNull(context)
+                ?.cancel(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID)
         }
     }
 

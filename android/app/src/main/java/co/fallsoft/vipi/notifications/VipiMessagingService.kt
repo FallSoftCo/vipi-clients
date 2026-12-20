@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.notifications
 
 import android.content.Context
+import android.os.UserManager
 import android.util.Log
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
@@ -68,16 +69,27 @@ class VipiMessagingService : FirebaseMessagingService() {
             }
             .getOrDefault(false)
         if (!delivered) {
-            Log.w(
-                TAG,
-                "FCM fast-path incomplete (urgency=${effectiveUrgency ?: "normal"}); queuing worker",
-            )
-            PushDelivery.request(
-                this,
-                immediateFallback = true,
-                synchronous = true,
-                urgency = effectiveUrgency,
-            )
+            val unlocked =
+                runCatching {
+                    getSystemService(UserManager::class.java)?.isUserUnlocked
+                }
+                    .getOrNull() ?: true
+            val stillSignedInOrLocked =
+                !unlocked ||
+                    runCatching { Authentication(applicationContext).userID != null }
+                        .getOrDefault(true)
+            if (stillSignedInOrLocked) {
+                Log.w(
+                    TAG,
+                    "FCM fast-path incomplete (urgency=${effectiveUrgency ?: "normal"}); queuing worker",
+                )
+                PushDelivery.request(
+                    this,
+                    immediateFallback = true,
+                    synchronous = true,
+                    urgency = effectiveUrgency,
+                )
+            }
         }
     }
 
@@ -116,20 +128,59 @@ class VipiMessagingService : FirebaseMessagingService() {
             val app = context.applicationContext
             val auth = Authentication(app)
             val user = auth.userID ?: return true
-            if (suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() != null) {
-                return true
+            val startedGeneration = auth.generation
+            if (!isPushRegistrationAllowed(app)) return true
+            val hasDeletion = {
+                suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() != null
             }
+            if (hasDeletion()) return true
             var leased: ChatSession? = null
             return try {
                 withTimeoutOrNull(timeoutMs) {
-                    val active =
-                        withContext(Dispatchers.Main.immediate) {
-                            DeliverySessions.acquire(app, auth, user).also { leased = it }
-                        }
-                    val ready = withContext(Dispatchers.Main.immediate) { active.ready }
-                    if (!ready) return@withTimeoutOrNull false
-                    withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
-                    true
+                    executeGuardedPushRegistration(
+                        expectedUser = user,
+                        startedGeneration = startedGeneration,
+                        currentGeneration = { auth.generation },
+                        notificationsAllowed = { isPushRegistrationAllowed(app) },
+                        isCurrentAccount = auth::isCurrentAccount,
+                        hasPendingDeletion = hasDeletion,
+                        acquireAndCheckReady = {
+                            val active =
+                                withContext(Dispatchers.Main.immediate) {
+                                    DeliverySessions.acquire(app, auth, user).also { leased = it }
+                                }
+                            val ready =
+                                withContext(Dispatchers.Main.immediate) {
+                                    active.ready && !active.isSessionClosed
+                                }
+                            if (ready) true else null
+                        },
+                        fetchToken = { token },
+                        registerToken = { liveToken ->
+                            val active = leased ?: return@executeGuardedPushRegistration
+                            val deletionPending = hasDeletion()
+                            withContext(Dispatchers.Main.immediate) {
+                                if (
+                                    !active.isSessionClosed &&
+                                        active.userID == user &&
+                                        auth.generation == startedGeneration &&
+                                        auth.isCurrentAccount(user) &&
+                                        isPushRegistrationAllowed(app) &&
+                                        !deletionPending
+                                ) {
+                                    active.registerPush(liveToken)
+                                }
+                            }
+                        },
+                        release = {
+                            leased?.let { session ->
+                                leased = null
+                                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                                    DeliverySessions.release(session)
+                                }
+                            }
+                        },
+                    )
                 } ?: false
             } catch (cancelled: CancellationException) {
                 throw cancelled

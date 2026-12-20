@@ -451,7 +451,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         }
     }
     ProfileSetupReauthSection(model = model, chat = chat)
-    val submitEnabled = canSubmitProfileSetup(chat, formValid)
+    val submitEnabled = canSubmitProfileSetup(chat, formValid, model.signingOut)
     val submitInteraction = remember { MutableInteractionSource() }
     Button(
         onClick = {
@@ -537,12 +537,15 @@ private fun ProfileSetupAccountFooter(model: VipiModel, chat: ChatSession) {
     ) {
         TextButton(
             onClick = { model.signOutFromOnboarding() },
-            enabled = !chat.busy && !model.authentication.busy,
+            enabled = !chat.busy && !model.authentication.busy && !model.signingOut,
             modifier = Modifier.testTag("profile-sign-out"),
         ) {
             Text(stringResource(R.string.auth_sign_out_action))
         }
-        TextButton(onClick = { model.navigate(Screen.DELETE_ACCOUNT) }, enabled = !chat.busy) {
+        TextButton(
+            onClick = { model.navigate(Screen.DELETE_ACCOUNT) },
+            enabled = !chat.busy && !model.signingOut,
+        ) {
             Text(
                 stringResource(R.string.deletion_action),
                 color = MaterialTheme.colorScheme.error,
@@ -551,8 +554,11 @@ private fun ProfileSetupAccountFooter(model: VipiModel, chat: ChatSession) {
     }
 }
 
-private fun canSubmitProfileSetup(chat: ChatSession, formValid: Boolean): Boolean =
-    !chat.busy && !chat.needsReauthentication && formValid
+private fun canSubmitProfileSetup(
+    chat: ChatSession,
+    formValid: Boolean,
+    signingOut: Boolean = false,
+): Boolean = !chat.busy && !chat.needsReauthentication && !signingOut && formValid
 
 @Composable
 private fun ProfileSetupReauthSection(

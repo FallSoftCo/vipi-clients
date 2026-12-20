@@ -69,16 +69,12 @@ internal object VoiceCaptionOptInPrefs {
             instance?.setEnabled(false)
             instance = null
         }
-        context
-            .getSharedPreferences("preferences", Context.MODE_PRIVATE)
+        val app = context.applicationContext ?: context
+        app.getSharedPreferences("preferences", Context.MODE_PRIVATE)
             .edit()
             .remove(PREF_VOICE_CAPTIONS_OPT_IN)
             .apply()
-        context
-            .getSharedPreferences("vipi_voice_captions", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .apply()
+        app.getSharedPreferences("vipi_voice_captions", Context.MODE_PRIVATE).edit().clear().apply()
     }
 }
 

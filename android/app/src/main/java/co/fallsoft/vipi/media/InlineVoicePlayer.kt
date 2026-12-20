@@ -88,11 +88,36 @@ internal class NotePlayback(
     private val expectedDurationMs: Long = 0L,
 ) {
     companion object {
-        private var active: NotePlayback? = null
+        @Volatile private var active: NotePlayback? = null
         @Volatile internal var sharedAutoAdvanceSpeed: Float = VoiceNoteSpeedPolicy.SPEED_NORMAL
 
         fun stopCurrent() {
             active?.yieldPlayback()
+        }
+
+        fun stopAndClearCurrent() {
+            sharedAutoAdvanceSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
+            val target = active ?: return
+            active = null
+            val mainLooper = runCatching { android.os.Looper.getMainLooper() }.getOrNull()
+            if (mainLooper == null || android.os.Looper.myLooper() == mainLooper) {
+                target.stopAndClear()
+            } else {
+                val latch = java.util.concurrent.CountDownLatch(1)
+                val posted =
+                    android.os.Handler(mainLooper).post {
+                        try {
+                            target.stopAndClear()
+                        } finally {
+                            latch.countDown()
+                        }
+                    }
+                if (posted) {
+                    runCatching { latch.await(2L, java.util.concurrent.TimeUnit.SECONDS) }
+                } else {
+                    target.stopAndClear()
+                }
+            }
         }
     }
 
@@ -117,7 +142,7 @@ internal class NotePlayback(
     private var appliedSpeed: Float = VoiceNoteSpeedPolicy.SPEED_NORMAL
 
     private val appContext = context.applicationContext
-    private val audio = appContext.getSystemService(AudioManager::class.java)
+    private val audio = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var noisyRegistered = false
     private val noisyReceiver =
         object : BroadcastReceiver() {
@@ -204,8 +229,19 @@ internal class NotePlayback(
         player?.release()
         player = null
         appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
-        audio.abandonAudioFocusRequest(focus)
+        audio?.abandonAudioFocusRequest(focus)
         co.fallsoft.vipi.transport.MediaAudioHandoff.unregister(this)
+        if (active === this) active = null
+    }
+
+    internal fun stopAndClear() {
+        onPersistPosition = null
+        onFinished = null
+        yieldPlayback()
+        position = 0L
+        actualDuration = 0L
+        speed = VoiceNoteSpeedPolicy.SPEED_NORMAL
+        state = NoteState.IDLE
         if (active === this) active = null
     }
 
@@ -234,7 +270,7 @@ internal class NotePlayback(
         }
         try {
             co.fallsoft.vipi.transport.MediaAudioHandoff.claim(this) { yieldPlayback() }
-            if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            if (audio?.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 fail()
                 return
             }
@@ -268,7 +304,7 @@ internal class NotePlayback(
             player?.pause()
             unregisterNoisyReceiver()
             state = NoteState.PAUSED
-            audio.abandonAudioFocusRequest(focus)
+            audio?.abandonAudioFocusRequest(focus)
             onPersistPosition?.invoke(position, effectiveDuration())
             return
         }
