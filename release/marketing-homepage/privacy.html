@@ -127,7 +127,7 @@
         ><p class="deck"
           >Your phone holds the words you exchange. Here’s what Vipi handles to deliver your
           messages, groups and calls, what stays on your device, and what you can delete.</p
-        ><p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time></p></header
+        ><p class="updated">Updated <time datetime="2026-12-20">December 20, 2026</time></p></header
       ><div class="reading"
         ><aside
           ><nav aria-label="On this page"
@@ -159,7 +159,7 @@
               Messages exchanged pairwise via the Signal Protocol and cryptographically hash-chained
               membership transitions. Group titles and member messages stay encrypted end-to-end. To
               route direct and group chats, Vipi handles account, device, group and message
-              identifiers, public encryption keys, group membership rosters and roles, invitations
+              identifiers, public encryption keys, group membership rosters and roles, invitations, join requests
               and invite-link token hashes, delivery cursors, synced group notification preferences,
               timing and delivery status. A typing indicator shares a temporary start or stop
               signal, and read receipts (delivered through Sealed Sender where supported) tell the
@@ -380,9 +380,12 @@
               permission and Vipi settings.</p
             >
             <p
-              >If your settings enable message previews, your device decrypts the pending message
-              locally (using the on-device iOS Notification Service Extension or Android background
-              worker) to show the sender and decrypted text, including on a lock screen. If previews
+              >On fresh installations of Android and iOS, notification message previews default to
+              on during onboarding so alerts can show the sender and a locally decrypted message
+              preview, including on a lock screen. You can turn previews off during onboarding or
+              at any time in Settings → Notifications. When previews are enabled, your device
+              decrypts the pending message locally (using the on-device iOS Notification Service
+              Extension or Android background worker). If previews
               are turned off or unavailable, a generic alert appears and iOS CallKit redacts caller
               names. Existing installations keep previous privacy choices. On iPhone, banners inside
               Vipi have a separate setting. Check Vipi’s notification settings and your phone’s
@@ -393,8 +396,9 @@
             ><h2 id="choices">Pricing, optional feedback and earlier purchases</h2
             ><p
               >Messaging, groups, voice calls and language practice in Vipi are free without
-              requiring payment details. The public service had not enabled the optional funding
-              question as of this update. If your app and service offer it, you can answer Yes, Not
+              requiring payment details. The optional US$1/month “would you pay” funding survey is
+              disabled in the app and is not currently displayed to users. If a future version
+              enables it, you can answer Yes, Not
               sure or No, or choose Skip. The service saves an accepted choice with your account and
               the question identifier to avoid asking again. The app uses local activity to decide
               when to show it. Your message text, activity counts and gesture history are not
@@ -434,10 +438,20 @@
                 Delivery acknowledgement, cancellation or expiry clears the ciphertext. Routing,
                 delivery and read records are removed seven days after the delivery window ends. The
                 expiry job normally runs about once a minute. An outage can delay cleanup.</dd
-              ><dt>Groups v2 broadcasts</dt
+              ><dt>Groups v2 broadcasts and control rows</dt
               ><dd
                 >Single-ciphertext group broadcast messages expire after seven days, when ciphertext
-                is cleared. Broadcast tombstones are deleted seven days after expiry.</dd
+                is cleared. Broadcast tombstones—including control-row UUIDs and routing metadata
+                (group, message, sender and device identifiers, epoch, kind, fingerprint and
+                timestamps)—are deleted seven days after expiry, for a total retention of up to 14
+                days from creation.</dd
+              ><dt>Groups v2 Sender Key recovery queue (<code>group_skdm_requests</code>)</dt
+              ><dd
+                >When a member’s device needs a Sender Key redistributed, Vipi keeps a minimal
+                durable queue entry (group ID, target device ID, requester account and device IDs,
+                request timestamp and last wakeup-push timestamp—no message text or key material)
+                for up to 7 days. Entries are deleted when fulfilled, when they expire after 7 days
+                during scheduled cleanup, or on account deletion.</dd
               ><dt>Encrypted media attachments</dt
               ><dd
                 >Encrypted media blobs expire with their delivery window (72 hours for direct chats
@@ -486,21 +500,23 @@
               >You can export completed direct-message history to a password-encrypted file
               (AES-256-GCM with PBKDF2-HMAC-SHA256) and choose where to save it. Your storage
               provider receives that file. Vipi cannot recover its password. A history export
-              excludes sign-in credentials, live encryption keys, unsent messages, learned-word
-              counters and phone contacts. Restore it under the same Vipi account.</p
+              excludes group conversations, media attachments (photos, videos and voice notes),
+              profile photos, drafts and unsent messages, sign-in credentials, live encryption
+              keys, learned-word counters and your phone’s address book. Restore it under the same Vipi account.</p
             >
             <p
               >Use Settings in the app or
               <a href="https://api.mambovipi.app/delete-account">delete your Vipi account online</a
               >. Deletion removes your Vipi profile, registered device and public encryption keys,
-              push and VoIP tokens, pending direct messages, non-control group messages, encrypted
-              media uploads and grants, invitations, blocks, reports, survey responses and active
-              group memberships (and revokes group invite links you created). If you authored signed
-              Groups v2 membership-control events, those minimal encrypted control records are
-              retained until their normal bounded seven-day broadcast expiry (plus seven-day
-              tombstone cleanup) so offline group members can verify the group’s cryptographic
-              membership chain without breaking the group; your account profile, username, keys and
-              messages are deleted immediately.</p
+              push and VoIP tokens, pending direct messages, non-control group messages, pending Sender Key recovery queue
+              entries (<code>group_skdm_requests</code>), encrypted media uploads and grants,
+              invitations, blocks, reports, survey responses and active group memberships (and
+              revokes group invite links you created). If you authored signed Groups v2
+              membership-control events, those minimal encrypted control records—and their
+              control-row UUIDs—are retained until their normal bounded seven-day broadcast expiry
+              plus seven-day tombstone cleanup (up to 14 days total) so offline group members can
+              verify the group’s cryptographic membership chain without breaking the group; your
+              account profile, username, keys and non-control messages are deleted immediately.</p
             >
             <p
               >A web deletion request cannot erase history already stored on a phone. Manage local
