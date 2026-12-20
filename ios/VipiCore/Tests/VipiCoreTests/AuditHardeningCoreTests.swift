@@ -1,6 +1,6 @@
 import Foundation
-import VipiCore
 import XCTest
+@testable import VipiCore
 
 final class AuditHardeningCoreTests: XCTestCase {
     func testCrdtActorStateOwnershipEnforcedOnCreatePatchAndSnapshot() throws {
@@ -316,5 +316,128 @@ final class AuditHardeningCoreTests: XCTestCase {
         let ptimeIndex = try XCTUnwrap(lines.firstIndex(of: "a=ptime:20"))
         XCTAssertGreaterThan(ptimeIndex, cIndex)
         XCTAssertGreaterThan(ptimeIndex, bIndex)
+    }
+
+    func testI6WireBoundaryVectorsAndCodecParity() throws {
+        let fixtureURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("qa/protocol/wire-vectors-v1.json")
+        let root = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: fixtureURL)) as? [String: Any])
+        let decoder = JSONDecoder()
+
+        // 1. call_signal.boundary_cases (SDP control chars, empty sdp_mid, mime-only instant_clip)
+        let callSignal = try XCTUnwrap(root["call_signal"] as? [String: Any])
+        let csBoundary = try XCTUnwrap(callSignal["boundary_cases"] as? [String: Any])
+        let sdpCtrlCases = try XCTUnwrap(csBoundary["sdp_control_char_cases"] as? [[String: Any]])
+        XCTAssertEqual(sdpCtrlCases.count, 2)
+        for entry in sdpCtrlCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let wire = try XCTUnwrap(entry["wire_json"] as? String)
+            let payload = try decoder.decode(CallSignalPayload.self, from: Data(wire.utf8))
+            XCTAssertFalse(SdpAudioPolicy.isValidSdp(try XCTUnwrap(payload.sdp)), name)
+            XCTAssertNil(payload.validated(), name)
+        }
+        let emptyMidEntry = try XCTUnwrap(csBoundary["ice_empty_sdp_mid"] as? [String: Any])
+        let emptyMidWire = try XCTUnwrap(emptyMidEntry["wire_json"] as? String)
+        let emptyMidValidated = try XCTUnwrap(
+            try decoder.decode(CallSignalPayload.self, from: Data(emptyMidWire.utf8)).validated())
+        XCTAssertNil(emptyMidValidated.ice?.sdpMid)
+        let mimeOnlyEntry = try XCTUnwrap(csBoundary["instant_clip_mime_only"] as? [String: Any])
+        let mimeOnlyWire = try XCTUnwrap(mimeOnlyEntry["wire_json"] as? String)
+        XCTAssertNil(try decoder.decode(CallSignalPayload.self, from: Data(mimeOnlyWire.utf8)).validated())
+
+        // clip_b64 alias, blank clip_data_b64, control chars in sdpMid/candidate/clip_data_b64
+        let cid = UUID().uuidString.lowercased()
+        let clipID = UUID().uuidString.lowercased()
+        let aliasJSON = Data(
+            """
+            {"version":1,"call_id":"\(cid)","type":"instant_clip","sent_at_ms":1700000000000,"clip_id":"\(clipID)","clip_b64":"AAAA","clip_duration_ms":500,"clip_mime":"audio/mp4"}
+            """.utf8)
+        let decodedAlias = try decoder.decode(CallSignalPayload.self, from: aliasJSON)
+        XCTAssertEqual(decodedAlias.clipDataBase64, "AAAA")
+        XCTAssertNotNil(decodedAlias.validated())
+        let explicitNullAliasJSON = Data(
+            """
+            {"version":1,"call_id":"\(cid)","type":"instant_clip","sent_at_ms":1700000000000,"clip_id":"\(clipID)","clip_data_b64":null,"clip_b64":"AAAA","clip_duration_ms":500,"clip_mime":"audio/mp4"}
+            """.utf8)
+        let decodedExplicitNull = try decoder.decode(CallSignalPayload.self, from: explicitNullAliasJSON)
+        XCTAssertNil(decodedExplicitNull.clipDataBase64)
+        XCTAssertNil(decodedExplicitNull.validated())
+        XCTAssertNil(
+            IceCandidatePayload(sdpMid: "0\u{0007}", sdpMLineIndex: 0, candidate: "candidate:1").validated())
+        XCTAssertNil(
+            IceCandidatePayload(sdpMid: "0", sdpMLineIndex: 0, candidate: "candidate:1\u{001b}").validated())
+        XCTAssertNil(
+            CallSignalPayload(
+                callID: cid, type: .instantClip, sentAtMs: 1_700_000_000_000,
+                clipID: clipID, clipDataBase64: "   ", clipDurationMs: 500
+            ).validated())
+        XCTAssertNil(
+            CallSignalPayload(
+                callID: cid, type: .instantClip, sentAtMs: 1_700_000_000_000,
+                clipID: clipID, clipDataBase64: "AA\u{0007}AA", clipDurationMs: 500
+            ).validated())
+        XCTAssertFalse(SdpAudioPolicy.isValidSdp("   \r\n  "))
+
+        // 2. sdp_audio_policy.dtls_boundary_cases
+        let sdpSection = try XCTUnwrap(root["sdp_audio_policy"] as? [String: Any])
+        let dtlsCases = try XCTUnwrap(sdpSection["dtls_boundary_cases"] as? [[String: Any]])
+        XCTAssertEqual(dtlsCases.count, 5)
+        for entry in dtlsCases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let sdp = try XCTUnwrap(entry["sdp"] as? String)
+            XCTAssertFalse(SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp), name)
+        }
+        let validFp = Array(repeating: "AA", count: 32).joined(separator: ":")
+        let validSdp =
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:u1",
+                "a=ice-pwd:p1",
+                "a=fingerprint:sha-256 \(validFp)"
+            ].joined(separator: "\r\n") + "\r\n"
+        XCTAssertTrue(SdpAudioPolicy.hasValidDtlsFingerprint(in: validSdp))
+
+        // 3. Availability rank tiebreak + collab_obj.boundary_cases.availability_rank_tiebreak
+        let collab = try XCTUnwrap(root["collab_obj"] as? [String: Any])
+        let cBoundary = try XCTUnwrap(collab["boundary_cases"] as? [String: Any])
+        let availCase = try XCTUnwrap(cBoundary["availability_rank_tiebreak"] as? [String: Any])
+        let availWire = try XCTUnwrap(availCase["wire_json"] as? String)
+        let availPayload = try XCTUnwrap(
+            try decoder.decode(VipiCollabPayload.self, from: Data(availWire.utf8)).validated())
+        let availObj = try XCTUnwrap(VipiCollabReducer.merge(local: nil, incoming: availPayload))
+        XCTAssertEqual(availObj.digest, availCase["expected_digest"] as? String)
+        XCTAssertEqual(availObj.orderedActiveItems().map(\.id), availCase["expected_live_item_ids"] as? [String])
+
+        let rankVM = AvailabilityViewModel(
+            availabilityID: "avail-1", title: "Coffee", note: nil, lockedSlotID: nil,
+            slots: [
+                AvailabilitySlot(
+                    id: "a-late-rank", rank: "z0", startMs: 1000, endMs: nil, label: "Late",
+                    yesActors: ["u1"], maybeActors: [], noActors: []),
+                AvailabilitySlot(
+                    id: "z-early-rank", rank: "a0", startMs: 1000, endMs: nil, label: "Early",
+                    yesActors: ["u1"], maybeActors: [], noActors: [])
+            ],
+            updatedAtMs: 1000)
+        XCTAssertEqual(rankVM.bestSlotID, "z-early-rank")
+
+        // 4. collab_obj.boundary_cases.tab_split_zero_total_minor
+        let zeroCase = try XCTUnwrap(cBoundary["tab_split_zero_total_minor"] as? [String: Any])
+        let zeroWire = try XCTUnwrap(zeroCase["wire_json"] as? String)
+        let zeroPayload = try XCTUnwrap(
+            try decoder.decode(VipiCollabPayload.self, from: Data(zeroWire.utf8)).validated())
+        let zeroObj = try XCTUnwrap(
+            VipiCollabReducer.merge(
+                local: nil, incoming: zeroPayload,
+                authenticatedSenderID: "11111111-1111-4111-8111-111111111111"))
+        XCTAssertEqual(zeroObj.digest, zeroCase["expected_digest"] as? String)
+        XCTAssertNil(TabSplitCollabCodec.parseState(from: zeroObj))
     }
 }

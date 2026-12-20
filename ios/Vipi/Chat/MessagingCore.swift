@@ -567,10 +567,8 @@ final class MessagingCore {
             try vault.put("incoming-route", msgKey, deviceData)
             if header.kind == "receipt" {
                 let receipt = try decoder.decode(SealedReceiptPayload.self, from: clear)
-                guard receipt.version == 1, receipt.sender.lowercased() == peerKey,
-                    receipt.recipient.lowercased() == account.uuidString.lowercased()
-                else { throw MessageJournal.Failure.invalidMessage }
-                let targetIDs = receipt.message_ids.compactMap(UUID.init(uuidString:))
+                let targetIDs = try Self.validateSealedReceipt(
+                    receipt, authenticatedSender: senderUUID, recipientAccount: account)
                 if receipt.receipt_type == "delivery" {
                     for targetID in targetIDs {
                         try? journal.applyStatusInTransaction(
@@ -601,6 +599,22 @@ final class MessagingCore {
         }
         if result.inserted { onNew() }
         return result.outcome
+    }
+    static func validateSealedReceipt(
+        _ receipt: SealedReceiptPayload, authenticatedSender: UUID, recipientAccount: UUID
+    ) throws -> [UUID] {
+        let senderKey = authenticatedSender.uuidString.lowercased()
+        let recipientKey = recipientAccount.uuidString.lowercased()
+        guard receipt.version == 1,
+            receipt.sender == senderKey,
+            receipt.recipient == recipientKey
+        else { throw MessageJournal.Failure.invalidMessage }
+        return try receipt.message_ids.map { raw -> UUID in
+            guard let id = UUID(uuidString: raw), id.uuidString.lowercased() == raw else {
+                throw MessageJournal.Failure.invalidMessage
+            }
+            return id
+        }
     }
     func receive(
         _ value: RoutedMessage, now: Int64, certNow: Int64? = nil, serverAcceptedAtMs: Int64? = nil,

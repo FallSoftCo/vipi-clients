@@ -153,7 +153,7 @@ extension GroupsSession {
                 recent = Array(((try? store.messages(groupID)) ?? []).suffix(100).reversed())
             }
             let reportable = recent.filter {
-                $0.sender != accountID && $0.delivery == .received && $0.features?.reaction == nil
+                $0.sender != accountID && $0.delivery == .received && !$0.isNonTimelineEvent
                     && !blockedPeers.contains($0.sender)
                     && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }

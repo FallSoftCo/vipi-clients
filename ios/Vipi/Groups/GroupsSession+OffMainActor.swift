@@ -163,7 +163,7 @@ extension GroupsSession {
             }
             let all =
                 ((try? store.messages(id)) ?? []).filter {
-                    $0.features?.reaction == nil && $0.collabObj?.op != .patch
+                    !$0.isNonTimelineEvent
                 }
             return GroupHistoryPageResult(
                 messages: Array(all.suffix(limit).reversed()), nextCursor: nil,
@@ -192,7 +192,7 @@ extension GroupsSession {
         }
         guard !closed else { throw CancellationError() }
         unbootstrappedCache[item.group_id] = !result.isBootstrapped
-        for message in result.released where message.features?.reaction == nil {
+        for message in result.released where !message.isNonTimelineEvent {
             committed(message)
         }
         revision += 1
@@ -224,7 +224,7 @@ extension GroupsSession {
             invalidatePreferencesIfUnchanged(item.group_id, expectedVersion: expectedPrefVersion)
         }
         revision += 1
-        if let value = result.value, !result.duplicate, value.features?.reaction == nil, value.delivery == .received {
+        if let value = result.value, !result.duplicate, !value.isNonTimelineEvent, value.delivery == .received {
             committed(value)
             for callback in Array(arrivals.values) { callback(value) }
         } else if result.value == nil {

@@ -434,14 +434,8 @@ final class GroupsCrypto {
                 && approved?.contains(vault.account) == true
             let validCollab = payload.collab_obj?.value?.validated()
             // Ignore `call_me` inside group messages (`R4-P1-30`): Call-Me is strictly a 1:1 direct-chat feature.
-            let validPaymentReq: PaymentRequestPayload?
-            if let candidate = payload.payment_request?.value?.validated(),
-                candidate.creditorID == key(item.sender_id)
-            {
-                validPaymentReq = candidate
-            } else {
-                validPaymentReq = nil
-            }
+            let validPaymentReq = Self.validatedIncomingPaymentRequest(
+                payload.payment_request?.value, sender: item.sender_id)
             let validatedFeatures = payload.chat_features?.value?.validated(in: payload.text)
             let ignoredReactionEvent =
                 payload.text == "Reaction" && payload.chat_features?.rawHadReaction == true
@@ -453,7 +447,8 @@ final class GroupsCrypto {
                 features: validatedFeatures,
                 collabObj: validCollab,
                 paymentRequest: validPaymentReq,
-                callMe: nil)
+                callMe: nil,
+                ignoredReactionEvent: ignoredReactionEvent ? true : nil)
             if !authorized {
                 value.withheldReason =
                     approved == nil || payload.group_revision > (approved?.revision ?? 0) ? "approval" : "changed"
@@ -505,6 +500,14 @@ final class GroupsCrypto {
             try vault.remove("group-held-envelope", key(item.id))
             return value
         }
+    }
+    private static func validatedIncomingPaymentRequest(
+        _ raw: PaymentRequestPayload?, sender: UUID
+    ) -> PaymentRequestPayload? {
+        guard let candidate = raw?.validated(), candidate.creditorID == sender.uuidString.lowercased() else {
+            return nil
+        }
+        return candidate
     }
     func heldEnvelopes() throws -> [GroupIncoming] {
         try vault.readTransaction {

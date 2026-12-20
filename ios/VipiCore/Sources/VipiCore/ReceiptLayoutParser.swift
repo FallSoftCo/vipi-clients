@@ -784,7 +784,7 @@ public enum TabSplitCollabCodec: Sendable {
             let rawCurrency = object.fields["currency"]?.v.stringValue,
             let currency = PaymentHandleValidator.normalizeCurrency(rawCurrency),
             let totalMinor = object.fields["total_minor"]?.v.intValue,
-            totalMinor >= 0, totalMinor <= TabSplitCurrency.maxAmountMinor
+            totalMinor > 0, totalMinor <= TabSplitCurrency.maxAmountMinor
         else { return nil }
         let groupID = object.fields["group_id"]?.v.stringValue?.lowercased()
         let modeRaw = object.fields["mode"]?.v.stringValue ?? TabSplitMode.equal.rawValue

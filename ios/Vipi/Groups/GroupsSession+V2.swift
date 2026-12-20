@@ -15,7 +15,7 @@ extension GroupsSession {
             v2.markBootstrapResolved(groupID: item.group_id)
         }
         revision += 1
-        for msg in recovered where msg.features?.reaction == nil && msg.delivery == .received {
+        for msg in recovered where !msg.isNonTimelineEvent && msg.delivery == .received {
             for callback in Array(arrivals.values) { callback(msg) }
         }
     }
@@ -255,8 +255,7 @@ extension GroupsSession {
                 let result = try await v2.syncBroadcasts(for: fresh)
                 if !result.receivedMessages.isEmpty || result.appliedControls > 0 {
                     revision += 1
-                    for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received
-                    {
+                    for msg in result.receivedMessages where !msg.isNonTimelineEvent && msg.delivery == .received {
                         for callback in Array(arrivals.values) { callback(msg) }
                     }
                 }
@@ -279,8 +278,7 @@ extension GroupsSession {
                 let result = try await v2.syncBroadcasts(for: synced)
                 if !result.receivedMessages.isEmpty || result.appliedControls > 0 {
                     revision += 1
-                    for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received
-                    {
+                    for msg in result.receivedMessages where !msg.isNonTimelineEvent && msg.delivery == .received {
                         for callback in Array(arrivals.values) { callback(msg) }
                     }
                 }
@@ -305,7 +303,7 @@ extension GroupsSession {
                     if !result.receivedMessages.isEmpty || result.appliedControls > 0 {
                         revision += 1
                         for msg in result.receivedMessages
-                        where msg.features?.reaction == nil && msg.delivery == .received {
+                        where !msg.isNonTimelineEvent && msg.delivery == .received {
                             for callback in Array(arrivals.values) { callback(msg) }
                         }
                     }

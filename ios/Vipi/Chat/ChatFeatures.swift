@@ -9,7 +9,9 @@ struct ChatFeatures: Codable, Equatable, Sendable {
         let kind: String
         let excerpt: String
         var valid: Bool {
-            ["text", "photo", "video", "voice"].contains(kind) && !excerpt.isEmpty && excerpt.utf8.count <= 512
+            ["text", "photo", "video", "voice"].contains(kind)
+                && !excerpt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && excerpt.utf8.count <= 512
         }
     }
     struct Preview: Codable, Equatable, Sendable {
@@ -18,7 +20,8 @@ struct ChatFeatures: Codable, Equatable, Sendable {
         var thumbnail_jpeg: Data? = nil
         func validated(in text: String) -> Self? {
             guard text.contains(url), Self.urls(in: text).contains(where: { $0.absoluteString == url }),
-                !title.isEmpty, !title.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
+                !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                !title.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
                 title.utf8.count <= 512
             else { return nil }
             var value = self
@@ -35,9 +38,18 @@ struct ChatFeatures: Codable, Equatable, Sendable {
             return (1...512).contains(w) && (1...512).contains(h)
         }
         static func publicURL(_ url: URL) -> Bool {
-            guard url.absoluteString.utf8.count <= 2048, url.scheme?.lowercased() == "https",
-                url.user == nil, url.password == nil, url.port == nil || url.port == 443,
+            let raw = url.absoluteString
+            let authority =
+                raw.components(separatedBy: "://").dropFirst().first?
+                .split(whereSeparator: { $0 == "/" || $0 == "?" || $0 == "#" }).first
+                .map(String.init) ?? ""
+            guard raw.utf8.count <= 2048,
+                !raw.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
+                url.scheme?.lowercased() == "https",
+                url.user == nil, url.password == nil, !authority.contains("@"),
+                url.port == nil || url.port == 443,
                 let host = url.host?.lowercased(), host.contains("."), !host.hasSuffix("."),
+                !host.allSatisfy({ $0.isNumber || $0 == "." }),
                 ![
                     ".localhost", ".local", ".localdomain", ".corp", ".internal", ".home", ".lan", ".test", ".onion",
                     ".arpa"
@@ -92,6 +104,7 @@ struct ChatFeatures: Codable, Equatable, Sendable {
             guard sequence > 0, sequence <= Int64(Int32.max) else { return false }
             guard let emoji else { return true }
             return emoji.count == 1 && emoji.utf8.count <= 64
+                && !emoji.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
                 && emoji.unicodeScalars.contains { $0.value == 0x20e3 || ($0.properties.isEmoji && $0.value > 127) }
         }
     }
@@ -154,11 +167,18 @@ struct WireChatFeatures: Codable, Sendable {
 
 extension ChatFeatures {
     private enum Fields: String, CodingKey { case version, reply, link_preview, reaction }
+    private struct AnyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Fields.self)
         version = try c.decode(Int.self, forKey: .version)
         if c.contains(.reaction) {
-            guard c.allKeys.count == 2 else {
+            let rawKeys = try decoder.container(keyedBy: AnyKey.self).allKeys
+            guard Set(rawKeys.map(\.stringValue)) == Set([Fields.version.rawValue, Fields.reaction.rawValue]) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .reaction, in: c, debugDescription: "Mixed reaction payload")
             }

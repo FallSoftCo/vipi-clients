@@ -117,6 +117,8 @@ final class Rc3IosRegressionTests: XCTestCase {
             "s=-",
             "t=0 0",
             "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+            "a=ice-ufrag:ufrag1234",
+            "a=ice-pwd:password12345678901234",
             "a=fingerprint:sha-256 \(fingerprint)",
             "a=rtpmap:111 opus/48000/2",
             ""

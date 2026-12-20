@@ -53,8 +53,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
             _ = (iceServers, forceRelay)
             isLocalAudioEnabled = true
             isRemotePlayoutEnabled = true
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256A)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256A)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
@@ -69,8 +75,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
             isPreRingWarm = false
             isLocalAudioEnabled = true
             isRemotePlayoutEnabled = true
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256B)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func applyRemoteAnswer(sdp: String) async throws {
@@ -79,15 +91,27 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
 
         func applyRemoteOfferAndCreateAnswer(sdp: String) async throws -> String {
             currentRemoteSdpFingerprint = SdpAudioPolicy.extractDtlsFingerprint(from: sdp)
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256B)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String {
             _ = (packetLossPercent, spottyTier1)
             iceRestartCount += 1
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256A)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(VoiceCallRuntimeAndLoopbackTests.validSha256A)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func addRemoteIceCandidate(_ candidate: IceCandidatePayload) async {
@@ -329,8 +353,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         let call1 = UUID()
         let offer1 = CallSignalPayload.makeOffer(
             callID: call1,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.validSha256B)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: clock
         )
         controller.handleIncomingSignal(offer1, from: env.peer, nowMs: clock)
@@ -355,7 +385,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
             .makeIce(callID: call2, candidate: ice1, sentAtMs: clock + 150), from: env.peer, nowMs: clock + 150)
 
         let answerSdp =
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n"
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.validSha256B)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         controller.handleIncomingSignal(
             .makeAnswer(callID: call2, sdp: answerSdp, sentAtMs: clock + 200), from: env.peer, nowMs: clock + 200)
         let answerApplied = try await waitUntil {
@@ -690,7 +727,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         defer { controller.close() }
         let callID = UUID()
         let offerSdp =
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n"
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.validSha256B)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         controller.handleIncomingSignal(
             CallSignalPayload.makeOffer(callID: callID, sdp: offerSdp, sentAtMs: clock),
             from: env.peer,
@@ -745,7 +789,14 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
     // MARK: - 5. Slice I2: Tombstones, Pre-OFFER ICE Buffer, CallAudioRouter Hardening & Error Copy
 
     private func makeOfferSdp(fingerprint: String = validSha256B, ufrag: String = "ufrag1") -> String {
-        "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:\(ufrag)\r\na=fingerprint:sha-256 \(fingerprint)\r\na=rtpmap:111 opus/48000/2\r\n"
+        [
+            "v=0",
+            "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+            "a=ice-ufrag:\(ufrag)",
+            "a=ice-pwd:password12345678901234",
+            "a=fingerprint:sha-256 \(fingerprint)",
+            "a=rtpmap:111 opus/48000/2"
+        ].joined(separator: "\r\n") + "\r\n"
     }
 
     private func cleanupSessionEnv(

@@ -238,7 +238,7 @@ import os
             return cached.visible
         }
         guard let loaded = try? store.messages(id) else { return nil }
-        let visible = loaded.filter { $0.features?.reaction == nil && $0.collabObj?.op != .patch }
+        let visible = loaded.filter { !$0.isNonTimelineEvent }
         messageCache[id] = (version, visible)
         touchMessageCacheOrder(id)
         return visible

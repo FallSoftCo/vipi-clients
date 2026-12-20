@@ -263,7 +263,7 @@ final class GroupsMembership: @unchecked Sendable {
             guard Set(existing.members) == Set(next.members) else { throw MessageJournal.Failure.conflict }
             if let titleKey = change.title_key {
                 try GroupTitleCrypto.saveKeyInTransaction(
-                    titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
+                    titleKey, epoch: change.server_epoch, for: group, in: vault)
             }
             return  // Reissued/equivalent approved transition never rewinds state.
         }
@@ -271,7 +271,7 @@ final class GroupsMembership: @unchecked Sendable {
         try putInTransaction(next)
         if let titleKey = change.title_key {
             try GroupTitleCrypto.saveKeyInTransaction(
-                titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
+                titleKey, epoch: change.server_epoch, for: group, in: vault)
         }
     }
     /// Explicit bootstrap is restricted to a pending, authenticated add-self or
@@ -305,7 +305,7 @@ final class GroupsMembership: @unchecked Sendable {
         }
         if let titleKey = change.title_key {
             try GroupTitleCrypto.saveKeyInTransaction(
-                titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
+                titleKey, epoch: change.server_epoch, for: group, in: vault)
         }
     }
 
@@ -338,7 +338,7 @@ final class GroupsMembership: @unchecked Sendable {
                     let tkData = Data(base64Encoded: tkB64), tkData.count == 32
                 {
                     try GroupTitleCrypto.saveKeyInTransaction(
-                        tkData, epoch: max(control.epoch, control.toRevision), for: groupID, in: vault)
+                        tkData, epoch: control.epoch, for: groupID, in: vault)
                 }
                 return existing
             }
@@ -364,7 +364,7 @@ final class GroupsMembership: @unchecked Sendable {
         }
         if let tkB64 = control.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
             try GroupTitleCrypto.saveKeyInTransaction(
-                tkData, epoch: max(control.epoch, control.toRevision), for: groupID, in: vault)
+                tkData, epoch: control.epoch, for: groupID, in: vault)
         }
         return next
     }

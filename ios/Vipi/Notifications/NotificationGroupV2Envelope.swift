@@ -15,7 +15,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
     static let senderKeyCipherType = 7
     static let maxMessages = 8
     static let maxClockSkewMs: Int64 = 300_000
-    static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000
+    static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000 + 300_000
     static let maxQuarantinedPerGroup = 100
 
     struct Item: Decodable, Sendable {
@@ -152,6 +152,11 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         var broadcastSeq: Int? = nil
         var paymentRequest: PaymentRequestPayload? = nil
         var callMe: CallMePayload? = nil
+        var ignoredReactionEvent: Bool? = nil
+
+        var isNonTimelineEvent: Bool {
+            ignoredReactionEvent == true || features?.reaction != nil || collabObj?.op == .patch
+        }
     }
 
     private struct StoredQuarantinedBroadcast: Codable {
@@ -232,7 +237,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 let saved = try? JSONDecoder().decode(StoredGroupMessage.self, from: msgBytes),
                 saved.groupID == group_id, saved.id == broadcast_id,
                 saved.delivery == "received", saved.sender != grant.account,
-                saved.features?.reaction == nil, saved.collabObj?.op != .patch,
+                !saved.isNonTimelineEvent,
                 saved.silent != true,
                 checked.approvedIDs.contains(saved.sender)
             else { return nil }
@@ -433,7 +438,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             membershipRevision: payload.membershipRevision, sender: item.sender_id,
             text: payload.text, createdAt: payload.createdAtMs, delivery: "received",
             features: features, collabObj: validCollab, silent: item.silent ? true : nil,
-            attachments: attachments, broadcastSeq: item.seq, paymentRequest: validPaymentReq, callMe: nil)
+            attachments: attachments, broadcastSeq: item.seq, paymentRequest: validPaymentReq, callMe: nil,
+            ignoredReactionEvent: ignoredReaction ? true : nil)
         try persistGroupMessageInTransaction(
             stored, item: item, roster: roster, paymentProfile: paymentProfile, vault: vault, encoder: encoder,
             nowMs: nowMs)
@@ -452,7 +458,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let groupKey = roster.id.uuidString.lowercased()
         let msgKey = message.id.uuidString.lowercased()
         let rowKey = groupKey + "/" + msgKey
-        let isSilentPatch = message.features?.reaction != nil || message.collabObj?.op == .patch
+        let isSilentPatch = message.isNonTimelineEvent
 
         if try vault.get("group-history-meta", groupKey) == nil,
             try vault.pageIDs("group-message", prefix: groupKey + "/", before: nil, limit: 1).isEmpty
@@ -472,6 +478,28 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 vault, groupID: roster.id, messageID: message.id, timestampMs: message.createdAt,
                 senderID: message.sender, text: message.text, features: message.features)
             try recordExplicitUnreadIfNeededInTransaction(vault, groupKey: groupKey, message: message, encoder: encoder)
+            if let seq = message.broadcastSeq {
+                let metaKey = "group-latest-seq:" + groupKey
+                let shouldReplace: Bool
+                if let rawID = try vault.get("metadata", metaKey),
+                    let existingKey = String(data: rawID, encoding: .utf8),
+                    let existingBytes = try vault.get("group-message", groupKey + "/" + existingKey),
+                    let existing = try? JSONDecoder().decode(StoredGroupMessage.self, from: existingBytes),
+                    existing.groupID == roster.id,
+                    let existingSeq = existing.broadcastSeq, !existing.isNonTimelineEvent,
+                    existing.withheldReason == nil,
+                    existing.delivery == (existing.sender == vault.account ? "accepted" : "received")
+                {
+                    shouldReplace =
+                        (seq, message.createdAt, msgKey)
+                        > (existingSeq, existing.createdAt, existing.id.uuidString.lowercased())
+                } else {
+                    shouldReplace = true
+                }
+                if shouldReplace {
+                    try vault.put("metadata", metaKey, Data(msgKey.utf8))
+                }
+            }
         }
 
         if let reaction = message.features?.reaction {
@@ -484,7 +512,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             try MessageReactions.apply(
                 vault, scope: .group, conversation: roster.id, actor: message.sender,
                 device: item.sender_device_id, event: message.id, reaction: reaction, targetKnown: known)
-        } else {
+        } else if message.ignoredReactionEvent != true {
             try MessageReactions.resolve(
                 vault, id: MessageReactions.key(.group, roster.id, message.id, message.sender))
         }
@@ -692,7 +720,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                         reachedWatermark = true
                         break
                     }
-                    if msg.features?.reaction == nil, msg.collabObj?.op != .patch,
+                    if !msg.isNonTimelineEvent,
                         msg.sender != account, msg.delivery == "received",
                         !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
                     {
@@ -706,7 +734,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             for explicitID in prefs.explicitUnreadIDs ?? [] where !counted.contains(explicitID) {
                 guard let raw = try vault.get("group-message", groupKey + "/" + explicitID.uuidString.lowercased()),
                     let msg = try? decoder.decode(StoredGroupMessage.self, from: raw),
-                    msg.features?.reaction == nil, msg.collabObj?.op != .patch,
+                    !msg.isNonTimelineEvent,
                     msg.sender != account, msg.delivery == "received",
                     !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
                 else { continue }
@@ -718,7 +746,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         for rowKey in page {
             guard let raw = try vault.get("group-message", rowKey),
                 let msg = try? decoder.decode(StoredGroupMessage.self, from: raw),
-                msg.features?.reaction == nil, msg.collabObj?.op != .patch,
+                !msg.isNonTimelineEvent,
                 msg.sender != account, msg.delivery == "received",
                 !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
             else { continue }

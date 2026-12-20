@@ -44,7 +44,7 @@ extension GroupsV2Coordinator {
                 groupID: item.group_id, senderID: item.sender_id,
                 clearThrottle: result.outcome.senderThrottleShouldClear)
         }
-        for msg in result.outcome.messages where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
+        for msg in result.outcome.messages where !msg.isNonTimelineEvent {
             onCommitted(msg)
         }
         return result.outcome.messages
@@ -63,7 +63,7 @@ extension GroupsV2Coordinator {
                 group: group, senderID: senderID, blockedSnapshot: blocked, nowMs: currentNow)
         }
         guard !closed else { throw CancellationError() }
-        for msg in recovered where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
+        for msg in recovered where !msg.isNonTimelineEvent {
             onCommitted(msg)
         }
         return recovered

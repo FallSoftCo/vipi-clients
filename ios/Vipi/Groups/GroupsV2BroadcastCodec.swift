@@ -167,7 +167,8 @@ enum GroupsV2BroadcastCodec: Sendable {
             attachments: attachments,
             broadcastSeq: item.seq,
             paymentRequest: validPaymentReq,
-            callMe: nil)
+            callMe: nil,
+            ignoredReactionEvent: ignoredReactionEvent ? true : nil)
 
         let behavior = group.largeRoomBehavior
         if ignoredReactionEvent, (attachments ?? []).isEmpty, validCollab == nil,
@@ -185,7 +186,7 @@ enum GroupsV2BroadcastCodec: Sendable {
             try MessageReactions.apply(
                 store.vault, scope: .group, conversation: group.id, actor: message.sender,
                 device: item.sender_device_id, event: message.id, reaction: reaction, targetKnown: known)
-        } else {
+        } else if !ignoredReactionEvent {
             try MessageReactions.resolve(
                 store.vault, id: MessageReactions.key(.group, group.id, message.id, message.sender))
         }

@@ -64,8 +64,14 @@ import XCTest
             _ = (iceServers, forceRelay)
             isLocalAudioEnabled = true
             isRemotePlayoutEnabled = true
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Offer)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.sha256Offer)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
@@ -80,8 +86,14 @@ import XCTest
             isPreRingWarm = false
             isLocalAudioEnabled = true
             isRemotePlayoutEnabled = true
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Answer)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.sha256Answer)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func applyRemoteAnswer(sdp: String) async throws {
@@ -91,8 +103,14 @@ import XCTest
         func applyRemoteOfferAndCreateAnswer(sdp: String) async throws -> String {
             iceRestartAnswersCreated += 1
             currentRemoteSdpFingerprint = SdpAudioPolicy.extractDtlsFingerprint(from: sdp)
-            return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Restart)\r\na=rtpmap:111 opus/48000/2\r\n"
+            return [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.sha256Restart)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         }
 
         func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String {
@@ -362,8 +380,14 @@ import XCTest
             "A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0"
         let offer = CallSignalPayload.makeOffer(
             callID: callID,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(sha256Offer)\r\na=rtpmap:111 opus/48000/2\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(sha256Offer)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: now,
             preRingWarm: true
         )
@@ -740,8 +764,14 @@ import XCTest
             "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
         let offer1 = CallSignalPayload.makeOffer(
             callID: call1,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(fp1)\r\na=rtpmap:111 opus/48000/2\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(fp1)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: now
         )
         controller.handleIncomingSignal(offer1, from: env.alice, nowMs: now)
@@ -779,8 +809,14 @@ import XCTest
             "CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB"
         let restartOffer = CallSignalPayload.makeIceRestart(
             callID: call1,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(fp2)\r\na=rtpmap:111 opus/48000/2\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(fp2)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: now + 1_500
         )
         controller.handleIncomingSignal(restartOffer, from: env.alice, nowMs: now + 1_500)
@@ -813,8 +849,14 @@ import XCTest
         controller.handleIncomingSignal(
             .makeOffer(
                 callID: call2,
-                sdp:
-                    "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(fp1)\r\na=rtpmap:111 opus/48000/2\r\n",
+                sdp: [
+                    "v=0",
+                    "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                    "a=ice-ufrag:ufrag1234",
+                    "a=ice-pwd:password12345678901234",
+                    "a=fingerprint:sha-256 \(fp1)",
+                    "a=rtpmap:111 opus/48000/2"
+                ].joined(separator: "\r\n") + "\r\n",
                 sentAtMs: now
             ),
             from: env.alice,

@@ -60,8 +60,14 @@ import XCTest
         lastIceServers = iceServers
         isLocalAudioEnabled = true
         isRemotePlayoutEnabled = true
-        return
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Offer)\r\na=rtpmap:111 opus/48000/2\r\n"
+        return [
+            "v=0",
+            "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+            "a=ice-ufrag:ufrag1234",
+            "a=ice-pwd:password12345678901234",
+            "a=fingerprint:sha-256 \(Self.sha256Offer)",
+            "a=rtpmap:111 opus/48000/2"
+        ].joined(separator: "\r\n") + "\r\n"
     }
 
     func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
@@ -80,8 +86,14 @@ import XCTest
         isPreRingWarm = false
         isLocalAudioEnabled = true
         isRemotePlayoutEnabled = true
-        return
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Answer)\r\na=rtpmap:111 opus/48000/2\r\n"
+        return [
+            "v=0",
+            "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+            "a=ice-ufrag:ufrag1234",
+            "a=ice-pwd:password12345678901234",
+            "a=fingerprint:sha-256 \(Self.sha256Answer)",
+            "a=rtpmap:111 opus/48000/2"
+        ].joined(separator: "\r\n") + "\r\n"
     }
 
     func applyRemoteAnswer(sdp: String) async throws {
@@ -339,8 +351,15 @@ import XCTest
         let callID = UUID()
         let freshOffer = CallSignalPayload.makeOffer(
             callID: callID,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 "
+                    + "12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:"
+                    + "12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: now - 2_000
         )
         controller.handleIncomingSignal(freshOffer, from: env.bob, nowMs: now)

@@ -340,8 +340,14 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         let callID = UUID()
         let offer = CallSignalPayload.makeOffer(
             callID: callID,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.validSha256)\r\na=rtpmap:111 opus/48000/2\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(Self.validSha256)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: now,
             preRingWarm: true
         )

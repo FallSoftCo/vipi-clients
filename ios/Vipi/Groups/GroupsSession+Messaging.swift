@@ -293,7 +293,7 @@ extension GroupsSession {
                 !result.receivedMessages.isEmpty || result.appliedControls > 0
             {
                 revision += 1
-                for msg in result.receivedMessages where msg.features?.reaction == nil && msg.delivery == .received {
+                for msg in result.receivedMessages where !msg.isNonTimelineEvent && msg.delivery == .received {
                     for callback in Array(arrivals.values) { callback(msg) }
                 }
             }
@@ -398,7 +398,7 @@ extension GroupsSession {
         do {
             try controls.confirmBootstrap(control)
             unbootstrappedCache[control.group] = false
-            for message in try crypto.releaseAuthorized(control.group) where message.features?.reaction == nil {
+            for message in try crypto.releaseAuthorized(control.group) where !message.isNonTimelineEvent {
                 committed(message)
             }
             revision += 1
@@ -468,7 +468,7 @@ extension GroupsSession {
     func receivedControl(_ item: GroupIncoming) throws {
         guard !closed else { throw CancellationError() }
         try controls.receive(item, now: ServerClock.shared.effectiveServerNowMs())
-        for message in try crypto.releaseAuthorized(item.group_id) where message.features?.reaction == nil {
+        for message in try crypto.releaseAuthorized(item.group_id) where !message.isNonTimelineEvent {
             committed(message)
         }
         revision += 1
@@ -483,7 +483,7 @@ extension GroupsSession {
             invalidatePreferencesCache(item.group_id)
         }
         revision += 1
-        if let value, !duplicate, value.features?.reaction == nil, value.delivery == .received {
+        if let value, !duplicate, !value.isNonTimelineEvent, value.delivery == .received {
             committed(value)
             for callback in Array(arrivals.values) { callback(value) }
         } else if value == nil {

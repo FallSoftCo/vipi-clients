@@ -49,9 +49,7 @@ public struct IceCandidatePayload: Codable, Equatable, Hashable, Sendable {
         let trimmedCandidate = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedCandidate.isEmpty,
             trimmedCandidate.utf8.count <= Self.maxCandidateUtf8Bytes,
-            !trimmedCandidate.contains("\0"),
-            !trimmedCandidate.contains("\r"),
-            !trimmedCandidate.contains("\n"),
+            !trimmedCandidate.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
             sdpMLineIndex >= 0,
             sdpMLineIndex <= Self.maxMLineIndex
         else { return nil }
@@ -60,9 +58,7 @@ public struct IceCandidatePayload: Codable, Equatable, Hashable, Sendable {
         if let sdpMid {
             let trimmed = sdpMid.trimmingCharacters(in: .whitespacesAndNewlines)
             guard trimmed.utf8.count <= Self.maxSdpMidUtf8Bytes,
-                !trimmed.contains("\0"),
-                !trimmed.contains("\r"),
-                !trimmed.contains("\n")
+                !trimmed.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
             else { return nil }
             cleanMid = trimmed.isEmpty ? nil : trimmed
         } else {
@@ -142,6 +138,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
         case preRingWarm = "pre_ring_warm"
         case clipID = "clip_id"
         case clipDataBase64 = "clip_data_b64"
+        case clipDataBase64Alias = "clip_b64"
         case clipDurationMs = "clip_duration_ms"
         case clipMime = "clip_mime"
     }
@@ -157,7 +154,11 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
         reason = try c.decodeIfPresent(CallHangupReason.self, forKey: .reason)
         preRingWarm = try c.decodeIfPresent(Bool.self, forKey: .preRingWarm)
         clipID = try c.decodeIfPresent(String.self, forKey: .clipID)?.lowercased()
-        clipDataBase64 = try c.decodeIfPresent(String.self, forKey: .clipDataBase64)
+        if c.contains(.clipDataBase64) {
+            clipDataBase64 = try c.decodeIfPresent(String.self, forKey: .clipDataBase64)
+        } else {
+            clipDataBase64 = try c.decodeIfPresent(String.self, forKey: .clipDataBase64Alias)
+        }
         clipDurationMs = try c.decodeIfPresent(Int.self, forKey: .clipDurationMs)
         clipMime = try c.decodeIfPresent(String.self, forKey: .clipMime)
     }
@@ -215,7 +216,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
 
         let validatedSdp: String?
         if let sdp {
-            guard !sdp.isEmpty, sdp.utf8.count <= Self.maxSdpUtf8Bytes, !sdp.contains("\0") else {
+            guard SdpAudioPolicy.isValidSdp(sdp) else {
                 return nil
             }
             validatedSdp = sdp
@@ -240,19 +241,17 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
         case .ringing, .busy, .hangup, .resumeLive:
             break
         case .instantClip:
-            if clipID == nil && clipDataBase64 == nil && clipDurationMs == nil {
+            let hasAnyClipField =
+                clipID != nil || clipDataBase64 != nil || clipDurationMs != nil || clipMime != nil
+            if !hasAnyClipField {
                 // Mode-switch notification without embedded audio bytes (cross-platform Android parity).
-                if let clipMime {
-                    let normalized = clipMime.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    guard Self.allowedClipMimes.contains(normalized) else { return nil }
-                    validatedClipMime = normalized
-                }
                 break
             }
             guard let clipID, UUID(uuidString: clipID) != nil,
-                let clipDataBase64, !clipDataBase64.isEmpty,
+                let clipDataBase64,
+                !clipDataBase64.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 clipDataBase64.utf8.count <= Self.maxClipBase64Bytes,
-                !clipDataBase64.contains("\0"),
+                !clipDataBase64.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
                 let duration = clipDurationMs,
                 (Self.minClipDurationMs...Self.maxClipDurationMs).contains(duration)
             else { return nil }
@@ -719,8 +718,33 @@ public enum SdpAudioPolicy: Sendable {
         return octets.joined(separator: ":")
     }
 
+    public static func isValidSdp(_ sdp: String) -> Bool {
+        !sdp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && sdp.utf8.count <= CallSignalPayload.maxSdpUtf8Bytes
+            && sdp.unicodeScalars.allSatisfy {
+                $0 == "\r" || $0 == "\n" || !CharacterSet.controlCharacters.contains($0)
+            }
+    }
+
     public static func hasValidDtlsFingerprint(in sdp: String) -> Bool {
-        extractDtlsFingerprint(from: sdp) != nil
+        let (lines, _) = splitSdpLines(sdp)
+        var hasAudio = false
+        var hasIceUfrag = false
+        var hasIcePwd = false
+        for line in lines {
+            if line.hasPrefix("m=audio ") {
+                hasAudio = true
+            } else if line.hasPrefix("a=ice-ufrag:"),
+                !line.dropFirst("a=ice-ufrag:".count).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            {
+                hasIceUfrag = true
+            } else if line.hasPrefix("a=ice-pwd:"),
+                !line.dropFirst("a=ice-pwd:".count).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            {
+                hasIcePwd = true
+            }
+        }
+        return hasAudio && hasIceUfrag && hasIcePwd && extractDtlsFingerprint(from: sdp) != nil
     }
 
     /// Extracts the first `a=ice-ufrag:` token from an SDP payload (trimmed), or `nil` if absent.

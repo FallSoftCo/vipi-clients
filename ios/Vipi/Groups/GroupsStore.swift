@@ -8,6 +8,7 @@ final class GroupsStore: @unchecked Sendable {
     static let historyKind = "group-history"
     static let historyMetaKind = "group-history-meta"
     static let queuedKind = "group-queued"
+    static let latestSeqPrefix = "group-latest-seq:"
     private struct HistoryBackfillCursor: Codable {
         var before: String?
         var done: Bool = false
@@ -161,10 +162,11 @@ final class GroupsStore: @unchecked Sendable {
             guard saved.id == value.id, saved.groupID == value.groupID, saved.epoch == value.epoch,
                 saved.membershipRevision == value.membershipRevision,
                 saved.sender == value.sender, saved.text == value.text, saved.features == value.features,
-                saved.collabObj == value.collabObj, saved.createdAt == value.createdAt
+                saved.collabObj == value.collabObj, saved.createdAt == value.createdAt,
+                saved.ignoredReactionEvent == value.ignoredReactionEvent
             else { throw MessageJournal.Failure.conflict }
         }
-        let isSilentPatch = value.features?.reaction != nil || value.collabObj?.op == .patch
+        let isSilentPatch = value.isNonTimelineEvent
         if !isSilentPatch {
             try ConversationStreak.observeGroup(vault, value)
         }
@@ -176,6 +178,7 @@ final class GroupsStore: @unchecked Sendable {
             try vault.put(Self.historyMetaKind, groupKey, encoder.encode(cursor))
         }
         try vault.put("group-message", id, encoder.encode(value))
+        try recordLatestSeqIfNeededInTransaction(value)
         if value.sender == vault.account && value.delivery == .queued {
             try vault.put(Self.queuedKind, id, Data([1]))
         } else {
@@ -215,6 +218,23 @@ final class GroupsStore: @unchecked Sendable {
             }
         }
         invalidateInbox(value.groupID)
+    }
+    private func isEligibleForInbox(_ value: GroupMessage) -> Bool {
+        !value.isNonTimelineEvent && value.withheldReason == nil
+            && (value.sender == vault.account ? value.delivery == .accepted : value.delivery == .received)
+    }
+    private func recordLatestSeqIfNeededInTransaction(_ value: GroupMessage) throws {
+        guard value.broadcastSeq != nil, isEligibleForInbox(value) else { return }
+        let metaKey = Self.latestSeqPrefix + key(value.groupID)
+        if let rawID = try vault.get("metadata", metaKey),
+            let existingID = UUID(uuidString: String(decoding: rawID, as: UTF8.self)),
+            let existing = try messageInTransaction(value.groupID, id: existingID),
+            existing.broadcastSeq != nil, isEligibleForInbox(existing),
+            !GroupMessage.isOrderedAfterForInbox(value, existing)
+        {
+            return
+        }
+        try vault.put("metadata", metaKey, Data(key(value.id).utf8))
     }
     func enqueueMessage(_ value: GroupMessage, isCurrent: (() -> Bool)? = nil) throws {
         try vault.transaction {
@@ -300,7 +320,7 @@ final class GroupsStore: @unchecked Sendable {
                             reachedWatermark = true
                             break
                         }
-                        if message.features?.reaction == nil && message.collabObj?.op != .patch
+                        if !message.isNonTimelineEvent
                             && message.sender != account && message.delivery == .received
                             && !prefs.isRead(id: message.id, createdAt: message.createdAt)
                         {
@@ -314,7 +334,7 @@ final class GroupsStore: @unchecked Sendable {
                 }
                 for explicitID in prefs.explicitUnreadIDs where !countedExplicit.contains(explicitID) {
                     guard let message = try messageInTransaction(group, id: explicitID),
-                        message.features?.reaction == nil && message.collabObj?.op != .patch
+                        !message.isNonTimelineEvent
                             && message.sender != account && message.delivery == .received
                             && !prefs.isRead(id: message.id, createdAt: message.createdAt)
                     else { continue }
@@ -323,7 +343,7 @@ final class GroupsStore: @unchecked Sendable {
                 return count
             }
             return try messagesInTransaction(group).filter {
-                $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.sender != account
+                !$0.isNonTimelineEvent && $0.sender != account
                     && $0.delivery == .received && !prefs.isRead(id: $0.id, createdAt: $0.createdAt)
             }.count
         }
@@ -373,7 +393,7 @@ final class GroupsStore: @unchecked Sendable {
             guard changed else { return }
             var oldestUnread: (createdAt: Int64, id: UUID)? = nil
             func considerUnread(_ msg: GroupMessage) {
-                guard msg.features?.reaction == nil, msg.collabObj?.op != .patch,
+                guard !msg.isNonTimelineEvent,
                     msg.sender != vault.account, msg.delivery == .received,
                     !newlyReadIDs.contains(msg.id),
                     !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
@@ -466,8 +486,7 @@ final class GroupsStore: @unchecked Sendable {
                 let msgKey = String(decoding: idBytes, as: UTF8.self)
                 if let raw = try vault.get("group-message", groupKey + "/" + msgKey),
                     let message = try? decoder.decode(GroupMessage.self, from: raw),
-                    message.features?.reaction == nil,
-                    message.collabObj?.op != .patch
+                    !message.isNonTimelineEvent
                 {
                     result.append(message)
                 }
@@ -502,8 +521,7 @@ final class GroupsStore: @unchecked Sendable {
             for id in page {
                 guard let raw = try vault.get("group-message", id),
                     let message = try? decoder.decode(GroupMessage.self, from: raw),
-                    message.features?.reaction == nil,
-                    message.collabObj?.op != .patch
+                    !message.isNonTimelineEvent
                 else { continue }
                 let hKey = historyKey(group: message.groupID, createdAt: message.createdAt, id: message.id)
                 if try vault.get(historyKind, hKey) == nil {
@@ -636,6 +654,7 @@ final class GroupsStore: @unchecked Sendable {
         try vault.remove("group-sk-meta", groupKey)
         try vault.remove("group-sk-count", groupKey)
         try vault.remove("group-broadcast-cursor", groupKey)
+        try vault.remove("metadata", Self.latestSeqPrefix + groupKey)
         try PeerLearningStore.wipeGroupInTransaction(vault, group: group)
         let storageKey = ConversationRef.group(group).storageKey
         try vault.remove("compose-features", storageKey)

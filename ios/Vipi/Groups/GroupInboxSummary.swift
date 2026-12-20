@@ -12,6 +12,89 @@ struct GroupInboxSummary: Sendable {
     var latest: Latest?
     var unread = 0
 
+    private static func isEligible(_ message: GroupMessage, group: UUID, account: UUID) -> Bool {
+        message.groupID == group && !message.isNonTimelineEvent && message.withheldReason == nil
+            && (message.sender == account ? message.delivery == .accepted : message.delivery == .received)
+    }
+
+    private static func loadTrackedLatest(
+        _ vault: MessageVault, group: UUID, key: String, decoder: JSONDecoder
+    ) throws -> GroupMessage? {
+        try vault.readTransaction {
+            guard let idBytes = try vault.get("metadata", GroupsStore.latestSeqPrefix + key),
+                let msgKey = String(data: idBytes, encoding: .utf8),
+                let bytes = try vault.get("group-message", key + "/" + msgKey),
+                let message = try? decoder.decode(GroupMessage.self, from: bytes),
+                message.broadcastSeq != nil,
+                isEligible(message, group: group, account: vault.account)
+            else { return nil }
+            return message
+        }
+    }
+
+    private static func updateLatest(
+        _ message: GroupMessage, current: inout GroupMessage?, summary: inout Self
+    ) {
+        guard current == nil || GroupMessage.isOrderedAfterForInbox(message, current!) else { return }
+        current = message
+        summary.latest = Latest(
+            id: message.id, timestamp: message.createdAt, line: NotificationAccess.line(message.text))
+    }
+
+    private static func scanHistoryIndex(
+        _ vault: MessageVault, group: UUID, key: String, prefs: GroupLocalPreferences,
+        trackedLatest: GroupMessage?, decoder: JSONDecoder,
+        latestMessage: inout GroupMessage?, summary: inout Self
+    ) async throws {
+        var cursor: String?
+        var reachedWatermark = false
+        var countedExplicit: Set<UUID> = []
+        repeat {
+            try Task.checkCancellation()
+            let step: (next: String?, hitWatermark: Bool) = try vault.readTransaction {
+                let page = try vault.pageIDs(GroupsStore.historyKind, prefix: key + "/", before: cursor, limit: 32)
+                guard !page.isEmpty else { return (nil, false) }
+                for hKey in page {
+                    guard let idBytes = try vault.get(GroupsStore.historyKind, hKey),
+                        let bytes = try vault.get("group-message", key + "/" + String(decoding: idBytes, as: UTF8.self))
+                    else { continue }
+                    let message = try decoder.decode(GroupMessage.self, from: bytes)
+                    guard isEligible(message, group: group, account: vault.account) else { continue }
+                    updateLatest(message, current: &latestMessage, summary: &summary)
+                    if prefs.isAtOrBeforeWatermark(id: message.id, createdAt: message.createdAt) {
+                        if trackedLatest != nil { return (nil, true) }
+                        reachedWatermark = true
+                        continue
+                    }
+                    if !reachedWatermark, message.sender != vault.account,
+                        !prefs.isRead(id: message.id, createdAt: message.createdAt)
+                    {
+                        summary.unread += 1
+                        countedExplicit.insert(message.id)
+                    }
+                }
+                return (page.count == 32 ? page.last : nil, false)
+            }
+            reachedWatermark = reachedWatermark || step.hitWatermark
+            cursor = step.next
+            if cursor != nil { await Task.yield() }
+        } while cursor != nil && !(reachedWatermark && trackedLatest != nil)
+        guard !prefs.explicitUnreadIDs.isEmpty else { return }
+        summary.unread += try vault.readTransaction {
+            var extra = 0
+            for explicitID in prefs.explicitUnreadIDs where !countedExplicit.contains(explicitID) {
+                guard let bytes = try vault.get("group-message", key + "/" + explicitID.uuidString.lowercased()),
+                    let message = try? decoder.decode(GroupMessage.self, from: bytes),
+                    isEligible(message, group: group, account: vault.account),
+                    message.sender != vault.account,
+                    !prefs.isRead(id: message.id, createdAt: message.createdAt)
+                else { continue }
+                extra += 1
+            }
+            return extra
+        }
+    }
+
     @concurrent static func load(_ vault: MessageVault, group: UUID) async throws -> Self {
         let decoder = JSONDecoder()
         let key = group.uuidString.lowercased()
@@ -20,79 +103,22 @@ struct GroupInboxSummary: Sendable {
                 try decoder.decode(GroupLocalPreferences.self, from: $0)
             } ?? GroupLocalPreferences()
         }
+        let trackedLatest = try loadTrackedLatest(vault, group: group, key: key, decoder: decoder)
+        var latestMessage = trackedLatest
         var result = Self()
-        let backfillDone = try vault.readTransaction {
-            try GroupsStore.isHistoryBackfillDoneInTransaction(vault, group: group)
+        if let latestMessage {
+            result.latest = Latest(
+                id: latestMessage.id, timestamp: latestMessage.createdAt,
+                line: NotificationAccess.line(latestMessage.text))
         }
-        var cursor: String?
-        var usedHistoryIndex = false
-        var reachedWatermark = false
-
-        if backfillDone {
-            usedHistoryIndex = true
-            var countedExplicit: Set<UUID> = []
-            repeat {
-                try Task.checkCancellation()
-                let step: (next: String?, hitWatermark: Bool) = try vault.readTransaction {
-                    let page = try vault.pageIDs(GroupsStore.historyKind, prefix: key + "/", before: cursor, limit: 32)
-                    guard !page.isEmpty else { return (nil, false) }
-                    for hKey in page {
-                        guard let idBytes = try vault.get(GroupsStore.historyKind, hKey) else { continue }
-                        let msgKey = String(decoding: idBytes, as: UTF8.self)
-                        guard let bytes = try vault.get("group-message", key + "/" + msgKey) else { continue }
-                        let message = try decoder.decode(GroupMessage.self, from: bytes)
-                        guard message.groupID == group, message.features?.reaction == nil,
-                            message.collabObj?.op != .patch, message.withheldReason == nil,
-                            message.sender == vault.account
-                                ? message.delivery == .accepted : message.delivery == .received
-                        else { continue }
-                        if result.latest == nil {
-                            result.latest = Latest(
-                                id: message.id, timestamp: message.createdAt,
-                                line: NotificationAccess.line(message.text))
-                        }
-                        if prefs.isAtOrBeforeWatermark(id: message.id, createdAt: message.createdAt) {
-                            return (nil, true)
-                        }
-                        if message.sender != vault.account,
-                            !prefs.isRead(id: message.id, createdAt: message.createdAt)
-                        {
-                            result.unread += 1
-                            countedExplicit.insert(message.id)
-                        }
-                    }
-                    return (page.count == 32 ? page.last : nil, false)
-                }
-                reachedWatermark = step.hitWatermark
-                cursor = step.next
-                if cursor != nil { await Task.yield() }
-            } while cursor != nil && !reachedWatermark
-            if !prefs.explicitUnreadIDs.isEmpty {
-                let extraUnread: Int = try vault.readTransaction {
-                    var extra = 0
-                    for explicitID in prefs.explicitUnreadIDs where !countedExplicit.contains(explicitID) {
-                        guard
-                            let bytes = try vault.get("group-message", key + "/" + explicitID.uuidString.lowercased()),
-                            let message = try? decoder.decode(GroupMessage.self, from: bytes),
-                            message.groupID == group, message.features?.reaction == nil,
-                            message.collabObj?.op != .patch, message.withheldReason == nil,
-                            message.sender != vault.account, message.delivery == .received,
-                            !prefs.isRead(id: message.id, createdAt: message.createdAt)
-                        else { continue }
-                        extra += 1
-                    }
-                    return extra
-                }
-                result.unread += extraUnread
-            }
-        }
-
-        if usedHistoryIndex {
+        if try vault.readTransaction({ try GroupsStore.isHistoryBackfillDoneInTransaction(vault, group: group) }) {
+            try await scanHistoryIndex(
+                vault, group: group, key: key, prefs: prefs, trackedLatest: trackedLatest,
+                decoder: decoder, latestMessage: &latestMessage, summary: &result)
             return result
         }
-
         // Legacy fallback for vaults with `group-message` rows predating `group-history`.
-        cursor = nil
+        var cursor: String?
         repeat {
             try Task.checkCancellation()
             cursor = try vault.readTransaction {
@@ -100,22 +126,11 @@ struct GroupInboxSummary: Sendable {
                 for id in page {
                     guard let bytes = try vault.get("group-message", id) else { continue }
                     let message = try decoder.decode(GroupMessage.self, from: bytes)
-                    guard message.groupID == group, message.features?.reaction == nil,
-                        message.collabObj?.op != .patch, message.withheldReason == nil,
-                        message.sender == vault.account ? message.delivery == .accepted : message.delivery == .received
-                    else { continue }
-                    if message.sender != vault.account,
-                        !prefs.isRead(id: message.id, createdAt: message.createdAt)
-                    {
+                    guard isEligible(message, group: group, account: vault.account) else { continue }
+                    if message.sender != vault.account, !prefs.isRead(id: message.id, createdAt: message.createdAt) {
                         result.unread += 1
                     }
-                    if let latest = result.latest,
-                        (latest.timestamp, latest.id.uuidString) >= (message.createdAt, message.id.uuidString)
-                    {
-                        continue
-                    }
-                    result.latest = Latest(
-                        id: message.id, timestamp: message.createdAt, line: NotificationAccess.line(message.text))
+                    updateLatest(message, current: &latestMessage, summary: &result)
                 }
                 return page.count == 32 ? page.last : nil
             }

@@ -169,6 +169,31 @@ struct GroupSKDMRequestItem: Decodable, Equatable, Sendable {
     let requester_device_id: UUID
     let requested_at: String
 
+    private enum CodingKeys: String, CodingKey {
+        case group_id, requester_id, requester_device_id, requested_at
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func decodeCanonicalUUID(_ key: CodingKeys) throws -> UUID {
+            let raw = try c.decode(String.self, forKey: key)
+            guard let uuid = UUID(uuidString: raw), uuid.uuidString.lowercased() == raw else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: key, in: c, debugDescription: "Expected canonical lowercase UUID")
+            }
+            return uuid
+        }
+        group_id = try decodeCanonicalUUID(.group_id)
+        requester_id = try decodeCanonicalUUID(.requester_id)
+        requester_device_id = try decodeCanonicalUUID(.requester_device_id)
+        let rawRequestedAt = try c.decode(String.self, forKey: .requested_at)
+        guard Self.parseRequestedAt(rawRequestedAt) != nil else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .requested_at, in: c, debugDescription: "Invalid requested_at ISO-8601 timestamp")
+        }
+        requested_at = rawRequestedAt
+    }
+
     var requestedAtDate: Date? {
         Self.parseRequestedAt(requested_at)
     }

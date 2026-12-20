@@ -174,6 +174,8 @@ final class AuditRound3CoreParityTests: XCTestCase {
             s=-\r\n\
             t=0 0\r\n\
             m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n\
+            a=ice-ufrag:ufrag1234\r\n\
+            a=ice-pwd:password12345678901234\r\n\
             a=fingerprint:sha-256 01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF\r\n\
             a=rtpmap:111 opus/48000/2\r\n
             """

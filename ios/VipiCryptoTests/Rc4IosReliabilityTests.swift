@@ -142,7 +142,14 @@ private final class Rc4StaticTokenSource: ChatAccessTokenSource {
         ufrag: String = "localufrag1"
     ) {
         self.localOfferSdp =
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:\(ufrag)\r\na=fingerprint:sha-256 \(localFingerprint)\r\na=rtpmap:111 opus/48000/2\r\n"
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:\(ufrag)",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 \(localFingerprint)",
+                "a=rtpmap:111 opus/48000/2"
+            ].joined(separator: "\r\n") + "\r\n"
         self.localAnswerSdp = self.localOfferSdp
     }
 
@@ -669,8 +676,15 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
         let callID = UUID()
         let callOffer = CallSignalPayload.makeOffer(
             callID: callID,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 "
+                    + "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:"
+                    + "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: nowMs + 400)
         let callMsgID = UUID()
         let routedCall = try aliceV2Core.queue(
@@ -1308,7 +1322,15 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
         callKit.deferIncomingReportCompletion = true
         let glareOfferID = UUID()
         let offerSdp1 =
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:ufragAAA\r\na=fingerprint:sha-256 11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\r\n"
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufragAAA",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 "
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:"
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+            ].joined(separator: "\r\n") + "\r\n"
         calls.handleIncomingSignal(
             .makeOffer(callID: glareOfferID, sdp: offerSdp1, sentAtMs: nowMs), from: peerID, nowMs: nowMs)
         XCTAssertEqual(calls.activeCall?.callID, glareOfferID)
@@ -1337,7 +1359,15 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
         XCTAssertEqual(calls.activeCall?.state, .connected)
 
         let sameUfragRedSdp =
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\na=ice-ufrag:ufragAAA\r\na=fingerprint:sha-256 11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\r\n"
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 63 111",
+                "a=ice-ufrag:ufragAAA",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 "
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:"
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+            ].joined(separator: "\r\n") + "\r\n"
         calls.handleIncomingSignal(
             .makeIceRestart(callID: glareOfferID, sdp: sameUfragRedSdp, sentAtMs: nowMs + 100),
             from: peerID, nowMs: nowMs + 100)
@@ -1350,7 +1380,15 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
         // Real ICE restart with NEW ufrag -> enters `.reconnecting` and fires dead-peer timeout!
         calls.reconnectingDeadPeerTimeoutDuration = .milliseconds(80)
         let newUfragSdp =
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:ufragBBB\r\na=fingerprint:sha-256 11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\r\n"
+            [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufragBBB",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 "
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:"
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+            ].joined(separator: "\r\n") + "\r\n"
         calls.handleIncomingSignal(
             .makeIceRestart(callID: glareOfferID, sdp: newUfragSdp, sentAtMs: nowMs + 200),
             from: peerID, nowMs: nowMs + 200)

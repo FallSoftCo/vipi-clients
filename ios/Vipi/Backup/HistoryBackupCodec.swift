@@ -193,10 +193,19 @@ enum HistoryBackupCodec {
         private func appendRecord(_ record: HistoryBackupRecord) throws {
             try Task.checkCancellation()
             guard !closed, validator.records < maxRecords else { throw Failure.damaged }
+            let normalizedRecord: HistoryBackupRecord
+            if case .peer(let peer) = record {
+                normalizedRecord = .peer(
+                    HistoryBackupPeer(
+                        id: peer.id, username: peer.username,
+                        displayName: HistoryBackupCodec.normalizeDisplayName(peer.displayName)))
+            } else {
+                normalizedRecord = record
+            }
             let index = uint32(UInt32(validator.records))
-            let raw = try serialize(record)
+            let raw = try serialize(normalizedRecord)
             guard (1...maxRecordBytes).contains(raw.count) else { throw Failure.damaged }
-            try validator.accept(record)
+            try validator.accept(normalizedRecord)
             let length = uint32(UInt32(raw.count + 16))
             let sealed = try AES.GCM.seal(
                 raw, using: key, nonce: AES.GCM.Nonce(data: header.suffix(8) + index),
@@ -328,9 +337,7 @@ enum HistoryBackupCodec {
             case .message(let message):
                 guard records > 0, peers.contains(message.peer), messages.insert(message.id).inserted,
                     validTime(message.createdAt), message.text.utf8.count <= 32768,
-                    message.text.unicodeScalars.contains(where: {
-                        !$0.properties.isWhitespace && !(0x1c...0x1f).contains($0.value)
-                    })
+                    message.text.unicodeScalars.contains(where: { !isBackupWhitespace($0) })
                 else { throw Failure.damaged }
             case .end(let count, let peerCount, let messageCount):
                 guard records > 0, count == records, peerCount == peers.count, messageCount == messages.count else {
@@ -340,6 +347,17 @@ enum HistoryBackupCodec {
             }
             records += 1
         }
+    }
+    private static func isBackupWhitespace(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.properties.isWhitespace || (0x1c...0x1f).contains(scalar.value)
+            || scalar.value == 0x0085 || scalar.value == 0x00A0
+    }
+    /// Normalizes whitespace-only `display_name` values (including NBSP/NEL/FS-US) to `nil`
+    /// without mutating non-blank values so BiDi/control checks still fail closed.
+    /// Never apply this to `username`, which stays strictly regex-validated.
+    static func normalizeDisplayName(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        return raw.unicodeScalars.allSatisfy(isBackupWhitespace) ? nil : raw
     }
     private static func validTime(_ value: Int64) -> Bool { (0...maxTimestamp).contains(value) }
     private static func serialize(_ record: HistoryBackupRecord) throws -> Data {
@@ -474,7 +492,10 @@ enum HistoryBackupCodec {
         case "peer":
             try keys(["type", "id", "username", "display_name"])
             return try .peer(
-                HistoryBackupPeer(id: uuid("id"), username: optional("username"), displayName: optional("display_name"))
+                HistoryBackupPeer(
+                    id: uuid("id"),
+                    username: optional("username"),
+                    displayName: optional("display_name").flatMap(normalizeDisplayName))
             )
         case "message":
             try keys(["type", "id", "peer_id", "direction", "sent_at_ms", "text"])

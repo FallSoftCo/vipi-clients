@@ -486,7 +486,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             }
         }
 
-        for msg in receivedMessages where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
+        for msg in receivedMessages where !msg.isNonTimelineEvent {
             onCommitted(msg)
         }
         return GroupBroadcastSyncResult(
@@ -546,7 +546,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 lastSenderRequestAtMs[item.group_id]?.removeValue(forKey: item.sender_id)
             }
         }
-        for msg in outcome.messages where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
+        for msg in outcome.messages where !msg.isNonTimelineEvent {
             onCommitted(msg)
         }
         return outcome.messages
@@ -639,7 +639,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     func replayQuarantined(group: GroupSnapshot, senderID: UUID? = nil) throws -> [GroupMessage] {
         let recovered = try worker.replayQuarantined(
             group: group, senderID: senderID, blockedSnapshot: blockedPeersProvider(), nowMs: nowMs)
-        for msg in recovered where msg.features?.reaction == nil && msg.collabObj?.op != .patch {
+        for msg in recovered where !msg.isNonTimelineEvent {
             onCommitted(msg)
         }
         return recovered

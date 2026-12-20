@@ -75,7 +75,8 @@ public struct AvailabilityViewModel: Identifiable, Equatable, Hashable, Sendable
         return slots.first { $0.id == lockedSlotID }
     }
 
-    /// Live best-slot winner: most `yes`, tie-break fewest `no`, then most `maybe`, then earliest `start_ms`.
+    /// Live best-slot winner: most `yes`, tie-break fewest `no`, then most `maybe`, then earliest `start_ms`,
+    /// then ascending `rank`, then ascending `id`.
     public var bestSlotID: String? {
         let candidates = slots.filter { $0.yesCount > 0 || $0.maybeCount > 0 }
         guard !candidates.isEmpty else { return nil }
@@ -84,6 +85,7 @@ public struct AvailabilityViewModel: Identifiable, Equatable, Hashable, Sendable
             if lhs.noCount != rhs.noCount { return lhs.noCount < rhs.noCount }
             if lhs.maybeCount != rhs.maybeCount { return lhs.maybeCount > rhs.maybeCount }
             if lhs.startMs != rhs.startMs { return lhs.startMs < rhs.startMs }
+            if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
             return lhs.id < rhs.id
         }
         return sorted.first?.id

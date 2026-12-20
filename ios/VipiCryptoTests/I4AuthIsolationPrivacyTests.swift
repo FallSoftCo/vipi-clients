@@ -237,7 +237,8 @@ import XCTest
         func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String {
             _ = (iceServers, forceRelay)
             return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 "
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:password12345678901234\r\n"
+                + "a=fingerprint:sha-256 "
                 + "A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0\r\n"
         }
         func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {

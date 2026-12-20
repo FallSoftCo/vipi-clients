@@ -376,7 +376,7 @@ enum HomeInboxSearch {
         let recent = Array(messages.suffix(200))
         return
             (try? vault.readTransaction {
-                for message in recent where message.features?.reaction == nil && message.delivery != .withheld {
+                for message in recent where !message.isNonTimelineEvent && message.delivery != .withheld {
                     let renderID = message.renderID
                     let resident = residentByMessage[renderID.lowercased()] ?? []
                     if ConversationSearch.matchMessageInTransaction(

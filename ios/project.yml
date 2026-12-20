@@ -291,6 +291,8 @@ targets:
         buildPhase: resources
       - path: ../qa/backup/android-history-v1.vipihistory
         buildPhase: resources
+      - path: ../qa/backup/vectors.json
+        buildPhase: resources
       - path: ../qa/immersion/corpus.json
         buildPhase: resources
       - path: ../qa/immersion/speech.json

@@ -225,14 +225,35 @@ struct GroupMessage: Codable, Identifiable, Equatable, Sendable {
     var broadcastSeq: Int? = nil
     var paymentRequest: PaymentRequestPayload? = nil
     var callMe: CallMePayload? = nil
+    var ignoredReactionEvent: Bool? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
+
+    var isNonTimelineEvent: Bool {
+        ignoredReactionEvent == true || features?.reaction != nil || collabObj?.op == .patch
+    }
 
     var isInFlightPendingSend: Bool {
         broadcastSeq == nil && (delivery == .queued || delivery == .sending)
     }
 
     var isUnsequencedTerminalFailure: Bool {
-        broadcastSeq == nil && (delivery == .failed || delivery == .expired)
+        broadcastSeq == nil
+            && (delivery == .failed || delivery == .expired
+                || delivery == .membershipChanged || delivery == .identityChanged)
+    }
+
+    /// Canonical inbox "latest message" comparison matching Android `compareEligibleForInbox`:
+    /// sequenced GV2 messages outrank unsequenced legacy rows, then higher `broadcastSeq`,
+    /// then later `createdAt`, then lexicographically larger lowercase `id`.
+    static func isOrderedAfterForInbox(_ lhs: GroupMessage, _ rhs: GroupMessage) -> Bool {
+        let lhsHasSeq = lhs.broadcastSeq != nil
+        let rhsHasSeq = rhs.broadcastSeq != nil
+        if lhsHasSeq != rhsHasSeq { return lhsHasSeq }
+        if let lSeq = lhs.broadcastSeq, let rSeq = rhs.broadcastSeq, lSeq != rSeq {
+            return lSeq > rSeq
+        }
+        if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+        return lhs.id.uuidString.lowercased() > rhs.id.uuidString.lowercased()
     }
 
     private var sortBucket: Int {

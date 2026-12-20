@@ -378,8 +378,15 @@ final class Round4RedTeamRuntimeTests: XCTestCase {
         XCTAssertTrue(session.ensureVoiceCalls().isCallTombstoned(peer: peerA, callID: callIDA))
         let lateOffer = CallSignalPayload.makeOffer(
             callID: callIDA,
-            sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00\r\n",
+            sdp: [
+                "v=0",
+                "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+                "a=ice-ufrag:ufrag1234",
+                "a=ice-pwd:password12345678901234",
+                "a=fingerprint:sha-256 "
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:"
+                    + "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+            ].joined(separator: "\r\n") + "\r\n",
             sentAtMs: clock)
         session.ensureVoiceCalls().handleIncomingSignal(lateOffer, from: peerA, nowMs: clock)
         XCTAssertNil(session.ensureVoiceCalls().activeCall)
@@ -651,6 +658,8 @@ final class Round4RedTeamRuntimeTests: XCTestCase {
             "s=-",
             "t=0 0",
             "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+            "a=ice-ufrag:ufrag1234",
+            "a=ice-pwd:password12345678901234",
             "a=fingerprint:sha-256 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF",
             ""
         ].joined(separator: "\r\n")
