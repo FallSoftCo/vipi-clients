@@ -1322,4 +1322,5 @@
     <string name="inbox_find_by_username" formatted="false">按使用者名稱尋找</string>
     <string name="inbox_search_prompt" formatted="false">搜尋聊天</string>
     <string name="inbox_search_empty">沒有符合「%1$s」的聊天。</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">正在同步加密…</string>
 </resources>

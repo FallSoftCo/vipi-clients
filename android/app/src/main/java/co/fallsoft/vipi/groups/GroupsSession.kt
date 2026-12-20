@@ -117,6 +117,11 @@ internal class GroupsSession(
         return !closed && isActive(id) && membership.current(id) == null
     }
 
+    fun isBootstrapSyncPending(id: UUID): Boolean {
+        val observed = revision
+        return !closed && v2.bootstrapRecovery.isBootstrapSyncPending(id)
+    }
+
     fun hasMembershipConflict(id: UUID): Boolean {
         val observed = revision
         return store.vault.transaction {
@@ -192,24 +197,17 @@ internal class GroupsSession(
         snapshot: GroupSnapshot,
         wasActive: Boolean,
         previousEpoch: Int?,
-    ) {
-        store.vault.transaction {
-            val existing = membership.currentInTransaction(snapshot.id)
-            val storedEpoch = membership.storedEpochInTransaction(snapshot.id)
-            val selfJoinedEpoch = snapshot.members.firstOrNull { it.id == account }?.joinedEpoch
-            val alreadyBootstrappedCurrentJoin =
-                wasActive &&
-                    existing != null &&
-                    existing.contains(account) &&
-                    (storedEpoch ?: previousEpoch ?: 0) >= snapshot.epoch &&
-                    (selfJoinedEpoch == null ||
-                        storedEpoch == null ||
-                        selfJoinedEpoch <= storedEpoch)
-            if (!alreadyBootstrappedCurrentJoin) {
-                clearActiveAuthorizationInTransaction(snapshot.id)
-            }
-        }
-    }
+    ) =
+        clearActiveAuthorizationForRejoinPostCommit(
+            account = account,
+            store = store,
+            membership = membership,
+            senderKeys = v2.senderKeys,
+            bootstrapRecovery = v2.bootstrapRecovery,
+            snapshot = snapshot,
+            wasActive = wasActive,
+            previousEpoch = previousEpoch,
+        )
 
     suspend fun refresh(silent: Boolean = false): Boolean {
         if (closed) return false
@@ -272,17 +270,27 @@ internal class GroupsSession(
                     clearActiveAuthorizationInTransaction(gid)
                 }
             }
+            for (gid in newlyDepartedIds + rejoinedIds) {
+                v2.bootstrapRecovery.clearGroup(gid)
+            }
         }
         val resolvedGroups =
             listing.groups.map { raw ->
                 val previous = group(raw.id)
                 val selfJoinedEpoch = raw.members.firstOrNull { it.id == account }?.joinedEpoch
                 if (selfJoinedEpoch != null) {
-                    store.vault.transaction {
-                        val storedEpoch = membership.storedEpochInTransaction(raw.id)
-                        if (storedEpoch != null && selfJoinedEpoch > storedEpoch) {
-                            clearActiveAuthorizationInTransaction(raw.id)
+                    val cleared =
+                        store.vault.transaction {
+                            val storedEpoch = membership.storedEpochInTransaction(raw.id)
+                            if (storedEpoch != null && selfJoinedEpoch > storedEpoch) {
+                                clearActiveAuthorizationInTransaction(raw.id)
+                                true
+                            } else {
+                                false
+                            }
                         }
+                    if (cleared) {
+                        v2.bootstrapRecovery.clearGroup(raw.id)
                     }
                 }
                 v2.detectDepartureAndMarkRotation(previous, raw)
@@ -342,6 +350,13 @@ internal class GroupsSession(
         loaded = true
         revision++
         return true
+    }
+
+    internal fun putIfActive(raw: GroupSnapshot) {
+        if (closed || !isActive(raw.id)) return
+        val savedEpoch = store.snapshots().firstOrNull { it.id == raw.id }?.epoch
+        if (savedEpoch != null && raw.epoch < savedEpoch) return
+        put(raw)
     }
 
     internal fun put(raw: GroupSnapshot) {
@@ -450,6 +465,7 @@ internal class GroupsSession(
                 clearActiveAuthorizationInTransaction(group.id)
                 store.vault.remove("group-operation", opScope)
             }
+            v2.bootstrapRecovery.clearGroup(group.id)
             onGroupLeft(group.id)
             reloadSavedGroups()
             true
@@ -767,30 +783,96 @@ internal class GroupsSession(
         }
     }
 
-    private suspend fun runSynchronizePass(): Boolean =
-        executeGroupsSynchronizePass(
-            refresh = { refresh(silent = true) },
-            groups = { groups },
-            isClosed = { closed },
-            retryHeld = { retryHeld(it, silent = true) },
-            flushControls = { g -> flushPendingV2Controls(store, v2, g, blockedPeersProvider()) },
-            syncV2Broadcasts = { g ->
-                val synced =
-                    v2.syncGroupBroadcasts(g, blockedPeersProvider()) { msg ->
+    private suspend fun runSynchronizePass(): Boolean {
+        val completed =
+            executeGroupsSynchronizePass(
+                refresh = { refresh(silent = true) },
+                groups = { groups },
+                isClosed = { closed },
+                retryHeld = { retryHeld(it, silent = true) },
+                flushControls = { g ->
+                    flushPendingV2Controls(store, v2, g, blockedPeersProvider())
+                },
+                syncV2Broadcasts = { g ->
+                    val synced =
+                        v2.syncGroupBroadcasts(g, blockedPeersProvider()) { msg ->
+                            committed(msg)
+                            arrivals.values.toList().forEach { it(msg) }
+                        }
+                    if (synced.isNotEmpty()) revision++
+                },
+                retryQueued = {
+                    val queued =
+                        groups
+                            .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
+                            .sortedBy { it.createdAt }
+                            .take(50)
+                    queued.forEach { if (!closed) retry(it, silent = true) }
+                },
+            )
+        if (!closed) {
+            val blocked = blockedPeersProvider()
+            val nowMs = System.currentTimeMillis()
+            suspendRunCatching {
+                v2.bootstrapRecovery.retryAllPendingBootstraps(
+                    groupsById = groups.associateBy { it.id },
+                    nowMs = nowMs,
+                    onGroupUpdated = ::putIfActive,
+                    onCommitted = { msg ->
                         committed(msg)
                         arrivals.values.toList().forEach { it(msg) }
-                    }
-                if (synced.isNotEmpty()) revision++
-            },
-            retryQueued = {
-                val queued =
-                    groups
-                        .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
-                        .sortedBy { it.createdAt }
-                        .take(50)
-                queued.forEach { if (!closed) retry(it, silent = true) }
-            },
-        )
+                    },
+                )
+            }
+            for (g in groups) {
+                if (closed || !g.isV2) continue
+                if (membership.current(g.id) == null) {
+                    if (v2.bootstrapRecovery.requestBootstrapIfNeeded(g, blocked)) revision++
+                } else {
+                    v2.bootstrapRecovery.rerequestQuarantinedSenders(g, blocked)
+                }
+            }
+            pollPendingSkdmRequests()
+        }
+        return completed
+    }
+
+    suspend fun onGroupOpened(groupId: UUID) {
+        if (closed) return
+        refresh(silent = true)
+        val g = group(groupId) ?: return
+        if (!g.isV2) return
+        val blocked = blockedPeersProvider()
+        if (membership.current(g.id) == null) {
+            if (v2.bootstrapRecovery.requestBootstrapIfNeeded(g, blocked)) revision++
+        } else {
+            v2.bootstrapRecovery.rerequestQuarantinedSenders(g, blocked)
+        }
+    }
+
+    suspend fun onReconnected() {
+        if (closed) return
+        val blocked = blockedPeersProvider()
+        for (g in groups) {
+            if (closed || !g.isV2) continue
+            if (membership.current(g.id) == null) {
+                if (v2.bootstrapRecovery.requestBootstrapIfNeeded(g, blocked)) revision++
+            } else {
+                v2.bootstrapRecovery.rerequestQuarantinedSenders(g, blocked)
+            }
+        }
+        pollPendingSkdmRequests()
+    }
+
+    suspend fun pollPendingSkdmRequests() {
+        if (closed) return
+        suspendRunCatching {
+            v2.pollAndRespondPendingSkdmRequests(
+                groups.associateBy { it.id },
+                blockedPeersProvider(),
+            )
+        }
+    }
 
     suspend fun ensureFullRoster(groupId: UUID): GroupSnapshot? =
         group(groupId)?.let { current ->
@@ -815,12 +897,17 @@ internal class GroupsSession(
             true
         } ?: false
 
-    fun receiveSkdm(item: GroupIncoming) {
+    suspend fun receiveSkdm(item: GroupIncoming) {
         check(!closed)
-        v2.receiveSkdmEnvelope(item, group(item.group)) { msg ->
-            committed(msg)
-            arrivals.values.toList().forEach { it(msg) }
-        }
+        v2.receiveSkdmEnvelopeAndRefresh(
+            item = item,
+            group = group(item.group),
+            onGroupUpdated = ::putIfActive,
+            onCommitted = { msg ->
+                committed(msg)
+                arrivals.values.toList().forEach { it(msg) }
+            },
+        )
         revision++
     }
 
@@ -977,6 +1064,7 @@ internal class GroupsSession(
         pendingDone.first?.complete(false)
         pendingDone.second?.complete(false)
         recoveryReview = null
+        v2.bootstrapRecovery.clearAll()
         arrivals.clear()
         groups = emptyList()
         departedGroups = emptyList()

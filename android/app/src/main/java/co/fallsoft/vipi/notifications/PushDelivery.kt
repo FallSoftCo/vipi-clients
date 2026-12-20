@@ -66,6 +66,7 @@ internal object PushDelivery {
     const val ACTION_OPEN_CALL = "co.fallsoft.vipi.OPEN_CALL"
     const val ACTION_ANSWER_CALL = "co.fallsoft.vipi.ANSWER_CALL"
     const val ACTION_DECLINE_CALL = "co.fallsoft.vipi.DECLINE_CALL"
+    internal const val TAG_SKDM_SYNC_ONLY = "vipi-skdm-sync-only"
     private const val INBOX_WORK = "vipi-inbox"
     private const val REGISTER_WORK = "vipi-push-registration"
     private const val GROUP = "vipi-delivery"
@@ -133,10 +134,33 @@ internal object PushDelivery {
      * successor job so wakeups arriving during an active drain are never lost while offline/push
      * storms can never build unbounded WorkManager chains.
      */
-    internal fun decideInboxEnqueueAction(states: List<WorkInfo.State>): InboxEnqueueAction {
-        val hasQueued = states.any { it == WorkInfo.State.ENQUEUED || it == WorkInfo.State.BLOCKED }
-        if (hasQueued) return InboxEnqueueAction.COALESCE_NOOP
-        val hasRunning = states.any { it == WorkInfo.State.RUNNING }
+    internal fun decideInboxEnqueueAction(states: List<WorkInfo.State>): InboxEnqueueAction =
+        decideInboxEnqueueAction(
+            states.map { it to false },
+            incomingIsSkdmSyncOnly = false,
+        )
+
+    /**
+     * Tag-aware 2-slot coalescing decision: upgrades queued silent `skdm_sync` work when an
+     * alerting request (`normal`/`call`) arrives, never downgrades a queued alerting request with
+     * `skdm_sync`, and coalesces duplicate `skdm_sync` requests cleanly.
+     */
+    internal fun decideInboxEnqueueAction(
+        workItems: List<Pair<WorkInfo.State, Boolean>>,
+        incomingIsSkdmSyncOnly: Boolean,
+    ): InboxEnqueueAction {
+        val queued = workItems.filter { (state, _) ->
+            state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED
+        }
+        val hasRunning = workItems.any { (state, _) -> state == WorkInfo.State.RUNNING }
+        if (queued.isNotEmpty()) {
+            val allQueuedSkdmOnly = queued.all { (_, skdmOnly) -> skdmOnly }
+            if (allQueuedSkdmOnly && !incomingIsSkdmSyncOnly) {
+                return if (hasRunning) InboxEnqueueAction.APPEND_SUCCESSOR
+                else InboxEnqueueAction.ENQUEUE_REPLACE
+            }
+            return InboxEnqueueAction.COALESCE_NOOP
+        }
         return if (hasRunning) InboxEnqueueAction.APPEND_SUCCESSOR
         else InboxEnqueueAction.ENQUEUE_REPLACE
     }
@@ -149,14 +173,18 @@ internal object PushDelivery {
         request: OneTimeWorkRequest,
         awaitCommit: Boolean = false,
     ): InboxEnqueueAction {
-        val states = runCatching {
+        val workItems = runCatching {
             workManager
                 .getWorkInfosForUniqueWork(uniqueName)
                 .get(ENQUEUE_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .map { it.state }
+                .map { it.state to (TAG_SKDM_SYNC_ONLY in it.tags) }
         }
             .getOrDefault(emptyList())
-        val action = decideInboxEnqueueAction(states)
+        val action =
+            decideInboxEnqueueAction(
+                workItems,
+                incomingIsSkdmSyncOnly = TAG_SKDM_SYNC_ONLY in request.tags,
+            )
         val operation =
             when (action) {
                 InboxEnqueueAction.COALESCE_NOOP -> null
@@ -179,12 +207,22 @@ internal object PushDelivery {
         registration: Boolean = false,
         immediateFallback: Boolean = false,
         sdkInt: Int = Build.VERSION.SDK_INT,
+        urgency: String? = null,
     ): OneTimeWorkRequest {
+        val data =
+            if (urgency != null) {
+                workDataOf("registration" to registration, "urgency" to urgency)
+            } else {
+                workDataOf("registration" to registration)
+            }
         val builder =
             OneTimeWorkRequestBuilder<InboxWorker>()
-                .setInputData(workDataOf("registration" to registration))
+                .setInputData(data)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .addTag(GROUP)
+        if (urgency == "skdm_sync") {
+            builder.addTag(TAG_SKDM_SYNC_ONLY)
+        }
         // Immediate non-registration fallback wakeups from VipiMessagingService omit
         // NetworkType.CONNECTED on the first expedited attempt so Doze connectivity gating cannot
         // stall recovery while Play Services' high-priority network allowlist is active.
@@ -204,6 +242,7 @@ internal object PushDelivery {
         registration: Boolean = false,
         immediateFallback: Boolean = false,
         synchronous: Boolean = false,
+        urgency: String? = null,
     ) {
         if (!BuildConfig.FIREBASE_CONFIGURED) return
         val appContext = context.applicationContext
@@ -211,6 +250,7 @@ internal object PushDelivery {
             buildInboxWorkRequest(
                 registration = registration,
                 immediateFallback = immediateFallback,
+                urgency = urgency,
             )
         val uniqueName = if (registration) REGISTER_WORK else INBOX_WORK
         val enqueue = {

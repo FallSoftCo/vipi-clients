@@ -1375,4 +1375,1226 @@ class GroupsV2CoordinatorAndAuditUnitTest {
         )
         assertEquals("Quarantine before ack!", bob.store.message(groupId, sent.id)?.text)
     }
+
+    @Test
+    fun rc5Gate4eStaleSnapshotDefersSkdmReceiptUntilFullRefreshAndResolvesTitle() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val now = 1_765_670_400_000L
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay =
+            InMemoryV2Relay(
+                groupId = groupId,
+                epoch = 2,
+                parties = mutableListOf(alice, bob),
+                initialSeq = 0L,
+            )
+        val rotatedKey = GroupTitleCrypto.newKey()
+        val encTitle = GroupTitleCrypto.encrypt("RC5 Live Room", rotatedKey)
+        val serverSnap = relay.snapshot().copy(title = "", encryptedTitle = encTitle)
+        bootstrapParties(groupId, alice, listOf(alice, bob), serverSnap)
+        alice.vault.transaction {
+            GroupTitleCrypto.saveKeyInTransaction(rotatedKey, 2, groupId, alice.vault)
+        }
+        // Clear Bob's local auth, title key, and snapshot to simulate post-`pm clear` takeover.
+        bob.vault.transaction {
+            bob.membership.clearActiveAuthorizationInTransaction(groupId)
+            bob.vault.remove("group-title-key", groupId.toString())
+            bob.vault.remove("group-roster", groupId.toString())
+        }
+        val aliceCoord = newCoordinator(alice, relay)
+        aliceCoord.handleSkdmRequested(serverSnap, bob.id)
+        val skdmWire = relay.pendingSkdms[bob.id]?.single()
+        assertNotNull("Alice must send SKDM + bootstrap packet to Bob", skdmWire)
+        val skdmIncoming = GroupIncoming.parse(skdmWire!!, bob.id)
+
+        // Simulate Bob right after `pm clear`: no approved roster, no title key, stale epoch 1
+        // snap.
+        val staleSnap = serverSnap.copy(epoch = 1, isCompactSummary = true, members = emptyList())
+        val baseTransport = relay.transportFor(bob)
+        var fullDetailFetched = false
+        val detailTransport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "GET" && path == "/v1/groups/$groupId") {
+                        assertFalse(
+                            "Full refresh must omit since_epoch",
+                            query.containsKey("since_epoch"),
+                        )
+                        fullDetailFetched = true
+                        return snapshotWireJson(serverSnap)
+                    }
+                    return baseTransport.request(method, path, body, device, query)
+                }
+            }
+        val bobCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(detailTransport, bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+            )
+
+        // Step 1: Sync receive against stale/compact snapshot MUST NOT ACK group-receipt!
+        bobCoord.receiveSkdmEnvelope(skdmIncoming, group = staleSnap, nowMs = now)
+        assertNull(bob.membership.current(groupId))
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isNotEmpty())
+        assertNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+
+        // Re-delivery before bootstrap finishes must also NOT prematurely write group-receipt.
+        bobCoord.receiveSkdmEnvelope(skdmIncoming, group = null, nowMs = now + 10L)
+        assertNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+
+        // Step 2: Suspend refresh fetches full snapshot, bootstraps, resolves title, and ACKs!
+        var updatedSnap: GroupSnapshot? = null
+        bobCoord.receiveSkdmEnvelopeAndRefresh(
+            item = skdmIncoming,
+            group = staleSnap,
+            nowMs = now + 20L,
+            onGroupUpdated = { updatedSnap = it },
+        )
+        assertTrue("Full roster must be fetched", fullDetailFetched)
+        assertNotNull(bob.membership.current(groupId))
+        assertEquals(2, bob.vault.transaction { bob.membership.storedEpochInTransaction(groupId) })
+        assertEquals("RC5 Live Room", updatedSnap?.title)
+        assertTrue(rotatedKey.contentEquals(GroupTitleCrypto.loadRecord(groupId, bob.vault)?.key))
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isEmpty())
+        assertNotNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+    }
+
+    @Test
+    fun staleNonCompactSnapshotDoesNotDiscardValidRejoinBootstrapPacket() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val now = 1_765_670_400_000L
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay = InMemoryV2Relay(groupId, epoch = 2, parties = mutableListOf(alice, bob))
+        val snapEpoch2 = relay.snapshot()
+        bootstrapParties(groupId, alice, listOf(alice, bob), snapEpoch2)
+
+        // Simulate kick + re-join at epoch 4 while Bob still has a non-compact stale epoch 2 snap.
+        relay.epoch = 4
+        val snapEpoch4 =
+            relay
+                .snapshot()
+                .copy(
+                    epoch = 4,
+                    members =
+                        listOf(
+                            alice.member().copy(joinedEpoch = 1),
+                            bob.member().copy(joinedEpoch = 4),
+                        ),
+                )
+        val rotatedKey = GroupTitleCrypto.newKey()
+        val encTitle = GroupTitleCrypto.encrypt("Rejoined Room", rotatedKey)
+        val freshSnapEpoch4 = snapEpoch4.copy(title = "", encryptedTitle = encTitle)
+        alice.vault.transaction {
+            GroupTitleCrypto.saveKeyInTransaction(rotatedKey, 4, groupId, alice.vault)
+        }
+        newCoordinator(alice, relay).handleSkdmRequested(freshSnapEpoch4, bob.id)
+        val skdmIncoming = GroupIncoming.parse(relay.pendingSkdms[bob.id]!!.single(), bob.id)
+
+        val baseTransport = relay.transportFor(bob)
+        val refreshTransport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject =
+                    if (method == "GET" && path == "/v1/groups/$groupId")
+                        snapshotWireJson(freshSnapEpoch4)
+                    else baseTransport.request(method, path, body, device, query)
+            }
+        val bobCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(refreshTransport, bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+            )
+
+        // Against stale non-compact epoch 2 snapshot, pending bootstrap MUST NOT be discarded!
+        bobCoord.receiveSkdmEnvelope(skdmIncoming, group = snapEpoch2, nowMs = now)
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isNotEmpty())
+        assertNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+
+        var updated: GroupSnapshot? = null
+        bobCoord.receiveSkdmEnvelopeAndRefresh(
+            item = skdmIncoming,
+            group = snapEpoch2,
+            nowMs = now + 50L,
+            onGroupUpdated = { updated = it },
+        )
+        assertEquals(4, bob.vault.transaction { bob.membership.storedEpochInTransaction(groupId) })
+        assertEquals("Rejoined Room", updated?.title)
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isEmpty())
+        assertNotNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+    }
+
+    @Test
+    fun quietRoomAutoBootstrapThrottleQuarantineRerequestAndPendingSkdmPolling() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val carol = JvmV2Party(name = "Carol", role = GroupRole.ADMIN, pairwiseShared = shared)
+        val dave = JvmV2Party(name = "Dave", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay =
+            InMemoryV2Relay(
+                groupId = groupId,
+                epoch = 1,
+                parties = mutableListOf(alice, carol, dave, bob),
+            )
+        val snap = relay.snapshot()
+        val clock = AtomicLong(100_000L)
+        val bobCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(relay.transportFor(bob), bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { 1_765_670_400_000L },
+            )
+
+        // Carol is blocked in vault -> only Alice (owner) must be targeted; Dave (member) excluded.
+        bob.vault.transaction { bob.vault.put("blocked", carol.id.toString(), byteArrayOf(1)) }
+        assertTrue(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertTrue(bobCoord.bootstrapRecovery.isBootstrapSyncPending(groupId))
+        assertEquals(1, relay.skdmRequests.size)
+        assertEquals(listOf(alice.id), relay.skdmRequests.single().second)
+
+        // Throttled within 60s.
+        clock.addAndGet(59_999L)
+        assertFalse(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertEquals(1, relay.skdmRequests.size)
+
+        // Allowed again at >= 60s.
+        clock.addAndGet(1L)
+        assertTrue(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertEquals(2, relay.skdmRequests.size)
+
+        // Quarantine sender re-request after bootstrap targets unblocked quarantined sender only.
+        bootstrapParties(groupId, alice, listOf(alice, carol, dave, bob), snap)
+        assertFalse(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertFalse(bobCoord.bootstrapRecovery.isBootstrapSyncPending(groupId))
+        val qUnblocked =
+            QuarantinedBroadcast(
+                groupId = groupId,
+                seq = 1L,
+                messageId = UUID.randomUUID(),
+                senderId = dave.id,
+                senderDeviceId = dave.device.id,
+                epoch = 1,
+                kind = "message",
+                cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                ciphertextB64 = Base64.getEncoder().encodeToString(ByteArray(32) { 0x11 }),
+                attachmentIds = emptyList(),
+                silent = false,
+                createdAtMs = 1_765_670_400_000L,
+                quarantinedAtMs = 1_765_670_400_000L,
+            )
+        bob.senderKeys.quarantineBroadcast(qUnblocked)
+        bob.senderKeys.quarantineBroadcast(qUnblocked.copy(seq = 2L, senderId = carol.id))
+        assertTrue(bobCoord.bootstrapRecovery.rerequestQuarantinedSenders(snap, emptySet()))
+        assertEquals(3, relay.skdmRequests.size)
+        assertEquals(listOf(dave.id), relay.skdmRequests.last().second)
+
+        // GET /v1/groups/skdm-requests tolerates 404 and parses +00:00 ISO-8601 on 200.
+        val aliceBase = relay.transportFor(alice)
+        val transport404 =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "GET" && path == "/v1/groups/skdm-requests") {
+                        throw ServiceFailure(404, "not_found")
+                    }
+                    return aliceBase.request(method, path, body, device, query)
+                }
+            }
+        assertTrue(GroupsV2Api(transport404, alice.device).pendingSkdmRequests().isEmpty())
+
+        val transport200 =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "GET" && path == "/v1/groups/skdm-requests") {
+                        return JSONObject()
+                            .put(
+                                "requests",
+                                JSONArray()
+                                    .put(
+                                        JSONObject()
+                                            .put("group_id", groupId.toString())
+                                            .put("requester_id", bob.id.toString())
+                                            .put("requester_device_id", bob.device.id.toString())
+                                            .put("requested_at", "2026-12-20T12:34:56+00:00")
+                                    ),
+                            )
+                    }
+                    return aliceBase.request(method, path, body, device, query)
+                }
+            }
+        val parsed = GroupsV2Api(transport200, alice.device).pendingSkdmRequests()
+        assertEquals(1, parsed.size)
+        assertEquals(
+            Instant.parse("2026-12-20T12:34:56Z").toEpochMilli(),
+            parsed.single().requestedAtMs,
+        )
+        val aliceCoord =
+            GroupsV2Coordinator(
+                account = alice.id,
+                api = GroupsAPI(transport200, alice.device),
+                store = alice.store,
+                membership = alice.membership,
+                senderKeys = alice.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+            )
+        // Blocked requester in vault must be skipped.
+        alice.vault.transaction { alice.vault.put("blocked", bob.id.toString(), byteArrayOf(1)) }
+        aliceCoord.pollAndRespondPendingSkdmRequests(mapOf(groupId to snap), emptySet())
+        assertTrue(relay.pendingSkdms[bob.id].orEmpty().isEmpty())
+
+        alice.vault.transaction { alice.vault.remove("blocked", bob.id.toString()) }
+        aliceCoord.pollAndRespondPendingSkdmRequests(mapOf(groupId to snap), emptySet())
+        assertTrue(relay.pendingSkdms[bob.id].orEmpty().isNotEmpty())
+
+        // Silent FCM payload kind == "skdm_sync" must be accepted.
+        assertTrue(
+            co.fallsoft.vipi.notifications.VipiMessagingService.shouldHandlePushData(
+                mapOf("kind" to "skdm_sync")
+            )
+        )
+    }
+
+    @Test
+    fun blockedSenderQuarantinedMessageAndControlDeletedWithoutApplying() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val now = 1_765_670_400_000L
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.ADMIN, pairwiseShared = shared)
+        val carol = JvmV2Party(name = "Carol", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay = InMemoryV2Relay(groupId, 1, mutableListOf(alice, bob))
+        val snap = relay.snapshot()
+        bootstrapParties(groupId, alice, listOf(alice, bob), snap)
+        val initialRev = alice.membership.current(groupId)!!.revision
+
+        // Install Bob's REAL sender key on Alice so removing the block check WOULD decrypt & apply!
+        val bobCoord = newCoordinator(bob, relay)
+        bobCoord.handleSkdmRequested(snap, alice.id)
+        val bobSkdm = GroupIncoming.parse(relay.pendingSkdms[alice.id]!!.single(), alice.id)
+        val aliceCoord = newCoordinator(alice, relay)
+        aliceCoord.receiveSkdmEnvelope(bobSkdm, group = snap, nowMs = now)
+
+        val realMsgId = UUID.randomUUID()
+        val realMsgCipher =
+            bob.senderKeys.encryptOrLoadPendingBroadcast(
+                groupId = groupId,
+                messageId = realMsgId,
+                expectedEpoch = 1,
+                kind = "message",
+                plaintextProvider = {
+                    GroupsV2BroadcastCodec.buildBroadcastPayloadInTransaction(
+                            account = bob.id,
+                            deviceId = bob.device.id,
+                            store = bob.store,
+                            group = snap,
+                            message =
+                                GroupMessage(
+                                    id = realMsgId,
+                                    group = groupId,
+                                    sender = bob.id,
+                                    epoch = 1,
+                                    membershipRevision = initialRev,
+                                    text = "Blocked real ciphertext",
+                                    createdAt = now,
+                                    delivery = GroupDelivery.QUEUED,
+                                    broadcastSeq = null,
+                                ),
+                            approvedRevision = initialRev,
+                            nowMs = now,
+                        )
+                        .encode()
+                },
+                nowMs = now,
+            )
+        val prevMembers = listOf(alice.v2Member(), bob.v2Member()).sortedBy { it.canonicalUserId }
+        val nextMembers = (prevMembers + carol.v2Member()).sortedBy { it.canonicalUserId }
+        val gidLower = groupId.toString().lowercase(Locale.ROOT)
+        val realControl =
+            CompactGroupControl(
+                groupId = gidLower,
+                action = CompactGroupControlAction.ADD,
+                epoch = 1,
+                fromRevision = initialRev,
+                toRevision = initialRev + 1,
+                prevRosterHash = GroupsV2RosterHash.compute(gidLower, initialRev, prevMembers),
+                nextRosterHash = GroupsV2RosterHash.compute(gidLower, initialRev + 1, nextMembers),
+                delta = CompactGroupControlDelta(added = listOf(carol.v2Member())),
+                actorId = bob.id.toString().lowercase(Locale.ROOT),
+            )
+        val realCtrlId = UUID.randomUUID()
+        val realCtrlCipher =
+            bob.senderKeys.encryptOrLoadPendingBroadcast(
+                groupId = groupId,
+                messageId = realCtrlId,
+                expectedEpoch = 1,
+                kind = "control",
+                plaintextProvider = {
+                    realControl.toCanonicalJson().toByteArray(Charsets.UTF_8)
+                },
+                nowMs = now,
+            )
+        val qMsg =
+            QuarantinedBroadcast(
+                groupId = groupId,
+                seq = 7L,
+                messageId = realMsgId,
+                senderId = bob.id,
+                senderDeviceId = bob.device.id,
+                epoch = 1,
+                kind = "message",
+                cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                ciphertextB64 = Base64.getEncoder().encodeToString(realMsgCipher),
+                attachmentIds = emptyList(),
+                silent = false,
+                createdAtMs = now,
+                quarantinedAtMs = now,
+            )
+        val qControl =
+            qMsg.copy(
+                seq = 8L,
+                messageId = realCtrlId,
+                kind = "control",
+                ciphertextB64 = Base64.getEncoder().encodeToString(realCtrlCipher),
+            )
+        alice.senderKeys.quarantineBroadcast(qMsg)
+        alice.senderKeys.quarantineBroadcast(qControl)
+        alice.vault.transaction { alice.vault.put("blocked", bob.id.toString(), byteArrayOf(1)) }
+        val authState =
+            GroupsV2BroadcastCodec.loadSyncAuthState(alice.store, alice.membership, groupId)
+
+        val (recovered, _) =
+            GroupsV2BroadcastCodec.replayQuarantinedItems(
+                account = alice.id,
+                store = alice.store,
+                membership = alice.membership,
+                senderKeys = alice.senderKeys,
+                activeGroup = snap,
+                initialAuthState = authState,
+                onlySenderId = null,
+                nowMs = now,
+            )
+        assertTrue(recovered.isEmpty())
+        assertTrue(alice.senderKeys.allQuarantined(groupId).isEmpty())
+        assertEquals(initialRev, alice.membership.current(groupId)!!.revision)
+        assertNull(alice.store.message(groupId, qMsg.messageId))
+
+        // Incoming real broadcast from blocked sender returns Ignored WITHOUT quarantining.
+        val incomingOutcome =
+            GroupsV2BroadcastCodec.processIncomingBroadcast(
+                account = alice.id,
+                store = alice.store,
+                membership = alice.membership,
+                senderKeys = alice.senderKeys,
+                group = snap,
+                item = GroupsV2BroadcastCodec.toBroadcastItem(qMsg),
+                authState = authState,
+                nowMs = now,
+            )
+        assertEquals(AtomicBroadcastOutcome.Ignored, incomingOutcome)
+        assertTrue(alice.senderKeys.allQuarantined(groupId).isEmpty())
+
+        // handleSkdmRequested checks vault block BEFORE invalidating peer or syncing roster.
+        relay.pendingSkdms.clear()
+        val detailCallsBefore = AtomicInteger(0)
+        val aliceBase = relay.transportFor(alice)
+        val countingTransport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "GET" && path == "/v1/groups/$groupId") {
+                        detailCallsBefore.incrementAndGet()
+                    }
+                    return aliceBase.request(method, path, body, device, query)
+                }
+            }
+        alice.senderKeys.ensureLocalSenderKey(groupId, now)
+        alice.senderKeys.recordDelivered(groupId, mapOf(bob.id to bob.device.id))
+        GroupsV2Coordinator(
+                account = alice.id,
+                api = GroupsAPI(countingTransport, alice.device),
+                store = alice.store,
+                membership = alice.membership,
+                senderKeys = alice.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+            )
+            .handleSkdmRequested(snap, bob.id, blockedPeers = emptySet())
+        assertEquals(0, detailCallsBefore.get())
+        assertTrue(relay.pendingSkdms[bob.id].orEmpty().isEmpty())
+        assertEquals(
+            bob.device.id,
+            alice.senderKeys.meta(groupId)?.distributedToDevices?.get(bob.id),
+        )
+    }
+
+    @Test
+    fun round2BootstrapDepartureRotationRollbackAndProcessKillRecovery() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val now = 1_765_670_400_000L
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val eve = JvmV2Party(name = "Eve", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay = InMemoryV2Relay(groupId, epoch = 2, parties = mutableListOf(alice, bob, eve))
+        val snapWithEve = relay.snapshot()
+        bootstrapParties(groupId, alice, listOf(alice, bob, eve), snapWithEve)
+
+        // Bob already holds a local sender key at epoch 2 with Eve in the roster.
+        bob.senderKeys.ensureLocalSenderKey(groupId, now)
+        assertFalse(bob.senderKeys.meta(groupId)?.needsRotation == true)
+
+        // Eve departs -> epoch 3 snapshot drops Eve.
+        relay.parties.removeAll { it.id == eve.id }
+        relay.epoch = 3
+        val rotatedKey = GroupTitleCrypto.newKey()
+        val freshSnapNoEve =
+            relay
+                .snapshot()
+                .copy(
+                    title = "",
+                    encryptedTitle = GroupTitleCrypto.encrypt("After Eve", rotatedKey),
+                    members =
+                        listOf(
+                            alice.member().copy(joinedEpoch = 1),
+                            bob.member().copy(joinedEpoch = 3),
+                        ),
+                )
+        alice.vault.transaction {
+            alice.membership.clearActiveAuthorizationInTransaction(groupId)
+            val v2NoEve = listOf(alice.v2Member(), bob.v2Member()).sortedBy { it.canonicalUserId }
+            val gidLower = groupId.toString().lowercase(Locale.ROOT)
+            val pkt =
+                BootstrapRosterPacket(
+                    groupId = gidLower,
+                    epoch = 3,
+                    revision = 3,
+                    keyGeneration = 2,
+                    maxMembers = 250,
+                    rosterHash = GroupsV2RosterHash.compute(gidLower, 3, v2NoEve),
+                    members = v2NoEve,
+                    titleKeyB64 = Base64.getEncoder().encodeToString(rotatedKey),
+                )
+            alice.membership.bootstrapFromPacketInTransaction(pkt, alice.id, freshSnapNoEve)
+        }
+        newCoordinator(alice, relay).handleSkdmRequested(freshSnapNoEve, bob.id)
+        val skdmIncoming = GroupIncoming.parse(relay.pendingSkdms[bob.id]!!.single(), bob.id)
+
+        // 1. Concurrent higher-epoch snapshot causes store.saveInTransaction to throw -> full
+        //    rollback: NO partial auth change, NO group-receipt, KIND_PENDING_BOOTSTRAP preserved!
+        val clock = AtomicLong(1_000L)
+        val bobCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(relay.transportFor(bob), bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { 1_765_670_400_000L },
+            )
+        bobCoord.receiveSkdmEnvelope(skdmIncoming, group = snapWithEve, nowMs = now)
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isNotEmpty())
+        bob.store.save(freshSnapNoEve.copy(epoch = 99))
+        assertThrows(IllegalArgumentException::class.java) {
+            bobCoord.bootstrapRecovery.applyPendingBootstrapWithSnapshot(
+                groupId = groupId,
+                snapshot = freshSnapNoEve,
+                discardPermanentFailures = true,
+                nowMs = now + 10L,
+            )
+        }
+        assertEquals(2, bob.vault.transaction { bob.membership.storedEpochInTransaction(groupId) })
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isNotEmpty())
+        assertNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+
+        // 2. Fresh snapshot with stale epoch (< packet.epoch) does NOT discard pending bootstrap.
+        bob.vault.transaction { bob.vault.remove("group-roster", groupId.toString()) }
+        bob.store.save(snapWithEve)
+        bobCoord.bootstrapRecovery.applyPendingBootstrapWithSnapshot(
+            groupId = groupId,
+            snapshot = snapWithEve,
+            discardPermanentFailures = true,
+            nowMs = now + 20L,
+        )
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isNotEmpty())
+
+        // 3. Process-kill recovery strictly via retryAllPendingBootstraps() (no inbox redelivery):
+        //    marks needsRotation (Eve departed), bootstraps, resolves title, replays quarantined
+        //    message, writes group-receipt, deletes KIND_PENDING_BOOTSTRAP!
+        val quarantinedMsgId = UUID.randomUUID()
+        val aliceCipher =
+            alice.senderKeys.encryptOrLoadPendingBroadcast(
+                groupId = groupId,
+                messageId = quarantinedMsgId,
+                expectedEpoch = 3,
+                kind = "message",
+                plaintextProvider = {
+                    GroupsV2BroadcastCodec.buildBroadcastPayloadInTransaction(
+                            account = alice.id,
+                            deviceId = alice.device.id,
+                            store = alice.store,
+                            group = freshSnapNoEve,
+                            message =
+                                GroupMessage(
+                                    id = quarantinedMsgId,
+                                    group = groupId,
+                                    sender = alice.id,
+                                    epoch = 3,
+                                    membershipRevision = 3,
+                                    text = "Recovered after kill",
+                                    createdAt = now + 30L,
+                                    delivery = GroupDelivery.QUEUED,
+                                    broadcastSeq = null,
+                                ),
+                            approvedRevision = 3,
+                            nowMs = now + 30L,
+                        )
+                        .encode()
+                },
+                nowMs = now + 30L,
+            )
+        bob.senderKeys.quarantineBroadcast(
+            QuarantinedBroadcast(
+                groupId = groupId,
+                seq = 1L,
+                messageId = quarantinedMsgId,
+                senderId = alice.id,
+                senderDeviceId = alice.device.id,
+                epoch = 3,
+                kind = "message",
+                cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                ciphertextB64 = Base64.getEncoder().encodeToString(aliceCipher),
+                attachmentIds = emptyList(),
+                silent = false,
+                createdAtMs = now + 30L,
+                quarantinedAtMs = now + 30L,
+            )
+        )
+        val bobBase = relay.transportFor(bob)
+        val freshTransport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject =
+                    if (method == "GET" && path == "/v1/groups/$groupId")
+                        snapshotWireJson(freshSnapNoEve)
+                    else bobBase.request(method, path, body, device, query)
+            }
+        val bobRecoveryCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(freshTransport, bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { 1_765_670_400_000L },
+            )
+        val recoveredMsgs = mutableListOf<GroupMessage>()
+        val updatedGroups = mutableListOf<GroupSnapshot>()
+        bobRecoveryCoord.bootstrapRecovery.retryAllPendingBootstraps(
+            groupsById = mapOf(groupId to snapWithEve),
+            nowMs = now + 40L,
+            onGroupUpdated = { updatedGroups += it },
+            onCommitted = { recoveredMsgs += it },
+        )
+        assertTrue(
+            "Departed member Eve in fresh snapshot MUST mark needsRotation",
+            bob.senderKeys.meta(groupId)?.needsRotation == true,
+        )
+        assertEquals("After Eve", updatedGroups.single().title)
+        assertEquals(3, bob.vault.transaction { bob.membership.storedEpochInTransaction(groupId) })
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isEmpty())
+        assertNotNull(
+            bob.vault.transaction {
+                bob.vault.get("group-receipt", skdmIncoming.routed.envelope.id.toString())
+            }
+        )
+        assertEquals(listOf("Recovered after kill"), recoveredMsgs.map { it.text })
+
+        // 4. Forged non-admin pending bootstrap discarded when fresh.epoch >= packet.epoch.
+        val forgedEnv = UUID.randomUUID()
+        val forgedZlib =
+            GroupsV2BroadcastCodec.buildBootstrapZlib(
+                freshSnapNoEve,
+                alice.membership,
+                alice.store,
+                3,
+            )!!
+        bob.vault.transaction {
+            bob.vault.put(
+                GroupsV2SenderKeys.KIND_PENDING_BOOTSTRAP,
+                "${groupId.toString().lowercase(Locale.ROOT)}/${forgedEnv.toString().lowercase(Locale.ROOT)}",
+                GroupsStore.bytes(
+                    PendingBootstrapRecord(
+                            groupId = groupId,
+                            envelopeId = forgedEnv,
+                            senderId = eve.id,
+                            packetZlibB64 = Base64.getEncoder().encodeToString(forgedZlib),
+                            receivedAtMs = now + 50L,
+                        )
+                        .json()
+                ),
+            )
+        }
+        bobRecoveryCoord.bootstrapRecovery.applyPendingBootstrapWithSnapshot(
+            groupId = groupId,
+            snapshot = freshSnapNoEve,
+            discardPermanentFailures = true,
+            nowMs = now + 50L,
+        )
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isEmpty())
+        assertNotNull(
+            bob.vault.transaction { bob.vault.get("group-receipt", forgedEnv.toString()) }
+        )
+
+        // 5. Corrupt unparseable KIND_PENDING_BOOTSTRAP row is cleaned up consistently on read.
+        val corruptEnv = UUID.randomUUID()
+        val corruptKey =
+            "${groupId.toString().lowercase(Locale.ROOT)}/${corruptEnv.toString().lowercase(Locale.ROOT)}"
+        bob.vault.transaction {
+            bob.vault.put(
+                GroupsV2SenderKeys.KIND_PENDING_BOOTSTRAP,
+                corruptKey,
+                "{not-json".toByteArray(Charsets.UTF_8),
+            )
+        }
+        assertTrue(bob.senderKeys.pendingBootstraps(groupId).isEmpty())
+        assertNull(
+            bob.vault.transaction {
+                bob.vault.get(GroupsV2SenderKeys.KIND_PENDING_BOOTSTRAP, corruptKey)
+            }
+        )
+
+        // 6. receiveSkdmEnvelopeAndRefresh also detects departure and marks needsRotation.
+        val groupId2 = UUID.randomUUID()
+        val eve2 = JvmV2Party(name = "Eve2", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay2 = InMemoryV2Relay(groupId2, epoch = 2, parties = mutableListOf(alice, bob, eve2))
+        val snap2WithEve = relay2.snapshot()
+        bootstrapParties(groupId2, alice, listOf(alice, bob, eve2), snap2WithEve)
+        bob.senderKeys.ensureLocalSenderKey(groupId2, now)
+        relay2.parties.removeAll { it.id == eve2.id }
+        relay2.epoch = 3
+        val snap2NoEve =
+            relay2
+                .snapshot()
+                .copy(
+                    members =
+                        listOf(
+                            alice.member().copy(joinedEpoch = 1),
+                            bob.member().copy(joinedEpoch = 3),
+                        )
+                )
+        alice.vault.transaction {
+            alice.membership.clearActiveAuthorizationInTransaction(groupId2)
+            val v2 = listOf(alice.v2Member(), bob.v2Member()).sortedBy { it.canonicalUserId }
+            val g2 = groupId2.toString().lowercase(Locale.ROOT)
+            val p2 =
+                BootstrapRosterPacket(
+                    groupId = g2,
+                    epoch = 3,
+                    revision = 3,
+                    keyGeneration = 2,
+                    maxMembers = 250,
+                    rosterHash = GroupsV2RosterHash.compute(g2, 3, v2),
+                    members = v2,
+                    titleKeyB64 = null,
+                )
+            alice.membership.bootstrapFromPacketInTransaction(p2, alice.id, snap2NoEve)
+        }
+        newCoordinator(alice, relay2).handleSkdmRequested(snap2NoEve, bob.id)
+        val skdm2 = GroupIncoming.parse(relay2.pendingSkdms[bob.id]!!.single(), bob.id)
+        val b2Base = relay2.transportFor(bob)
+        val bob2Coord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api =
+                    GroupsAPI(
+                        object : ChatTransport {
+                            override suspend fun request(
+                                method: String,
+                                path: String,
+                                body: JSONObject?,
+                                device: DeviceCredential?,
+                                query: Map<String, String>,
+                            ): JSONObject =
+                                if (method == "GET" && path == "/v1/groups/$groupId2")
+                                    snapshotWireJson(snap2NoEve)
+                                else b2Base.request(method, path, body, device, query)
+                        },
+                        bob.device,
+                    ),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { 1_765_670_400_000L },
+            )
+        bob2Coord.receiveSkdmEnvelopeAndRefresh(skdm2, group = snap2WithEve, nowMs = now)
+        assertTrue(bob.senderKeys.meta(groupId2)?.needsRotation == true)
+    }
+
+    @Test
+    fun round2ThrottlesRefreshBackoffConflictExpiryAndPushUrgency() = runBlocking {
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay = InMemoryV2Relay(groupId, epoch = 1, parties = mutableListOf(alice, bob))
+        val snap = relay.snapshot()
+        bootstrapParties(groupId, alice, listOf(alice, bob), snap)
+        val clock = AtomicLong(500_000L)
+        val wall = AtomicLong(1_765_670_400_000L)
+        val skdmReqPosts = AtomicInteger(0)
+        val detailGets = AtomicInteger(0)
+        var failDetailStatus: Int? = null
+        var failSkdmStatus: Int? = null
+        val bobBase = relay.transportFor(bob)
+        val transport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "POST" && path == "/v1/groups/$groupId/skdm-request") {
+                        skdmReqPosts.incrementAndGet()
+                        failSkdmStatus?.let { throw ServiceFailure(it, "throttled") }
+                    }
+                    if (method == "GET" && path == "/v1/groups/$groupId") {
+                        detailGets.incrementAndGet()
+                        failDetailStatus?.let { throw ServiceFailure(it, "err") }
+                    }
+                    return bobBase.request(method, path, body, device, query)
+                }
+            }
+        val bobCoord =
+            GroupsV2Coordinator(
+                account = bob.id,
+                api = GroupsAPI(transport, bob.device),
+                store = bob.store,
+                membership = bob.membership,
+                senderKeys = bob.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { wall.get() },
+            )
+
+        // 1. Shared per-(group, sender) throttle: syncGroupBroadcasts + requestBootstrapIfNeeded
+        //    emit ONLY 1 POST /skdm-request for Alice within 60s.
+        bob.vault.transaction { bob.membership.clearActiveAuthorizationInTransaction(groupId) }
+        val qAlice =
+            QuarantinedBroadcast(
+                groupId = groupId,
+                seq = 1L,
+                messageId = UUID.randomUUID(),
+                senderId = alice.id,
+                senderDeviceId = alice.device.id,
+                epoch = 1,
+                kind = "message",
+                cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                ciphertextB64 = Base64.getEncoder().encodeToString(ByteArray(32) { 0x44 }),
+                attachmentIds = emptyList(),
+                silent = false,
+                createdAtMs = wall.get(),
+                quarantinedAtMs = wall.get(),
+            )
+        relay.broadcasts +=
+            JSONObject()
+                .put("seq", 1L)
+                .put("message_id", qAlice.messageId.toString())
+                .put("sender_id", alice.id.toString())
+                .put("sender_device_id", alice.device.id.toString())
+                .put("epoch", 1)
+                .put("kind", "message")
+                .put("cipher_type", GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE)
+                .put("ciphertext", qAlice.ciphertextB64)
+                .put("attachment_ids", JSONArray())
+                .put("silent", false)
+                .put("created_at", Instant.ofEpochMilli(wall.get()).toString())
+                .put("expires_at", Instant.ofEpochMilli(wall.get() + 86_400_000L).toString())
+        bobCoord.syncGroupBroadcasts(snap, nowMs = wall.get())
+        assertEquals(1, skdmReqPosts.get())
+        // requestBootstrapIfNeeded right after must NOT double-POST for Alice!
+        bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet())
+        assertEquals(1, skdmReqPosts.get())
+        // rerequestQuarantinedSenders must be skipped while unbootstrapped!
+        assertFalse(bobCoord.bootstrapRecovery.rerequestQuarantinedSenders(snap, emptySet()))
+        assertEquals(1, skdmReqPosts.get())
+
+        // 2. Throttle MUST be retained on 429/503 failure and cleared on clearGroup().
+        bobCoord.bootstrapRecovery.clearGroup(groupId)
+        failSkdmStatus = 429
+        assertFalse(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertEquals(2, skdmReqPosts.get())
+        clock.addAndGet(30_000L)
+        assertFalse(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertEquals("429 failure MUST keep 60s throttle intact", 2, skdmReqPosts.get())
+        bobCoord.bootstrapRecovery.clearGroup(groupId)
+        failSkdmStatus = null
+        assertTrue(bobCoord.bootstrapRecovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertEquals(3, skdmReqPosts.get())
+
+        // 3. Expired quarantine and conflicted group MUST be skipped by
+        // rerequestQuarantinedSenders.
+        alice.vault.transaction { alice.membership.clearActiveAuthorizationInTransaction(groupId) }
+        bootstrapParties(groupId, alice, listOf(alice, bob), snap)
+        bob.senderKeys.quarantineBroadcast(
+            qAlice.copy(quarantinedAtMs = wall.get() - GroupsV2SenderKeys.QUARANTINE_TTL_MS)
+        )
+        assertFalse(
+            bobCoord.bootstrapRecovery.rerequestQuarantinedSenders(snap, emptySet(), force = true)
+        )
+        bob.senderKeys.quarantineBroadcast(qAlice.copy(seq = 2L, quarantinedAtMs = wall.get()))
+        bob.vault.transaction {
+            bob.vault.put("group-membership-conflict", groupId.toString(), byteArrayOf(1))
+        }
+        assertFalse(
+            bobCoord.bootstrapRecovery.rerequestQuarantinedSenders(snap, emptySet(), force = true)
+        )
+        bob.vault.transaction { bob.vault.remove("group-membership-conflict", groupId.toString()) }
+
+        // 4. Detail-refresh backoff prevents N× GET /v1/groups/{id} storm on 403/404/503.
+        bobCoord.bootstrapRecovery.clearAll()
+        failDetailStatus = 403
+        assertNull(bobCoord.bootstrapRecovery.fetchFullDetailThrottled(groupId))
+        assertNull(bobCoord.bootstrapRecovery.fetchFullDetailThrottled(groupId))
+        assertNull(bobCoord.bootstrapRecovery.fetchFullDetailThrottled(groupId))
+        assertEquals(1, detailGets.get())
+        clock.addAndGet(299_999L)
+        assertNull(bobCoord.bootstrapRecovery.fetchFullDetailThrottled(groupId))
+        assertEquals(1, detailGets.get())
+        clock.addAndGet(1L)
+        failDetailStatus = 503
+        assertNull(bobCoord.bootstrapRecovery.fetchFullDetailThrottled(groupId))
+        assertEquals(2, detailGets.get())
+        clock.addAndGet(19_999L)
+        assertNull(bobCoord.bootstrapRecovery.fetchFullDetailThrottled(groupId))
+        assertEquals(2, detailGets.get())
+
+        // 5. PushDelivery fallback WorkRequest preserves urgency == "skdm_sync".
+        val workReq =
+            co.fallsoft.vipi.notifications.PushDelivery.buildInboxWorkRequest(
+                immediateFallback = true,
+                sdkInt = 31,
+                urgency = "skdm_sync",
+            )
+        assertEquals("skdm_sync", workReq.workSpec.input.getString("urgency"))
+    }
+
+    @Test
+    fun round3ClearGroupPostCommitRollbackAndFiveBogusBootstrapDetailStorm() = runBlocking {
+        // 1. All 6 throttle/backoff entries survive if clearActiveAuthorizationForRejoinPostCommit
+        //    rolls back, and clear ONLY when the transaction commits.
+        val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+        val groupId = UUID.randomUUID()
+        val alice = JvmV2Party(name = "Alice", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob = JvmV2Party(name = "Bob", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay = InMemoryV2Relay(groupId, epoch = 2, parties = mutableListOf(alice, bob))
+        val snap = relay.snapshot()
+        val clock = AtomicLong(100_000L)
+        val wall = AtomicLong(1_765_670_400_000L)
+        val failNextTx = java.util.concurrent.atomic.AtomicBoolean(false)
+        val baseVault = bob.vault
+        val flakyVault =
+            object : co.fallsoft.vipi.crypto.VaultStore {
+                override val account: UUID
+                    get() = baseVault.account
+
+                override fun <T> transaction(block: () -> T): T = baseVault.transaction {
+                    val out = block()
+                    if (failNextTx.get()) {
+                        throw IllegalStateException("simulated SQLite commit failure")
+                    }
+                    out
+                }
+
+                override fun get(kind: String, id: String): ByteArray? = baseVault.get(kind, id)
+
+                override fun put(kind: String, id: String, value: ByteArray) =
+                    baseVault.put(kind, id, value)
+
+                override fun remove(kind: String, id: String) = baseVault.remove(kind, id)
+
+                override fun ids(kind: String): List<String> = baseVault.ids(kind)
+
+                override fun pageIDs(
+                    kind: String,
+                    prefix: String,
+                    before: String?,
+                    limit: Int,
+                ): List<String> = baseVault.pageIDs(kind, prefix, before, limit)
+            }
+        val flakyStore = GroupsStore(flakyVault)
+        val flakyMembership = GroupsMembership(flakyVault)
+        val flakySenderKeys = GroupsV2SenderKeys(flakyVault, bob.backend)
+        val detailHits = AtomicInteger(0)
+        val bobBase = relay.transportFor(bob)
+        var detailFailure: Int? = 403
+        val bobTransport =
+            object : ChatTransport {
+                override suspend fun request(
+                    method: String,
+                    path: String,
+                    body: JSONObject?,
+                    device: DeviceCredential?,
+                    query: Map<String, String>,
+                ): JSONObject {
+                    if (method == "GET" && path == "/v1/groups/$groupId") {
+                        detailHits.incrementAndGet()
+                        detailFailure?.let { throw ServiceFailure(it, "forbidden") }
+                    }
+                    return bobBase.request(method, path, body, device, query)
+                }
+            }
+        val recovery =
+            GroupsV2BootstrapRecovery(
+                account = bob.id,
+                api = GroupsAPI(bobTransport, bob.device),
+                store = flakyStore,
+                membership = flakyMembership,
+                senderKeys = flakySenderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { wall.get() },
+            )
+        // Populate all 6 maps: autoBootstrap + pendingSyncGroups + senderRequest, quarantine,
+        // detailRefresh + detailRefreshStatus(403).
+        assertTrue(recovery.requestBootstrapIfNeeded(snap, emptySet()))
+        assertTrue(recovery.isBootstrapSyncPending(groupId))
+        assertNull(recovery.fetchFullDetailThrottled(groupId))
+        assertFalse(recovery.canRefreshDetailNow(groupId))
+        // Temporarily bootstrap to populate lastQuarantineRequestMonoMs too.
+        bootstrapParties(groupId, alice, listOf(alice, bob), snap)
+        flakySenderKeys.quarantineBroadcast(
+            QuarantinedBroadcast(
+                groupId = groupId,
+                seq = 1L,
+                messageId = UUID.randomUUID(),
+                senderId = alice.id,
+                senderDeviceId = alice.device.id,
+                epoch = 2,
+                kind = "message",
+                cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                ciphertextB64 = Base64.getEncoder().encodeToString(ByteArray(32) { 0x12 }),
+                attachmentIds = emptyList(),
+                silent = false,
+                createdAtMs = wall.get(),
+                quarantinedAtMs = wall.get(),
+            )
+        )
+        assertTrue(recovery.rerequestQuarantinedSenders(snap, emptySet(), force = true))
+
+        // Force rollback inside clearActiveAuthorizationForRejoinPostCommit: all entries survive!
+        failNextTx.set(true)
+        assertThrows(IllegalStateException::class.java) {
+            clearActiveAuthorizationForRejoinPostCommit(
+                account = bob.id,
+                store = flakyStore,
+                membership = flakyMembership,
+                senderKeys = flakySenderKeys,
+                bootstrapRecovery = recovery,
+                snapshot = snap.copy(epoch = 3),
+                wasActive = true,
+                previousEpoch = 2,
+            )
+        }
+        failNextTx.set(false)
+        assertTrue(recovery.isBootstrapSyncPending(groupId))
+        assertFalse(recovery.canRefreshDetailNow(groupId))
+        assertFalse(recovery.requestSkdmsThrottled(groupId, listOf(alice.id)))
+        assertFalse(recovery.rerequestQuarantinedSenders(snap, emptySet()))
+
+        // Commit succeeds -> all 6 maps cleared!
+        clearActiveAuthorizationForRejoinPostCommit(
+            account = bob.id,
+            store = flakyStore,
+            membership = flakyMembership,
+            senderKeys = flakySenderKeys,
+            bootstrapRecovery = recovery,
+            snapshot = snap.copy(epoch = 3),
+            wasActive = true,
+            previousEpoch = 2,
+        )
+        assertFalse(recovery.isBootstrapSyncPending(groupId))
+        assertTrue(recovery.canRefreshDetailNow(groupId))
+        assertTrue(recovery.requestSkdmsThrottled(groupId, listOf(alice.id)))
+
+        // 2. End-to-end receiveSkdmEnvelopeAndRefresh with 5 bogus/unapplicable
+        //    bootstrap_roster_zlib envelopes in one drain performs EXACTLY 1 GET /v1/groups/{id}
+        //    (no 5x storm!).
+        val stormGroup = UUID.randomUUID()
+        val alice2 = JvmV2Party(name = "Alice2", role = GroupRole.OWNER, pairwiseShared = shared)
+        val bob2 = JvmV2Party(name = "Bob2", role = GroupRole.MEMBER, pairwiseShared = shared)
+        val relay2 = InMemoryV2Relay(stormGroup, epoch = 2, parties = mutableListOf(alice2, bob2))
+        val snap2 = relay2.snapshot()
+        bootstrapParties(stormGroup, alice2, listOf(alice2, bob2), snap2)
+        bob2.vault.transaction {
+            bob2.membership.clearActiveAuthorizationInTransaction(stormGroup)
+            bob2.vault.remove("group-roster", stormGroup.toString())
+        }
+        val stormGets = AtomicInteger(0)
+        val bob2Base = relay2.transportFor(bob2)
+        val bob2Coord =
+            GroupsV2Coordinator(
+                account = bob2.id,
+                api =
+                    GroupsAPI(
+                        object : ChatTransport {
+                            override suspend fun request(
+                                method: String,
+                                path: String,
+                                body: JSONObject?,
+                                device: DeviceCredential?,
+                                query: Map<String, String>,
+                            ): JSONObject {
+                                if (method == "GET" && path == "/v1/groups/$stormGroup") {
+                                    stormGets.incrementAndGet()
+                                    throw ServiceFailure(403, "forbidden")
+                                }
+                                return bob2Base.request(method, path, body, device, query)
+                            }
+                        },
+                        bob2.device,
+                    ),
+                store = bob2.store,
+                membership = bob2.membership,
+                senderKeys = bob2.senderKeys,
+                workDispatcher = Dispatchers.Unconfined,
+                monoClockMs = { clock.get() },
+                wallClockMs = { wall.get() },
+            )
+        val alice2Coord = newCoordinator(alice2, relay2)
+        val compactSnap2 = snap2.copy(isCompactSummary = true, members = emptyList())
+        repeat(5) {
+            relay2.pendingSkdms.clear()
+            alice2Coord.handleSkdmRequested(snap2, bob2.id)
+            val wire = relay2.pendingSkdms[bob2.id]!!.single()
+            bob2Coord.receiveSkdmEnvelopeAndRefresh(
+                item = GroupIncoming.parse(wire, bob2.id),
+                group = compactSnap2,
+                nowMs = wall.get(),
+            )
+        }
+        assertEquals("5 bootstrap envelopes must trigger only 1 GET", 1, stormGets.get())
+    }
+
+    private fun snapshotWireJson(snap: GroupSnapshot): JSONObject =
+        JSONObject()
+            .put("id", snap.id.toString())
+            .put("title", snap.title)
+            .put("epoch", snap.epoch)
+            .put("state", snap.state)
+            .put("protocol_version", snap.protocolVersion)
+            .put("broadcast_seq", snap.broadcastSeq)
+            .put("last_acked_seq", snap.lastAckedSeq)
+            .put("joined_seq", snap.joinedSeq)
+            .put("push_level", snap.pushLevel.wire)
+            .put("member_count", snap.effectiveMemberCount)
+            .put("max_members", snap.maxMembers)
+            .also { obj ->
+                snap.encryptedTitle?.let {
+                    obj.put("encrypted_title", Base64.getEncoder().encodeToString(it))
+                }
+                if (!snap.isCompactSummary) {
+                    obj.put(
+                        "members",
+                        JSONArray().apply {
+                            snap.members.forEach {
+                                put(
+                                    JSONObject()
+                                        .put("user_id", it.id.toString())
+                                        .put("display_name", it.name)
+                                        .put("username", it.username)
+                                        .put("role", it.role.wire)
+                                        .put("chat_features_version", it.chatFeaturesVersion)
+                                        .put("joined_epoch", it.joinedEpoch)
+                                        .put(
+                                            "device_id",
+                                            it.device?.toString() ?: JSONObject.NULL,
+                                        )
+                                )
+                            }
+                        },
+                    )
+                    obj.put("invitations", JSONArray())
+                }
+            }
 }

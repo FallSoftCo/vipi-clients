@@ -236,6 +236,63 @@ class TransportAuthAndNotificationsTest {
                 listOf(WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED)
             ),
         )
+        // Tag-aware skdm_sync coalescing & upgrade checks:
+        val skdmReq =
+            PushDelivery.buildInboxWorkRequest(
+                immediateFallback = true,
+                sdkInt = 31,
+                urgency = "skdm_sync",
+            )
+        val normalReq =
+            PushDelivery.buildInboxWorkRequest(
+                immediateFallback = true,
+                sdkInt = 31,
+                urgency = "normal",
+            )
+        val callReq =
+            PushDelivery.buildInboxWorkRequest(
+                immediateFallback = true,
+                sdkInt = 31,
+                urgency = "call",
+            )
+        assertTrue(PushDelivery.TAG_SKDM_SYNC_ONLY in skdmReq.tags)
+        assertFalse(PushDelivery.TAG_SKDM_SYNC_ONLY in normalReq.tags)
+        assertFalse(PushDelivery.TAG_SKDM_SYNC_ONLY in callReq.tags)
+        assertEquals(
+            PushDelivery.InboxEnqueueAction.ENQUEUE_REPLACE,
+            PushDelivery.decideInboxEnqueueAction(
+                listOf(WorkInfo.State.ENQUEUED to true),
+                incomingIsSkdmSyncOnly = false,
+            ),
+        )
+        assertEquals(
+            PushDelivery.InboxEnqueueAction.COALESCE_NOOP,
+            PushDelivery.decideInboxEnqueueAction(
+                listOf(WorkInfo.State.ENQUEUED to false),
+                incomingIsSkdmSyncOnly = true,
+            ),
+        )
+        assertEquals(
+            PushDelivery.InboxEnqueueAction.COALESCE_NOOP,
+            PushDelivery.decideInboxEnqueueAction(
+                listOf(WorkInfo.State.ENQUEUED to true),
+                incomingIsSkdmSyncOnly = true,
+            ),
+        )
+        assertEquals(
+            PushDelivery.InboxEnqueueAction.APPEND_SUCCESSOR,
+            PushDelivery.decideInboxEnqueueAction(
+                listOf(WorkInfo.State.RUNNING to true),
+                incomingIsSkdmSyncOnly = false,
+            ),
+        )
+        assertEquals(
+            PushDelivery.InboxEnqueueAction.APPEND_SUCCESSOR,
+            PushDelivery.decideInboxEnqueueAction(
+                listOf(WorkInfo.State.RUNNING to true, WorkInfo.State.ENQUEUED to true),
+                incomingIsSkdmSyncOnly = false,
+            ),
+        )
     }
 
     @Test

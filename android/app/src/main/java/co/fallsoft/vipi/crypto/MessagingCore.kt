@@ -330,6 +330,18 @@ internal class MessagingCore(
         }
     }
 
+    private fun isBlockedOutsideOrInVault(
+        sender: UUID,
+        outerIsBlocked: (UUID) -> Boolean,
+    ): Boolean =
+        outerIsBlocked(sender) ||
+            vault.transaction { vault.get("blocked", sender.toString()) != null }
+
+    private fun blockedCheckInTransaction(outerIsBlocked: (UUID) -> Boolean): (UUID) -> Boolean =
+        { sender ->
+            outerIsBlocked(sender) || vault.get("blocked", sender.toString()) != null
+        }
+
     private fun decryptSealedCheckedInTransaction(
         sealed: ByteArray,
         validationTimeMs: Long,
@@ -401,7 +413,7 @@ internal class MessagingCore(
         val cipherType = raw.getInt("cipher_type")
         if (cipherType != 4) {
             val routed = RoutedMessage.received(raw, account)
-            if (isBlocked(routed.envelope.sender)) {
+            if (isBlockedOutsideOrInVault(routed.envelope.sender, isBlocked)) {
                 return ReceivedOutcome(
                     routed.envelope.sender,
                     null,
@@ -460,7 +472,7 @@ internal class MessagingCore(
                 decryptSealedCheckedInTransaction(
                     sealed = ciphertext,
                     validationTimeMs = certValidationMs,
-                    isBlocked = isBlocked,
+                    isBlocked = blockedCheckInTransaction(isBlocked),
                     outerSenderDeviceId = outerSenderDevice,
                 )
             val peerKey = senderUUID.toString()

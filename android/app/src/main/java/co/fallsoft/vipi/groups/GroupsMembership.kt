@@ -322,7 +322,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
                 snapshot.members.single().role == GroupRole.OWNER
         )
         vault.transaction {
-            if (currentInTransaction(snapshot.id) == null)
+            if (currentInTransaction(snapshot.id) == null) {
                 putInTransaction(
                     GroupApprovedRoster(
                         snapshot.id,
@@ -330,6 +330,14 @@ internal class GroupsMembership(private val vault: VaultStore) {
                         listOf(GroupApprovedPerson(vault.account, GroupRole.OWNER)),
                     )
                 )
+                if (snapshot.epoch >= 1) {
+                    vault.put(
+                        KIND_APPROVED_EPOCH,
+                        snapshot.id.toString(),
+                        snapshot.epoch.toString().toByteArray(Charsets.UTF_8),
+                    )
+                }
+            }
         }
     }
 
@@ -350,7 +358,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
             change.titleKey?.let { key ->
                 GroupTitleCrypto.saveKeyInTransaction(
                     key,
-                    maxOf(change.serverEpoch, change.toRevision),
+                    change.serverEpoch,
                     group,
                     vault,
                 )
@@ -362,7 +370,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
         change.titleKey?.let {
             GroupTitleCrypto.saveKeyInTransaction(
                 it,
-                maxOf(change.serverEpoch, change.toRevision),
+                change.serverEpoch,
                 group,
                 vault,
             )
@@ -404,7 +412,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
         change.titleKey?.let {
             GroupTitleCrypto.saveKeyInTransaction(
                 it,
-                maxOf(change.serverEpoch, change.toRevision),
+                change.serverEpoch,
                 group,
                 vault,
             )
@@ -472,7 +480,7 @@ internal class GroupsMembership(private val vault: VaultStore) {
             val key = java.util.Base64.getDecoder().decode(b64)
             GroupTitleCrypto.saveKeyInTransaction(
                 key,
-                maxOf(control.epoch, control.toRevision),
+                control.epoch,
                 group,
                 vault,
             )
@@ -527,16 +535,17 @@ internal class GroupsMembership(private val vault: VaultStore) {
      *   transitions). Re-bootstrap is permitted only after departure
      *   (`!existing.contains(account)`) or verified re-join (`joined_epoch > storedEpoch`).
      * - Strictly requires a full verified [serverGroup] matching `packet.toRoster()` AND an `owner`
-     *   or `admin` [authenticatedSender].
-     * - Never overwrites an already-persisted `title_key`.
+     *   or `admin` [authenticatedSender], with `packet.epoch >= 1 && packet.epoch ==
+     *   serverGroup.epoch`.
+     * - Stores any rotated `title_key` at `serverGroup.epoch` (ignoring older epochs via
+     *   [GroupTitleCrypto.saveKeyInTransaction]).
      */
-    fun bootstrapFromPacketInTransaction(
+    internal fun validateBootstrapPacketInTransaction(
         packet: BootstrapRosterPacket,
         authenticatedSender: UUID,
         serverGroup: GroupSnapshot,
     ): GroupApprovedRoster {
         val group = UUID.fromString(packet.groupId)
-        val existing = currentInTransaction(group)
         require(canBootstrapInTransaction(group, serverGroup, packet.epoch)) {
             "Bootstrap roster rejected: group is already bootstrapped; ongoing updates require CompactGroupControl"
         }
@@ -546,6 +555,9 @@ internal class GroupsMembership(private val vault: VaultStore) {
                 serverGroup.id == group
         ) {
             "Bootstrap roster requires a full verified server group snapshot"
+        }
+        require(packet.epoch >= 1 && packet.epoch == serverGroup.epoch) {
+            "Bootstrap roster epoch ${packet.epoch} does not match server epoch ${serverGroup.epoch}"
         }
         val serverSenderRole = serverGroup.role(authenticatedSender)
         require(serverSenderRole == GroupRole.OWNER || serverSenderRole == GroupRole.ADMIN) {
@@ -579,6 +591,17 @@ internal class GroupsMembership(private val vault: VaultStore) {
         require(roster.contains(vault.account)) {
             "Bootstrap roster does not include local account"
         }
+        return roster
+    }
+
+    fun bootstrapFromPacketInTransaction(
+        packet: BootstrapRosterPacket,
+        authenticatedSender: UUID,
+        serverGroup: GroupSnapshot,
+    ): GroupApprovedRoster {
+        val group = UUID.fromString(packet.groupId)
+        val existing = currentInTransaction(group)
+        val roster = validateBootstrapPacketInTransaction(packet, authenticatedSender, serverGroup)
         if (existing != null) {
             clearActiveAuthorizationInTransaction(group)
         }
@@ -586,14 +609,15 @@ internal class GroupsMembership(private val vault: VaultStore) {
         vault.put(
             KIND_APPROVED_EPOCH,
             group.toString(),
-            packet.epoch.toString().toByteArray(Charsets.UTF_8),
+            serverGroup.epoch.toString().toByteArray(Charsets.UTF_8),
         )
         packet.titleKeyB64?.let { b64 ->
-            if (GroupTitleCrypto.loadRecordInTransaction(group, vault) == null) {
+            val existingTitle = GroupTitleCrypto.loadRecordInTransaction(group, vault)
+            if (existingTitle == null || existingTitle.epoch < serverGroup.epoch) {
                 val key = java.util.Base64.getDecoder().decode(b64)
                 GroupTitleCrypto.saveKeyInTransaction(
                     key,
-                    maxOf(packet.epoch, packet.revision),
+                    serverGroup.epoch,
                     group,
                     vault,
                 )

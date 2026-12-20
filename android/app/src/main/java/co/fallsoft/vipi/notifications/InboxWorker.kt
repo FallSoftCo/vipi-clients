@@ -113,6 +113,9 @@ private suspend fun notifyIfEligible(
     onNotified: () -> Unit,
 ) {
     if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
+        if (urgency == "skdm_sync") {
+            return
+        }
         if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
             PushDelivery.clearIncomingCall(app)
         }
@@ -216,7 +219,7 @@ private suspend fun postPendingNotificationsBestEffort(
                 sessionUsable &&
                     auth.isCurrentAccount(user) &&
                     suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() == null
-            if (!canNotify) return@withTimeoutOrNull
+            if (!canNotify || urgency == "skdm_sync") return@withTimeoutOrNull
             if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
                 PushDelivery.clearIncomingCall(app)
             }
@@ -256,6 +259,7 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                 }
             if (pendingDeletion != null) return@withContext Result.success()
             if (!inputData.getBoolean("registration", false)) {
+                val urgency = inputData.getString("urgency")
                 val synced =
                     if (testConfig?.syncExecutor != null) {
                         testConfig.syncExecutor.invoke(applicationContext, 90_000L, auth, user)
@@ -265,9 +269,12 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                             timeoutMs = 90_000,
                             preloadedAuth = auth,
                             preloadedUser = user,
+                            urgency = urgency,
                         )
                     }
-                if (!synced && runAttemptCount == FALLBACK_ALERT_ATTEMPT) {
+                if (
+                    !synced && urgency != "skdm_sync" && runAttemptCount == FALLBACK_ALERT_ATTEMPT
+                ) {
                     PushDelivery.postFallbackNewMessagesAlert(applicationContext, user)
                 }
                 return@withContext if (synced) Result.success() else retryOrFail()

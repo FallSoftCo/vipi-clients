@@ -85,7 +85,7 @@ internal object GroupTitleCrypto {
         group: UUID,
         vault: VaultStore,
     ) {
-        require(keyData.size == 32)
+        require(keyData.size == 32 && epoch >= 1)
         val existing = loadRecordInTransaction(group, vault)
         if (existing != null && existing.epoch > epoch) return
         val record =

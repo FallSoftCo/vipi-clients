@@ -205,7 +205,11 @@ internal fun GroupInfoScreen(
                         }
                     if (isUnbootstrapped)
                         item(key = "group-unbootstrapped-banner") {
-                            GroupUnbootstrappedBanner(group, session.account)
+                            GroupUnbootstrappedBanner(
+                                group,
+                                session.account,
+                                session.isBootstrapSyncPending(groupID),
+                            )
                         }
                     if (session.hasMembershipConflict(groupID))
                         item {
@@ -689,7 +693,11 @@ internal fun GroupInfoScreen(
 }
 
 @Composable
-private fun GroupUnbootstrappedBanner(group: GroupSnapshot, account: UUID) {
+private fun GroupUnbootstrappedBanner(
+    group: GroupSnapshot,
+    account: UUID,
+    syncing: Boolean = false,
+) {
     val soleOwner =
         group.role(account) == GroupRole.OWNER &&
             group.members.none { it.id != account && it.role != GroupRole.MEMBER }
@@ -698,7 +706,10 @@ private fun GroupUnbootstrappedBanner(group: GroupSnapshot, account: UUID) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            stringResource(R.string.group_unbootstrapped_banner_title),
+            stringResource(
+                if (syncing) R.string.group_unbootstrapped_syncing_title
+                else R.string.group_unbootstrapped_banner_title
+            ),
             style = MaterialTheme.typography.titleMedium,
         )
         Text(

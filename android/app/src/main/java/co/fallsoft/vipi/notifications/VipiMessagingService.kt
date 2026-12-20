@@ -41,11 +41,13 @@ class VipiMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         if (!shouldHandlePushData(message.data)) return
         val urgency = message.data["urgency"]
-        val urgent = isUrgentPush(urgency)
+        val isSkdmSync = message.data["kind"] == "skdm_sync" || urgency == "skdm_sync"
+        val effectiveUrgency = if (isSkdmSync) "skdm_sync" else urgency
+        val urgent = isUrgentPush(effectiveUrgency)
         if (urgent) {
             activeNormalSyncJob.getAndSet(null)?.cancel()
         }
-        val timeoutMs = fastPathTimeoutForUrgency(urgency)
+        val timeoutMs = fastPathTimeoutForUrgency(effectiveUrgency)
         val delivered = runCatching {
             runBlocking(Dispatchers.IO) {
                 val job = coroutineContext[Job]
@@ -54,7 +56,7 @@ class VipiMessagingService : FirebaseMessagingService() {
                     syncInboxAndNotify(
                         applicationContext,
                         timeoutMs = timeoutMs,
-                        urgency = urgency,
+                        urgency = effectiveUrgency,
                     )
                 } finally {
                     if (!urgent) activeNormalSyncJob.compareAndSet(job, null)
@@ -66,8 +68,16 @@ class VipiMessagingService : FirebaseMessagingService() {
             }
             .getOrDefault(false)
         if (!delivered) {
-            Log.w(TAG, "FCM fast-path incomplete (urgency=${urgency ?: "normal"}); queuing worker")
-            PushDelivery.request(this, immediateFallback = true, synchronous = true)
+            Log.w(
+                TAG,
+                "FCM fast-path incomplete (urgency=${effectiveUrgency ?: "normal"}); queuing worker",
+            )
+            PushDelivery.request(
+                this,
+                immediateFallback = true,
+                synchronous = true,
+                urgency = effectiveUrgency,
+            )
         }
     }
 
@@ -81,7 +91,7 @@ class VipiMessagingService : FirebaseMessagingService() {
         internal const val FAST_PATH_TIMEOUT_MS = 18_000L
         internal const val NORMAL_FAST_PATH_TIMEOUT_MS = 10_000L
         private const val TOKEN_SYNC_TIMEOUT_MS = 8_000L
-        private val ALLOWED_URGENCIES = setOf("normal", "call", "call_cancel")
+        private val ALLOWED_URGENCIES = setOf("normal", "call", "call_cancel", "skdm_sync")
         private val URGENT_URGENCIES = setOf("call", "call_cancel")
         private val activeNormalSyncJob = AtomicReference<Job?>(null)
 
@@ -91,6 +101,7 @@ class VipiMessagingService : FirebaseMessagingService() {
             if (isUrgentPush(urgency)) FAST_PATH_TIMEOUT_MS else NORMAL_FAST_PATH_TIMEOUT_MS
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
+            if (data["kind"] == "skdm_sync") return true
             if (data["kind"] != "inbox_changed") return false
             val urgency = data["urgency"]
             return urgency == null || urgency in ALLOWED_URGENCIES

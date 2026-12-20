@@ -334,7 +334,7 @@ internal fun GroupConversationScreen(
             audio.setAutoplayEnabled(false)
         }
     }
-    LaunchedEffect(groupID) { session.refresh() }
+    LaunchedEffect(groupID) { session.onGroupOpened(groupID) }
     LaunchedEffect(list, groupID) {
         snapshotFlow {
             val layout = list.layoutInfo

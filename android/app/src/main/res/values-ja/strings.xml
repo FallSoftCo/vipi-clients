@@ -1322,4 +1322,5 @@
     <string name="inbox_find_by_username" formatted="false">ユーザー名で検索</string>
     <string name="inbox_search_prompt" formatted="false">チャットを検索</string>
     <string name="inbox_search_empty">「%1$s」に一致するチャットはありません。</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">暗号化を同期しています…</string>
 </resources>

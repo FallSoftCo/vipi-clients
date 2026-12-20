@@ -339,6 +339,8 @@ internal class ChatSession(
 
     internal fun eventConnected() {
         sessionActivity?.reconnected()
+        val controller = groups?.takeIf { it.remoteAvailable } ?: return
+        sessionMediaScope.launch { controller.onReconnected() }
     }
 
     internal fun groupChangedEvent(groupId: UUID, seq: Long, epoch: Int) {

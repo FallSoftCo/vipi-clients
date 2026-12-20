@@ -283,7 +283,7 @@ private suspend fun ChatSession.handleGroupPacket(
     require(incoming.kind in setOf("message", "control", "skdm"))
     val sender = incoming.routed.envelope.sender
     if (incoming.kind == "skdm") {
-        withContext(Dispatchers.IO) { controller.receiveSkdm(incoming) }
+        controller.receiveSkdm(incoming)
         if (sender !in contacts && unknownSenders.size < 20) unknownSenders.add(sender)
         return
     }

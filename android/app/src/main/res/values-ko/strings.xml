@@ -1322,4 +1322,5 @@
     <string name="inbox_find_by_username" formatted="false">사용자 이름으로 찾기</string>
     <string name="inbox_search_prompt" formatted="false">채팅 검색</string>
     <string name="inbox_search_empty">“%1$s”와 일치하는 채팅이 없습니다.</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">암호화 동기화 중…</string>
 </resources>

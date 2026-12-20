@@ -118,12 +118,18 @@ internal object GroupsV2BroadcastCodec {
         store: GroupsStore,
         keyGeneration: Int,
     ): ByteArray? {
-        val approved = membership.current(group.id) ?: return null
+        val (approved, approvedEpoch, titleKeyB64) =
+            store.vault.transaction {
+                val roster = membership.currentInTransaction(group.id) ?: return@transaction null
+                val epoch = membership.storedEpochInTransaction(group.id) ?: return@transaction null
+                val keyB64 =
+                    GroupTitleCrypto.loadRecordInTransaction(group.id, store.vault)?.key?.let {
+                        Base64.getEncoder().encodeToString(it)
+                    }
+                Triple(roster, epoch, keyB64)
+            } ?: return null
+        if (!approved.matches(group) || approvedEpoch < 1) return null
         val v2Roster = approved.toV2Roster(group.epoch, group.maxMembers)
-        val titleKeyB64 =
-            GroupTitleCrypto.loadRecord(group.id, store.vault)?.key?.let {
-                Base64.getEncoder().encodeToString(it)
-            }
         return BootstrapRosterPacket(
                 groupId = v2Roster.canonicalGroupId,
                 epoch = group.epoch,
@@ -484,6 +490,15 @@ internal object GroupsV2BroadcastCodec {
                 else senderKeys.quarantinedForSender(activeGroup.id, activeFilter)
             var controlProgressed = false
             for (q in quarantined) {
+                val blocked =
+                    store.vault.transaction {
+                        val isBlocked = store.vault.get("blocked", q.senderId.toString()) != null
+                        if (isBlocked) {
+                            senderKeys.removeQuarantinedInTransaction(q.groupId, q.seq)
+                        }
+                        isBlocked
+                    }
+                if (blocked) continue
                 if (q.senderId !in authState.approvedIds) continue
                 val broadcastItem = toBroadcastItem(q)
                 when (
@@ -549,6 +564,17 @@ internal object GroupsV2BroadcastCodec {
         val ciphertext =
             runCatching { item.ciphertextBytes() }.getOrNull()
                 ?: return AtomicBroadcastOutcome.Ignored
+        val senderBlocked =
+            store.vault.transaction {
+                val blocked = store.vault.get("blocked", item.senderId.toString()) != null
+                if (blocked) {
+                    senderKeys.removeQuarantinedInTransaction(group.id, item.seq)
+                }
+                blocked
+            }
+        if (senderBlocked) {
+            return AtomicBroadcastOutcome.Ignored
+        }
         if (authState.hasConflict) {
             senderKeys.quarantineBroadcast(toQuarantined(group.id, item, nowMs))
             return AtomicBroadcastOutcome.Ignored
@@ -568,6 +594,10 @@ internal object GroupsV2BroadcastCodec {
 
         return try {
             store.vault.transaction {
+                if (store.vault.get("blocked", item.senderId.toString()) != null) {
+                    senderKeys.removeQuarantinedInTransaction(group.id, item.seq)
+                    return@transaction AtomicBroadcastOutcome.Ignored
+                }
                 when (
                     val result =
                         senderKeys.decryptBroadcastInTransaction(

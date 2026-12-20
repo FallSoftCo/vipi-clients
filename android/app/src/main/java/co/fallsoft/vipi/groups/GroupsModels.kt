@@ -552,4 +552,7 @@ internal object GroupSelection {
 
 internal fun JSONObject.uuid(name: String): UUID = UUID.fromString(getString(name))
 
+internal fun JSONObject.optNonNullString(name: String): String? =
+    if (!has(name) || isNull(name)) null else opt(name) as? String
+
 internal fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)

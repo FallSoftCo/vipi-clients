@@ -270,4 +270,103 @@ class SealedSenderDeviceTest {
             bobVault.close()
         }
     }
+
+    @Test
+    fun sealedSenderInTxBlockCheckDropsEvenWhenOuterIsBlockedReturnsFalse() {
+        val alice = UUID.randomUUID()
+        val bob = UUID.randomUUID()
+        val now = System.currentTimeMillis()
+        val expiresMs = now + 86_400_000L
+        val trustRoot = ECKeyPair.generate()
+        val trustRoots = listOf(trustRoot.publicKey)
+
+        val aliceVault = MessageVault(context, alice)
+        val bobVault = MessageVault(context, bob)
+        try {
+            val aliceCore = MessagingCore(aliceVault, trustRoots)
+            val bobCore = MessagingCore(bobVault, trustRoots)
+
+            val bobPub = bobCore.keys.publication(now, 1)
+            val bobClaimId = UUID.randomUUID()
+            aliceCore.keys.establish(
+                bob,
+                bobClaimId,
+                JSONObject()
+                    .put("request_id", bobClaimId.toString())
+                    .put("user_id", bob.toString())
+                    .put("device_id", bobCore.device.id.toString())
+                    .put("signal_device_id", 1)
+                    .put("registration_id", bobPub.getInt("registration_id"))
+                    .put("identity_key", bobPub.getString("identity_key"))
+                    .put("signed", bobPub.getJSONObject("signed"))
+                    .put("one_time", bobPub.getJSONArray("one_time").getJSONObject(0)),
+            )
+            val alicePub = aliceCore.keys.publication(now, 1)
+            val aliceIdentityPub =
+                ECPublicKey(Base64.getDecoder().decode(alicePub.getString("identity_key")))
+            val serverPair = ECKeyPair.generate()
+            val serverCert = ServerCertificate(trustRoot.privateKey, 1, serverPair.publicKey)
+            val aliceCert =
+                serverCert.issue(
+                    serverPair.privateKey,
+                    alice.toString(),
+                    Optional.empty(),
+                    1,
+                    aliceIdentityPub,
+                    expiresMs,
+                )
+            aliceCore.keys.saveSenderCertificate(aliceCert.serialized, expiresMs)
+
+            val msgId = UUID.randomUUID()
+            val outgoing = aliceCore.queue(msgId, bob, "Blocked in-tx", now, now)
+            assertEquals(4, outgoing.envelope.type)
+            val wire =
+                JSONObject()
+                    .put("id", msgId.toString())
+                    .put("recipient_device_id", bobCore.device.id.toString())
+                    .put("created_at", Instant.ofEpochMilli(now).toString())
+                    .put("cipher_type", 4)
+                    .put(
+                        "ciphertext",
+                        Base64.getEncoder().encodeToString(outgoing.envelope.ciphertext),
+                    )
+
+            // Block Alice inside Bob's vault ONLY while outer isBlocked returns false.
+            bobVault.transaction { bobVault.put("blocked", alice.toString(), byteArrayOf(1)) }
+            val outcome = bobCore.receiveIncoming(wire, bob, now, isBlocked = { false })
+            assertTrue(outcome.droppedBlocked)
+            assertEquals(alice, outcome.sender)
+            assertNull(outcome.chat)
+            assertNull(bobVault.transaction { bobVault.get("incoming", msgId.toString()) })
+            assertNotNull(
+                bobVault.transaction { bobVault.get("sealed-blocked-handled", msgId.toString()) }
+            )
+            assertNotNull(bobVault.transaction { bobVault.get("receipt", msgId.toString()) })
+
+            // Also verify cipherType != 4 (direct PreKey) vault-block check drops when outer
+            // isBlocked returns false.
+            val directMsgId = UUID.randomUUID()
+            val directWire =
+                JSONObject()
+                    .put("id", directMsgId.toString())
+                    .put("sender_id", alice.toString())
+                    .put("sender_device_id", aliceCore.device.id.toString())
+                    .put("recipient_device_id", bobCore.device.id.toString())
+                    .put("created_at", Instant.ofEpochMilli(now + 1).toString())
+                    .put("cipher_type", 3)
+                    .put(
+                        "ciphertext",
+                        Base64.getEncoder().encodeToString(ByteArray(48) { 0x22 }),
+                    )
+            val directOutcome =
+                bobCore.receiveIncoming(directWire, bob, now + 1, isBlocked = { false })
+            assertTrue(directOutcome.droppedBlocked)
+            assertEquals(alice, directOutcome.sender)
+            assertNull(directOutcome.chat)
+            assertNull(bobVault.transaction { bobVault.get("incoming", directMsgId.toString()) })
+        } finally {
+            aliceVault.close()
+            bobVault.close()
+        }
+    }
 }

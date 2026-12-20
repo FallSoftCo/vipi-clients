@@ -662,6 +662,7 @@ internal fun GroupsSession.completeMutation(
         recovery.completedInTransaction(plan.group.id, plan.request)
     }
     if (plan.suffix == "/leave") {
+        v2.bootstrapRecovery.clearGroup(plan.group.id)
         onGroupLeft(plan.group.id)
     }
     reloadSavedGroups()

@@ -516,30 +516,11 @@ internal fun GroupConversationComposer(
             )
         val isUnbootstrapped = session.isUnbootstrapped(groupID)
         if (isUnbootstrapped && group != null) {
-            val soleOwner =
-                group.role(session.account) == GroupRole.OWNER &&
-                    group.members.none {
-                        it.id != session.account && it.role != GroupRole.MEMBER
-                    }
-            Column(
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .testTag("group-unbootstrapped-composer-banner"),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.group_unbootstrapped_banner_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    stringResource(
-                        if (soleOwner) R.string.group_unbootstrapped_sole_owner_detail
-                        else R.string.group_unbootstrapped_banner_detail
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            GroupUnbootstrappedComposerBanner(
+                group = group,
+                account = session.account,
+                syncing = session.isBootstrapSyncPending(groupID),
+            )
         }
         if (session.isActive(groupID) && !isUnbootstrapped) {
             val q = draftActions.features.reply
@@ -725,3 +706,36 @@ internal fun groupDelivery(message: GroupMessage): String =
                 .withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(message.createdAt))
     }
+
+@Composable
+private fun GroupUnbootstrappedComposerBanner(
+    group: GroupSnapshot,
+    account: UUID,
+    syncing: Boolean,
+) {
+    val soleOwner =
+        group.role(account) == GroupRole.OWNER &&
+            group.members.none { it.id != account && it.role != GroupRole.MEMBER }
+    Column(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("group-unbootstrapped-composer-banner"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(
+                if (syncing) R.string.group_unbootstrapped_syncing_title
+                else R.string.group_unbootstrapped_banner_title
+            ),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Text(
+            stringResource(
+                if (soleOwner) R.string.group_unbootstrapped_sole_owner_detail
+                else R.string.group_unbootstrapped_banner_detail
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

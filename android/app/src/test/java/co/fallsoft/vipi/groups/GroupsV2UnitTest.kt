@@ -1161,20 +1161,129 @@ class GroupsV2UnitTest {
         }
         assertNull(membership.current(groupId))
 
-        // 3. Legitimate initial bootstrap from owner succeeds WITHOUT overwriting existing
-        // title_key!
+        // 3. Legitimate initial bootstrap from owner succeeds and updates rotated title_key at
+        // serverGroup.epoch (3 >= existing 1, NOT max(epoch=3, revision=2) or poisoned revision).
+        val rotatedTitleKey = ByteArray(32) { 0x77 }
         val approved = vault.transaction {
             membership.bootstrapFromPacketInTransaction(packet, ownerId, serverSnap)
         }
         assertEquals(2, approved.revision)
+        val storedTitleRecord = GroupTitleCrypto.loadRecord(groupId, vault)!!
+        assertEquals(3, storedTitleRecord.epoch)
         assertTrue(
-            "Existing title_key must NEVER be overwritten by bootstrap packet",
-            existingTitleKey.contentEquals(GroupTitleCrypto.loadRecord(groupId, vault)!!.key),
+            "Rotated title_key at matching serverGroup.epoch must be saved",
+            rotatedTitleKey.contentEquals(storedTitleRecord.key),
         )
+
+        // 3b. Valid re-join at joinedEpoch = 5 with revision = 10 stores title key at epoch 5 (NOT
+        // poisoned revision 10) and applies the newly rotated title key over epoch 3!
+        val rejoinSnap =
+            serverSnap.copy(
+                epoch = 5,
+                members =
+                    listOf(
+                        member(id = ownerId, role = GroupRole.OWNER).copy(joinedEpoch = 1),
+                        member(id = regularMemberId, role = GroupRole.MEMBER).copy(joinedEpoch = 1),
+                        member(id = victimId, role = GroupRole.MEMBER).copy(joinedEpoch = 5),
+                    ),
+            )
+        val rejoinTitleKey = ByteArray(32) { 0x5A }
+        val rejoinPacket =
+            packet.copy(
+                epoch = 5,
+                revision = 10,
+                rosterHash =
+                    GroupsV2RosterHash.compute(
+                        groupId.toString().lowercase(Locale.ROOT),
+                        10,
+                        members,
+                    ),
+                titleKeyB64 = Base64.getEncoder().encodeToString(rejoinTitleKey),
+            )
+        val rejoined = vault.transaction {
+            membership.bootstrapFromPacketInTransaction(rejoinPacket, ownerId, rejoinSnap)
+        }
+        assertEquals(10, rejoined.revision)
+        val rejoinTitleRecord = GroupTitleCrypto.loadRecord(groupId, vault)!!
+        assertEquals(5, rejoinTitleRecord.epoch)
+        assertTrue(
+            "Re-join rotated title_key must overwrite previous epoch key",
+            rejoinTitleKey.contentEquals(rejoinTitleRecord.key),
+        )
+
+        // 3c. Forged/mismatched packet.epoch != serverGroup.epoch MUST be rejected!
+        val badEpochGroupId = UUID.randomUUID()
+        val badEpochSnap = serverSnap.copy(id = badEpochGroupId, epoch = 4)
+        val badEpochPacket =
+            packet.copy(
+                groupId = badEpochGroupId.toString().lowercase(Locale.ROOT),
+                epoch = 3,
+                rosterHash =
+                    GroupsV2RosterHash.compute(
+                        badEpochGroupId.toString().lowercase(Locale.ROOT),
+                        2,
+                        members,
+                    ),
+            )
+        assertThrows(IllegalArgumentException::class.java) {
+            vault.transaction {
+                membership.bootstrapFromPacketInTransaction(badEpochPacket, ownerId, badEpochSnap)
+            }
+        }
+        assertNull(membership.current(badEpochGroupId))
+
+        // 3d. GroupTitleCrypto rejects epoch < 1.
+        assertThrows(IllegalArgumentException::class.java) {
+            vault.transaction {
+                GroupTitleCrypto.saveKeyInTransaction(
+                    ByteArray(32) { 0x11 },
+                    0,
+                    badEpochGroupId,
+                    vault,
+                )
+            }
+        }
+
+        // 3e. CompactGroupControl stores control.epoch (6), NOT poisoned toRevision (11).
+        val controlTitleKey = ByteArray(32) { 0x6B }
+        val addedMember =
+            GroupsV2Member(UUID.randomUUID().toString().lowercase(Locale.ROOT), GroupsV2Role.MEMBER)
+        val membersAfterAdd = (members + addedMember).sortedBy { it.canonicalUserId }
+        val control =
+            CompactGroupControl(
+                groupId = groupId.toString().lowercase(Locale.ROOT),
+                action = CompactGroupControlAction.ADD,
+                epoch = 6,
+                fromRevision = 10,
+                toRevision = 11,
+                prevRosterHash = rejoinPacket.rosterHash,
+                nextRosterHash =
+                    GroupsV2RosterHash.compute(
+                        groupId.toString().lowercase(Locale.ROOT),
+                        11,
+                        membersAfterAdd,
+                    ),
+                delta = CompactGroupControlDelta(added = listOf(addedMember)),
+                actorId = ownerId.toString().lowercase(Locale.ROOT),
+                titleKeyB64 = Base64.getEncoder().encodeToString(controlTitleKey),
+            )
+        vault.transaction {
+            membership.applyCompactControlInTransaction(
+                control = control,
+                group = groupId,
+                currentEpoch = 6,
+                authenticatedSender = ownerId,
+                envelopeEpoch = 6,
+            )
+        }
+        val controlTitleRecord = GroupTitleCrypto.loadRecord(groupId, vault)!!
+        assertEquals(6, controlTitleRecord.epoch)
+        assertTrue(controlTitleKey.contentEquals(controlTitleRecord.key))
 
         // 4. Subsequent bootstrap packet MUST be rejected once group is already bootstrapped!
         val hijackPacket =
             packet.copy(
+                epoch = 5,
                 revision = 99,
                 rosterHash =
                     GroupsV2RosterHash.compute(
@@ -1185,10 +1294,96 @@ class GroupsV2UnitTest {
             )
         assertThrows(IllegalArgumentException::class.java) {
             vault.transaction {
-                membership.bootstrapFromPacketInTransaction(hijackPacket, ownerId, serverSnap)
+                membership.bootstrapFromPacketInTransaction(hijackPacket, ownerId, rejoinSnap)
             }
         }
-        assertEquals(2, membership.current(groupId)!!.revision)
+        assertEquals(11, membership.current(groupId)!!.revision)
+    }
+
+    @Test
+    fun equalEpochInviteTitleKeyProtectedAndBuildBootstrapRequiresAttestedMatchingRoster() {
+        val groupId = UUID.randomUUID()
+        val ownerId = UUID.randomUUID()
+        val bobId = UUID.randomUUID()
+        val vault = TestVaultStore(account = bobId)
+        val membership = GroupsMembership(vault)
+        val store = GroupsStore(vault)
+        val members =
+            listOf(
+                    GroupsV2Member(ownerId.toString().lowercase(Locale.ROOT), GroupsV2Role.OWNER),
+                    GroupsV2Member(bobId.toString().lowercase(Locale.ROOT), GroupsV2Role.MEMBER),
+                )
+                .sortedBy { it.canonicalUserId }
+        val serverSnap =
+            snapshot(
+                id = groupId,
+                members =
+                    listOf(
+                        member(id = ownerId, role = GroupRole.OWNER),
+                        member(id = bobId, role = GroupRole.MEMBER),
+                    ),
+                epoch = 3,
+                protocolVersion = 2,
+            )
+        // Invite title key saved at serverSnap.epoch (3) MUST NOT be overwritten by equal-epoch
+        // bootstrap packet from an unsynced admin.
+        val inviteKey = ByteArray(32) { 0xA1.toByte() }
+        val staleAdminKey = ByteArray(32) { 0x22 }
+        vault.transaction {
+            GroupTitleCrypto.saveKeyInTransaction(inviteKey, 3, groupId, vault)
+        }
+        val packet =
+            BootstrapRosterPacket(
+                groupId = groupId.toString().lowercase(Locale.ROOT),
+                epoch = 3,
+                revision = 2,
+                keyGeneration = 1,
+                maxMembers = 250,
+                rosterHash =
+                    GroupsV2RosterHash.compute(
+                        groupId.toString().lowercase(Locale.ROOT),
+                        2,
+                        members,
+                    ),
+                members = members,
+                titleKeyB64 = Base64.getEncoder().encodeToString(staleAdminKey),
+            )
+        vault.transaction {
+            membership.bootstrapFromPacketInTransaction(packet, ownerId, serverSnap)
+        }
+        val storedAfterBootstrap = GroupTitleCrypto.loadRecord(groupId, vault)!!
+        assertEquals(3, storedAfterBootstrap.epoch)
+        assertTrue(inviteKey.contentEquals(storedAfterBootstrap.key))
+
+        // buildBootstrapZlib returns null when roster disagrees with server snapshot.
+        val mismatchedSnap =
+            serverSnap.copy(members = listOf(member(id = ownerId, role = GroupRole.OWNER)))
+        assertNull(GroupsV2BroadcastCodec.buildBootstrapZlib(mismatchedSnap, membership, store, 1))
+
+        // buildBootstrapZlib returns null when approved epoch is missing.
+        vault.transaction { vault.remove(GroupsMembership.KIND_APPROVED_EPOCH, groupId.toString()) }
+        assertNull(GroupsV2BroadcastCodec.buildBootstrapZlib(serverSnap, membership, store, 1))
+
+        // buildBootstrapZlib succeeds when approved matches and approvedEpoch >= 1, even when
+        // title_key epoch (3) < group.epoch (4) after a non-rotating member/role bump.
+        vault.transaction {
+            vault.put(
+                GroupsMembership.KIND_APPROVED_EPOCH,
+                groupId.toString(),
+                "4".toByteArray(Charsets.UTF_8),
+            )
+        }
+        val encoded =
+            GroupsV2BroadcastCodec.buildBootstrapZlib(
+                serverSnap.copy(epoch = 4),
+                membership,
+                store,
+                keyGeneration = 2,
+            )
+        assertNotNull(encoded)
+        val decoded = BootstrapRosterPacket.decodeAndVerify(encoded!!)
+        assertEquals(4, decoded.epoch)
+        assertNotNull(decoded.titleKeyB64)
     }
 
     @Test

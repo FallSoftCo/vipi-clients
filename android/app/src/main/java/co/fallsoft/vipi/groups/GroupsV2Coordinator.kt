@@ -37,6 +37,8 @@ internal class GroupsV2Coordinator(
     val senderKeys: GroupsV2SenderKeys,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val onPeerRecoveryNeeded: (UUID) -> Unit = {},
+    private val monoClockMs: () -> Long = GroupsV2BootstrapRecovery::defaultMonotonicClockMs,
+    private val wallClockMs: () -> Long = System::currentTimeMillis,
 ) {
     constructor(
         account: UUID,
@@ -47,7 +49,31 @@ internal class GroupsV2Coordinator(
         senderKeys: GroupsV2SenderKeys = GroupsV2SenderKeys(store.vault, core.store, core),
         workDispatcher: CoroutineDispatcher = Dispatchers.Default,
         onPeerRecoveryNeeded: (UUID) -> Unit = {},
-    ) : this(account, api, store, membership, senderKeys, workDispatcher, onPeerRecoveryNeeded)
+        monoClockMs: () -> Long = GroupsV2BootstrapRecovery::defaultMonotonicClockMs,
+        wallClockMs: () -> Long = System::currentTimeMillis,
+    ) : this(
+        account,
+        api,
+        store,
+        membership,
+        senderKeys,
+        workDispatcher,
+        onPeerRecoveryNeeded,
+        monoClockMs,
+        wallClockMs,
+    )
+
+    internal val bootstrapRecovery =
+        GroupsV2BootstrapRecovery(
+            account = account,
+            api = api,
+            store = store,
+            membership = membership,
+            senderKeys = senderKeys,
+            workDispatcher = workDispatcher,
+            monoClockMs = monoClockMs,
+            wallClockMs = wallClockMs,
+        )
 
     private val v2Api: GroupsV2Api
         get() = api.v2
@@ -765,10 +791,7 @@ internal class GroupsV2Coordinator(
         advanceAndAckBroadcastCursor(current.id, cursor, blockedPeers, nowMs)
 
         if (missingKeySenders.isNotEmpty()) {
-            for (chunk in
-                missingKeySenders.toList().chunked(GroupsV2Api.MAX_SKDM_REQUEST_SENDERS)) {
-                suspendRunCatching { v2Api.requestSkdm(current.id, chunk) }
-            }
+            bootstrapRecovery.requestSkdmsThrottled(current.id, missingKeySenders.toList())
         }
         return newlyReceived
     }
@@ -836,6 +859,9 @@ internal class GroupsV2Coordinator(
      * Receives an incoming pairwise `group_kind == "skdm"` envelope, installs the sender's Sender
      * Key, strictly validates any initial-only [BootstrapRosterPacket] against the verified server
      * roster + admin/owner role, and replays eligible quarantined broadcasts atomically.
+     *
+     * Never writes `group-receipt` if `bootstrapFromPacketInTransaction` cannot complete against a
+     * missing, compact, or stale snapshot; persists `group-pending-bootstrap` instead.
      */
     fun receiveSkdmEnvelope(
         item: GroupIncoming,
@@ -843,51 +869,167 @@ internal class GroupsV2Coordinator(
         nowMs: Long = System.currentTimeMillis(),
         onCommitted: (GroupMessage) -> Unit = {},
     ): List<GroupMessage> {
+        val result = receiveSkdmEnvelopeInternal(item, group, nowMs)
+        for (msg in result.recovered) {
+            if (!msg.features.isNonTimelineEvent) onCommitted(msg)
+        }
+        return result.recovered
+    }
+
+    private data class SkdmReceiveResult(
+        val recovered: List<GroupMessage>,
+        val updatedGroup: GroupSnapshot?,
+        val hasPendingBootstrap: Boolean,
+        val hadIncomingBootstrap: Boolean,
+    )
+
+    private fun receiveSkdmEnvelopeInternal(
+        item: GroupIncoming,
+        group: GroupSnapshot?,
+        nowMs: Long,
+    ): SkdmReceiveResult {
         val opened =
             senderKeys.openIncomingSkdmEnvelope(
                 item = item,
                 autoAcceptUnverifiedLargeGroup = group?.largeRoomBehavior?.isLargeGroup == true,
-            ) ?: return emptyList()
+                deferBootstrapReceipt = true,
+            )
+                ?: return SkdmReceiveResult(
+                    emptyList(),
+                    updatedGroup = null,
+                    hasPendingBootstrap = senderKeys.pendingBootstraps(item.group).isNotEmpty(),
+                    hadIncomingBootstrap = false,
+                )
 
         val activeGroup =
             group?.takeIf { !it.isCompactSummary && it.members.isNotEmpty() }
-                ?: store.snapshots().firstOrNull { it.id == item.group }
+                ?: store.snapshots().firstOrNull {
+                    it.id == item.group && !it.isCompactSummary && it.members.isNotEmpty()
+                }
                 ?: group
 
-        var bootstrappedNow = false
-        opened.bootstrapPacket?.let { packet ->
-            store.vault.transaction {
-                // Ignore bootstrap_roster_zlib for already-bootstrapped active memberships; allow
-                // initial bootstrap and verified re-bootstrap after kick/leave → re-invite.
-                if (
-                    activeGroup != null &&
-                        membership.canBootstrapInTransaction(item.group, activeGroup, packet.epoch)
-                ) {
-                    runCatching {
-                        membership.bootstrapFromPacketInTransaction(
-                            packet = packet,
-                            authenticatedSender = opened.senderId,
-                            serverGroup = activeGroup,
-                        )
-                        bootstrappedNow = true
-                    }
-                }
+        val hadIncomingBootstrap = opened.bootstrapPacket != null
+        var bootstrapResult: PendingBootstrapApplyResult? = null
+        opened.bootstrapPacket?.let {
+            if (activeGroup != null) {
+                bootstrapResult =
+                    bootstrapRecovery.applyPendingBootstrapWithSnapshot(
+                        groupId = item.group,
+                        snapshot = activeGroup,
+                        discardPermanentFailures = false,
+                        nowMs = nowMs,
+                    )
             }
         }
+        val appliedBootstrap = bootstrapResult
+        if (appliedBootstrap != null && appliedBootstrap.bootstrapped) {
+            return SkdmReceiveResult(
+                recovered = appliedBootstrap.recovered,
+                updatedGroup = appliedBootstrap.snapshot,
+                hasPendingBootstrap = senderKeys.pendingBootstraps(item.group).isNotEmpty(),
+                hadIncomingBootstrap = hadIncomingBootstrap,
+            )
+        }
 
-        if (activeGroup == null) return emptyList()
+        if (activeGroup == null) {
+            return SkdmReceiveResult(
+                emptyList(),
+                updatedGroup = null,
+                hasPendingBootstrap = senderKeys.pendingBootstraps(item.group).isNotEmpty(),
+                hadIncomingBootstrap = hadIncomingBootstrap,
+            )
+        }
         val authState = loadSyncAuthState(item.group)
         val (recovered, _) =
             replayQuarantinedItems(
                 activeGroup = activeGroup,
                 initialAuthState = authState,
-                onlySenderId = if (bootstrappedNow) null else opened.senderId,
+                onlySenderId = opened.senderId,
                 nowMs = nowMs,
             )
-        for (msg in recovered) {
+        return SkdmReceiveResult(
+            recovered = recovered,
+            updatedGroup = null,
+            hasPendingBootstrap = senderKeys.pendingBootstraps(item.group).isNotEmpty(),
+            hadIncomingBootstrap = hadIncomingBootstrap,
+        )
+    }
+
+    /**
+     * Suspend SKDM receiver that refreshes the full group roster (`sinceEpoch = null`) whenever a
+     * pending [BootstrapRosterPacket] cannot validate against the cached snapshot, eliminating the
+     * RC5 Gate 4e stale-snapshot / drain-before-refresh failure.
+     */
+    suspend fun receiveSkdmEnvelopeAndRefresh(
+        item: GroupIncoming,
+        group: GroupSnapshot?,
+        nowMs: Long = System.currentTimeMillis(),
+        onGroupUpdated: (GroupSnapshot) -> Unit = {},
+        onCommitted: (GroupMessage) -> Unit = {},
+    ): List<GroupMessage> {
+        val initial =
+            withContext(workDispatcher) { receiveSkdmEnvelopeInternal(item, group, nowMs) }
+        initial.updatedGroup?.let(onGroupUpdated)
+        for (msg in initial.recovered) {
             if (!msg.features.isNonTimelineEvent) onCommitted(msg)
         }
-        return recovered
+        if (!initial.hasPendingBootstrap) return initial.recovered
+        if (!initial.hadIncomingBootstrap && !bootstrapRecovery.canRefreshDetailNow(item.group)) {
+            return initial.recovered
+        }
+        val fresh =
+            bootstrapRecovery.fetchFullDetailThrottled(item.group) ?: return initial.recovered
+        val refreshed =
+            try {
+                withContext(workDispatcher) {
+                    val previous = group ?: store.snapshots().firstOrNull { it.id == item.group }
+                    bootstrapRecovery.detectDepartureBeforeRefresh(previous, fresh)
+                    bootstrapRecovery.applyPendingBootstrapWithSnapshot(
+                        groupId = item.group,
+                        snapshot = fresh,
+                        discardPermanentFailures = true,
+                        nowMs = nowMs,
+                    )
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: IllegalArgumentException) {
+                return initial.recovered
+            }
+        if (refreshed.bootstrapped || (group == null || fresh.epoch >= group.epoch)) {
+            val savedEpoch =
+                withContext(workDispatcher) {
+                    store.snapshots().firstOrNull { it.id == refreshed.snapshot.id }?.epoch
+                }
+            if (savedEpoch == null || refreshed.snapshot.epoch >= savedEpoch) {
+                onGroupUpdated(refreshed.snapshot)
+            }
+        }
+        for (msg in refreshed.recovered) {
+            if (!msg.features.isNonTimelineEvent) onCommitted(msg)
+        }
+        return initial.recovered + refreshed.recovered
+    }
+
+    suspend fun pollAndRespondPendingSkdmRequests(
+        groupsById: Map<UUID, GroupSnapshot>,
+        blockedPeers: Set<UUID>,
+    ) {
+        val pending = suspendRunCatching { v2Api.pendingSkdmRequests() }.getOrDefault(emptyList())
+        for (req in pending) {
+            val group = groupsById[req.groupId] ?: continue
+            if (!group.isV2 || req.requesterId == account || req.requesterId in blockedPeers) {
+                continue
+            }
+            val blockedInVault =
+                withContext(workDispatcher) {
+                    store.vault.transaction {
+                        store.vault.get("blocked", req.requesterId.toString()) != null
+                    }
+                }
+            if (blockedInVault) continue
+            suspendRunCatching { handleSkdmRequested(group, req.requesterId, blockedPeers) }
+        }
     }
 
     private fun replayQuarantinedItems(
@@ -914,6 +1056,13 @@ internal class GroupsV2Coordinator(
         blockedPeers: Set<UUID> = emptySet(),
     ) {
         if (!group.isV2 || requesterId == account || requesterId in blockedPeers) return
+        val blockedInVault =
+            withContext(workDispatcher) {
+                store.vault.transaction {
+                    store.vault.get("blocked", requesterId.toString()) != null
+                }
+            }
+        if (blockedInVault) return
         withContext(workDispatcher) { senderKeys.invalidateDistributedPeer(group.id, requesterId) }
         val refreshed = suspendRunCatching { syncRosterDelta(group) }.getOrDefault(group)
         distributeMissingSkdms(

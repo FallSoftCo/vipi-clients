@@ -108,7 +108,38 @@ internal data class OpenedSkdmPacket(
     val senderDeviceId: UUID,
     val distributionId: UUID,
     val bootstrapPacket: BootstrapRosterPacket?,
+    val envelopeId: UUID = UUID(0L, 0L),
 )
+
+internal data class PendingBootstrapRecord(
+    val groupId: UUID,
+    val envelopeId: UUID,
+    val senderId: UUID,
+    val packetZlibB64: String,
+    val receivedAtMs: Long,
+) {
+    fun decodePacket(): BootstrapRosterPacket =
+        BootstrapRosterPacket.decodeAndVerify(Base64.getDecoder().decode(packetZlibB64))
+
+    fun json(): JSONObject =
+        JSONObject()
+            .put("group_id", groupId.toString().lowercase(Locale.ROOT))
+            .put("envelope_id", envelopeId.toString().lowercase(Locale.ROOT))
+            .put("sender_id", senderId.toString().lowercase(Locale.ROOT))
+            .put("packet_zlib_b64", packetZlibB64)
+            .put("received_at_ms", receivedAtMs)
+
+    companion object {
+        fun parse(o: JSONObject) =
+            PendingBootstrapRecord(
+                groupId = UUID.fromString(o.getString("group_id")),
+                envelopeId = UUID.fromString(o.getString("envelope_id")),
+                senderId = UUID.fromString(o.getString("sender_id")),
+                packetZlibB64 = o.getString("packet_zlib_b64"),
+                receivedAtMs = o.optLong("received_at_ms", 0L),
+            )
+    }
+}
 
 internal data class QuarantinedBroadcast(
     val groupId: UUID,
@@ -589,6 +620,7 @@ internal class GroupsV2SenderKeys(
     fun openIncomingSkdmEnvelope(
         item: GroupIncoming,
         autoAcceptUnverifiedLargeGroup: Boolean = false,
+        deferBootstrapReceipt: Boolean = false,
     ): OpenedSkdmPacket? = vault.transaction {
         val route = item.routed
         val env = route.envelope
@@ -606,7 +638,9 @@ internal class GroupsV2SenderKeys(
         }
         val envKey = env.id.toString()
         vault.get(KIND_SKDM_ENVELOPE, envKey)?.let {
-            vault.put("group-receipt", envKey, byteArrayOf(1))
+            if (!hasPendingBootstrapEnvelopeInTransaction(item.group, env.id)) {
+                vault.put("group-receipt", envKey, byteArrayOf(1))
+            }
             return@transaction null
         }
         if (vault.get("retired-peer-device", "${env.sender}/${route.senderDevice}") != null) {
@@ -669,20 +703,50 @@ internal class GroupsV2SenderKeys(
             peerScopeKey,
             payload.keyGeneration.toString().toByteArray(Charsets.UTF_8),
         )
-        val bootstrap =
-            payload.bootstrapRosterZlibBytes()?.let { rawZlib ->
-                val decoded = BootstrapRosterPacket.decodeAndVerify(rawZlib)
-                require(UUID.fromString(decoded.groupId) == item.group)
-                decoded
-            }
+        return@transaction finalizeOpenedSkdmInTransaction(
+            item = item,
+            env = env,
+            route = route,
+            envKey = envKey,
+            payload = payload,
+            deferBootstrapReceipt = deferBootstrapReceipt,
+        )
+    }
+
+    private fun finalizeOpenedSkdmInTransaction(
+        item: GroupIncoming,
+        env: co.fallsoft.vipi.chat.ChatEnvelope,
+        route: co.fallsoft.vipi.crypto.RoutedMessage,
+        envKey: String,
+        payload: GroupV2SKDMPayload,
+        deferBootstrapReceipt: Boolean,
+    ): OpenedSkdmPacket {
+        val rawBootstrapZlib = payload.bootstrapRosterZlibBytes()
+        val bootstrap = rawBootstrapZlib?.let { rawZlib ->
+            val decoded = BootstrapRosterPacket.decodeAndVerify(rawZlib)
+            require(UUID.fromString(decoded.groupId) == item.group)
+            decoded
+        }
         vault.put(
             "peer-device",
             env.sender.toString(),
             route.senderDevice.toString().toByteArray(Charsets.UTF_8),
         )
         vault.put(KIND_SKDM_ENVELOPE, envKey, byteArrayOf(1))
-        vault.put("group-receipt", envKey, byteArrayOf(1))
-        OpenedSkdmPacket(
+        if (bootstrap != null && deferBootstrapReceipt) {
+            savePendingBootstrapInTransaction(
+                PendingBootstrapRecord(
+                    groupId = item.group,
+                    envelopeId = env.id,
+                    senderId = env.sender,
+                    packetZlibB64 = Base64.getEncoder().encodeToString(rawBootstrapZlib),
+                    receivedAtMs = System.currentTimeMillis(),
+                )
+            )
+        } else {
+            vault.put("group-receipt", envKey, byteArrayOf(1))
+        }
+        return OpenedSkdmPacket(
             groupId = item.group,
             epoch = item.epoch,
             keyGeneration = payload.keyGeneration,
@@ -690,7 +754,85 @@ internal class GroupsV2SenderKeys(
             senderDeviceId = route.senderDevice,
             distributionId = item.group,
             bootstrapPacket = bootstrap,
+            envelopeId = env.id,
         )
+    }
+
+    private fun pendingBootstrapKey(groupId: UUID, envelopeId: UUID): String =
+        "${groupId.toString().lowercase(Locale.ROOT)}/${envelopeId.toString().lowercase(Locale.ROOT)}"
+
+    private fun parsePendingBootstrapRecord(raw: ByteArray): PendingBootstrapRecord? =
+        try {
+            PendingBootstrapRecord.parse(GroupsStore.json(raw))
+        } catch (_: Exception) {
+            null
+        }
+
+    private fun hasPendingBootstrapEnvelopeInTransaction(
+        groupId: UUID,
+        envelopeId: UUID,
+    ): Boolean {
+        val key = pendingBootstrapKey(groupId, envelopeId)
+        val raw = vault.get(KIND_PENDING_BOOTSTRAP, key) ?: return false
+        val parsed = parsePendingBootstrapRecord(raw)
+        if (parsed == null) {
+            vault.remove(KIND_PENDING_BOOTSTRAP, key)
+            return false
+        }
+        return true
+    }
+
+    private fun savePendingBootstrapInTransaction(record: PendingBootstrapRecord) {
+        vault.put(
+            KIND_PENDING_BOOTSTRAP,
+            pendingBootstrapKey(record.groupId, record.envelopeId),
+            GroupsStore.bytes(record.json()),
+        )
+    }
+
+    fun pendingBootstraps(groupId: UUID? = null): List<PendingBootstrapRecord> = vault.transaction {
+        val prefix = groupId?.let { "${it.toString().lowercase(Locale.ROOT)}/" }
+        vault
+            .ids(KIND_PENDING_BOOTSTRAP)
+            .filter { prefix == null || it.startsWith(prefix) }
+            .mapNotNull { key ->
+                val raw = vault.get(KIND_PENDING_BOOTSTRAP, key) ?: return@mapNotNull null
+                val parsed = parsePendingBootstrapRecord(raw)
+                if (parsed == null) {
+                    vault.remove(KIND_PENDING_BOOTSTRAP, key)
+                }
+                parsed
+            }
+            .sortedBy { it.receivedAtMs }
+    }
+
+    fun commitSkdmReceiptAndClearPendingInTransaction(
+        groupId: UUID,
+        envelopeId: UUID,
+        clearAllForGroup: Boolean = false,
+    ) {
+        vault.put("group-receipt", envelopeId.toString(), byteArrayOf(1))
+        vault.remove(KIND_PENDING_BOOTSTRAP, pendingBootstrapKey(groupId, envelopeId))
+        if (clearAllForGroup) {
+            val prefix = "${groupId.toString().lowercase(Locale.ROOT)}/"
+            vault
+                .ids(KIND_PENDING_BOOTSTRAP)
+                .filter { it.startsWith(prefix) }
+                .forEach { key ->
+                    vault.get(KIND_PENDING_BOOTSTRAP, key)?.let { raw ->
+                        runCatching { PendingBootstrapRecord.parse(GroupsStore.json(raw)) }
+                            .getOrNull()
+                            ?.let { rec ->
+                                vault.put(
+                                    "group-receipt",
+                                    rec.envelopeId.toString(),
+                                    byteArrayOf(1),
+                                )
+                            }
+                    }
+                    vault.remove(KIND_PENDING_BOOTSTRAP, key)
+                }
+        }
     }
 
     /** Quarantines an undecryptable or unbootstrapped broadcast while awaiting keys/bootstrap. */
@@ -901,6 +1043,7 @@ internal class GroupsV2SenderKeys(
         const val KIND_V2_CONTROL_OUTBOX = "group-control-outbox"
         const val KIND_V2_PENDING_BROADCAST = "group-broadcast-pending"
         const val KIND_BROADCAST_ACKED_CURSOR = "group-broadcast-acked-cursor"
+        const val KIND_PENDING_BOOTSTRAP = "group-pending-bootstrap"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
         const val QUARANTINE_TTL_MS = 7L * 24L * 60L * 60L * 1_000L
@@ -917,6 +1060,7 @@ internal class GroupsV2SenderKeys(
                 KIND_V2_QUARANTINE,
                 KIND_V2_CONTROL_OUTBOX,
                 KIND_V2_PENDING_BROADCAST,
+                KIND_PENDING_BOOTSTRAP,
                 GroupsStore.GROUP_V2_CURSOR_KIND,
                 KIND_BROADCAST_ACKED_CURSOR,
             )
@@ -964,6 +1108,7 @@ internal class GroupsV2SenderKeys(
                     KIND_V2_QUARANTINE,
                     KIND_V2_CONTROL_OUTBOX,
                     KIND_V2_PENDING_BROADCAST,
+                    KIND_PENDING_BOOTSTRAP,
                 )) {
                 vault.ids(kind).filter { it.startsWith(prefix) }.forEach { vault.remove(kind, it) }
             }

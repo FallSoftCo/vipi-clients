@@ -1336,4 +1336,5 @@
     <string name="inbox_find_by_username" formatted="false">Über Benutzernamen suchen</string>
     <string name="inbox_search_prompt" formatted="false">Chats durchsuchen</string>
     <string name="inbox_search_empty">Keine Chats passend zu „%1$s“.</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">Verschlüsselung wird synchronisiert…</string>
 </resources>

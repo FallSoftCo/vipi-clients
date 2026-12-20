@@ -1392,4 +1392,5 @@
     <string name="inbox_find_by_username" formatted="false">البحث باسم المستخدم</string>
     <string name="inbox_search_prompt" formatted="false">البحث في المحادثات</string>
     <string name="inbox_search_empty">لا توجد محادثات تطابق «%1$s».</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">جارٍ مزامنة التشفير…</string>
 </resources>

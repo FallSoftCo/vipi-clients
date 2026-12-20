@@ -1336,4 +1336,5 @@
     <string name="inbox_find_by_username" formatted="false">Buscar por nome de usuário</string>
     <string name="inbox_search_prompt" formatted="false">Pesquisar conversas</string>
     <string name="inbox_search_empty">Nenhuma conversa encontrada para “%1$s”.</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">Sincronizando criptografia…</string>
 </resources>

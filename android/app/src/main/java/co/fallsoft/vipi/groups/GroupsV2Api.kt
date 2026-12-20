@@ -1,8 +1,11 @@
 package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.Base64
 import java.util.Locale
 import java.util.UUID
@@ -241,6 +244,31 @@ internal data class SkdmRequestResult(
     }
 }
 
+internal data class PendingSkdmRequest(
+    val groupId: UUID,
+    val requesterId: UUID,
+    val requesterDeviceId: UUID,
+    val requestedAt: String,
+    val requestedAtMs: Long? = null,
+) {
+    companion object {
+        fun parse(o: JSONObject): PendingSkdmRequest {
+            val rawRequestedAt = o.optNonNullString("requested_at") ?: ""
+            val parsedMs =
+                rawRequestedAt
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
+            return PendingSkdmRequest(
+                groupId = o.uuid("group_id"),
+                requesterId = o.uuid("requester_id"),
+                requesterDeviceId = o.uuid("requester_device_id"),
+                requestedAt = rawRequestedAt,
+                requestedAtMs = parsedMs,
+            )
+        }
+    }
+}
+
 internal class GroupsV2Api(
     private val transport: ChatTransport,
     private val device: DeviceCredential,
@@ -383,6 +411,16 @@ internal class GroupsV2Api(
         val response = transport.request("POST", "/v1/groups/$groupId/skdm-request", body, device)
         return SkdmRequestResult.parse(response)
     }
+
+    suspend fun pendingSkdmRequests(): List<PendingSkdmRequest> =
+        try {
+            val response = transport.request("GET", "/v1/groups/skdm-requests", null, device)
+            response.optJSONArray("requests")?.objects()?.mapNotNull { obj ->
+                suspendRunCatching { PendingSkdmRequest.parse(obj) }.getOrNull()
+            } ?: emptyList()
+        } catch (failure: ServiceFailure) {
+            if (failure.status == 404) emptyList() else throw failure
+        }
 
     suspend fun upgradeToV2(groupId: UUID): GroupSnapshot =
         GroupSnapshot.parse(

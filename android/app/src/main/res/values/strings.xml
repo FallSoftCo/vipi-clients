@@ -1414,4 +1414,5 @@
     <string name="inbox_find_by_username" formatted="false">Find by username</string>
     <string name="inbox_search_prompt" formatted="false">Search chats</string>
     <string name="inbox_search_empty">No chats matching “%1$s”.</string>
+    <string name="group_unbootstrapped_syncing_title" formatted="false">Syncing encryption…</string>
 </resources>
