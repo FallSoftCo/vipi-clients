@@ -358,6 +358,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         }.value
         var afterSeq = max(currentCursor.last_seq, group.joined_seq ?? 0)
         var receivedMessages: [GroupMessage] = []
+        var receivedMessageIDs = Set<UUID>()
         var appliedControls = 0
         var missingSenders = Set<UUID>()
         var highestSeq = afterSeq
@@ -372,19 +373,34 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                     items: page.messages, group: group, blockedSnapshot: blocked, nowMs: now)
             }.value
             highestSeq = max(highestSeq, pageOutcome.highestSeq)
-            receivedMessages.append(contentsOf: pageOutcome.receivedMessages)
+            for msg in pageOutcome.receivedMessages where receivedMessageIDs.insert(msg.id).inserted {
+                receivedMessages.append(msg)
+            }
             appliedControls += pageOutcome.appliedControls
             missingSenders.formUnion(pageOutcome.missingSenders)
             afterSeq = highestSeq
             if !page.has_more || page.messages.isEmpty { break }
         }
 
+        // Also replay any previously quarantined broadcasts whose Sender Key or bootstrap state
+        // arrived out-of-order or during cold start (even when `page.messages` is empty).
+        let replayNow = nowMs
+        let pendingReplay = try await Task.detached(priority: .userInitiated) {
+            try worker.replayPendingQuarantined(
+                group: group, blockedSnapshot: blocked, nowMs: replayNow)
+        }.value
+        for msg in pendingReplay.messages where receivedMessageIDs.insert(msg.id).inserted {
+            receivedMessages.append(msg)
+        }
+        appliedControls += pendingReplay.appliedControls
+
         let pruneNow = nowMs
+        let groupID = group.id
         let earliestControlGap = try await Task.detached(priority: .userInitiated) {
             _ = try? worker.senderKeys.pruneExpiredOrBlockedControlQuarantine(
-                groupID: group.id, blockedPeers: blocked, nowMs: pruneNow)
+                groupID: groupID, blockedPeers: blocked, nowMs: pruneNow)
             return try worker.senderKeys.minUnresolvedControlSeq(
-                groupID: group.id, nowMs: pruneNow, blockedPeers: blocked)
+                groupID: groupID, nowMs: pruneNow, blockedPeers: blocked)
         }.value
         let safeSeq: Int
         if let earliestControlGap {

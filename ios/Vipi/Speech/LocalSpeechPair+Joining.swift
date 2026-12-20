@@ -104,94 +104,142 @@ extension LocalSpeechPair {
             sampleRate: file.processingFormat.sampleRate, channels: file.processingFormat.channelCount, pcm: pcm)
     }
 
+    nonisolated static let canonicalSampleRate: Double = 24_000
+
+    nonisolated private static func convertToCanonical24kHz(
+        part: JoinedInput, format: AVAudioFormat
+    ) throws -> (converted: AVAudioPCMBuffer, samples: [Float], inputRate: Double, inputBytesPerFrame: Int) {
+        if let sourcePCM = part.timing.pcm {
+            if sourcePCM.sampleRate == format.sampleRate && sourcePCM.channels == format.channelCount,
+                let direct = sourcePCM.makePCMBuffer()
+            {
+                return (direct, sourcePCM.samples, sourcePCM.sampleRate, 4)
+            }
+            guard let buffer = sourcePCM.makePCMBuffer(),
+                let converter = AVAudioConverter(from: buffer.format, to: format),
+                let out = AVAudioPCMBuffer(
+                    pcmFormat: format,
+                    frameCapacity: AVAudioFrameCount(
+                        ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
+            else { throw LocalSpeechError.invalidAudio }
+            let provider = ConverterInput(buffer)
+            var error: NSError?
+            let status = converter.convert(to: out, error: &error) { _, state in provider.next(state) }
+            guard status != .error, error == nil, out.frameLength > 0, let channel = out.floatChannelData?[0]
+            else { throw error ?? LocalSpeechError.invalidAudio as NSError }
+            let samples = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
+            return (out, samples, sourcePCM.sampleRate, 4)
+        }
+        if let fileURL = part.file {
+            let input = try AVAudioFile(forReading: fileURL)
+            guard input.length > 0, input.length < 10_000_000,
+                let buffer = AVAudioPCMBuffer(
+                    pcmFormat: input.processingFormat, frameCapacity: AVAudioFrameCount(input.length))
+            else { throw LocalSpeechError.invalidAudio }
+            try input.read(into: buffer)
+            guard let converter = AVAudioConverter(from: input.processingFormat, to: format),
+                let out = AVAudioPCMBuffer(
+                    pcmFormat: format,
+                    frameCapacity: AVAudioFrameCount(
+                        ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
+            else { throw LocalSpeechError.invalidAudio }
+            let provider = ConverterInput(buffer)
+            var error: NSError?
+            let status = converter.convert(to: out, error: &error) { _, state in provider.next(state) }
+            guard status != .error, error == nil, out.frameLength > 0, let channel = out.floatChannelData?[0]
+            else { throw error ?? LocalSpeechError.invalidAudio as NSError }
+            let inputRate = input.processingFormat.sampleRate
+            let inputBytesPerFrame = max(1, Int(input.processingFormat.streamDescription.pointee.mBytesPerFrame))
+            let samples = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
+            return (out, samples, inputRate, inputBytesPerFrame)
+        }
+        throw LocalSpeechError.invalidAudio
+    }
+
+    nonisolated private static func appendScaledMarks(
+        from part: JoinedInput,
+        into marks: inout [SpeechMark],
+        textOffset: Int,
+        frames: Int,
+        convertedFrames: Int,
+        inputRate: Double,
+        inputBytesPerFrame: Int,
+        format: AVAudioFormat
+    ) {
+        let outputBytes = Int(format.streamDescription.pointee.mBytesPerFrame)
+        for mark in part.timing.marks
+        where mark.start >= 0 && mark.start <= part.textLength && mark.length > 0
+            && mark.length <= part.textLength - mark.start
+        {
+            let localFrame = Double(mark.byteSampleOffset) / Double(inputBytesPerFrame)
+            let outputFrame = frames + Int((localFrame * format.sampleRate / inputRate).rounded())
+            guard outputFrame >= frames, outputFrame < frames + convertedFrames else { continue }
+            let end = mark.endByteSampleOffset.map { offset in
+                let local = Double(offset) / Double(inputBytesPerFrame)
+                return min(
+                    frames + convertedFrames,
+                    frames + Int((local * format.sampleRate / inputRate).rounded()))
+                    * outputBytes
+            }
+            marks.append(
+                .init(
+                    start: textOffset + mark.start, length: mark.length,
+                    byteSampleOffset: outputFrame * outputBytes, source: mark.source, endByteSampleOffset: end))
+        }
+    }
+
+    /// Resamples and joins one or more rendered spans purely in memory into canonical `24_000 Hz`
+    /// mono Float32 PCM (matching `LocalSpeechPair.join` and `HumanSpeechStitcher`), preserving
+    /// exact UTF-16 word mark offsets across multi-language chunks.
+    nonisolated static func joinInMemory(_ inputs: [JoinedInput]) throws -> RenderedSpeech {
+        let format = AVAudioFormat(standardFormatWithSampleRate: canonicalSampleRate, channels: 1)!
+        var frames = 0
+        var boundaries: [Int] = [], marks: [SpeechMark] = [], textOffset = 0
+        var joinedSamples: [Float] = []
+        for part in inputs {
+            let resampled = try convertToCanonical24kHz(part: part, format: format)
+            if frames > 0 { boundaries.append(frames) }
+            appendScaledMarks(
+                from: part, into: &marks, textOffset: textOffset, frames: frames,
+                convertedFrames: Int(resampled.converted.frameLength),
+                inputRate: resampled.inputRate, inputBytesPerFrame: resampled.inputBytesPerFrame,
+                format: format)
+            textOffset += part.textLength
+            joinedSamples.append(contentsOf: resampled.samples)
+            frames += Int(resampled.converted.frameLength)
+        }
+        guard frames > 0 else { throw LocalSpeechError.invalidAudio }
+        let pcm = BufferedPCM(sampleRate: format.sampleRate, channels: format.channelCount, samples: joinedSamples)
+        return RenderedSpeech(
+            file: URL(fileURLWithPath: "/dev/null"),
+            milliseconds: Double(frames) * 1000 / format.sampleRate,
+            sampleRate: format.sampleRate,
+            channels: format.channelCount,
+            marks: marks,
+            boundaryFrames: boundaries,
+            pcm: pcm)
+    }
+
     nonisolated static func join(_ inputs: [JoinedInput], to output: URL) throws -> RenderedSpeech {
         let temporary = output.deletingLastPathComponent().appendingPathComponent("joined-\(UUID()).caf")
         defer { try? FileManager.default.removeItem(at: temporary) }
-        let format = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
+        let format = AVAudioFormat(standardFormatWithSampleRate: canonicalSampleRate, channels: 1)!
         var destination: AVAudioFile? = try AVAudioFile(forWriting: temporary, settings: format.settings)
         var frames = 0
         var boundaries: [Int] = [], marks: [SpeechMark] = [], textOffset = 0
         var joinedSamples: [Float] = []
         for part in inputs {
-            let inputRate: Double
-            let inputBytesPerFrame: Int
-            let converted: AVAudioPCMBuffer
-            let convertedSamples: [Float]
-            if let sourcePCM = part.timing.pcm {
-                inputRate = sourcePCM.sampleRate
-                inputBytesPerFrame = 4
-                if sourcePCM.sampleRate == format.sampleRate && sourcePCM.channels == format.channelCount,
-                    let direct = sourcePCM.makePCMBuffer()
-                {
-                    converted = direct
-                    convertedSamples = sourcePCM.samples
-                } else {
-                    guard let buffer = sourcePCM.makePCMBuffer(),
-                        let converter = AVAudioConverter(from: buffer.format, to: format),
-                        let out = AVAudioPCMBuffer(
-                            pcmFormat: format,
-                            frameCapacity: AVAudioFrameCount(
-                                ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
-                    else { throw LocalSpeechError.invalidAudio }
-                    let provider = ConverterInput(buffer)
-                    var error: NSError?
-                    let status = converter.convert(to: out, error: &error) { _, state in provider.next(state) }
-                    guard status != .error, error == nil, out.frameLength > 0, let channel = out.floatChannelData?[0]
-                    else { throw error ?? LocalSpeechError.invalidAudio as NSError }
-                    converted = out
-                    convertedSamples = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
-                }
-            } else if let fileURL = part.file {
-                let input = try AVAudioFile(forReading: fileURL)
-                guard input.length > 0, input.length < 10_000_000,
-                    let buffer = AVAudioPCMBuffer(
-                        pcmFormat: input.processingFormat, frameCapacity: AVAudioFrameCount(input.length))
-                else { throw LocalSpeechError.invalidAudio }
-                try input.read(into: buffer)
-                guard let converter = AVAudioConverter(from: input.processingFormat, to: format),
-                    let out = AVAudioPCMBuffer(
-                        pcmFormat: format,
-                        frameCapacity: AVAudioFrameCount(
-                            ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
-                else { throw LocalSpeechError.invalidAudio }
-                let provider = ConverterInput(buffer)
-                var error: NSError?
-                let status = converter.convert(to: out, error: &error) { _, state in provider.next(state) }
-                guard status != .error, error == nil, out.frameLength > 0, let channel = out.floatChannelData?[0]
-                else { throw error ?? LocalSpeechError.invalidAudio as NSError }
-                inputRate = input.processingFormat.sampleRate
-                inputBytesPerFrame = max(1, Int(input.processingFormat.streamDescription.pointee.mBytesPerFrame))
-                converted = out
-                convertedSamples = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
-            } else {
-                throw LocalSpeechError.invalidAudio
-            }
+            let resampled = try convertToCanonical24kHz(part: part, format: format)
             if frames > 0 { boundaries.append(frames) }
-            for mark in part.timing.marks
-            where mark.start >= 0 && mark.start <= part.textLength && mark.length > 0
-                && mark.length <= part.textLength - mark.start
-            {
-                let localFrame = Double(mark.byteSampleOffset) / Double(inputBytesPerFrame)
-                let outputFrame =
-                    frames + Int((localFrame * format.sampleRate / inputRate).rounded())
-                guard outputFrame >= frames, outputFrame < frames + Int(converted.frameLength) else { continue }
-                let outputBytes = Int(format.streamDescription.pointee.mBytesPerFrame)
-                let end = mark.endByteSampleOffset.map { offset in
-                    let local = Double(offset) / Double(inputBytesPerFrame)
-                    return min(
-                        frames + Int(converted.frameLength),
-                        frames + Int((local * format.sampleRate / inputRate).rounded()))
-                        * outputBytes
-                }
-                marks.append(
-                    .init(
-                        start: textOffset + mark.start, length: mark.length,
-                        byteSampleOffset: outputFrame * outputBytes, source: mark.source, endByteSampleOffset: end))
-            }
+            appendScaledMarks(
+                from: part, into: &marks, textOffset: textOffset, frames: frames,
+                convertedFrames: Int(resampled.converted.frameLength),
+                inputRate: resampled.inputRate, inputBytesPerFrame: resampled.inputBytesPerFrame,
+                format: format)
             textOffset += part.textLength
-            try destination!.write(from: converted)
-            joinedSamples.append(contentsOf: convertedSamples)
-            frames += Int(converted.frameLength)
+            try destination!.write(from: resampled.converted)
+            joinedSamples.append(contentsOf: resampled.samples)
+            frames += Int(resampled.converted.frameLength)
         }
         destination = nil
         try FileManager.default.moveItem(at: temporary, to: output)

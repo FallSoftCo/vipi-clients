@@ -7,6 +7,25 @@ public enum PiperConfigError: Error, Equatable, Sendable {
     case emptyPhonemeMap
 }
 
+/// Fail-closed guard error thrown when Piper VITS produces runaway duration or trailing stutter
+/// even after a deterministic retry (`noiseScale = 0.333`, `noiseW = 0.0`).
+public enum PiperSynthesisGuardError: Error, Equatable, Sendable {
+    case durationBoundExceeded
+}
+
+/// Inference scale parameters passed to Piper VITS (`scales = [noiseScale, lengthScale, noiseW]`).
+public struct NeuralInferenceParams: Equatable, Sendable {
+    public let noiseScale: Float
+    public let lengthScale: Float
+    public let noiseW: Float
+
+    public init(noiseScale: Float, lengthScale: Float, noiseW: Float) {
+        self.noiseScale = noiseScale
+        self.lengthScale = lengthScale
+        self.noiseW = noiseW
+    }
+}
+
 /// Parsed Piper VITS voice configuration (`model.onnx.json`), matching the schema emitted by
 /// `piper-train` / `rhasspy/piper-voices`.
 public struct PiperVoiceConfig: Equatable, Sendable {
@@ -106,6 +125,9 @@ public struct PiperWordTimingEstimate: Equatable, Sendable {
 /// Pure Piper VITS phoneme encoding, pinyin syllable splitting, PCM clamping, WAV encoding,
 /// and proportional word timing.
 public enum PiperPhonemeEncoder {
+    public static let retryNoiseScale: Float = 0.333
+    public static let retryNoiseW: Float = 0.0
+
     private static let wordSeparators = CharacterSet.whitespacesAndNewlines.union(
         CharacterSet(charactersIn: ".,!?;:。！？、؛،।॥"))
 
@@ -433,6 +455,156 @@ public enum PiperPhonemeEncoder {
                     frame: frame))
         }
         return results
+    }
+
+    /// Estimates the number of spoken phonemes from an encoded Piper VITS input ID sequence
+    /// (excluding framing BOS/initial-PAD/EOS IDs and interleaved PAD symbols).
+    public static func estimatePhonemeCount(
+        encodedIdCount: Int,
+        emptyIdsCount: Int,
+        phonemeIdMap: [String: [Int]]
+    ) -> Int {
+        let padSize = (phonemeIdMap["_"] ?? [0]).count
+        let perSymbol = max(1, 1 + padSize)
+        return max(1, (encodedIdCount - emptyIdsCount + perSymbol - 1) / perSymbol)
+    }
+
+    /// Upper-bound frame budget for a single Piper VITS sentence (matching Android `NeuralSpeech`
+    /// byte-for-byte: `min(max(3.5, phonemes * 0.28) * clamp(lengthScale, 0.5..2.5), 30.0)` seconds).
+    public static func maxNeuralSentenceFrames(
+        sampleRate: Int,
+        phonemeCount: Int,
+        effectiveLengthScale: Float = 1.0
+    ) -> Int {
+        guard sampleRate > 0 else { return 0 }
+        let clampedScale = Double(min(max(effectiveLengthScale, 0.5), 2.5))
+        let baseSeconds = max(3.5, Double(max(1, phonemeCount)) * 0.28)
+        let scaledSeconds = min(baseSeconds * clampedScale, 30.0)
+        return Int(Double(sampleRate) * scaledSeconds)
+    }
+
+    /// Detects Piper VITS runaway trailing monotone drones or periodic stuttering loops past
+    /// expected sentence duration (matching Android `hasAbnormalTrailingRepetition` algorithm).
+    public static func hasAbnormalTrailingRepetition(
+        samples: [Float],
+        sampleRate: Int,
+        phonemeCount: Int,
+        effectiveLengthScale: Float = 1.0
+    ) -> Bool {
+        guard !samples.isEmpty, sampleRate > 0 else { return false }
+        let clampedScale = Double(min(max(effectiveLengthScale, 0.5), 2.5))
+        let expectedSeconds = max(1.6, Double(max(1, phonemeCount)) * 0.14) * clampedScale
+        let expectedFrames = Int(Double(sampleRate) * expectedSeconds)
+        let minTailFrames = Int(Double(sampleRate) * 0.8)
+        guard samples.count > expectedFrames + minTailFrames else { return false }
+
+        let hop = max(1, sampleRate / 50)  // 20 ms blocks
+        let totalBlocks = samples.count / hop
+        guard totalBlocks >= 10 else { return false }
+
+        var overallPeakRms: Float = 0
+        for block in 0..<totalBlocks {
+            let base = block * hop
+            var sumSq = 0.0
+            for i in 0..<hop {
+                let v = Double(samples[base + i])
+                sumSq += v * v
+            }
+            let rms = Float(sqrt(sumSq / Double(hop)))
+            if rms > overallPeakRms { overallPeakRms = rms }
+        }
+        guard overallPeakRms >= 0.02 else { return false }
+
+        let tailStartBlock = min(expectedFrames / hop, totalBlocks - 1)
+        let tailCount = totalBlocks - tailStartBlock
+        guard tailCount >= 40 else { return false }
+
+        var tailRms = [Float](repeating: 0, count: tailCount)
+        let activeThreshold = max(Float(0.02), overallPeakRms * 0.15)
+        var activeBlocks = 0
+        var mean = 0.0
+        for t in 0..<tailCount {
+            let base = (tailStartBlock + t) * hop
+            var sumSq = 0.0
+            for i in 0..<hop {
+                let v = Double(samples[base + i])
+                sumSq += v * v
+            }
+            let rms = Float(sqrt(sumSq / Double(hop)))
+            tailRms[t] = rms
+            if rms >= activeThreshold { activeBlocks += 1 }
+            mean += Double(rms)
+        }
+        let activeFraction = Double(activeBlocks) / Double(tailCount)
+        guard activeFraction >= 0.60 else { return false }
+        mean /= Double(tailCount)
+        guard mean > 1e-6 else { return false }
+
+        var varianceSum = 0.0
+        for v in tailRms {
+            let d = Double(v) - mean
+            varianceSum += d * d
+        }
+        let stdDev = sqrt(varianceSum / Double(tailCount))
+        // Sustained flat monotone vowel/hum drone past expected duration.
+        if activeFraction >= 0.75 && stdDev / mean < 0.22 { return true }
+        guard varianceSum > 1e-9 else { return false }
+
+        // Periodic stuttering repetition (80 ms .. 400 ms lag on 20 ms envelope).
+        let maxLag = min(20, tailCount / 2)
+        if maxLag >= 4 {
+            for lag in 4...maxLag {
+                var dot = 0.0
+                var normA = 0.0
+                var normB = 0.0
+                let limit = tailCount - lag
+                for i in 0..<limit {
+                    let a = Double(tailRms[i]) - mean
+                    let b = Double(tailRms[i + lag]) - mean
+                    dot += a * b
+                    normA += a * a
+                    normB += b * b
+                }
+                let denom = sqrt(normA * normB)
+                if denom > 1e-9 && dot / denom >= 0.75 { return true }
+            }
+        }
+        return false
+    }
+
+    /// Runs single-sentence Piper VITS inference under a strict duration & repetition sanity guard,
+    /// retrying once with deterministic scales (`noiseScale = 0.333, noiseW = 0.0`) before failing
+    /// closed with `PiperSynthesisGuardError.durationBoundExceeded`.
+    public static func synthesizeSentenceWithGuard(
+        sampleRate: Int,
+        phonemeCount: Int,
+        baseParams: NeuralInferenceParams,
+        runInference: (NeuralInferenceParams) throws -> [Float]
+    ) throws -> [Float] {
+        let limit = maxNeuralSentenceFrames(
+            sampleRate: sampleRate, phonemeCount: phonemeCount, effectiveLengthScale: baseParams.lengthScale)
+        let first = try runInference(baseParams)
+        let firstInvalid =
+            first.count > limit
+            || hasAbnormalTrailingRepetition(
+                samples: first, sampleRate: sampleRate, phonemeCount: phonemeCount,
+                effectiveLengthScale: baseParams.lengthScale)
+        if !firstInvalid { return first }
+
+        let retryParams = NeuralInferenceParams(
+            noiseScale: retryNoiseScale,
+            lengthScale: baseParams.lengthScale,
+            noiseW: retryNoiseW)
+        let retry = try runInference(retryParams)
+        let retryInvalid =
+            retry.count > limit
+            || hasAbnormalTrailingRepetition(
+                samples: retry, sampleRate: sampleRate, phonemeCount: phonemeCount,
+                effectiveLengthScale: retryParams.lengthScale)
+        if retryInvalid {
+            throw PiperSynthesisGuardError.durationBoundExceeded
+        }
+        return retry
     }
 
     private static func appendLE16(_ value: UInt16, to data: inout Data) {

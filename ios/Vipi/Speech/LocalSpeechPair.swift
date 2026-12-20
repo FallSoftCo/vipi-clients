@@ -198,10 +198,12 @@ extension PreparedSpeechPair {
                 nativeBytesPerFrame = max(1, Int(nativeFile.processingFormat.streamDescription.pointee.mBytesPerFrame))
                 nativeFrames = Int(nativeFile.length)
             }
-            native.marks = SpeechChunks.alignedNativeMarks(
+            let validatedMarks = SpeechChunks.alignedNativeMarks(
                 native.marks.filter {
                     $0.byteSampleOffset >= 0 && $0.byteSampleOffset / nativeBytesPerFrame < nativeFrames
                 }, text: span.text, language: span.language)
+            let syntheticFallbackMarks = validatedMarks.filter(\.isSyntheticEstimate)
+            native.marks = validatedMarks.filter { !$0.isSyntheticEstimate }
             #if DEBUG
             if let count = qualificationRetainNativeMarkers { native.marks = Array(native.marks.prefix(count)) }
             #endif
@@ -222,13 +224,14 @@ extension PreparedSpeechPair {
                     let marks = native.marks
                     let pcm = native.pcm
                     let partFile = native.file
-                    native.marks = try await Task.detached(priority: .userInitiated) {
+                    let guided = try await Task.detached(priority: .userInitiated) {
                         if let pcm {
                             return Self.guidedMarks(pcm: pcm, text: span.text, language: span.language, marks: marks)
                         }
                         return try Self.guidedMarks(
                             file: partFile, text: span.text, language: span.language, marks: marks)
                     }.value
+                    native.marks = guided.isEmpty ? syntheticFallbackMarks : guided
                 }
             }
             parts.append(

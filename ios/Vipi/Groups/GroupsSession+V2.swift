@@ -263,9 +263,10 @@ extension GroupsSession {
     func handleGroupChangedEvent(groupID: UUID, seq: Int, epoch: Int) async {
         guard !closed else { return }
         if let cached = snapshot(groupID), isActive(groupID) {
+            let hasQuarantined = (try? v2.senderKeys.hasQuarantinedBroadcasts(groupID: groupID)) == true
             if epoch > cached.epoch || cached.isCompactSummary {
                 await syncGroupDelta(groupID)
-            } else if cached.isV2, seq > ((try? v2.cursor(for: groupID).last_seq) ?? 0) {
+            } else if cached.isV2, seq > ((try? v2.cursor(for: groupID).last_seq) ?? 0) || hasQuarantined {
                 do {
                     let result = try await v2.syncBroadcasts(for: cached)
                     if !result.receivedMessages.isEmpty || result.appliedControls > 0 {

@@ -3,6 +3,19 @@ import Foundation
 
 /// Audio-engine graph, session handoff, and PCM/file chunk scheduling helpers for `SpeechPlayback`.
 extension SpeechPlayback {
+    static func rebasedScheduledFrames(
+        scheduledFrames: Int64, liveSampleTime: Int64?, isPlaying: Bool, hasScheduledBuffers: Bool
+    ) -> Int64 {
+        guard isPlaying, let liveSampleTime else { return scheduledFrames }
+        // On real AVAudioEngine + AVAudioUnitTimePitch hardware, `.dataPlayedBack` fires after
+        // the pitch-unit tail (~150-300ms) even though the player node already ran dry and
+        // emitted silence past `scheduledFrames` (`liveSampleTime > scheduledFrames`).
+        if !hasScheduledBuffers || liveSampleTime > scheduledFrames {
+            return max(scheduledFrames, liveSampleTime)
+        }
+        return scheduledFrames
+    }
+
     func scheduleAudioChunk(
         audio: RenderedSpeech, chunkLength: Int, textOffset: Int, spokenText: NSString,
         pauseBetweenSpans: Bool, pauseOffsets: Set<Int>, selectedRate: Double,
@@ -27,6 +40,7 @@ extension SpeechPlayback {
         if engine == nil || player == nil || timePitch == nil || engineFormat != format {
             player?.stop()
             engine?.stop()
+            resetWordSchedule()
             let engine = AVAudioEngine()
             let node = AVAudioPlayerNode()
             let pitchUnit = AVAudioUnitTimePitch()
@@ -46,6 +60,14 @@ extension SpeechPlayback {
         timePitch?.rate = Float(selectedRate)
         if let engine, !engine.isRunning { try engine.start() }
         guard let node = player else { throw LocalSpeechError.unavailable }
+        if node.isPlaying {
+            let liveSample = node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0)?.sampleTime }
+            scheduledFrames = Self.rebasedScheduledFrames(
+                scheduledFrames: scheduledFrames,
+                liveSampleTime: liveSample,
+                isPlaying: true,
+                hasScheduledBuffers: !scheduled.isEmpty)
+        }
         if pauseBetweenSpans, pauseOffsets.contains(textOffset),
             let silence = AVAudioPCMBuffer(
                 pcmFormat: format, frameCapacity: AVAudioFrameCount(format.sampleRate * 0.16))

@@ -98,6 +98,10 @@ extension ChatSession {
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
         try open(response.profile)
         nextUsernameChangeAt = response.nextUsernameChangeAt
+        if response.pushRegistered == false {
+            serverReportedPushUnregistered = true
+            onPushRegistrationRetired?()
+        }
         if response.supportsGroups, let vault, let core {
             (api as? ServiceClient)?.advertisedGroupProtocolVersion = response.groupProtocolVersion
             try openGroups(vault, core: core)
@@ -217,7 +221,33 @@ extension ChatSession {
             }
         } catch is CancellationError {} catch { notice = Self.explanation(error) }
         busy = false
-        if ready { await synchronize() }
+        if ready {
+            if serverReportedPushUnregistered {
+                await PushNotifications.shared.recoverRetiredRegistration(for: self)
+            }
+            await synchronize()
+        }
+    }
+
+    /// Re-checks `GET /v1/me` on foreground resume so a server-side retired push token
+    /// (`push_registered == false`) triggers immediate `<1s` APNs re-registration.
+    func verifyServerPushRegistration(notifications: PushNotifications = .shared) async {
+        guard ready, !closed, !needsReauthentication, !needsDeviceReplacement else { return }
+        do {
+            let value: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+            guard !closed else { return }
+            nextUsernameChangeAt = value.nextUsernameChangeAt
+            if value.pushRegistered == false {
+                serverReportedPushUnregistered = true
+                onPushRegistrationRetired?()
+                await notifications.recoverRetiredRegistration(for: self)
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            // Best-effort foreground push-registration probe; keep current UI notice untouched offline.
+            _ = error
+        }
     }
 
     /// Provisions a new profile automatically after Sign in with Apple using the
@@ -318,7 +348,12 @@ extension ChatSession {
             notice = Self.explanation(normalizedFailure)
         }
         busy = false
-        if ready { await synchronize() }
+        if ready {
+            if serverReportedPushUnregistered {
+                await PushNotifications.shared.recoverRetiredRegistration(for: self)
+            }
+            await synchronize()
+        }
     }
     func changeUsername(_ username: String) async -> Bool {
         guard !busy, !closed else { return false }

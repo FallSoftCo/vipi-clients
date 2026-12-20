@@ -36,6 +36,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     var showBackOnlineWhisper: Bool
     var missedSpeechSeconds: Int?
     var canResumeLiveFromClips: Bool
+    var localDtlsFingerprint: String? = nil
+    var remoteDtlsFingerprint: String? = nil
     var dtlsFingerprintPrefix: String?
     var instantClips: [InstantClipItem]
     var isRecordingClip: Bool
@@ -266,7 +268,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         activeCallKitUUID = callID
         activeCall = makeInitialCall(
             callID: callID, peer: peer, peerName: peerName, avatar: chat.avatar(peer),
-            isOutgoing: true, state: stateMachine.state, preRingWarm: false, fingerprint: nil
+            isOutgoing: true, state: stateMachine.state, preRingWarm: false
         )
         scheduleRingTimeout(for: callID, isOutgoing: true)
 
@@ -287,7 +289,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             }
             // Re-apply latest mute state in case user toggled Mute while TURN fetch or SDP creation ran.
             engine.setLocalAudioEnabled(!(activeCall?.isMuted ?? false))
-            activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
+            updateCallSas(localSdp: sdp)
             let signal = CallSignalPayload.makeOffer(
                 callID: callID, sdp: sdp, sentAtMs: clockMs(), preRingWarm: true
             )
@@ -333,7 +335,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                 _ = stateMachine.apply(.receiveAnswer)
                 activeCall?.state = stateMachine.state
             }
-            activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
+            updateCallSas(remoteSdp: sdp)
             Task { @MainActor [weak self] in
                 guard let self, self.activeCall?.callID == callID else { return }
                 guard self.engine.signalingStateAllowsRemoteAnswer else { return }
@@ -383,7 +385,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                             sdp: sdp, polite: isPolite)
                     else { return }
                     guard self.activeCall?.callID == callID else { return }
-                    self.activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
+                    self.updateCallSas(localSdp: answerSdp, remoteSdp: sdp)
                     await self.flushPendingRemoteIce()
                     guard self.activeCall?.callID == callID else { return }
                     try self.dispatchSignal(
@@ -550,10 +552,11 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             }
         }
 
+        let remoteFingerprint = SdpAudioPolicy.normalizedDtlsFingerprint(from: sdp)
         var initialCall = makeInitialCall(
             callID: callID, peer: peer, peerName: peerName, avatar: chat.avatar(peer),
             isOutgoing: false, state: .incomingRinging, preRingWarm: true,
-            fingerprint: SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
+            remoteFingerprint: remoteFingerprint
         )
         initialCall.isMuted = adoptedPending?.pendingMuted ?? glare.preservedMute
         activeCall = initialCall
@@ -615,6 +618,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                 closeStaleEngineIfOwned(callID: callID)
                 return
             }
+            updateCallSas(localSdp: answerSdp)
             engine.setLocalAudioEnabled(!(activeCall?.isMuted ?? false))
             engine.setRemotePlayoutEnabled(true)
             try dispatchSignal(
@@ -821,16 +825,36 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         turnFromFallback = false
     }
 
+    func updateCallSas(localSdp: String? = nil, remoteSdp: String? = nil) {
+        guard var call = activeCall else { return }
+        if let localSdp, let fp = SdpAudioPolicy.normalizedDtlsFingerprint(from: localSdp) {
+            call.localDtlsFingerprint = fp
+        }
+        if let remoteSdp, let fp = SdpAudioPolicy.normalizedDtlsFingerprint(from: remoteSdp) {
+            call.remoteDtlsFingerprint = fp
+        }
+        call.dtlsFingerprintPrefix = SdpAudioPolicy.resolveCallSasPrefix(
+            localFingerprint: call.localDtlsFingerprint,
+            remoteFingerprint: call.remoteDtlsFingerprint
+        )
+        activeCall = call
+    }
+
     private func makeInitialCall(
         callID: UUID, peer: UUID, peerName: String, avatar: Data?,
-        isOutgoing: Bool, state: CallSessionState, preRingWarm: Bool, fingerprint: String?
+        isOutgoing: Bool, state: CallSessionState, preRingWarm: Bool,
+        localFingerprint: String? = nil, remoteFingerprint: String? = nil
     ) -> ActiveVoiceCall {
         ActiveVoiceCall(
             callID: callID, peer: peer, peerName: peerName, peerAvatarJPEG: avatar,
             isOutgoing: isOutgoing, state: state, isPreRingWarm: preRingWarm, connectedAtMs: nil,
             isMuted: false, isSpeakerOn: audioRouter.isSpeakerEnabled, audioRoute: audioRouter.currentRoute,
             healthState: .calm, tier1WeakSignal: false, showBackOnlineWhisper: false,
-            missedSpeechSeconds: nil, canResumeLiveFromClips: false, dtlsFingerprintPrefix: fingerprint,
+            missedSpeechSeconds: nil, canResumeLiveFromClips: false,
+            localDtlsFingerprint: localFingerprint, remoteDtlsFingerprint: remoteFingerprint,
+            dtlsFingerprintPrefix: SdpAudioPolicy.resolveCallSasPrefix(
+                localFingerprint: localFingerprint, remoteFingerprint: remoteFingerprint
+            ),
             instantClips: [], isRecordingClip: false, playingClipID: nil, clipPlaybackRate: 1.0,
             statusHint: nil
         )

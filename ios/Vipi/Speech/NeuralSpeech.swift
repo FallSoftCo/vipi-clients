@@ -254,6 +254,78 @@ final class NeuralSpeech: @unchecked Sendable {
         return fresh
     }
 
+    private func runSentenceInferenceLocked(
+        model: LoadedModel,
+        ids: [Int64],
+        params: NeuralInferenceParams,
+        outputName: String
+    ) throws -> [Float] {
+        let inputData = ids.withUnsafeBytes { raw -> NSMutableData in
+            guard let base = raw.baseAddress else { return NSMutableData() }
+            return NSMutableData(bytes: base, length: raw.count)
+        }
+        let inputTensor = try ORTValue(
+            tensorData: inputData,
+            elementType: .int64,
+            shape: [1, NSNumber(value: ids.count)])
+
+        let lengths: [Int64] = [Int64(ids.count)]
+        let lengthsData = lengths.withUnsafeBytes { raw -> NSMutableData in
+            guard let base = raw.baseAddress else { return NSMutableData() }
+            return NSMutableData(bytes: base, length: raw.count)
+        }
+        let lengthsTensor = try ORTValue(
+            tensorData: lengthsData,
+            elementType: .int64,
+            shape: [1])
+
+        let scales: [Float] = [params.noiseScale, params.lengthScale, params.noiseW]
+        let scalesData = scales.withUnsafeBytes { raw -> NSMutableData in
+            guard let base = raw.baseAddress else { return NSMutableData() }
+            return NSMutableData(bytes: base, length: raw.count)
+        }
+        let scalesTensor = try ORTValue(
+            tensorData: scalesData,
+            elementType: .float,
+            shape: [3])
+
+        var inputs: [String: ORTValue] = [
+            "input": inputTensor,
+            "input_lengths": lengthsTensor,
+            "scales": scalesTensor
+        ]
+        if model.inputNames.contains("sid") {
+            let speakerId = model.config.resolveSpeakerId(specSpeakerId: model.spec.speakerId)
+            let sid: [Int64] = [speakerId]
+            let sidData = sid.withUnsafeBytes { raw -> NSMutableData in
+                guard let base = raw.baseAddress else { return NSMutableData() }
+                return NSMutableData(bytes: base, length: raw.count)
+            }
+            inputs["sid"] = try ORTValue(
+                tensorData: sidData,
+                elementType: .int64,
+                shape: [1])
+        }
+
+        let outputs = try model.session.run(
+            withInputs: inputs,
+            outputNames: Set([outputName]),
+            runOptions: nil)
+        guard let audioValue = outputs[outputName] else {
+            throw NeuralSpeechError.inferenceFailed("Missing audio output tensor \(outputName)")
+        }
+        let tensorData = try audioValue.tensorData()
+        let sampleCount = tensorData.length / MemoryLayout<Float>.size
+        guard sampleCount > 0 else { return [] }
+        var chunk = [Float](repeating: 0, count: sampleCount)
+        chunk.withUnsafeMutableBytes { dst in
+            if let dstBase = dst.baseAddress {
+                memcpy(dstBase, tensorData.bytes, sampleCount * MemoryLayout<Float>.size)
+            }
+        }
+        return PiperPhonemeEncoder.sanitizeFloatSamples(chunk)
+    }
+
     private func synthesizeLocked(
         text: String,
         sentences: [PhonemizedSentence],
@@ -273,82 +345,36 @@ final class NeuralSpeech: @unchecked Sendable {
         allSamples.reserveCapacity(sampleRate * 2)
 
         let emptyIdsCount = PiperPhonemeEncoder.emptyEncodedCount(phonemeIdMap: model.config.phonemeIdMap)
+        let baseParams = NeuralInferenceParams(
+            noiseScale: model.config.noiseScale,
+            lengthScale: model.config.lengthScale,
+            noiseW: model.config.noiseW)
         for (index, sentence) in sentences.enumerated() {
             if job.isCancelled { throw CancellationError() }
             let ids = Self.encodeSentence(sentence, phonemeIdMap: model.config.phonemeIdMap)
             if ids.count <= emptyIdsCount { continue }
-
-            let inputData = ids.withUnsafeBytes { raw -> NSMutableData in
-                guard let base = raw.baseAddress else { return NSMutableData() }
-                return NSMutableData(bytes: base, length: raw.count)
-            }
-            let inputTensor = try ORTValue(
-                tensorData: inputData,
-                elementType: .int64,
-                shape: [1, NSNumber(value: ids.count)])
-
-            let lengths: [Int64] = [Int64(ids.count)]
-            let lengthsData = lengths.withUnsafeBytes { raw -> NSMutableData in
-                guard let base = raw.baseAddress else { return NSMutableData() }
-                return NSMutableData(bytes: base, length: raw.count)
-            }
-            let lengthsTensor = try ORTValue(
-                tensorData: lengthsData,
-                elementType: .int64,
-                shape: [1])
-
-            let scales: [Float] = [
-                model.config.noiseScale,
-                model.config.lengthScale,
-                model.config.noiseW
-            ]
-            let scalesData = scales.withUnsafeBytes { raw -> NSMutableData in
-                guard let base = raw.baseAddress else { return NSMutableData() }
-                return NSMutableData(bytes: base, length: raw.count)
-            }
-            let scalesTensor = try ORTValue(
-                tensorData: scalesData,
-                elementType: .float,
-                shape: [3])
-
-            var inputs: [String: ORTValue] = [
-                "input": inputTensor,
-                "input_lengths": lengthsTensor,
-                "scales": scalesTensor
-            ]
-            if model.inputNames.contains("sid") {
-                let speakerId = model.config.resolveSpeakerId(specSpeakerId: model.spec.speakerId)
-                let sid: [Int64] = [speakerId]
-                let sidData = sid.withUnsafeBytes { raw -> NSMutableData in
-                    guard let base = raw.baseAddress else { return NSMutableData() }
-                    return NSMutableData(bytes: base, length: raw.count)
+            let phonemeCount = PiperPhonemeEncoder.estimatePhonemeCount(
+                encodedIdCount: ids.count,
+                emptyIdsCount: emptyIdsCount,
+                phonemeIdMap: model.config.phonemeIdMap)
+            let sanitized: [Float]
+            do {
+                sanitized = try PiperPhonemeEncoder.synthesizeSentenceWithGuard(
+                    sampleRate: sampleRate,
+                    phonemeCount: phonemeCount,
+                    baseParams: baseParams
+                ) { params in
+                    if job.isCancelled { throw CancellationError() }
+                    return try self.runSentenceInferenceLocked(
+                        model: model, ids: ids, params: params, outputName: outputName)
                 }
-                inputs["sid"] = try ORTValue(
-                    tensorData: sidData,
-                    elementType: .int64,
-                    shape: [1])
-            }
-
-            let outputs = try model.session.run(
-                withInputs: inputs,
-                outputNames: Set([outputName]),
-                runOptions: nil)
-            guard let audioValue = outputs[outputName] else {
-                throw NeuralSpeechError.inferenceFailed("Missing audio output tensor \(outputName)")
-            }
-            let tensorData = try audioValue.tensorData()
-            let sampleCount = tensorData.length / MemoryLayout<Float>.size
-            guard allSamples.count + sampleCount <= maxFrames else {
+            } catch PiperSynthesisGuardError.durationBoundExceeded {
                 throw NeuralSpeechError.durationLimitExceeded
             }
-            if sampleCount > 0 {
-                var chunk = [Float](repeating: 0, count: sampleCount)
-                chunk.withUnsafeMutableBytes { dst in
-                    if let dstBase = dst.baseAddress {
-                        memcpy(dstBase, tensorData.bytes, sampleCount * MemoryLayout<Float>.size)
-                    }
-                }
-                let sanitized = PiperPhonemeEncoder.sanitizeFloatSamples(chunk)
+            guard allSamples.count + sanitized.count <= maxFrames else {
+                throw NeuralSpeechError.durationLimitExceeded
+            }
+            if !sanitized.isEmpty {
                 allSamples.append(contentsOf: sanitized)
             }
             if index < sentences.count - 1 && allSamples.count + pauseSamples <= maxFrames {
@@ -364,8 +390,12 @@ final class NeuralSpeech: @unchecked Sendable {
         if let destinationURL {
             try Self.writePCM16Audio(samples: allSamples, sampleRate: sampleRate, to: destinationURL)
         }
+        // Tag proportional fallback estimates as synthetic so they NEVER satisfy `marksCoverWords`
+        // or bypass RMS voiced-energy alignment in `LocalSpeechPair.guidedMarks`.
         let marks = PiperPhonemeEncoder.estimateWordMarks(text: text, totalFrames: allSamples.count).map {
-            SpeechMark(start: $0.startUTF16, length: $0.lengthUTF16, byteSampleOffset: $0.frame * 4)
+            SpeechMark(
+                start: $0.startUTF16, length: $0.lengthUTF16, byteSampleOffset: $0.frame * 4,
+                source: SpeechMark.syntheticEstimateSource)
         }
         return RenderedSpeech(
             file: destinationURL ?? URL(fileURLWithPath: "/dev/null"),

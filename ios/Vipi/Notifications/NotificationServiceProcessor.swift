@@ -105,6 +105,10 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let isInbox = request.content.userInfo["kind"] as? String == "inbox_changed"
         let candidateTicket = request.content.userInfo["preview"] as? String
         let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }
+        let rawHintedID =
+            (request.content.userInfo["message_id"] as? String)
+            ?? (request.content.userInfo["local_message"] as? String)
+        let hintedMessageID = rawHintedID.flatMap(UUID.init(uuidString:))
         Self.logger.notice(
             "nse_did_receive inbox=\(isInbox, privacy: .public) hasTicket=\(validTicket != nil, privacy: .public)")
         guard isInbox, let ticket = validTicket else {
@@ -127,75 +131,14 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     self.finish(invocationID: invocationID)
                     return
                 }
-                // Phase 1: Read registered device credentials and CLOSE MessageVault BEFORE HTTPS!
-                let device: DeviceCredential
-                do {
-                    let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-                    defer { try? vault.close() }
-                    device = try DeviceCredential.registered(vault: vault)
+                let card = try await self.resolveNotificationCard(
+                    ticket: ticket, hintedMessageID: hintedMessageID, grant: grant, root: root)
+                guard let card else {
+                    self.finish(invocationID: invocationID)
+                    return
                 }
-                try Task.checkCancellation()
-                // Phase 2: Bounded HTTPS fetch with zero SQLite handles open.
-                let match: NotificationEnvelope
-                do {
-                    var lookup = URLRequest(url: self.endpoint)
-                    lookup.httpMethod = "POST"
-                    lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
-                    lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    lookup.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
-                    lookup.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
-                    let session = self.sessionFactory()
-                    defer { session.invalidateAndCancel() }
-                    let (data, httpResponse) = try await BoundedHTTPClient.data(
-                        for: lookup,
-                        using: session,
-                        maxBytes: Self.maxEnvelopeBytes
-                    )
-                    guard httpResponse.statusCode == 200 else {
-                        self.finish(invocationID: invocationID)
-                        return
-                    }
-                    match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
-                }
-                try Task.checkCancellation()
-                // Phase 3: Reopen MessageVault strictly for local Signal decrypt + plan build,
-                // then CLOSE MessageVault BEFORE running TranslationSession!
-                let card: (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID)
-                do {
-                    let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-                    defer { try? vault.close() }
-                    card = try match.previewWithPeer(
-                        grant: grant, vault: vault, device: device, trustRoots: self.trustRoots,
-                        nowMs: self.nowMs?()
-                    ) {
-                        try Task.checkCancellation()
-                        return try self.grantProvider()
-                    }
-                }
-                var body = card.body
-                if let plan = card.immersion {
-                    // Phase 4: Run bounded translation with zero SQLite locks held.
-                    let prediction =
-                        plan.request == nil
-                        ? nil
-                        : await NotificationImmersion.boundedPrediction {
-                            await plan.installedPrediction()
-                        }
-                    try Task.checkCancellation()
-                    let current: NotificationLanguage?
-                    do {
-                        let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-                        defer { try? vault.close() }
-                        current = try match.currentLanguage(grant: grant, vault: vault, device: device) {
-                            try Task.checkCancellation()
-                            return try self.grantProvider()
-                        }
-                    }
-                    if current == plan.language {
-                        let line = NotificationAccess.line(plan.face(prediction: prediction))
-                        if !line.isEmpty { body = line }
-                    }
-                }
+                let body = try await self.applyBoundedImmersion(
+                    for: card, grant: grant, root: root)
                 guard try self.grantProvider() == grant else {
                     self.finish(invocationID: invocationID)
                     return
@@ -203,7 +146,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 self.finish(
                     invocationID: invocationID,
                     card: Display(
-                        account: grant.account, peer: card.peer, message: match.id,
+                        account: grant.account, peer: card.peer, message: card.id,
                         sender: card.sender, body: body, repeated: card.repeated))
             } catch {
                 self.finish(invocationID: invocationID)
@@ -215,6 +158,137 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             task.cancel()
         }
         lock.unlock()
+    }
+
+    private struct ResolvedCard: Sendable {
+        let id: UUID
+        let peer: UUID
+        let acceptedAt: Double
+        let sender: String
+        let body: String
+        let repeated: Bool
+        let immersion: NotificationImmersion?
+        let device: DeviceCredential
+    }
+
+    private enum EnvelopeFetchResult {
+        case envelope(NotificationEnvelope)
+        case notFound(hintedMessageID: UUID?)
+        case failed
+    }
+
+    private func fetchEnvelope(ticket: String, device: DeviceCredential) async throws -> EnvelopeFetchResult {
+        var lookup = URLRequest(url: endpoint)
+        lookup.httpMethod = "POST"
+        lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
+        lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        lookup.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
+        lookup.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
+        let session = sessionFactory()
+        defer { session.invalidateAndCancel() }
+        let (data, httpResponse) = try await BoundedHTTPClient.data(
+            for: lookup,
+            using: session,
+            maxBytes: Self.maxEnvelopeBytes
+        )
+        if httpResponse.statusCode == 200 {
+            return .envelope(try JSONDecoder().decode(NotificationEnvelope.self, from: data))
+        }
+        if httpResponse.statusCode == 404 {
+            struct NotFoundHint: Decodable {
+                let id: UUID?
+                let message_id: UUID?
+            }
+            let hint = try? JSONDecoder().decode(NotFoundHint.self, from: data)
+            return .notFound(hintedMessageID: hint?.message_id ?? hint?.id)
+        }
+        return .failed
+    }
+
+    private func resolveNotificationCard(
+        ticket: String, hintedMessageID: UUID?, grant: NotificationGrant, root: URL
+    ) async throws -> ResolvedCard? {
+        // Phase 1: Read registered device credentials and CLOSE MessageVault BEFORE HTTPS!
+        let device: DeviceCredential
+        do {
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            device = try DeviceCredential.registered(vault: vault)
+        }
+        try Task.checkCancellation()
+        // Phase 2: Bounded HTTPS fetch with zero SQLite handles open.
+        let fetched = try await fetchEnvelope(ticket: ticket, device: device)
+        try Task.checkCancellation()
+        // Phase 3: Reopen MessageVault strictly for local Signal decrypt or HTTP 404 local-vault
+        // fallback, then CLOSE MessageVault BEFORE running TranslationSession!
+        switch fetched {
+        case .envelope(let match):
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            let card = try match.previewWithPeer(
+                grant: grant, vault: vault, device: device, trustRoots: trustRoots,
+                nowMs: nowMs?()
+            ) {
+                try Task.checkCancellation()
+                return try self.grantProvider()
+            }
+            return ResolvedCard(
+                id: match.id, peer: card.peer, acceptedAt: match.accepted_at,
+                sender: card.sender, body: card.body, repeated: card.repeated,
+                immersion: card.immersion, device: device)
+        case .notFound(let responseHintID):
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            let fallback = try NotificationEnvelope.localVaultFallbackPreview(
+                grant: grant,
+                vault: vault,
+                device: device,
+                hintedMessageID: responseHintID ?? hintedMessageID,
+                nowMs: nowMs?(),
+                checkGrant: {
+                    try Task.checkCancellation()
+                    return try self.grantProvider()
+                }
+            )
+            guard let fallback else { return nil }
+            return ResolvedCard(
+                id: fallback.id, peer: fallback.peer, acceptedAt: fallback.acceptedAt,
+                sender: fallback.sender, body: fallback.body, repeated: fallback.repeated,
+                immersion: fallback.immersion, device: device)
+        case .failed:
+            return nil
+        }
+    }
+
+    private func applyBoundedImmersion(
+        for card: ResolvedCard, grant: NotificationGrant, root: URL
+    ) async throws -> String {
+        guard let plan = card.immersion else { return card.body }
+        // Phase 4: Run bounded translation with zero SQLite locks held.
+        let prediction =
+            plan.request == nil
+            ? nil
+            : await NotificationImmersion.boundedPrediction {
+                await plan.installedPrediction()
+            }
+        try Task.checkCancellation()
+        let current: NotificationLanguage?
+        do {
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            current = try NotificationEnvelope.currentLanguage(
+                messageID: card.id, peer: card.peer, acceptedAt: card.acceptedAt,
+                grant: grant, vault: vault, device: card.device
+            ) {
+                try Task.checkCancellation()
+                return try self.grantProvider()
+            }
+        }
+        if current == plan.language {
+            let line = NotificationAccess.line(plan.face(prediction: prediction))
+            if !line.isEmpty { return line }
+        }
+        return card.body
     }
 
     private func finish(invocationID: UUID, card: Display? = nil) {

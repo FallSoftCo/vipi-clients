@@ -676,6 +676,55 @@ final class CrossPlatformWireVectorsTests: XCTestCase {
         )
         XCTAssertNil(SdpAudioPolicy.extractDtlsFingerprint(from: "v=0\r\na=fingerprint:sha-256 \(sha384Hex)\r\n"))
         XCTAssertNil(SdpAudioPolicy.extractDtlsFingerprint(from: "v=0\r\na=fingerprint:sha-1 AA:BB:CC:DD\r\n"))
+
+        // Prefer sha-256 when multiple DTLS fingerprints appear in SDP
+        let sha256Sample = Array(repeating: "12", count: 32).joined(separator: ":")
+        let multiFpSdp = "v=0\r\na=fingerprint:sha-384 \(sha384Hex)\r\na=fingerprint:sha-256 \(sha256Sample)\r\n"
+        XCTAssertEqual(SdpAudioPolicy.extractDtlsFingerprint(from: multiFpSdp), "sha-256 \(sha256Sample)")
+        XCTAssertEqual(SdpAudioPolicy.normalizedDtlsFingerprint(from: multiFpSdp), sha256Sample)
+
+        // Symmetric 4-byte call DTLS SAS golden vectors (byte-for-byte Android parity, both orders)
+        for entry in try XCTUnwrap(sdpSection["symmetric_sas_cases"] as? [[String: Any]]) {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let fpA = try XCTUnwrap(entry["fingerprint_a"] as? String)
+            let fpB = try XCTUnwrap(entry["fingerprint_b"] as? String)
+            let expected = try XCTUnwrap(entry["expected_symmetric_sas"] as? String)
+            XCTAssertEqual(SdpAudioPolicy.symmetricPairSas(fpA, fpB), expected, "\(name) (A,B)")
+            XCTAssertEqual(SdpAudioPolicy.symmetricPairSas(fpB, fpA), expected, "\(name) (B,A)")
+            XCTAssertEqual(
+                SdpAudioPolicy.resolveCallSasPrefix(localFingerprint: fpA, remoteFingerprint: fpB),
+                expected,
+                "\(name) resolveCallSasPrefix (A,B)"
+            )
+            XCTAssertEqual(
+                SdpAudioPolicy.resolveCallSasPrefix(localFingerprint: fpB, remoteFingerprint: fpA),
+                expected,
+                "\(name) resolveCallSasPrefix (B,A)"
+            )
+            let sdpA = "v=0\r\na=fingerprint:sha-256 \(fpA)\r\n"
+            let sdpB = "v=0\r\na=fingerprint:sha-256 \(fpB)\r\n"
+            XCTAssertEqual(
+                SdpAudioPolicy.symmetricPairSas(localSdp: sdpA, remoteSdp: sdpB),
+                expected,
+                "\(name) SDP (A,B)"
+            )
+            XCTAssertEqual(
+                SdpAudioPolicy.symmetricPairSas(localSdp: sdpB, remoteSdp: sdpA),
+                expected,
+                "\(name) SDP (B,A)"
+            )
+            // Pre-answer single-fingerprint fallback (`remote ?? local`)
+            let normA = try XCTUnwrap(SdpAudioPolicy.normalizeFingerprintValue(fpA))
+            let normB = try XCTUnwrap(SdpAudioPolicy.normalizeFingerprintValue(fpB))
+            XCTAssertEqual(
+                SdpAudioPolicy.resolveCallSasPrefix(localFingerprint: fpA, remoteFingerprint: nil),
+                normA.split(separator: ":").prefix(4).joined(separator: ":")
+            )
+            XCTAssertEqual(
+                SdpAudioPolicy.resolveCallSasPrefix(localFingerprint: nil, remoteFingerprint: fpB),
+                normB.split(separator: ":").prefix(4).joined(separator: ":")
+            )
+        }
     }
 
     // MARK: - 4. Timezone Hint, Learning Context, Voice Transcript, Smart Link Classifier & Friend Invite Link

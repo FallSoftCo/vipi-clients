@@ -356,6 +356,11 @@ final class MessageJournal {
         return outcome.chat
     }
 
+    private static func hasRenderablePayloadContent(_ payload: ChatPayload) -> Bool {
+        !payload.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !(payload.attachments ?? []).isEmpty
+    }
+
     func receiveInTransaction(
         _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil,
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
@@ -377,7 +382,7 @@ final class MessageJournal {
         let payload = try decoder.decode(ChatPayload.self, from: clear)
         guard payload.version == 1, payload.id == key(envelope.id), payload.sender == key(envelope.sender),
             payload.recipient == key(vault.account), payload.createdAt == envelope.createdAt,
-            !payload.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, payload.text.utf8.count <= 32768
+            Self.hasRenderablePayloadContent(payload), payload.text.utf8.count <= 32768
         else { throw Failure.invalidMessage }
         if let avatar = payload.profile_avatar?.value {
             try updateAvatar(avatar, for: envelope.sender)

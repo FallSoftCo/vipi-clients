@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Wire signal types carried inside 1:1 `ChatPayload.call_signal` (byte-for-byte Android parity).
@@ -615,39 +616,107 @@ public enum SdpAudioPolicy: Sendable {
         return joinSdpLines(lines, trailingNewline: trailingNewline)
     }
 
-    /// Extracts normalized RFC 4572 DTLS-SRTP fingerprint (`a=fingerprint:<alg> <HEX>`) from an SDP description,
-    /// enforcing exact octet counts for `sha-256` (32), `sha-384` (48), and `sha-512` (64).
-    public static func extractDtlsFingerprint(from sdp: String) -> String? {
+    /// Extracts all valid RFC 4572 DTLS-SRTP fingerprints from an SDP description, enforcing exact
+    /// octet counts for `sha-256` (32), `sha-384` (48), and `sha-512` (64).
+    public static func extractAllDtlsFingerprints(from sdp: String) -> [(algorithm: String, value: String)] {
         let (lines, _) = splitSdpLines(sdp)
+        var results: [(algorithm: String, value: String)] = []
         for line in lines where line.hasPrefix("a=fingerprint:") {
             let value = String(line.dropFirst("a=fingerprint:".count)).trimmingCharacters(in: .whitespacesAndNewlines)
             let comps = value.split(separator: " ", maxSplits: 1).map(String.init)
             guard comps.count == 2 else { continue }
             let alg = comps[0].lowercased()
-            guard let expectedOctets = dtlsAlgorithmOctetCount[alg] else { continue }
-            let hex = comps[1].trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            let octets = hex.split(separator: ":", omittingEmptySubsequences: false)
-            guard octets.count == expectedOctets,
-                octets.allSatisfy({ octet in
-                    octet.count == 2
-                        && octet.unicodeScalars.allSatisfy { s in
-                            (s.value >= 0x30 && s.value <= 0x39) || (s.value >= 0x41 && s.value <= 0x46)
-                        }
-                })
+            guard let expectedOctets = dtlsAlgorithmOctetCount[alg],
+                let normalized = normalizeFingerprintValue(comps[1], expectedOctets: expectedOctets)
             else { continue }
-            return "\(alg) \(hex)"
+            results.append((algorithm: alg, value: normalized))
         }
-        return nil
+        return results
     }
 
-    /// Compact 4-byte hex prefix for calm in-call E2EE verification UI (e.g. `"A1:B2:C3:D4"`).
+    /// Extracts normalized RFC 4572 DTLS-SRTP fingerprint (`a=fingerprint:<alg> <HEX>`) from an SDP description,
+    /// preferring `sha-256` when multiple valid fingerprints are present and enforcing exact octet counts for
+    /// `sha-256` (32), `sha-384` (48), and `sha-512` (64).
+    public static func extractDtlsFingerprint(from sdp: String) -> String? {
+        let fingerprints = extractAllDtlsFingerprints(from: sdp)
+        guard let chosen = fingerprints.first(where: { $0.algorithm == "sha-256" }) ?? fingerprints.first else {
+            return nil
+        }
+        return "\(chosen.algorithm) \(chosen.value)"
+    }
+
+    /// Canonical normalized DTLS fingerprint hex value (`XX:XX:...` uppercase), preferring `sha-256`
+    /// when multiple fingerprints are present in the SDP.
+    public static func normalizedDtlsFingerprint(from sdp: String) -> String? {
+        let fingerprints = extractAllDtlsFingerprints(from: sdp)
+        return (fingerprints.first(where: { $0.algorithm == "sha-256" }) ?? fingerprints.first)?.value
+    }
+
+    /// Normalizes a raw colon-separated hex DTLS fingerprint (`32`, `48`, or `64` hex octets) to
+    /// uppercase canonical form, or returns `nil` if malformed.
+    public static func normalizeFingerprintValue(_ raw: String, expectedOctets: Int? = nil) -> String? {
+        let hex = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !hex.isEmpty else { return nil }
+        let octets = hex.split(separator: ":", omittingEmptySubsequences: false)
+        if let expectedOctets {
+            guard octets.count == expectedOctets else { return nil }
+        } else {
+            guard octets.count == 32 || octets.count == 48 || octets.count == 64 else { return nil }
+        }
+        guard
+            octets.allSatisfy({ octet in
+                octet.count == 2
+                    && octet.unicodeScalars.allSatisfy { s in
+                        (s.value >= 0x30 && s.value <= 0x39) || (s.value >= 0x41 && s.value <= 0x46)
+                    }
+            })
+        else { return nil }
+        return octets.joined(separator: ":")
+    }
+
+    /// Compact 4-byte hex prefix (`XX:XX:XX:XX`) for pre-answer in-call E2EE verification UI.
     public static func shortFingerprintPrefix(from sdp: String) -> String? {
-        guard let full = extractDtlsFingerprint(from: sdp) else { return nil }
-        let comps = full.split(separator: " ", maxSplits: 1).map(String.init)
-        guard comps.count == 2 else { return nil }
-        let bytes = comps[1].split(separator: ":").prefix(4)
-        guard !bytes.isEmpty else { return nil }
+        guard let fp = normalizedDtlsFingerprint(from: sdp) else { return nil }
+        let bytes = fp.split(separator: ":").prefix(4)
+        guard bytes.count == 4 else { return nil }
         return bytes.joined(separator: ":")
+    }
+
+    /// Symmetric 4-byte call SAS code (`XX:XX:XX:XX`) derived identically on caller and callee from
+    /// both endpoints' normalized DTLS fingerprints: `SHA-256(min(fpA, fpB) + "|" + max(fpA, fpB))`
+    /// formatted as the first 4 uppercase hex octets (byte-for-byte Android parity).
+    public static func symmetricPairSas(_ fingerprintA: String, _ fingerprintB: String) -> String? {
+        guard let normA = normalizeFingerprintValue(fingerprintA),
+            let normB = normalizeFingerprintValue(fingerprintB)
+        else { return nil }
+        let (first, second) =
+            normA.utf8.lexicographicallyPrecedes(normB.utf8) ? (normA, normB) : (normB, normA)
+        let digest = Array(SHA256.hash(data: Data("\(first)|\(second)".utf8)))
+        return digest.prefix(4).map { String(format: "%02X", $0) }.joined(separator: ":")
+    }
+
+    /// Computes `symmetricPairSas` directly from local and remote SDPs when both carry valid DTLS
+    /// fingerprints.
+    public static func symmetricPairSas(localSdp: String, remoteSdp: String) -> String? {
+        guard let localFp = normalizedDtlsFingerprint(from: localSdp),
+            let remoteFp = normalizedDtlsFingerprint(from: remoteSdp)
+        else { return nil }
+        return symmetricPairSas(localFp, remoteFp)
+    }
+
+    /// Resolves the 4-byte SAS display code for a call: symmetric pair SAS once both local and
+    /// remote fingerprints are known, falling back to the 4-byte prefix of `remote ?? local` during
+    /// pre-answer dialing/ringing.
+    public static func resolveCallSasPrefix(localFingerprint: String?, remoteFingerprint: String?) -> String? {
+        let localNorm = localFingerprint.flatMap { normalizeFingerprintValue($0) }
+        let remoteNorm = remoteFingerprint.flatMap { normalizeFingerprintValue($0) }
+        if let localNorm, let remoteNorm {
+            return symmetricPairSas(localNorm, remoteNorm)
+        }
+        guard let fallback = remoteNorm ?? localNorm else { return nil }
+        let octets = fallback.split(separator: ":").prefix(4)
+        guard octets.count == 4 else { return nil }
+        return octets.joined(separator: ":")
     }
 
     public static func hasValidDtlsFingerprint(in sdp: String) -> Bool {

@@ -542,7 +542,8 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         } else {
             canAutoAcceptLargeGroup = false
         }
-        if let existingDev = try vault.get("peer-device", senderKey), existingDev != senderDeviceData {
+        let previousPeerDevice = try vault.get("peer-device", senderKey)
+        if let existingDev = previousPeerDevice, existingDev != senderDeviceData {
             guard canAutoAcceptLargeGroup else {
                 throw DurableSignalStore.Failure.identityChanged
             }
@@ -567,7 +568,43 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.put("identity-change", senderKey, SignalKeys.acceptedUnverifiedMarker)
             try vault.remove("pending-review-claim", senderKey)
         }
-        let clear: Data
+        let clear = try decryptPairwiseSKDMInTransaction(
+            item, from: remote, to: local, senderKey: senderKey, nowMs: nowMs)
+        let payload = try GroupV2SKDMPayload.decode(clear)
+        guard payload.groupID == key(item.group_id),
+            payload.distributionID == key(item.group_id),
+            payload.senderID == key(item.sender_id),
+            payload.senderDeviceID == key(item.sender_device_id)
+        else { throw Failure.invalidPayload }
+        let peerGenKey = "\(key(item.group_id))/\(senderKey)"
+        let sameSenderDevice = previousPeerDevice == nil || previousPeerDevice == senderDeviceData
+        if sameSenderDevice,
+            let rawGen = try vault.get(Self.peerKeyGenKind, peerGenKey),
+            let lastGen = Int(String(decoding: rawGen, as: UTF8.self)),
+            payload.keyGeneration < lastGen
+        {
+            // Enforce monotonic key_generation per (groupId, senderId) on the same sender device:
+            // ignore reordered/stale SKDM while allowing fresh generation 1 after device replacement.
+            try vault.put(Self.skdmReceiptKind, envKey, fp)
+            try vault.put("group-receipt", envKey, Data([1]))
+            return nil
+        }
+        let skdmBytes = try payload.skdmBytes()
+        try processIncomingSKDMInTransaction(skdmBytes, from: item.sender_id, groupID: item.group_id)
+        try vault.put(Self.peerKeyGenKind, peerGenKey, Data(String(payload.keyGeneration).utf8))
+        try vault.put("peer-device", senderKey, senderDeviceData)
+        try vault.put(Self.skdmReceiptKind, envKey, fp)
+        try vault.put("group-receipt", envKey, Data([1]))
+        return payload
+    }
+
+    private func decryptPairwiseSKDMInTransaction(
+        _ item: GroupIncoming,
+        from remote: ProtocolAddress,
+        to local: ProtocolAddress,
+        senderKey: String,
+        nowMs: Int64
+    ) throws -> Data {
         if item.cipher_type == 4 {
             let usmc = try UnidentifiedSenderMessageContent(
                 message: item.ciphertext, identityStore: core.store, context: context)
@@ -581,6 +618,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             {
                 throw DurableSignalStore.Failure.identityChanged
             }
+            let clear: Data
             if usmc.messageType == .preKey {
                 clear = try signalDecryptPreKey(
                     message: PreKeySignalMessage(bytes: usmc.contents), from: remote, localAddress: local,
@@ -596,39 +634,17 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             guard try vault.get("identity", senderKey + "/1") == certIdentityData else {
                 throw DurableSignalStore.Failure.identityChanged
             }
-        } else if item.cipher_type == 3 {
-            clear = try signalDecryptPreKey(
+            return clear
+        }
+        if item.cipher_type == 3 {
+            return try signalDecryptPreKey(
                 message: PreKeySignalMessage(bytes: item.ciphertext), from: remote, localAddress: local,
                 sessionStore: core.store, identityStore: core.store, preKeyStore: core.store,
                 signedPreKeyStore: core.store, kyberPreKeyStore: core.store, context: context)
-        } else {
-            clear = try signalDecrypt(
-                message: SignalMessage(bytes: item.ciphertext), from: remote, to: local,
-                sessionStore: core.store, identityStore: core.store, context: context)
         }
-        let payload = try GroupV2SKDMPayload.decode(clear)
-        guard payload.groupID == key(item.group_id),
-            payload.distributionID == key(item.group_id),
-            payload.senderID == key(item.sender_id),
-            payload.senderDeviceID == key(item.sender_device_id)
-        else { throw Failure.invalidPayload }
-        let peerGenKey = "\(key(item.group_id))/\(senderKey)"
-        if let rawGen = try vault.get(Self.peerKeyGenKind, peerGenKey),
-            let lastGen = Int(String(decoding: rawGen, as: UTF8.self)),
-            payload.keyGeneration < lastGen
-        {
-            // Enforce monotonic key_generation per (groupId, senderId): ignore reordered/stale SKDM.
-            try vault.put(Self.skdmReceiptKind, envKey, fp)
-            try vault.put("group-receipt", envKey, Data([1]))
-            return nil
-        }
-        let skdmBytes = try payload.skdmBytes()
-        try processIncomingSKDMInTransaction(skdmBytes, from: item.sender_id, groupID: item.group_id)
-        try vault.put(Self.peerKeyGenKind, peerGenKey, Data(String(payload.keyGeneration).utf8))
-        try vault.put("peer-device", senderKey, senderDeviceData)
-        try vault.put(Self.skdmReceiptKind, envKey, fp)
-        try vault.put("group-receipt", envKey, Data([1]))
-        return payload
+        return try signalDecrypt(
+            message: SignalMessage(bytes: item.ciphertext), from: remote, to: local,
+            sessionStore: core.store, identityStore: core.store, context: context)
     }
 
     func decryptBroadcast(_ ciphertext: Data, from senderID: UUID, groupID: UUID) throws -> Data {

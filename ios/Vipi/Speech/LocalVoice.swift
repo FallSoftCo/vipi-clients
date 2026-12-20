@@ -31,7 +31,8 @@ enum VoiceQualityTier: Equatable, Sendable {
     }
     var needsBetterVoice: Bool { false }
 
-    private let synth = AVSpeechSynthesizer()
+    private var synth = AVSpeechSynthesizer()
+    var synthesizerObjectID: ObjectIdentifier { ObjectIdentifier(synth) }
     private var active: SpeechFileWriter?
     private var neuralJob: NeuralSpeech.Job?
     private var renderID = UUID()
@@ -251,7 +252,10 @@ enum VoiceQualityTier: Equatable, Sendable {
         renderID = UUID()
         active?.fail(error)
         active = nil
-        synth.stopSpeaking(at: .immediate)
+        let stale = synth
+        stale.stopSpeaking(at: .immediate)
+        // Replace synthesizer on cancel/timeout so stale AVFAudio buffers never stall the next render.
+        synth = AVSpeechSynthesizer()
     }
     func stop() {
         neuralJob?.cancel()

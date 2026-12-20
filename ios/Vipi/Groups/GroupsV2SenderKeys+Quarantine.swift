@@ -3,6 +3,7 @@ import Foundation
 extension GroupsV2SenderKeys {
     static let controlQuarantineKind = "group-sk-control-quarantine"
     static let peerKeyGenKind = "group-sk-peer-gen"
+    static let quarantineTTLMs: Int64 = 7 * 86_400_000
     static let controlQuarantineTTLMs: Int64 = 7 * 86_400_000
     static let maxControlQuarantinedPerGroup = 100
 
@@ -26,32 +27,76 @@ extension GroupsV2SenderKeys {
     func quarantineBroadcastInTransaction(_ item: GroupV2QuarantinedBroadcast) throws {
         let prefix = item.group_id.uuidString.lowercased() + "/"
         let rowKey = seqQuarantineKey(groupID: item.group_id, seq: item.seq, messageID: item.message_id)
-        let encoded = try JSONEncoder().encode(item)
-        if item.kind == "control" {
-            // Controls maintain the cryptographic roster hash chain and are stored in a dedicated
-            // bucket isolated from message floods, bounded by TTL + cap so a dead sender never
-            // freezes large rooms indefinitely (`R4-P0-4`).
-            if try vault.get(Self.controlQuarantineKind, rowKey) == nil {
-                let existingKeys = try vault.pageIDs(
-                    Self.controlQuarantineKind, prefix: prefix, before: nil,
-                    limit: Self.maxControlQuarantinedPerGroup)
-                if existingKeys.count >= Self.maxControlQuarantinedPerGroup, let oldest = existingKeys.last {
-                    try vault.remove(Self.controlQuarantineKind, oldest)
-                }
-            }
-            try vault.put(Self.controlQuarantineKind, rowKey, encoded)
-            return
+        let bucket = item.kind == "control" ? Self.controlQuarantineKind : Self.quarantineKind
+        let maxEntries = item.kind == "control" ? Self.maxControlQuarantinedPerGroup : Self.maxQuarantinedPerGroup
+        let existingBytes = try vault.get(bucket, rowKey)
+        let preservedItem: GroupV2QuarantinedBroadcast
+        if let existingBytes,
+            let existing = try? JSONDecoder().decode(GroupV2QuarantinedBroadcast.self, from: existingBytes),
+            existing.quarantined_at_ms < item.quarantined_at_ms
+        {
+            preservedItem = GroupV2QuarantinedBroadcast(
+                group_id: item.group_id, seq: item.seq, message_id: item.message_id, sender_id: item.sender_id,
+                sender_device_id: item.sender_device_id, epoch: item.epoch, kind: item.kind,
+                cipher_type: item.cipher_type, ciphertext: item.ciphertext, attachment_ids: item.attachment_ids,
+                silent: item.silent, created_at: item.created_at, expires_at: item.expires_at,
+                quarantined_at_ms: existing.quarantined_at_ms)
+        } else {
+            preservedItem = item
         }
-        if try vault.get(Self.quarantineKind, rowKey) == nil {
-            let existingKeys = try vault.pageIDs(
-                Self.quarantineKind, prefix: prefix, before: nil, limit: Self.maxQuarantinedPerGroup)
-            if existingKeys.count >= Self.maxQuarantinedPerGroup, let oldest = existingKeys.last {
+        let encoded = try JSONEncoder().encode(preservedItem)
+        if existingBytes == nil {
+            let existingKeys = try vault.pageIDs(bucket, prefix: prefix, before: nil, limit: maxEntries)
+            if existingKeys.count >= maxEntries, let oldest = existingKeys.last {
                 // `pageIDs` returns keys ordered DESC; with 19-digit zero-padded `seq`, `.last` is
-                // the oldest (lowest `seq`) non-control quarantined message.
-                try vault.remove(Self.quarantineKind, oldest)
+                // the oldest (lowest `seq`) quarantined entry in this bucket.
+                try vault.remove(bucket, oldest)
             }
         }
-        try vault.put(Self.quarantineKind, rowKey, encoded)
+        try vault.put(bucket, rowKey, encoded)
+    }
+
+    func hasQuarantinedBroadcasts(groupID: UUID) throws -> Bool {
+        let prefix = groupID.uuidString.lowercased() + "/"
+        return try vault.readTransaction {
+            if !(try vault.pageIDs(Self.controlQuarantineKind, prefix: prefix, before: nil, limit: 1)).isEmpty {
+                return true
+            }
+            return !(try vault.pageIDs(Self.quarantineKind, prefix: prefix, before: nil, limit: 1)).isEmpty
+        }
+    }
+
+    @discardableResult
+    func pruneExpiredMessageQuarantine(
+        groupID: UUID,
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) throws -> Int {
+        let prefix = groupID.uuidString.lowercased() + "/"
+        let decoder = JSONDecoder()
+        return try vault.transaction {
+            var pruned = 0
+            var cursor: String? = nil
+            while true {
+                let page = try vault.pageIDs(Self.quarantineKind, prefix: prefix, before: cursor, limit: 100)
+                if page.isEmpty { break }
+                for rowKey in page {
+                    guard let bytes = try vault.get(Self.quarantineKind, rowKey),
+                        let decoded = try? decoder.decode(GroupV2QuarantinedBroadcast.self, from: bytes)
+                    else {
+                        try vault.remove(Self.quarantineKind, rowKey)
+                        pruned += 1
+                        continue
+                    }
+                    if nowMs - decoded.quarantined_at_ms >= Self.quarantineTTLMs {
+                        try vault.remove(Self.quarantineKind, rowKey)
+                        pruned += 1
+                    }
+                }
+                if page.count < 100 { break }
+                cursor = page.last
+            }
+            return pruned
+        }
     }
 
     func quarantinedBroadcasts(groupID: UUID, senderID: UUID? = nil) throws -> [GroupV2QuarantinedBroadcast] {

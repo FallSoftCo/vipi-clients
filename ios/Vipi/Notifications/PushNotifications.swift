@@ -6,15 +6,48 @@ import os
 
 @MainActor @Observable final class PushNotifications {
     static let shared = PushNotifications()
+    static let serverPushRecoveryThrottle: TimeInterval = 60
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "push")
     private weak var chat: ChatSession?
     private var token: String?
     private var registered: String?
     private var publishing = false
+    @ObservationIgnored private var lastServerPushRecoveryUptime: TimeInterval?
+    @ObservationIgnored private let authorizationStatusProvider: @MainActor () async -> UNAuthorizationStatus
+    @ObservationIgnored private let registerRemoteNotificationsHandler: @MainActor () -> Void
+    @ObservationIgnored private let pushEnvironmentProvider: () -> String?
+    @ObservationIgnored private let uptimeProvider: () -> TimeInterval
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
     private(set) var hasCheckedAuthorization = false
     private(set) var enabled = true
     private(set) var busy = false
+
+    init(
+        authorizationStatusProvider: @escaping @MainActor () async -> UNAuthorizationStatus = {
+            await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        },
+        registerRemoteNotificationsHandler: @escaping @MainActor () -> Void = {
+            UIApplication.shared.registerForRemoteNotifications()
+        },
+        pushEnvironmentProvider: @escaping () -> String? = {
+            Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String
+        },
+        uptimeProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) {
+        self.authorizationStatusProvider = authorizationStatusProvider
+        self.registerRemoteNotificationsHandler = registerRemoteNotificationsHandler
+        self.pushEnvironmentProvider = pushEnvironmentProvider
+        self.uptimeProvider = uptimeProvider
+    }
+
+    var registeredTokenForTesting: String? { registered }
+
+    static func shouldTriggerServerPushRecovery(
+        lastUptime: TimeInterval?, nowUptime: TimeInterval, throttle: TimeInterval = serverPushRecoveryThrottle
+    ) -> Bool {
+        guard let lastUptime else { return true }
+        return nowUptime < lastUptime || (nowUptime - lastUptime) >= throttle
+    }
     struct PendingMessageJump: Equatable {
         let token: UUID
         let ref: ConversationRef
@@ -43,6 +76,9 @@ import os
         if let key = preferenceKey { enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true }
         await PushKitBridge.shared.attach(chat, allowRegistration: enabled)
         await refresh()
+        if chat.serverReportedPushUnregistered {
+            _ = await recoverRetiredRegistration(for: chat)
+        }
     }
     var canShowAlerts: Bool {
         enabled && (authorization == .authorized || authorization == .provisional || authorization == .ephemeral)
@@ -58,7 +94,7 @@ import os
         registered = nil
     }
     func refresh() async {
-        authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        authorization = await authorizationStatusProvider()
         hasCheckedAuthorization = true
         if canShowAlerts { notice = nil }
         if let chat { try? chat.reconcileOutsidePreviews(allowed: canShowAlerts) }
@@ -70,8 +106,41 @@ import os
         }
         await PushKitBridge.shared.setRegistrationEnabled(true)
         guard authorization == .authorized || authorization == .provisional else { return }
-        UIApplication.shared.registerForRemoteNotifications()
+        registerRemoteNotificationsHandler()
         await publish()
+    }
+
+    /// Immediately clears any cached registration and re-registers APNs (`PUT /v1/devices/push`)
+    /// when `GET /v1/me` reports `push_registered == false`, guarded by a 60-second retry throttle.
+    @discardableResult
+    func recoverRetiredRegistration(for targetChat: ChatSession) async -> Bool {
+        if self.chat === targetChat {
+            registered = nil
+        } else if self.chat == nil {
+            self.chat = targetChat
+            registered = nil
+            if let key = preferenceKey {
+                enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true
+            }
+        } else {
+            return false
+        }
+        targetChat.serverReportedPushUnregistered = false
+        if !hasCheckedAuthorization {
+            authorization = await authorizationStatusProvider()
+            hasCheckedAuthorization = true
+        }
+        guard enabled, authorization == .authorized || authorization == .provisional else {
+            return false
+        }
+        let now = uptimeProvider()
+        guard Self.shouldTriggerServerPushRecovery(lastUptime: lastServerPushRecoveryUptime, nowUptime: now) else {
+            return false
+        }
+        lastServerPushRecoveryUptime = now
+        registerRemoteNotificationsHandler()
+        await publish()
+        return true
     }
     func enable() async {
         guard !busy else { return }
@@ -122,10 +191,10 @@ import os
     func registrationFailed() {
         notice = String(localized: "Notifications couldn’t connect. Open Vipi to check for new messages.")
     }
-    private func publish() async {
+    func publish() async {
         guard !publishing, enabled, authorization == .authorized || authorization == .provisional,
-            let chat, let token, registered != token,
-            let configured = Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String,
+            let chat, chat.ready, !chat.closed, let token, registered != token,
+            let configured = pushEnvironmentProvider(),
             ["development", "production"].contains(configured)
         else { return }
         publishing = true
@@ -246,12 +315,20 @@ import os
 
 @MainActor final class VipiAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     private let backgroundInboxSync: @MainActor () async -> UIBackgroundFetchResult
+    private let applicationStateProvider: @MainActor () -> UIApplication.State
     override init() {
         backgroundInboxSync = { await PushNotifications.shared.inboxChanged() }
+        applicationStateProvider = { UIApplication.shared.applicationState }
         super.init()
     }
-    init(backgroundInboxSync: @escaping @MainActor () async -> UIBackgroundFetchResult) {
+    init(
+        backgroundInboxSync: @escaping @MainActor () async -> UIBackgroundFetchResult,
+        applicationStateProvider: @escaping @MainActor () -> UIApplication.State = {
+            UIApplication.shared.applicationState
+        }
+    ) {
         self.backgroundInboxSync = backgroundInboxSync
+        self.applicationStateProvider = applicationStateProvider
         super.init()
     }
     func application(
@@ -281,16 +358,21 @@ import os
         }
         return await backgroundInboxSync()
     }
+    func presentForegroundNotification(kind: String?) async -> UNNotificationPresentationOptions {
+        if kind == MessageReminderScheduler.notificationKind || kind == CallMeSnoozeScheduler.notificationKind {
+            return [.banner, .sound]
+        }
+        _ = await backgroundInboxSync()
+        // Suppress duplicate banners ONLY when Vipi is actively focused in the foreground.
+        // When `.inactive` (Notification Center, Control Center, Siri, Lock Screen overlay),
+        // present `[.banner, .sound]` so incoming alerts are never silently dropped.
+        return applicationStateProvider() == .active ? [] : [.banner, .sound]
+    }
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let kind = notification.request.content.userInfo["kind"] as? String
-        if kind == MessageReminderScheduler.notificationKind || kind == CallMeSnoozeScheduler.notificationKind {
-            return [.banner, .sound]
-        }
-        _ = await PushNotifications.shared.inboxChanged()
-        // The visible conversation updates in place. No duplicate alert over it.
-        return []
+        return await presentForegroundNotification(kind: kind)
     }
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse

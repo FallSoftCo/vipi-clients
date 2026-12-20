@@ -337,21 +337,30 @@ struct ConnectedChatRoot: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            chat?.setForeground(phase == .active)
-            if phase == .background {
-                chat?.prepareForBackgroundSuspension()
-            } else if phase == .active {
-                chat?.cancelPendingBackgroundSuspension()
-                Task {
-                    if let chat, !chat.closed {
-                        let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement
-                        if !chat.ready, !chat.needsProfile, !needsDeviceRecovery, !chat.needsReauthentication {
-                            await chat.start()
-                        } else {
-                            await chat.synchronize()
-                        }
+            handleScenePhaseChange(phase)
+        }
+    }
+
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
+        chat?.setForeground(phase == .active)
+        if phase == .background {
+            chat?.prepareForBackgroundSuspension()
+        } else if phase == .active {
+            chat?.cancelPendingBackgroundSuspension()
+            Task {
+                var ranStart = false
+                if let chat, !chat.closed {
+                    let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement
+                    if !chat.ready, !chat.needsProfile, !needsDeviceRecovery, !chat.needsReauthentication {
+                        ranStart = true
+                        await chat.start()
+                    } else {
+                        await chat.synchronize()
                     }
-                    await PushNotifications.shared.refresh()
+                }
+                await PushNotifications.shared.refresh()
+                if !ranStart, let chat, !chat.closed {
+                    await chat.verifyServerPushRegistration()
                 }
             }
         }

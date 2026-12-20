@@ -151,4 +151,121 @@ final class PiperVoiceCoreTests: XCTestCase {
             XCTAssertGreaterThan(zhMarks[index].frame, zhMarks[index - 1].frame)
         }
     }
+
+    func testPiperDurationSanityCapAndPhonemeCountEstimation() {
+        let map: [String: [Int]] = ["^": [1], "$": [2], "_": [0], "a": [10]]
+        let empty = PiperPhonemeEncoder.emptyEncodedCount(phonemeIdMap: map)
+        XCTAssertEqual(empty, 3)
+        // 5 phonemes with interleaved PAD -> 3 + 10 = 13 IDs
+        XCTAssertEqual(
+            PiperPhonemeEncoder.estimatePhonemeCount(encodedIdCount: 13, emptyIdsCount: empty, phonemeIdMap: map),
+            5)
+        // Minimum 3.5s base floor for short phrases at lengthScale 1.0
+        XCTAssertEqual(
+            PiperPhonemeEncoder.maxNeuralSentenceFrames(sampleRate: 22_050, phonemeCount: 3, effectiveLengthScale: 1.0),
+            Int(22_050.0 * 3.5))
+        // Longer phrase scales at 0.28s / phoneme
+        XCTAssertEqual(
+            PiperPhonemeEncoder.maxNeuralSentenceFrames(
+                sampleRate: 22_050, phonemeCount: 40, effectiveLengthScale: 1.0),
+            Int(22_050.0 * (40.0 * 0.28)))
+        // Effective lengthScale clamped to [0.5, 2.5], total ceiling capped at 30.0s
+        XCTAssertEqual(
+            PiperPhonemeEncoder.maxNeuralSentenceFrames(
+                sampleRate: 22_050, phonemeCount: 5, effectiveLengthScale: 0.1),
+            Int(22_050.0 * 3.5 * 0.5))
+        XCTAssertEqual(
+            PiperPhonemeEncoder.maxNeuralSentenceFrames(
+                sampleRate: 22_050, phonemeCount: 200, effectiveLengthScale: 2.5),
+            22_050 * 30)
+    }
+
+    func testAbnormalTrailingRepetitionDetectsDroneAndPeriodicStutterOnly() {
+        let rate = 22_050
+        let phonemes = 8  // expectedSeconds = max(1.6, 1.12) = 1.6s
+
+        // 1. Normal 1.5s speech decaying into trailing silence -> NOT flagged
+        var normal = [Float](repeating: 0, count: rate * 3)
+        for i in 0..<Int(Double(rate) * 1.4) {
+            normal[i] = 0.25 * sin(Float(i) * 0.08)
+        }
+        XCTAssertFalse(
+            PiperPhonemeEncoder.hasAbnormalTrailingRepetition(
+                samples: normal, sampleRate: rate, phonemeCount: phonemes))
+
+        // 2. Sustained flat monotone vowel drone for 3.2s past 1.6s expected duration -> FLAGGED
+        let droneCount = Int(Double(rate) * 3.2)
+        var drone = [Float](repeating: 0, count: droneCount)
+        for i in 0..<droneCount {
+            drone[i] = 0.22 * sin(Float(i) * 0.07)
+        }
+        XCTAssertTrue(
+            PiperPhonemeEncoder.hasAbnormalTrailingRepetition(
+                samples: drone, sampleRate: rate, phonemeCount: phonemes))
+
+        // 3. Periodic 160ms stuttering bursts past expected duration -> FLAGGED
+        let stutterCount = Int(Double(rate) * 3.6)
+        var stutter = [Float](repeating: 0, count: stutterCount)
+        let period = (rate * 160) / 1000
+        let burst = (rate * 120) / 1000
+        for i in 0..<stutterCount {
+            let phase = i % period
+            let env: Float = phase < burst ? 0.30 : 0.04
+            stutter[i] = env * sin(Float(i) * 0.11)
+        }
+        XCTAssertTrue(
+            PiperPhonemeEncoder.hasAbnormalTrailingRepetition(
+                samples: stutter, sampleRate: rate, phonemeCount: phonemes))
+    }
+
+    func testSynthesizeSentenceWithGuardRetriesOnceDeterministicallyAndFailsClosed() throws {
+        let rate = 22_050
+        let base = NeuralInferenceParams(noiseScale: 0.667, lengthScale: 1.0, noiseW: 0.8)
+        let normal = [Float](repeating: 0.1, count: rate)
+        let runaway = [Float](repeating: 0.1, count: rate * 10)
+
+        // Normal first attempt -> single call, no retry
+        var seen: [NeuralInferenceParams] = []
+        let ok = try PiperPhonemeEncoder.synthesizeSentenceWithGuard(
+            sampleRate: rate, phonemeCount: 5, baseParams: base
+        ) { params in
+            seen.append(params)
+            return normal
+        }
+        XCTAssertEqual(ok.count, normal.count)
+        XCTAssertEqual(seen, [base])
+
+        // Overrun on attempt 1 -> single deterministic retry (noiseScale = 0.333, noiseW = 0.0) succeeds
+        seen.removeAll()
+        let recovered = try PiperPhonemeEncoder.synthesizeSentenceWithGuard(
+            sampleRate: rate, phonemeCount: 5, baseParams: base
+        ) { params in
+            seen.append(params)
+            return seen.count == 1 ? runaway : normal
+        }
+        XCTAssertEqual(recovered.count, normal.count)
+        XCTAssertEqual(
+            seen,
+            [
+                base,
+                NeuralInferenceParams(
+                    noiseScale: PiperPhonemeEncoder.retryNoiseScale,
+                    lengthScale: base.lengthScale,
+                    noiseW: PiperPhonemeEncoder.retryNoiseW)
+            ])
+
+        // Persistent overrun on both attempts -> fails closed with durationBoundExceeded
+        seen.removeAll()
+        XCTAssertThrowsError(
+            try PiperPhonemeEncoder.synthesizeSentenceWithGuard(
+                sampleRate: rate, phonemeCount: 5, baseParams: base
+            ) { params in
+                seen.append(params)
+                return runaway
+            }
+        ) { error in
+            XCTAssertEqual(error as? PiperSynthesisGuardError, .durationBoundExceeded)
+        }
+        XCTAssertEqual(seen.count, 2)
+    }
 }

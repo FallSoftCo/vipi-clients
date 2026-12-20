@@ -495,14 +495,14 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 && (approvedIDs?.contains(item.sender_id) == true)
                 && (approvedIDs?.contains(account) == true)
             guard senderApproved else {
-                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+                try senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
                 if !hasConflict {
                     missingSenders.insert(item.sender_id)
                 }
                 continue
             }
 
-            switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: true) {
+            switch try processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: true) {
             case .message(let msg, let inserted):
                 if inserted { receivedMessages.append(msg) }
             case .controlApplied(let updatedRoster):
@@ -549,7 +549,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         group: GroupSnapshot,
         nowMs: Int64,
         quarantineOnFailure: Bool
-    ) -> SingleItemResult {
+    ) throws -> SingleItemResult {
         var decryptedControlIfFailed: CompactGroupControl? = nil
         do {
             return try store.vault.transaction {
@@ -592,7 +592,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             }
         } catch GroupsV2SenderKeys.Failure.missingSenderKey {
             if quarantineOnFailure {
-                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+                try senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
             }
             return .quarantinedMissingKey(item.sender_id)
         } catch GroupsV2SenderKeys.Failure.distributionMismatch, GroupsV2SenderKeys.Failure.invalidCiphertext,
@@ -606,12 +606,12 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         } catch is SignalError {
             // Missing or rotated Sender Key generation: quarantine until refreshed SKDM arrives.
             if quarantineOnFailure {
-                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+                try senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
             }
             return .quarantinedMissingKey(item.sender_id)
         } catch GroupsFailure.retryRequiresReview where item.kind == "control" {
             if quarantineOnFailure {
-                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+                try senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
             }
             markRotationIfRequired(decryptedControlIfFailed, groupID: group.id)
             return .quarantinedOutOfOrderControl
@@ -686,11 +686,32 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             }
             return true
         }
-        guard processed, let group else { return [] }
+        let activeGroup =
+            group.flatMap { (!$0.isCompactSummary && !$0.members.isEmpty) ? $0 : nil }
+            ?? (try? store.snapshots().first(where: { $0.id == item.group_id }))
+            ?? group
+        guard processed, let activeGroup else { return [] }
         // Replay quarantined broadcasts across ALL senders whose keys are now available
         // (essential after initial bootstrap or when a control unlocks another peer's messages).
         return try replayQuarantined(
-            group: group, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+            group: activeGroup, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+    }
+
+    func replayPendingQuarantined(
+        group: GroupSnapshot,
+        blockedSnapshot: Set<UUID>,
+        nowMs: Int64
+    ) throws -> (messages: [GroupMessage], appliedControls: Int) {
+        guard try senderKeys.hasQuarantinedBroadcasts(groupID: group.id) else {
+            return ([], 0)
+        }
+        _ = try? senderKeys.pruneExpiredMessageQuarantine(groupID: group.id, nowMs: nowMs)
+        let stored = try? store.snapshots().first(where: { $0.id == group.id })
+        let activeGroup =
+            stored.flatMap { (!$0.isCompactSummary && !$0.members.isEmpty && $0.epoch >= group.epoch) ? $0 : nil }
+            ?? group
+        return try replayQuarantinedPass(
+            group: activeGroup, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
     }
 
     func replayQuarantined(
@@ -728,6 +749,11 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             var hitConflict = false
 
             for entry in waiting {
+                if entry.kind != "control", nowMs - entry.quarantined_at_ms >= GroupsV2SenderKeys.quarantineTTLMs {
+                    try? senderKeys.removeQuarantinedBroadcast(
+                        groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)
+                    continue
+                }
                 guard entry.sender_id != account,
                     entry.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
                 else {
@@ -756,7 +782,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                     attachment_ids: entry.attachment_ids, silent: entry.silent,
                     created_at: entry.created_at, expires_at: entry.expires_at)
 
-                switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: false) {
+                switch try processSingleAuthorizedItem(item, group: group, nowMs: nowMs, quarantineOnFailure: false) {
                 case .message(let msg, let inserted):
                     try? senderKeys.removeQuarantinedBroadcast(
                         groupID: group.id, seq: entry.seq, messageID: entry.message_id, kind: entry.kind)

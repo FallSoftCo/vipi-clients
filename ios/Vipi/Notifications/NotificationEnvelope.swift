@@ -3,12 +3,46 @@ import LibSignalClient
 import VipiCore
 
 struct NotificationEnvelope: Decodable {
+    /// Tolerates modest forward device clock skew when comparing server `accepted_at` against
+    /// local `NotificationConsent.since`, while still excluding genuine pre-consent history.
+    static let consentClockSkewToleranceSeconds: TimeInterval = 60
+    /// Bounded recency window for HTTP 404 local-vault preview fallback when APNs carries no message ID.
+    static let localFallbackMaxAgeMs: Int64 = 5 * 60 * 1_000
+
+    struct LocalFallbackCard: Sendable {
+        let id: UUID
+        let peer: UUID
+        let acceptedAt: Double
+        let sender: String
+        let body: String
+        let repeated: Bool
+        let immersion: NotificationImmersion?
+    }
+
     let id: UUID
     let peer: UUID?
     let display_name: String?
     let accepted_at: Double
     let messages: [RoutedMessage.Received]
     var accepted_at_ms: Int64? = nil
+
+    static func isAcceptedAtWithinConsent(_ acceptedAt: Double, consent: NotificationConsent) -> Bool {
+        acceptedAt.isFinite && acceptedAt + consentClockSkewToleranceSeconds >= consent.since
+    }
+
+    static func attachmentPreviewLabel(for attachments: [AttachmentManifest]) -> String {
+        guard let first = attachments.first else { return "" }
+        switch first.kind {
+        case .photo:
+            return String(localized: "Photo")
+        case .voice:
+            return String(localized: "Voice message")
+        case .video:
+            return String(localized: "Video")
+        case .file:
+            return String(localized: "Attachment")
+        }
+    }
 
     func preview(
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
@@ -65,7 +99,6 @@ struct NotificationEnvelope: Decodable {
         guard let targetPeer = resolvedPeer, targetPeer != grant.account else {
             throw MessageVault.Failure.invalidRecord
         }
-        let peerKey = targetPeer.uuidString.lowercased()
         return try vault.transaction {
             try self.check(grant, vault: vault, device: device, peer: targetPeer, checkGrant: checkGrant)
             guard let data = try vault.get("incoming", idKey) else {
@@ -77,50 +110,188 @@ struct NotificationEnvelope: Decodable {
             else {
                 throw MessageVault.Failure.invalidRecord
             }
-            if let callSignal = saved.callSignal {
-                // Silent call signals never enter ConversationHistory; only fresh incoming offers
-                // from trusted, non-blocked, non-identity-changed peers produce a call notification.
-                guard callSignal.type == .offer,
-                    !callSignal.isOfferStale(nowMs: effectiveNowMs),
-                    let sdp = callSignal.sdp,
-                    SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
-                    try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
-                    !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer))
-                else { throw MessageVault.Failure.invalidRecord }
-                let fingerprint = Data(idKey.utf8)
-                let repeated = try vault.get("notification-shown", peerKey) == fingerprint
-                if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
-                let displaySender = try resolveDisplaySender(vault: vault, peerKey: peerKey)
-                return (displaySender, String(localized: "Incoming voice call"), repeated, nil, targetPeer)
-            }
-            guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
-                throw MessageVault.Failure.invalidRecord
-            }
-            // One bounded marker per conversation. Older messages fail the latest-unread check.
-            let fingerprint = Data(idKey.utf8)
-            let repeated = try vault.get("notification-shown", peerKey) == fingerprint
-            if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
-            let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true)
-            let blocked = try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)
-            if !trusted && !blocked {
-                return (
-                    String(localized: "Vipi"),
-                    String(localized: "New message request"),
-                    repeated,
-                    nil,
-                    targetPeer
-                )
-            }
-            let displaySender = try resolveDisplaySender(vault: vault, peerKey: peerKey)
-            let text = NotificationAccess.line(saved.text)
-            guard !text.isEmpty else { throw MessageVault.Failure.invalidRecord }
-            let immersion = try? NotificationImmersion.plan(
-                vault: vault, peer: targetPeer, id: id, original: saved.text)
-            return (displaySender, text, repeated, immersion, targetPeer)
+            return try Self.buildPreviewCardInTransaction(
+                saved: saved,
+                targetPeer: targetPeer,
+                vault: vault,
+                effectiveNowMs: effectiveNowMs,
+                serverDisplayName: display_name
+            )
         }
     }
 
+    /// Builds a local preview directly from the shared App Group `MessageVault` when
+    /// `POST /v1/notifications/envelope` returns HTTP 404 (race where the main app already synced
+    /// and ACKed the pending envelope), enforcing the exact same consent, grant, device, trust,
+    /// block, identity-change, and latest-unread rules.
+    static func localVaultFallbackPreview(
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        hintedMessageID: UUID? = nil,
+        nowMs: Int64? = nil,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> LocalFallbackCard? {
+        guard grant.account == vault.account else { return nil }
+        let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
+        return try vault.transaction {
+            guard try checkGrant() == grant,
+                let consent = try vault.notificationConsent(),
+                consent.epoch == grant.epoch,
+                try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
+                try vault.get("local", "replacement-consent") == nil,
+                try vault.get("local", "initialized") != nil
+            else { return nil }
+            let decoder = JSONDecoder()
+            let candidate: StoredChat?
+            if let hintedMessageID {
+                let idKey = hintedMessageID.uuidString.lowercased()
+                if let data = try vault.get("incoming", idKey),
+                    let saved = try? decoder.decode(StoredChat.self, from: data),
+                    saved.envelope.id == hintedMessageID,
+                    saved.envelope.recipient == grant.account,
+                    saved.envelope.sender != grant.account,
+                    Self.isAcceptedAtWithinConsent(Double(saved.envelope.createdAt) / 1000.0, consent: consent)
+                {
+                    let peerKey = saved.envelope.sender.uuidString.lowercased()
+                    let peerOK =
+                        try vault.get("blocked", peerKey) == nil
+                        && vault.get("identity-change", peerKey) == nil
+                    candidate = peerOK ? saved : nil
+                } else {
+                    candidate = nil
+                }
+            } else {
+                let unreadHeads = try ConversationHistory.latestUnreadIncomingInTransaction(vault)
+                var best: StoredChat?
+                for entry in unreadHeads {
+                    guard entry.peer != grant.account else { continue }
+                    let peerKey = entry.peer.uuidString.lowercased()
+                    guard try vault.get("blocked", peerKey) == nil,
+                        try vault.get("identity-change", peerKey) == nil
+                    else { continue }
+                    let idKey = entry.messageID.uuidString.lowercased()
+                    if try vault.get("notification-shown", peerKey) == Data(idKey.utf8) {
+                        continue
+                    }
+                    guard let data = try vault.get("incoming", idKey),
+                        let saved = try? decoder.decode(StoredChat.self, from: data),
+                        saved.envelope.id == entry.messageID,
+                        saved.envelope.sender == entry.peer,
+                        saved.envelope.recipient == grant.account,
+                        !MessageJournal.isSilentControlMessage(
+                            features: saved.features, collabObj: saved.collabObj,
+                            callMe: saved.callMe, callSignal: saved.callSignal,
+                            ignoredReactionEvent: saved.ignoredReactionEvent == true)
+                    else { continue }
+                    let acceptedSec = Double(saved.envelope.createdAt) / 1000.0
+                    guard Self.isAcceptedAtWithinConsent(acceptedSec, consent: consent),
+                        effectiveNowMs - saved.envelope.createdAt <= Self.localFallbackMaxAgeMs,
+                        saved.envelope.createdAt <= effectiveNowMs + 60_000
+                    else { continue }
+                    if let current = best {
+                        if (saved.envelope.createdAt, saved.envelope.id.uuidString)
+                            > (current.envelope.createdAt, current.envelope.id.uuidString)
+                        {
+                            best = saved
+                        }
+                    } else {
+                        best = saved
+                    }
+                }
+                candidate = best
+            }
+            guard let saved = candidate else { return nil }
+            let targetPeer = saved.envelope.sender
+            guard
+                let card = try? Self.buildPreviewCardInTransaction(
+                    saved: saved,
+                    targetPeer: targetPeer,
+                    vault: vault,
+                    effectiveNowMs: effectiveNowMs,
+                    serverDisplayName: nil
+                )
+            else { return nil }
+            return LocalFallbackCard(
+                id: saved.envelope.id,
+                peer: card.peer,
+                acceptedAt: Double(saved.envelope.createdAt) / 1000.0,
+                sender: card.sender,
+                body: card.body,
+                repeated: card.repeated,
+                immersion: card.immersion
+            )
+        }
+    }
+
+    private static func buildPreviewCardInTransaction(
+        saved: StoredChat,
+        targetPeer: UUID,
+        vault: MessageVault,
+        effectiveNowMs: Int64,
+        serverDisplayName: String?
+    ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID) {
+        let id = saved.envelope.id
+        let idKey = id.uuidString.lowercased()
+        let peerKey = targetPeer.uuidString.lowercased()
+        if let callSignal = saved.callSignal {
+            // Silent call signals never enter ConversationHistory; only fresh incoming offers
+            // from trusted, non-blocked, non-identity-changed peers produce a call notification.
+            guard callSignal.type == .offer,
+                !callSignal.isOfferStale(nowMs: effectiveNowMs),
+                let sdp = callSignal.sdp,
+                SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
+                try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
+                !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer))
+            else { throw MessageVault.Failure.invalidRecord }
+            let fingerprint = Data(idKey.utf8)
+            let repeated = try vault.get("notification-shown", peerKey) == fingerprint
+            if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
+            let displaySender = try resolveDisplaySender(
+                vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
+            return (displaySender, String(localized: "Incoming voice call"), repeated, nil, targetPeer)
+        }
+        guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
+            throw MessageVault.Failure.invalidRecord
+        }
+        // One bounded marker per conversation. Older messages fail the latest-unread check.
+        let fingerprint = Data(idKey.utf8)
+        let repeated = try vault.get("notification-shown", peerKey) == fingerprint
+        if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
+        let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true)
+        let blocked = try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)
+        if !trusted && !blocked {
+            return (
+                String(localized: "Vipi"),
+                String(localized: "New message request"),
+                repeated,
+                nil,
+                targetPeer
+            )
+        }
+        let displaySender = try resolveDisplaySender(
+            vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
+        let rawText = NotificationAccess.line(saved.text)
+        if !rawText.isEmpty {
+            let immersion = try? NotificationImmersion.plan(
+                vault: vault, peer: targetPeer, id: id, original: saved.text)
+            return (displaySender, rawText, repeated, immersion, targetPeer)
+        }
+        if let attachments = saved.attachments, !attachments.isEmpty {
+            let label = NotificationAccess.line(attachmentPreviewLabel(for: attachments))
+            guard !label.isEmpty else { throw MessageVault.Failure.invalidRecord }
+            return (displaySender, label, repeated, nil, targetPeer)
+        }
+        throw MessageVault.Failure.invalidRecord
+    }
+
     private func resolveDisplaySender(vault: MessageVault, peerKey: String) throws -> String {
+        try Self.resolveDisplaySender(vault: vault, peerKey: peerKey, serverDisplayName: display_name)
+    }
+
+    private static func resolveDisplaySender(
+        vault: MessageVault, peerKey: String, serverDisplayName: String?
+    ) throws -> String {
         struct ContactName: Decodable { let display_name: String }
         let storedContact = try vault.get("contact", peerKey).flatMap {
             try? JSONDecoder().decode(ContactName.self, from: $0).display_name
@@ -128,7 +299,7 @@ struct NotificationEnvelope: Decodable {
         let fallbackName = try vault.get("sealed-sender-name", peerKey).map {
             String(decoding: $0, as: UTF8.self)
         }
-        let rawName = storedContact ?? fallbackName ?? display_name ?? String(localized: "New conversation")
+        let rawName = storedContact ?? fallbackName ?? serverDisplayName ?? String(localized: "New conversation")
         let name = NotificationAccess.line(rawName, limit: 80)
         return name.isEmpty ? String(localized: "New conversation") : name
     }
@@ -244,12 +415,12 @@ struct NotificationEnvelope: Decodable {
     }
     #endif
 
-    private func check(
-        _ grant: NotificationGrant, vault: MessageVault, device: DeviceCredential, peer: UUID?,
+    private static func checkAccess(
+        _ grant: NotificationGrant, acceptedAt: Double, vault: MessageVault, device: DeviceCredential, peer: UUID?,
         checkGrant: () throws -> NotificationGrant?
     ) throws {
         guard try checkGrant() == grant, let consent = try vault.notificationConsent(),
-            consent.epoch == grant.epoch, accepted_at >= consent.since,
+            consent.epoch == grant.epoch, isAcceptedAtWithinConsent(acceptedAt, consent: consent),
             try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
             try vault.get("local", "replacement-consent") == nil,
             try vault.get("local", "initialized") != nil
@@ -262,7 +433,16 @@ struct NotificationEnvelope: Decodable {
         }
     }
 
-    func currentLanguage(
+    private func check(
+        _ grant: NotificationGrant, vault: MessageVault, device: DeviceCredential, peer: UUID?,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws {
+        try Self.checkAccess(
+            grant, acceptedAt: accepted_at, vault: vault, device: device, peer: peer, checkGrant: checkGrant)
+    }
+
+    static func currentLanguage(
+        messageID: UUID, peer: UUID?, acceptedAt: Double,
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> NotificationLanguage? {
@@ -270,7 +450,7 @@ struct NotificationEnvelope: Decodable {
             let targetPeer: UUID?
             if let peer {
                 targetPeer = peer
-            } else if let data = try vault.get("incoming", id.uuidString.lowercased()),
+            } else if let data = try vault.get("incoming", messageID.uuidString.lowercased()),
                 let saved = try? JSONDecoder().decode(StoredChat.self, from: data)
             {
                 targetPeer = saved.envelope.sender
@@ -278,11 +458,21 @@ struct NotificationEnvelope: Decodable {
                 targetPeer = nil
             }
             guard let targetPeer else { throw MessageVault.Failure.invalidRecord }
-            try check(grant, vault: vault, device: device, peer: targetPeer, checkGrant: checkGrant)
-            guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
+            try checkAccess(
+                grant, acceptedAt: acceptedAt, vault: vault, device: device, peer: targetPeer, checkGrant: checkGrant)
+            guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: messageID) else {
                 throw MessageVault.Failure.invalidRecord
             }
             return try NotificationLanguage.current(vault: vault, peer: targetPeer)
         }
+    }
+
+    func currentLanguage(
+        grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> NotificationLanguage? {
+        try Self.currentLanguage(
+            messageID: id, peer: peer, acceptedAt: accepted_at,
+            grant: grant, vault: vault, device: device, checkGrant: checkGrant)
     }
 }

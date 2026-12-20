@@ -407,6 +407,7 @@ extension VoiceCallController {
                 spottyTier1: spottyTier1
             ) {
                 guard self.activeCall?.callID == call.callID else { return }
+                self.updateCallSas(localSdp: restartSdp)
                 try? self.dispatchSignal(
                     .makeIceRestart(callID: call.callID, sdp: restartSdp, sentAtMs: self.clockMs()),
                     to: call.peer

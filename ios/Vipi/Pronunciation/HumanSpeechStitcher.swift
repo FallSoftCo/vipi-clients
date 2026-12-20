@@ -206,7 +206,8 @@ enum HumanSpeechStitcher: Sendable {
                 }
 
                 // Rare missing word -> bridge seamlessly via Piper Neural TTS / local voice PCM.
-                // NEVER silently drop a word: if bridging fails or returns empty PCM, abort stitching cleanly!
+                // NEVER silently drop a word or stitch a runaway bridged word: abort cleanly so
+                // SpeechPlayback falls back smoothly to full-sentence Neural TTS.
                 let bridged: BufferedPCM?
                 do {
                     bridged = try await ttsWordBridge(span.token, baseLang)
@@ -216,10 +217,7 @@ enum HumanSpeechStitcher: Sendable {
                     bridged = nil
                 }
                 try Task.checkCancellation()
-                guard let bridged,
-                    let normalized = try? prepareBridgedWordTrimmed(bridged),
-                    !normalized.samples.isEmpty
-                else {
+                guard let normalized = prepareBoundedBridgedWord(token: span.token, bridged: bridged) else {
                     return nil
                 }
                 bridgedCount += 1
@@ -261,6 +259,22 @@ enum HumanSpeechStitcher: Sendable {
         } onCancel: {
             worker.cancel()
         }
+    }
+
+    nonisolated static func maxNeuralBridgeWordSamples(token: String) -> Int {
+        let scalarCount = token.unicodeScalars.count
+        return max(2_200, scalarCount * 350) * samplesPerMillisecond
+    }
+
+    nonisolated static func prepareBoundedBridgedWord(token: String, bridged: BufferedPCM?) -> TrimmedClip? {
+        guard let bridged,
+            let normalized = try? prepareBridgedWordTrimmed(bridged),
+            !normalized.samples.isEmpty,
+            normalized.samples.count <= maxNeuralBridgeWordSamples(token: token)
+        else {
+            return nil
+        }
+        return normalized
     }
 
     // MARK: - Anchor & Accent Selection

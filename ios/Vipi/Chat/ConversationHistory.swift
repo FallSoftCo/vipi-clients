@@ -260,6 +260,23 @@ final class ConversationHistory: @unchecked Sendable {
         let ref = try JSONDecoder().decode(Reference.self, from: bytes)
         return ref.kind == "incoming" && ref.id == message
     }
+    /// Returns `(peer, messageID)` for every thread whose latest record is an unread incoming DM.
+    static func latestUnreadIncomingInTransaction(_ vault: MessageVault) throws -> [(peer: UUID, messageID: UUID)] {
+        let decoder = JSONDecoder()
+        var results: [(peer: UUID, messageID: UUID)] = []
+        for peerKey in try vault.ids("thread") {
+            guard let data = try vault.get("thread", peerKey),
+                let summary = try? decoder.decode(Summary.self, from: data),
+                summary.unread > 0,
+                let latest = summary.latest,
+                let refBytes = try vault.get("history", latest),
+                let ref = try? decoder.decode(Reference.self, from: refBytes),
+                ref.kind == "incoming"
+            else { continue }
+            results.append((peer: summary.peer, messageID: ref.id))
+        }
+        return results
+    }
     func markRead(_ peer: UUID) throws {
         try vault.transaction {
             let key = peer.uuidString.lowercased()

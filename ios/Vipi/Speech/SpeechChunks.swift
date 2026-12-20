@@ -8,6 +8,7 @@ enum SpeechChunks {
     /// Whitespace and punctuation already supply a natural joining boundary.
     static func coalesced(_ spans: [(text: String, language: String)]) -> [(text: String, language: String)] {
         var result: [(text: String, language: String)] = []
+        var leadingWhitespace = ""
         for span in spans {
             guard !span.text.isEmpty else { continue }
             let punctuationOnly = span.text.allSatisfy { $0.isWhitespace || ".,!?;:。！？、؛،".contains($0) }
@@ -18,7 +19,15 @@ enum SpeechChunks {
                     continue
                 }
             }
-            if !span.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { result.append(span) }
+            if span.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if result.isEmpty {
+                    leadingWhitespace += span.text
+                }
+            } else {
+                let text = leadingWhitespace.isEmpty ? span.text : (leadingWhitespace + span.text)
+                leadingWhitespace = ""
+                result.append((text, span.language))
+            }
         }
         return result
     }
@@ -114,10 +123,11 @@ enum SpeechChunks {
     }
     static func marksCoverWords(_ marks: [SpeechMark], text: String, language: String) -> Bool {
         let words = wordRanges(text, language: language)
-        guard !words.isEmpty, !marks.isEmpty else { return false }
-        let offsets = marks.sorted { $0.start < $1.start }.map(\.byteSampleOffset)
+        let authentic = marks.filter { !$0.isSyntheticEstimate }
+        guard !words.isEmpty, !authentic.isEmpty else { return false }
+        let offsets = authentic.sorted { $0.start < $1.start }.map(\.byteSampleOffset)
         guard zip(offsets, offsets.dropFirst()).allSatisfy({ $0.0 < $0.1 }) else { return false }
-        let ranges = marks.filter {
+        let ranges = authentic.filter {
             $0.start >= 0 && $0.start <= text.utf16.count && $0.length > 0 && $0.length <= text.utf16.count - $0.start
         }.map { NSRange(location: $0.start, length: $0.length) }.sorted { $0.location < $1.location }
         return words.allSatisfy { word in
@@ -188,7 +198,10 @@ enum SpeechWordTiming {
         let weights = words.map { range in 0.55 + sqrt(Double(ns.substring(with: range).count)) }
         let byStart = Dictionary(uniqueKeysWithValues: words.enumerated().map { ($0.element.location, $0.offset) })
         var anchors: [Int: Int] = [:], native: [Int: SpeechMark] = [:], previousIndex = -1, previousFrame = -1
-        for mark in marks.sorted(by: { $0.byteSampleOffset < $1.byteSampleOffset }) {
+        let realMarks = marks.filter { !$0.isSyntheticEstimate }.sorted {
+            $0.byteSampleOffset < $1.byteSampleOffset
+        }
+        for mark in realMarks {
             guard let i = byStart[mark.start], mark.length > 0, mark.length <= ns.length - mark.start,
                 i > previousIndex, mark.byteSampleOffset >= 0
             else { continue }

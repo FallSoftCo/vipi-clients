@@ -82,11 +82,15 @@ struct RenderedSpeech: Sendable {
 }
 
 struct SpeechMark: Codable, Sendable {
+    static let syntheticEstimateSource = "estimated_proportional"
+
     let start: Int
     let length: Int
     let byteSampleOffset: Int
     var source: String? = nil
     var endByteSampleOffset: Int? = nil
+
+    var isSyntheticEstimate: Bool { source == Self.syntheticEstimateSource }
 }
 
 /// AVSpeechSynthesizer invokes buffer callbacks outside the main actor.
@@ -109,11 +113,19 @@ final class SpeechFileWriter: @unchecked Sendable {
     private func extractFloatSamples(from pcm: AVAudioPCMBuffer) throws -> [Float] {
         let count = Int(pcm.frameLength)
         let channels = max(1, Int(pcm.format.channelCount))
+        let interleaved = pcm.format.isInterleaved && channels > 1
         var out = [Float](repeating: 0, count: count)
         if let floatData = pcm.floatChannelData {
             if channels == 1 {
                 out.withUnsafeMutableBufferPointer { dst in
                     dst.baseAddress!.update(from: floatData[0], count: count)
+                }
+            } else if interleaved {
+                let base = floatData[0]
+                for frame in 0..<count {
+                    var sum: Float = 0
+                    for ch in 0..<channels { sum += base[frame * channels + ch] }
+                    out[frame] = sum / Float(channels)
                 }
             } else {
                 for frame in 0..<count {
@@ -128,6 +140,13 @@ final class SpeechFileWriter: @unchecked Sendable {
             let scale: Float = 1.0 / 32768.0
             if channels == 1 {
                 for i in 0..<count { out[i] = Float(int16Data[0][i]) * scale }
+            } else if interleaved {
+                let base = int16Data[0]
+                for frame in 0..<count {
+                    var sum: Float = 0
+                    for ch in 0..<channels { sum += Float(base[frame * channels + ch]) * scale }
+                    out[frame] = sum / Float(channels)
+                }
             } else {
                 for frame in 0..<count {
                     var sum: Float = 0
@@ -141,6 +160,13 @@ final class SpeechFileWriter: @unchecked Sendable {
             let scale: Float = 1.0 / 2147483648.0
             if channels == 1 {
                 for i in 0..<count { out[i] = Float(int32Data[0][i]) * scale }
+            } else if interleaved {
+                let base = int32Data[0]
+                for frame in 0..<count {
+                    var sum: Float = 0
+                    for ch in 0..<channels { sum += Float(base[frame * channels + ch]) * scale }
+                    out[frame] = sum / Float(channels)
+                }
             } else {
                 for frame in 0..<count {
                     var sum: Float = 0
@@ -151,6 +177,22 @@ final class SpeechFileWriter: @unchecked Sendable {
             return out
         }
         throw LocalSpeechError.invalidAudio
+    }
+
+    static func scaleMarks(
+        _ marks: [SpeechMark], fromBytesPerFrame: Int, toBytesPerFrame: Int = MemoryLayout<Float>.size
+    ) -> [SpeechMark] {
+        let src = max(1, fromBytesPerFrame)
+        let dst = max(1, toBytesPerFrame)
+        guard src != dst else { return marks }
+        return marks.map { mark in
+            SpeechMark(
+                start: mark.start,
+                length: mark.length,
+                byteSampleOffset: (mark.byteSampleOffset / src) * dst,
+                source: mark.source,
+                endByteSampleOffset: mark.endByteSampleOffset.map { ($0 / src) * dst })
+        }
     }
 
     func accept(_ buffer: AVAudioBuffer) {
@@ -167,12 +209,17 @@ final class SpeechFileWriter: @unchecked Sendable {
                     guard let file, frames > 0 else { throw LocalSpeechError.invalidAudio }
                     sampleRate = file.processingFormat.sampleRate
                     channels = file.processingFormat.channelCount
+                    let sourceBytesPerFrame = max(
+                        1, Int((capturedFormat ?? file.processingFormat).streamDescription.pointee.mBytesPerFrame))
+                    let scaledMarks = Self.scaleMarks(
+                        marks, fromBytesPerFrame: sourceBytesPerFrame, toBytesPerFrame: MemoryLayout<Float>.size)
                     self.file = nil
+                    self.capturedFormat = nil
                     self.continuation = nil
                     continuation.resume(
                         returning: RenderedSpeech(
                             file: url, milliseconds: Double(frames) * 1000 / sampleRate,
-                            sampleRate: sampleRate, channels: channels, marks: marks))
+                            sampleRate: sampleRate, channels: channels, marks: scaledMarks))
                 } else {
                     guard let capturedFormat, frames > 0, !capturedSamples.isEmpty else {
                         throw LocalSpeechError.invalidAudio
@@ -180,12 +227,8 @@ final class SpeechFileWriter: @unchecked Sendable {
                     sampleRate = capturedFormat.sampleRate
                     channels = 1
                     let bytesPerFrame = max(1, Int(capturedFormat.streamDescription.pointee.mBytesPerFrame))
-                    let scaledMarks = marks.map {
-                        SpeechMark(
-                            start: $0.start, length: $0.length,
-                            byteSampleOffset: ($0.byteSampleOffset / bytesPerFrame) * 4,
-                            source: $0.source, endByteSampleOffset: $0.endByteSampleOffset)
-                    }
+                    let scaledMarks = Self.scaleMarks(
+                        marks, fromBytesPerFrame: bytesPerFrame, toBytesPerFrame: MemoryLayout<Float>.size)
                     outputPCM = BufferedPCM(sampleRate: sampleRate, channels: channels, samples: capturedSamples)
                     capturedSamples = []
                     self.capturedFormat = nil
@@ -198,6 +241,7 @@ final class SpeechFileWriter: @unchecked Sendable {
                 }
             } else if let url {
                 if file == nil {
+                    capturedFormat = pcm.format
                     file = try AVAudioFile(
                         forWriting: url, settings: pcm.format.settings,
                         commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
@@ -210,6 +254,8 @@ final class SpeechFileWriter: @unchecked Sendable {
                     capturedFormat = pcm.format
                 } else if capturedFormat!.sampleRate != pcm.format.sampleRate
                     || capturedFormat!.channelCount != pcm.format.channelCount
+                    || capturedFormat!.commonFormat != pcm.format.commonFormat
+                    || capturedFormat!.isInterleaved != pcm.format.isInterleaved
                 {
                     throw LocalSpeechError.formatMismatch
                 }

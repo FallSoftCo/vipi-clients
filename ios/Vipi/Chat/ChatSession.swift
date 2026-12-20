@@ -28,9 +28,11 @@ struct AuthenticatedChatProfile: Decodable {
     let groupProtocolVersion: Int
     let supportsGroups: Bool
     let nextUsernameChangeAt: Date?
+    let pushRegistered: Bool?
     private enum CodingKeys: String, CodingKey {
         case group_protocol_version
         case next_username_change_at
+        case push_registered
     }
     init(from decoder: Decoder) throws {
         profile = try ChatProfile(from: decoder)
@@ -48,6 +50,7 @@ struct AuthenticatedChatProfile: Decodable {
         } else {
             nextUsernameChangeAt = nil
         }
+        pushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .push_registered)
     }
     static func parseISO8601(_ value: String) -> Date? {
         let formatter = ISO8601DateFormatter()
@@ -93,6 +96,8 @@ struct AuthenticatedChatProfile: Decodable {
     static let keyInventoryCheckInterval: TimeInterval = 30 * 60
     var advertisedMediaDevice: UUID?
     var advertisedChatDevice: UUID?
+    @ObservationIgnored var serverReportedPushUnregistered = false
+    @ObservationIgnored var onPushRegistrationRetired: (() -> Void)?
     var lastChatAdvertisement = Date.distantPast
     var nextKeyInventoryCheckUptime: TimeInterval = 0
     var registeringChatFeatures: Task<Bool, Never>?

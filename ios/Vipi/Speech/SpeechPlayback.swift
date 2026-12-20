@@ -184,6 +184,11 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         set { cleanup.wordTracking = newValue }
     }
     @ObservationIgnored var scheduledFrames: Int64 = 0
+    func resetWordSchedule() {
+        scheduledFrames = 0
+        timedWords.removeAll()
+        activeWord = nil
+    }
     func trackWords(request: Int) {
         guard wordTracking == nil else { return }
         wordTracking = Task { @MainActor [weak self] in
@@ -734,10 +739,43 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         throw LocalSpeechError.unavailable
     }
 
-    private func renderDirectNeuralChunk(_ chunk: [(text: String, language: String)]) async throws -> RenderedSpeech {
-        guard let first = chunk.first else { throw LocalSpeechError.unavailable }
-        let code = LocalLanguageCatalog.canonicalCode(first.language)
-        let combined = chunk.map(\.text).joined()
-        return try await NeuralSpeech.shared.render(combined, language: code, to: nil)
+    @ObservationIgnored var directNeuralRenderer: (@Sendable (String, String) async throws -> RenderedSpeech)?
+
+    func renderDirectNeuralChunk(_ chunk: [(text: String, language: String)]) async throws -> RenderedSpeech {
+        let normalized = SpeechChunks.coalesced(chunk)
+        guard !normalized.isEmpty else { throw LocalSpeechError.unavailable }
+        let renderer = directNeuralRenderer
+        var parts: [LocalSpeechPair.JoinedInput] = []
+        parts.reserveCapacity(normalized.count)
+        for span in normalized {
+            try Task.checkCancellation()
+            let code = LocalLanguageCatalog.canonicalCode(span.language)
+            var rendered =
+                if let renderer {
+                    try await renderer(span.text, code)
+                } else {
+                    try await NeuralSpeech.shared.render(span.text, language: code, to: nil)
+                }
+            let syntheticFallback = rendered.marks.filter(\.isSyntheticEstimate)
+            let authentic = rendered.marks.filter { !$0.isSyntheticEstimate }
+            if !SpeechChunks.marksCoverWords(authentic, text: span.text, language: code),
+                let pcm = rendered.pcm
+            {
+                let spanText = span.text
+                let guided = await Task.detached(priority: .userInitiated) {
+                    LocalSpeechPair.guidedMarks(pcm: pcm, text: spanText, language: code, marks: authentic)
+                }.value
+                rendered.marks = guided.isEmpty ? syntheticFallback : guided
+            }
+            parts.append(
+                LocalSpeechPair.JoinedInput(
+                    file: rendered.pcm == nil ? rendered.file : nil,
+                    timing: rendered,
+                    textLength: span.text.utf16.count))
+        }
+        let inputs = parts
+        return try await Task.detached(priority: .userInitiated) {
+            try LocalSpeechPair.joinInMemory(inputs)
+        }.value
     }
 }
