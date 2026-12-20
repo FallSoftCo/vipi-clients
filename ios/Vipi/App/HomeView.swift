@@ -176,7 +176,7 @@ struct HomeView: View {
                                             let ref = ConversationRef.direct(thread.peer)
                                             HomeConversationRow(
                                                 vault: chat.feedbackVault, revision: chat.revision,
-                                                jpeg: chat.avatar(thread.peer), name: chat.name(thread.peer),
+                                                jpeg: chat.cachedAvatar(thread.peer), name: chat.name(thread.peer),
                                                 thread: thread, owner: chat.translationFor(ref),
                                                 expectedPair: .init(
                                                     source: state.knownLanguage, target: chat.targetLanguage(ref)))
@@ -476,13 +476,14 @@ struct HomeView: View {
             .onChange(of: PushNotifications.shared.inboxPresentation, initial: true) { _, _ in presentInboxIfReady() }
             .navigationDestination(for: HomeDestination.self) { destination in
                 switch destination {
-                case .friend(let peer): if let chat { FriendConversationView(chat: chat, peer: peer) }
+                case .friend(let peer): if let chat { FriendConversationView(chat: chat, peer: peer).id(peer) }
                 case .group(let id):
                     if let chat, let groups = groupSession {
                         GroupConversationView(groups: groups, groupID: id, people: chat.groupCandidates, chat: chat) {
                             peer in
                             path.append(.friend(peer))
                         }
+                        .id(id)
                     }
                 }
             }

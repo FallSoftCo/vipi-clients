@@ -101,14 +101,15 @@ enum ScriptKind: Hashable {
     }
 }
 
-struct SentenceSpan {
+struct SentenceSpan: Sendable {
     let range: Range<String.Index>
     let text: String
 }
 
 /// Native classification is advisory: the caller falls back to the configured
 /// source whenever this device cannot identify short or ambiguous text.
-@MainActor final class MessageLanguage {
+/// Runs CLD3, `NLLanguageRecognizer`, and `NLTokenizer` off `@MainActor`.
+final class MessageLanguage: Sendable {
     /// Languages absent from Apple's `NLLanguageRecognizer` where Apache-2.0 CLD3 prevents
     /// high-confidence cross-linguistic misrouting (e.g., `sw -> id`, `tl -> id`, `af -> nl`).
     private static let nlBlindCodes: Set<String> = [
@@ -126,6 +127,12 @@ struct SentenceSpan {
     /// `ru-Latn`, `el-Latn`, `bg-Latn`, `ja-Latn`, `zh-Latn`) from on-device Apache-2.0 CLD3
     /// before any base-code stripping.
     func identifyRawHypotheses(_ text: String) async -> [(String, Double)] {
+        await Task.detached(priority: .userInitiated) {
+            Self.identifyRawHypothesesSync(text)
+        }.value
+    }
+
+    static func identifyRawHypothesesSync(_ text: String) -> [(String, Double)] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.utf8.count <= 32_768 else { return [] }
         return BergamotNative.identifyCLD3(trimmed, maxResults: 5)
@@ -136,11 +143,20 @@ struct SentenceSpan {
     /// Evaluates whether `text` is Romanized (`-Latn`) using both on-device Apache-2.0 CLD3
     /// raw tags and the deterministic `RomanizedScriptShield`.
     func assessRomanized(_ text: String, source: String, target: String) async -> RomanizedAssessment? {
-        let raw = await identifyRawHypotheses(text)
-        return RomanizedScriptShield.assess(text, rawHypotheses: raw, source: source, target: target)
+        await Task.detached(priority: .userInitiated) {
+            let raw = Self.identifyRawHypothesesSync(text)
+            return RomanizedScriptShield.assess(text, rawHypotheses: raw, source: source, target: target)
+        }.value
     }
 
     func identify(_ text: String, automatic: Bool = false) async throws -> String? {
+        try Task.checkCancellation()
+        return try await Task.detached(priority: .userInitiated) {
+            try Self.identifySync(text)
+        }.value
+    }
+
+    static func identifySync(_ text: String) throws -> String? {
         try Task.checkCancellation()
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, text.utf8.count <= 32_768 else {
@@ -313,7 +329,7 @@ struct SentenceSpan {
 
     func classifySegment(
         _ segment: String, source: String, target: String,
-        customIdentify: ((String) async throws -> String?)? = nil
+        customIdentify: (@MainActor (String) async throws -> String?)? = nil
     ) async -> String {
         let trimmed = segment.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return source }

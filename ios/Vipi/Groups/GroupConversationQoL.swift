@@ -70,6 +70,11 @@ struct GroupQoLHostModifier: ViewModifier {
     }
 }
 
+final class GroupRefreshGenerationBox {
+    var messagesGeneration: Int = 0
+    var snapshotsGeneration: Int = 0
+}
+
 struct GroupHistoryPagination: Equatable {
     var cursor: String?
     var hasMore = false
@@ -78,7 +83,17 @@ struct GroupHistoryPagination: Equatable {
 
 extension GroupConversationView {
     func refreshGroupMessages() {
-        let page = groups.historyPage(groupID, before: nil, limit: 50)
+        Task { @MainActor in
+            await refreshGroupMessagesAsync()
+        }
+    }
+
+    @MainActor
+    func refreshGroupMessagesAsync() async {
+        groupRefreshBox.messagesGeneration &+= 1
+        let gen = groupRefreshBox.messagesGeneration
+        let page = await groups.historyPageAsync(groupID, before: nil, limit: 50)
+        guard !groups.closed, groupRefreshBox.messagesGeneration == gen else { return }
         if loadedMessages.isEmpty {
             loadedMessages = page.messages.reversed()
             historyPagination = GroupHistoryPagination(
@@ -100,12 +115,23 @@ extension GroupConversationView {
                 )
             }
         }
-        refreshGroupBodySnapshots()
+        await refreshGroupBodySnapshotsAsync()
     }
 
     func loadEarlierGroupMessages() {
         guard historyPagination.hasMore else { return }
-        let page = groups.historyPage(groupID, before: historyPagination.cursor, limit: 50)
+        Task { @MainActor in
+            await loadEarlierGroupMessagesAsync()
+        }
+    }
+
+    @MainActor
+    func loadEarlierGroupMessagesAsync() async {
+        guard historyPagination.hasMore else { return }
+        groupRefreshBox.messagesGeneration &+= 1
+        let gen = groupRefreshBox.messagesGeneration
+        let page = await groups.historyPageAsync(groupID, before: historyPagination.cursor, limit: 50)
+        guard !groups.closed, groupRefreshBox.messagesGeneration == gen else { return }
         let existingIDs = Set(loadedMessages.map(\.id))
         let older = page.messages.reversed().filter { !existingIDs.contains($0.id) }
         if !older.isEmpty {
@@ -116,17 +142,44 @@ extension GroupConversationView {
         if !page.hasMore {
             historyPagination.exhausted = true
         }
-        refreshGroupBodySnapshots()
+        await refreshGroupBodySnapshotsAsync()
     }
 
     func refreshGroupBodySnapshots() {
+        Task { @MainActor in
+            await refreshGroupBodySnapshotsAsync()
+        }
+    }
+
+    @MainActor
+    func refreshGroupBodySnapshotsAsync() async {
+        groupRefreshBox.snapshotsGeneration &+= 1
+        let snapGen = groupRefreshBox.snapshotsGeneration
+        let store = groups.store
+        let cryptoBox = VaultWorkBox(groups.crypto)
+        let targetGroupID = groupID
         let targets: [(id: UUID, author: UUID)] = loadedMessages.map { ($0.id, $0.sender) }
-        groupReactionsSnapshot =
-            (try? MessageReactions.entriesBatch(
-                groups.store.vault, scope: .group, conversation: groupID, targets: targets)) ?? [:]
-        groupActiveDecisionsSnapshot = groupCollabContext?.activeDecisions() ?? []
-        groupActiveTripsSnapshot = groupCollabContext?.activeTrips() ?? []
-        heldMessagesSnapshot = groups.heldMessages(groupID)
+        let ref = ConversationRef.group(targetGroupID)
+        let nowMs = chat.now
+        let latch = groups.closedState
+        let generation = groups.vaultWork.currentGeneration
+        let loaded = try? await groups.vaultWork.run(expectedGeneration: generation) {
+            guard !latch.withLock({ $0 }) else { throw CancellationError() }
+            let reactions =
+                (try? MessageReactions.entriesBatch(
+                    store.vault, scope: .group, conversation: targetGroupID, targets: targets)) ?? [:]
+            let decisions = DecisionCollabCodec.activeDecisions(
+                from: VipiCollabStore.list(store.vault, ref: ref, kind: .decision), nowMs: nowMs)
+            let trips = TripCollabCodec.activeTrips(
+                from: VipiCollabStore.list(store.vault, ref: ref, kind: .trip), nowMs: nowMs)
+            let held = ((try? cryptoBox.value.heldEnvelopes()) ?? []).filter { $0.group_id == targetGroupID }
+            return (reactions, decisions, trips, held)
+        }
+        guard !groups.closed, groupRefreshBox.snapshotsGeneration == snapGen, let loaded else { return }
+        groupReactionsSnapshot = loaded.0
+        groupActiveDecisionsSnapshot = loaded.1
+        groupActiveTripsSnapshot = loaded.2
+        heldMessagesSnapshot = loaded.3
     }
 
     func currentGroupReadingAnchorID() -> UUID? {
@@ -137,24 +190,26 @@ extension GroupConversationView {
     }
 
     func jumpToGroupMessage(_ targetID: UUID, source: JumpBackSource, recordAnchor: Bool = true) {
-        if !messages.contains(where: { $0.id == targetID }) {
-            for _ in 0..<40 {
-                guard historyPagination.hasMore else { break }
-                loadEarlierGroupMessages()
-                if messages.contains(where: { $0.id == targetID }) { break }
+        Task { @MainActor in
+            if !messages.contains(where: { $0.id == targetID }) {
+                for _ in 0..<40 {
+                    guard !groups.closed, historyPagination.hasMore else { break }
+                    await loadEarlierGroupMessagesAsync()
+                    if messages.contains(where: { $0.id == targetID }) { break }
+                }
             }
+            guard !groups.closed, messages.contains(where: { $0.id == targetID }) else { return }
+            if recordAnchor {
+                jumpBack.recordJump(
+                    from: currentGroupReadingAnchorID(),
+                    to: targetID,
+                    wasFollowingLatest: followingLatest,
+                    source: source
+                )
+            }
+            followingLatest = false
+            activeDrawerJumpID = targetID
         }
-        guard messages.contains(where: { $0.id == targetID }) else { return }
-        if recordAnchor {
-            jumpBack.recordJump(
-                from: currentGroupReadingAnchorID(),
-                to: targetID,
-                wasFollowingLatest: followingLatest,
-                source: source
-            )
-        }
-        followingLatest = false
-        activeDrawerJumpID = targetID
     }
 
     func returnFromGroupJumpBack() {

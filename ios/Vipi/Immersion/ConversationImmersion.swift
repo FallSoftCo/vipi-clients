@@ -1,9 +1,30 @@
 import Foundation
 import NaturalLanguage
 import Observation
+import os
 @preconcurrency import Translation
 import UIKit
 import VipiCore
+
+/// Serial off-`@MainActor` writer for derivative translation cache commits so
+/// `saveTranslation` / `seedOutgoingTranslation` never block frame rendering and
+/// cancel safely on `ConversationImmersion.close()`.
+actor ImmersionCacheWriter {
+    private let closed = OSAllocatedUnfairLock(initialState: false)
+
+    nonisolated var isClosed: Bool {
+        closed.withLock { $0 }
+    }
+
+    nonisolated func invalidate() {
+        closed.withLock { $0 = true }
+    }
+
+    func run<T: Sendable>(_ operation: @Sendable () -> T) -> T? {
+        guard !isClosed else { return nil }
+        return operation()
+    }
+}
 
 struct ChatMessageArrival {
     let id: String
@@ -99,6 +120,7 @@ struct ChatMessageArrival {
     var encounteredEntries: [SpacedExposureStore.Entry] = []
     @ObservationIgnored var exposureClock: @MainActor () -> TimeInterval = { Date().timeIntervalSince1970 }
     @ObservationIgnored weak var cacheVault: MessageVault?
+    @ObservationIgnored let cacheWriter = ImmersionCacheWriter()
     let introducedWords = IntroducedWords()
     @ObservationIgnored var progressionTail: Task<Void, Never>?
     typealias MessagePlan = MessageTranslationCache.MessagePlan
@@ -338,6 +360,22 @@ struct ChatMessageArrival {
         encounteredEntries = SpacedExposureStore.loadAll(vault)
     }
 
+    func reloadEncounteredVocabAsync() async {
+        guard !closed, let vault = cacheVault else {
+            encounteredEntries = []
+            return
+        }
+        let writer = cacheWriter
+        let loaded = await Task.detached(priority: .userInitiated) {
+            await writer.run {
+                guard !writer.isClosed else { return nil as [SpacedExposureStore.Entry]? }
+                return SpacedExposureStore.loadAll(vault)
+            } ?? nil
+        }.value
+        guard !closed, cacheVault === vault, let loaded else { return }
+        encounteredEntries = loaded
+    }
+
     func spacedCandidateBoosts(source: String, target: String) -> [String: Double] {
         SpacedExposureStore.spacedBoosts(
             entries: encounteredEntries,
@@ -402,6 +440,7 @@ struct ChatMessageArrival {
 
     func close() {
         Self.activeInstances.removeValue(forKey: ObjectIdentifier(self))
+        cacheWriter.invalidate()
         introducedWords.close()
         transientPlans.removeAll()
         linkTitles.removeAll()

@@ -412,10 +412,17 @@ extension ConversationImmersion {
     }
     func saveTranslation(_ value: FullMessageTranslation, identity: ImmersionRequestIdentity) {
         guard let vault = cacheVault, let bytes = encodedTranslation(value, identity: identity) else { return }
+        let key = durableKey(identity)
+        let writer = cacheWriter
         // Derivative cache failure cannot replace or erase the committed message.
-        try? vault.transaction {
-            try vault.put("full-message-translation", durableKey(identity), bytes)
-            try vault.remove("full-message-translation-failure", durableKey(identity))
+        Task.detached(priority: .userInitiated) {
+            _ = await writer.run {
+                try? vault.transaction {
+                    guard !writer.isClosed else { throw CancellationError() }
+                    try vault.put("full-message-translation", key, bytes)
+                    try vault.remove("full-message-translation-failure", key)
+                }
+            }
         }
     }
     var memoryCacheCount: Int { translations.count }

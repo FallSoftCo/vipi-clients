@@ -338,7 +338,13 @@ import VipiCore
             guard let immersion else { return nil }
             return await immersion.translateDraftReadOnly(targetText, seedMessageID: seedID)
         }
-        translationTask = Task { _ = await task.value }
+        translationTask = Task {
+            await withTaskCancellationHandler {
+                _ = await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        }
         let resolved = await task.value
         if requestToken == token {
             translationTask = nil

@@ -797,6 +797,7 @@ final class NonUIRuntimeBoostTests: XCTestCase {
         let sentID = UUID()
         let ok = await session.send(roster, text: "Hello encrypted group!", messageID: sentID)
         XCTAssertTrue(ok)
+        await session.waitForPendingSends()
         let savedMsg = try XCTUnwrap(try aliceStore.message(groupID, id: sentID))
         XCTAssertEqual(savedMsg.delivery, .accepted)
 
@@ -812,6 +813,7 @@ final class NonUIRuntimeBoostTests: XCTestCase {
             failSendWith = ServiceFailure(status: 409, code: code)
             let mid = UUID()
             _ = await session.send(roster, text: "Test \(code)", messageID: mid)
+            await session.waitForPendingSends()
             XCTAssertEqual(try aliceStore.message(groupID, id: mid)?.delivery, expected)
         }
         failSendWith = nil

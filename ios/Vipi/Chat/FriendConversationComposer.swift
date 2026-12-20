@@ -32,9 +32,11 @@ extension FriendConversationView {
         loaded && hasDraftText && text.utf8.count <= 32768
     }
     func send(silent: Bool = false) {
+        let draft = text
+        let debouncer = ensureDraftDebouncer()
+        debouncer.cancelAndClear()
         do {
             cancelPageRestoration()
-            let draft = text
             let prepared = composerLens.consumePreparedPreview(for: draft)
             try chat.send(draft, peer: peer, features: actionDraft.composed(draft), silent: silent) { messageID in
                 if let prepared {
@@ -47,6 +49,9 @@ extension FriendConversationView {
                 actionDraft.reset()
                 sendQuietlyArmed = false
                 jumpBack.dismiss()
+            }
+            if text.isEmpty {
+                debouncer.persistCleared()
             }
             error = nil
             chat.composerActivity(peer, active: false)
@@ -61,8 +66,31 @@ extension FriendConversationView {
             refresh()
             offerReplyNotificationsAfterSend()
             Task { await chat.synchronize() }
-        } catch { self.error = ChatSession.explanation(error) }
+        } catch {
+            if !draft.isEmpty { debouncer.schedule(draft) }
+            self.error = ChatSession.explanation(error)
+        }
     }
+    @ViewBuilder private func composerErrorBanner(_ error: String) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(error)
+                .font(.subheadline)
+                .foregroundStyle(VipiDesign.destructive)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("composer-send-error")
+            if !loaded {
+                Button("Try again") {
+                    Task { await retryDirectRefreshAfterError() }
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("composer-retry-load")
+            }
+        }
+        .padding(.horizontal, 14)
+    }
+
     @ViewBuilder var recordingHint: some View {
         Text("Hold to record. Release to send.").font(.footnote).foregroundStyle(VipiDesign.secondary)
         Button("Record hands-free") {
@@ -76,7 +104,8 @@ extension FriendConversationView {
             if !blocked && !isMessageRequest && !voice.active, actionDraft.hasContext(for: text) {
                 MessageComposerContext(
                     draft: actionDraft, text: text, name: authorName, vault: chat.feedbackVault,
-                    conversation: ConversationRef.direct(peer).storageKey
+                    conversation: ConversationRef.direct(peer).storageKey,
+                    vaultWork: chat.vaultWork
                 )
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
@@ -102,13 +131,7 @@ extension FriendConversationView {
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
                 .padding(.horizontal, 14)
             } else if !blocked, let error, !error.isEmpty {
-                Text(error)
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.destructive)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-                    .accessibilityIdentifier("composer-send-error")
+                composerErrorBanner(error)
             }
             // A large optional card must not consume the transcript while
             // an accessibility-size keyboard is open. Keep the invitation
@@ -257,7 +280,8 @@ extension FriendConversationView {
         .modifier(
             MessageComposerDraftObserver(
                 draft: actionDraft, text: text, vault: chat.feedbackVault,
-                conversation: ConversationRef.direct(peer).storageKey)
+                conversation: ConversationRef.direct(peer).storageKey,
+                vaultWork: chat.vaultWork)
         )
         .onAppear {
             voice.bind(chat, peer: peer) {

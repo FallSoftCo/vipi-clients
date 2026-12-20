@@ -1,6 +1,7 @@
 import Foundation
 import LibSignalClient
 import VipiCore
+import os
 
 struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     var last_seq: Int
@@ -25,14 +26,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     let store: GroupsStore
     let membership: GroupsMembership
     let senderKeys: GroupsV2SenderKeys
-    private let worker: GroupsV2CryptoWorker
-    private let blockedPeersProvider: () -> Set<UUID>
+    let vaultWork: VaultWorkRunner
+    private let ownsVaultWork: Bool
+    private(set) var closed = false
+    nonisolated let closedState = OSAllocatedUnfairLock(initialState: false)
+    let worker: GroupsV2CryptoWorker
+    let blockedPeersProvider: () -> Set<UUID>
     private let uploadAttachments: ([AttachmentManifest]) async throws -> Void
-    private let onCommitted: (GroupMessage) -> Void
+    let onCommitted: (GroupMessage) -> Void
     private let nowMsProvider: () -> Int64
     private let certNowMsProvider: () -> Int64
     var onRosterRefreshed: ((GroupSnapshot) -> Void)?
     var onPeerIdentityChanged: ((UUID) -> Void)?
+    var onBootstrapStateChanged: ((UUID, Bool) -> Void)?
     private var lastBootstrapRequestAtMs: [UUID: Int64] = [:]
     private var lastSenderRequestAtMs: [UUID: [UUID: Int64]] = [:]
     private var lastDetailRefreshAttemptAtMs: [UUID: Int64] = [:]
@@ -49,12 +55,16 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         onCommitted: @escaping (GroupMessage) -> Void = { _ in },
         onRosterRefreshed: ((GroupSnapshot) -> Void)? = nil,
         nowMsProvider: @escaping () -> Int64 = { ServerClock.shared.effectiveServerNowMs() },
-        certNowMsProvider: @escaping () -> Int64 = { ServerClock.shared.sealedCertCheckNowMs() }
+        certNowMsProvider: @escaping () -> Int64 = { ServerClock.shared.sealedCertCheckNowMs() },
+        vaultWork: VaultWorkRunner? = nil,
+        ownsVaultWork: Bool = true
     ) {
         self.account = account
         self.api = api
         self.store = store
         self.membership = membership
+        self.vaultWork = vaultWork ?? VaultWorkRunner()
+        self.ownsVaultWork = (vaultWork == nil) ? true : ownsVaultWork
         let senderKeysEngine = GroupsV2SenderKeys(vault: store.vault, core: core)
         self.senderKeys = senderKeysEngine
         self.worker = GroupsV2CryptoWorker(
@@ -71,11 +81,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         self.certNowMsProvider = certNowMsProvider
     }
 
-    private var nowMs: Int64 { nowMsProvider() }
+    var nowMs: Int64 { nowMsProvider() }
 
-    private func clockSnapshot() -> (nowMs: Int64, certNowMs: Int64) {
+    func clockSnapshot() -> (nowMs: Int64, certNowMs: Int64) {
         let now = nowMsProvider()
         return (now, max(certNowMsProvider(), now))
+    }
+
+    func applyBootstrappedSKDM(groupID: UUID, senderID: UUID, clearThrottle: Bool) {
+        bootstrapPendingGroupIDs.remove(groupID)
+        lastBootstrapRequestAtMs.removeValue(forKey: groupID)
+        if clearThrottle {
+            lastSenderRequestAtMs[groupID]?.removeValue(forKey: senderID)
+        }
     }
 
     // MARK: - Broadcast Cursor & Durable Control Outbox
@@ -117,15 +135,14 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     ) async throws -> GroupSKDMDistributionSummary {
         let now = nowMs
         let blocked = blockedPeersProvider()
-        let worker = self.worker
-        let prepared = try await Task.detached(priority: .userInitiated) {
+        let prepared = try await runVaultWork { worker, _ in
             try worker.prepareDistribution(
                 group: group,
                 blocked: blocked,
                 targetSubset: targetSubset,
                 nowMs: now,
                 bypassBackoff: bypassBackoff)
-        }.value
+        }
         guard !prepared.missing.isEmpty else {
             return GroupSKDMDistributionSummary(rotated: prepared.rotated, delivered: [], skipped: [])
         }
@@ -145,7 +162,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             nowMs: now)
 
         // 2. Seal SKDMs off @MainActor and send in batches of <= 100.
-        let sealed = try await Task.detached(priority: .userInitiated) {
+        let sealed = try await runVaultWork { worker, _ in
             try worker.sealSKDMs(
                 groupID: group.id,
                 epoch: group.epoch,
@@ -155,7 +172,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 bootstrapPacketZlib: bootstrapPacketZlib,
                 bootstrapTargets: bootstrapTargets,
                 nowMs: now)
-        }.value
+        }
 
         var deliveredAll: [UUID] = []
         var skippedAll: [UUID] = sealed.skippedPeers
@@ -181,10 +198,11 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                     if let devID = deviceByUser[uid] { skipEntries.append((uid, devID, .staleDevice)) }
                 }
                 let finalSkips = skipEntries
-                try await Task.detached(priority: .userInitiated) {
+                try await runVaultWork { worker, isCurrent in
+                    guard isCurrent() else { throw CancellationError() }
                     try worker.senderKeys.recordDistributed(groupID: group.id, delivered: deliveredPairs)
                     try worker.senderKeys.recordSkipBackoff(groupID: group.id, entries: finalSkips, nowMs: now)
-                }.value
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch let failure as ServiceFailure
@@ -206,9 +224,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             } catch {
                 let reason = Self.backoffReason(for: error)
                 let entries = batch.map { (userID: $0.recipient_id, deviceID: $0.recipient_device_id, reason: reason) }
-                await Task.detached(priority: .userInitiated) {
+                try? await runVaultWork { worker, isCurrent in
+                    guard isCurrent() else { throw CancellationError() }
                     try? worker.senderKeys.recordSkipBackoff(groupID: group.id, entries: entries, nowMs: now)
-                }.value
+                }
                 skippedAll.append(contentsOf: batch.map(\.recipient_id))
             }
         }
@@ -223,7 +242,6 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         largeGroupAutoAccept: Bool,
         nowMs: Int64
     ) async throws {
-        let worker = self.worker
         for chunkStart in stride(from: 0, to: needSession.count, by: GroupsAPI.maxGroupKeyClaimBatch) {
             try Task.checkCancellation()
             let chunkEnd = min(chunkStart + GroupsAPI.maxGroupKeyClaimBatch, needSession.count)
@@ -231,14 +249,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             let claims = chunk.map { (userID: $0.user_id, requestID: UUID()) }
             do {
                 let claimed = try await api.claimGroupKeys(groupID: groupID, claims: claims)
-                let outcome = await Task.detached(priority: .userInitiated) {
-                    worker.establishClaimedBundles(
+                let outcome = try await runVaultWork { worker, isCurrent in
+                    guard isCurrent() else { throw CancellationError() }
+                    return worker.establishClaimedBundles(
                         groupID: groupID,
                         claimed: claimed,
                         deviceByUser: deviceByUser,
                         largeGroupAutoAccept: largeGroupAutoAccept,
                         nowMs: nowMs)
-                }.value
+                }
                 for peer in outcome.identityChangedPeers {
                     onPeerIdentityChanged?(peer)
                 }
@@ -249,9 +268,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 let entries = chunk.compactMap { m -> (UUID, UUID, GroupSKDMSkipState.Reason)? in
                     m.device_id.map { (m.user_id, $0, reason) }
                 }
-                await Task.detached(priority: .userInitiated) {
+                try? await runVaultWork { worker, isCurrent in
+                    guard isCurrent() else { throw CancellationError() }
                     try? worker.senderKeys.recordSkipBackoff(groupID: groupID, entries: entries, nowMs: nowMs)
-                }.value
+                }
             }
         }
     }
@@ -290,10 +310,9 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         ).sorted { $0.uuidString < $1.uuidString }.prefix(behavior.maxMentionsPerMessage)
         let mentionList = Array(clampedMentions)
 
-        let worker = self.worker
-        let encrypted = try await Task.detached(priority: .userInitiated) {
+        let encrypted = try await runVaultWork { worker, _ in
             try worker.encodeAndEncryptBroadcast(message: message, roster: roster, nowMs: now)
-        }.value
+        }
 
         let attachmentBlobIDs: [UUID] = (message.attachments ?? [])
             .flatMap(\.blobIDs)
@@ -313,10 +332,11 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         guard receipt.admitted, receipt.message_id == message.id, receipt.group_id == roster.id else {
             throw GroupsFailure.invalidResponse
         }
-        try await Task.detached(priority: .userInitiated) {
+        try await runVaultWork { worker, isCurrent in
+            guard isCurrent() else { throw CancellationError() }
             try worker.commitAcceptedBroadcast(
                 message: message, rosterID: roster.id, seq: receipt.seq, joinedSeq: roster.joined_seq)
-        }.value
+        }
         return receipt
     }
 
@@ -332,20 +352,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         outboxRecord: PendingV2ControlOutboxRecord? = nil
     ) async throws -> GroupBroadcastReceipt {
         guard roster.isV2 else { throw GroupsFailure.invalidResponse }
-        let worker = self.worker
-        let bootstrapZlib = try await Task.detached(priority: .userInitiated) {
+        let bootstrapZlib = try await runVaultWork { worker, _ in
             try worker.prepareCompactControlBootstrap(control: control, roster: roster, newJoiners: newJoiners)
-        }.value
+        }
         _ = try await ensureSenderKeyDistributed(
             for: roster, bootstrapPacketZlib: bootstrapZlib, bootstrapTargets: newJoiners)
 
         let canonicalBytes = Data(control.toCanonicalJSON().utf8)
         let now = nowMs
         let controlMessageID = outboxRecord?.id ?? UUID()
-        let encrypted = try await Task.detached(priority: .userInitiated) {
+        let encrypted = try await runVaultWork { worker, _ in
             try worker.encryptOrReplayCompactControlBroadcast(
                 messageID: controlMessageID, canonicalBytes: canonicalBytes, roster: roster, nowMs: now)
-        }.value
+        }
 
         let receipt = try await api.sendBroadcast(
             groupID: roster.id,
@@ -353,11 +372,12 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 messageID: controlMessageID, expectedEpoch: roster.epoch, kind: "control",
                 cipherType: encrypted.cipherType, ciphertext: encrypted.ciphertext,
                 silent: true, createdAtMs: now))
-        try await Task.detached(priority: .userInitiated) {
+        try await runVaultWork { worker, isCurrent in
+            guard isCurrent() else { throw CancellationError() }
             try worker.commitCompactControlBroadcast(
                 control: control, roster: roster, seq: receipt.seq, joinedSeq: roster.joined_seq,
                 outboxRecord: outboxRecord, controlMessageID: controlMessageID)
-        }.value
+        }
         return receipt
     }
 
@@ -379,10 +399,9 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         guard group.isV2 else {
             return GroupBroadcastSyncResult(receivedMessages: [], appliedControls: 0, quarantinedCount: 0, ackedSeq: 0)
         }
-        let worker = self.worker
-        var currentCursor = try await Task.detached(priority: .userInitiated) {
+        var currentCursor = try await runVaultWork { worker, _ in
             try worker.cursor(for: group.id)
-        }.value
+        }
         var afterSeq = max(currentCursor.last_seq, group.joined_seq ?? 0)
         var receivedMessages: [GroupMessage] = []
         var receivedMessageIDs = Set<UUID>()
@@ -399,10 +418,11 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 maxPageEpoch = max(maxPageEpoch, item.epoch)
             }
             let now = nowMs
-            let pageOutcome = try await Task.detached(priority: .userInitiated) {
-                try worker.processBroadcastPage(
+            let pageOutcome = try await runVaultWork { worker, isCurrent in
+                guard isCurrent() else { throw CancellationError() }
+                return try worker.processBroadcastPage(
                     items: page.messages, group: group, blockedSnapshot: blocked, nowMs: now)
-            }.value
+            }
             highestSeq = max(highestSeq, pageOutcome.highestSeq)
             for msg in pageOutcome.receivedMessages where receivedMessageIDs.insert(msg.id).inserted {
                 receivedMessages.append(msg)
@@ -423,10 +443,11 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         // arrived out-of-order or during cold start (even when `page.messages` is empty).
         let replayNow = nowMs
         let replayGroup = activeGroup
-        let pendingReplay = try await Task.detached(priority: .userInitiated) {
-            try worker.replayPendingQuarantined(
+        let pendingReplay = try await runVaultWork { worker, isCurrent in
+            guard isCurrent() else { throw CancellationError() }
+            return try worker.replayPendingQuarantined(
                 group: replayGroup, blockedSnapshot: blocked, nowMs: replayNow)
-        }.value
+        }
         for msg in pendingReplay.messages where receivedMessageIDs.insert(msg.id).inserted {
             receivedMessages.append(msg)
         }
@@ -434,12 +455,13 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
 
         let pruneNow = nowMs
         let groupID = group.id
-        let earliestControlGap = try await Task.detached(priority: .userInitiated) {
+        let earliestControlGap = try await runVaultWork { worker, isCurrent in
+            guard isCurrent() else { throw CancellationError() }
             _ = try? worker.senderKeys.pruneExpiredOrBlockedControlQuarantine(
                 groupID: groupID, blockedPeers: blocked, nowMs: pruneNow)
             return try worker.senderKeys.minUnresolvedControlSeq(
                 groupID: groupID, nowMs: pruneNow, blockedPeers: blocked)
-        }.value
+        }
         let safeSeq: Int
         if let earliestControlGap {
             // Never advance or ACK the server cursor past an unresolved control gap.
@@ -448,23 +470,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             safeSeq = highestSeq
         }
 
-        if safeSeq > currentCursor.last_seq || safeSeq > currentCursor.last_acked_seq {
-            let finalSeq = safeSeq
-            if finalSeq > currentCursor.last_seq {
-                try await Task.detached(priority: .userInitiated) {
-                    try worker.advanceCursor(groupID: group.id, lastSeq: finalSeq)
-                }.value
-            }
-            do {
-                let ack = try await api.ackBroadcast(groupID: group.id, seq: finalSeq)
-                try await Task.detached(priority: .userInitiated) {
-                    try worker.advanceCursor(groupID: group.id, lastSeq: finalSeq, ackedSeq: ack.last_acked_seq)
-                }.value
-                currentCursor.last_acked_seq = max(currentCursor.last_acked_seq, ack.last_acked_seq)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {}
-        }
+        currentCursor.last_acked_seq = try await advanceAndAckBroadcastCursor(
+            groupID: group.id, safeSeq: safeSeq, currentCursor: currentCursor)
 
         if !missingSenders.isEmpty {
             let requestNow = nowMs
@@ -489,12 +496,40 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             ackedSeq: max(currentCursor.last_acked_seq, safeSeq))
     }
 
+    private func advanceAndAckBroadcastCursor(
+        groupID: UUID, safeSeq: Int, currentCursor: GroupBroadcastCursor
+    ) async throws -> Int {
+        guard safeSeq > currentCursor.last_seq || safeSeq > currentCursor.last_acked_seq else {
+            return currentCursor.last_acked_seq
+        }
+        if safeSeq > currentCursor.last_seq {
+            try await runVaultWork { worker, isCurrent in
+                guard isCurrent() else { throw CancellationError() }
+                try worker.advanceCursor(groupID: groupID, lastSeq: safeSeq)
+            }
+        }
+        do {
+            let ack = try await api.ackBroadcast(groupID: groupID, seq: safeSeq)
+            try await runVaultWork { worker, isCurrent in
+                guard isCurrent() else { throw CancellationError() }
+                try worker.advanceCursor(groupID: groupID, lastSeq: safeSeq, ackedSeq: ack.last_acked_seq)
+            }
+            return max(currentCursor.last_acked_seq, ack.last_acked_seq)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return currentCursor.last_acked_seq
+        }
+    }
+
     // MARK: - Incoming SKDM & Quarantine Replay
 
     /// Processes a pairwise `group_kind == "skdm"` envelope from `/v1/messages/pending`, applies any
     /// initial admin-authenticated `BootstrapRosterPacket` (unconditionally ignoring `bootstrap_roster_zlib`
     /// once local approved membership exists), and replays quarantined broadcasts after re-validating
     /// membership and block state.
+    /// Synchronous SKDM handler retained for direct test harnesses; production async paths
+    /// must call `receiveIncomingSKDMAsync` or `receiveIncomingSKDMRefreshing`.
     @discardableResult
     func receiveIncomingSKDM(_ item: GroupIncoming, group: GroupSnapshot?) throws -> [GroupMessage] {
         let snapshot = clockSnapshot()
@@ -538,7 +573,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             }
         }
         do {
-            return try receiveIncomingSKDM(item, group: activeGroup)
+            return try await receiveIncomingSKDMAsync(item, group: activeGroup)
         } catch GroupsFailure.noPermission {
             guard !didAttemptRefresh else { throw GroupsFailure.noPermission }
             let now = nowMs
@@ -552,7 +587,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             else {
                 throw GroupsFailure.noPermission
             }
-            return try receiveIncomingSKDM(item, group: refreshed)
+            return try await receiveIncomingSKDMAsync(item, group: refreshed)
         }
     }
 
@@ -577,7 +612,6 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         }
         try Task.checkCancellation()
         guard !fetched.isCompactSummary else { return nil }
-        let worker = self.worker
         let rotationBaseline: GroupSnapshot?
         if let cached {
             rotationBaseline = cached
@@ -590,14 +624,17 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             rotationBaseline = nil
         }
         if let rotationBaseline {
-            try? await Task.detached(priority: .userInitiated) {
+            try? await runVaultWork { worker, isCurrent in
+                guard isCurrent() else { throw CancellationError() }
                 try worker.detectDeparturesAndMarkRotation(cached: rotationBaseline, fresh: fetched)
-            }.value
+            }
         }
         onRosterRefreshed?(fetched)
         return fetched
     }
 
+    /// Synchronous quarantine replay retained for direct test harnesses; production async paths
+    /// must call `replayQuarantinedAsync`.
     @discardableResult
     func replayQuarantined(group: GroupSnapshot, senderID: UUID? = nil) throws -> [GroupMessage] {
         let recovered = try worker.replayQuarantined(
@@ -622,10 +659,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             updated.member_count = meta.member_count
             return updated
         case .full(let fresh):
-            let worker = self.worker
-            try await Task.detached(priority: .userInitiated) {
+            try await runVaultWork { worker, isCurrent in
+                guard isCurrent() else { throw CancellationError() }
                 try worker.detectDeparturesAndMarkRotation(cached: cached, fresh: fresh)
-            }.value
+            }
             return fresh
         }
     }
@@ -634,10 +671,10 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         group: GroupSnapshot, requesterID: UUID, requesterDeviceID: UUID
     ) async throws {
         guard requesterID != account, group.isV2 else { return }
-        let worker = self.worker
-        try await Task.detached(priority: .userInitiated) {
+        try await runVaultWork { worker, isCurrent in
+            guard isCurrent() else { throw CancellationError() }
             try worker.senderKeys.invalidatePeerDevice(groupID: group.id, userID: requesterID)
-        }.value
+        }
         var updatedGroup = group
         if let idx = updatedGroup.members.firstIndex(where: { $0.user_id == requesterID }),
             updatedGroup.members[idx].device_id != requesterDeviceID
@@ -652,9 +689,9 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         let finalGroup = updatedGroup
         let bootstrap: Data? =
             includeBootstrap
-            ? try await Task.detached(priority: .userInitiated) {
+            ? try await runVaultWork { worker, _ in
                 try worker.buildBootstrapPacketZlib(for: finalGroup)
-            }.value
+            }
             : nil
         _ = try await ensureSenderKeyDistributed(
             for: finalGroup,
@@ -686,6 +723,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         lastBootstrapRequestAtMs.removeAll()
         lastSenderRequestAtMs.removeAll()
         lastDetailRefreshAttemptAtMs.removeAll()
+    }
+
+    func close() {
+        closed = true
+        closedState.withLock { $0 = true }
+        if ownsVaultWork {
+            vaultWork.invalidate()
+        }
+        clearAllBootstrapState()
     }
 
     private func filterUnthrottledSenders(

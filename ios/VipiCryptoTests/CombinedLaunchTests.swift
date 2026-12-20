@@ -329,6 +329,7 @@ import XCTest
     private func send(_ text: String, group: GroupSnapshot, session: GroupsSession) async throws -> Receipt {
         let queued = await session.send(group, text: text)
         XCTAssertTrue(queued, session.notice ?? "group send")
+        await session.waitForPendingSends()
         let row = try XCTUnwrap(session.messages(group.id).first { $0.text == text })
         XCTAssertEqual(row.delivery, .accepted, session.notice ?? "admission")
         return ["message": row.id.uuidString.lowercased()]

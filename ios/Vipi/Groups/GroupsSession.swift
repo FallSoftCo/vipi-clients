@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import VipiCore
+import os
 
 /// Ownership: Group conversation state machine owning active/departed snapshots,
 /// pending invitations, control-plane approval transitions, and message fanout.
@@ -17,6 +18,8 @@ import VipiCore
     let controls: GroupsControlCrypto
     let recovery: GroupsRecoveryJournal
     let v2: GroupsV2Coordinator
+    let vaultWork: VaultWorkRunner
+    private let ownsVaultWork: Bool
     var negotiatedProtocolVersion: Int = GroupsUpgrade.protocolVersion
     let preparePeer: (UUID) async throws -> Void
     let identityReview: (UUID) -> Bool
@@ -36,6 +39,12 @@ import VipiCore
     @ObservationIgnored private var inboxVersions: [UUID: Int] = [:]
     @ObservationIgnored private var messageCache: [UUID: (version: Int, visible: [GroupMessage])] = [:]
     @ObservationIgnored private var unreadCache: [UUID: (version: Int, count: Int)] = [:]
+    @ObservationIgnored var unbootstrappedCache: [UUID: Bool] = [:]
+    @ObservationIgnored var inFlightSendTasks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored var inFlightSendGroups: [UUID: UUID] = [:]
+    @ObservationIgnored var pendingRetryChain: [UUID: (id: UUID, task: Task<Void, Never>)] = [:]
+    nonisolated let closedState = OSAllocatedUnfairLock(initialState: false)
+    nonisolated var isClosedAtomic: Bool { closedState.withLock { $0 } }
     func refreshInboxSummaries() async {
         let joined = groups.filter { $0.role(for: account) != nil }
         let active = Set(joined.map(\.id))
@@ -70,12 +79,17 @@ import VipiCore
         preparePeer: @escaping (UUID) async throws -> Void, identityReview: @escaping (UUID) -> Bool,
         committed: @escaping (GroupMessage) -> Void = { _ in },
         blockedPeersProvider: @escaping () -> Set<UUID> = { [] },
-        uploadGroupAttachments: @escaping ([AttachmentManifest]) async throws -> Void = { _ in }
+        uploadGroupAttachments: @escaping ([AttachmentManifest]) async throws -> Void = { _ in },
+        vaultWork: VaultWorkRunner? = nil,
+        ownsVaultWork: Bool = true
     ) throws {
         self.account = account
         self.api = api
         self.store = store
         self.crypto = crypto
+        let resolvedRunner = vaultWork ?? VaultWorkRunner()
+        self.vaultWork = resolvedRunner
+        self.ownsVaultWork = (vaultWork == nil) ? true : ownsVaultWork
         let membershipStore = GroupsMembership(vault: store.vault)
         membership = membershipStore
         self.preparePeer = preparePeer
@@ -86,18 +100,34 @@ import VipiCore
         v2 = GroupsV2Coordinator(
             account: account, api: api, store: store, membership: membershipStore,
             core: crypto.messagingCore, blockedPeersProvider: blockedPeersProvider,
-            uploadAttachments: uploadGroupAttachments, onCommitted: committed)
+            uploadAttachments: uploadGroupAttachments, onCommitted: committed,
+            vaultWork: resolvedRunner, ownsVaultWork: false)
         let cached = try store.snapshots(), active = try store.activeIDs()
         groups = cached.filter { active?.contains($0.id) ?? true }
         departedGroups = cached.filter { active?.contains($0.id) == false }
+        unbootstrappedCache = Self.computeUnbootstrappedMap(
+            groups: groups, membership: membershipStore, vault: store.vault)
         v2.onRosterRefreshed = { [weak self] fresh in
             try? self?.put(fresh)
+        }
+        v2.onBootstrapStateChanged = { [weak self] groupID, unbootstrapped in
+            self?.unbootstrappedCache[groupID] = unbootstrapped
         }
     }
     func reloadSavedGroups() throws {
         let cached = try store.snapshots(), active = try store.activeIDs()
         groups = cached.filter { active?.contains($0.id) ?? true }
         departedGroups = cached.filter { active?.contains($0.id) == false }
+        unbootstrappedCache = Self.computeUnbootstrappedMap(
+            groups: groups, membership: membership, vault: store.vault)
+        revision += 1
+    }
+    func applyReloadedGroups(
+        groups nextGroups: [GroupSnapshot], departed: [GroupSnapshot], unbootstrapped: [UUID: Bool]
+    ) {
+        groups = nextGroups
+        departedGroups = departed
+        unbootstrappedCache = unbootstrapped
         revision += 1
     }
     func snapshot(_ id: UUID) -> GroupSnapshot? { (groups + departedGroups).first { $0.id == id } }
@@ -109,13 +139,12 @@ import VipiCore
                 try store.vault.get("group-membership-conflict", id.uuidString.lowercased()) != nil
             }) == true
     }
+    /// Pure in-memory cache lookup safe for `View.body` (zero `vault.readTransaction`).
+    /// Updated on init, `reloadSavedGroups`, `refresh`, `put`, bootstrap, leave, kick, and reset.
     func isUnbootstrapped(_ id: UUID) -> Bool {
         _ = revision
         guard isActive(id) else { return false }
-        return
-            (try? store.vault.readTransaction {
-                try membership.currentInTransaction(id) == nil
-            }) == true
+        return unbootstrappedCache[id] ?? false
     }
     private func cachedMessages(_ id: UUID) -> [GroupMessage]? {
         let version = store.inboxVersion(id)
@@ -132,6 +161,7 @@ import VipiCore
         return cachedMessages(id) ?? []
     }
     /// Paginated newest-first reader backed by `group-history` (does not decrypt full group history).
+    /// Synchronous backfill is bounded per call; UI callers should use `historyPageAsync`.
     func historyPage(
         _ id: UUID, before: String? = nil, limit: Int = 50
     ) -> (messages: [GroupMessage], nextCursor: String?, hasMore: Bool) {
@@ -142,7 +172,9 @@ import VipiCore
             }) == true
         if !backfillDone {
             do {
-                while !backfillDone {
+                var chunks = 0
+                while !backfillDone && chunks < 8 {
+                    chunks += 1
                     backfillDone = try GroupsStore.backfillHistoryChunk(store.vault, group: id, chunkSize: 100)
                 }
             } catch {
@@ -153,7 +185,7 @@ import VipiCore
             return page
         }
         let all = cachedMessages(id) ?? []
-        return (Array(all.suffix(limit).reversed()), nil, false)
+        return (Array(all.suffix(limit).reversed()), nil, !backfillDone || all.count > limit)
     }
     /// Returns up to `limit` newest visible messages in chronological order without decrypting older history.
     func recentMessages(_ id: UUID, limit: Int = 25) -> [GroupMessage] {
@@ -246,75 +278,6 @@ import VipiCore
         }
     }
 
-    private func reconcileListedGroup(_ raw: GroupSnapshot, previousDepartedIDs: Set<UUID>) throws -> GroupSnapshot {
-        var group = raw
-        if previousDepartedIDs.contains(group.id) {
-            // Re-invited/rejoined after prior departure or kick: clear stale active authorization
-            // while preserving local message history (`R4-P0-5`).
-            try? store.vault.transaction {
-                try GroupsMembership.resetAuthorizationForRejoinInTransaction(
-                    vault: store.vault, core: crypto.messagingCore, groupID: group.id)
-            }
-        }
-        if group.isCompactSummary {
-            // Preserve compact GET /v1/groups summaries without eagerly firing N sequential api.detail()
-            // calls on @MainActor; full details lazy-load on room entry or send.
-            if let cached = snapshot(group.id), !cached.isCompactSummary, cached.epoch == group.epoch {
-                group.members = cached.members
-                group.invitations = cached.invitations
-                group.join_requests = cached.join_requests
-            }
-        } else if let cached = snapshot(group.id), !cached.members.isEmpty {
-            let departed = Set(cached.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
-            for uid in departed {
-                try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
-            }
-        } else if group.isV2, let approved = try? membership.current(group.id) {
-            let departed = Set(approved.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
-            for uid in departed {
-                try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
-            }
-        }
-        GroupTitleCrypto.resolve(&group, in: store.vault)
-        if group.title.isEmpty, let cached = snapshot(group.id)?.title, !cached.isEmpty {
-            group.title = cached
-        } else if group.title.isEmpty {
-            group.title = String(localized: "Encrypted group")
-        }
-        try store.save(group)
-        return group
-    }
-
-    private func resolveListedInvitation(_ raw: GroupInvitation, nowMs: Int64) -> GroupInvitation {
-        var inv = raw
-        if let enc = inv.encrypted_title {
-            do {
-                let clear = try crypto.messagingCore.decryptOpaqueSealed(
-                    enc, expectedSender: inv.invited_by,
-                    cacheKey: inv.id.uuidString.lowercased(), now: nowMs,
-                    stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs,
-                    certNow: ServerClock.shared.sealedCertCheckNowMs())
-                let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
-                if pkg.group_id == inv.group_id {
-                    try GroupTitleCrypto.saveKey(
-                        pkg.title_key, epoch: max(pkg.epoch, inv.epoch), for: inv.group_id, in: store.vault)
-                    if let groupEnc = inv.group_encrypted_title,
-                        let latestTitle = GroupTitleCrypto.decrypt(groupEnc, keyData: pkg.title_key)
-                    {
-                        inv.title = latestTitle
-                    } else {
-                        inv.title = pkg.title
-                    }
-                }
-            } catch {
-                if inv.title.isEmpty { inv.title = String(localized: "Group invitation") }
-            }
-        } else if inv.title.isEmpty {
-            inv.title = String(localized: "Group invitation")
-        }
-        return inv
-    }
-
     func refresh() async {
         guard !closed else { return }
         if busy {
@@ -326,33 +289,26 @@ import VipiCore
         do {
             let previousActiveIDs = Set(groups.map(\.id))
             let previousDepartedIDs = Set(departedGroups.map(\.id))
+            let cachedByID = Dictionary(
+                (groups + departedGroups).map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest })
             let result = try await api.list()
             try Task.checkCancellation()
             guard !closed else { return }
-            let resolvedGroups = try result.groups.map {
-                try reconcileListedGroup($0, previousDepartedIDs: previousDepartedIDs)
-            }
             let nowMs = ServerClock.shared.effectiveServerNowMs()
-            let resolvedInvitations = result.invitations.map { resolveListedInvitation($0, nowMs: nowMs) }
-            // Retain departed histories locally, but stop presenting cached stale
-            // membership as an active conversation after authoritative refresh.
-            let activeIDs = Set(resolvedGroups.map(\.id))
-            let newlyDeparted = previousActiveIDs.subtracting(activeIDs)
-            if !newlyDeparted.isEmpty {
-                try? store.vault.transaction {
-                    for departedID in newlyDeparted {
-                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
-                            vault: store.vault, core: crypto.messagingCore, groupID: departedID)
-                    }
-                }
-                for departedID in newlyDeparted {
-                    v2.clearBootstrapState(groupID: departedID)
-                }
+            let certNowMs = ServerClock.shared.sealedCertCheckNowMs()
+            let outcome = try await reconcileRefreshOffMainActor(
+                rawGroups: result.groups, rawInvitations: result.invitations,
+                previousActiveIDs: previousActiveIDs, previousDepartedIDs: previousDepartedIDs,
+                cachedByID: cachedByID, nowMs: nowMs, certNowMs: certNowMs)
+            guard !closed else { return }
+            for departedID in outcome.newlyDeparted {
+                v2.clearBootstrapState(groupID: departedID)
             }
-            try store.saveActiveIDs(activeIDs)
-            departedGroups = try store.snapshots().filter { !activeIDs.contains($0.id) }
-            groups = resolvedGroups
-            invitations = resolvedInvitations
+            departedGroups = outcome.departedGroups
+            groups = outcome.groups
+            invitations = outcome.invitations
+            unbootstrappedCache = outcome.unbootstrappedByID
             loaded = true
             notice = nil
             revision += 1
@@ -376,6 +332,12 @@ import VipiCore
         groups.append(value)
         departedGroups.removeAll { $0.id == value.id }
         try store.saveActiveIDs(Set(groups.map(\.id)))
+        if unbootstrappedCache[value.id] == nil {
+            unbootstrappedCache[value.id] =
+                (try? store.vault.readTransaction {
+                    try membership.currentInTransaction(value.id) == nil
+                }) ?? false
+        }
         revision += 1
     }
     /// Durable immutable admission identity survives uncertain network outcomes.
@@ -430,6 +392,7 @@ import VipiCore
             let encryptedTitle = try GroupTitleCrypto.encrypt(name, keyData: titleKey)
             let value = try await api.create(id, encryptedTitle: encryptedTitle)
             try membership.createdLocally(value, expectedID: id)
+            unbootstrappedCache[id] = false
             try put(value)
             try completed(scope)
             return snapshot(id) ?? value
@@ -546,6 +509,7 @@ import VipiCore
                             vault: store.vault, core: crypto.messagingCore, groupID: value.id)
                     }
                     v2.clearBootstrapState(groupID: value.id)
+                    unbootstrappedCache[value.id] = true
                 }
                 try put(value)
             }
@@ -606,11 +570,15 @@ import VipiCore
             try rememberMutation(plan, scope: scope, fanout: fanout)
             let accepted = try await api.leave(plan.group, request: plan.request, control: fanout)
             try completeMutation(plan: plan, scope: scope, fanout: fanout, snapshot: nil, accepted: accepted)
+            cancelPendingSends(for: group.id)
             return true
         } ?? false
     }
     func recoverLeave(_ group: GroupSnapshot) async -> Bool {
-        await perform {
+        // Cancel any in-flight retry for this group before waiting on `perform()` so
+        // explicit departure never stalls behind a doomed send to a mismatched epoch.
+        cancelPendingSends(for: group.id)
+        return await perform {
             let approved = try membership.current(group.id)
             let hasConflict = hasMembershipConflict(group.id)
             let mismatched = approved.map { !group.isCompactSummary && !$0.matches(group) } ?? false
@@ -633,6 +601,7 @@ import VipiCore
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
             v2.clearBootstrapState(groupID: group.id)
+            cancelPendingSends(for: group.id)
             try reloadSavedGroups()
             return true
         } ?? false
@@ -677,10 +646,35 @@ import VipiCore
             return true
         } ?? false
     }
+    func cancelPendingSends(for groupID: UUID) {
+        let matching = inFlightSendGroups.compactMap { msgID, gid in gid == groupID ? msgID : nil }
+        for msgID in matching {
+            inFlightSendTasks.removeValue(forKey: msgID)?.cancel()
+            inFlightSendGroups.removeValue(forKey: msgID)
+        }
+        pendingRetryChain.removeValue(forKey: groupID)?.task.cancel()
+    }
+
+    func waitForPendingSends() async {
+        while !inFlightSendTasks.isEmpty {
+            let batch = Array(inFlightSendTasks.values)
+            for task in batch { await task.value }
+        }
+    }
+
     func close() {
         closed = true
+        closedState.withLock { $0 = true }
+        if ownsVaultWork {
+            vaultWork.invalidate()
+        }
         refreshAgain = false
         syncGroupsAgain = false
+        for task in inFlightSendTasks.values { task.cancel() }
+        inFlightSendTasks.removeAll()
+        inFlightSendGroups.removeAll()
+        for entry in pendingRetryChain.values { entry.task.cancel() }
+        pendingRetryChain.removeAll()
         let waiting = performWaiters
         performWaiters.removeAll()
         for entry in waiting {
@@ -688,9 +682,10 @@ import VipiCore
         }
         recoveryReview = nil
         arrivals.removeAll()
-        v2.clearAllBootstrapState()
+        v2.close()
         messageCache.removeAll()
         unreadCache.removeAll()
+        unbootstrappedCache.removeAll()
         groups = []
         departedGroups = []
         invitations = []

@@ -26,7 +26,9 @@ extension ChatSession {
             uploadGroupAttachments: { [weak self] manifests in
                 guard let self, let core = self.core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
                 try await self.uploadAttachments(manifests, core: core)
-            })
+            },
+            vaultWork: vaultWork,
+            ownsVaultWork: false)
         groups?.v2.onPeerIdentityChanged = { [weak self] peer in
             guard let self, !self.closed else { return }
             self.changedIdentities.insert(peer)
@@ -123,7 +125,8 @@ extension ChatSession {
         guard !closed, vault != nil else { return }
         try? await reloadAsync()
         if let groups, !groups.closed {
-            try? groups.reloadSavedGroups()
+            await groups.reloadSavedGroupsAsync()
+            guard !closed, !groups.closed else { return }
             for group in groups.groups {
                 groups.store.invalidateInbox(group.id)
             }
@@ -177,8 +180,10 @@ extension ChatSession {
         let history = self.history
         let vault = self.vault
         let blocked = self.blockedPeers
-        let loaded: (threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>) = try await Task.detached(
-            priority: .userInitiated
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let loaded: (threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>) = try await runner.run(
+            expectedGeneration: generation
         ) {
             let loadedThreads = try history?.threads() ?? []
             if let vault {
@@ -189,7 +194,7 @@ extension ChatSession {
                 return (loadedThreads, classified.accepted, classified.pending)
             }
             return (loadedThreads, [], [])
-        }.value
+        }
         guard !closed, self.vault === vault else { return }
         threads = loaded.threads
         acceptedPeers = loaded.accepted
@@ -206,6 +211,7 @@ extension ChatSession {
     /// and WAL/SHM bloat against NSE's 24 MB ceiling.
     func prepareForBackgroundSuspension() {
         isInBackground = true
+        backgroundGate.isInBackground = true
         outboxRetryTask?.cancel()
         outboxRetryTask = nil
         if !hasActiveVoiceCall {
@@ -232,6 +238,7 @@ extension ChatSession {
 
     func cancelPendingBackgroundSuspension() {
         isInBackground = false
+        backgroundGate.isInBackground = false
         backgroundSuspendTask?.cancel()
         backgroundSuspendTask = nil
     }
@@ -242,6 +249,7 @@ extension ChatSession {
         else { return }
         backgroundSuspendTask?.cancel()
         let lease = BackgroundTaskLease(name: "vipi-vault-background-checkpoint")
+        let gate = backgroundGate
         let created = Task { @MainActor [weak self] in
             defer {
                 lease.end()
@@ -253,9 +261,11 @@ extension ChatSession {
                 self.isInBackground, !self.closed, !self.syncing, !self.historyBusy,
                 !self.hasActiveVoiceCall
             else { return }
-            let checkpointTask = Task.detached(priority: .utility) {
-                guard !Task.isCancelled else { return }
-                try? vault.checkpointAndSuspend()
+            let checkpointTask = Task.detached(priority: .userInitiated) {
+                guard !Task.isCancelled, gate.isInBackground else { return }
+                try? vault.checkpointAndSuspend(
+                    passive: true,
+                    shouldAbort: { Task.isCancelled || !gate.isInBackground })
             }
             await withTaskCancellationHandler {
                 await checkpointTask.value
@@ -505,12 +515,21 @@ extension ChatSession {
                 do {
                     let value: MediaCapability = try await self.request(
                         "PUT", "/v1/devices/chat-features", body: self.body(["version": 1]), device: core.device)
-                    guard self.core === core, value.version == 1 else { return false }
+                    guard !self.closed, self.core === core, value.version == 1 else { return false }
                     self.advertisedChatDevice = core.device.id
                     self.lastChatAdvertisement = Date()
-                    try? self.vault?.transaction {
-                        try self.vault?.put(
-                            "local", "chat-features-device", Data(core.device.id.uuidString.lowercased().utf8))
+                    if let vault = self.vault {
+                        let runner = self.vaultWork
+                        let generation = runner.currentGeneration
+                        let deviceBytes = Data(core.device.id.uuidString.lowercased().utf8)
+                        try? await runner.run(expectedGeneration: generation) {
+                            try vault.transaction {
+                                guard !runner.isClosed, runner.currentGeneration == generation else {
+                                    throw CancellationError()
+                                }
+                                try vault.put("local", "chat-features-device", deviceBytes)
+                            }
+                        }
                     }
                     return true
                 } catch { return false }
@@ -689,6 +708,10 @@ extension ChatSession {
         backgroundSuspendTask?.cancel()
         backgroundSuspendTask = nil
         isInBackground = false
+        backgroundGate.isInBackground = false
+        vaultWork.invalidate()
+        for entry in avatarLoadTasks.values { entry.task.cancel() }
+        avatarLoadTasks.removeAll()
         cancelHistoryWork?()
         cancelHistoryWork = nil
         closed = true

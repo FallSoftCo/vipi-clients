@@ -114,6 +114,8 @@ struct AuthenticatedChatProfile: Decodable {
     var mediaOverride: CiphertextTransport?
     var mediaTransport: CiphertextTransport? { mediaOverride ?? (api as? ServiceClient)?.media }
     var vault: MessageVault?
+    @ObservationIgnored let vaultWork = VaultWorkRunner()
+    @ObservationIgnored let backgroundGate = VaultBackgroundGate()
     var core: MessagingCore?
     var history: ConversationHistory?
     struct IncomingPreview: Identifiable {
@@ -181,6 +183,8 @@ struct AuthenticatedChatProfile: Decodable {
         return cache
     }()
     @ObservationIgnored var avatarMissCache = Set<UUID>()
+    @ObservationIgnored var avatarLoadTasks: [UUID: (id: UUID, task: Task<Void, Never>)] = [:]
+    var avatarRevision = 0
     var profile: ChatProfile?
     var nextUsernameChangeAt: Date?
     var needsProfile = false

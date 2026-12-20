@@ -19,7 +19,8 @@ struct SettingsView: View {
                 Section {
                     HStack(spacing: 14) {
                         ContactAvatar(
-                            peer: profile.id, name: profile.display_name, size: 52, jpeg: chat?.avatar(profile.id))
+                            peer: profile.id, name: profile.display_name, size: 52,
+                            jpeg: chat?.cachedAvatar(profile.id))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(profile.display_name).font(.headline)
                             Text("@" + profile.username).font(.subheadline).foregroundStyle(VipiDesign.secondary)

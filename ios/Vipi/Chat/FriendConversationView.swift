@@ -111,6 +111,7 @@ struct FriendConversationView: View {
     }
     @State private var activePhoto: ActiveDirectPhoto?
     @State private var voiceNotePlayback = VoiceNotePlaybackController()
+    @State private var draftDebouncer: DraftPersistenceDebouncer?
     @State var composerLens = LiveComposerLensController()
     @Namespace var photoZoomNamespace
     init(chat: ChatSession, peer: UUID, immersion: ConversationImmersion? = nil) {
@@ -337,7 +338,8 @@ struct FriendConversationView: View {
                             count: count, scope: .direct, headerName: chat.name(peer),
                             headerSubtitle: directHeaderSubtitle, compactHeaderSubtitle: directCompactHeaderSubtitle,
                             avatar: showsAvatar
-                                ? ContactAvatar(peer: peer, name: chat.name(peer), size: 28, jpeg: chat.avatar(peer))
+                                ? ContactAvatar(
+                                    peer: peer, name: chat.name(peer), size: 28, jpeg: chat.cachedAvatar(peer))
                                 : nil,
                             onIdentityTap: isMessageRequest ? nil : { showLanguageBridge = true })
                     } callAction: {
@@ -576,6 +578,13 @@ struct FriendConversationView: View {
                     foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
             }
             .onDisappear {
+                if chat.closed {
+                    draftDebouncer?.cancel()
+                } else {
+                    draftDebouncer?.flushDetached()
+                }
+                timelineGeometry.busyRetryTask?.cancel()
+                timelineGeometry.busyRetryTask = nil
                 quoteJump?.cancel()
                 quoteJump = nil
                 qolToastTask?.cancel()
@@ -638,17 +647,39 @@ struct FriendConversationView: View {
             }
             .onChange(of: text) { _, value in
                 guard loaded else { return }
-                do { try chat.saveCompose(value, peer: peer) } catch {
-                    self.error = String(
-                        localized: "This draft couldn’t be saved. Keep this conversation open and try again.")
-                }
+                ensureDraftDebouncer().schedule(value)
             }
+            .onChange(of: chat.closed) { _, isClosed in
+                if isClosed { draftDebouncer?.cancel() }
+            }
+    }
+
+    func ensureDraftDebouncer() -> DraftPersistenceDebouncer {
+        if let existing = draftDebouncer {
+            if existing.scopeKey == peer { return existing }
+            if chat.closed { existing.cancel() } else { existing.flushDetached() }
+        }
+        let targetChat = chat
+        let targetPeer = peer
+        let created = DraftPersistenceDebouncer(
+            scopeKey: targetPeer,
+            writeOffMain: { value, isCurrent in
+                try await targetChat.saveComposeOffMainActor(value, peer: targetPeer, isCurrent: isCurrent)
+            },
+            onError: { _ in
+                self.error = String(
+                    localized: "This draft couldn’t be saved. Keep this conversation open and try again.")
+            }
+        )
+        draftDebouncer = created
+        return created
     }
 
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         autoplay.sceneActive = phase == .active
         voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
         if phase != .active {
+            draftDebouncer?.flushDetached()
             activePhoto = nil
             immersion.pauseForBackground()
             foregroundResumeTask?.cancel()
@@ -680,7 +711,7 @@ struct FriendConversationView: View {
     }
 
     private func loadConversationState() async {
-        refresh()
+        await refreshAsync()
         blockBusy = true
         do { try await chat.refreshBlock(peer) } catch is CancellationError {
             blockBusy = false

@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 
 extension ChatFeatures.Reply {
     static func quoting(id: UUID, sender: UUID, text: String, media: String? = nil) -> Self {
@@ -19,18 +20,50 @@ extension ChatFeatures.Reply {
 @MainActor @Observable final class MessageActionDraft {
     var reply: ChatFeatures.Reply?
     private(set) var preview: ChatFeatures.Preview?
+    private(set) var detectedURL: URL?
     private(set) var loading = false
     private(set) var unavailable = false
     private var currentURL: URL?
     private var suppressed: URL?
+    private(set) var latestText: String = ""
     private var task: Task<Void, Never>?
+    private var detectionTask: Task<Void, Never>?
+    private var detectionGeneration: Int = 0
+    fileprivate let persistGeneration = OSAllocatedUnfairLock(initialState: 0)
     private let load: (URL) async throws -> ChatFeatures.Preview
     init(load: @escaping (URL) async throws -> ChatFeatures.Preview = SenderLinkPreview.load) { self.load = load }
     func composed(_ text: String) -> ChatFeatures? {
         ChatFeatures(reply: reply, link_preview: preview).validated(in: text)
     }
-    func update(_ text: String, automatic: Bool) {
-        let url = ChatFeatures.Preview.firstURL(in: text)
+    func update(_ text: String, automatic: Bool, debounce: Duration = .milliseconds(160)) {
+        latestText = text
+        detectionGeneration &+= 1
+        let gen = detectionGeneration
+        detectionTask?.cancel()
+        if text.isEmpty || text.utf8.count > 32768 {
+            detectionTask = nil
+            applyDetectedURL(nil, automatic: automatic)
+            return
+        }
+        detectionTask = Task { @MainActor [weak self] in
+            if debounce > .zero {
+                do {
+                    try await Task.sleep(for: debounce)
+                } catch {
+                    return
+                }
+            }
+            guard let self, !Task.isCancelled, self.detectionGeneration == gen else { return }
+            let url = await Task.detached(priority: .userInitiated) {
+                ChatFeatures.Preview.firstURL(in: text)
+            }.value
+            guard !Task.isCancelled, self.detectionGeneration == gen else { return }
+            self.detectionTask = nil
+            self.applyDetectedURL(url, automatic: automatic)
+        }
+    }
+    private func applyDetectedURL(_ url: URL?, automatic: Bool) {
+        detectedURL = url
         if url != currentURL {
             task?.cancel()
             task = nil
@@ -61,10 +94,61 @@ extension ChatFeatures.Reply {
             loading = false
         }
     }
-    func restoreSuppression(_ url: URL, text: String) {
-        guard ChatFeatures.Preview.firstURL(in: text) == url else { return }
+    func restoreSuppression(_ url: URL, matchingDetectedURL candidate: URL?) {
+        guard candidate == url else { return }
+        detectedURL = candidate
         currentURL = url
         suppressed = url
+    }
+    /// Applies an asynchronously loaded muted preview URL only if the live draft
+    /// still matches `originalText` or currently detects that exact same URL.
+    func applyLoadedSuppression(_ mutedURL: URL?, originalText: String, loadedDetectedURL: URL?) {
+        guard let mutedURL else { return }
+        let liveText = latestText.isEmpty ? originalText : latestText
+        if liveText == originalText {
+            restoreSuppression(mutedURL, matchingDetectedURL: loadedDetectedURL)
+        } else if let liveDetected = ChatFeatures.Preview.firstURL(in: liveText), liveDetected == mutedURL {
+            restoreSuppression(mutedURL, matchingDetectedURL: liveDetected)
+        }
+    }
+    func persistFeatures(
+        vault: MessageVault,
+        conversation: String,
+        vaultWork: VaultWorkRunner? = nil
+    ) {
+        let reply = self.reply
+        let preview = self.preview
+        let lock = persistGeneration
+        let runner = vaultWork
+        let runnerGen = runner?.currentGeneration
+        let gen = lock.withLock { state -> Int in
+            state &+= 1
+            return state
+        }
+        Task.detached(priority: .userInitiated) {
+            let write: @Sendable () -> Void = {
+                guard lock.withLock({ $0 == gen }) else { return }
+                try? vault.transaction {
+                    guard lock.withLock({ $0 == gen }), vault.isHandleOpen else { throw CancellationError() }
+                    if let runner, let runnerGen,
+                        runner.isClosed || runner.currentGeneration != runnerGen
+                    {
+                        throw CancellationError()
+                    }
+                    if reply != nil || preview != nil {
+                        let features = ChatFeatures(reply: reply, link_preview: preview)
+                        try vault.put("compose-features", conversation, JSONEncoder().encode(features))
+                    } else {
+                        try vault.remove("compose-features", conversation)
+                    }
+                }
+            }
+            if let runner, let runnerGen {
+                try? await runner.run(expectedGeneration: runnerGen) { write() }
+            } else {
+                write()
+            }
+        }
     }
     func removePreview() {
         task?.cancel()
@@ -74,19 +158,23 @@ extension ChatFeatures.Reply {
         unavailable = false
     }
     func leave() {
+        detectionGeneration &+= 1
+        detectionTask?.cancel()
+        detectionTask = nil
         task?.cancel()
         loading = false
     }
     func reset() {
         leave()
+        detectedURL = nil
         currentURL = nil
         suppressed = nil
         preview = nil
         reply = nil
         unavailable = false
     }
-    func hasContext(for text: String) -> Bool {
-        reply != nil || preview != nil || ChatFeatures.Preview.firstURL(in: text) != nil
+    func hasContext(for _: String) -> Bool {
+        reply != nil || preview != nil || detectedURL != nil
     }
     func restore(_ features: ChatFeatures?) {
         reply = features?.reply
@@ -167,6 +255,7 @@ struct MessageComposerContext: View {
     let name: (UUID) -> String
     let vault: MessageVault?
     let conversation: String
+    var vaultWork: VaultWorkRunner? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -190,8 +279,26 @@ struct MessageComposerContext: View {
                     EmbeddedLinkCard(preview: preview)
                     Button {
                         if let url = draft.preview?.url, let vault {
-                            try? vault.transaction {
-                                try vault.put("compose-preview-muted", conversation, Data(url.utf8))
+                            let targetConversation = conversation
+                            let runner = vaultWork
+                            let generation = runner?.currentGeneration
+                            Task.detached(priority: .userInitiated) {
+                                let write: @Sendable () -> Void = {
+                                    try? vault.transaction {
+                                        if let runner, let generation,
+                                            runner.isClosed || runner.currentGeneration != generation
+                                        {
+                                            throw CancellationError()
+                                        }
+                                        guard vault.isHandleOpen else { throw CancellationError() }
+                                        try vault.put("compose-preview-muted", targetConversation, Data(url.utf8))
+                                    }
+                                }
+                                if let runner, let generation {
+                                    try? await runner.run(expectedGeneration: generation) { write() }
+                                } else {
+                                    write()
+                                }
                             }
                         }
                         withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
@@ -203,7 +310,7 @@ struct MessageComposerContext: View {
                     .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Remove preview")
                 }
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            } else if let url = ChatFeatures.Preview.firstURL(in: text) {
+            } else if let url = draft.detectedURL {
                 HStack {
                     Button {
                         draft.fetch(url)
@@ -217,13 +324,19 @@ struct MessageComposerContext: View {
             }
         }.padding(.horizontal, 12)
     }
-    static func saved(_ vault: MessageVault?, conversation: String) -> ChatFeatures? {
+    nonisolated static func saved(_ vault: MessageVault?, conversation: String) -> ChatFeatures? {
         guard let vault else { return nil }
-        return try? vault.transaction {
+        return try? vault.readTransaction {
             try vault.get("compose-features", conversation).map {
                 try JSONDecoder().decode(ChatFeatures.self, from: $0)
             }
         }
+    }
+    static func savedAsync(_ vault: MessageVault?, conversation: String) async -> ChatFeatures? {
+        guard let vault else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            saved(vault, conversation: conversation)
+        }.value
     }
 }
 
@@ -233,20 +346,40 @@ struct MessageComposerDraftObserver: ViewModifier {
     let text: String
     let vault: MessageVault?
     let conversation: String
+    var vaultWork: VaultWorkRunner? = nil
     @State private var automatic = false
     func body(content: Content) -> some View {
         content
             .task(id: vault?.account) {
                 guard let vault else { return }
-                if let data = try? vault.transaction({ try vault.get("compose-preview-muted", conversation) }),
-                    let url = URL(string: String(decoding: data, as: UTF8.self))
-                {
-                    draft.restoreSuppression(url, text: text)
+                let targetConversation = conversation
+                let currentText = text
+                let runner = vaultWork
+                let generation = runner?.currentGeneration
+                let loaded: (mutedURL: URL?, detectedURL: URL?, automatic: Bool)
+                let readBlock: @Sendable () -> (mutedURL: URL?, detectedURL: URL?, automatic: Bool) = {
+                    let values = try? vault.readTransaction {
+                        let mutedData = try vault.get("compose-preview-muted", targetConversation)
+                        let auto = try vault.get("privacy", "automatic-link-previews") == Data([1])
+                        return (mutedData, auto)
+                    }
+                    let mutedURL = values?.0.flatMap { URL(string: String(decoding: $0, as: UTF8.self)) }
+                    let detected = mutedURL == nil ? nil : ChatFeatures.Preview.firstURL(in: currentText)
+                    return (mutedURL, detected, values?.1 == true)
                 }
-                automatic =
-                    (try? vault.transaction { try vault.get("privacy", "automatic-link-previews") == Data([1]) })
-                    == true
-                draft.update(text, automatic: automatic)
+                if let runner, let generation {
+                    loaded =
+                        (try? await runner.run(expectedGeneration: generation) { readBlock() })
+                        ?? (nil, nil, false)
+                } else {
+                    loaded = await Task.detached(priority: .userInitiated) { readBlock() }.value
+                }
+                guard !Task.isCancelled else { return }
+                let liveText = draft.latestText.isEmpty ? currentText : draft.latestText
+                draft.applyLoadedSuppression(
+                    loaded.mutedURL, originalText: currentText, loadedDetectedURL: loaded.detectedURL)
+                automatic = loaded.automatic
+                draft.update(liveText, automatic: automatic)
             }
             .onChange(of: text, initial: true) { _, value in draft.update(value, automatic: automatic) }
             .onChange(of: automatic) { _, value in draft.update(text, automatic: value) }
@@ -256,13 +389,6 @@ struct MessageComposerDraftObserver: ViewModifier {
     }
     private func persist() {
         guard let vault else { return }
-        try? vault.transaction {
-            if draft.reply != nil || draft.preview != nil {
-                let features = ChatFeatures(reply: draft.reply, link_preview: draft.preview)
-                try vault.put("compose-features", conversation, JSONEncoder().encode(features))
-            } else {
-                try vault.remove("compose-features", conversation)
-            }
-        }
+        draft.persistFeatures(vault: vault, conversation: conversation, vaultWork: vaultWork)
     }
 }

@@ -1,0 +1,415 @@
+import Foundation
+import VipiCore
+
+struct GroupsRefreshOffMainOutcome: Sendable {
+    let groups: [GroupSnapshot]
+    let departedGroups: [GroupSnapshot]
+    let invitations: [GroupInvitation]
+    let newlyDeparted: Set<UUID>
+    let unbootstrappedByID: [UUID: Bool]
+}
+
+struct GroupHistoryPageResult: Sendable {
+    let messages: [GroupMessage]
+    let nextCursor: String?
+    let hasMore: Bool
+}
+
+extension GroupsSession {
+    nonisolated static func computeUnbootstrappedMap(
+        groups: [GroupSnapshot],
+        membership: GroupsMembership,
+        vault: MessageVault
+    ) -> [UUID: Bool] {
+        (try? vault.readTransaction {
+            var map: [UUID: Bool] = [:]
+            for group in groups {
+                map[group.id] = (try? membership.currentInTransaction(group.id)) == nil
+            }
+            return map
+        }) ?? [:]
+    }
+
+    func setUnbootstrapped(_ id: UUID, _ value: Bool) {
+        unbootstrappedCache[id] = value
+    }
+
+    func reloadSavedGroupsAsync() async {
+        guard !closed else { return }
+        let store = self.store
+        let membership = self.membership
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let loaded: (groups: [GroupSnapshot], departed: [GroupSnapshot], unbootstrapped: [UUID: Bool])? =
+            try? await runner.run(expectedGeneration: generation) {
+                guard !latch.withLock({ $0 }) else { throw CancellationError() }
+                let cached = try store.snapshots()
+                let active = try store.activeIDs()
+                let activeGroups = cached.filter { active?.contains($0.id) ?? true }
+                let departed = cached.filter { active?.contains($0.id) == false }
+                let unboot = Self.computeUnbootstrappedMap(
+                    groups: activeGroups, membership: membership, vault: store.vault)
+                return (activeGroups, departed, unboot)
+            }
+        guard !closed, let loaded else { return }
+        applyReloadedGroups(groups: loaded.groups, departed: loaded.departed, unbootstrapped: loaded.unbootstrapped)
+    }
+
+    func saveDraftOffMainActor(
+        _ id: UUID, _ value: String, isCurrent: @escaping @Sendable () -> Bool = { true }
+    ) async throws {
+        guard !closed else { return }
+        let store = self.store
+        let runner = vaultWork
+        let latch = closedState
+        let generation = runner.currentGeneration
+        try await runner.run(expectedGeneration: generation) {
+            try store.updatePreferences(
+                id,
+                isCurrent: {
+                    !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 } && isCurrent()
+                }
+            ) { $0.draft = value }
+        }
+    }
+
+    func clearDraftOffMainActor(
+        _ id: UUID, matching: String? = nil, isCurrent: @escaping @Sendable () -> Bool = { true }
+    ) async throws {
+        guard !closed else { return }
+        let store = self.store
+        let runner = vaultWork
+        let latch = closedState
+        let generation = runner.currentGeneration
+        try await runner.run(expectedGeneration: generation) {
+            try store.updatePreferences(
+                id,
+                isCurrent: {
+                    !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 } && isCurrent()
+                }
+            ) { prefs in
+                if matching == nil || prefs.draft == matching {
+                    prefs.draft = ""
+                }
+            }
+        }
+    }
+
+    func historyPageAsync(
+        _ id: UUID, before: String? = nil, limit: Int = 50
+    ) async -> GroupHistoryPageResult {
+        guard !closed else { return GroupHistoryPageResult(messages: [], nextCursor: nil, hasMore: false) }
+        let store = self.store
+        let latch = closedState
+        let generation = vaultWork.currentGeneration
+        let loaded = try? await vaultWork.run(expectedGeneration: generation) {
+            guard !latch.withLock({ $0 }) else { throw CancellationError() }
+            var backfillDone =
+                (try? store.vault.readTransaction {
+                    try GroupsStore.isHistoryBackfillDoneInTransaction(store.vault, group: id)
+                }) == true
+            if !backfillDone {
+                var chunks = 0
+                while !backfillDone && chunks < 50 && !latch.withLock({ $0 }) {
+                    chunks += 1
+                    do {
+                        backfillDone = try GroupsStore.backfillHistoryChunk(store.vault, group: id, chunkSize: 100)
+                    } catch {
+                        backfillDone = false
+                        break
+                    }
+                }
+            }
+            if backfillDone, let page = try? store.historyPageWithCursor(group: id, before: before, limit: limit) {
+                return GroupHistoryPageResult(
+                    messages: page.messages, nextCursor: page.nextCursor, hasMore: page.hasMore)
+            }
+            let all =
+                ((try? store.messages(id)) ?? []).filter {
+                    $0.features?.reaction == nil && $0.collabObj?.op != .patch
+                }
+            return GroupHistoryPageResult(
+                messages: Array(all.suffix(limit).reversed()), nextCursor: nil,
+                hasMore: !backfillDone || all.count > limit)
+        }
+        return loaded ?? GroupHistoryPageResult(messages: [], nextCursor: nil, hasMore: false)
+    }
+
+    func receivedControlAsync(_ item: GroupIncoming) async throws {
+        guard !closed else { throw CancellationError() }
+        let controlsBox = VaultWorkBox(controls)
+        let cryptoBox = VaultWorkBox(crypto)
+        let membership = self.membership
+        let latch = closedState
+        let runner = vaultWork
+        let nowMs = ServerClock.shared.effectiveServerNowMs()
+        let generation = runner.currentGeneration
+        let result = try await runner.run(expectedGeneration: generation) {
+            guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
+                throw CancellationError()
+            }
+            try controlsBox.value.receive(item, now: nowMs)
+            let released = try cryptoBox.value.releaseAuthorized(item.group_id)
+            let isBootstrapped = (try? membership.current(item.group_id)) != nil
+            return (released: released, isBootstrapped: isBootstrapped)
+        }
+        guard !closed else { throw CancellationError() }
+        unbootstrappedCache[item.group_id] = !result.isBootstrapped
+        for message in result.released where message.features?.reaction == nil {
+            committed(message)
+        }
+        revision += 1
+    }
+
+    func receivedAsync(_ item: GroupIncoming) async throws -> GroupMessage? {
+        guard !closed else { throw CancellationError() }
+        let store = self.store
+        let cryptoBox = VaultWorkBox(crypto)
+        let latch = closedState
+        let runner = vaultWork
+        let nowMs = ServerClock.shared.effectiveServerNowMs()
+        let generation = runner.currentGeneration
+        let result = try await runner.run(expectedGeneration: generation) {
+            guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
+                throw CancellationError()
+            }
+            let duplicate = try store.message(item.group_id, id: item.group_message_id) != nil
+            let value = try cryptoBox.value.receive(item, now: nowMs)
+            return (duplicate: duplicate, value: value)
+        }
+        guard !closed else { throw CancellationError() }
+        revision += 1
+        if let value = result.value, !result.duplicate, value.features?.reaction == nil, value.delivery == .received {
+            committed(value)
+            for callback in Array(arrivals.values) { callback(value) }
+        } else if result.value == nil {
+            notice = "A group message is held securely. Review the sender’s encryption identity before opening it."
+        }
+        return result.value
+    }
+
+    nonisolated private static func resolveInvitationOffMain(
+        _ raw: GroupInvitation, core: MessagingCore, vault: MessageVault, nowMs: Int64, certNowMs: Int64
+    ) -> GroupInvitation {
+        var inv = raw
+        if let enc = inv.encrypted_title {
+            do {
+                let clear = try core.decryptOpaqueSealed(
+                    enc, expectedSender: inv.invited_by,
+                    cacheKey: inv.id.uuidString.lowercased(), now: nowMs,
+                    stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs,
+                    certNow: certNowMs)
+                let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
+                if pkg.group_id == inv.group_id {
+                    try GroupTitleCrypto.saveKey(
+                        pkg.title_key, epoch: max(pkg.epoch, inv.epoch), for: inv.group_id, in: vault)
+                    if let groupEnc = inv.group_encrypted_title,
+                        let latestTitle = GroupTitleCrypto.decrypt(groupEnc, keyData: pkg.title_key)
+                    {
+                        inv.title = latestTitle
+                    } else {
+                        inv.title = pkg.title
+                    }
+                }
+            } catch {
+                if inv.title.isEmpty { inv.title = String(localized: "Group invitation") }
+            }
+        } else if inv.title.isEmpty {
+            inv.title = String(localized: "Group invitation")
+        }
+        return inv
+    }
+
+    func reconcileRefreshOffMainActor(
+        rawGroups: [GroupSnapshot],
+        rawInvitations: [GroupInvitation],
+        previousActiveIDs: Set<UUID>,
+        previousDepartedIDs: Set<UUID>,
+        cachedByID: [UUID: GroupSnapshot],
+        nowMs: Int64,
+        certNowMs: Int64
+    ) async throws -> GroupsRefreshOffMainOutcome {
+        let store = self.store
+        let membership = self.membership
+        let coreBox = VaultWorkBox(crypto.messagingCore)
+        let senderKeys = v2.senderKeys
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        return try await runner.run(expectedGeneration: generation) {
+            let isCurrent: @Sendable () -> Bool = {
+                !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+            }
+            guard isCurrent() else { throw CancellationError() }
+            let resolvedGroups = try rawGroups.map { raw -> GroupSnapshot in
+                guard isCurrent() else { throw CancellationError() }
+                var group = raw
+                if previousDepartedIDs.contains(group.id) {
+                    try? store.vault.transaction {
+                        guard isCurrent() else { throw CancellationError() }
+                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                            vault: store.vault, core: coreBox.value, groupID: group.id)
+                    }
+                }
+                if group.isCompactSummary {
+                    if let cached = cachedByID[group.id], !cached.isCompactSummary, cached.epoch == group.epoch {
+                        group.members = cached.members
+                        group.invitations = cached.invitations
+                        group.join_requests = cached.join_requests
+                    }
+                } else if let cached = cachedByID[group.id], !cached.members.isEmpty {
+                    let departed = Set(cached.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
+                    for uid in departed {
+                        try? senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
+                    }
+                } else if group.isV2, let approved = try? membership.current(group.id) {
+                    let departed = Set(approved.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
+                    for uid in departed {
+                        try? senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
+                    }
+                }
+                GroupTitleCrypto.resolve(&group, in: store.vault)
+                if group.title.isEmpty, let cached = cachedByID[group.id]?.title, !cached.isEmpty {
+                    group.title = cached
+                } else if group.title.isEmpty {
+                    group.title = String(localized: "Encrypted group")
+                }
+                try store.save(group)
+                return group
+            }
+            let resolvedInvitations = rawInvitations.map {
+                Self.resolveInvitationOffMain(
+                    $0, core: coreBox.value, vault: store.vault, nowMs: nowMs, certNowMs: certNowMs)
+            }
+            let activeIDs = Set(resolvedGroups.map(\.id))
+            let newlyDeparted = previousActiveIDs.subtracting(activeIDs)
+            if !newlyDeparted.isEmpty {
+                try? store.vault.transaction {
+                    guard isCurrent() else { throw CancellationError() }
+                    for departedID in newlyDeparted {
+                        try GroupsMembership.resetAuthorizationForRejoinInTransaction(
+                            vault: store.vault, core: coreBox.value, groupID: departedID)
+                    }
+                }
+            }
+            guard isCurrent() else { throw CancellationError() }
+            try store.saveActiveIDs(activeIDs)
+            let departedGroups = try store.snapshots().filter { !activeIDs.contains($0.id) }
+            let unboot = Self.computeUnbootstrappedMap(
+                groups: resolvedGroups, membership: membership, vault: store.vault)
+            return GroupsRefreshOffMainOutcome(
+                groups: resolvedGroups, departedGroups: departedGroups, invitations: resolvedInvitations,
+                newlyDeparted: newlyDeparted, unbootstrappedByID: unboot)
+        }
+    }
+
+    func enqueueGroupMessageOffMainActor(
+        resolvedGroup: GroupSnapshot,
+        messageID: UUID,
+        text: String,
+        features: ChatFeatures?,
+        validCollab: VipiCollabPayload?,
+        effectiveSilent: Bool,
+        attachments: [AttachmentManifest]?,
+        createdAt: Int64
+    ) async throws -> GroupMessage? {
+        let store = self.store
+        let membership = self.membership
+        let cryptoBox = VaultWorkBox(crypto)
+        let account = self.account
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        return try await runner.run(expectedGeneration: generation) {
+            let isCurrent: @Sendable () -> Bool = {
+                !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+            }
+            guard isCurrent() else { throw CancellationError() }
+            guard let approved = try? membership.current(resolvedGroup.id), approved.matches(resolvedGroup) else {
+                return nil
+            }
+            var value = GroupMessage(
+                id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch,
+                membershipRevision: approved.revision, sender: account, text: text,
+                createdAt: createdAt, delivery: .queued, features: features,
+                collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
+            value.features = try cryptoBox.value.featuresToSend(value)
+            try store.enqueueMessage(value, isCurrent: isCurrent)
+            return value
+        }
+    }
+
+    func prepareV1FanoutOffMainActor(
+        _ value: GroupMessage, roster: GroupSnapshot, now: Int64
+    ) async throws -> GroupFanout {
+        let cryptoBox = VaultWorkBox(crypto)
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let fanoutBox: VaultWorkBox<GroupFanout> = try await runner.run(expectedGeneration: generation) {
+            guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
+                throw CancellationError()
+            }
+            return VaultWorkBox(try cryptoBox.value.prepare(value, roster: roster, now: now))
+        }
+        return fanoutBox.value
+    }
+
+    func pendingV1FanoutOffMainActor(_ groupID: UUID, _ messageID: UUID) async throws -> GroupFanout? {
+        let cryptoBox = VaultWorkBox(crypto)
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let box: VaultWorkBox<GroupFanout?> = try await runner.run(expectedGeneration: generation) {
+            guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
+                throw CancellationError()
+            }
+            return VaultWorkBox(try cryptoBox.value.pending(groupID, messageID))
+        }
+        return box.value
+    }
+
+    func acceptV1FanoutOffMainActor(_ response: GroupFanout.Acceptance, fanout: GroupFanout) async throws {
+        let cryptoBox = VaultWorkBox(crypto)
+        let responseBox = VaultWorkBox(response)
+        let fanoutBox = VaultWorkBox(fanout)
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        try await runner.run(expectedGeneration: generation) {
+            guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
+                throw CancellationError()
+            }
+            try cryptoBox.value.accepted(responseBox.value, fanout: fanoutBox.value)
+        }
+    }
+
+    func saveMessageOffMainActor(_ message: GroupMessage) async throws {
+        let store = self.store
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        try await runner.run(expectedGeneration: generation) {
+            try store.saveMessage(
+                message,
+                isCurrent: {
+                    !runner.isClosed && runner.currentGeneration == generation && !latch.withLock { $0 }
+                })
+        }
+    }
+
+    func queuedMessagesOffMainActor(for activeIDs: Set<UUID>, account: UUID, limit: Int = 50) async -> [GroupMessage] {
+        let store = self.store
+        let latch = closedState
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        let loaded = try? await runner.run(expectedGeneration: generation) {
+            guard !runner.isClosed, runner.currentGeneration == generation, !latch.withLock({ $0 }) else {
+                throw CancellationError()
+            }
+            return (try? store.queuedMessages(for: activeIDs, account: account, limit: limit)) ?? []
+        }
+        return loaded ?? []
+    }
+}

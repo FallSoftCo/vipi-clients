@@ -17,9 +17,7 @@ extension GroupsSession {
                 resolvedGroup = snapshot(resolvedGroup.id) ?? synced
             }
         }
-        guard isActive(resolvedGroup.id), let approved = try? membership.current(resolvedGroup.id),
-            approved.matches(resolvedGroup)
-        else {
+        guard isActive(resolvedGroup.id) else {
             notice = Self.explanation(GroupsFailure.unapprovedMembership)
             return false
         }
@@ -30,11 +28,6 @@ extension GroupsSession {
         }
         let effectiveSilent = silent || validCollab?.op == .patch
         let hasAttachments = !(attachments ?? []).isEmpty
-        var value = GroupMessage(
-            id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch, membershipRevision: approved.revision,
-            sender: account, text: text,
-            createdAt: ServerClock.shared.effectiveServerNowMs(), delivery: .queued, features: features,
-            collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
         guard features == features?.validated(in: text),
             (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments),
             text.utf8.count <= 32768
@@ -42,18 +35,53 @@ extension GroupsSession {
             notice = Self.explanation(GroupsFailure.invalidMessage)
             return false
         }
+        guard inFlightSendTasks[messageID] == nil else { return true }
+        let value: GroupMessage
         do {
-            value.features = try crypto.featuresToSend(value)
-            try store.enqueueMessage(value)
-            onEnqueued?(value)
-            if features?.reaction == nil && validCollab?.op != .patch { committed(value) }
-            revision += 1
+            guard
+                let enqueued = try await enqueueGroupMessageOffMainActor(
+                    resolvedGroup: resolvedGroup,
+                    messageID: messageID,
+                    text: text,
+                    features: features,
+                    validCollab: validCollab,
+                    effectiveSilent: effectiveSilent,
+                    attachments: attachments,
+                    createdAt: ServerClock.shared.effectiveServerNowMs())
+            else {
+                notice = Self.explanation(GroupsFailure.unapprovedMembership)
+                return false
+            }
+            value = enqueued
         } catch {
             notice = Self.explanation(error)
             return false
         }
-        await retry(value, mentionUserIDs: mentionUserIDs)
-        return true  // Queued locally, never implies delivered.
+        guard !closed else { return false }
+        guard inFlightSendTasks[value.id] == nil else { return true }
+        onEnqueued?(value)
+        if features?.reaction == nil && validCollab?.op != .patch { committed(value) }
+        revision += 1
+        let priorTask = pendingRetryChain[value.groupID]?.task
+        let chainID = UUID()
+        let sendTask = Task { @MainActor [weak self] in
+            defer {
+                if let self {
+                    self.inFlightSendTasks.removeValue(forKey: value.id)
+                    self.inFlightSendGroups.removeValue(forKey: value.id)
+                    if self.pendingRetryChain[value.groupID]?.id == chainID {
+                        self.pendingRetryChain.removeValue(forKey: value.groupID)
+                    }
+                }
+            }
+            await priorTask?.value
+            guard let self, !self.closed, !Task.isCancelled else { return }
+            await self.retry(value, mentionUserIDs: mentionUserIDs)
+        }
+        inFlightSendTasks[value.id] = sendTask
+        inFlightSendGroups[value.id] = value.groupID
+        pendingRetryChain[value.groupID] = (id: chainID, task: sendTask)
+        return true  // Queued durably off @MainActor; delivery proceeds asynchronously in FIFO group order.
     }
     func sendReaction(_ group: GroupSnapshot, target: GroupMessage, emoji: String?) async throws -> UUID {
         guard !closed, isActive(group.id), target.groupID == group.id, target.features?.reaction == nil,
@@ -83,9 +111,48 @@ extension GroupsSession {
         }
         return id
     }
+    private func handleV2SendFailure(
+        _ failure: ServiceFailure, value: GroupMessage, roster: GroupSnapshot
+    ) async throws {
+        var terminal = value
+        if failure.code == "chat_features_unavailable"
+            || (failure.status == 409 && failure.code == "group_request_conflict")
+        {
+            terminal.delivery = .failed
+        } else if [
+            "group_epoch_changed", "stale_group_epoch", "group_recipients_changed", "group_unavailable",
+            "group_member_unavailable"
+        ].contains(failure.code) {
+            terminal.delivery = .membershipChanged
+        } else if ["recipient_identity_changed", "peer_identity_review_required"].contains(failure.code) {
+            terminal.delivery = .identityChanged
+        }
+        if terminal.delivery != value.delivery {
+            try await saveMessageOffMainActor(terminal)
+            try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
+            revision += 1
+        }
+        if failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch" {
+            if let synced = try? await v2.syncRosterDelta(cached: roster) {
+                try? put(synced)
+            }
+        }
+    }
+
+    private func markDepartedQueuedIfNeeded(_ value: GroupMessage) async {
+        guard !closed, value.delivery == .queued, snapshot(value.groupID) != nil else { return }
+        var departed = value
+        departed.delivery = .membershipChanged
+        try? await saveMessageOffMainActor(departed)
+        try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
+        revision += 1
+    }
+
     func retry(_ value: GroupMessage, mentionUserIDs: [UUID] = [], suppressTransientNotice: Bool = false) async {
         _ = await perform(suppressTransientNotice: suppressTransientNotice) {
+            guard !closed else { throw CancellationError() }
             guard isActive(value.groupID), var roster = snapshot(value.groupID), roster.role(for: account) != nil else {
+                await markDepartedQueuedIfNeeded(value)
                 throw GroupsFailure.notMember
             }
             let now = ServerClock.shared.effectiveServerNowMs()
@@ -105,35 +172,13 @@ extension GroupsSession {
                 do {
                     _ = try await v2.sendBroadcastMessage(value, roster: roster, mentionUserIDs: mentionUserIDs)
                 } catch let failure as ServiceFailure {
-                    var terminal = value
-                    if failure.code == "chat_features_unavailable"
-                        || (failure.status == 409 && failure.code == "group_request_conflict")
-                    {
-                        terminal.delivery = .failed
-                    } else if [
-                        "group_epoch_changed", "stale_group_epoch", "group_recipients_changed", "group_unavailable",
-                        "group_member_unavailable"
-                    ].contains(failure.code) {
-                        terminal.delivery = .membershipChanged
-                    } else if ["recipient_identity_changed", "peer_identity_review_required"].contains(failure.code) {
-                        terminal.delivery = .identityChanged
-                    }
-                    if terminal.delivery != value.delivery {
-                        try store.saveMessage(terminal)
-                        try? v2.clearPendingBroadcast(groupID: value.groupID, messageID: value.id)
-                        revision += 1
-                    }
-                    if failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch" {
-                        if let synced = try? await v2.syncRosterDelta(cached: roster) {
-                            try? put(synced)
-                        }
-                    }
+                    try await handleV2SendFailure(failure, value: value, roster: roster)
                     throw failure
                 }
                 revision += 1
                 return true
             }
-            let saved = try crypto.pending(value.groupID, value.id)
+            let saved = try await pendingV1FanoutOffMainActor(value.groupID, value.id)
             let fanout: GroupFanout
             if let saved {
                 fanout = saved
@@ -144,7 +189,7 @@ extension GroupsSession {
                 guard roster.epoch == value.epoch else {
                     var changed = value
                     changed.delivery = .membershipChanged
-                    try store.saveMessage(changed)
+                    try await saveMessageOffMainActor(changed)
                     revision += 1
                     throw GroupsFailure.membershipChanged
                 }
@@ -152,11 +197,11 @@ extension GroupsSession {
                     guard !identityReview(member.user_id) else { throw GroupsFailure.identityChanged }
                     try await preparePeer(member.user_id)
                 }
-                fanout = try crypto.prepare(value, roster: roster, now: now)
+                fanout = try await prepareV1FanoutOffMainActor(value, roster: roster, now: now)
             }
             do {
                 let response = try await api.send(fanout)
-                try crypto.accepted(response, fanout: fanout)
+                try await acceptV1FanoutOffMainActor(response, fanout: fanout)
             } catch let failure as ServiceFailure {
                 var terminal = value
                 if failure.code == "chat_features_unavailable" {
@@ -169,7 +214,7 @@ extension GroupsSession {
                     terminal.delivery = .identityChanged
                 }
                 if terminal.delivery != value.delivery {
-                    try store.saveMessage(terminal)
+                    try await saveMessageOffMainActor(terminal)
                     revision += 1
                 }
                 throw failure
@@ -212,7 +257,7 @@ extension GroupsSession {
                 await synchronizeSingleGroup(group)
             }
             let activeIDs = Set(groups.map(\.id))
-            let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
+            let queued = await queuedMessagesOffMainActor(for: activeIDs, account: account, limit: 50)
             for message in queued {
                 guard !closed, !Task.isCancelled else { return }
                 await retry(message, suppressTransientNotice: true)
@@ -393,6 +438,7 @@ extension GroupsSession {
     func confirmBootstrap(_ control: GroupPendingControl) {
         do {
             try controls.confirmBootstrap(control)
+            unbootstrappedCache[control.group] = false
             for message in try crypto.releaseAuthorized(control.group) where message.features?.reaction == nil {
                 committed(message)
             }

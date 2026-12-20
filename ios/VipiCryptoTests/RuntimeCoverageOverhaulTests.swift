@@ -195,6 +195,7 @@ final class RuntimeCoverageOverhaulTests: XCTestCase {
         var enqueuedMsg: GroupMessage?
         let sentOK = await session.send(roster, text: "Hola grupo!", messageID: sentMsgID) { enqueuedMsg = $0 }
         XCTAssertTrue(sentOK)
+        await session.waitForPendingSends()
         XCTAssertEqual(enqueuedMsg?.id, sentMsgID)
         XCTAssertEqual(session.messageOriginal(sentMsgID, group: groupID), "Hola grupo!")
         XCTAssertFalse(session.historyForImmersion().isEmpty)
@@ -638,6 +639,10 @@ final class RuntimeCoverageOverhaulTests: XCTestCase {
                     source: candidate.source, target: candidate.target, key: candidate.key))
         }
         immersion.seedOutgoingTranslation(shallowPreview, messageID: "sent-shallow-1")
+        for _ in 0..<25 {
+            if immersion.cached("Coffee tomorrow", messageID: "sent-shallow-1") != nil { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
         XCTAssertNotNil(immersion.cached("Coffee tomorrow", messageID: "sent-shallow-1"))
     }
 

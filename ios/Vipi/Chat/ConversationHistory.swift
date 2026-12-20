@@ -350,8 +350,9 @@ final class ConversationHistory: @unchecked Sendable {
         }
         return total
     }
-    func markRead(_ peer: UUID) throws {
+    func markRead(_ peer: UUID, isCurrent: (() -> Bool)? = nil) throws {
         try vault.transaction {
+            if let isCurrent, !isCurrent() { throw CancellationError() }
             let key = peer.uuidString.lowercased()
             guard let data = try vault.get("thread", key) else { return }
             var value = try JSONDecoder().decode(Summary.self, from: data)
@@ -364,9 +365,13 @@ final class ConversationHistory: @unchecked Sendable {
             String(decoding: try vault.get("compose", peer.uuidString.lowercased()) ?? Data(), as: UTF8.self)
         }
     }
-    func saveComposeDraft(_ text: String, peer: UUID) throws {
+    func saveComposeDraft(_ text: String, peer: UUID, isCurrent: (() -> Bool)? = nil) throws {
         guard text.utf8.count <= Self.maximumDraftBytes else { throw MessageJournal.Failure.invalidMessage }
-        try vault.transaction { try vault.put("compose", peer.uuidString.lowercased(), Data(text.utf8)) }
+        if let isCurrent, !isCurrent() { throw CancellationError() }
+        try vault.transaction {
+            if let isCurrent, !isCurrent() { throw CancellationError() }
+            try vault.put("compose", peer.uuidString.lowercased(), Data(text.utf8))
+        }
     }
 
     @discardableResult

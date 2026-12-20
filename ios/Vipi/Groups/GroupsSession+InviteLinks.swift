@@ -80,6 +80,7 @@ extension GroupsSession {
         switch outcome {
         case .joined(var value):
             let wasAlreadyActive = isActive(value.id)
+            var didResetForRejoin = false
             try store.vault.transaction {
                 if let existing = try membership.currentInTransaction(value.id) {
                     let selfJoinedEpoch = value.members.first(where: { $0.user_id == account })?.joined_epoch ?? 0
@@ -89,8 +90,13 @@ extension GroupsSession {
                     if rejoined {
                         try GroupsMembership.resetAuthorizationForRejoinInTransaction(
                             vault: store.vault, core: crypto.messagingCore, groupID: value.id)
+                        didResetForRejoin = true
                     }
                 }
+            }
+            if didResetForRejoin {
+                v2.clearBootstrapState(groupID: value.id)
+                unbootstrappedCache[value.id] = true
             }
             if let key = preview?.titleKey {
                 try GroupTitleCrypto.saveKey(

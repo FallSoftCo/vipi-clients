@@ -45,6 +45,18 @@ extension ChatSession {
     }
     func compose(_ peer: UUID) throws -> String { try history?.composeDraft(peer) ?? "" }
     func saveCompose(_ text: String, peer: UUID) throws { try history?.saveComposeDraft(text, peer: peer) }
+    func saveComposeOffMainActor(
+        _ text: String, peer: UUID, isCurrent: @escaping @Sendable () -> Bool = { true }
+    ) async throws {
+        guard !closed, let history else { return }
+        let runner = vaultWork
+        let generation = runner.currentGeneration
+        try await runner.run(expectedGeneration: generation) {
+            try history.saveComposeDraft(text, peer: peer) {
+                !runner.isClosed && runner.currentGeneration == generation && isCurrent()
+            }
+        }
+    }
     /// Returns only after the user's text and timeline row have committed locally.
     @discardableResult func send(
         _ text: String, peer: UUID, features: ChatFeatures? = nil, silent: Bool = false,
@@ -201,6 +213,64 @@ extension ChatSession {
     func quotedOriginal(_ target: UUID, peer: UUID, author: UUID) -> ChatItem? {
         try? history?.original(target, peer: peer, author: author)
     }
+    /// Cache-only avatar lookup for `View.body`; triggers an off-`@MainActor` load on cache
+    /// miss and refreshes views via `avatarRevision` without ever running a sync DB read.
+    func cachedAvatar(_ peer: UUID) -> Data? {
+        _ = revision
+        _ = avatarRevision
+        guard !blockedPeers.contains(peer), !pendingRequestPeers.contains(peer) else { return nil }
+        let cacheKey = peer.uuidString.lowercased() as NSString
+        if let cached = avatarCache.object(forKey: cacheKey) {
+            return cached as Data
+        }
+        if avatarMissCache.contains(peer) { return nil }
+        scheduleAvatarLoadIfNeeded(peer)
+        return nil
+    }
+
+    private func scheduleAvatarLoadIfNeeded(_ peer: UUID) {
+        guard !closed, !blockedPeers.contains(peer), avatarLoadTasks[peer] == nil, let core, let vault else { return }
+        let generation = vaultWork.currentGeneration
+        let coreBox = VaultWorkBox(core)
+        let ownID = profile?.id
+        let alreadyAccepted = acceptedPeers.contains(peer) || peer == ownID
+        let token = UUID()
+        let task = Task { @MainActor [weak self] in
+            defer {
+                if let self, self.avatarLoadTasks[peer]?.id == token {
+                    self.avatarLoadTasks.removeValue(forKey: peer)
+                }
+            }
+            let loaded: (trusted: Bool, jpeg: Data?)? = try? await self?.vaultWork.run(
+                expectedGeneration: generation
+            ) {
+                let trusted =
+                    alreadyAccepted || ((try? MessageRequests.isTrusted(vault, peer: peer, memoize: true)) == true)
+                guard trusted else { return (false, nil) }
+                let jpeg = try? coreBox.value.journal.avatar(peer)?.jpeg
+                return (true, jpeg)
+            }
+            guard !Task.isCancelled, let self, !self.closed, self.vault === vault,
+                !self.blockedPeers.contains(peer), let loaded
+            else { return }
+            guard loaded.trusted else {
+                self.pendingRequestPeers.insert(peer)
+                return
+            }
+            self.acceptedPeers.insert(peer)
+            let cacheKey = peer.uuidString.lowercased() as NSString
+            if let jpeg = loaded.jpeg {
+                self.avatarCache.setObject(jpeg as NSData, forKey: cacheKey, cost: jpeg.count)
+                self.avatarMissCache.remove(peer)
+            } else {
+                if self.avatarMissCache.count >= 256 { self.avatarMissCache.removeAll(keepingCapacity: true) }
+                self.avatarMissCache.insert(peer)
+            }
+            self.avatarRevision += 1
+        }
+        avatarLoadTasks[peer] = (id: token, task: task)
+    }
+
     func avatar(_ peer: UUID) -> Data? {
         _ = revision
         if !isTrustedLive(peer) { return nil }
@@ -219,10 +289,13 @@ extension ChatSession {
         return jpeg
     }
     func invalidateAvatar(for peer: UUID) {
+        avatarLoadTasks.removeValue(forKey: peer)?.task.cancel()
         avatarCache.removeObject(forKey: peer.uuidString.lowercased() as NSString)
         avatarMissCache.remove(peer)
     }
     func clearAvatarCache() {
+        for entry in avatarLoadTasks.values { entry.task.cancel() }
+        avatarLoadTasks.removeAll()
         avatarCache.removeAllObjects()
         avatarMissCache.removeAll(keepingCapacity: false)
     }

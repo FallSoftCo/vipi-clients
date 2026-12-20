@@ -273,6 +273,42 @@ final class MessagingCore {
             urgency: resolvedUrgency)
     }
 
+    enum RoutedOutgoingLookup {
+        case ready(RoutedMessage)
+        case missingRoute
+        case notDeliverable
+    }
+
+    /// Reads an already-encrypted outgoing envelope and its route in a single read-only
+    /// `BEGIN DEFERRED` transaction without re-running `saveDraft` or taking `BEGIN IMMEDIATE`.
+    /// Never returns terminal (`delivered`, `failed`, `expired`, `read`, `cancelled`) rows.
+    func routedOutgoingLookup(id: UUID, urgency: String? = nil) throws -> RoutedOutgoingLookup {
+        try vault.readTransaction {
+            let recordKey = id.uuidString.lowercased()
+            guard let bytes = try vault.get("outgoing", recordKey) else { return .notDeliverable }
+            let saved = try decoder.decode(StoredChat.self, from: bytes)
+            guard ["queued", "accepted"].contains(saved.state) else { return .notDeliverable }
+            guard let routeData = try vault.get("outgoing-route", recordKey),
+                let target = UUID(uuidString: String(decoding: routeData, as: UTF8.self))
+            else { return .missingRoute }
+            let resolvedUrgency = urgency ?? saved.callSignal?.transportUrgency
+            return .ready(
+                RoutedMessage(
+                    envelope: saved.envelope, senderDevice: device.id, recipientDevice: target,
+                    attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
+                    requiresChatFeatures: saved.features?.reaction != nil,
+                    silent: saved.silent == true,
+                    urgency: resolvedUrgency))
+        }
+    }
+
+    func routedOutgoing(id: UUID, urgency: String? = nil) throws -> RoutedMessage? {
+        if case .ready(let routed) = try routedOutgoingLookup(id: id, urgency: urgency) {
+            return routed
+        }
+        return nil
+    }
+
     func canSendSealedReceipt(to peer: UUID, now: Int64, certNow: Int64? = nil) throws -> Bool {
         let effectiveCertNow = certNow ?? now
         return try vault.readTransaction {

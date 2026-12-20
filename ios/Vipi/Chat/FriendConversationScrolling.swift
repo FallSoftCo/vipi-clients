@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 struct ConversationViewport: Equatable {
     // Point scroll commands use native contentOffset; visibleRect has a
@@ -38,6 +39,49 @@ struct ConversationViewport: Equatable {
     var reportedIncoming = Set<UUID>()
     var reportedOutgoing = Set<UUID>()
     var readingStableAnchors: [FriendConversationView.ReadingPositionAnchor] = []
+    var busyRetryCount = 0
+    var busyRetryTask: Task<Void, Never>?
+    var refreshGeneration = 0
+    static let maxBusyRetries = 5
+    static let busyRetryDelaysMs = [60, 120, 240, 480, 960]
+
+    static func nextBusyRetryDelayMs(attempt: Int) -> Int? {
+        guard attempt >= 0, attempt < maxBusyRetries else { return nil }
+        return busyRetryDelaysMs[attempt]
+    }
+
+    func resetForManualRetry() {
+        busyRetryCount = 0
+        busyRetryTask?.cancel()
+        busyRetryTask = nil
+    }
+
+    /// Schedules a bounded exponential backoff retry for `SQLITE_BUSY`, returning a
+    /// recoverable user-facing error message once all retries are exhausted.
+    @discardableResult
+    func handleRefreshError(
+        _ error: Error,
+        generation: Int,
+        isActive: @escaping @MainActor () -> Bool,
+        retry: @escaping @MainActor () async -> Void
+    ) -> String? {
+        guard refreshGeneration == generation else { return nil }
+        if ChatSession.isSQLiteBusyError(error) {
+            let attempt = busyRetryCount
+            if let delayMs = Self.nextBusyRetryDelayMs(attempt: attempt) {
+                busyRetryCount = attempt + 1
+                busyRetryTask?.cancel()
+                busyRetryTask = Task { @MainActor in
+                    do { try await Task.sleep(for: .milliseconds(delayMs)) } catch { return }
+                    guard !Task.isCancelled, isActive() else { return }
+                    await retry()
+                }
+                return nil
+            }
+            return String(localized: "Your messages are temporarily busy. Please try again.")
+        }
+        return String(localized: "Your saved messages couldn’t be opened. Please try again.")
+    }
 }
 
 extension FriendConversationView {
@@ -316,16 +360,138 @@ extension FriendConversationView {
             position.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
         }
     }
+    struct DirectRefreshPayload: Sendable {
+        let current: [ChatItem]
+        let compose: String?
+        let savedFeatures: ChatFeatures?
+        let didMarkRead: Bool
+        let reactions: [UUID: [MessageReactions.Entry]]
+        let quotes: [UUID: ChatItem]
+        let decisions: [DecisionViewModel]
+        let callMe: CallMeActiveRecord?
+    }
+
+    nonisolated static func loadDirectRefreshPayload(
+        history: ConversationHistory?,
+        vault: MessageVault?,
+        account: UUID?,
+        targetPeer: UUID,
+        existingMessages: [ChatItem],
+        wasLoaded: Bool,
+        shouldMarkRead: Bool,
+        hasUnread: Bool,
+        allowCallMe: Bool,
+        nowMs: Int64,
+        storageKey: String,
+        ref: ConversationRef,
+        isCurrent: @escaping @Sendable () -> Bool = { true }
+    ) throws -> DirectRefreshPayload {
+        guard isCurrent() else { throw CancellationError() }
+        let current = try history?.messages(peer: targetPeer, before: nil) ?? []
+        let compose = wasLoaded ? nil : (try history?.composeDraft(targetPeer) ?? "")
+        let savedFeatures = wasLoaded ? nil : MessageComposerContext.saved(vault, conversation: storageKey)
+        var didMarkRead = false
+        if shouldMarkRead && hasUnread {
+            try history?.markRead(targetPeer, isCurrent: isCurrent)
+            didMarkRead = true
+        }
+        let ids = Set(current.map(\.id))
+        let combined = (current + existingMessages.filter { !ids.contains($0.id) })
+            .sorted(by: ChatItem.isOrderedBefore)
+        let reactions: [UUID: [MessageReactions.Entry]]
+        if let account, let vault {
+            let targets = combined.map { (id: $0.id, author: $0.outgoing ? account : targetPeer) }
+            reactions =
+                (try? MessageReactions.entriesBatch(
+                    vault, scope: .direct, conversation: targetPeer, targets: targets)) ?? [:]
+        } else {
+            reactions = [:]
+        }
+        var byID: [UUID: ChatItem] = [:]
+        byID.reserveCapacity(combined.count)
+        for item in combined { byID[item.id] = item }
+        var quotes: [UUID: ChatItem] = [:]
+        for item in combined {
+            guard let reply = item.features?.reply else { continue }
+            if let existing = byID[reply.message_id] {
+                quotes[reply.message_id] = existing
+            } else if quotes[reply.message_id] == nil,
+                let original = try? history?.original(reply.message_id, peer: targetPeer, author: reply.sender_id)
+            {
+                quotes[reply.message_id] = original
+            }
+        }
+        let decisions =
+            vault.map {
+                DecisionCollabCodec.activeDecisions(
+                    from: VipiCollabStore.list($0, ref: ref, kind: .decision), nowMs: nowMs)
+            } ?? []
+        let callMe =
+            allowCallMe
+            ? vault.flatMap { CallMeStore.readActivePing(in: $0, peer: targetPeer, now: nowMs) } : nil
+        return DirectRefreshPayload(
+            current: current, compose: compose, savedFeatures: savedFeatures, didMarkRead: didMarkRead,
+            reactions: reactions, quotes: quotes, decisions: decisions, callMe: callMe)
+    }
+
     func refresh() {
+        Task { @MainActor in
+            await refreshAsync()
+        }
+    }
+
+    @MainActor
+    func retryDirectRefreshAfterError() async {
+        timelineGeometry.resetForManualRetry()
+        error = nil
+        await refreshAsync()
+    }
+
+    @MainActor
+    func refreshAsync() async {
+        timelineGeometry.refreshGeneration &+= 1
+        let gen = timelineGeometry.refreshGeneration
+        let wasLoaded = loaded
+        let previousIDs = Set(messages.map(\.id))
+        let existingMessages = messages
+        let shouldMarkRead = followingLatest && scenePhase == .active
+        let hasUnread = chat.threads.contains(where: { $0.peer == peer && $0.unread > 0 })
+        let initialUnreadCount = chat.threads.first(where: { $0.peer == peer })?.unread ?? 0
+        let account = chat.profile?.id
+        let vault = chat.feedbackVault
+        let history = chat.history
+        let targetPeer = peer
+        let allowCallMe =
+            !blocked && !isMessageRequest && (account == targetPeer || chat.acceptedPeers.contains(targetPeer))
+        let nowMs = chat.now
+        let storageKey = ConversationRef.direct(targetPeer).storageKey
+        let ref = ConversationRef.direct(targetPeer)
+        let vaultWork = chat.vaultWork
+        let generation = vaultWork.currentGeneration
+
         do {
-            let wasLoaded = loaded
-            let previousIDs = Set(messages.map(\.id))
-            let current = try chat.messages(peer), ids = Set(current.map(\.id))
+            let payload: DirectRefreshPayload = try await vaultWork.run(expectedGeneration: generation) {
+                let isCurrent: @Sendable () -> Bool = {
+                    !Task.isCancelled && !vaultWork.isClosed && vaultWork.currentGeneration == generation
+                }
+                return try Self.loadDirectRefreshPayload(
+                    history: history, vault: vault, account: account, targetPeer: targetPeer,
+                    existingMessages: existingMessages, wasLoaded: wasLoaded, shouldMarkRead: shouldMarkRead,
+                    hasUnread: hasUnread, allowCallMe: allowCallMe, nowMs: nowMs, storageKey: storageKey, ref: ref,
+                    isCurrent: isCurrent)
+            }
+            guard !Task.isCancelled, timelineGeometry.refreshGeneration == gen else { return }
+            timelineGeometry.busyRetryCount = 0
+            timelineGeometry.busyRetryTask?.cancel()
+            timelineGeometry.busyRetryTask = nil
+            let ids = Set(payload.current.map(\.id))
             if wasLoaded && !followingLatest {
                 unseenIncoming.formUnion(
-                    current.filter { !$0.outgoing && $0.state != "imported" && !previousIDs.contains($0.id) }.map(\.id))
+                    payload.current.filter { !$0.outgoing && $0.state != "imported" && !previousIDs.contains($0.id) }
+                        .map(\.id))
             }
-            let updated = (current + messages.filter { !ids.contains($0.id) }).sorted(by: ChatItem.isOrderedBefore)
+            let updated = (payload.current + messages.filter { !ids.contains($0.id) })
+                .sorted(by: ChatItem.isOrderedBefore)
             let hasNewRows = updated.count > messages.count || updated.contains { !previousIDs.contains($0.id) }
             if wasLoaded && hasNewRows {
                 animateMessageInsertions = true
@@ -336,30 +502,38 @@ extension FriendConversationView {
                 messages = updated
             }
             if !loaded {
-                let initialUnreadCount = chat.threads.first(where: { $0.peer == peer })?.unread ?? 0
-                text = try chat.compose(peer)
-                actionDraft.restore(
-                    MessageComposerContext.saved(
-                        chat.feedbackVault, conversation: ConversationRef.direct(peer).storageKey))
-                earlierAvailable = current.count == 50
+                if text.isEmpty { text = payload.compose ?? "" }
+                if actionDraft.reply == nil && actionDraft.preview == nil {
+                    actionDraft.restore(payload.savedFeatures)
+                }
+                earlierAvailable = payload.current.count == 50
                 loaded = true
                 captureInitialUnreadDigestIfNeeded(initialUnreadCount: initialUnreadCount)
             }
-            if followingLatest && scenePhase == .active { try chat.markRead(peer) }
-            refreshBodySnapshots()
+            reactionsSnapshot = payload.reactions
+            quotedOriginalsSnapshot = payload.quotes
+            activeDecisionsSnapshot = payload.decisions
+            activeCallMeSnapshot = payload.callMe
             reportVisibleMessages()
             self.error = nil
-        } catch {
-            if ChatSession.isSQLiteBusyError(error) {
-                // Retry transient SQLITE_BUSY contention silently without flashing a scary banner.
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(90))
-                    guard conversationActive else { return }
-                    refresh()
-                }
-            } else {
-                self.error = String(localized: "Your saved messages couldn’t be opened. Please try again.")
+            if payload.didMarkRead {
+                try? await chat.reloadAsync()
             }
+        } catch is CancellationError {
+            return
+        } catch {
+            handleDirectRefreshError(error, generation: gen)
+        }
+    }
+
+    @MainActor
+    private func handleDirectRefreshError(_ error: Error, generation: Int) {
+        if let message = timelineGeometry.handleRefreshError(
+            error, generation: generation,
+            isActive: { conversationActive },
+            retry: { await refreshAsync() })
+        {
+            self.error = message
         }
     }
     func refreshBodySnapshots() {

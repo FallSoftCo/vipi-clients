@@ -454,7 +454,7 @@ struct GroupInfoView: View {
                 peer: member.id,
                 name: member.display_name,
                 size: 36,
-                jpeg: chat.avatar(member.id)
+                jpeg: chat.cachedAvatar(member.id)
             )
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {

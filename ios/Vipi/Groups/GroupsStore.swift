@@ -105,8 +105,12 @@ final class GroupsStore: @unchecked Sendable {
                 ?? .init()
         }
     }
-    func updatePreferences(_ id: UUID, _ change: (inout GroupLocalPreferences) -> Void) throws {
+    func updatePreferences(
+        _ id: UUID, isCurrent: (() -> Bool)? = nil, _ change: (inout GroupLocalPreferences) -> Void
+    ) throws {
+        if let isCurrent, !isCurrent() { throw CancellationError() }
         try vault.transaction {
+            if let isCurrent, !isCurrent() { throw CancellationError() }
             var value =
                 try vault.get("group-preferences", key(id)).map {
                     try decoder.decode(GroupLocalPreferences.self, from: $0)
@@ -210,8 +214,9 @@ final class GroupsStore: @unchecked Sendable {
         }
         invalidateInbox(value.groupID)
     }
-    func enqueueMessage(_ value: GroupMessage) throws {
+    func enqueueMessage(_ value: GroupMessage, isCurrent: (() -> Bool)? = nil) throws {
         try vault.transaction {
+            if let isCurrent, !isCurrent() { throw CancellationError() }
             try saveMessageInTransaction(value)
             guard value.features?.reaction == nil && value.collabObj == nil else { return }
             let id = key(value.groupID)
@@ -226,7 +231,12 @@ final class GroupsStore: @unchecked Sendable {
             try vault.remove("compose-preview-muted", "group:" + id)
         }
     }
-    func saveMessage(_ value: GroupMessage) throws { try vault.transaction { try saveMessageInTransaction(value) } }
+    func saveMessage(_ value: GroupMessage, isCurrent: (() -> Bool)? = nil) throws {
+        try vault.transaction {
+            if let isCurrent, !isCurrent() { throw CancellationError() }
+            try saveMessageInTransaction(value)
+        }
+    }
     /// Returns pending outgoing queued messages across `groupIDs` in O(queued) via `group-queued`.
     func queuedMessages(for groupIDs: Set<UUID>, account: UUID, limit: Int = 50) throws -> [GroupMessage] {
         guard !groupIDs.isEmpty else { return [] }

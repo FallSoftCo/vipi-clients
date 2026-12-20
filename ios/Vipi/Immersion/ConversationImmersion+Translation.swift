@@ -161,7 +161,7 @@ extension ConversationImmersion {
             return true
         }
     }
-    struct ClassifiedGroup {
+    struct ClassifiedGroup: Sendable {
         let range: Range<String.Index>
         let text: String
         let language: String
@@ -193,58 +193,23 @@ extension ConversationImmersion {
         return await detector.assessRomanized(segment, source: pair.source, target: pair.target)
     }
 
-    func classifiedGroups(in text: String, forcedInput: String?) async -> [ClassifiedGroup] {
-        let detector = MessageLanguage()
-        if let forced = forcedInput {
-            if RomanizedScriptShield.tier(for: forced) != nil,
-                !ScriptKind.containsNonLatinLetters(text),
-                let assessment = RomanizedScriptShield.assess(text, source: pair.source, target: pair.target),
-                assessment.language == forced
-            {
-                return [
-                    ClassifiedGroup(
-                        range: text.startIndex..<text.endIndex, text: text, language: forced,
-                        inputScript: .romanized, romanizedAssessment: assessment)
-                ]
-            }
-            return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: forced)]
+    nonisolated private static func mergeClassifiedGroup(
+        _ group: ClassifiedGroup, range: Range<String.Index>, in text: String, into groups: inout [ClassifiedGroup]
+    ) {
+        if let last = groups.last, last.language == group.language,
+            last.inputScript == .native && group.inputScript == .native
+        {
+            let merged = last.range.lowerBound..<range.upperBound
+            groups[groups.count - 1] = ClassifiedGroup(
+                range: merged, text: String(text[merged]), language: group.language)
+        } else {
+            groups.append(group)
         }
-        let spans = MessageLanguage.sentenceSpans(in: text)
-        let custom: ((String) async throws -> String?)? = customIdentify ? identify : nil
-        if spans.count <= 1 {
-            if let assessment = await romanizedAssessmentForSegment(text, detector: detector) {
-                return [
-                    ClassifiedGroup(
-                        range: text.startIndex..<text.endIndex, text: text, language: assessment.language,
-                        inputScript: .romanized, romanizedAssessment: assessment)
-                ]
-            }
-            let lang = await detector.classifySegment(
-                text, source: pair.source, target: pair.target, customIdentify: custom)
-            return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: lang)]
-        }
-        var groups: [ClassifiedGroup] = []
-        for span in spans {
-            let group: ClassifiedGroup
-            if let assessment = await romanizedAssessmentForSegment(span.text, detector: detector) {
-                group = ClassifiedGroup(
-                    range: span.range, text: span.text, language: assessment.language,
-                    inputScript: .romanized, romanizedAssessment: assessment)
-            } else {
-                let lang = await detector.classifySegment(
-                    span.text, source: pair.source, target: pair.target, customIdentify: custom)
-                group = ClassifiedGroup(range: span.range, text: span.text, language: lang)
-            }
-            if let last = groups.last, last.language == group.language,
-                last.inputScript == .native && group.inputScript == .native
-            {
-                let merged = last.range.lowerBound..<span.range.upperBound
-                groups[groups.count - 1] = ClassifiedGroup(
-                    range: merged, text: String(text[merged]), language: group.language)
-            } else {
-                groups.append(group)
-            }
-        }
+    }
+
+    nonisolated private static func finalizeClassifiedGroups(
+        _ groups: [ClassifiedGroup], text: String
+    ) -> [ClassifiedGroup] {
         if groups.count == 1, let only = groups.first {
             return [
                 ClassifiedGroup(
@@ -253,6 +218,95 @@ extension ConversationImmersion {
             ]
         }
         return groups
+    }
+
+    nonisolated private static func classifySingleOffMain(
+        _ segment: String, range: Range<String.Index>, detector: MessageLanguage, source: String, target: String
+    ) async -> ClassifiedGroup {
+        let raw = MessageLanguage.identifyRawHypothesesSync(segment)
+        if let assessment = RomanizedScriptShield.assess(
+            segment, rawHypotheses: raw, source: source, target: target)
+        {
+            return ClassifiedGroup(
+                range: range, text: segment, language: assessment.language,
+                inputScript: .romanized, romanizedAssessment: assessment)
+        }
+        let lang = await detector.classifySegment(segment, source: source, target: target, customIdentify: nil)
+        return ClassifiedGroup(range: range, text: segment, language: lang)
+    }
+
+    private func classifySingleWithCustomIdentify(
+        _ segment: String, range: Range<String.Index>, detector: MessageLanguage,
+        custom: @escaping @MainActor (String) async throws -> String?
+    ) async -> ClassifiedGroup {
+        if let assessment = await romanizedAssessmentForSegment(segment, detector: detector) {
+            return ClassifiedGroup(
+                range: range, text: segment, language: assessment.language,
+                inputScript: .romanized, romanizedAssessment: assessment)
+        }
+        let lang = await detector.classifySegment(
+            segment, source: pair.source, target: pair.target, customIdentify: custom)
+        return ClassifiedGroup(range: range, text: segment, language: lang)
+    }
+
+    func classifiedGroups(in text: String, forcedInput: String?) async -> [ClassifiedGroup] {
+        let activeSource = pair.source
+        let activeTarget = pair.target
+        if let forced = forcedInput {
+            return await Task.detached(priority: .userInitiated) {
+                if RomanizedScriptShield.tier(for: forced) != nil,
+                    !ScriptKind.containsNonLatinLetters(text),
+                    let assessment = RomanizedScriptShield.assess(text, source: activeSource, target: activeTarget),
+                    assessment.language == forced
+                {
+                    return [
+                        ClassifiedGroup(
+                            range: text.startIndex..<text.endIndex, text: text, language: forced,
+                            inputScript: .romanized, romanizedAssessment: assessment)
+                    ]
+                }
+                return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: forced)]
+            }.value
+        }
+        let detector = MessageLanguage()
+        if !customIdentify {
+            return await Task.detached(priority: .userInitiated) {
+                let spans = MessageLanguage.sentenceSpans(in: text)
+                if spans.count <= 1 {
+                    return [
+                        await Self.classifySingleOffMain(
+                            text, range: text.startIndex..<text.endIndex, detector: detector,
+                            source: activeSource, target: activeTarget)
+                    ]
+                }
+                var groups: [ClassifiedGroup] = []
+                for span in spans {
+                    let group = await Self.classifySingleOffMain(
+                        span.text, range: span.range, detector: detector,
+                        source: activeSource, target: activeTarget)
+                    Self.mergeClassifiedGroup(group, range: span.range, in: text, into: &groups)
+                }
+                return Self.finalizeClassifiedGroups(groups, text: text)
+            }.value
+        }
+        let spans = await Task.detached(priority: .userInitiated) { MessageLanguage.sentenceSpans(in: text) }.value
+        let custom: @MainActor (String) async throws -> String? = { @MainActor [weak self] segment in
+            guard let self else { return nil }
+            return try await self.identify(segment)
+        }
+        if spans.count <= 1 {
+            return [
+                await classifySingleWithCustomIdentify(
+                    text, range: text.startIndex..<text.endIndex, detector: detector, custom: custom)
+            ]
+        }
+        var groups: [ClassifiedGroup] = []
+        for span in spans {
+            let group = await classifySingleWithCustomIdentify(
+                span.text, range: span.range, detector: detector, custom: custom)
+            Self.mergeClassifiedGroup(group, range: span.range, in: text, into: &groups)
+        }
+        return Self.finalizeClassifiedGroups(groups, text: text)
     }
 
     func resolveReverseMeaning(
@@ -514,6 +568,25 @@ extension ConversationImmersion {
         lastOutcome = .init(localTranslationCalls: calls)
         return nil
     }
+    private func unknownIncrementalTokens(
+        _ tokens: [IncrementalWords.Token],
+        knownKeys: Set<String>,
+        isRestored: Bool,
+        distinctScripts: Bool,
+        input: String
+    ) async -> [IncrementalWords.Token] {
+        guard !isRestored else { return [] }
+        let candidateTokens = tokens.filter { !knownKeys.contains($0.key) }
+        guard !distinctScripts && !customIdentify else { return candidateTokens }
+        let detector = MessageLanguage()
+        let targetCode = pair.target
+        let tokenTexts = candidateTokens.map(\.text)
+        let matchedFlags = await Task.detached(priority: .userInitiated) {
+            tokenTexts.map { detector.matchesShortTarget($0, target: targetCode, source: input) }
+        }.value
+        return zip(candidateTokens, matchedFlags).compactMap { $1 ? nil : $0 }
+    }
+
     private func handleShallowError(_ error: Error, identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
         let isTimeout = (error as? ProviderError) == .timedOut
         guard !isTimeout || isForegroundActive() else {
@@ -608,20 +681,10 @@ extension ConversationImmersion {
                     known[token.key] = word
                 }
             }
-            let detector = MessageLanguage()
             let isRestored = try restoredFromHistory(identity)
-            let unknown =
-                isRestored
-                ? []
-                : tokens.filter { token in
-                    guard known[token.key] == nil else { return false }
-                    if !distinctScripts && !customIdentify
-                        && detector.matchesShortTarget(token.text, target: pair.target, source: input)
-                    {
-                        return false
-                    }
-                    return true
-                }
+            let unknown = await unknownIncrementalTokens(
+                tokens, knownKeys: Set(known.keys), isRestored: isRestored,
+                distinctScripts: distinctScripts, input: input)
             let distinctTokenCount = Set(tokens.map(\.key)).count
             let candidates = IncrementalWords.candidates(
                 unknown,

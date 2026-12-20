@@ -80,6 +80,13 @@ struct GroupConversationView: View {
     }
     @State private var headerViewport: CGFloat = 0
     @State private var voiceNotePlayback = VoiceNotePlaybackController()
+    @State private var draftDebouncer: DraftPersistenceDebouncer?
+    @State private var draftLoaded = false
+    @State private var isSubmittingSend = false
+    @State var groupRefreshBox = GroupRefreshGenerationBox()
+    static func isComposerDisabled(isGroupUnbootstrapped: Bool) -> Bool {
+        isGroupUnbootstrapped
+    }
     private var conversationRef: ConversationRef { .group(groupID) }
     var languageSelection: ConversationLanguageSelection {
         .init(
@@ -120,7 +127,8 @@ struct GroupConversationView: View {
                 .modifier(
                     MessageComposerDraftObserver(
                         draft: actionDraft, text: text, vault: groups.store.vault,
-                        conversation: conversationRef.storageKey))
+                        conversation: conversationRef.storageKey,
+                        vaultWork: groups.vaultWork))
         }
         .environment(voiceNotePlayback)
         .onChange(of: isActiveMember) { _, active in
@@ -297,7 +305,13 @@ struct GroupConversationView: View {
             }
             .neuralVoiceHotReload(target: languageSelection.target, speech: speech)
             .task { await startConversationTask() }
-            .onChange(of: text) { _, value in groups.saveDraft(groupID, value) }
+            .onChange(of: text) { _, value in
+                guard draftLoaded else { return }
+                ensureDraftDebouncer().schedule(value)
+            }
+            .onChange(of: groups.closed) { _, isClosed in
+                if isClosed { draftDebouncer?.cancel() }
+            }
             .onChange(of: messages) { _, value in immersion.warm(value.map { (id: $0.renderID, text: $0.text) }) }
             .onChange(of: messages) { _, _ in
                 if scenePhase == .active { groups.markRead(groupID, visible: visibleMessages) }
@@ -306,6 +320,7 @@ struct GroupConversationView: View {
                 autoplay.sceneActive = phase == .active
                 voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
                 if phase != .active {
+                    draftDebouncer?.flushDetached()
                     immersion.pauseForBackground()
                     foregroundResumeTask?.cancel()
                     foregroundResumeTask = nil
@@ -329,27 +344,34 @@ struct GroupConversationView: View {
                     }
                 }
             }
-            .onDisappear {
-                drawerJumpTask?.cancel()
-                drawerJumpTask = nil
-                qolToastTask?.cancel()
-                qolToastTask = nil
-                conversationActive = false
-                foregroundResumeTask?.cancel()
-                foregroundResumeTask = nil
-                notificationTask?.cancel()
-                notificationTask = nil
-                notificationPrompt = nil
-                restoreNotificationFocus = false
-                if let arrivalObserver { groups.removeObserver(arrivalObserver) }
-                arrivalObserver = nil
-                state.chatReading.unbindPlayback(owner: autoplay.ownerID)
-                voiceNotePlayback.stop()
-                autoplay.stop(speech: speech)
-                speech.close()
-                composerLens.teardown()
-                state.chatReading.cancelInteractions()
-            }
+            .onDisappear { handleGroupDisappear() }
+    }
+
+    private func handleGroupDisappear() {
+        if groups.closed {
+            draftDebouncer?.cancel()
+        } else {
+            draftDebouncer?.flushDetached()
+        }
+        drawerJumpTask?.cancel()
+        drawerJumpTask = nil
+        qolToastTask?.cancel()
+        qolToastTask = nil
+        conversationActive = false
+        foregroundResumeTask?.cancel()
+        foregroundResumeTask = nil
+        notificationTask?.cancel()
+        notificationTask = nil
+        notificationPrompt = nil
+        restoreNotificationFocus = false
+        if let arrivalObserver { groups.removeObserver(arrivalObserver) }
+        arrivalObserver = nil
+        state.chatReading.unbindPlayback(owner: autoplay.ownerID)
+        voiceNotePlayback.stop()
+        autoplay.stop(speech: speech)
+        speech.close()
+        composerLens.teardown()
+        state.chatReading.cancelInteractions()
     }
 
     private var groupVoiceHelpSheet: some View {
@@ -389,10 +411,46 @@ struct GroupConversationView: View {
         speech.prepare(
             source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
     }
+    private func ensureDraftDebouncer() -> DraftPersistenceDebouncer {
+        if let existing = draftDebouncer {
+            if existing.scopeKey == groupID { return existing }
+            if groups.closed { existing.cancel() } else { existing.flushDetached() }
+        }
+        let targetGroups = groups
+        let targetGroupID = groupID
+        let created = DraftPersistenceDebouncer(
+            scopeKey: targetGroupID,
+            writeOffMain: { value, isCurrent in
+                try await targetGroups.saveDraftOffMainActor(targetGroupID, value, isCurrent: isCurrent)
+            },
+            onError: { error in
+                targetGroups.notice = GroupsSession.explanation(error)
+            }
+        )
+        draftDebouncer = created
+        return created
+    }
+
     private func startConversationTask() async {
-        text = groups.preferences(groupID).draft
-        actionDraft.restore(
-            MessageComposerContext.saved(groups.store.vault, conversation: conversationRef.storageKey))
+        let store = groups.store
+        let targetGroupID = groupID
+        let storageKey = conversationRef.storageKey
+        let latch = groups.closedState
+        let runner = groups.vaultWork
+        let generation = runner.currentGeneration
+        let loadedDraft = try? await runner.run(expectedGeneration: generation) {
+            guard !latch.withLock({ $0 }) else { throw CancellationError() }
+            return (
+                text: (try? store.preferences(targetGroupID).draft) ?? "",
+                features: MessageComposerContext.saved(store.vault, conversation: storageKey)
+            )
+        }
+        guard !Task.isCancelled, !groups.closed, let loadedDraft else { return }
+        if text.isEmpty { text = loadedDraft.text }
+        if actionDraft.reply == nil && actionDraft.preview == nil {
+            actionDraft.restore(loadedDraft.features)
+        }
+        draftLoaded = true
         if let arrivalObserver { groups.removeObserver(arrivalObserver) }
         arrivalObserver = groups.observe { message in
             guard message.groupID == groupID, !chat.blockedPeers.contains(message.sender) else { return }
@@ -594,7 +652,8 @@ struct GroupConversationView: View {
                 if actionDraft.hasContext(for: text) {
                     MessageComposerContext(
                         draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
-                        conversation: conversationRef.storageKey
+                        conversation: conversationRef.storageKey,
+                        vaultWork: groups.vaultWork
                     )
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
@@ -621,7 +680,7 @@ struct GroupConversationView: View {
         }.padding(16).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
     }
     @ViewBuilder private var groupComposer: some View {
-        let composerDisabled = groups.busy || isGroupUnbootstrapped
+        let composerDisabled = Self.isComposerDisabled(isGroupUnbootstrapped: isGroupUnbootstrapped)
         HStack(alignment: .bottom, spacing: 10) {
             GroupComposerAttachMenu(
                 disabled: composerDisabled,
@@ -663,10 +722,14 @@ struct GroupConversationView: View {
                 cornerRadius: 23
             )
             Button("Send") {
-                Task {
-                    guard let group else { return }
-                    let draft = text
-                    let prepared = composerLens.consumePreparedPreview(for: draft)
+                guard !isSubmittingSend, let group else { return }
+                isSubmittingSend = true
+                let draft = text
+                let debouncer = ensureDraftDebouncer()
+                debouncer.cancelAndClear()
+                let prepared = composerLens.consumePreparedPreview(for: draft)
+                Task { @MainActor in
+                    defer { isSubmittingSend = false }
                     if await groups.send(
                         group, text: draft, features: actionDraft.composed(draft),
                         onEnqueued: { message in
@@ -682,18 +745,22 @@ struct GroupConversationView: View {
                                 text = ""
                                 actionDraft.reset()
                             }
+                            debouncer.persistCleared()
                         }
                         followingLatest = true
                         unseenIncoming.removeAll()
                         jumpBack.dismiss()
                         offerGroupNotifications(trigger: .postSend)
+                    } else if !draft.isEmpty && text == draft {
+                        debouncer.schedule(draft)
                     }
                 }
             }
             .buttonStyle(VipiPressStyle())
             .sensoryFeedback(VipiHaptics.sendCommit, trigger: sendFeedbackCount)
             .font(.headline).frame(minWidth: 52, minHeight: 48)
-            .disabled(composerDisabled || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(
+                composerDisabled || isSubmittingSend || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }.padding().background(VipiDesign.canvas)
     }
     @ToolbarContentBuilder private var groupToolbar: some ToolbarContent {

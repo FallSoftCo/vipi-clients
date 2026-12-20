@@ -81,32 +81,112 @@ extension ConversationImmersion {
         guard translations[targetIdentity] == nil else { return }
 
         if mode == .incremental, let shallowSeed = prepared.shallowSeed {
-            var introducedToCommit = shallowSeed.introduced
-            if let introduced = shallowSeed.introduced,
-                let existing = try? introducedWords.word(
-                    source: introduced.source, target: introduced.target, key: introduced.key)
-            {
-                guard existing.translation == introduced.translation else { return }
-                introducedToCommit = nil
-            }
             let plan = MessagePlan(
                 originalSHA256: originalHash(targetIdentity),
                 input: shallowSeed.inputLanguage,
                 spans: shallowSeed.spans.map { .init(start: $0.start, length: $0.length, key: $0.key) }
             )
-            do {
-                try commit(
-                    prepared.translation, plan: plan, introduced: introducedToCommit, identity: targetIdentity,
-                    recordExposure: true)
-                remember(prepared.translation, for: targetIdentity)
-                readingRevision += 1
-            } catch {
-                return
+            if let vault = cacheVault {
+                persistShallowSeedOffMain(
+                    prepared: prepared, targetIdentity: targetIdentity, plan: plan,
+                    shallowSeed: shallowSeed, vault: vault)
+            } else {
+                var introducedToCommit = shallowSeed.introduced
+                if let introduced = shallowSeed.introduced,
+                    let existing = try? introducedWords.word(
+                        source: introduced.source, target: introduced.target, key: introduced.key)
+                {
+                    guard existing.translation == introduced.translation else { return }
+                    introducedToCommit = nil
+                }
+                do {
+                    try commit(
+                        prepared.translation, plan: plan, introduced: introducedToCommit, identity: targetIdentity,
+                        recordExposure: true)
+                    remember(prepared.translation, for: targetIdentity)
+                    readingRevision += 1
+                } catch {
+                    return
+                }
             }
         } else {
             saveTranslation(prepared.translation, identity: targetIdentity)
             remember(prepared.translation, for: targetIdentity)
             readingRevision += 1
+        }
+    }
+
+    private func persistShallowSeedOffMain(
+        prepared: LiveComposerPreview,
+        targetIdentity: ImmersionRequestIdentity,
+        plan: MessagePlan,
+        shallowSeed: LiveComposerShallowSeed,
+        vault: MessageVault
+    ) {
+        guard let encoded = encodedTranslation(prepared.translation, identity: targetIdentity),
+            let encodedPlan = try? JSONEncoder().encode(plan)
+        else { return }
+        let planStorageKey = planKey(targetIdentity)
+        let translationKey = durableKey(targetIdentity)
+        let now = exposureClock()
+        let writer = cacheWriter
+        let activePair = pair
+        let activeMode = mode
+        let translationValue = prepared.translation
+        let messageIDValue = targetIdentity.messageID
+        let introducedCandidate = shallowSeed.introduced
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let committed =
+                await writer.run { () -> Bool in
+                    do {
+                        return try vault.transaction {
+                            guard !writer.isClosed else { throw CancellationError() }
+                            var introducedToCommit = introducedCandidate
+                            if let introduced = introducedCandidate {
+                                let existing = try IntroducedWords.storedWord(
+                                    vault: vault, source: introduced.source, target: introduced.target,
+                                    key: introduced.key)
+                                if let existing {
+                                    guard existing.translation == introduced.translation else { return false }
+                                    introducedToCommit = nil
+                                }
+                            }
+                            if let introduced = introducedToCommit {
+                                let id = vault.opaqueID(
+                                    scope: "introduced-word-v1",
+                                    value: [introduced.source, introduced.target, introduced.key]
+                                        .joined(separator: "\u{0}"))
+                                try vault.put("introduced-word", id, JSONEncoder().encode(introduced))
+                            }
+                            try SpacedExposureStore.recordChatEncountersInTransaction(
+                                vault,
+                                sourceLanguage: translationValue.inputLanguage,
+                                targetLanguage: translationValue.practiceLanguage,
+                                words: translationValue.words ?? [],
+                                messageID: messageIDValue,
+                                now: now
+                            )
+                            try vault.put("message-word-plan", planStorageKey, encodedPlan)
+                            try vault.put("full-message-translation", translationKey, encoded)
+                            try vault.remove("full-message-translation-failure", translationKey)
+                            return true
+                        }
+                    } catch {
+                        return false
+                    }
+                } == true
+            if committed {
+                await MainActor.run { [weak self] in
+                    guard let self, !self.closed, self.pair == activePair, self.mode == activeMode else { return }
+                    if self.translations[targetIdentity] == nil {
+                        self.remember(translationValue, for: targetIdentity)
+                        self.readingRevision += 1
+                    }
+                    Task { @MainActor [weak self] in
+                        await self?.reloadEncounteredVocabAsync()
+                    }
+                }
+            }
         }
     }
 
@@ -405,17 +485,26 @@ extension ConversationImmersion {
                 && (!distinctScripts || !ScriptKind.containsLetters(token.text, matching: activePair.target))
         }
         let detector = MessageLanguage()
-        let tokenInputs = rawTokens.map { token in
-            let isTargetCognate =
-                !distinctScripts && !customIdentify
-                && detector.matchesShortTarget(token.text, target: activePair.target, source: input)
-            return (
-                range: token.range,
-                sourceText: token.text,
-                lookupText: token.text,
-                key: token.key,
-                eligibleForNew: !isTargetCognate
-            )
+        let tokenInputs: [(range: NSRange, sourceText: String, lookupText: String, key: String, eligibleForNew: Bool)]
+        if !distinctScripts && !customIdentify {
+            let targetCode = activePair.target
+            let texts = rawTokens.map(\.text)
+            let cognateFlags = await Task.detached(priority: .userInitiated) {
+                texts.map { detector.matchesShortTarget($0, target: targetCode, source: input) }
+            }.value
+            tokenInputs = zip(rawTokens, cognateFlags).map { token, isCognate in
+                (
+                    range: token.range, sourceText: token.text, lookupText: token.text,
+                    key: token.key, eligibleForNew: !isCognate
+                )
+            }
+        } else {
+            tokenInputs = rawTokens.map { token in
+                (
+                    range: token.range, sourceText: token.text, lookupText: token.text,
+                    key: token.key, eligibleForNew: true
+                )
+            }
         }
         return await resolveShallowPreviewTokens(
             draft: draft, seedMessageID: seedMessageID, input: input, tokens: tokenInputs,

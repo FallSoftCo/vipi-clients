@@ -521,6 +521,7 @@ extension GroupsSession {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
             v2.clearBootstrapState(groupID: activeGroup.id)
+            cancelPendingSends(for: activeGroup.id)
             try reloadSavedGroups()
             return true
         } ?? false

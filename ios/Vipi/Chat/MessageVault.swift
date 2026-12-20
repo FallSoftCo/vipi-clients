@@ -182,15 +182,19 @@ final class MessageVault: @unchecked Sendable {
         }
     }
 
-    /// Runs `PRAGMA wal_checkpoint(TRUNCATE)` and closes the SQLite handle cleanly before iOS
-    /// background suspension so zero WAL/SHM POSIX locks remain open (`0xdead10cc` prevention).
+    /// Runs a WAL checkpoint and closes the SQLite handle cleanly before iOS background
+    /// suspension so zero WAL/SHM POSIX locks remain open (`0xdead10cc` prevention).
+    /// Pass `passive: true` and `shouldAbort` from foreground-contention-sensitive paths
+    /// so returning to foreground aborts cleanly without blocking on `TRUNCATE`.
     /// Any subsequent transaction transparently reopens the connection.
-    func checkpointAndSuspend() throws {
+    func checkpointAndSuspend(passive: Bool = false, shouldAbort: (() -> Bool)? = nil) throws {
         lock.lock()
         defer { lock.unlock() }
+        guard shouldAbort?() != true else { return }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
         guard let database else { return }
-        _ = try? execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        _ = try? execute(passive ? "PRAGMA wal_checkpoint(PASSIVE)" : "PRAGMA wal_checkpoint(TRUNCATE)")
+        guard shouldAbort?() != true else { return }
         NotificationAccess.applyBackgroundSafeProtection(
             to: url.deletingLastPathComponent(), databaseURL: url)
         finalizePreparedStatements()
@@ -221,6 +225,15 @@ final class MessageVault: @unchecked Sendable {
         defer { lock.unlock() }
         return database != nil
     }
+    #if DEBUG
+    func setBusyTimeoutForTesting(_ milliseconds: Int32) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let database {
+            sqlite3_busy_timeout(database, max(0, milliseconds))
+        }
+    }
+    #endif
     func notificationConsent() throws -> NotificationConsent? {
         guard let data = try get("local", "outside-previews"), data != Data([0]) else { return nil }
         return try JSONDecoder().decode(NotificationConsent.self, from: data)
@@ -263,6 +276,9 @@ final class MessageVault: @unchecked Sendable {
         try reopenIfSuspendedLocked()
         try execute("PRAGMA incremental_vacuum(\(max(1, pages)))")
     }
+    /// Read-only transaction using `BEGIN DEFERRED` (never `BEGIN IMMEDIATE`).
+    /// Main-app UI and sync paths must invoke `MessageVault` off `@MainActor` (e.g. via
+    /// `VaultWorkRunner`) so AES-GCM decryption and WAL contention never stall frame rendering.
     func readTransaction<T>(_ operation: () throws -> T) throws -> T {
         try runTransaction(mode: .readOnly, beginSQL: "BEGIN DEFERRED", operation)
     }

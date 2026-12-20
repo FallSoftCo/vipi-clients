@@ -465,6 +465,7 @@ final class NetworkGroupsMediaAndAuthTests: XCTestCase {
         XCTAssertTrue(sentCreate)
         let sentPatch = await groupCtx.sendCollab(text: "Updated Kyoto Itinerary", payload: tripPatch, silent: false)
         XCTAssertTrue(sentPatch)
+        await session.waitForPendingSends()
         XCTAssertEqual(refreshCount, 2)
         XCTAssertNotNil(groupCtx.loadObject(tripID))
         XCTAssertEqual(groupCtx.activeTrips().count, 1)
@@ -481,6 +482,7 @@ final class NetworkGroupsMediaAndAuthTests: XCTestCase {
         }
         let conflictID = UUID()
         _ = await session.send(twoMemberSnap, text: "Conflict test", messageID: conflictID)
+        await session.waitForPendingSends()
         let conflictMsg = session.messages(twoMemberSnap.id).first { $0.id == conflictID }
         XCTAssertEqual(conflictMsg?.delivery, .membershipChanged)
 

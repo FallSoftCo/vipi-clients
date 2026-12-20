@@ -83,7 +83,7 @@ struct NewChatView: View {
                                     HStack {
                                         ContactAvatar(
                                             peer: friend.id, name: friend.display_name, size: 38,
-                                            jpeg: chat.avatar(friend.id))
+                                            jpeg: chat.cachedAvatar(friend.id))
                                         VStack(alignment: .leading) {
                                             Text(verbatim: friend.display_name).font(.headline)
                                             Text(verbatim: "@" + friend.username).font(.subheadline).foregroundStyle(
