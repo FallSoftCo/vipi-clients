@@ -177,6 +177,22 @@ internal class AttachmentRepository(
             }
         }
 
+    private fun validateRawContainerBeforeRetriever(
+        kind: AttachmentKind,
+        rawSource: File,
+        checkCancelled: () -> Unit,
+    ) {
+        // Pre-validate untrusted ISO BMFF containers before native MediaMetadataRetriever touches
+        // them. Non-BMFF audio formats (e.g. MP3/OGG) skip BMFF parsing cleanly.
+        if (kind == AttachmentKind.VIDEO || MediaContainerBounds.looksLikeIsoBmff(rawSource)) {
+            MediaContainerBounds.validateIsoBmffBounds(
+                file = rawSource,
+                maxBytes = RAW_STAGING_MAX_BYTES,
+                checkCancelled = checkCancelled,
+            )
+        }
+    }
+
     fun ciphertext(part: MediaPart): File = File(root, "${part.blobId}.ciphertext")
 
     suspend fun prepare(uri: Uri, kind: AttachmentKind): AttachmentManifest =
@@ -216,6 +232,9 @@ internal class AttachmentRepository(
                     image = photo.thumbnail
                     payloadToSeal = stripped
                 } else {
+                    validateRawContainerBeforeRetriever(kind, rawSource) {
+                        execution.ensureActive()
+                    }
                     val reader = MediaMetadataRetriever()
                     var rotationDegrees = 0
                     try {

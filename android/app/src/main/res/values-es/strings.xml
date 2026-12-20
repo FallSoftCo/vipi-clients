@@ -1341,4 +1341,7 @@
     <string name="call_status_busy" formatted="false">Ocupado</string>
     <string name="call_status_no_answer" formatted="false">Sin respuesta</string>
     <string name="call_status_failed" formatted="false">No se pudo conectar</string>
+    <string name="vault_storage_full_banner" formatted="false">El almacenamiento del dispositivo está lleno. Libera espacio para seguir enviando y guardando mensajes.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">El almacenamiento de tus mensajes guardados necesita recuperación. Tu archivo de datos existente se mantuvo a salvo en este dispositivo.</string>
+    <string name="backup_wrong_password" formatted="false">Contraseña incorrecta. Revisa la contraseña de la copia de seguridad e inténtalo de nuevo.</string>
 </resources>

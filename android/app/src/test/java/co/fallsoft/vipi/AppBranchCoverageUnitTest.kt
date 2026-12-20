@@ -692,20 +692,29 @@ class AppBranchCoverageUnitTest {
                         emit(JSONObject().put("type", "unknown_future_record"))
                     },
                 )
-            for (badCase in invalidCases) {
-                val badFile = Files.createTempFile("vipi-hbc-bad", ".vipibackup").toFile()
+            val badDir = Files.createTempDirectory("vipi-hbc-bad-dir").toFile()
+            try {
+                for (badCase in invalidCases) {
+                    val badFile = File(badDir, "bad-${UUID.randomUUID()}.vipibackup")
+                    assertTrue(
+                        runCatching {
+                            HistoryBackupCodec.write(
+                                badFile,
+                                "valid-passphrase-123",
+                                account,
+                                records = badCase,
+                            )
+                        }
+                            .isFailure
+                    )
+                    assertFalse("Failed backup write must not publish target", badFile.exists())
+                }
                 assertTrue(
-                    runCatching {
-                        HistoryBackupCodec.write(
-                            badFile,
-                            "valid-passphrase-123",
-                            account,
-                            records = badCase,
-                        )
-                    }
-                        .isFailure
+                    "Failed backup write must remove all .partial files",
+                    badDir.listFiles().orEmpty().isEmpty(),
                 )
-                assertFalse("Failed backup write must delete partial file", badFile.exists())
+            } finally {
+                badDir.deleteRecursively()
             }
         } finally {
             backupFile.delete()

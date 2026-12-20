@@ -1341,4 +1341,7 @@
     <string name="call_status_busy" formatted="false">Occupato</string>
     <string name="call_status_no_answer" formatted="false">Nessuna risposta</string>
     <string name="call_status_failed" formatted="false">Impossibile connettersi</string>
+    <string name="vault_storage_full_banner" formatted="false">Lo spazio di archiviazione del dispositivo è pieno. Libera spazio per continuare a inviare e salvare messaggi.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">Lo spazio dei messaggi salvati richiede il ripristino. Il file di dati esistente è stato conservato al sicuro su questo dispositivo.</string>
+    <string name="backup_wrong_password" formatted="false">Password errata. Controlla la password del backup e riprova.</string>
 </resources>

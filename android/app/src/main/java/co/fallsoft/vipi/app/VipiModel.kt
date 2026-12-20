@@ -496,10 +496,19 @@ internal constructor(
             }
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Exception) {
-            chatError = getApplication<Application>().getString(R.string.app_vault_open_failed)
+        } catch (error: Exception) {
+            chatError = resolveVaultOpenError(getApplication(), error)
         }
     }
+
+    private fun resolveVaultOpenError(app: Application, error: Exception): String =
+        when (co.fallsoft.vipi.crypto.VaultSqliteDurability.classifyStorageFailure(error)) {
+            is co.fallsoft.vipi.crypto.VaultFullException ->
+                app.getString(R.string.vault_storage_full_banner)
+            is co.fallsoft.vipi.crypto.VaultCorruptException ->
+                app.getString(R.string.vault_storage_corrupt_banner)
+            else -> app.getString(R.string.app_vault_open_failed)
+        }
 
     internal fun acceptInvitation(url: String): Boolean = acceptFriendInvitationUrl(url)
 

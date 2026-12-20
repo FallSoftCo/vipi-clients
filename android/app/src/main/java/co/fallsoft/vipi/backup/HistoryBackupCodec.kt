@@ -1,10 +1,16 @@
 package co.fallsoft.vipi.backup
 
-import android.util.JsonReader
-import android.util.JsonToken
 import java.io.*
 import java.nio.ByteBuffer
-import java.nio.charset.CodingErrorAction
+import java.nio.channels.Channels
+import java.nio.channels.FileChannel
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.Normalizer
 import java.util.UUID
@@ -37,14 +43,23 @@ internal object HistoryBackupCodec {
 
     class DifferentAccount : IOException("This backup belongs to another Vipi account")
 
-    private fun strictUTF8(value: String): ByteArray {
-        val encoded =
-            Charsets.UTF_8.newEncoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .encode(java.nio.CharBuffer.wrap(value))
-        return ByteArray(encoded.remaining()).also(encoded::get)
+    class BackupIntegrityChangedException(message: String = "Backup changed after confirmation") :
+        IllegalArgumentException(message)
+
+    internal class PreparedRead(
+        val header: ByteArray,
+        val key: ByteArray,
+        val sha256: String,
+        val fileLength: Long,
+        internal val channel: FileChannel? = null,
+    ) : Closeable {
+        override fun close() {
+            key.fill(0)
+            runCatching { channel?.close() }
+        }
     }
+
+    private fun strictUTF8(value: String): ByteArray = StrictFlatJsonParser.strictUtf8Bytes(value)
 
     fun validPassword(password: String): Boolean = runCatching {
         val value = Normalizer.normalize(password, Normalizer.Form.NFC)
@@ -84,42 +99,7 @@ internal object HistoryBackupCodec {
             doFinal(value)
         }
 
-    private fun parse(bytes: ByteArray): JSONObject {
-        val text =
-            Charsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(bytes))
-                .toString()
-        return JsonReader(StringReader(text)).use { reader ->
-            reader.isLenient = false
-            reader.beginObject()
-            val value = JSONObject()
-            val seen = mutableSetOf<String>()
-            while (reader.hasNext()) {
-                val name = reader.nextName()
-                require(seen.add(name))
-                val next: Any =
-                    when (reader.peek()) {
-                        JsonToken.STRING -> reader.nextString().also { strictUTF8(it) }
-                        JsonToken.NUMBER ->
-                            reader
-                                .nextString()
-                                .also { require(it.matches(Regex("0|[1-9][0-9]*"))) }
-                                .toLong()
-                        JsonToken.NULL -> {
-                            reader.nextNull()
-                            JSONObject.NULL
-                        }
-                        else -> throw IOException("Invalid backup record")
-                    }
-                value.put(name, next)
-            }
-            reader.endObject()
-            require(reader.peek() == JsonToken.END_DOCUMENT)
-            value
-        }
-    }
+    private fun parse(bytes: ByteArray): JSONObject = StrictFlatJsonParser.parseObject(bytes)
 
     private class Validation(private val account: UUID) {
         var count = 0
@@ -228,6 +208,127 @@ internal object HistoryBackupCodec {
         }
     }
 
+    private fun hexDigest(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
+
+    private fun constantTimeHexEquals(actual: String, expected: String): Boolean =
+        MessageDigest.isEqual(
+            actual.toByteArray(Charsets.US_ASCII),
+            expected.lowercase(java.util.Locale.ROOT).toByteArray(Charsets.US_ASCII),
+        )
+
+    private fun validateHeader(header: ByteArray) {
+        require(
+            header.size == 36 &&
+                header.copyOfRange(0, 8).contentEquals(magic) &&
+                ByteBuffer.wrap(header, 8, 4).int == ITERATIONS
+        )
+    }
+
+    /**
+     * Opens the regular non-symlink backup file once, streams its SHA-256 pre-digest, verifies
+     * [expectedSha256] before spending CPU on 600k-iteration PBKDF2, and retains the pinned
+     * [FileChannel] for [inspectWithPrepared] so path swaps cannot hijack the subsequent read.
+     */
+    internal fun prepareRead(
+        file: File,
+        password: String,
+        expectedSha256: String? = null,
+        check: () -> Unit = {},
+    ): PreparedRead {
+        val path = file.toPath()
+        require(
+            !Files.isSymbolicLink(path) && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
+        ) {
+            "Backup must be a regular non-symlink file"
+        }
+        val channel = FileChannel.open(path, StandardOpenOption.READ)
+        var derivedKey: ByteArray? = null
+        var returned = false
+        try {
+            val expectedLength = channel.size()
+            require(expectedLength in 56..MAX_FILE_BYTES)
+            channel.position(0L)
+            val digest = MessageDigest.getInstance("SHA-256")
+            val header = ByteArray(36)
+            var headerFilled = 0
+            var totalBytes = 0L
+            val buffer = ByteArray(64 * 1024)
+            // Do not close the channel here; it is retained by PreparedRead and rewound below.
+            val raw =
+                BufferedInputStream(DigestInputStream(Channels.newInputStream(channel), digest))
+            while (true) {
+                check()
+                val count = raw.read(buffer)
+                if (count < 0) break
+                totalBytes += count.toLong()
+                if (totalBytes > MAX_FILE_BYTES) {
+                    throw IllegalArgumentException("Backup exceeds maximum allowed size")
+                }
+                if (headerFilled < header.size) {
+                    val copyCount = minOf(count, header.size - headerFilled)
+                    System.arraycopy(buffer, 0, header, headerFilled, copyCount)
+                    headerFilled += copyCount
+                }
+            }
+            if (headerFilled != header.size || totalBytes != expectedLength) {
+                throw BackupIntegrityChangedException()
+            }
+            validateHeader(header)
+            val preSha256 = hexDigest(digest.digest())
+            if (expectedSha256 != null && !constantTimeHexEquals(preSha256, expectedSha256)) {
+                throw BackupIntegrityChangedException()
+            }
+            val key = derive(password, header.copyOfRange(12, 28))
+            derivedKey = key
+            check()
+            channel.position(0L)
+            returned = true
+            return PreparedRead(
+                header = header,
+                key = key,
+                sha256 = preSha256,
+                fileLength = totalBytes,
+                channel = channel,
+            )
+        } finally {
+            if (!returned) {
+                derivedKey?.fill(0)
+                runCatching { channel.close() }
+            }
+        }
+    }
+
+    internal fun inspectWithPrepared(
+        file: File,
+        prepared: PreparedRead,
+        account: UUID,
+        check: () -> Unit = {},
+        record: (JSONObject) -> Unit = {},
+    ): Inspection = prepared.use {
+        val channel = prepared.channel
+        val actualLength = channel?.size() ?: file.length()
+        if (actualLength != prepared.fileLength) {
+            throw BackupIntegrityChangedException()
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        val summary =
+            readWithDerivedKey(
+                file = file,
+                channel = channel,
+                expectedHeader = prepared.header,
+                key = prepared.key,
+                account = account,
+                check = check,
+                record = record,
+                digest = digest,
+            )
+        val actualSha256 = hexDigest(digest.digest())
+        if (!constantTimeHexEquals(actualSha256, prepared.sha256)) {
+            throw BackupIntegrityChangedException()
+        }
+        Inspection(summary, actualSha256)
+    }
+
     /** Callback may stage writes only inside a rollback-capable transaction. */
     fun inspect(
         file: File,
@@ -236,9 +337,9 @@ internal object HistoryBackupCodec {
         check: () -> Unit = {},
         record: (JSONObject) -> Unit = {},
     ): Inspection {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
         val summary = read(file, password, account, check, record, digest)
-        return Inspection(summary, digest.digest().joinToString("") { "%02x".format(it) })
+        return Inspection(summary, hexDigest(digest.digest()))
     }
 
     fun read(
@@ -247,28 +348,80 @@ internal object HistoryBackupCodec {
         account: UUID,
         check: () -> Unit = {},
         record: (JSONObject) -> Unit = {},
-        digest: java.security.MessageDigest? = null,
+        digest: MessageDigest? = null,
     ): Summary {
-        require(file.length() in 56..MAX_FILE_BYTES)
-        val validation = Validation(account)
-        val raw = FileInputStream(file)
-        DataInputStream(
-                BufferedInputStream(
-                    if (digest == null) raw else java.security.DigestInputStream(raw, digest)
-                )
+        val path = file.toPath()
+        require(
+            !Files.isSymbolicLink(path) && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
+        ) {
+            "Backup must be a regular non-symlink file"
+        }
+        val channel = FileChannel.open(path, StandardOpenOption.READ)
+        var derivedKey: ByteArray? = null
+        try {
+            require(channel.size() in 56..MAX_FILE_BYTES)
+            val header = ByteArray(36)
+            val headerBuffer = ByteBuffer.wrap(header)
+            while (headerBuffer.hasRemaining()) {
+                if (channel.read(headerBuffer) < 0) {
+                    throw EOFException("Truncated backup header")
+                }
+            }
+            validateHeader(header)
+            val key = derive(password, header.copyOfRange(12, 28))
+            derivedKey = key
+            channel.position(0L)
+            return readWithDerivedKey(
+                file = file,
+                channel = channel,
+                expectedHeader = header,
+                key = key,
+                account = account,
+                check = check,
+                record = record,
+                digest = digest,
             )
-            .use { input ->
-                val header = ByteArray(36).also(input::readFully)
-                require(
-                    header.copyOfRange(0, 8).contentEquals(magic) &&
-                        ByteBuffer.wrap(header, 8, 4).int == ITERATIONS
+        } finally {
+            derivedKey?.fill(0)
+            runCatching { channel.close() }
+        }
+    }
+
+    private fun readWithDerivedKey(
+        file: File,
+        channel: FileChannel? = null,
+        expectedHeader: ByteArray,
+        key: ByteArray,
+        account: UUID,
+        check: () -> Unit = {},
+        record: (JSONObject) -> Unit = {},
+        digest: MessageDigest? = null,
+    ): Summary {
+        try {
+            val fileSize = channel?.size() ?: file.length()
+            require(fileSize in 56..MAX_FILE_BYTES)
+            channel?.position(0L)
+            val validation = Validation(account)
+            val raw =
+                if (channel != null) Channels.newInputStream(channel) else FileInputStream(file)
+            DataInputStream(
+                    BufferedInputStream(if (digest == null) raw else DigestInputStream(raw, digest))
                 )
-                val key = derive(password, header.copyOfRange(12, 28))
-                try {
+                .use { input ->
+                    val header = ByteArray(36).also(input::readFully)
+                    validateHeader(header)
+                    if (!header.contentEquals(expectedHeader)) {
+                        throw BackupIntegrityChangedException()
+                    }
+                    var totalBytes = 36L
                     while (!validation.ended) {
                         check()
                         val length = input.readInt()
                         require(length in 17..(MAX_CLEAR + 16))
+                        totalBytes = Math.addExact(totalBytes, 4L + length.toLong())
+                        require(totalBytes <= MAX_FILE_BYTES) {
+                            "Backup exceeds maximum allowed size"
+                        }
                         val encrypted = ByteArray(length).also(input::readFully)
                         val clear =
                             crypt(
@@ -290,11 +443,11 @@ internal object HistoryBackupCodec {
                     }
                     require(input.read() == -1)
                     check()
-                } finally {
-                    key.fill(0)
                 }
-            }
-        return validation.summary
+            return validation.summary
+        } finally {
+            key.fill(0)
+        }
     }
 
     fun write(
@@ -304,15 +457,30 @@ internal object HistoryBackupCodec {
         check: () -> Unit = {},
         records: ((JSONObject) -> Unit) -> Unit,
     ): Summary {
+        val target = file.absoluteFile
+        require(!Files.isSymbolicLink(target.toPath())) {
+            "Backup destination must not be a symlink"
+        }
         val random = SecureRandom()
         val salt = ByteArray(16).also(random::nextBytes)
         val prefix = ByteArray(8).also(random::nextBytes)
         val header = magic + intBytes(ITERATIONS) + salt + prefix
+        // Run 600k-iteration PBKDF2 before opening the temp file or invoking caller records().
         val key = derive(password, salt)
         val validation = Validation(account)
         var bytes = 36L
+        var tempFile: File? = null
+        var committed = false
         try {
-            FileOutputStream(file).use { raw ->
+            val parent = target.parentFile
+            if (parent != null) {
+                check(parent.isDirectory || parent.mkdirs()) {
+                    "Backup destination directory unavailable"
+                }
+            }
+            val partial = File.createTempFile(".vipibackup-", ".partial", parent)
+            tempFile = partial
+            FileOutputStream(partial).use { raw ->
                 val output = DataOutputStream(BufferedOutputStream(raw))
                 output.write(header)
                 fun emit(row: JSONObject) {
@@ -351,12 +519,31 @@ internal object HistoryBackupCodec {
                 output.flush()
                 raw.fd.sync()
             }
+            check()
+            try {
+                Files.move(
+                    partial.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            // Best-effort parent directory fsync so the atomic rename is durable across power loss.
+            parent?.let { dir ->
+                runCatching {
+                    FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
+                }
+            }
+            committed = true
             return validation.summary
-        } catch (error: Exception) {
-            file.delete()
-            throw error
         } finally {
             key.fill(0)
+            // Only remove our own partial temp file; never delete a pre-existing target file.
+            if (!committed) {
+                tempFile?.delete()
+            }
         }
     }
 }

@@ -93,21 +93,41 @@ internal object MediaMetadataStripper {
         maxBytes: Long = MediaCryptography.MAX_BYTES,
         checkCancelled: () -> Unit = {},
     ): Long {
+        require(maxBytes > 0L) { "Maximum allowed size must be positive" }
         var total = 0L
+        var zeroReadStreak = 0
         val buffer = ByteArray(64 * 1024)
-        FileOutputStream(output).use { out ->
-            while (true) {
-                checkCancelled()
-                val read = input.read(buffer)
-                if (read < 0) break
-                total += read
-                require(total <= maxBytes) { "Attachment exceeds maximum allowed size" }
-                out.write(buffer, 0, read)
+        var succeeded = false
+        try {
+            FileOutputStream(output).use { out ->
+                while (true) {
+                    checkCancelled()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    if (read == 0) {
+                        zeroReadStreak++
+                        require(zeroReadStreak <= MAX_ZERO_READ_STREAK) {
+                            "Attachment stream stalled"
+                        }
+                        continue
+                    }
+                    zeroReadStreak = 0
+                    require(read.toLong() <= maxBytes - total) {
+                        "Attachment exceeds maximum allowed size"
+                    }
+                    total += read
+                    out.write(buffer, 0, read)
+                }
+                out.fd.sync()
             }
-            out.fd.sync()
+            require(total > 0L) { "Empty attachment" }
+            succeeded = true
+            return total
+        } finally {
+            if (!succeeded) {
+                output.delete()
+            }
         }
-        require(total > 0L) { "Empty attachment" }
-        return total
     }
 
     /**
@@ -121,6 +141,11 @@ internal object MediaMetadataStripper {
         checkCancelled: () -> Unit = {},
     ): StrippedPhotoResult {
         checkCancelled()
+        MediaContainerBounds.validateImageContainerBounds(
+            file = sourceFile,
+            maxBytes = AttachmentRepository.RAW_STAGING_MAX_BYTES,
+            checkCancelled = checkCancelled,
+        )
         val uprightBitmap =
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(sourceFile)) { decoder, info, _ ->
                 require(info.mimeType.startsWith("image/")) { "Choose a supported photo" }
@@ -237,17 +262,23 @@ internal object MediaMetadataStripper {
         val maxBufferSize: Int,
     )
 
+    private const val MAX_ZERO_READ_STREAK = 64
+
     private fun selectMuxTracks(
         extractor: MediaExtractor,
         mux: MediaMuxer,
         allowVideo: Boolean,
         allowAudio: Boolean,
     ): SelectedMuxTracks {
+        val trackCount = extractor.trackCount
+        require(trackCount in 0..MediaContainerBounds.MAX_TRACK_COUNT) {
+            "Media container has too many tracks"
+        }
         val trackMap = LinkedHashMap<Int, Int>()
         var hasVideoTrack = false
         var hasAudioTrack = false
         var maxBufferSize = INITIAL_MUX_BUFFER_BYTES
-        for (i in 0 until extractor.trackCount) {
+        for (i in 0 until trackCount) {
             val format = extractor.getTrackFormat(i)
             val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
             val isVideo = allowVideo && !hasVideoTrack && isMp4CompatibleVideoMime(mime)
@@ -298,6 +329,60 @@ internal object MediaMetadataStripper {
         }
     }
 
+    internal data class CopySamplesResult(
+        val sampleCount: Int,
+        val totalSampleBytes: Long,
+        val iterations: Int,
+    )
+
+    internal fun copySamplesBounded(
+        maxSamples: Int = MediaContainerBounds.MAX_REMUX_SAMPLES,
+        maxBytes: Long = MediaCryptography.MAX_BYTES,
+        maxIterations: Int = MediaContainerBounds.MAX_REMUX_ITERATIONS,
+        maxSingleSampleBytes: Int = MAX_MUX_BUFFER_BYTES,
+        checkCancelled: () -> Unit = {},
+        currentTrack: () -> Int,
+        isSelectedTrack: (Int) -> Boolean,
+        sampleSize: () -> Int,
+        writeSample: (Int, Int) -> Unit,
+        advance: () -> Unit,
+    ): CopySamplesResult {
+        var sampleCount = 0
+        var totalSampleBytes = 0L
+        var iterations = 0
+        while (true) {
+            checkCancelled()
+            val srcTrack = currentTrack()
+            if (srcTrack < 0) break
+            iterations++
+            require(iterations <= maxIterations) {
+                "Sanitized media exceeds maximum allowed frame iterations"
+            }
+            if (!isSelectedTrack(srcTrack)) {
+                advance()
+                continue
+            }
+            val size = sampleSize()
+            if (size < 0) break
+            require(size <= maxSingleSampleBytes) { "Media frame exceeds maximum allowed size" }
+            sampleCount++
+            require(sampleCount <= maxSamples) {
+                "Sanitized media exceeds maximum allowed sample count"
+            }
+            require(size.toLong() <= maxBytes - totalSampleBytes) {
+                "Sanitized media exceeds maximum allowed size"
+            }
+            totalSampleBytes += size.toLong()
+            writeSample(srcTrack, size)
+            advance()
+        }
+        return CopySamplesResult(
+            sampleCount = sampleCount,
+            totalSampleBytes = totalSampleBytes,
+            iterations = iterations,
+        )
+    }
+
     private fun remuxMediaTracks(
         sourceFile: File,
         outputFile: File,
@@ -306,6 +391,11 @@ internal object MediaMetadataStripper {
         rotationDegrees: Int,
         checkCancelled: () -> Unit,
     ) {
+        MediaContainerBounds.validateIsoBmffBounds(
+            file = sourceFile,
+            maxBytes = AttachmentRepository.RAW_STAGING_MAX_BYTES,
+            checkCancelled = checkCancelled,
+        )
         val extractor = MediaExtractor()
         var muxer: MediaMuxer? = null
         var muxerStarted = false
@@ -321,25 +411,28 @@ internal object MediaMetadataStripper {
             muxerStarted = true
             var buffer = ByteBuffer.allocate(selected.maxBufferSize)
             val info = MediaCodec.BufferInfo()
-            while (true) {
-                checkCancelled()
-                val srcTrack = extractor.sampleTrackIndex
-                if (srcTrack < 0) break
-                val dstTrack = selected.trackMap[srcTrack]
-                if (dstTrack == null) {
-                    extractor.advance()
-                    continue
-                }
-                val (sampleSize, nextBuffer) = readSampleWithResizableBuffer(extractor, buffer)
-                buffer = nextBuffer
-                if (sampleSize < 0) break
-                info.offset = 0
-                info.size = sampleSize
-                info.presentationTimeUs = extractor.sampleTime.coerceAtLeast(0L)
-                info.flags = mapExtractorFlagsToCodecFlags(extractor.sampleFlags)
-                mux.writeSampleData(dstTrack, buffer, info)
-                extractor.advance()
-            }
+            var pendingSize = -1
+            copySamplesBounded(
+                checkCancelled = checkCancelled,
+                currentTrack = { extractor.sampleTrackIndex },
+                isSelectedTrack = { it in selected.trackMap },
+                sampleSize = {
+                    val (readSize, nextBuffer) = readSampleWithResizableBuffer(extractor, buffer)
+                    buffer = nextBuffer
+                    pendingSize = readSize
+                    readSize
+                },
+                writeSample = { srcTrack, size ->
+                    val dstTrack = checkNotNull(selected.trackMap[srcTrack])
+                    check(size == pendingSize)
+                    info.offset = 0
+                    info.size = size
+                    info.presentationTimeUs = extractor.sampleTime.coerceAtLeast(0L)
+                    info.flags = mapExtractorFlagsToCodecFlags(extractor.sampleFlags)
+                    mux.writeSampleData(dstTrack, buffer, info)
+                },
+                advance = { extractor.advance() },
+            )
             mux.stop()
             muxerStarted = false
             require(outputFile.length() in 1..MediaCryptography.MAX_BYTES) {

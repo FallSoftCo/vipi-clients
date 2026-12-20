@@ -1327,4 +1327,7 @@
     <string name="call_status_busy" formatted="false">통화 중</string>
     <string name="call_status_no_answer" formatted="false">응답 없음</string>
     <string name="call_status_failed" formatted="false">연결할 수 없음</string>
+    <string name="vault_storage_full_banner" formatted="false">기기 저장 공간이 가득 찼습니다. 메시지를 계속 보내고 저장하려면 공간을 확보하세요.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">저장된 메시지 저장소를 복구해야 합니다. 기존 데이터 파일은 이 기기에 안전하게 보관되었습니다.</string>
+    <string name="backup_wrong_password" formatted="false">비밀번호가 올바르지 않습니다. 백업 비밀번호를 확인하고 다시 시도하세요.</string>
 </resources>

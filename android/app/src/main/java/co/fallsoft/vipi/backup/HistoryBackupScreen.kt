@@ -94,7 +94,11 @@ internal object HistoryTransferFiles {
                     if (child.isDirectory) {
                         prune(child)
                         if (child.listFiles()?.isEmpty() == true) child.delete()
-                    } else if (child.name.endsWith(".vipihistory")) {
+                    } else if (
+                        child.name.endsWith(".vipihistory") ||
+                            (child.name.startsWith(".vipibackup-") &&
+                                child.name.endsWith(".partial"))
+                    ) {
                         child.delete()
                     }
                 }
@@ -227,10 +231,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
         summary = null
     }
     fun failure(error: Exception) {
-        message =
-            if (error is HistoryBackupCodec.DifferentAccount)
-                context.getString(R.string.backup_wrong_account)
-            else context.getString(R.string.backup_open_failed)
+        message = resolveBackupFailureMessage(context, error)
     }
     DisposableEffect(context, account, transfer) {
         onDispose {
@@ -478,7 +479,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                             } catch (error: Exception) {
                                 exported?.delete()
                                 exported = null
-                                message = context.getString(R.string.backup_save_failed)
+                                message = resolveExportFailureMessage(context, error)
                                 busy = false
                             }
                         }
@@ -583,3 +584,29 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
         )
     }
 }
+
+internal fun resolveBackupFailureMessage(context: Context, error: Throwable): String {
+    val classified = co.fallsoft.vipi.crypto.VaultSqliteDurability.classifyStorageFailure(error)
+    return when {
+        co.fallsoft.vipi.crypto.VaultSqliteDurability.hasCause(error) {
+            it is HistoryBackupCodec.DifferentAccount
+        } -> context.getString(R.string.backup_wrong_account)
+        classified is co.fallsoft.vipi.crypto.VaultFullException ->
+            context.getString(R.string.vault_storage_full_banner)
+        classified is co.fallsoft.vipi.crypto.VaultCorruptException ->
+            context.getString(R.string.vault_storage_corrupt_banner)
+        co.fallsoft.vipi.crypto.VaultSqliteDurability.hasCause(error) {
+            it is javax.crypto.AEADBadTagException
+        } -> context.getString(R.string.backup_wrong_password)
+        else -> context.getString(R.string.backup_open_failed)
+    }
+}
+
+internal fun resolveExportFailureMessage(context: Context, error: Throwable): String =
+    when (co.fallsoft.vipi.crypto.VaultSqliteDurability.classifyStorageFailure(error)) {
+        is co.fallsoft.vipi.crypto.VaultFullException ->
+            context.getString(R.string.vault_storage_full_banner)
+        is co.fallsoft.vipi.crypto.VaultCorruptException ->
+            context.getString(R.string.vault_storage_corrupt_banner)
+        else -> context.getString(R.string.backup_save_failed)
+    }

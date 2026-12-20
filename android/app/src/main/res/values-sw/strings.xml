@@ -1341,4 +1341,7 @@
     <string name="call_status_busy" formatted="false">Ana shughuli</string>
     <string name="call_status_no_answer" formatted="false">Hakuna jibu</string>
     <string name="call_status_failed" formatted="false">Imeshindwa kuunganisha</string>
+    <string name="vault_storage_full_banner" formatted="false">Hifadhi ya kifaa chako imejaa. Futa nafasi ili uendelee kutuma na kuhifadhi ujumbe.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">Hifadhi yako ya ujumbe uliohifadhiwa inahitaji kurejeshwa. Faili yako ya data iliyopo imehifadhiwa salama kwenye kifaa hiki.</string>
+    <string name="backup_wrong_password" formatted="false">Nenosiri si sahihi. Kagua nenosiri la nakala rudufu kisha ujaribu tena.</string>
 </resources>

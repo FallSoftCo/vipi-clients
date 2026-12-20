@@ -1327,4 +1327,7 @@
     <string name="call_status_busy" formatted="false">話し中</string>
     <string name="call_status_no_answer" formatted="false">応答なし</string>
     <string name="call_status_failed" formatted="false">接続できませんでした</string>
+    <string name="vault_storage_full_banner" formatted="false">デバイスのストレージがいっぱいです。メッセージの送受信と保存を続けるには空き容量を確保してください。</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">保存済みメッセージのストレージは復旧が必要です。既存のデータファイルはこのデバイス上に安全に保持されています。</string>
+    <string name="backup_wrong_password" formatted="false">パスワードが正しくありません。バックアップのパスワードを確認してもう一度お試しください。</string>
 </resources>

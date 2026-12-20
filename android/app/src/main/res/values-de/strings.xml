@@ -1341,4 +1341,7 @@
     <string name="call_status_busy" formatted="false">Besetzt</string>
     <string name="call_status_no_answer" formatted="false">Keine Antwort</string>
     <string name="call_status_failed" formatted="false">Verbindung fehlgeschlagen</string>
+    <string name="vault_storage_full_banner" formatted="false">Der Gerätespeicher ist voll. Gib Speicherplatz frei, um weiter Nachrichten zu senden und zu speichern.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">Dein gespeicherter Nachrichtenspeicher muss wiederhergestellt werden. Deine vorhandene Datendatei wurde sicher auf diesem Gerät aufbewahrt.</string>
+    <string name="backup_wrong_password" formatted="false">Falsches Passwort. Prüfe dein Backup-Passwort und versuche es erneut.</string>
 </resources>

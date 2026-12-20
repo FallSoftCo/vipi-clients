@@ -195,6 +195,31 @@ internal class ChatSession(
     }
 
     var notice by mutableStateOf<String?>(null)
+    internal val storageFaultLatch = co.fallsoft.vipi.crypto.StorageFaultLatch()
+    var storageFault by mutableStateOf<co.fallsoft.vipi.crypto.StorageFault?>(null)
+        internal set
+
+    internal fun recordStorageFault(error: Throwable): Boolean {
+        val fault = storageFaultLatch.record(error) ?: return false
+        storageFault = fault
+        notice =
+            appContext.getString(
+                if (fault == co.fallsoft.vipi.crypto.StorageFault.CORRUPT) {
+                    R.string.vault_storage_corrupt_banner
+                } else {
+                    R.string.vault_storage_full_banner
+                }
+            )
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
+        return true
+    }
+
+    internal fun clearRecoverableStorageFault() {
+        storageFaultLatch.clearIfRecoverable()
+        storageFault = storageFaultLatch.current
+    }
+
     var peerNotices by mutableStateOf<Map<UUID, String>>(emptyMap())
         internal set
 
@@ -794,6 +819,8 @@ internal class ChatSession(
 
     fun requestSynchronize() {
         if (isSessionClosed || !ready || needsReauthentication) return
+        if (!storageFaultLatch.canRunSync()) return
+        clearRecoverableStorageFault()
         pendingRetryAttempts = 0
         pendingRetryJob?.cancel()
         pendingRetryJob = null
@@ -856,6 +883,8 @@ internal class ChatSession(
         pendingRetryJob?.cancel()
         pendingRetryJob = null
         pendingRetryAttempts = 0
+        storageFaultLatch.reset()
+        storageFault = null
         sessionMediaScope.cancel()
         keysProvisionedDevice = null
         nextKeyInventoryCheckMonoMs = 0L

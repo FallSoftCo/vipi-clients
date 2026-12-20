@@ -345,7 +345,19 @@ internal fun terminalSendState(error: ServiceFailure): String? =
         else -> null
     }
 
+private fun explainVaultStorageFailure(context: Context, error: Exception): String? =
+    when (co.fallsoft.vipi.crypto.VaultSqliteDurability.findVaultStorageCause(error)) {
+        is co.fallsoft.vipi.crypto.VaultFullException ->
+            context.getString(R.string.vault_storage_full_banner)
+        is co.fallsoft.vipi.crypto.VaultCorruptException ->
+            context.getString(R.string.vault_storage_corrupt_banner)
+        else -> null
+    }
+
 internal fun explainChatFailure(context: Context, error: Exception): String {
+    explainVaultStorageFailure(context, error)?.let {
+        return it
+    }
     if (error is ServiceFailure && error.code == "chat_features_unavailable")
         return context.getString(R.string.message_react_unavailable)
     if (

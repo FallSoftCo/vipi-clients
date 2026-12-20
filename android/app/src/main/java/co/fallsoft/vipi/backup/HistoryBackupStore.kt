@@ -73,7 +73,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         check: () -> Unit = {},
     ): HistoryBackupCodec.Summary =
         HistoryBackupCodec.write(file, password, vault.account, check) { emit ->
-            vault.transaction {
+            vault.readTransaction {
                 val peers = linkedSetOf<UUID>()
                 val ids = HashSet<UUID>()
                 val kinds = listOf("incoming", "outgoing", "imported")
@@ -140,94 +140,118 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         password: String,
         confirmed: HistoryBackupCodec.Inspection,
         check: () -> Unit = {},
-    ): Imported = vault.transaction {
-        var added = 0
-        var unchanged = 0
-        // Reauthenticate the same owned encrypted staging file inside the atomic transaction.
-        val actual =
-            HistoryBackupCodec.inspect(file, password, vault.account, check) { row ->
-                when (row.getString("type")) {
-                    "peer" -> {
-                        val id = row.getString("id")
-                        if (
-                            vault.get("contact", id) == null &&
-                                vault.get("imported-peer", id) == null
-                        )
-                            vault.put(
-                                "imported-peer",
-                                id,
-                                row.toString().toByteArray(Charsets.UTF_8),
-                            )
-                    }
-                    "message" -> {
-                        val id = row.getString("id")
-                        val existing =
-                            listOf("incoming", "outgoing", "imported").mapNotNull { kind ->
-                                vault.get(kind, id)?.let { bytes ->
-                                    if (kind == "imported")
-                                        JSONObject(bytes.toString(Charsets.UTF_8))
-                                    else
-                                        StoredChat.parse(bytes).let { saved ->
-                                            JSONObject()
-                                                .put(
-                                                    "peer_id",
-                                                    (if (kind == "outgoing")
-                                                            saved.envelope.recipient
-                                                        else saved.envelope.sender)
-                                                        .toString(),
-                                                )
-                                                .put(
-                                                    "direction",
-                                                    if (kind == "outgoing") "outgoing"
-                                                    else "incoming",
-                                                )
-                                                .put("sent_at_ms", saved.envelope.createdAt)
-                                                .put("text", saved.text)
-                                        }
-                                }
-                            }
-                        require(vault.get("draft", id) == null) { "Conflicting history ID" }
-                        require(existing.size <= 1)
-                        if (existing.isNotEmpty()) {
-                            val previous = existing.single()
-                            require(
-                                listOf("peer_id", "direction", "text").all {
-                                    previous.getString(it) == row.getString(it)
-                                } && previous.getLong("sent_at_ms") == row.getLong("sent_at_ms")
-                            ) {
-                                "Conflicting history ID"
-                            }
-                            unchanged++
-                        } else {
-                            vault.put("imported", id, row.toString().toByteArray(Charsets.UTF_8))
-                            val importedId = UUID.fromString(id)
-                            val importedPeer = UUID.fromString(row.getString("peer_id"))
-                            val importedTs = row.getLong("sent_at_ms")
-                            val importedOutgoing = row.getString("direction") == "outgoing"
-                            ConversationHistory.record(
-                                vault,
-                                "imported",
-                                importedId,
-                                importedPeer,
-                                importedTs,
-                            )
-                            ChatMediaDrawerStore.indexDirectMessageInTransaction(
-                                vault = vault,
-                                peer = importedPeer,
-                                messageId = importedId,
-                                timestampMs = importedTs,
-                                outgoing = importedOutgoing,
-                                senderId = if (importedOutgoing) vault.account else importedPeer,
-                                text = row.getString("text"),
-                            )
-                            added++
+    ): Imported {
+        // Verify SHA-256 pre-check and run 600k-iteration PBKDF2 strictly outside the vault write
+        // transaction so readers/writers are never stalled and lock order stays clean.
+        val prepared =
+            HistoryBackupCodec.prepareRead(
+                file = file,
+                password = password,
+                expectedSha256 = confirmed.sha256,
+                check = check,
+            )
+        return prepared.use {
+            vault.transaction {
+                var added = 0
+                var unchanged = 0
+                // Re-authenticate the exact staged file inside the atomic transaction (TOCTOU
+                // safe). Any mutation or replacement rolls back the entire transaction cleanly.
+                val actual =
+                    HistoryBackupCodec.inspectWithPrepared(file, prepared, vault.account, check) {
+                        row ->
+                        when (mergeRowInTransaction(row)) {
+                            MergeOutcome.ADDED -> added++
+                            MergeOutcome.UNCHANGED -> unchanged++
+                            MergeOutcome.IGNORED -> Unit
                         }
-                        ConversationStreaks.imported(vault, row)
                     }
+                if (actual != confirmed) {
+                    throw HistoryBackupCodec.BackupIntegrityChangedException()
                 }
+                Imported(added, unchanged)
             }
-        require(actual == confirmed) { "Backup changed after confirmation" }
-        Imported(added, unchanged)
+        }
+    }
+
+    private enum class MergeOutcome {
+        ADDED,
+        UNCHANGED,
+        IGNORED,
+    }
+
+    private fun mergeRowInTransaction(row: JSONObject): MergeOutcome =
+        when (row.getString("type")) {
+            "peer" -> {
+                val id = row.getString("id")
+                if (vault.get("contact", id) == null && vault.get("imported-peer", id) == null) {
+                    vault.put("imported-peer", id, row.toString().toByteArray(Charsets.UTF_8))
+                }
+                MergeOutcome.IGNORED
+            }
+            "message" -> mergeMessageRowInTransaction(row)
+            else -> MergeOutcome.IGNORED
+        }
+
+    private fun mergeMessageRowInTransaction(row: JSONObject): MergeOutcome {
+        val id = row.getString("id")
+        val existing = loadExistingMessageRowsInTransaction(id)
+        require(vault.get("draft", id) == null) { "Conflicting history ID" }
+        require(existing.size <= 1)
+        val outcome =
+            if (existing.isNotEmpty()) {
+                val previous = existing.single()
+                require(
+                    listOf("peer_id", "direction", "text").all {
+                        previous.getString(it) == row.getString(it)
+                    } && previous.getLong("sent_at_ms") == row.getLong("sent_at_ms")
+                ) {
+                    "Conflicting history ID"
+                }
+                MergeOutcome.UNCHANGED
+            } else {
+                insertImportedMessageInTransaction(id, row)
+                MergeOutcome.ADDED
+            }
+        ConversationStreaks.imported(vault, row)
+        return outcome
+    }
+
+    private fun loadExistingMessageRowsInTransaction(id: String): List<JSONObject> =
+        listOf("incoming", "outgoing", "imported").mapNotNull { kind ->
+            vault.get(kind, id)?.let { bytes ->
+                if (kind == "imported") JSONObject(bytes.toString(Charsets.UTF_8))
+                else
+                    StoredChat.parse(bytes).let { saved ->
+                        JSONObject()
+                            .put(
+                                "peer_id",
+                                (if (kind == "outgoing") saved.envelope.recipient
+                                    else saved.envelope.sender)
+                                    .toString(),
+                            )
+                            .put("direction", if (kind == "outgoing") "outgoing" else "incoming")
+                            .put("sent_at_ms", saved.envelope.createdAt)
+                            .put("text", saved.text)
+                    }
+            }
+        }
+
+    private fun insertImportedMessageInTransaction(id: String, row: JSONObject) {
+        vault.put("imported", id, row.toString().toByteArray(Charsets.UTF_8))
+        val importedId = UUID.fromString(id)
+        val importedPeer = UUID.fromString(row.getString("peer_id"))
+        val importedTs = row.getLong("sent_at_ms")
+        val importedOutgoing = row.getString("direction") == "outgoing"
+        ConversationHistory.record(vault, "imported", importedId, importedPeer, importedTs)
+        ChatMediaDrawerStore.indexDirectMessageInTransaction(
+            vault = vault,
+            peer = importedPeer,
+            messageId = importedId,
+            timestampMs = importedTs,
+            outgoing = importedOutgoing,
+            senderId = if (importedOutgoing) vault.account else importedPeer,
+            text = row.getString("text"),
+        )
     }
 
     companion object {

@@ -1327,4 +1327,7 @@
     <string name="call_status_busy" formatted="false">忙线</string>
     <string name="call_status_no_answer" formatted="false">无人接听</string>
     <string name="call_status_failed" formatted="false">无法连接</string>
+    <string name="vault_storage_full_banner" formatted="false">设备存储空间已满。请释放空间以继续发送和保存消息。</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">已保存的消息存储需要恢复。现有数据文件已安全保留在此设备上。</string>
+    <string name="backup_wrong_password" formatted="false">密码不正确。请检查备份密码后重试。</string>
 </resources>

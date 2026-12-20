@@ -1419,4 +1419,7 @@
     <string name="call_status_busy" formatted="false">Busy</string>
     <string name="call_status_no_answer" formatted="false">No answer</string>
     <string name="call_status_failed" formatted="false">Couldn’t connect</string>
+    <string name="vault_storage_full_banner" formatted="false">Your device storage is full. Free up space to keep sending and saving messages.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">Your saved message storage needs recovery. Your existing data file was kept safe on this device.</string>
+    <string name="backup_wrong_password" formatted="false">Incorrect password. Check your backup password and try again.</string>
 </resources>

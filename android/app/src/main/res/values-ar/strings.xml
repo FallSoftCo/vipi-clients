@@ -1397,4 +1397,7 @@
     <string name="call_status_busy" formatted="false">مشغول</string>
     <string name="call_status_no_answer" formatted="false">لا يوجد رد</string>
     <string name="call_status_failed" formatted="false">تعذّر الاتصال</string>
+    <string name="vault_storage_full_banner" formatted="false">مساحة تخزين جهازك ممتلئة. وفّر بعض المساحة لمواصلة إرسال الرسائل وحفظها.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">تحتاج مساحة تخزين رسائلك المحفوظة إلى الاسترداد. تم الاحتفاظ بملف بياناتك بأمان على هذا الجهاز.</string>
+    <string name="backup_wrong_password" formatted="false">كلمة المرور غير صحيحة. تحقّق من كلمة مرور النسخة الاحتياطية وحاول مرة أخرى.</string>
 </resources>

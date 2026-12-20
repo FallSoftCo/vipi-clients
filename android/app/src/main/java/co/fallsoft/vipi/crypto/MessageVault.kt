@@ -34,6 +34,8 @@ internal interface VaultStore {
 
     fun <T> transaction(block: () -> T): T
 
+    fun <T> readTransaction(block: () -> T): T = transaction(block)
+
     fun get(kind: String, id: String): ByteArray?
 
     fun put(kind: String, id: String, value: ByteArray)
@@ -54,8 +56,17 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
     val file = File(context.noBackupFilesDir, "messages/$account/messages.sqlite")
     private val key: SecretKey
     private val database: SQLiteDatabase
+    private val errorHandler = NonDestructiveVaultErrorHandler()
+    private val pragmaRunner: VaultPragmaRunner
     private var dekBytes: ByteArray? = null
     @Volatile private var closed = false
+    @Volatile private var latchedCorrupted = false
+    @Volatile
+    internal var lastCheckpointResult: WalCheckpointResult? = null
+        private set
+
+    internal val corrupted: Boolean
+        get() = latchedCorrupted || errorHandler.isCorrupted
 
     init {
         synchronized(keyLock) {
@@ -86,13 +97,36 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
                             .generateKey()
                     }
             check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs())
-            database = SQLiteDatabase.openOrCreateDatabase(file, null)
-            database.enableWriteAheadLogging()
-            database.execSQL("PRAGMA synchronous=NORMAL")
-            database.execSQL(
-                "CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(kind,id))"
-            )
+            val isNewDatabase = !file.exists() || file.length() == 0L
+            // Replace DefaultDatabaseErrorHandler (which deletes corrupt DB files) with a
+            // non-destructive handler that latches corruption state for truthful recovery UX.
+            val openedDb =
+                try {
+                    SQLiteDatabase.openDatabase(
+                        file.path,
+                        null,
+                        SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY,
+                        errorHandler,
+                    )
+                } catch (error: Throwable) {
+                    val classified = classifyAndRecordFailure(error)
+                    if (corrupted && classified !is VaultCorruptException) {
+                        throw VaultCorruptException(cause = error)
+                    }
+                    throw classified
+                }
+            if (corrupted) {
+                runCatching { openedDb.close() }
+                throw VaultCorruptException()
+            }
+            database = openedDb
+            pragmaRunner = SqliteDatabasePragmaRunner(openedDb)
             try {
+                VaultSqliteDurability.applyDurabilityPragmas(pragmaRunner, isNewDatabase)
+                if (corrupted) throw VaultCorruptException()
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(kind,id))"
+                )
                 transaction {
                     dekBytes = loadOrCreateDekInTransaction()
                     val version = get("metadata", "schema")
@@ -110,12 +144,16 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
                             "Unsupported message storage version"
                         }
                 }
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
                 dekBytes?.fill(0)
                 dekBytes = null
                 closed = true
-                database.close()
-                throw error
+                runCatching { database.close() }
+                val classified = classifyAndRecordFailure(error)
+                if (corrupted && classified !is VaultCorruptException) {
+                    throw VaultCorruptException(cause = error)
+                }
+                throw classified
             }
         }
     }
@@ -163,17 +201,67 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
     }
 
     @Synchronized
-    override fun <T> transaction(block: () -> T): T {
+    override fun <T> transaction(block: () -> T): T = runInTransaction(exclusive = true, block)
+
+    @Synchronized
+    override fun <T> readTransaction(block: () -> T): T = runInTransaction(exclusive = false, block)
+
+    private fun <T> runInTransaction(exclusive: Boolean, block: () -> T): T {
         check(!closed) { "Message vault is closed" }
+        if (corrupted) throw VaultCorruptException()
         check(!database.inTransaction()) { "Nested message transaction" }
-        database.beginTransaction()
+        try {
+            if (exclusive) database.beginTransaction() else database.beginTransactionNonExclusive()
+        } catch (error: Throwable) {
+            throw classifyAndRecordFailure(error)
+        }
+        var primaryError: Throwable? = null
         try {
             val result = block()
             database.setTransactionSuccessful()
             return result
+        } catch (error: Throwable) {
+            val classified = classifyAndRecordFailure(error)
+            primaryError = classified
+            throw classified
         } finally {
-            database.endTransaction()
+            if (runCatching { database.inTransaction() }.getOrDefault(false)) {
+                if (primaryError != null) {
+                    runCatching { database.endTransaction() }
+                } else {
+                    try {
+                        database.endTransaction()
+                    } catch (endError: Throwable) {
+                        throw classifyAndRecordFailure(endError)
+                    }
+                }
+            }
         }
+    }
+
+    @Synchronized
+    internal fun checkpointWal(
+        mode: WalCheckpointMode = WalCheckpointMode.PASSIVE
+    ): WalCheckpointResult {
+        check(!closed) { "Message vault is closed" }
+        if (corrupted) throw VaultCorruptException()
+        check(!database.inTransaction()) { "Cannot checkpoint WAL inside a transaction" }
+        val result =
+            try {
+                VaultSqliteDurability.runWalCheckpoint(pragmaRunner, mode)
+            } catch (error: Throwable) {
+                throw classifyAndRecordFailure(error)
+            }
+        lastCheckpointResult = result
+        return result
+    }
+
+    private fun classifyAndRecordFailure(error: Throwable): Throwable {
+        val classified = VaultSqliteDurability.classifyStorageFailure(error)
+        if (classified is VaultCorruptException) {
+            latchedCorrupted = true
+        }
+        return classified
     }
 
     private fun buildAad(kind: String, id: String, version: Byte): ByteArray {
@@ -194,14 +282,9 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
                 put("id", id)
                 put("value", bytes)
             }
-        check(
-            database.insertWithOnConflict(
-                "records",
-                null,
-                values,
-                SQLiteDatabase.CONFLICT_REPLACE,
-            ) != -1L
-        )
+        // replaceOrThrow preserves SQLiteFullException / SQLiteDatabaseCorruptException /
+        // SQLiteDatabaseLockedException instead of swallowing them into a -1L return value.
+        check(database.replaceOrThrow("records", null, values) != -1L)
     }
 
     override fun get(kind: String, id: String): ByteArray? {
@@ -321,10 +404,28 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
     @Synchronized
     override fun close() {
         if (closed) return
-        closed = true
-        dekBytes?.fill(0)
-        dekBytes = null
-        database.close()
+        try {
+            if (!corrupted && !runCatching { database.inTransaction() }.getOrDefault(true)) {
+                runCatching {
+                    lastCheckpointResult =
+                        VaultSqliteDurability.runWalCheckpoint(
+                            pragmaRunner,
+                            WalCheckpointMode.PASSIVE,
+                        )
+                }
+                    .onFailure { error ->
+                        val classified = classifyAndRecordFailure(error)
+                        VaultSqliteDurability.logWarningSafe(
+                            "SQLite wal_checkpoint on close failed: ${classified::class.java.simpleName}"
+                        )
+                    }
+            }
+        } finally {
+            closed = true
+            dekBytes?.fill(0)
+            dekBytes = null
+            database.close()
+        }
     }
 
     companion object {
@@ -335,6 +436,9 @@ internal class MessageVault(context: Context, override val account: UUID) : Vaul
         private val KIND_REGEX = Regex("[a-z-]{1,48}")
         private val keyLock = Any()
         private val secureRandom = SecureRandom()
+
+        internal fun classifyStorageFailure(error: Throwable): Throwable =
+            VaultSqliteDurability.classifyStorageFailure(error)
 
         internal fun validateAddressParts(kind: String, id: String) {
             require(KIND_REGEX.matches(kind) && id.length in 1..512 && '\u0000' !in id) {

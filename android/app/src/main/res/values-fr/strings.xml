@@ -1341,4 +1341,7 @@
     <string name="call_status_busy" formatted="false">Occupé</string>
     <string name="call_status_no_answer" formatted="false">Sans réponse</string>
     <string name="call_status_failed" formatted="false">Connexion impossible</string>
+    <string name="vault_storage_full_banner" formatted="false">Le stockage de votre appareil est plein. Libérez de l’espace pour continuer à envoyer et enregistrer des messages.</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">Votre stockage de messages enregistrés nécessite une récupération. Votre fichier de données existant a été conservé en sécurité sur cet appareil.</string>
+    <string name="backup_wrong_password" formatted="false">Mot de passe incorrect. Vérifiez le mot de passe de votre sauvegarde et réessayez.</string>
 </resources>

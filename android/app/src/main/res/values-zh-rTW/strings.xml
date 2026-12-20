@@ -1327,4 +1327,7 @@
     <string name="call_status_busy" formatted="false">忙線</string>
     <string name="call_status_no_answer" formatted="false">無人接聽</string>
     <string name="call_status_failed" formatted="false">無法連線</string>
+    <string name="vault_storage_full_banner" formatted="false">裝置儲存空間已滿。請釋放空間以繼續傳送和儲存訊息。</string>
+    <string name="vault_storage_corrupt_banner" formatted="false">已儲存的訊息儲存空間需要復原。現有資料檔案已安全保留在此裝置上。</string>
+    <string name="backup_wrong_password" formatted="false">密碼不正確。請檢查備份密碼後再試一次。</string>
 </resources>

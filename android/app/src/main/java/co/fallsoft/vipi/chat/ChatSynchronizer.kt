@@ -7,6 +7,8 @@ import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
 import co.fallsoft.vipi.crypto.RoutedMessage
+import co.fallsoft.vipi.crypto.VaultBusyException
+import co.fallsoft.vipi.crypto.VaultSqliteDurability
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -49,7 +51,7 @@ import org.json.JSONObject
  */
 internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false) {
     val activeCore = sessionCore ?: return
-    if (!ready || needsReauthentication) return
+    if (!ready || needsReauthentication || !storageFaultLatch.canRunSync()) return
     if (!backgroundPush) scheduleChatFeaturesRefresh()
     while (historyBusy) {
         historyDone?.await()
@@ -70,9 +72,14 @@ internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false)
         do {
             syncAgain = false
             completed = runBudgetedSynchronizeCycle(this, activeCore, backgroundPush)
-        } while (syncAgain)
+        } while (syncAgain && storageFaultLatch.canScheduleAutoRetry())
         lastSyncComplete = completed
-        if (completed && !needsDeviceRecovery && !needsReauthentication) {
+        if (
+            completed &&
+                !needsDeviceRecovery &&
+                !needsReauthentication &&
+                storageFaultLatch.canScheduleAutoRetry()
+        ) {
             notice = null
             pendingRetryAttempts = 0
             pendingRetryJob?.cancel()
@@ -81,7 +88,7 @@ internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        if (isActionableGlobalNoticeError(error)) {
+        if (!recordStorageFault(error) && isActionableGlobalNoticeError(error)) {
             notice = ChatSession.explanation(appContext, error)
         }
     } finally {
@@ -97,13 +104,21 @@ private suspend fun finishSynchronizePass(
 ) {
     try {
         withContext(NonCancellable) {
-            if (!session.isSessionClosed) reloadSessionWithBusyRetry(session)
+            if (!session.isSessionClosed && session.storageFaultLatch.canRunSync()) {
+                reloadSessionWithBusyRetry(session)
+            }
         }
     } catch (cancel: CancellationException) {
         throw cancel
     } catch (error: Exception) {
         session.lastSyncComplete = false
-        if (!session.isSessionClosed && !isTransientSqliteBusy(error)) {
+        val isStorageFault = session.recordStorageFault(error)
+        if (
+            !session.isSessionClosed &&
+                !isStorageFault &&
+                session.storageFaultLatch.canScheduleAutoRetry() &&
+                !isTransientSqliteBusy(error)
+        ) {
             session.notice = session.appContext.getString(R.string.chat_conversations_open_failed)
         }
     } finally {
@@ -117,7 +132,8 @@ private suspend fun finishSynchronizePass(
             !session.isSessionClosed &&
             session.ready &&
             !session.needsReauthentication &&
-            !session.needsDeviceRecovery
+            !session.needsDeviceRecovery &&
+            session.storageFaultLatch.canScheduleAutoRetry()
     ) {
         schedulePendingOutboxRetryIfNeeded(session, activeCore)
     }
@@ -147,34 +163,57 @@ private suspend fun runSynchronizeCycle(
 ): Boolean {
     var completed = true
     currentCoroutineContext().ensureActive()
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     val unknownSenders = linkedSetOf<UUID>()
     // Flush any previously committed direct receipts before re-fetching the server queue
     // so already-ratcheted envelopes are dequeued first.
     if (!session.acknowledgeDirectReceipts(activeCore)) completed = false
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     var drained = session.drainInboxPages(activeCore, unknownSenders)
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (
         !drained && backgroundPush && !session.needsReauthentication && !session.needsDeviceRecovery
     ) {
         delay(400L)
         drained = session.drainInboxPages(activeCore, unknownSenders)
+        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     }
     if (!drained) completed = false
     session.resolveUnknownSenders(activeCore, unknownSenders)
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.acknowledgeDirectReceipts(activeCore)) completed = false
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
+    return runRemainingSynchronizeSteps(session, activeCore, backgroundPush, completed)
+}
+
+private suspend fun runRemainingSynchronizeSteps(
+    session: ChatSession,
+    activeCore: MessagingCore,
+    backgroundPush: Boolean,
+    initialCompleted: Boolean,
+): Boolean {
+    var completed = initialCompleted
     if (backgroundPush) {
         // On cold Doze FCM wakes, sync incoming groups right after direct inbox drain so
         // notifications can post immediately even if later outbox/key work times out.
         if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
+        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         session.sendSealedDeliveryReceipts(activeCore)
+        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         if (!session.encryptPendingDrafts(activeCore)) completed = false
+        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         if (!session.deliverPendingEnvelopes(activeCore)) completed = false
+        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         if (session.keyInventoryCheckForced) session.ensureKeysProvisionedIfNeeded()
         return completed
     }
     if (session.keyInventoryCheckForced) session.ensureKeysProvisionedIfNeeded()
     session.sendSealedDeliveryReceipts(activeCore)
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.encryptPendingDrafts(activeCore)) completed = false
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.deliverPendingEnvelopes(activeCore)) completed = false
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
     return completed
 }
@@ -184,6 +223,7 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
     activeCore: MessagingCore,
 ) {
     if (session.pendingRetryJob?.isActive == true) return
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return
     val attempt = session.pendingRetryAttempts
     val nowMs = session.effectiveServerNowMs
     val hasPendingWork =
@@ -191,7 +231,13 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
             activeCore.journal.pendingDrafts(nowMs).isNotEmpty() ||
                 activeCore.journal.pending(nowMs).isNotEmpty()
         }
-    if (!hasPendingWork || session.isSessionClosed) return
+    if (
+        !hasPendingWork ||
+            session.isSessionClosed ||
+            !session.storageFaultLatch.canScheduleAutoRetry()
+    ) {
+        return
+    }
     val delayMs =
         PENDING_OUTBOX_RETRY_DELAYS_MS[
             attempt.coerceAtMost(PENDING_OUTBOX_RETRY_DELAYS_MS.lastIndex)]
@@ -203,7 +249,8 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
                 !session.isSessionClosed &&
                     session.ready &&
                     !session.needsReauthentication &&
-                    !session.needsDeviceRecovery
+                    !session.needsDeviceRecovery &&
+                    session.storageFaultLatch.canScheduleAutoRetry()
             ) {
                 session.synchronize()
             }
@@ -253,6 +300,7 @@ private suspend fun ChatSession.drainInboxPages(
                 handleDirectPacket(activeCore, raw, unknownSenders, pageCallSignals)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
+                if (recordStorageFault(error)) return false
                 if (error is RetiredPeerMessage)
                     continue // Never acknowledge unread ciphertext from an
                 // explicitly retired device.
@@ -476,7 +524,8 @@ private suspend fun ChatSession.resolveUnknownSenders(
             contacts = contacts + (peer to value)
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            if (recordStorageFault(error)) return
             /* Keep the securely received message even when its profile is unavailable. */
         }
     }
@@ -503,7 +552,8 @@ private suspend fun ChatSession.acknowledgeDirectReceipts(activeCore: MessagingC
                 continue
             }
             return false
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            recordStorageFault(error)
             return false
         }
     }
@@ -545,13 +595,15 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                 if (error.status == 429) break
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                if (recordStorageFault(error)) return
                 // Best-effort sealed delivery receipt; retained in journal for next sync.
             }
         }
     } catch (error: CancellationException) {
         throw error
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        recordStorageFault(error)
         // Sender certificate or transport unavailable; sealed receipts stay queued for retry.
     }
 }
@@ -577,6 +629,10 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
         } catch (error: Authentication.SignInRequired) {
             throw error
         } catch (error: Exception) {
+            if (recordStorageFault(error)) {
+                completed = false
+                break
+            }
             if (!handleDraftEncryptError(this, store, draft, error)) completed = false
         }
     }
@@ -640,6 +696,10 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, "failed") }
             setPeerNotice(envelope.recipient, ChatSession.explanation(appContext, error))
         } catch (error: Exception) {
+            if (recordStorageFault(error)) {
+                completed = false
+                break
+            }
             if (error is PeerIdentityChanged) {
                 markPeerRecoveryNeeded(error.peer)
                 setPeerNotice(error.peer, ChatSession.explanation(appContext, error))
@@ -653,6 +713,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
 private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: MessagingCore): Boolean {
     val controller = groups?.takeIf { it.remoteAvailable } ?: return true
     var completed = controller.synchronize()
+    if (!storageFaultLatch.canScheduleAutoRetry()) return false
     val pending = withContext(Dispatchers.IO) { controller.pendingReceipts() }
     for (id in pending) {
         try {
@@ -678,7 +739,8 @@ private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: Messagi
             }
             completed = false
             break
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            recordStorageFault(error)
             completed = false
             break
         }
@@ -862,25 +924,8 @@ internal fun isActionableGlobalNoticeError(error: Exception): Boolean =
             (isSessionFatalSendFailure(error) ||
                 error.code in setOf("account_suspended", "account_deleted")))
 
-internal fun isTransientSqliteBusy(error: Throwable): Boolean {
-    var cursor: Throwable? = error
-    var depth = 0
-    while (cursor != null && depth < 8) {
-        val name = cursor.javaClass.simpleName
-        val msg = cursor.message.orEmpty()
-        if (
-            name == "SQLiteDatabaseLockedException" ||
-                name == "SQLiteTableLockedException" ||
-                msg.contains("SQLITE_BUSY", ignoreCase = true) ||
-                msg.contains("database is locked", ignoreCase = true)
-        ) {
-            return true
-        }
-        cursor = cursor.cause
-        depth++
-    }
-    return false
-}
+internal fun isTransientSqliteBusy(error: Throwable): Boolean =
+    error is VaultBusyException || VaultSqliteDurability.isBusyOrLockedFailure(error)
 
 private suspend fun reloadSessionWithBusyRetry(session: ChatSession) {
     var attempt = 0
