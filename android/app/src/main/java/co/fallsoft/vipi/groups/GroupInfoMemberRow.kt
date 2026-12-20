@@ -36,6 +36,17 @@ import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 
 internal const val GROUP_INFO_INITIAL_VISIBLE_MEMBERS = 10
 
+internal data class GroupMemberRowActions(
+    val onReviewIdentity: () -> Unit,
+    val onReport: () -> Unit,
+    val onBlock: () -> Unit,
+    val onApprove: () -> Unit,
+    val onToggleAdmin: () -> Unit,
+    val onTransferOwnership: () -> Unit,
+    val onRemove: () -> Unit,
+    val onResync: (() -> Unit)? = null,
+)
+
 /**
  * Compact single-line group roster row (~64dp tall) replacing giant multi-button cards so
  * 200-member groups remain scannable and Invite / Leave controls stay reachable.
@@ -50,13 +61,7 @@ internal fun GroupInfoMemberRow(
     isBlocked: Boolean,
     blockBusy: Boolean,
     learningContext: LearningContextPayload?,
-    onReviewIdentity: () -> Unit,
-    onReport: () -> Unit,
-    onBlock: () -> Unit,
-    onApprove: () -> Unit,
-    onToggleAdmin: () -> Unit,
-    onTransferOwnership: () -> Unit,
-    onRemove: () -> Unit,
+    actions: GroupMemberRowActions,
 ) {
     val memberKey = member.id.toString().lowercase()
     var menuOpen by remember(member.id) { mutableStateOf(false) }
@@ -152,9 +157,21 @@ internal fun GroupInfoMemberRow(
                             text = { Text(stringResource(R.string.group_encryption_details)) },
                             onClick = {
                                 menuOpen = false
-                                onReviewIdentity()
+                                actions.onReviewIdentity()
                             },
                         )
+                        actions.onResync?.let { resync ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(stringResource(R.string.group_resync_encryption_action))
+                                },
+                                modifier = Modifier.testTag("group-member-resync-$memberKey"),
+                                onClick = {
+                                    menuOpen = false
+                                    resync()
+                                },
+                            )
+                        }
                         if (needsApproval) {
                             DropdownMenuItem(
                                 text = {
@@ -162,7 +179,7 @@ internal fun GroupInfoMemberRow(
                                 },
                                 onClick = {
                                     menuOpen = false
-                                    onApprove()
+                                    actions.onApprove()
                                 },
                             )
                         }
@@ -177,7 +194,7 @@ internal fun GroupInfoMemberRow(
                                 },
                                 onClick = {
                                     menuOpen = false
-                                    onToggleAdmin()
+                                    actions.onToggleAdmin()
                                 },
                             )
                             DropdownMenuItem(
@@ -186,7 +203,7 @@ internal fun GroupInfoMemberRow(
                                 },
                                 onClick = {
                                     menuOpen = false
-                                    onTransferOwnership()
+                                    actions.onTransferOwnership()
                                 },
                             )
                         }
@@ -195,7 +212,7 @@ internal fun GroupInfoMemberRow(
                             modifier = Modifier.testTag("group-member-report-$memberKey"),
                             onClick = {
                                 menuOpen = false
-                                onReport()
+                                actions.onReport()
                             },
                         )
                         if (!isBlocked) {
@@ -210,7 +227,7 @@ internal fun GroupInfoMemberRow(
                                 modifier = Modifier.testTag("group-member-block-$memberKey"),
                                 onClick = {
                                     menuOpen = false
-                                    onBlock()
+                                    actions.onBlock()
                                 },
                             )
                         }
@@ -224,7 +241,7 @@ internal fun GroupInfoMemberRow(
                                 },
                                 onClick = {
                                     menuOpen = false
-                                    onRemove()
+                                    actions.onRemove()
                                 },
                             )
                         }

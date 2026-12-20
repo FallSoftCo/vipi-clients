@@ -132,7 +132,7 @@ internal suspend fun ChatSession.refreshPeerBlock(peer: UUID) {
     if (version == (blockVersions[peer] ?: 0) && peer !in changingBlocks) {
         val changed = (peer in blockedPeers) != blocked
         applyLocalBlock(blocked, peer)
-        if (changed) suspendRunCatching { groups?.refresh() }
+        if (changed) suspendRunCatching { groups?.refresh(silent = true) }
     }
 }
 

@@ -3,6 +3,7 @@ package co.fallsoft.vipi.groups
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
@@ -35,6 +36,7 @@ internal class GroupsV2Coordinator(
     private val membership: GroupsMembership,
     val senderKeys: GroupsV2SenderKeys,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val onPeerRecoveryNeeded: (UUID) -> Unit = {},
 ) {
     constructor(
         account: UUID,
@@ -44,7 +46,8 @@ internal class GroupsV2Coordinator(
         membership: GroupsMembership,
         senderKeys: GroupsV2SenderKeys = GroupsV2SenderKeys(store.vault, core.store, core),
         workDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    ) : this(account, api, store, membership, senderKeys, workDispatcher)
+        onPeerRecoveryNeeded: (UUID) -> Unit = {},
+    ) : this(account, api, store, membership, senderKeys, workDispatcher, onPeerRecoveryNeeded)
 
     private val v2Api: GroupsV2Api
         get() = api.v2
@@ -361,11 +364,27 @@ internal class GroupsV2Coordinator(
                                 autoAcceptUnverifiedChange = largeGroupAutoAccept,
                             )
                         }
-                            .onFailure {
+                            .onFailure { failure ->
                                 failed++
-                                deviceByMember[peerId]?.let { dev ->
-                                    backoffSkips +=
-                                        Triple(peerId, dev, SkdmPeerSkipState.REASON_LOCAL_ERROR)
+                                if (failure is PeerIdentityChanged) {
+                                    claimSkippedIds += peerId
+                                    store.vault.transaction {
+                                        store.vault.put(
+                                            "peer-recovery-needed",
+                                            peerId.toString(),
+                                            byteArrayOf(1),
+                                        )
+                                    }
+                                    onPeerRecoveryNeeded(peerId)
+                                } else {
+                                    deviceByMember[peerId]?.let { dev ->
+                                        backoffSkips +=
+                                            Triple(
+                                                peerId,
+                                                dev,
+                                                SkdmPeerSkipState.REASON_LOCAL_ERROR,
+                                            )
+                                    }
                                 }
                             }
                     }
@@ -475,16 +494,25 @@ internal class GroupsV2Coordinator(
 
         val ciphertext =
             withContext(workDispatcher) {
-                val approvedRevision =
-                    membership.current(current.id)?.revision ?: message.membershipRevision
-                val payload =
-                    buildBroadcastPayload(
-                        group = current,
-                        message = message,
-                        approvedRevision = approvedRevision,
-                        nowMs = nowMs,
-                    )
-                senderKeys.encryptBroadcast(current.id, payload.encode(), nowMs)
+                senderKeys.encryptOrLoadPendingBroadcast(
+                    groupId = current.id,
+                    messageId = message.id,
+                    expectedEpoch = current.epoch,
+                    kind = "message",
+                    plaintextProvider = {
+                        val approvedRevision =
+                            membership.currentInTransaction(current.id)?.revision
+                                ?: message.membershipRevision
+                        buildBroadcastPayload(
+                                group = current,
+                                message = message,
+                                approvedRevision = approvedRevision,
+                                nowMs = nowMs,
+                            )
+                            .encode()
+                    },
+                    nowMs = nowMs,
+                )
             }
         val attachmentIds =
             message.attachments
@@ -499,21 +527,31 @@ internal class GroupsV2Coordinator(
                 .take(GroupsV2Policy.MAX_MENTIONS_PER_MESSAGE)
 
         val receipt =
-            v2Api.sendBroadcast(
-                current.id,
-                BroadcastSendRequest(
-                    messageId = message.id,
-                    expectedEpoch = current.epoch,
-                    kind = "message",
-                    ciphertext = ciphertext,
-                    attachmentIds = attachmentIds,
-                    mentionUserIds = boundedMentions,
-                    silent = message.silent || message.features.isNonTimelineEvent,
-                    createdAtMs = message.createdAt,
-                ),
-            )
+            try {
+                v2Api.sendBroadcast(
+                    current.id,
+                    BroadcastSendRequest(
+                        messageId = message.id,
+                        expectedEpoch = current.epoch,
+                        kind = "message",
+                        ciphertext = ciphertext,
+                        attachmentIds = attachmentIds,
+                        mentionUserIds = boundedMentions,
+                        silent = message.silent || message.features.isNonTimelineEvent,
+                        createdAtMs = message.createdAt,
+                    ),
+                )
+            } catch (failure: ServiceFailure) {
+                if (isTerminalBroadcastConflict(failure)) {
+                    withContext(workDispatcher) {
+                        senderKeys.clearPendingBroadcast(current.id, message.id)
+                    }
+                }
+                throw failure
+            }
         withContext(workDispatcher) {
             store.vault.transaction {
+                senderKeys.clearPendingBroadcastInTransaction(current.id, message.id)
                 if (!message.features.isNonTimelineEvent) {
                     LaunchFeedback.groupAccepted(
                         store.vault,
@@ -556,6 +594,7 @@ internal class GroupsV2Coordinator(
         blockedPeers: Set<UUID> = emptySet(),
         newJoinersForBootstrap: Set<UUID> = emptySet(),
         nowMs: Long = System.currentTimeMillis(),
+        messageId: UUID = UUID.randomUUID(),
     ): BroadcastReceipt {
         require(group.isV2)
         val mustRotate =
@@ -578,28 +617,57 @@ internal class GroupsV2Coordinator(
         )
         val ciphertext =
             withContext(workDispatcher) {
-                val clear = control.toCanonicalJson().toByteArray(Charsets.UTF_8)
-                senderKeys.encryptBroadcast(group.id, clear, nowMs)
-            }
-        val receipt =
-            v2Api.sendBroadcast(
-                group.id,
-                BroadcastSendRequest(
-                    messageId = UUID.randomUUID(),
+                senderKeys.encryptOrLoadPendingBroadcast(
+                    groupId = group.id,
+                    messageId = messageId,
                     expectedEpoch = group.epoch,
                     kind = "control",
-                    ciphertext = ciphertext,
-                    silent = true,
-                    createdAtMs = nowMs,
-                ),
-            )
+                    plaintextProvider = {
+                        control.toCanonicalJson().toByteArray(Charsets.UTF_8)
+                    },
+                    nowMs = nowMs,
+                )
+            }
+        val receipt =
+            try {
+                v2Api.sendBroadcast(
+                    group.id,
+                    BroadcastSendRequest(
+                        messageId = messageId,
+                        expectedEpoch = group.epoch,
+                        kind = "control",
+                        ciphertext = ciphertext,
+                        silent = true,
+                        createdAtMs = nowMs,
+                    ),
+                )
+            } catch (failure: ServiceFailure) {
+                if (isTerminalBroadcastConflict(failure)) {
+                    withContext(workDispatcher) {
+                        senderKeys.clearPendingBroadcast(group.id, messageId)
+                    }
+                }
+                throw failure
+            }
         withContext(workDispatcher) {
             store.vault.transaction {
+                senderKeys.clearPendingBroadcastInTransaction(group.id, messageId)
                 advanceLocalCursorAfterOwnSendInTransaction(group.id, receipt.seq)
             }
         }
         return receipt
     }
+
+    private fun isTerminalBroadcastConflict(failure: ServiceFailure): Boolean =
+        failure.status == 409 ||
+            failure.code in
+                setOf(
+                    "group_request_conflict",
+                    "group_epoch_changed",
+                    "group_recipients_changed",
+                    "group_unavailable",
+                    "group_member_unavailable",
+                )
 
     /**
      * Pulls ordered v2 broadcast ciphertexts above the local cursor, caches `group-approved` once
@@ -962,7 +1030,7 @@ internal class GroupsV2Coordinator(
         approvedRevision: Int,
         nowMs: Long,
     ): GroupV2BroadcastPayload =
-        GroupsV2BroadcastCodec.buildBroadcastPayload(
+        GroupsV2BroadcastCodec.buildBroadcastPayloadInTransaction(
             account,
             senderKeys.localDeviceId,
             store,

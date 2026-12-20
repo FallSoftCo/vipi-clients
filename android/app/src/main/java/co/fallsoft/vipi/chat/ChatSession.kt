@@ -194,6 +194,22 @@ internal class ChatSession(
     }
 
     var notice by mutableStateOf<String?>(null)
+    var peerNotices by mutableStateOf<Map<UUID, String>>(emptyMap())
+        internal set
+
+    internal fun peerNotice(peer: UUID): String? = peerNotices[peer]
+
+    internal fun setPeerNotice(peer: UUID, message: String?) {
+        peerNotices = if (message == null) peerNotices - peer else peerNotices + (peer to message)
+    }
+
+    internal fun clearPeerNotice(peer: UUID) {
+        if (peer in peerNotices) peerNotices = peerNotices - peer
+    }
+
+    internal val hasVault: Boolean
+        get() = sessionVault != null
+
     var lastProfileErrorCode by mutableStateOf<String?>(null)
         internal set
 
@@ -225,8 +241,43 @@ internal class ChatSession(
     internal var historyBusy = false
     internal var historyDone: CompletableDeferred<Unit>? = null
     internal var groupProtocolChecked = false
+    internal var hasCachedGroupProtocolVersion = false
     internal var cachedVaultLoadFailed = false
     internal var onPushRegistrationRetired: (() -> Unit)? = null
+    internal var onVaultOpened: ((ChatSession) -> Unit)? = null
+    private var lastPushVerifyMonoMs: Long = 0L
+
+    internal fun resetPushVerifyThrottle() {
+        lastPushVerifyMonoMs = 0L
+    }
+
+    internal suspend fun verifyServerPushRegistration(
+        force: Boolean = false,
+        nowMonoMs: Long = System.nanoTime() / 1_000_000L,
+    ): Boolean {
+        if (isSessionClosed || !ready || busy || needsReauthentication || needsDeviceRecovery) {
+            return false
+        }
+        val activeDevice = sessionCore?.device ?: return false
+        if (
+            !force &&
+                lastPushVerifyMonoMs > 0L &&
+                nowMonoMs >= lastPushVerifyMonoMs &&
+                nowMonoMs - lastPushVerifyMonoMs < PUSH_VERIFY_THROTTLE_MS
+        ) {
+            return false
+        }
+        lastPushVerifyMonoMs = nowMonoMs
+        return try {
+            applyServerProfile(sessionRequest("GET", "/v1/me", device = activeDevice))
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private var importedNames = emptyMap<UUID, String>()
     internal val blockVersions = mutableMapOf<UUID, Int>()
     internal val changingBlocks = mutableSetOf<UUID>()
@@ -710,6 +761,28 @@ internal class ChatSession(
 
     suspend fun synchronize(backgroundPush: Boolean = false) = runSynchronize(backgroundPush)
 
+    internal suspend fun retryOutgoingMessage(peer: UUID, item: ChatItem) {
+        if (isSessionClosed || !ready) return
+        if (item.state in setOf("queued", "pending")) {
+            pendingRetryAttempts = 0
+            pendingRetryJob?.cancel()
+            pendingRetryJob = null
+            synchronize()
+            return
+        }
+        if (
+            item.state == "failed" &&
+                item.attachments.isEmpty() &&
+                item.text.isNotBlank() &&
+                item.features.reaction == null
+        ) {
+            sendWithFeatures(item.text, peer, features = item.features, silent = item.silent)
+            synchronize()
+        } else if (item.state == "failed") {
+            synchronize()
+        }
+    }
+
     fun requestSynchronize() {
         if (isSessionClosed || !ready || needsReauthentication) return
         pendingRetryAttempts = 0
@@ -783,6 +856,8 @@ internal class ChatSession(
         newMessageObservers.clear()
         incomingBannerObservers.clear()
         onPushRegistrationRetired = null
+        onVaultOpened = null
+        peerNotices = emptyMap()
         sessionTranslations.close()
         isSessionClosed = true
         ready = false
@@ -800,6 +875,7 @@ internal class ChatSession(
         voiceDrafts?.close()
         voiceDrafts = null
         profile?.id?.let { accountId ->
+            AttachmentRepository.unregisterProtectedBlobsProvider(accountId)
             runCatching { AttachmentRepository(appContext, accountId).cleanupVerifiedTempFiles() }
         }
         sessionVault?.close()
@@ -828,6 +904,8 @@ internal class ChatSession(
     ): JSONObject = performSessionRequest(method, path, body, device, query)
 
     companion object {
+        internal const val PUSH_VERIFY_THROTTLE_MS = 30_000L
+
         fun explanation(context: Context, error: Exception): String =
             explainChatFailure(context, error)
     }

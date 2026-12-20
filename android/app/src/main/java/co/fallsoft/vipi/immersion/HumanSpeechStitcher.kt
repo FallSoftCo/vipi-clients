@@ -485,6 +485,7 @@ internal class HumanSpeechStitcher(
                 PronunciationCapabilities(
                     totalWordCount = plan.spans.size,
                     matchedHumanWordCount = humanCount,
+                    hasNeuralTts = plan.capabilities.hasNeuralTts,
                 )
             )
         if (!achievedCoverage) return null
@@ -523,6 +524,7 @@ internal class HumanSpeechStitcher(
                 cursor += msToSamples(word.pauseAfterMs)
             }
         }
+        applySmoothTailFadeOut(output, msToSamples(TAIL_FADE_OUT_MS))
 
         val marks = timedWords.map { SpeechMark(it.startUtf16, it.endUtf16, it.startFrame) }
         val wave = PcmWave(SAMPLE_RATE, 1, OggOpusDecoder.pcm16ShortsToBytes(output), marks)
@@ -644,7 +646,10 @@ internal class HumanSpeechStitcher(
         const val CROSSFADE_SAMPLES = HumanSpeechDsp.CROSSFADE_SAMPLES
         const val ROOM_TONE_DBFS = HumanSpeechDsp.ROOM_TONE_DBFS
         const val LEAD_PAD_MS = 12
-        const val TAIL_PAD_MS = 20
+        const val TAIL_PAD_MS = 160
+        const val TAIL_FADE_OUT_MS = 20
+        const val MIN_NEURAL_BRIDGE_WORD_MS = 45
+        private const val MIN_NEURAL_BRIDGE_PEAK_ABS = 200
         const val COMPOUND_GAP_NORMAL_MS = 20
         const val COMPOUND_GAP_SLOW_MS = 50
 
@@ -709,10 +714,31 @@ internal class HumanSpeechStitcher(
         ): ShortArray? {
             if (fallback == null || fallback.isEmpty()) return null
             val conditioned = conditionNeuralBridgeWord(fallback)
-            if (conditioned.isEmpty() || conditioned.size > maxNeuralBridgeWordSamples(token)) {
+            val minSamples = msToSamples(MIN_NEURAL_BRIDGE_WORD_MS)
+            if (
+                conditioned.size < minSamples ||
+                    conditioned.size > maxNeuralBridgeWordSamples(token)
+            ) {
                 return null
             }
+            var peakAbs = 0
+            for (sample in conditioned) {
+                val magnitude = abs(sample.toInt())
+                if (magnitude > peakAbs) peakAbs = magnitude
+            }
+            if (peakAbs < MIN_NEURAL_BRIDGE_PEAK_ABS) return null
             return conditioned
+        }
+
+        internal fun applySmoothTailFadeOut(pcm: ShortArray, fadeSamples: Int) {
+            val count = minOf(fadeSamples, pcm.size)
+            if (count <= 1) return
+            val start = pcm.size - count
+            for (i in 0 until count) {
+                val gain =
+                    0.5 * (1.0 + kotlin.math.cos(Math.PI * i.toDouble() / (count - 1).toDouble()))
+                pcm[start + i] = (pcm[start + i] * gain).roundToInt().toShort()
+            }
         }
 
         private fun seedFor(text: String, mode: PronunciationPlaybackMode): Long {

@@ -421,7 +421,21 @@ internal suspend fun ChatSession.commitPeerRecovery(compared: SignalKeys.Recover
     )
     activeCore.keys.confirmRecovery(compared, response)
     peersNeedingRecovery = peersNeedingRecovery - compared.peer
+    clearPeerNotice(compared.peer)
     notice = appContext.getString(R.string.security_encryption_updated_notice)
+    groups?.let { groupSession ->
+        groupSession.groups
+            .filter { snap -> snap.isV2 && snap.members.any { it.id == compared.peer } }
+            .forEach { snap ->
+                suspendRunCatching {
+                    groupSession.v2.distributeMissingSkdms(
+                        group = snap,
+                        blockedPeers = blockedPeers,
+                        onlyTargets = setOf(compared.peer),
+                    )
+                }
+            }
+    }
     reloadSession()
     synchronize()
 }

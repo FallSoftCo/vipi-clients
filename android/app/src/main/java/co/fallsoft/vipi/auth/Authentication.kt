@@ -140,6 +140,9 @@ internal constructor(
     var signInRevision by mutableStateOf(0)
         internal set
 
+    var suggestedDisplayName by mutableStateOf<String?>(null)
+        internal set
+
     internal fun activateLinkedSubject(nextUser: String) {
         generation = UUID.randomUUID()
         userID = nextUser
@@ -713,6 +716,7 @@ internal constructor(
             result.getString("refresh_token").also {
                 require(it.isNotBlank() && it.length <= 16_384)
             }
+        extractSuggestedDisplayName(result)?.let { suggestedDisplayName = it }
         return authority.tag(
             JSONObject()
                 .put("userID", subject)
@@ -757,6 +761,7 @@ internal constructor(
             records.remove("pending-sign-in")
             records.remove("pending-identity-link")
             userID = null
+            suggestedDisplayName = null
             signInRevision++
         }
         appContextOrNull?.let { ctx ->
@@ -781,6 +786,20 @@ internal constructor(
 
     companion object {
         internal const val RECORD_FORCE_FRESH_AUTH = "force-fresh-auth"
+
+        internal fun extractSuggestedDisplayName(result: JSONObject): String? {
+            val userObj = result.optJSONObject("user")
+            val first =
+                (userObj?.optString("first_name", "")?.takeIf { it.isNotBlank() }
+                        ?: result.optString("first_name", ""))
+                    .trim()
+            val last =
+                (userObj?.optString("last_name", "")?.takeIf { it.isNotBlank() }
+                        ?: result.optString("last_name", ""))
+                    .trim()
+            val combined = listOf(first, last).filter { it.isNotEmpty() }.joinToString(" ").trim()
+            return combined.takeIf { it.isNotEmpty() }
+        }
 
         internal fun markForceFreshAuthNextSignIn(context: Context) {
             runCatching {

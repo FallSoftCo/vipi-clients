@@ -380,6 +380,13 @@ internal class SignalKeys(
             if (existingDevice != null && existingDevice != device.toString()) {
                 vault.put("retired-peer-device", "$peer/$existingDevice", byteArrayOf(1))
             }
+            val skipSuffix = "/${peer.toString().lowercase(java.util.Locale.ROOT)}"
+            vault
+                .ids("group-sk-skip")
+                .filter { it.endsWith(skipSuffix) }
+                .forEach {
+                    vault.remove("group-sk-skip", it)
+                }
             recordPeerIdentityRecoveredInTransaction(vault, peer)
         }
         SessionBuilder(store, address, SignalProtocolAddress(vault.account.toString(), 1))
@@ -620,6 +627,13 @@ internal class SignalKeys(
         internal fun recordPeerIdentityRecoveredInTransaction(vault: VaultStore, peer: UUID) {
             vault.remove("pending-recovery", peer.toString())
             vault.remove("peer-recovery-needed", peer.toString())
+            val skipSuffix = "/${peer.toString().lowercase(java.util.Locale.ROOT)}"
+            vault
+                .ids("group-sk-skip")
+                .filter { it.endsWith(skipSuffix) }
+                .forEach {
+                    vault.remove("group-sk-skip", it)
+                }
             PeerPaymentProfileStore.markIdentityChangeInTransaction(vault, peer)
         }
     }

@@ -19,6 +19,7 @@ import org.json.JSONObject
 internal data class PendingV2ControlRecord(
     val key: String,
     val groupId: UUID,
+    val messageId: UUID,
     val control: CompactGroupControl,
     val bootstrapTargets: Set<UUID>,
     val createdAtMs: Long,
@@ -34,9 +35,18 @@ internal fun enqueuePendingV2ControlInTransaction(
     val gid = groupId.toString().lowercase(Locale.ROOT)
     val rev = control.toRevision.coerceAtLeast(0).toString().padStart(10, '0')
     val key = "$gid/$rev/${control.action.wire}"
+    val existingId =
+        vault.get(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, key)?.let { raw ->
+            runCatching {
+                GroupsStore.json(raw).optString("message_id", "").takeIf { it.isNotEmpty() }
+            }
+                .getOrNull()
+        }
+    val messageId = existingId ?: UUID.randomUUID().toString().lowercase(Locale.ROOT)
     val payload =
         JSONObject()
             .put("group_id", gid)
+            .put("message_id", messageId)
             .put("control_json", control.toCanonicalJson())
             .put(
                 "bootstrap_targets",
@@ -69,9 +79,17 @@ internal fun listPendingV2Controls(vault: VaultStore, groupId: UUID): List<Pendi
                                 .getOrNull()
                                 ?.let(targets::add)
                         }
+                        val messageId =
+                            obj.optString("message_id", "")
+                                .takeIf { it.isNotEmpty() }
+                                ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                                ?: UUID.nameUUIDFromBytes(
+                                    "v2-control:$key".toByteArray(Charsets.UTF_8)
+                                )
                         PendingV2ControlRecord(
                             key = key,
                             groupId = UUID.fromString(obj.getString("group_id")),
+                            messageId = messageId,
                             control = control,
                             bootstrapTargets = targets,
                             createdAtMs = obj.optLong("created_at_ms", 0L),
@@ -115,6 +133,7 @@ internal suspend fun flushPendingV2Controls(
                 blockedPeers = blockedPeers,
                 newJoinersForBootstrap = record.bootstrapTargets,
                 nowMs = nowMs,
+                messageId = record.messageId,
             )
             store.vault.transaction {
                 store.vault.remove(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, record.key)
@@ -123,6 +142,19 @@ internal suspend fun flushPendingV2Controls(
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: ServiceFailure) {
+            if (failure.code == "group_request_conflict" || failure.status == 409) {
+                store.vault.transaction {
+                    store.vault.remove(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, record.key)
+                    v2.senderKeys.clearPendingBroadcastInTransaction(
+                        activeGroup.id,
+                        record.messageId,
+                    )
+                }
+                suspendRunCatching { v2.syncRosterDelta(activeGroup) }
+                    .getOrNull()
+                    ?.let { activeGroup = it }
+                continue
+            }
             if (failure.code == "group_epoch_changed") {
                 val refreshed =
                     suspendRunCatching { v2.syncRosterDelta(activeGroup) }.getOrNull() ?: break
@@ -140,6 +172,7 @@ internal suspend fun flushPendingV2Controls(
                         blockedPeers = blockedPeers,
                         newJoinersForBootstrap = record.bootstrapTargets,
                         nowMs = nowMs,
+                        messageId = record.messageId,
                     )
                     store.vault.transaction {
                         store.vault.remove(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, record.key)
@@ -147,6 +180,23 @@ internal suspend fun flushPendingV2Controls(
                     sent++
                 } catch (cancelRetry: CancellationException) {
                     throw cancelRetry
+                } catch (retryFailure: ServiceFailure) {
+                    if (
+                        retryFailure.code == "group_request_conflict" || retryFailure.status == 409
+                    ) {
+                        store.vault.transaction {
+                            store.vault.remove(
+                                GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX,
+                                record.key,
+                            )
+                            v2.senderKeys.clearPendingBroadcastInTransaction(
+                                activeGroup.id,
+                                record.messageId,
+                            )
+                        }
+                        continue
+                    }
+                    break
                 } catch (_: Exception) {
                     // Preserve in durable outbox for next sync; stop to preserve hash-chain order.
                     break

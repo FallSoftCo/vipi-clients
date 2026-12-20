@@ -79,6 +79,7 @@ internal fun GroupInfoScreen(
     val groupSharing =
         remember(chatRevision, groupRef) { chat.isChatLanguageSharingEnabled(groupRef) }
     val approvedMemberIds = remember(revision, groupID) { session.approvedMemberIds(groupID) }
+    val isUnbootstrapped = remember(revision, groupID, group) { session.isUnbootstrapped(groupID) }
     var reportableMessages by remember(groupID) { mutableStateOf<List<GroupMessage>>(emptyList()) }
     LaunchedEffect(revision, groupID, chat.blockedPeers) {
         reportableMessages =
@@ -201,6 +202,10 @@ internal fun GroupInfoScreen(
                                 stringResource(R.string.group_departed_roster_detail),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
+                        }
+                    if (isUnbootstrapped)
+                        item(key = "group-unbootstrapped-banner") {
+                            GroupUnbootstrappedBanner(group, session.account)
                         }
                     if (session.hasMembershipConflict(groupID))
                         item {
@@ -446,6 +451,7 @@ internal fun GroupInfoScreen(
                         } else {
                             filteredMembers
                         }
+                    val activeBootstrapped = !isUnbootstrapped && session.isActive(groupID)
                     items(visibleMembers, key = { it.id }) { member ->
                         val isSelf = member.id == session.account
                         val memberLearningContext =
@@ -454,46 +460,33 @@ internal fun GroupInfoScreen(
                             member = member,
                             isSelf = isSelf,
                             needsApproval =
-                                member.id !in approvedMemberIds &&
-                                    session.isActive(groupID) &&
+                                activeBootstrapped &&
+                                    member.id !in approvedMemberIds &&
                                     group.manages(session.account) &&
                                     !isSelf,
                             canManageRoles =
-                                session.isActive(groupID) &&
+                                activeBootstrapped &&
                                     group.role(session.account) == GroupRole.OWNER &&
                                     !isSelf,
                             canRemove =
-                                session.isActive(groupID) &&
-                                    group.removes(session.account, member.id),
+                                activeBootstrapped && group.removes(session.account, member.id),
                             isBlocked = member.id in chat.blockedPeers,
                             blockBusy = blockBusy,
                             learningContext = memberLearningContext,
-                            onReviewIdentity = { reviewIdentity(member.id) },
-                            onReport = {
-                                reportTarget =
-                                    GroupReportTarget(
-                                        peer = member.id,
-                                        peerName = member.name,
-                                        message = null,
-                                    )
-                            },
-                            onBlock = {
-                                blockTarget =
-                                    GroupMemberBlockTarget(id = member.id, name = member.name)
-                            },
-                            onApprove = {
-                                confirmation = approveMemberConfirmation(chat.appContext, member)
-                            },
-                            onToggleAdmin = {
-                                confirmation = toggleAdminConfirmation(chat.appContext, member)
-                            },
-                            onTransferOwnership = {
-                                confirmation =
-                                    transferOwnershipConfirmation(chat.appContext, member)
-                            },
-                            onRemove = {
-                                confirmation = removeMemberConfirmation(chat.appContext, member)
-                            },
+                            actions =
+                                buildGroupMemberRowActions(
+                                    context = chat.appContext,
+                                    session = session,
+                                    group = group,
+                                    member = member,
+                                    isUnbootstrapped = isUnbootstrapped,
+                                    scope = scope,
+                                    onReviewIdentity = { reviewIdentity(member.id) },
+                                    onReport = { reportTarget = it },
+                                    onBlock = { blockTarget = it },
+                                    onConfirm = { confirmation = it },
+                                    onSafetyNotice = { safetyNotice = it },
+                                ),
                         )
                     }
                     if (
@@ -519,35 +512,14 @@ internal fun GroupInfoScreen(
                         }
                     }
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                            Text(
-                                stringResource(R.string.group_privacy_summary),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                stringResource(R.string.group_leave_privacy_note),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            OutlinedButton(
-                                enabled = session.isActive(groupID),
-                                onClick = {
-                                    val isOwner =
-                                        session.isActive(groupID) &&
-                                            group.role(session.account) == GroupRole.OWNER
-                                    confirmation =
-                                        leaveGroupConfirmation(
-                                            chat.appContext,
-                                            group.title,
-                                            isOwner,
-                                        )
-                                },
-                            ) {
-                                Text(
-                                    stringResource(R.string.group_leave_action),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
+                        GroupLeaveSection(
+                            context = chat.appContext,
+                            active = session.isActive(groupID),
+                            group = group,
+                            account = session.account,
+                            isUnbootstrapped = isUnbootstrapped,
+                            onConfirmLeave = { confirmation = it },
+                        )
                     }
                 }
                 item { GroupNotice(session) }
@@ -712,6 +684,114 @@ internal fun GroupInfoScreen(
         onDismiss = { blockTarget = null },
         onBlocked = onLeft,
         scope = scope,
+        isV2 = group?.isV2 == true,
+    )
+}
+
+@Composable
+private fun GroupUnbootstrappedBanner(group: GroupSnapshot, account: UUID) {
+    val soleOwner =
+        group.role(account) == GroupRole.OWNER &&
+            group.members.none { it.id != account && it.role != GroupRole.MEMBER }
+    Column(
+        Modifier.fillMaxWidth().testTag("group-unbootstrapped-banner"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.group_unbootstrapped_banner_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            stringResource(
+                if (soleOwner) R.string.group_unbootstrapped_sole_owner_detail
+                else R.string.group_unbootstrapped_banner_detail
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun GroupLeaveSection(
+    context: android.content.Context,
+    active: Boolean,
+    group: GroupSnapshot,
+    account: UUID,
+    isUnbootstrapped: Boolean,
+    onConfirmLeave: (GroupConfirmation) -> Unit,
+) {
+    val isOwner = active && group.role(account) == GroupRole.OWNER
+    val soleOwnerBlocked = isOwner && group.members.size > 1 && !isUnbootstrapped
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Text(
+            stringResource(R.string.group_privacy_summary),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            stringResource(R.string.group_leave_privacy_note),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (soleOwnerBlocked) {
+            Text(
+                stringResource(R.string.group_leave_transfer_first_detail),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        OutlinedButton(
+            enabled = active && !soleOwnerBlocked,
+            onClick = {
+                onConfirmLeave(
+                    leaveGroupConfirmation(context, group.title, isOwner && !isUnbootstrapped)
+                )
+            },
+        ) {
+            Text(
+                stringResource(R.string.group_leave_action),
+                color =
+                    if (active && !soleOwnerBlocked) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun buildGroupMemberRowActions(
+    context: android.content.Context,
+    session: GroupsSession,
+    group: GroupSnapshot,
+    member: GroupMember,
+    isUnbootstrapped: Boolean,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onReviewIdentity: () -> Unit,
+    onReport: (GroupReportTarget) -> Unit,
+    onBlock: (GroupMemberBlockTarget) -> Unit,
+    onConfirm: (GroupConfirmation) -> Unit,
+    onSafetyNotice: (String) -> Unit,
+): GroupMemberRowActions {
+    val canResync =
+        !isUnbootstrapped &&
+            session.isActive(group.id) &&
+            group.manages(session.account) &&
+            member.id != session.account
+    return GroupMemberRowActions(
+        onReviewIdentity = onReviewIdentity,
+        onReport = { onReport(GroupReportTarget(member.id, member.name, null)) },
+        onBlock = { onBlock(GroupMemberBlockTarget(member.id, member.name)) },
+        onApprove = { onConfirm(approveMemberConfirmation(context, member)) },
+        onToggleAdmin = { onConfirm(toggleAdminConfirmation(context, member)) },
+        onTransferOwnership = { onConfirm(transferOwnershipConfirmation(context, member)) },
+        onRemove = { onConfirm(removeMemberConfirmation(context, member)) },
+        onResync =
+            if (canResync) {
+                {
+                    scope.launch {
+                        if (session.sendResyncToMember(group.id, member.id)) {
+                            onSafetyNotice(context.getString(R.string.group_resync_sent_notice))
+                        }
+                    }
+                }
+            } else null,
     )
 }
 

@@ -1,9 +1,11 @@
 package co.fallsoft.vipi.groups
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ConversationReactions
@@ -40,7 +42,9 @@ internal class GroupsSession(
     internal val blockedPeersProvider: () -> Set<UUID> = { emptySet() },
     internal val uploadAttachment: (suspend (AttachmentManifest) -> Unit)? = null,
     internal val onGroupRead: (UUID) -> Unit = {},
+    internal val appContext: Context? = null,
 ) {
+    internal var onPeerRecoveryNeeded: (UUID) -> Unit = {}
     var remoteAvailable by mutableStateOf(false)
         internal set
 
@@ -73,7 +77,15 @@ internal class GroupsSession(
     internal val membership = GroupsMembership(store.vault)
     internal val controls = GroupsControlCrypto(store.vault, crypto.messagingCore)
     internal val recovery = GroupsRecoveryJournal(store.vault)
-    internal val v2 = GroupsV2Coordinator(account, api, store, crypto.messagingCore, membership)
+    internal val v2 =
+        GroupsV2Coordinator(
+            account = account,
+            api = api,
+            store = store,
+            core = crypto.messagingCore,
+            membership = membership,
+            onPeerRecoveryNeeded = { peerId -> onPeerRecoveryNeeded(peerId) },
+        )
     var recoveryReview by mutableStateOf<GroupRecoveryReview?>(null)
         internal set
 
@@ -99,6 +111,11 @@ internal class GroupsSession(
     fun group(id: UUID) = (groups + departedGroups).firstOrNull { it.id == id }
 
     fun isActive(id: UUID) = groups.any { it.id == id }
+
+    fun isUnbootstrapped(id: UUID): Boolean {
+        val observed = revision
+        return !closed && isActive(id) && membership.current(id) == null
+    }
 
     fun hasMembershipConflict(id: UUID): Boolean {
         val observed = revision
@@ -194,7 +211,7 @@ internal class GroupsSession(
         }
     }
 
-    suspend fun refresh(): Boolean {
+    suspend fun refresh(silent: Boolean = false): Boolean {
         if (closed) return false
         val waitFor =
             synchronized(syncStateLock) {
@@ -213,7 +230,7 @@ internal class GroupsSession(
         try {
             while (!closed) {
                 succeeded = false
-                succeeded = perform { performRefreshBody() } == true
+                succeeded = perform(silent = silent) { performRefreshBody() } == true
                 val shouldRepeat =
                     synchronized(syncStateLock) {
                         if (refreshPending && !closed) {
@@ -368,18 +385,18 @@ internal class GroupsSession(
     internal fun completed(scope: String) =
         store.vault.transaction { store.vault.remove("group-operation", scope) }
 
-    internal suspend fun <T> perform(action: suspend () -> T): T? {
+    internal suspend fun <T> perform(silent: Boolean = false, action: suspend () -> T): T? {
         if (closed) return null
         return operationMutex.withLock {
             if (closed) return@withLock null
             busy = true
-            notice = null
+            if (!silent) notice = null
             try {
                 action().takeUnless { closed }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                notice = explanation(error)
+                if (!silent) notice = explanation(error, appContext)
                 null
             } finally {
                 busy = false
@@ -556,8 +573,12 @@ internal class GroupsSession(
         return true
     }
 
-    suspend fun retry(message: GroupMessage, mentionUserIds: List<UUID> = emptyList()) {
-        perform {
+    suspend fun retry(
+        message: GroupMessage,
+        mentionUserIds: List<UUID> = emptyList(),
+        silent: Boolean = false,
+    ) {
+        perform(silent = silent) {
             val activeGroup = group(message.group)
             require(isActive(message.group) && activeGroup?.role(account) != null) {
                 "You’re no longer in this group. Your saved messages remain on this device."
@@ -581,6 +602,18 @@ internal class GroupsSession(
                 } catch (failure: ServiceFailure) {
                     if (failure.code == "group_epoch_changed") {
                         suspendRunCatching { v2.syncRosterDelta(activeGroup).also(::put) }
+                    }
+                    if (failure.code == "group_request_conflict" || failure.status == 409) {
+                        suspendRunCatching {
+                            v2.syncGroupBroadcasts(activeGroup, blockedPeersProvider())
+                        }
+                        if (
+                            store.message(message.group, message.id)?.delivery ==
+                                GroupDelivery.ACCEPTED
+                        ) {
+                            revision++
+                            return@perform true
+                        }
                     }
                     val state = mapSendFailure(failure, message.delivery)
                     if (state != message.delivery) {
@@ -633,16 +666,23 @@ internal class GroupsSession(
     }
 
     private fun mapSendFailure(failure: ServiceFailure, fallback: GroupDelivery): GroupDelivery =
-        when (failure.code) {
-            "group_epoch_changed",
-            "group_recipients_changed",
-            "group_unavailable",
-            "group_member_unavailable" -> GroupDelivery.MEMBERSHIP_CHANGED
-            "recipient_identity_changed",
-            "peer_identity_review_required" -> GroupDelivery.IDENTITY_CHANGED
-            "chat_features_unavailable",
-            "media_unavailable",
-            "media_not_ready" -> GroupDelivery.FAILED
+        when {
+            failure.code in
+                setOf(
+                    "group_epoch_changed",
+                    "group_recipients_changed",
+                    "group_unavailable",
+                    "group_member_unavailable",
+                ) -> GroupDelivery.MEMBERSHIP_CHANGED
+            failure.code in setOf("recipient_identity_changed", "peer_identity_review_required") ->
+                GroupDelivery.IDENTITY_CHANGED
+            failure.code in
+                setOf(
+                    "chat_features_unavailable",
+                    "media_unavailable",
+                    "media_not_ready",
+                    "group_request_conflict",
+                ) || failure.status == 409 -> GroupDelivery.FAILED
             else -> fallback
         }
 
@@ -729,10 +769,10 @@ internal class GroupsSession(
 
     private suspend fun runSynchronizePass(): Boolean =
         executeGroupsSynchronizePass(
-            refresh = ::refresh,
+            refresh = { refresh(silent = true) },
             groups = { groups },
             isClosed = { closed },
-            retryHeld = ::retryHeld,
+            retryHeld = { retryHeld(it, silent = true) },
             flushControls = { g -> flushPendingV2Controls(store, v2, g, blockedPeersProvider()) },
             syncV2Broadcasts = { g ->
                 val synced =
@@ -748,12 +788,14 @@ internal class GroupsSession(
                         .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
                         .sortedBy { it.createdAt }
                         .take(50)
-                queued.forEach { if (!closed) retry(it) }
+                queued.forEach { if (!closed) retry(it, silent = true) }
             },
         )
 
     suspend fun ensureFullRoster(groupId: UUID): GroupSnapshot? =
-        group(groupId)?.let { current -> perform { v2.ensureFullRoster(current).also(::put) } }
+        group(groupId)?.let { current ->
+            perform(silent = true) { v2.ensureFullRoster(current).also(::put) }
+        }
 
     suspend fun setPushLevel(group: GroupSnapshot, level: GroupPushLevel): Boolean =
         perform {
@@ -820,13 +862,13 @@ internal class GroupsSession(
         return if (closed) emptyList() else controls.heldEnvelopes().filter { it.group == group }
     }
 
-    fun retryHeld(group: UUID) {
+    fun retryHeld(group: UUID, silent: Boolean = true) {
         try {
             crypto.heldEnvelopes().filter { it.group == group }.forEach { receive(it) }
             controls.heldEnvelopes().filter { it.group == group }.forEach { receiveControl(it) }
             revision++
         } catch (error: Exception) {
-            notice = explanation(error)
+            if (!silent) notice = explanation(error, appContext)
         }
     }
 
@@ -895,7 +937,8 @@ internal class GroupsSession(
             }
             if (message == null)
                 notice =
-                    "A group message is held securely. Review the sender’s encryption identity before opening it."
+                    appContext?.getString(R.string.group_error_held_identity)
+                        ?: "A group message is held securely. Review the sender’s encryption identity before opening it."
         }
     }
 
@@ -942,35 +985,73 @@ internal class GroupsSession(
     }
 
     companion object {
-        fun explanation(error: Exception): String {
-            if (error is PeerIdentityChanged)
-                return "Someone’s encryption identity changed. Review their encryption details before sending."
-            if (error is ServiceFailure)
+        fun explanation(error: Exception, context: Context? = null): String {
+            fun text(resId: Int, fallback: String): String = context?.getString(resId) ?: fallback
+            if (error is PeerIdentityChanged) {
+                return text(
+                    R.string.group_error_identity_changed,
+                    "Someone’s encryption identity changed. Review their encryption details before sending.",
+                )
+            }
+            if (error is ServiceFailure) {
                 return when {
                     error.status == 429 && error.code == "group_limit_reached" ->
-                        "You’ve reached the limit on active groups. Leave an unused group and try again."
+                        text(
+                            R.string.group_error_limit_reached,
+                            "You’ve reached the limit on active groups. Leave an unused group and try again.",
+                        )
                     error.status == 429 && error.code == "report_limit_reached" ->
-                        "You’ve submitted too many reports recently. Please wait a little while before trying again."
+                        text(
+                            R.string.group_error_report_limit,
+                            "You’ve submitted too many reports recently. Please wait a little while before trying again.",
+                        )
                     error.status == 429 ->
-                        "Too many requests right now. Please wait a moment and try again."
+                        text(
+                            R.string.group_error_rate_limited,
+                            "Too many requests right now. Please wait a moment and try again.",
+                        )
                     error.code == "group_epoch_changed" ||
                         error.code == "group_recipients_changed" ->
-                        "The group changed. Refresh to review the people, then send your message again."
-                    error.code == "group_full" -> "This group is already full."
+                        text(
+                            R.string.group_error_changed_refresh,
+                            "The group changed. Refresh to review the people, then try again.",
+                        )
+                    error.code == "group_full" ->
+                        text(R.string.group_error_full, "This group is already full.")
                     error.code == "groups_not_available" ->
-                        "Groups aren’t available on this service yet."
+                        text(
+                            R.string.group_error_not_available,
+                            "Groups aren’t available on this service yet.",
+                        )
                     error.code == "recipient_identity_changed" ||
                         error.code == "peer_identity_review_required" ->
-                        "Someone’s encryption identity changed. Review their encryption details before sending."
+                        text(
+                            R.string.group_error_identity_changed,
+                            "Someone’s encryption identity changed. Review their encryption details before sending.",
+                        )
                     error.code == "group_member_device_unavailable" ->
-                        "Someone needs to reconnect their device before this message can be sent to everyone."
+                        text(
+                            R.string.group_error_member_device_unavailable,
+                            "Someone needs to reconnect their device before this message can be sent to everyone.",
+                        )
                     else ->
-                        "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online."
+                        text(
+                            R.string.group_error_offline_saved,
+                            "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online.",
+                        )
                 }
-            return if (error is IllegalArgumentException || error is IllegalStateException)
-                error.message ?: "This group couldn’t be updated. Refresh and try again."
-            else
-                "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online."
+            }
+            return if (error is IllegalArgumentException || error is IllegalStateException) {
+                text(
+                    R.string.group_error_update_failed,
+                    "This group couldn’t be updated. Refresh and try again.",
+                )
+            } else {
+                text(
+                    R.string.group_error_offline_saved,
+                    "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online.",
+                )
+            }
         }
     }
 }

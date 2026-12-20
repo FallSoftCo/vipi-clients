@@ -19,6 +19,7 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -46,11 +47,26 @@ internal class AttachmentRepository(
 ) {
     companion object {
         const val DEFAULT_MAX_DISK_CACHE_BYTES = 512L * 1024L * 1024L
+        const val RAW_STAGING_MAX_BYTES = 200L * 1024L * 1024L
         private const val MAX_VERIFIED_TEMP_FILES = 16
         private const val MAX_VERIFIED_TEMP_BYTES = 64L * 1024L * 1024L
         private val process = UUID.randomUUID().toString()
         private val cleaned = mutableSetOf<String>()
         private val quotaLock = Any()
+        private val protectedBlobProviders = ConcurrentHashMap<UUID, () -> Set<String>>()
+
+        internal fun registerProtectedBlobsProvider(account: UUID, provider: () -> Set<String>) {
+            protectedBlobProviders[account] = provider
+        }
+
+        internal fun unregisterProtectedBlobsProvider(account: UUID) {
+            protectedBlobProviders.remove(account)
+        }
+
+        internal fun protectedFilesForAccount(account: UUID): Set<String> = runCatching {
+            protectedBlobProviders[account]?.invoke().orEmpty()
+        }
+            .getOrDefault(emptySet())
 
         internal fun enforceDirectoryQuota(
             directory: File,
@@ -177,7 +193,7 @@ internal class AttachmentRepository(
                     MediaMetadataStripper.copyBoundedToTempFile(
                         input = input,
                         output = rawSource,
-                        maxBytes = MediaCryptography.MAX_BYTES,
+                        maxBytes = RAW_STAGING_MAX_BYTES,
                         checkCancelled = { execution.ensureActive() },
                     )
                 }
@@ -270,6 +286,9 @@ internal class AttachmentRepository(
                         payloadToSeal = rawSource
                     }
                 }
+                require(payloadToSeal.length() in 1..MediaCryptography.MAX_BYTES) {
+                    "Attachment exceeds maximum allowed size"
+                }
                 val (original, originalFile) =
                     payloadToSeal.inputStream().use { cleanInput ->
                         MediaCryptography.seal(
@@ -306,13 +325,7 @@ internal class AttachmentRepository(
                     }
                 }
                 execution.ensureActive()
-                if (!preview) {
-                    enforceDirectoryQuota(
-                        root,
-                        maxDiskCacheBytes,
-                        protectedFiles = created.mapTo(HashSet()) { it.name },
-                    )
-                }
+                enforceAccountQuotaIfNeeded(created.mapTo(HashSet()) { it.name })
                 AttachmentManifest(
                         id,
                         kind,
@@ -334,6 +347,16 @@ internal class AttachmentRepository(
                 stripped.delete()
             }
         }
+
+    private fun enforceAccountQuotaIfNeeded(extraProtected: Set<String>) {
+        if (!preview) {
+            enforceDirectoryQuota(
+                root,
+                maxDiskCacheBytes,
+                protectedFiles = extraProtected + protectedFilesForAccount(account),
+            )
+        }
+    }
 
     fun newPreview() = AttachmentRepository(context, account, preview = true)
 
@@ -379,7 +402,9 @@ internal class AttachmentRepository(
                     enforceDirectoryQuota(
                         root,
                         maxDiskCacheBytes,
-                        protectedFiles = created.mapTo(HashSet()) { it.name },
+                        protectedFiles =
+                            created.mapTo(HashSet()) { it.name } +
+                                protectedFilesForAccount(account),
                     )
                 }
             }
@@ -733,7 +758,7 @@ internal class AttachmentRepository(
                 enforceDirectoryQuota(
                     root,
                     maxDiskCacheBytes,
-                    protectedFiles = setOf(downloaded.name),
+                    protectedFiles = setOf(downloaded.name) + protectedFilesForAccount(account),
                 )
             }
         }

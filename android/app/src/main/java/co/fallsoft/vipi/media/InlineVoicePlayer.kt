@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -87,6 +88,7 @@ private class NotePlayback(
 ) {
     companion object {
         private var active: NotePlayback? = null
+        @Volatile internal var sharedAutoAdvanceSpeed: Float = VoiceNoteSpeedPolicy.SPEED_NORMAL
 
         fun stopCurrent() {
             active?.yieldPlayback()
@@ -133,7 +135,10 @@ private class NotePlayback(
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes)
             .setWillPauseWhenDucked(true)
-            .setOnAudioFocusChangeListener { if (it < 0) yieldPlayback() }
+            .setOnAudioFocusChangeListener(
+                { if (it < 0) yieldPlayback() },
+                android.os.Handler(android.os.Looper.getMainLooper()),
+            )
             .build()
     private var player: MediaPlayer? = null
     private var opening: Job? = null
@@ -156,9 +161,18 @@ private class NotePlayback(
     fun cycleSpeed() {
         val next = VoiceNoteSpeedPolicy.nextSpeed(speed)
         speed = next
+        sharedAutoAdvanceSpeed = next
         val current = player
         if (current != null && state == NoteState.PLAYING) {
             applySpeedIfPlaying(current, next)
+        }
+    }
+
+    fun applyInheritedSpeed(targetSpeed: Float) {
+        speed = targetSpeed
+        val current = player
+        if (current != null && state == NoteState.PLAYING) {
+            applySpeedIfPlaying(current, targetSpeed)
         }
     }
 
@@ -190,6 +204,7 @@ private class NotePlayback(
         player = null
         appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
         audio.abandonAudioFocusRequest(focus)
+        co.fallsoft.vipi.transport.MediaAudioHandoff.unregister(this)
         if (active === this) active = null
     }
 
@@ -217,6 +232,7 @@ private class NotePlayback(
             return
         }
         try {
+            co.fallsoft.vipi.transport.MediaAudioHandoff.claim(this) { yieldPlayback() }
             if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 fail()
                 return
@@ -373,6 +389,7 @@ internal fun InlineVoicePlayer(
                 note.state != NoteState.PLAYING &&
                 note.state != NoteState.LOADING
         ) {
+            note.applyInheritedSpeed(NotePlayback.sharedAutoAdvanceSpeed)
             note.activate { latestOpen() }
         }
     }
@@ -487,14 +504,17 @@ internal fun InlineVoicePlayer(
                         val speedDesc =
                             stringResource(R.string.voice_playback_speed_desc, speedLabel)
                         val cycleSpeedAction = stringResource(R.string.voice_playback_speed_action)
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier =
-                                Modifier.testTag("voice-playback-speed")
-                                    .pointerInput(note) { detectTapGestures { note.cycleSpeed() } }
+                                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("voice-playback-speed")
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = cycleSpeedAction,
+                                        onClick = note::cycleSpeed,
+                                    )
                                     .semantics(mergeDescendants = true) {
-                                        role = Role.Button
                                         contentDescription = speedDesc
                                         customActions =
                                             listOf(
@@ -505,19 +525,25 @@ internal fun InlineVoicePlayer(
                                             )
                                     },
                         ) {
-                            AnimatedContent(
-                                targetState = speedLabel,
-                                transitionSpec = {
-                                    fadeIn(motionSpecs.resolveFade(motionEnabled)) togetherWith
-                                        fadeOut(motionSpecs.resolveFade(motionEnabled))
-                                },
-                                label = "voice-note-speed",
-                            ) { labelText ->
-                                Text(
-                                    text = labelText,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            ) {
+                                AnimatedContent(
+                                    targetState = speedLabel,
+                                    transitionSpec = {
+                                        fadeIn(motionSpecs.resolveFade(motionEnabled)) togetherWith
+                                            fadeOut(motionSpecs.resolveFade(motionEnabled))
+                                    },
+                                    label = "voice-note-speed",
+                                ) { labelText ->
+                                    Text(
+                                        text = labelText,
+                                        modifier =
+                                            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
                             }
                         }
                     }

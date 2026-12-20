@@ -212,6 +212,7 @@ internal fun GroupMemberBlockDialogs(
     onDismiss: () -> Unit,
     onBlocked: () -> Unit,
     scope: CoroutineScope,
+    isV2: Boolean = false,
 ) {
     val context = LocalContext.current
     var blockError by remember { mutableStateOf<String?>(null) }
@@ -220,7 +221,13 @@ internal fun GroupMemberBlockDialogs(
         AlertDialog(
             onDismissRequest = { if (!busy) onDismiss() },
             title = { Text(stringResource(R.string.block_person_question, person.name)) },
-            text = { Text(stringResource(R.string.group_block_detail)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (isV2) R.string.group_v2_block_detail else R.string.group_block_detail
+                    )
+                )
+            },
             dismissButton = {
                 TextButton(enabled = !busy, onClick = onDismiss) {
                     Text(stringResource(R.string.cancel_action))
@@ -236,8 +243,8 @@ internal fun GroupMemberBlockDialogs(
                         scope.launch {
                             try {
                                 chat.setBlocked(true, person.id)
-                                session.refresh()
-                                onBlocked()
+                                session.refresh(silent = true)
+                                if (!isV2) onBlocked()
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {

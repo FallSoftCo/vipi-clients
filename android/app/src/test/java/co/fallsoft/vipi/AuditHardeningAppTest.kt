@@ -629,24 +629,42 @@ class AuditHardeningAppTest {
         assertNotNull(PeerTimezoneStore.peerTimezone(vault, peer))
         assertNotNull(CallMeStore.activeForPeer(vault, peer, nowMs = 2_000L))
 
-        // Simulate SignalKeys.confirmRecovery completing recovery -> clears peer-recovery-needed
-        // and sets "identity-change" until manual verification clears it.
+        // 1. Unreviewed recovery (`peer-recovery-needed`) blocks payments, timezone, AND Call Me
+        vault.transaction { vault.put("peer-recovery-needed", peer.toString(), byteArrayOf(1)) }
+        assertNull(PeerTimezoneStore.peerTimezone(vault, peer))
+        assertNull(CallMeStore.activeForPeer(vault, peer, nowMs = 2_000L))
+        val outDuringRecovery = JSONObject().put("text", "hi")
         vault.transaction {
-            vault.put("peer-recovery-needed", peer.toString(), byteArrayOf(1))
+            PeerTimezoneStore.attachIfNeededInTransaction(
+                vault,
+                outDuringRecovery,
+                peer,
+                "dev-1",
+                UUID.randomUUID(),
+                currentZoneId = "America/New_York",
+                now = 2_500L,
+            )
+        }
+        assertFalse(outDuringRecovery.has(PeerTimezoneHint.FIELD_NAME))
+
+        // 2. Simulate SignalKeys.confirmRecovery completing recovery -> clears peer-recovery-needed
+        // and sets "identity-change" until manual verification clears it.
+        // Payments remain locked until verified, while non-payment features (timezone & Call Me)
+        // resume immediately once recovery is confirmed (matching iOS).
+        vault.transaction {
             SignalKeys.recordPeerIdentityRecoveredInTransaction(vault, peer)
             assertNull(vault.get("peer-recovery-needed", peer.toString()))
         }
         assertTrue(PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, peer))
         assertTrue(isPaymentRequestIdentityLocked(vault, peer, peer.toString(), isDebtor = true))
-        assertNull(PeerTimezoneStore.peerTimezone(vault, peer))
-        assertNull(CallMeStore.activeForPeer(vault, peer, nowMs = 2_000L))
+        assertNotNull(PeerTimezoneStore.peerTimezone(vault, peer))
+        assertNotNull(CallMeStore.activeForPeer(vault, peer, nowMs = 2_000L))
 
-        // Outgoing timezone attach is also blocked while identity change is unverified
-        val out = JSONObject().put("text", "hi")
+        val outAfterRecovery = JSONObject().put("text", "hi")
         vault.transaction {
             PeerTimezoneStore.attachIfNeededInTransaction(
                 vault,
-                out,
+                outAfterRecovery,
                 peer,
                 "dev-1",
                 UUID.randomUUID(),
@@ -654,9 +672,9 @@ class AuditHardeningAppTest {
                 now = 3_000L,
             )
         }
-        assertFalse(out.has(PeerTimezoneHint.FIELD_NAME))
+        assertTrue(outAfterRecovery.has(PeerTimezoneHint.FIELD_NAME))
 
-        // Verification clears lock across all stores and re-enables outgoing timezone attach
+        // 3. Manual verification clears the payment identity-change lock as well
         vault.transaction { PeerPaymentProfileStore.clearIdentityChangeInTransaction(vault, peer) }
         assertFalse(isPaymentRequestIdentityLocked(vault, peer, peer.toString(), isDebtor = true))
         assertNotNull(PeerTimezoneStore.peerTimezone(vault, peer))

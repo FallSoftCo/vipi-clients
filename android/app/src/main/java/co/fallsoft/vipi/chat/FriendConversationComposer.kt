@@ -244,13 +244,13 @@ internal fun FriendConversationComposer(
                     )
                 }
             // A failed security check must not hide the current connection or
-            // persistence explanation. Keep both distinct current failures
-            // in the same bounded status area, with transport recovery first.
-            listOfNotNull(chat.notice, error).distinct().forEach {
+            // persistence explanation. Keep distinct actionable errors clearly
+            // visible in error color without transient background noise.
+            listOfNotNull(chat.notice, chat.peerNotice(peer), error).distinct().forEach {
                 Text(
                     it,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.error,
                     modifier =
                         Modifier.padding(
                             horizontal = 18.dp,

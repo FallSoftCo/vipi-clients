@@ -69,6 +69,7 @@ import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
 import co.fallsoft.vipi.media.LocalMediaComposerHost
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.media.SwipeExclusionRegistry
+import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.WarmTtsPool
 import co.fallsoft.vipi.ui.PredictiveBackHost
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -161,11 +162,13 @@ private fun VipiAppContent(model: VipiModel) {
                 if (!wasAllowed && nowAllowed) model.notificationPermissionChanged()
                 model.ensurePushRegistered()
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
+                PushDelivery.clearFallbackAlert(model.getApplication())
                 syncScope.launch {
                     val active = model.chat ?: return@launch
                     if (active.needsReauthentication) {
                         active.tryRecoverAuthentication(model.authentication)
                     } else {
+                        launch { active.verifyServerPushRegistration() }
                         active.synchronize()
                     }
                 }
@@ -275,7 +278,7 @@ private fun VipiAppContent(model: VipiModel) {
                 }
                 else ->
                     PredictiveBackHost(
-                        enabled = slotActive,
+                        enabled = slotActive && target.screen != Screen.PROFILE,
                         onBack = { model.back() },
                         motionEnabled = motionEnabled,
                     ) {
@@ -416,7 +419,7 @@ internal fun TopBar(model: VipiModel, trailing: (@Composable () -> Unit)? = null
         Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (model.screen != Screen.WELCOME) {
+        if (model.screen !in setOf(Screen.WELCOME, Screen.PROFILE)) {
             IconButton(onClick = { model.back() }) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
             }

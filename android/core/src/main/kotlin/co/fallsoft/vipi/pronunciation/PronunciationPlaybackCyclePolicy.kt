@@ -133,6 +133,7 @@ class PronunciationPlaybackCyclePolicy(
             val matched = capabilities.matchedHumanWordCount
             if (total <= 0 || matched <= 0) return false
             val clampedMatched = minOf(matched, total)
+            if (!capabilities.hasNeuralTts) return clampedMatched == total
             return if (total <= 2) {
                 clampedMatched == total
             } else {

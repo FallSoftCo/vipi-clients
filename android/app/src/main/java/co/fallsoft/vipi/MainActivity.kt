@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { callId ->
                     VoiceCallController.ensureInitialized(applicationContext)
-                        .answerIncomingCallIfMatching(callId)
+                        .requestNotificationAnswer(callId)
                 }
         }
         if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER) {

@@ -46,9 +46,10 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
     val localUrl = session.localInviteLinkUrl(group)
     var copied by remember(localUrl) { mutableStateOf(false) }
     var instantJoin by
-        remember(group.id, summary?.id) {
+        remember(group.id, summary?.id, summary?.instantJoin) {
             mutableStateOf(summary?.instantJoin ?: false)
         }
+    var pendingResetInstantJoin by remember { mutableStateOf<Boolean?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
 
@@ -78,14 +79,24 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            stringResource(R.string.group_invite_link_instant_join_detail),
+                            stringResource(
+                                if (summary != null) R.string.group_invite_link_reset_to_change_mode
+                                else R.string.group_invite_link_instant_join_detail
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Switch(
                         checked = instantJoin,
-                        onCheckedChange = { instantJoin = it },
+                        onCheckedChange = { requested ->
+                            if (summary == null) {
+                                instantJoin = requested
+                            } else {
+                                pendingResetInstantJoin = requested
+                                confirmReset = true
+                            }
+                        },
                         enabled = !session.busy,
                         modifier = Modifier.testTag("group-invite-link-instant-join-switch"),
                     )
@@ -186,33 +197,21 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
     }
 
     if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.group_invite_link_reset_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.group_invite_link_reset_detail),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+        GroupInviteLinkResetDialog(
+            onDismiss = {
+                confirmReset = false
+                pendingResetInstantJoin = null
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmReset = false
-                        copied = false
-                        scope.launch {
-                            session.createOrResetInviteLink(group, instantJoin)?.let { url ->
-                                shareGroupInviteLink(context, group.title, url)
-                            }
-                        }
+            onConfirm = {
+                val targetMode = pendingResetInstantJoin ?: instantJoin
+                confirmReset = false
+                pendingResetInstantJoin = null
+                copied = false
+                instantJoin = targetMode
+                scope.launch {
+                    session.createOrResetInviteLink(group, targetMode)?.let { url ->
+                        shareGroupInviteLink(context, group.title, url)
                     }
-                ) {
-                    Text(stringResource(R.string.group_invite_link_reset))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmReset = false }) {
-                    Text(stringResource(android.R.string.cancel))
                 }
             },
         )
@@ -255,6 +254,30 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
             },
         )
     }
+}
+
+@Composable
+private fun GroupInviteLinkResetDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.group_invite_link_reset_title)) },
+        text = {
+            Text(
+                stringResource(R.string.group_invite_link_reset_detail),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.group_invite_link_reset))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 internal fun copyGroupInviteLink(context: Context, url: String) {

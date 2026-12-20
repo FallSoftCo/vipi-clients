@@ -51,6 +51,8 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.CallForegroundService
+import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import kotlinx.coroutines.CoroutineScope
@@ -132,9 +134,23 @@ internal fun VipiForegroundLifecycleBridge(
             }
         }
 
+        fun ensureCallForegroundServiceIfNeeded() {
+            val active = voiceCalls.activeCall ?: return
+            if (
+                active.sessionState.isActiveSession &&
+                    active.sessionState != CallSessionState.INCOMING_RINGING &&
+                    !CallForegroundService.isRunning
+            ) {
+                CallForegroundService.start(appContext)
+            }
+        }
+
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> applyVisibility(isScreenInteractive())
+                Lifecycle.Event.ON_START -> {
+                    applyVisibility(isScreenInteractive())
+                    ensureCallForegroundServiceIfNeeded()
+                }
                 Lifecycle.Event.ON_STOP -> applyVisibility(false)
                 else -> Unit
             }

@@ -192,7 +192,13 @@ internal fun FriendConversationDialogs(
                             try {
                                 chat.report(selected, dialogs.reportReason)
                                 dialogs.reportedMessage = null
-                                onErrorChange(context.getString(R.string.chat_report_received))
+                                onErrorChange(null)
+                                android.widget.Toast.makeText(
+                                        context,
+                                        R.string.chat_report_received,
+                                        android.widget.Toast.LENGTH_LONG,
+                                    )
+                                    .show()
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {

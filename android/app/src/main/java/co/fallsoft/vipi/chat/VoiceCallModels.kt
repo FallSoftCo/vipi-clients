@@ -180,7 +180,7 @@ internal fun evaluatePeerVoiceCallGate(
     }
     if (
         peer in bridge.peersNeedingRecovery ||
-            PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, peer)
+            vault.transaction { vault.get("peer-recovery-needed", peer.toString()) != null }
     ) {
         return CallTrustGateResult.IDENTITY_CHANGED_UNVERIFIED
     }

@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.os.UserManager
@@ -140,26 +141,36 @@ internal object PushDelivery {
         else InboxEnqueueAction.ENQUEUE_REPLACE
     }
 
+    private const val ENQUEUE_COMMIT_TIMEOUT_MS = 2_500L
+
     internal fun enqueueUniqueCoalesced(
         workManager: WorkManager,
         uniqueName: String,
         request: OneTimeWorkRequest,
+        awaitCommit: Boolean = false,
     ): InboxEnqueueAction {
         val states = runCatching {
-            workManager.getWorkInfosForUniqueWork(uniqueName).get().map { it.state }
+            workManager
+                .getWorkInfosForUniqueWork(uniqueName)
+                .get(ENQUEUE_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .map { it.state }
         }
             .getOrDefault(emptyList())
         val action = decideInboxEnqueueAction(states)
-        when (action) {
-            InboxEnqueueAction.COALESCE_NOOP -> Unit
-            InboxEnqueueAction.APPEND_SUCCESSOR ->
-                workManager.enqueueUniqueWork(
-                    uniqueName,
-                    ExistingWorkPolicy.APPEND_OR_REPLACE,
-                    request,
-                )
-            InboxEnqueueAction.ENQUEUE_REPLACE ->
-                workManager.enqueueUniqueWork(uniqueName, ExistingWorkPolicy.REPLACE, request)
+        val operation =
+            when (action) {
+                InboxEnqueueAction.COALESCE_NOOP -> null
+                InboxEnqueueAction.APPEND_SUCCESSOR ->
+                    workManager.enqueueUniqueWork(
+                        uniqueName,
+                        ExistingWorkPolicy.APPEND_OR_REPLACE,
+                        request,
+                    )
+                InboxEnqueueAction.ENQUEUE_REPLACE ->
+                    workManager.enqueueUniqueWork(uniqueName, ExistingWorkPolicy.REPLACE, request)
+            }
+        if (awaitCommit && operation != null) {
+            runCatching { operation.result.get(ENQUEUE_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
         }
         return action
     }
@@ -192,6 +203,7 @@ internal object PushDelivery {
         context: Context,
         registration: Boolean = false,
         immediateFallback: Boolean = false,
+        synchronous: Boolean = false,
     ) {
         if (!BuildConfig.FIREBASE_CONFIGURED) return
         val appContext = context.applicationContext
@@ -201,10 +213,21 @@ internal object PushDelivery {
                 immediateFallback = immediateFallback,
             )
         val uniqueName = if (registration) REGISTER_WORK else INBOX_WORK
-        enqueueExecutor.execute {
+        val enqueue = {
             runCatching {
-                enqueueUniqueCoalesced(WorkManager.getInstance(appContext), uniqueName, request)
+                enqueueUniqueCoalesced(
+                    WorkManager.getInstance(appContext),
+                    uniqueName,
+                    request,
+                    awaitCommit = true,
+                )
             }
+            Unit
+        }
+        if (synchronous && Looper.myLooper() != Looper.getMainLooper()) {
+            enqueue()
+        } else {
+            enqueueExecutor.execute(enqueue)
         }
     }
 
@@ -266,6 +289,7 @@ internal object PushDelivery {
     private const val INCOMING_CALL_DECLINE_REQ = 6
     private const val TAG_PREFIX = "vipi-message-"
     private const val GROUP_TAG_PREFIX = "vipi-group-"
+    private const val FALLBACK_TAG = "vipi-fallback-sync"
     private const val INCOMING_CALL_TAG = "vipi-incoming-call"
 
     internal data class Alert(
@@ -285,6 +309,7 @@ internal object PushDelivery {
         context.getSystemService(NotificationManager::class.java).activeNotifications.filter {
             it.id == ALERT_ID &&
                 (it.tag == null ||
+                    it.tag == FALLBACK_TAG ||
                     it.tag.startsWith(TAG_PREFIX) ||
                     it.tag.startsWith(GROUP_TAG_PREFIX))
         }
@@ -292,7 +317,24 @@ internal object PushDelivery {
     fun clearPosted(context: Context) {
         val manager = NotificationManagerCompat.from(context)
         posted(context).forEach { manager.cancel(it.tag, it.id) }
+        clearFallbackAlert(context)
         clearIncomingCall(context)
+    }
+
+    fun clearFallbackAlert(context: Context) {
+        NotificationManagerCompat.from(context).cancel(FALLBACK_TAG, ALERT_ID)
+    }
+
+    fun postFallbackNewMessagesAlert(context: Context, account: String) {
+        if (!allowed(context) || isUiActivelyVisible(context)) return
+        val existing = runCatching { posted(context) }.getOrDefault(emptyList())
+        if (existing.isNotEmpty()) return
+        val notification = buildMessageNotification(context = context, account = account)
+        try {
+            NotificationManagerCompat.from(context).notify(FALLBACK_TAG, ALERT_ID, notification)
+        } catch (_: SecurityException) {
+            return
+        }
     }
 
     fun clearIncomingCall(context: Context) {

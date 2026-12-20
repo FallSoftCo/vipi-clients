@@ -188,7 +188,9 @@ class TransportAuthAndNotificationsTest {
         assertFalse(VipiHttpClients.authClient.followRedirects)
         assertEquals(25_000, VipiHttpClients.apiClient.callTimeoutMillis)
         assertEquals(20_000, VipiHttpClients.authClient.callTimeoutMillis)
-        assertEquals(120_000, VipiHttpClients.mediaClient.callTimeoutMillis)
+        assertEquals(0, VipiHttpClients.mediaClient.callTimeoutMillis)
+        assertEquals(45_000, VipiHttpClients.mediaClient.readTimeoutMillis)
+        assertEquals(45_000, VipiHttpClients.mediaClient.writeTimeoutMillis)
         assertEquals(25_000, VipiHttpClients.eventsClient.pingIntervalMillis)
         assertTrue(
             VipiHttpClients.modelDownloadClient(enforceHttpsNetworkInterceptor = true)

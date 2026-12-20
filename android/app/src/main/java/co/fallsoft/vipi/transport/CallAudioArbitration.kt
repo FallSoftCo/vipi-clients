@@ -25,7 +25,10 @@ internal object CallAudioArbitration {
 
     fun setVoiceCallActive(active: Boolean) {
         _voiceCallActive.value = active
-        if (active) stopAllTts()
+        if (active) {
+            stopAllTts()
+            MediaAudioHandoff.stopAll()
+        }
     }
 
     fun registerTtsStopHook(owner: Any, stop: () -> Unit) {
@@ -38,6 +41,43 @@ internal object CallAudioArbitration {
 
     fun stopAllTts() {
         val hooks = ttsStopHooks.values.toList()
+        if (hooks.isEmpty()) return
+        val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+        if (mainLooper == null || Looper.myLooper() == mainLooper) {
+            hooks.forEach { runCatching { it() } }
+        } else {
+            Handler(mainLooper).post { hooks.forEach { runCatching { it() } } }
+        }
+    }
+}
+
+/**
+ * Shared single-active-player audio handoff coordinator across TTS (`SpeechPlayback`), inline voice
+ * notes (`InlineVoicePlayer`), private video playback (`PrivateMediaPlayback`), and microphone
+ * recording (`MicCapture`) without creating cross-subsystem DAG back-edges.
+ */
+internal object MediaAudioHandoff {
+    private val activeHooks = ConcurrentHashMap<Any, () -> Unit>()
+
+    fun register(owner: Any, stop: () -> Unit) {
+        activeHooks[owner] = stop
+    }
+
+    fun unregister(owner: Any) {
+        activeHooks.remove(owner)
+    }
+
+    fun claim(owner: Any, stop: (() -> Unit)? = null) {
+        if (stop != null) activeHooks[owner] = stop
+        val others = activeHooks.entries.filter { it.key !== owner }.map { it.value }
+        dispatchStops(others)
+    }
+
+    fun stopAll() {
+        dispatchStops(activeHooks.values.toList())
+    }
+
+    private fun dispatchStops(hooks: List<() -> Unit>) {
         if (hooks.isEmpty()) return
         val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
         if (mainLooper == null || Looper.myLooper() == mainLooper) {

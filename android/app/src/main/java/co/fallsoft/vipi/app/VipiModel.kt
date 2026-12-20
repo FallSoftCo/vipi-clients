@@ -276,7 +276,7 @@ internal constructor(
 
     private fun applyPendingNotificationPreviews(current: ChatSession) {
         val pending = pendingNotificationPreviews ?: return
-        if (!current.ready || current.needsReauthentication || current.needsDeviceRecovery) return
+        if (current.isSessionClosed || !current.hasVault) return
         if (runCatching { current.changeNotificationPreviews(pending) }.isSuccess) {
             clearPendingNotificationPreviews()
         }
@@ -416,6 +416,7 @@ internal constructor(
     internal suspend fun activateChats() {
         if (deletion.active) {
             chat?.onPushRegistrationRetired = null
+            chat?.onVaultOpened = null
             chat?.let(DeliverySessions::delete)
             chat = null
             lastPushAttemptKey = null
@@ -428,6 +429,7 @@ internal constructor(
             val openingAccount = chat?.userID != userID
             if (openingAccount) {
                 chat?.onPushRegistrationRetired = null
+                chat?.onVaultOpened = null
                 chat?.let(DeliverySessions::release)
                 lastPushAttemptKey = null
                 lastPushAttemptMonoMs = 0L
@@ -439,7 +441,13 @@ internal constructor(
                         workflow?.transport(authentication, userID),
                     )
             }
-            chat?.onPushRegistrationRetired = { ensurePushRegistered() }
+            chat?.onVaultOpened = { opened -> applyPendingNotificationPreviews(opened) }
+            chat?.let(::applyPendingNotificationPreviews)
+            chat?.onPushRegistrationRetired = {
+                lastPushAttemptKey = null
+                lastPushAttemptMonoMs = 0L
+                ensurePushRegistered()
+            }
             // Preserve SavedStateHandle destination across cold process death for the same account;
             // navigate fresh account openings to HOME.
             val preserveRestored =
@@ -549,12 +557,28 @@ internal constructor(
                     PushDelivery.isPushRegistrationCurrent(appContext, user, device, liveToken)
             if (!stillCurrent) {
                 viewModelScope.launch(Dispatchers.Main.immediate) {
+                    val active = chat
                     if (
                         !deletion.active &&
-                            chat?.userID == user &&
-                            chat?.eventDevice()?.id == device
+                            active != null &&
+                            active.userID == user &&
+                            active.eventDevice()?.id == device
                     ) {
-                        requestPushIfUnthrottled(user, device)
+                        val registeredDirectly =
+                            if (
+                                !liveToken.isNullOrBlank() &&
+                                    active.ready &&
+                                    !active.isSessionClosed &&
+                                    !active.needsReauthentication &&
+                                    !active.needsDeviceRecovery
+                            ) {
+                                suspendRunCatching { active.registerPush(liveToken) }.isSuccess
+                            } else {
+                                false
+                            }
+                        if (!registeredDirectly) {
+                            requestPushIfUnthrottled(user, device)
+                        }
                     }
                 }
             }
@@ -603,7 +627,10 @@ internal constructor(
                 verifyDeviceRevoked = current::verifyDeviceRevoked,
                 onTyping = current::peerTypingEvent,
                 onReceipts = current::receiptEvent,
-                onConnected = current::eventConnected,
+                onConnected = {
+                    current.eventConnected()
+                    ensurePushRegistered()
+                },
                 onGroupChanged = current::groupChangedEvent,
                 onSkdmRequested = current::skdmRequestedEvent,
             )
@@ -621,6 +648,8 @@ internal constructor(
             invitationError = null
             invitationStatus = null
             current.onPushRegistrationRetired = null
+            current.onVaultOpened = null
+            clearPendingNotificationPreviews()
             DeliverySessions.delete(current)
             chat = null
             lastPushAttemptKey = null
@@ -634,6 +663,8 @@ internal constructor(
 
     internal fun signOutFromOnboarding() {
         chat?.onPushRegistrationRetired = null
+        chat?.onVaultOpened = null
+        clearPendingNotificationPreviews()
         chat?.let(DeliverySessions::release)
         chat = null
         lastPushAttemptKey = null
@@ -654,6 +685,7 @@ internal constructor(
         feedbackSession = UUID.randomUUID().toString()
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L
+        chat?.resetPushVerifyThrottle()
     }
 
     fun navigate(requested: Screen) = navigateToScreen(requested)
@@ -753,6 +785,7 @@ internal constructor(
         if (tourSetup.isInitialized()) tourDownloads.close()
         translator.close()
         chat?.onPushRegistrationRetired = null
+        chat?.onVaultOpened = null
         chat?.let(DeliverySessions::release)
     }
 

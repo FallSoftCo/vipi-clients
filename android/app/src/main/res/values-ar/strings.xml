@@ -28,7 +28,7 @@
     <string name="already_speak" formatted="false">أتحدث بالفعل</string>
     <string name="choose_languages" formatted="false">اختيار اللغات</string>
     <string name="continue_signin" formatted="false">المتابعة لتسجيل الدخول</string>
-    <string name="fallsoft_link_detail" formatted="false">سجّل دخولك إلى Vipi مجددًا، ثم اربط حساب Fallsoft. ستبقى محادثاتك وملفك الشخصي وفترة التجربة الأصلية كما هي.</string>
+    <string name="fallsoft_link_detail" formatted="false">سجّل الدخول إلى Vipi مرة أخرى، ثم اربط حساب Fallsoft الخاص بك. ستبقى محادثاتك وملفك الشخصي معك.</string>
     <string name="fallsoft_link_title" formatted="false">استخدم حساب Fallsoft</string>
     <string name="languages_title_concise" formatted="false">لغاتك</string>
     <string name="learn_concise" formatted="false">أتعلّم</string>
@@ -97,7 +97,7 @@
     <string name="tutorial_tap" formatted="false">اضغط للاستماع</string>
     <string name="want_learn" formatted="false">أريد تعلّم</string>
     <string name="auth_open_browser_failed" formatted="false">تعذّر فتح تسجيل الدخول الآمن. يُرجى المحاولة مجددًا.</string>
-    <string name="auth_preview_not_enabled" formatted="false">يتم إعداد Vipi للإطلاق. هذا الحساب ليس في المعاينة بعد.</string>
+    <string name="auth_preview_not_enabled" formatted="false">تطبيق Vipi غير متاح مؤقتًا لهذا الحساب. يُرجى المحاولة مرة أخرى لاحقًا.</string>
     <string name="auth_reconnect_required" formatted="false">يرجى تسجيل الدخول مرة أخرى لإعادة توصيل حسابك. لا تزال محادثاتك المحفوظة على هذا الجهاز.</string>
     <string name="auth_same_account_required" formatted="false">قم بتسجيل الدخول إلى نفس الحساب للمتابعة.</string>
     <string name="auth_sign_in_again" formatted="false">تسجيل الدخول مجدداً</string>
@@ -416,7 +416,7 @@
     <string name="photo_unavailable" formatted="false">هذه الصورة لم تعد متاحة.</string>
     <string name="photo_viewed" formatted="false">الصورة المفتوحة</string>
     <string name="voice_discard" formatted="false">حذف التسجيل</string>
-    <string name="voice_download_needed">نزّل صوتًا للغة %1$s من إعدادات الصوت في هاتفك، ثم حاول مجددًا.</string>
+    <string name="voice_download_needed">نزّل صوت %1$s من إعدادات النطق في هاتفك، ثم أعد المحاولة.</string>
     <string name="voice_gestures" formatted="false">اسحب للإلغاء · اسحب للأعلى للتثبيت</string>
     <string name="voice_handsfree" formatted="false">التسجيل دون ضغط مستمر</string>
     <string name="voice_locked" formatted="false">تسجيل دون ضغط مستمر</string>
@@ -1358,4 +1358,28 @@
     <string name="translation_downloading_status" formatted="false">جارٍ التنزيل…</string>
     <string name="tab_split_no_handle_for_currency">لا يوجد حساب دفع محفوظ لعملة %1$s</string>
     <string name="tab_split_status_claimed_paid" formatted="false">تم الإبلاغ عن الدفع</string>
+    <string name="group_resync_encryption_action" formatted="false">إعادة مزامنة التشفير</string>
+    <string name="group_resync_sent_notice" formatted="false">تم إرسال إعادة مزامنة التشفير.</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">التشفير يحتاج إلى إعادة مزامنة</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">اطلب من أحد مشرفي المجموعة النقر على إعادة مزامنة التشفير لك في معلومات المجموعة. لا يزال بإمكانك قراءة الرسائل المحفوظة هنا.</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">أدت إعادة التثبيت إلى مسح مفاتيح تشفير هذه المجموعة على هذا الجهاز. غادر هذه المجموعة وأنشئ مجموعة جديدة لمواصلة المراسلة.</string>
+    <string name="group_v2_block_detail" formatted="false">ستتوقف الرسائل بينكما وستُخفى رسائلهم المستقبلية في هذه المجموعة على جهازك. ستبقى في هذه المجموعة.</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">أعد تعيين هذا الرابط لتغيير ما إذا كان الأعضاء الجدد ينضمون تلقائيًا أو يحتاجون إلى موافقة.</string>
+    <string name="group_error_not_member" formatted="false">لم تعد عضوًا في هذه المجموعة. تبقى رسائلك المحفوظة على هذا الجهاز.</string>
+    <string name="group_error_changed_refresh" formatted="false">تغيّرت المجموعة. حدّث لمراجعة الأعضاء ثم حاول مرة أخرى.</string>
+    <string name="group_error_identity_changed" formatted="false">تغيّرت هوية التشفير لأحد الأعضاء. راجع تفاصيل التشفير قبل الإرسال.</string>
+    <string name="group_error_limit_reached" formatted="false">وصلت إلى الحد الأقصى للمجموعات النشطة. غادر مجموعة غير مستخدمة وحاول مرة أخرى.</string>
+    <string name="group_error_report_limit" formatted="false">أرسلت عددًا كبيرًا من البلاغات مؤخرًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.</string>
+    <string name="group_error_rate_limited" formatted="false">طلبات كثيرة جدًا الآن. يُرجى الانتظار لحظة والمحاولة مرة أخرى.</string>
+    <string name="group_error_full" formatted="false">هذه المجموعة ممتلئة بالفعل.</string>
+    <string name="group_error_not_available" formatted="false">المجموعات غير متاحة على هذه الخدمة بعد.</string>
+    <string name="group_error_member_device_unavailable" formatted="false">يحتاج أحد الأعضاء إلى إعادة توصيل جهازه قبل إرسال هذه الرسالة إلى الجميع.</string>
+    <string name="group_error_update_failed" formatted="false">تعذّر تحديث هذه المجموعة. حدّث وحاول مرة أخرى.</string>
+    <string name="group_error_offline_saved" formatted="false">تعذّر الاتصال. تم حفظ رسائلك ومسودتك على هذا الجهاز. حاول مرة أخرى عند اتصالك بالإنترنت.</string>
+    <string name="group_error_held_identity" formatted="false">رسالة المجموعة محفوظة بأمان. راجع هوية تشفير المرسِل قبل فتحها.</string>
+    <string name="call_action_headset" formatted="false">سماعة الرأس</string>
+    <string name="auth_terms_required_prompt" formatted="false">وافق على الشروط وسياسة الخصوصية أعلاه للمتابعة.</string>
+    <string name="auth_resend_code_cooldown">إرسال رمز جديد (%1$d ث)</string>
+    <string name="auth_code_resent_notice" formatted="false">تم إرسال رمز جديد.</string>
+    <string name="chat_tap_to_retry" formatted="false">انقر لإعادة المحاولة</string>
 </resources>

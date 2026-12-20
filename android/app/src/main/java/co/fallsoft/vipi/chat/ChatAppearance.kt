@@ -20,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,11 +45,13 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.media.MediaMotionSpecs
 import co.fallsoft.vipi.media.VoiceRecorderHaptics
@@ -267,7 +270,12 @@ internal fun BubbleFooterColumn(
 
 /** A check is never a read assertion. Only the explicit remote 'read' state gets read tint. */
 @Composable
-internal fun ChatMessageMetadata(item: ChatItem, locale: Locale, saved: Boolean = false) {
+internal fun ChatMessageMetadata(
+    item: ChatItem,
+    locale: Locale,
+    saved: Boolean = false,
+    onRetry: (() -> Unit)? = null,
+) {
     ChatMessageMetadata(
         item.state,
         item.createdAt,
@@ -276,6 +284,7 @@ internal fun ChatMessageMetadata(item: ChatItem, locale: Locale, saved: Boolean 
         "message-meta-${item.id}",
         silent = item.silent,
         saved = saved,
+        onRetry = onRetry,
     )
 }
 
@@ -288,20 +297,38 @@ internal fun ChatMessageMetadata(
     identifier: String,
     silent: Boolean = false,
     saved: Boolean = false,
+    onRetry: (() -> Unit)? = null,
 ) {
     val status = deliveryLabel(state, outgoing)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(createdAt))
     val error = state in setOf("failed", "expired", "cancelled")
+    val retryAction =
+        if (outgoing && state in setOf("queued", "pending", "failed")) onRetry else null
+    val retryable = retryAction != null
     val palette = vipiPalette()
     val ink = if (error) palette.failed else palette.secondary
     Row(
-        Modifier.testTag(identifier).clearAndSetSemantics {},
+        Modifier.testTag(identifier)
+            .then(
+                if (retryAction != null) {
+                    Modifier.clickable(onClick = retryAction)
+                } else {
+                    Modifier.clearAndSetSemantics {}
+                }
+            ),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Nonroutine failures/imports/unknowns keep a readable explanation, never an unexplained
-        // glyph.
-        if (
+        if (retryable) {
+            Text(
+                stringResource(R.string.chat_tap_to_retry),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = if (state == "failed") palette.failed else palette.action,
+                modifier = Modifier.testTag("$identifier-retry"),
+            )
+            Spacer(Modifier.width(8.dp))
+        } else if (
             error ||
                 state == "imported" ||
                 state !in setOf("queued", "pending", "accepted", "delivered", "read")

@@ -125,6 +125,7 @@ internal fun VipiModel.navigateBack() {
         when (screen) {
             Screen.LANGUAGE -> Screen.WELCOME
             Screen.ACCOUNT -> Screen.TUTORIAL
+            Screen.PROFILE -> Screen.PROFILE
             Screen.TUTORIAL ->
                 if (tutorialReturnScreen == Screen.ACCOUNT) Screen.LANGUAGE
                 else tutorialReturnScreen

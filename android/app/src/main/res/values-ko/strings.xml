@@ -28,7 +28,7 @@
     <string name="already_speak" formatted="false">이미 할 수 있는 언어</string>
     <string name="choose_languages" formatted="false">언어 선택</string>
     <string name="continue_signin" formatted="false">로그인 계속하기</string>
-    <string name="fallsoft_link_detail" formatted="false">Vipi에 다시 로그인한 다음 Fallsoft 계정을 연결하세요. 채팅, 프로필 및 기존 체험 기간은 그대로 유지됩니다.</string>
+    <string name="fallsoft_link_detail" formatted="false">Vipi에 다시 로그인한 다음 Fallsoft 계정을 연결하세요. 대화와 프로필은 그대로 유지됩니다.</string>
     <string name="fallsoft_link_title" formatted="false">Fallsoft 계정 사용</string>
     <string name="languages_title_concise" formatted="false">사용할 언어</string>
     <string name="learn_concise" formatted="false">배우는 언어</string>
@@ -97,7 +97,7 @@
     <string name="tutorial_tap" formatted="false">탭해서 듣기</string>
     <string name="want_learn" formatted="false">배우고 싶은 언어</string>
     <string name="auth_open_browser_failed" formatted="false">보안 로그인 화면을 열 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="auth_preview_not_enabled" formatted="false">Vipi는 출시를 위해 준비되고 있습니다. 이 계정은 아직 미리보기에 없습니다.</string>
+    <string name="auth_preview_not_enabled" formatted="false">이 계정에서는 현재 Vipi를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.</string>
     <string name="auth_reconnect_required" formatted="false">계정을 다시 연결하려면 다시 로그인해 주세요. 귀하가 저장한 대화는 여전히 이 기기에 있습니다.</string>
     <string name="auth_same_account_required" formatted="false">계속하려면 같은 계정에 로그인하십시오.</string>
     <string name="auth_sign_in_again" formatted="false">다시 로그인</string>
@@ -411,7 +411,7 @@
     <string name="photo_unavailable" formatted="false">이 사진은 더 이상 사용할 수 없습니다.</string>
     <string name="photo_viewed" formatted="false">열린 사진</string>
     <string name="voice_discard" formatted="false">녹음 삭제</string>
-    <string name="voice_download_needed">휴대전화 음성 설정에서 %1$s 음성을 다운로드한 후 다시 시도하세요.</string>
+    <string name="voice_download_needed">휴대전화의 음성 설정에서 %1$s 음성을 다운로드한 후 다시 시도해 주세요.</string>
     <string name="voice_gestures" formatted="false">밀어서 취소 · 위로 밀어서 잠금</string>
     <string name="voice_handsfree" formatted="false">손 떼고 녹음</string>
     <string name="voice_locked" formatted="false">손 떼고 녹음 중</string>
@@ -1288,4 +1288,28 @@
     <string name="translation_downloading_status" formatted="false">다운로드 중…</string>
     <string name="tab_split_no_handle_for_currency">%1$s에 저장된 결제 수단이 없습니다</string>
     <string name="tab_split_status_claimed_paid" formatted="false">결제 완료 표시됨</string>
+    <string name="group_resync_encryption_action" formatted="false">암호화 다시 동기화</string>
+    <string name="group_resync_sent_notice" formatted="false">암호화 재동기화를 보냈습니다.</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">암호화 재동기화 필요</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">그룹 관리자에게 그룹 정보에서 암호화 다시 동기화를 탭해 달라고 요청하세요. 저장된 메시지는 여기서 계속 읽을 수 있습니다.</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">앱 재설치로 이 기기의 그룹 암호화 키가 삭제되었습니다. 대화를 계속하려면 이 그룹을 나가고 새 그룹을 시작하세요.</string>
+    <string name="group_v2_block_detail" formatted="false">상대방과의 메시지가 중단되며 이 그룹에서 상대방의 향후 메시지가 내 기기에 숨겨집니다. 그룹에는 계속 남아 있게 됩니다.</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">자동 참여 또는 승인 필요 설정을 바꾸려면 이 링크를 재설정하세요.</string>
+    <string name="group_error_not_member" formatted="false">더 이상 이 그룹의 멤버가 아닙니다. 저장된 메시지는 이 기기에 그대로 유지됩니다.</string>
+    <string name="group_error_changed_refresh" formatted="false">그룹이 변경되었습니다. 새로고침하여 멤버를 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="group_error_identity_changed" formatted="false">누군가의 암호화 ID가 변경되었습니다. 보내기 전에 암호화 세부 정보를 확인하세요.</string>
+    <string name="group_error_limit_reached" formatted="false">활성 그룹 수 한도에 도달했습니다. 사용하지 않는 그룹을 나간 후 다시 시도하세요.</string>
+    <string name="group_error_report_limit" formatted="false">최근 신고를 너무 많이 제출했습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="group_error_rate_limited" formatted="false">지금 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="group_error_full" formatted="false">이 그룹은 이미 정원이 가득 찼습니다.</string>
+    <string name="group_error_not_available" formatted="false">이 서비스에서는 아직 그룹 기능을 사용할 수 없습니다.</string>
+    <string name="group_error_member_device_unavailable" formatted="false">모든 사람에게 이 메시지를 보내려면 누군가 기기를 다시 연결해야 합니다.</string>
+    <string name="group_error_update_failed" formatted="false">이 그룹을 업데이트할 수 없습니다. 새로고침한 후 다시 시도해 주세요.</string>
+    <string name="group_error_offline_saved" formatted="false">연결할 수 없습니다. 메시지와 임시 저장본이 이 기기에 저장되었습니다. 온라인일 때 다시 시도해 주세요.</string>
+    <string name="group_error_held_identity" formatted="false">그룹 메시지가 안전하게 보류되었습니다. 열기 전에 보낸 사람의 암호화 ID를 확인하세요.</string>
+    <string name="call_action_headset" formatted="false">헤드셋</string>
+    <string name="auth_terms_required_prompt" formatted="false">계속하려면 위의 약관 및 개인정보 처리방침에 동의해 주세요.</string>
+    <string name="auth_resend_code_cooldown">새 코드 보내기 (%1$d초)</string>
+    <string name="auth_code_resent_notice" formatted="false">새 코드를 보냈습니다.</string>
+    <string name="chat_tap_to_retry" formatted="false">탭하여 다시 시도</string>
 </resources>

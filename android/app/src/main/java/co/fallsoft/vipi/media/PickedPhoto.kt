@@ -66,7 +66,7 @@ private constructor(
                                     val count = source.read(buffer)
                                     if (count < 0) break
                                     total += count
-                                    require(total <= MediaCryptography.MAX_BYTES) {
+                                    require(total <= AttachmentRepository.RAW_STAGING_MAX_BYTES) {
                                         "Photo is too large"
                                     }
                                     output.write(buffer, 0, count)

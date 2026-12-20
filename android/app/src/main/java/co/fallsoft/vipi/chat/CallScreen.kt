@@ -131,17 +131,37 @@ internal fun CallScreen(
         }
     }
 
+    var micPermissionNeededNotice by remember(call.callId) { mutableStateOf(false) }
+
     val answerMicLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) controller.answerIncomingCall() else controller.declineIncomingCall()
+            if (granted) {
+                micPermissionNeededNotice = false
+                controller.answerIncomingCall()
+            } else {
+                micPermissionNeededNotice = true
+            }
         }
 
     fun answerWithMicCheck() {
         val granted =
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
-        if (granted) controller.answerIncomingCall()
-        else answerMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        if (granted) {
+            micPermissionNeededNotice = false
+            controller.answerIncomingCall()
+        } else {
+            answerMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    LaunchedEffect(call.callId, call.sessionState, controller.deferredNotificationAnswerCallId) {
+        if (
+            call.sessionState == CallSessionState.INCOMING_RINGING &&
+                controller.consumeDeferredNotificationAnswer(call.callId)
+        ) {
+            answerWithMicCheck()
+        }
     }
 
     Surface(
@@ -245,11 +265,22 @@ internal fun CallScreen(
                 }
 
                 when (call.sessionState) {
-                    CallSessionState.INCOMING_RINGING ->
+                    CallSessionState.INCOMING_RINGING -> {
+                        if (micPermissionNeededNotice) {
+                            Text(
+                                text = stringResource(R.string.call_mic_permission_required),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier =
+                                    Modifier.padding(bottom = 12.dp)
+                                        .testTag("call-mic-permission-notice"),
+                            )
+                        }
                         IncomingCallActions(
                             onDecline = controller::declineIncomingCall,
                             onAnswer = ::answerWithMicCheck,
                         )
+                    }
                     CallSessionState.ENDED ->
                         OutlinedButton(
                             onClick = controller::dismissEndedCall,
@@ -265,6 +296,18 @@ internal fun CallScreen(
     }
 }
 
+internal fun formatCallElapsedTime(elapsedSec: Long): String {
+    val safeSec = elapsedSec.coerceAtLeast(0L)
+    val hours = safeSec / 3600L
+    val minutes = (safeSec % 3600L) / 60L
+    val seconds = safeSec % 60L
+    return if (hours > 0L) {
+        String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
+    }
+}
+
 @Composable
 private fun formatCallStatusLine(call: ActiveVoiceCallState, elapsedSec: Long): String =
     when (call.sessionState) {
@@ -275,6 +318,5 @@ private fun formatCallStatusLine(call: ActiveVoiceCallState, elapsedSec: Long): 
         CallSessionState.INSTANT_CLIPS -> stringResource(R.string.call_clips_title)
         CallSessionState.ENDED -> stringResource(R.string.call_status_ended)
         CallSessionState.CONNECTED,
-        CallSessionState.IDLE ->
-            String.format(Locale.ROOT, "%02d:%02d", elapsedSec / 60L, elapsedSec % 60L)
+        CallSessionState.IDLE -> formatCallElapsedTime(elapsedSec)
     }

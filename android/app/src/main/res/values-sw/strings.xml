@@ -28,7 +28,7 @@
     <string name="already_speak" formatted="false">Ninazungumza</string>
     <string name="choose_languages" formatted="false">Chagua lugha</string>
     <string name="continue_signin" formatted="false">Endelea kuingia</string>
-    <string name="fallsoft_link_detail" formatted="false">Ingia tena katika Vipi, kisha unganisha akaunti yako ya Fallsoft. Gumzo, wasifu na kipindi chako cha awali cha majaribio vitahifadhiwa.</string>
+    <string name="fallsoft_link_detail" formatted="false">Ingia tena kwenye Vipi, kisha unganisha akaunti yako ya Fallsoft. Mazungumzo na wasifu wako vinabaki nawe.</string>
     <string name="fallsoft_link_title" formatted="false">Tumia akaunti yako ya Fallsoft</string>
     <string name="languages_title_concise" formatted="false">Lugha zako</string>
     <string name="learn_concise" formatted="false">Ninajifunza</string>
@@ -97,7 +97,7 @@
     <string name="tutorial_tap" formatted="false">Gusa ili kusikiliza</string>
     <string name="want_learn" formatted="false">Nataka kujifunza</string>
     <string name="auth_open_browser_failed" formatted="false">Hatukuweza kufungua njia salama ya kuingia. Tafadhali jaribu tena.</string>
-    <string name="auth_preview_not_enabled" formatted="false">Vipi inaandaliwa kuzinduliwa. Akaunti hii bado haijajumuishwa katika majaribio.</string>
+    <string name="auth_preview_not_enabled" formatted="false">Vipi haipatikani kwa muda kwa akaunti hii. Tafadhali jaribu tena baadaye.</string>
     <string name="auth_reconnect_required" formatted="false">Tafadhali ingia tena ili kuunganisha akaunti yako upya. Mazungumzo uliyohifadhi bado yako kwenye kifaa hiki.</string>
     <string name="auth_same_account_required" formatted="false">Ingia kwenye akaunti ileile ili kuendelea.</string>
     <string name="auth_sign_in_again" formatted="false">Ingia tena</string>
@@ -412,7 +412,7 @@
     <string name="photo_unavailable" formatted="false">Picha hii haipatikani tena.</string>
     <string name="photo_viewed" formatted="false">Picha iliyofunguliwa</string>
     <string name="voice_discard" formatted="false">Futa rekodi</string>
-    <string name="voice_download_needed">Pakua sauti ya %1$s kwenye mipangilio ya sauti ya simu yako, kisha ujaribu tena.</string>
+    <string name="voice_download_needed">Pakua sauti ya %1$s katika mipangilio ya usemi ya simu yako, kisha jaribu tena.</string>
     <string name="voice_gestures" formatted="false">Telezesha ili kughairi · Juu ili kufunga</string>
     <string name="voice_handsfree" formatted="false">Rekodi bila kushikilia</string>
     <string name="voice_locked" formatted="false">Inarekodi bila kushikilia</string>
@@ -1302,4 +1302,28 @@
     <string name="translation_downloading_status" formatted="false">Inapakua…</string>
     <string name="tab_split_no_handle_for_currency">Hakuna akaunti ya malipo iliyohifadhiwa kwa %1$s</string>
     <string name="tab_split_status_claimed_paid" formatted="false">Amedai amelipa</string>
+    <string name="group_resync_encryption_action" formatted="false">Sawazisha tena usimbaji</string>
+    <string name="group_resync_sent_notice" formatted="false">Usawazishaji wa usimbaji umetumwa.</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">Usimbaji unahitaji kusawazishwa tena</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Mwombe msimamizi wa kikundi aguse Sawazisha tena usimbaji kwa ajili yako katika Maelezo ya kikundi. Bado unaweza kusoma ujumbe uliohifadhiwa hapa.</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Kusakinisha upya kulifuta funguo za usimbaji za kikundi hiki kwenye kifaa hiki. Ondoka kwenye kikundi hiki na uanze kipya ili kuendelea kutuma ujumbe.</string>
+    <string name="group_v2_block_detail" formatted="false">Ujumbe kati yenu utasimama na ujumbe wao wa baadaye katika kikundi hiki utafichwa kwenye kifaa chako. Utabaki kwenye kikundi hiki.</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">Weka upya kiungo hiki ili kubadilisha ikiwa watu wapya watajiunga moja kwa moja au watahitaji idhini.</string>
+    <string name="group_error_not_member" formatted="false">Hauko tena katika kikundi hiki. Ujumbe wako uliohifadhiwa unabaki kwenye kifaa hiki.</string>
+    <string name="group_error_changed_refresh" formatted="false">Kikundi kimebadilika. Onyesha upya ili kukagua wanachama, kisha jaribu tena.</string>
+    <string name="group_error_identity_changed" formatted="false">Utambulisho wa usimbaji wa mtu fulani umebadilika. Kagua maelezo yake ya usimbaji kabla ya kutuma.</string>
+    <string name="group_error_limit_reached" formatted="false">Umefikia kikomo cha vikundi vinavyotumika. Ondoka kwenye kikundi usichotumia kisha jaribu tena.</string>
+    <string name="group_error_report_limit" formatted="false">Umetuma ripoti nyingi hivi karibuni. Tafadhali subiri kidogo kabla ya kujaribu tena.</string>
+    <string name="group_error_rate_limited" formatted="false">Maombi mengi sana sasa hivi. Tafadhali subiri kidogo kisha jaribu tena.</string>
+    <string name="group_error_full" formatted="false">Kikundi hiki tayari kimejaa.</string>
+    <string name="group_error_not_available" formatted="false">Vikundi bado havipatikani kwenye huduma hii.</string>
+    <string name="group_error_member_device_unavailable" formatted="false">Mtu fulani anahitaji kuunganisha tena kifaa chake kabla ya ujumbe huu kutumwa kwa wote.</string>
+    <string name="group_error_update_failed" formatted="false">Kikundi hiki hakikuweza kusasishwa. Onyesha upya na ujaribu tena.</string>
+    <string name="group_error_offline_saved" formatted="false">Imeshindwa kuunganisha. Ujumbe na rasimu yako zimehifadhiwa kwenye kifaa hiki. Jaribu tena ukiwa mtandaoni.</string>
+    <string name="group_error_held_identity" formatted="false">Ujumbe wa kikundi unashikiliwa kwa usalama. Kagua utambulisho wa usimbaji wa mtumaji kabla ya kuufungua.</string>
+    <string name="call_action_headset" formatted="false">Vipokea sauti</string>
+    <string name="auth_terms_required_prompt" formatted="false">Kubali Masharti na Sera ya Faragha hapo juu ili kuendelea.</string>
+    <string name="auth_resend_code_cooldown">Tuma msimbo mpya (%1$ds)</string>
+    <string name="auth_code_resent_notice" formatted="false">Msimbo mpya umetumwa.</string>
+    <string name="chat_tap_to_retry" formatted="false">Gusa ili ujaribu tena</string>
 </resources>

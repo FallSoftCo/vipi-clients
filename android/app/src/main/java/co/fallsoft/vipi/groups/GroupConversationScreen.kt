@@ -748,15 +748,6 @@ internal fun GroupConversationScreen(
                     ChatGesturesGuideStore.dismiss(session.store.vault)
                     showGesturesGuide = false
                 }
-            reportTarget?.let { targetReport ->
-                GroupHumanReportDialog(
-                    chat = chat,
-                    target = targetReport,
-                    onDismiss = { reportTarget = null },
-                    onReported = { safetyNotice = it },
-                    scope = scope,
-                )
-            }
             GroupConversationQolOverlays(
                 chat = chat,
                 session = session,
@@ -772,19 +763,59 @@ internal fun GroupConversationScreen(
                     jumpFromArtifact(targetId, JumpBackSource.SEARCH)
                 },
             )
-            GroupMemberBlockDialogs(
+            GroupConversationSafetyDialogs(
                 chat = chat,
                 session = session,
-                target = blockTarget,
-                busy = blockBusy,
-                onBusyChange = { blockBusy = it },
-                onDismiss = { blockTarget = null },
-                onBlocked = {
+                group = group,
+                reportTarget = reportTarget,
+                blockTarget = blockTarget,
+                blockBusy = blockBusy,
+                onBlockBusyChange = { blockBusy = it },
+                onDismissReport = { reportTarget = null },
+                onReported = { safetyNotice = it },
+                onDismissBlock = { blockTarget = null },
+                onBlockedV1 = {
                     audio.stopPlayback()
                     onBack()
                 },
-                scope = scope,
             )
         }
     }
+}
+
+@Composable
+private fun GroupConversationSafetyDialogs(
+    chat: ChatSession,
+    session: GroupsSession,
+    group: GroupSnapshot?,
+    reportTarget: GroupReportTarget?,
+    blockTarget: GroupMemberBlockTarget?,
+    blockBusy: Boolean,
+    onBlockBusyChange: (Boolean) -> Unit,
+    onDismissReport: () -> Unit,
+    onReported: (String) -> Unit,
+    onDismissBlock: () -> Unit,
+    onBlockedV1: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    reportTarget?.let { targetReport ->
+        GroupHumanReportDialog(
+            chat = chat,
+            target = targetReport,
+            onDismiss = onDismissReport,
+            onReported = onReported,
+            scope = scope,
+        )
+    }
+    GroupMemberBlockDialogs(
+        chat = chat,
+        session = session,
+        target = blockTarget,
+        busy = blockBusy,
+        onBusyChange = onBlockBusyChange,
+        onDismiss = onDismissBlock,
+        onBlocked = onBlockedV1,
+        scope = scope,
+        isV2 = group?.isV2 == true,
+    )
 }

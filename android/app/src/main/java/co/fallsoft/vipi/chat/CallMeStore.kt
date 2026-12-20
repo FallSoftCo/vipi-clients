@@ -64,8 +64,7 @@ internal object CallMeStore {
     ): CallMeRecord? {
         if (peer == vault.account) return null
         if (vault.get("blocked", peer.toString()) != null) return null
-        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, peer))
-            return null
+        if (vault.get("peer-recovery-needed", peer.toString()) != null) return null
         if (!MessageRequests.isTrustedInTransaction(vault, peer)) return null
 
         val key = peer.toString()
@@ -112,8 +111,7 @@ internal object CallMeStore {
     ): CallMeRecord? {
         if (peer == vault.account) return null
         if (vault.get("blocked", peer.toString()) != null) return null
-        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, peer))
-            return null
+        if (vault.get("peer-recovery-needed", peer.toString()) != null) return null
 
         if (payload.action == CallMeAction.REQUEST && payload.urgency == CallMeUrgency.URGENT) {
             vault.put(KIND_META, urgentMetaKey(peer), nowMs.toString().toByteArray(Charsets.UTF_8))
@@ -149,8 +147,7 @@ internal object CallMeStore {
         if (peer == vault.account) return null
         val key = peer.toString()
         if (vault.get("blocked", key) != null) return null
-        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, peer))
-            return null
+        if (vault.get("peer-recovery-needed", key) != null) return null
         if (!MessageRequests.isTrustedInTransaction(vault, peer)) return null
         val stored = readRawInTransaction(vault, key) ?: return null
         val effective = CallMeStateMachine.effectiveStatus(stored, nowMs)

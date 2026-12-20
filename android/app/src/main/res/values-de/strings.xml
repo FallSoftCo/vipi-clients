@@ -28,7 +28,7 @@
     <string name="already_speak" formatted="false">Ich spreche bereits</string>
     <string name="choose_languages" formatted="false">Sprachen auswählen</string>
     <string name="continue_signin" formatted="false">Weiter zur Anmeldung</string>
-    <string name="fallsoft_link_detail" formatted="false">Melde dich erneut bei Vipi an und verknüpfe dann dein Fallsoft-Konto. Deine Chats, dein Profil und deine ursprüngliche Testphase bleiben erhalten.</string>
+    <string name="fallsoft_link_detail" formatted="false">Melde dich erneut bei Vipi an und verbinde dein Fallsoft-Konto. Deine Chats und dein Profil bleiben erhalten.</string>
     <string name="fallsoft_link_title" formatted="false">Fallsoft-Konto verwenden</string>
     <string name="languages_title_concise" formatted="false">Deine Sprachen</string>
     <string name="learn_concise" formatted="false">Ich lerne</string>
@@ -97,7 +97,7 @@
     <string name="tutorial_tap" formatted="false">Zum Anhören antippen</string>
     <string name="want_learn" formatted="false">Ich möchte lernen</string>
     <string name="auth_open_browser_failed" formatted="false">Die sichere Anmeldung konnte nicht geöffnet werden. Bitte erneut versuchen.</string>
-    <string name="auth_preview_not_enabled" formatted="false">Vipi wird auf den Start vorbereitet. Dieses Konto ist noch nicht in der Vorschau.</string>
+    <string name="auth_preview_not_enabled" formatted="false">Vipi ist für dieses Konto vorübergehend nicht verfügbar. Bitte versuche es später erneut.</string>
     <string name="auth_reconnect_required" formatted="false">Bitte melden Sie sich erneut an, um Ihr Konto wieder zu verbinden. Ihre gespeicherten Unterhaltungen befinden sich immer noch auf diesem Gerät.</string>
     <string name="auth_same_account_required" formatted="false">Melden Sie sich bei demselben Konto an, um fortzufahren.</string>
     <string name="auth_sign_in_again" formatted="false">Erneut anmelden</string>
@@ -412,7 +412,7 @@
     <string name="photo_unavailable" formatted="false">Dieses Foto ist nicht mehr verfügbar.</string>
     <string name="photo_viewed" formatted="false">Geöffnetes Foto</string>
     <string name="voice_discard" formatted="false">Aufnahme verwerfen</string>
-    <string name="voice_download_needed">Laden Sie in den Spracheinstellungen Ihres Smartphones eine Stimme für %1$s herunter und versuchen Sie es erneut.</string>
+    <string name="voice_download_needed">Lade die Stimme für %1$s in den Spracheinstellungen deines Telefons herunter und versuche es erneut.</string>
     <string name="voice_gestures" formatted="false">Wischen zum Abbrechen · Nach oben zum Sperren</string>
     <string name="voice_handsfree" formatted="false">Freihändig aufnehmen</string>
     <string name="voice_locked" formatted="false">Freihändige Aufnahme</string>
@@ -1302,4 +1302,28 @@
     <string name="translation_downloading_status" formatted="false">Wird heruntergeladen…</string>
     <string name="tab_split_no_handle_for_currency">Kein gespeichertes Zahlungskonto für %1$s</string>
     <string name="tab_split_status_claimed_paid" formatted="false">Als bezahlt gemeldet</string>
+    <string name="group_resync_encryption_action" formatted="false">Verschlüsselung neu synchronisieren</string>
+    <string name="group_resync_sent_notice" formatted="false">Verschlüsselungs-Synchronisierung gesendet.</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">Verschlüsselung neu synchronisieren</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Bitte einen Gruppenadmin, in den Gruppeninfos auf „Verschlüsselung neu synchronisieren“ zu tippen. Gespeicherte Nachrichten bleiben hier lesbar.</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Durch die Neuinstallation wurden die Schlüssel dieser Gruppe gelöscht. Verlasse diese Gruppe und starte eine neue, um weiterzuschreiben.</string>
+    <string name="group_v2_block_detail" formatted="false">Nachrichten zwischen euch werden gestoppt und künftige Gruppennachrichten dieser Person werden auf deinem Gerät ausgeblendet. Du bleibst in dieser Gruppe.</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">Setze diesen Link zurück, um zwischen automatischem Beitritt und Admin-Freigabe zu wechseln.</string>
+    <string name="group_error_not_member" formatted="false">Du bist nicht mehr in dieser Gruppe. Deine gespeicherten Nachrichten bleiben auf diesem Gerät.</string>
+    <string name="group_error_changed_refresh" formatted="false">Die Gruppe hat sich geändert. Aktualisiere die Mitgliederliste und versuche es erneut.</string>
+    <string name="group_error_identity_changed" formatted="false">Die Verschlüsselungsidentität einer Person hat sich geändert. Prüfe die Verschlüsselungsdetails vor dem Senden.</string>
+    <string name="group_error_limit_reached" formatted="false">Du hast das Limit aktiver Gruppen erreicht. Verlasse eine ungenutzte Gruppe und versuche es erneut.</string>
+    <string name="group_error_report_limit" formatted="false">Du hast kürzlich zu viele Meldungen gesendet. Bitte warte kurz und versuche es erneut.</string>
+    <string name="group_error_rate_limited" formatted="false">Zu viele Anfragen. Bitte warte einen Moment und versuche es erneut.</string>
+    <string name="group_error_full" formatted="false">Diese Gruppe ist bereits voll.</string>
+    <string name="group_error_not_available" formatted="false">Gruppen sind auf diesem Dienst noch nicht verfügbar.</string>
+    <string name="group_error_member_device_unavailable" formatted="false">Jemand muss sein Gerät neu verbinden, bevor diese Nachricht an alle gesendet werden kann.</string>
+    <string name="group_error_update_failed" formatted="false">Diese Gruppe konnte nicht aktualisiert werden. Aktualisiere sie und versuche es erneut.</string>
+    <string name="group_error_offline_saved" formatted="false">Keine Verbindung. Deine Nachrichten und Entwürfe sind auf diesem Gerät gespeichert. Versuche es erneut, sobald du online bist.</string>
+    <string name="group_error_held_identity" formatted="false">Eine Gruppennachricht wird sicher zurückgehalten. Prüfe die Verschlüsselungsidentität des Absenders, bevor du sie öffnest.</string>
+    <string name="call_action_headset" formatted="false">Headset</string>
+    <string name="auth_terms_required_prompt" formatted="false">Akzeptiere oben die Bedingungen und die Datenschutzerklärung, um fortzufahren.</string>
+    <string name="auth_resend_code_cooldown">Neuen Code senden (%1$ds)</string>
+    <string name="auth_code_resent_notice" formatted="false">Neuer Code gesendet.</string>
+    <string name="chat_tap_to_retry" formatted="false">Zum Wiederholen tippen</string>
 </resources>

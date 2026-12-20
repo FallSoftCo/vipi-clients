@@ -17,6 +17,7 @@ import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.VipiMessagingService
 import co.fallsoft.vipi.transport.BackgroundPushBudget
+import co.fallsoft.vipi.transport.MissingCiphertextException
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.FileNotFoundException
 import java.nio.file.NoSuchFileException
@@ -79,38 +80,49 @@ internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        notice = ChatSession.explanation(appContext, error)
+        if (isActionableGlobalNoticeError(error)) {
+            notice = ChatSession.explanation(appContext, error)
+        }
     } finally {
-        try {
-            withContext(NonCancellable) {
-                if (!isSessionClosed) reloadSessionAsync()
-            }
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (_: Exception) {
-            lastSyncComplete = false
-            if (!isSessionClosed) {
-                notice = appContext.getString(R.string.chat_conversations_open_failed)
-            }
-        } finally {
-            syncing = false
-            if (syncDone === myDone) syncDone = null
-            myDone.complete(Unit)
-        }
-        if (
-            !backgroundPush &&
-                !lastSyncComplete &&
-                !isSessionClosed &&
-                ready &&
-                !needsReauthentication &&
-                !needsDeviceRecovery
-        ) {
-            schedulePendingOutboxRetryIfNeeded(this, activeCore)
-        }
+        finishSynchronizePass(this, activeCore, myDone, backgroundPush)
     }
 }
 
-private val PENDING_OUTBOX_RETRY_DELAYS_MS = longArrayOf(3_000L, 8_000L, 15_000L, 30_000L)
+private suspend fun finishSynchronizePass(
+    session: ChatSession,
+    activeCore: MessagingCore,
+    myDone: CompletableDeferred<Unit>,
+    backgroundPush: Boolean,
+) {
+    try {
+        withContext(NonCancellable) {
+            if (!session.isSessionClosed) reloadSessionWithBusyRetry(session)
+        }
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (error: Exception) {
+        session.lastSyncComplete = false
+        if (!session.isSessionClosed && !isTransientSqliteBusy(error)) {
+            session.notice = session.appContext.getString(R.string.chat_conversations_open_failed)
+        }
+    } finally {
+        session.syncing = false
+        if (session.syncDone === myDone) session.syncDone = null
+        myDone.complete(Unit)
+    }
+    if (
+        !backgroundPush &&
+            !session.lastSyncComplete &&
+            !session.isSessionClosed &&
+            session.ready &&
+            !session.needsReauthentication &&
+            !session.needsDeviceRecovery
+    ) {
+        schedulePendingOutboxRetryIfNeeded(session, activeCore)
+    }
+}
+
+private val PENDING_OUTBOX_RETRY_DELAYS_MS = longArrayOf(3_000L, 8_000L, 15_000L, 30_000L, 60_000L)
 
 private suspend fun runBudgetedSynchronizeCycle(
     session: ChatSession,
@@ -172,7 +184,6 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
 ) {
     if (session.pendingRetryJob?.isActive == true) return
     val attempt = session.pendingRetryAttempts
-    if (attempt >= PENDING_OUTBOX_RETRY_DELAYS_MS.size) return
     val nowMs = System.currentTimeMillis()
     val hasPendingWork =
         withContext(Dispatchers.IO) {
@@ -180,7 +191,9 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
                 activeCore.journal.pending(nowMs).isNotEmpty()
         }
     if (!hasPendingWork || session.isSessionClosed) return
-    val delayMs = PENDING_OUTBOX_RETRY_DELAYS_MS[attempt]
+    val delayMs =
+        PENDING_OUTBOX_RETRY_DELAYS_MS[
+            attempt.coerceAtMost(PENDING_OUTBOX_RETRY_DELAYS_MS.lastIndex)]
     session.pendingRetryAttempts = attempt + 1
     session.pendingRetryJob =
         session.sessionMediaScope.launch {
@@ -222,18 +235,16 @@ private suspend fun ChatSession.drainInboxPages(
             } catch (error: ServiceFailure) {
                 if (isSessionFatalSendFailure(error)) throw error
                 completed = false
-                notice = ChatSession.explanation(appContext, error)
                 break
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 completed = false
-                notice = ChatSession.explanation(appContext, error)
                 break
             }
         val inbox = result.getJSONArray("messages")
         val pageCallSignals = ArrayList<Pair<UUID, CallSignalPayload>>()
         for (index in 0 until inbox.length()) {
+            val raw = inbox.getJSONObject(index)
             try {
-                val raw = inbox.getJSONObject(index)
                 if (GroupIncoming.hasContext(raw)) {
                     handleGroupPacket(raw, unknownSenders)
                     continue
@@ -244,11 +255,9 @@ private suspend fun ChatSession.drainInboxPages(
                 if (error is RetiredPeerMessage)
                     continue // Never acknowledge unread ciphertext from an
                 // explicitly retired device.
-                if (error is PeerIdentityChanged) markPeerRecoveryNeeded(error.peer)
+                if (acknowledgeDuplicateProtocolMessage(this, raw, error)) continue
                 completed = false
-                notice =
-                    if (error is PeerIdentityChanged) ChatSession.explanation(appContext, error)
-                    else appContext.getString(R.string.message_secure_open_failed)
+                recordInboxDecryptFailure(this, raw, error)
             }
         }
         if (pageCallSignals.isNotEmpty()) {
@@ -578,15 +587,20 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             if (state != null) {
                 withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, state) }
                 failEnvelopeCallIfNeeded(activeCore, envelope, error)
+                setPeerNotice(envelope.recipient, ChatSession.explanation(appContext, error))
             } else {
                 completed = false
             }
-            notice = ChatSession.explanation(appContext, error)
             if (error.status == 429) break
+        } catch (error: MissingCiphertextException) {
+            withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, "failed") }
+            setPeerNotice(envelope.recipient, ChatSession.explanation(appContext, error))
         } catch (error: Exception) {
-            if (error is PeerIdentityChanged) markPeerRecoveryNeeded(error.peer)
+            if (error is PeerIdentityChanged) {
+                markPeerRecoveryNeeded(error.peer)
+                setPeerNotice(error.peer, ChatSession.explanation(appContext, error))
+            }
             completed = false
-            notice = ChatSession.explanation(appContext, error)
         }
     }
     return completed
@@ -680,8 +694,10 @@ private suspend fun handleDraftEncryptError(
     val handledTerminally = terminalDraftState != null
     if (terminalDraftState != null) {
         persistTerminalDraftFailure(store, draft, terminalDraftState, error)
+        session.setPeerNotice(draft.recipient, ChatSession.explanation(session.appContext, error))
+    } else if (error is PeerIdentityChanged) {
+        session.setPeerNotice(error.peer, ChatSession.explanation(session.appContext, error))
     }
-    session.notice = ChatSession.explanation(session.appContext, error)
     return handledTerminally
 }
 
@@ -726,8 +742,9 @@ private fun cancelTerminalCallMeReminderIfNeeded(
     }
 }
 
-private fun classifyTerminalDraftFailure(error: Exception): String? =
+internal fun classifyTerminalDraftFailure(error: Exception): String? =
     when {
+        error is MissingCiphertextException -> "failed"
         error is ServiceFailure && terminalSendState(error) != null -> terminalSendState(error)
         error is ServiceFailure &&
             error.code in
@@ -741,6 +758,99 @@ private fun classifyTerminalDraftFailure(error: Exception): String? =
         error is FileNotFoundException || error is NoSuchFileException -> "failed"
         else -> null
     }
+
+internal fun isDuplicateProtocolMessageError(error: Throwable): Boolean {
+    var cursor: Throwable? = error
+    var depth = 0
+    while (cursor != null && depth < 8) {
+        if (
+            cursor is org.signal.libsignal.protocol.DuplicateMessageException ||
+                cursor.javaClass.simpleName == "ProtocolDuplicateMessageException"
+        ) {
+            return true
+        }
+        cursor = cursor.cause
+        depth++
+    }
+    return false
+}
+
+private fun parseOptionalUuid(raw: String): UUID? =
+    raw.takeIf { it.isNotBlank() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+private suspend fun acknowledgeDuplicateProtocolMessage(
+    session: ChatSession,
+    raw: JSONObject,
+    error: Throwable,
+): Boolean {
+    if (!isDuplicateProtocolMessageError(error)) return false
+    val msgId = parseOptionalUuid(raw.optString("id", "")) ?: return false
+    val store = session.sessionVault ?: return false
+    withContext(Dispatchers.IO) {
+        store.transaction { store.put("receipt", msgId.toString(), byteArrayOf(1)) }
+    }
+    return true
+}
+
+private fun recordInboxDecryptFailure(session: ChatSession, raw: JSONObject, error: Exception) {
+    if (error is PeerIdentityChanged) {
+        session.markPeerRecoveryNeeded(error.peer)
+        session.setPeerNotice(error.peer, ChatSession.explanation(session.appContext, error))
+        return
+    }
+    val senderId =
+        raw.optString("sender_id", "")
+            .takeIf { it.isNotBlank() }
+            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    if (senderId != null) {
+        session.setPeerNotice(
+            senderId,
+            session.appContext.getString(R.string.message_secure_open_failed),
+        )
+    }
+}
+
+internal fun isActionableGlobalNoticeError(error: Exception): Boolean =
+    error is Authentication.SignInRequired ||
+        (error is ServiceFailure &&
+            (isSessionFatalSendFailure(error) ||
+                error.code in setOf("account_suspended", "account_deleted")))
+
+internal fun isTransientSqliteBusy(error: Throwable): Boolean {
+    var cursor: Throwable? = error
+    var depth = 0
+    while (cursor != null && depth < 8) {
+        val name = cursor.javaClass.simpleName
+        val msg = cursor.message.orEmpty()
+        if (
+            name == "SQLiteDatabaseLockedException" ||
+                name == "SQLiteTableLockedException" ||
+                msg.contains("SQLITE_BUSY", ignoreCase = true) ||
+                msg.contains("database is locked", ignoreCase = true)
+        ) {
+            return true
+        }
+        cursor = cursor.cause
+        depth++
+    }
+    return false
+}
+
+private suspend fun reloadSessionWithBusyRetry(session: ChatSession) {
+    var attempt = 0
+    while (true) {
+        try {
+            session.reloadSessionAsync()
+            return
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            if (!isTransientSqliteBusy(error) || attempt >= 3) throw error
+            attempt++
+            delay(30L * attempt)
+        }
+    }
+}
 
 private suspend fun persistTerminalDraftFailure(
     store: VaultStore,

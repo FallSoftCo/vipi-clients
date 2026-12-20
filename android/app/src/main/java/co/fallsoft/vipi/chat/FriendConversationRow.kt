@@ -33,6 +33,7 @@ import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.immersion.rememberPhotoTextOverlayController
 import co.fallsoft.vipi.immersion.rememberPhotoVisionOverlayState
 import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.ConversationPhoto
 import co.fallsoft.vipi.media.InlineVoicePlayer
@@ -160,7 +161,9 @@ internal fun FriendConversationRow(
                             }
                         },
                     ) {
-                        ChatMessageMetadata(item, locale, saved = saved)
+                        ChatMessageMetadata(item, locale, saved = saved) {
+                            scope.launch { chat.retryOutgoingMessage(peer, item) }
+                        }
                     }
                 }
             }
@@ -558,35 +561,64 @@ internal fun FriendConversationRow(
                     item.attachments.firstOrNull { it.kind == AttachmentKind.VOICE }
                 } else null
             if (activeVoiceAttachment != null && photoRepository != null) {
-                key(chat, photoOwner, peer, activeVoiceAttachment.id, isMessageRequest) {
-                    val voicePracticeLang = translation?.target ?: chat.targetLanguage(conversation)
-                    val voiceNativeLang = translation?.source ?: "en"
-                    val transcriptController =
-                        rememberVoiceNoteTranscriptController(
-                            attachmentId = activeVoiceAttachment.id.toString(),
-                            practiceLanguage = voicePracticeLang,
-                            nativeLanguage = voiceNativeLang,
-                            durationMs = activeVoiceAttachment.durationMillis ?: 0L,
-                            vault = chat.streakVault,
-                            isPeerTrusted = { !isMessageRequest && chat.isTrustedLive(peer) },
-                        )
-                    VoiceNoteCaptionSection(
-                        controller = transcriptController,
-                        outgoing = item.outgoing,
-                        elapsedMs = voiceElapsedMs,
-                        practiceLanguage = voicePracticeLang,
-                        nativeLanguage = voiceNativeLang,
-                        translation = translation,
-                        globalShowingMeaning = gestures.meaning,
-                    ) {
-                        val opened = chat.openMedia(peer, activeVoiceAttachment, photoRepository)
-                        try {
-                            ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
-                        } finally {
-                            opened.delete()
-                        }
-                    }
-                }
+                FriendVoiceNoteCaptionHost(
+                    chat = chat,
+                    photoOwner = photoOwner,
+                    peer = peer,
+                    conversation = conversation,
+                    item = item,
+                    attachment = activeVoiceAttachment,
+                    photoRepository = photoRepository,
+                    isMessageRequest = isMessageRequest,
+                    voiceElapsedMs = voiceElapsedMs,
+                    translation = translation,
+                    gestures = gestures,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FriendVoiceNoteCaptionHost(
+    chat: ChatSession,
+    photoOwner: UUID?,
+    peer: UUID,
+    conversation: ConversationRef.Direct,
+    item: ChatItem,
+    attachment: AttachmentManifest,
+    photoRepository: AttachmentRepository,
+    isMessageRequest: Boolean,
+    voiceElapsedMs: Long,
+    translation: ConversationTranslation?,
+    gestures: FullMessageGestures,
+) {
+    key(chat, photoOwner, peer, attachment.id, isMessageRequest) {
+        val voicePracticeLang = translation?.target ?: chat.targetLanguage(conversation)
+        val voiceNativeLang = translation?.source ?: "en"
+        val transcriptController =
+            rememberVoiceNoteTranscriptController(
+                attachmentId = attachment.id.toString(),
+                practiceLanguage = voicePracticeLang,
+                nativeLanguage = voiceNativeLang,
+                durationMs = attachment.durationMillis ?: 0L,
+                vault = chat.streakVault,
+                isPeerTrusted = { !isMessageRequest && chat.isTrustedLive(peer) },
+            )
+        VoiceNoteCaptionSection(
+            controller = transcriptController,
+            outgoing = item.outgoing,
+            elapsedMs = voiceElapsedMs,
+            practiceLanguage = voicePracticeLang,
+            nativeLanguage = voiceNativeLang,
+            translation = translation,
+            globalShowingMeaning = gestures.meaning,
+        ) {
+            val opened = chat.openMedia(peer, attachment, photoRepository)
+            try {
+                ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
+            } finally {
+                opened.delete()
             }
         }
     }

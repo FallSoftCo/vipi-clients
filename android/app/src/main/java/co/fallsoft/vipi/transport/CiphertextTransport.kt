@@ -28,6 +28,8 @@ import org.json.JSONObject
  * Streaming opaque bytes only. Authentication remains bound to the caller's immutable account; keys
  * and descriptive metadata never enter this transport.
  */
+internal class MissingCiphertextException(message: String) : IOException(message)
+
 internal class CiphertextTransport(
     endpoint: String,
     private val http: OkHttpClient = VipiHttpClients.mediaClient,
@@ -220,8 +222,8 @@ internal class CiphertextTransport(
 
     suspend fun upload(part: MediaPart, source: File, device: DeviceCredential): JSONObject {
         part.validate()
-        require(source.isFile && source.length() == part.ciphertextBytes) {
-            "Encrypted attachment is missing or incomplete"
+        if (!source.isFile || source.length() != part.ciphertextBytes) {
+            throw MissingCiphertextException("Encrypted attachment is missing or incomplete")
         }
         return authenticated { token ->
             executeWithFreshReconnect({
@@ -249,8 +251,8 @@ internal class CiphertextTransport(
     ) {
         part.validate()
         require(method == "PUT") { "Unsupported direct media upload method" }
-        require(source.isFile && source.length() == part.ciphertextBytes) {
-            "Encrypted attachment is missing or incomplete"
+        if (!source.isFile || source.length() != part.ciphertextBytes) {
+            throw MissingCiphertextException("Encrypted attachment is missing or incomplete")
         }
         val target = validatedExternalUrl(rawUrl)
         executeWithFreshReconnect({

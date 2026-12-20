@@ -149,23 +149,42 @@ internal object GroupsV2BroadcastCodec {
         message: GroupMessage,
         approvedRevision: Int,
         nowMs: Long,
+    ): GroupV2BroadcastPayload =
+        store.vault.transaction {
+            buildBroadcastPayloadInTransaction(
+                account = account,
+                deviceId = deviceId,
+                store = store,
+                group = group,
+                message = message,
+                approvedRevision = approvedRevision,
+                nowMs = nowMs,
+            )
+        }
+
+    fun buildBroadcastPayloadInTransaction(
+        account: UUID,
+        deviceId: UUID,
+        store: GroupsStore,
+        group: GroupSnapshot,
+        message: GroupMessage,
+        approvedRevision: Int,
+        nowMs: Long,
     ): GroupV2BroadcastPayload {
         val featuresWire = JSONObject()
         message.features.writeWire(featuresWire)
         val behavior = group.largeRoomBehavior
         if (!message.features.isNonTimelineEvent && behavior.broadcastPaymentProfile) {
-            store.vault.transaction {
-                Wave6BChatHooks.onGroupPreparePayloadInTransaction(
-                    vault = store.vault,
-                    payload = featuresWire,
-                    groupId = group.id,
-                    peer = group.id,
-                    peerDevice = "group-broadcast",
-                    messageId = message.id,
-                    features = message.features,
-                    nowMs = nowMs,
-                )
-            }
+            Wave6BChatHooks.onGroupPreparePayloadInTransaction(
+                vault = store.vault,
+                payload = featuresWire,
+                groupId = group.id,
+                peer = group.id,
+                peerDevice = "group-broadcast",
+                messageId = message.id,
+                features = message.features,
+                nowMs = nowMs,
+            )
         }
         val boundedAttachments =
             message.attachments.take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)

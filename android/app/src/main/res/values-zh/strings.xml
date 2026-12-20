@@ -28,7 +28,7 @@
     <string name="already_speak" formatted="false">我会说</string>
     <string name="choose_languages" formatted="false">选择语言</string>
     <string name="continue_signin" formatted="false">继续登录</string>
-    <string name="fallsoft_link_detail" formatted="false">请先重新登录 Vipi，再关联 Fallsoft 账号。你的聊天、个人资料和原有试用期都会保留。</string>
+    <string name="fallsoft_link_detail" formatted="false">请重新登录 Vipi，然后关联你的 Fallsoft 账号。你的聊天记录和个人资料都会保留。</string>
     <string name="fallsoft_link_title" formatted="false">使用 Fallsoft 账号登录</string>
     <string name="languages_title_concise" formatted="false">你的语言</string>
     <string name="learn_concise" formatted="false">我在学</string>
@@ -97,7 +97,7 @@
     <string name="tutorial_tap" formatted="false">轻点听发音</string>
     <string name="want_learn" formatted="false">我想学</string>
     <string name="auth_open_browser_failed" formatted="false">无法打开安全登录。请重试。</string>
-    <string name="auth_preview_not_enabled" formatted="false">Vipi正在准备发布。 该帐户尚未在预览中。</string>
+    <string name="auth_preview_not_enabled" formatted="false">此账号暂时无法使用 Vipi，请稍后再试。</string>
     <string name="auth_reconnect_required" formatted="false">请再次登录以重新连接您的帐户。 您保存的对话仍在此设备上。</string>
     <string name="auth_same_account_required" formatted="false">登录同一帐户以继续。</string>
     <string name="auth_sign_in_again" formatted="false">重新登录</string>
@@ -411,7 +411,7 @@
     <string name="photo_unavailable" formatted="false">此照片已不可用。</string>
     <string name="photo_viewed" formatted="false">已打开的照片</string>
     <string name="voice_discard" formatted="false">丢弃录音</string>
-    <string name="voice_download_needed">请在手机语音设置中下载 %1$s 语音，然后重试。</string>
+    <string name="voice_download_needed">请在手机的语音设置中下载%1$s语音，然后重试。</string>
     <string name="voice_gestures" formatted="false">滑动取消 · 上滑锁定</string>
     <string name="voice_handsfree" formatted="false">免按住录音</string>
     <string name="voice_locked" formatted="false">免按住录音中</string>
@@ -1288,4 +1288,28 @@
     <string name="translation_downloading_status" formatted="false">正在下载…</string>
     <string name="tab_split_no_handle_for_currency">尚未保存适用于 %1$s 的收款账号</string>
     <string name="tab_split_status_claimed_paid" formatted="false">已声明付款</string>
+    <string name="group_resync_encryption_action" formatted="false">重新同步加密</string>
+    <string name="group_resync_sent_notice" formatted="false">已发送加密重新同步。</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">需要重新同步加密</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">请让群管理员在群组信息中为你点击“重新同步加密”。你仍可在此阅读已保存的消息。</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">重新安装已清除此设备上的该群组加密密钥。请退出此群组并创建新群组以继续发消息。</string>
+    <string name="group_v2_block_detail" formatted="false">你们之间的私聊将停止，且对方今后在此群组中的消息会在你的设备上隐藏。你仍会留在此群组中。</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">重置此链接即可更改新成员是自动加入还是需要审批。</string>
+    <string name="group_error_not_member" formatted="false">你已不在此群组中。你保存的消息仍留在此设备上。</string>
+    <string name="group_error_changed_refresh" formatted="false">群组已变更。请刷新查看成员后再试。</string>
+    <string name="group_error_identity_changed" formatted="false">有成员的加密身份已变更。发送前请先检查其加密详情。</string>
+    <string name="group_error_limit_reached" formatted="false">你已达到活跃群组数量上限。请退出未使用的群组后再试。</string>
+    <string name="group_error_report_limit" formatted="false">你近期提交的举报过多。请稍后再试。</string>
+    <string name="group_error_rate_limited" formatted="false">当前请求过多。请稍候再试。</string>
+    <string name="group_error_full" formatted="false">此群组已满。</string>
+    <string name="group_error_not_available" formatted="false">此服务暂不支持群组功能。</string>
+    <string name="group_error_member_device_unavailable" formatted="false">有成员需要先重新连接设备，此消息才能发送给所有人。</string>
+    <string name="group_error_update_failed" formatted="false">无法更新此群组。请刷新后再试。</string>
+    <string name="group_error_offline_saved" formatted="false">无法连接。你的消息和草稿已保存在此设备上，联网后再试。</string>
+    <string name="group_error_held_identity" formatted="false">有一条群组消息已被安全暂存。打开前请先核对发送者的加密身份。</string>
+    <string name="call_action_headset" formatted="false">耳机</string>
+    <string name="auth_terms_required_prompt" formatted="false">请先同意上方的条款与隐私政策以继续。</string>
+    <string name="auth_resend_code_cooldown">发送新验证码 (%1$d秒)</string>
+    <string name="auth_code_resent_notice" formatted="false">已发送新验证码。</string>
+    <string name="chat_tap_to_retry" formatted="false">轻点重试</string>
 </resources>

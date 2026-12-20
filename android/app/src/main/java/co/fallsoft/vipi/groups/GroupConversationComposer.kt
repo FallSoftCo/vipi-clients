@@ -509,7 +509,34 @@ internal fun GroupConversationComposer(
                 stringResource(R.string.message_react_unavailable),
                 color = MaterialTheme.colorScheme.error,
             )
-        if (session.isActive(groupID)) {
+        val isUnbootstrapped = session.isUnbootstrapped(groupID)
+        if (isUnbootstrapped && group != null) {
+            val soleOwner =
+                group.role(session.account) == GroupRole.OWNER &&
+                    group.members.none {
+                        it.id != session.account && it.role != GroupRole.MEMBER
+                    }
+            Column(
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .testTag("group-unbootstrapped-composer-banner"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.group_unbootstrapped_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    stringResource(
+                        if (soleOwner) R.string.group_unbootstrapped_sole_owner_detail
+                        else R.string.group_unbootstrapped_banner_detail
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (session.isActive(groupID) && !isUnbootstrapped) {
             val q = draftActions.features.reply
             val original = q?.let { quote ->
                 messages.find {
@@ -523,7 +550,9 @@ internal fun GroupConversationComposer(
             }
             ActionComposer(draftActions, text, session.store.vault.autoLinks(), author, shown)
         }
-        if (session.isActive(groupID) && group?.role(session.account) != null) {
+        if (
+            session.isActive(groupID) && !isUnbootstrapped && group?.role(session.account) != null
+        ) {
             val groupDensity = LocalDensity.current
             val largeText = groupDensity.fontScale >= 1.5f
             if (notificationPrompts != null && !(largeText && composerFocused)) {

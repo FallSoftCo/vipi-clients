@@ -119,17 +119,14 @@ internal class PcmSpeechPlayer(
 
     suspend fun finish() {
         val spokenFrames = frames
-        if (
-            started &&
-                !closed.get() &&
-                (playbackSpeed != SpeechCadencePolicy.NORMAL_RATE ||
-                    spokenFrames * 1000L / rate.coerceAtLeast(1) < 250L)
-        ) {
+        var drainWaitFrames = 0L
+        if (started && !closed.get()) {
             // Android AudioFlinger's WSOLA time-stretcher (PlaybackParams speed != 1.0) and
-            // MODE_STREAM HAL buffers hold ~120-200 ms of lookahead before emitting frames.
-            // Feed a 240 ms zero-amplitude drain pad (not counted in spokenFrames) so short
-            // single-word clips flush cleanly to the speaker instead of stalling at head == 0.
-            val drainBytes = ByteArray(((rate * 240L) / 1000L).toInt() * channels * 2)
+            // MODE_STREAM HAL buffers hold ~120-240 ms of output pipeline latency before audio
+            // reaches the speaker. Always append a 240 ms zero-amplitude drain pad and wait for
+            // the pipeline flush so AudioTrack.stop() never clips the final word of any utterance.
+            val drainFrames = (rate * DRAIN_PAD_MS) / 1000L
+            val drainBytes = ByteArray(drainFrames.toInt() * channels * 2)
             var drainOffset = 0
             while (drainOffset < drainBytes.size && !closed.get()) {
                 currentCoroutineContext().ensureActive()
@@ -138,15 +135,18 @@ internal class PcmSpeechPlayer(
                 if (written <= 0) break
                 drainOffset += written
             }
+            val writtenDrainFrames = drainOffset.toLong() / (channels * 2)
+            drainWaitFrames = minOf(writtenDrainFrames, (rate * DRAIN_WAIT_MS) / 1000L)
         }
+        val targetFrames = spokenFrames + drainWaitFrames
         val effectiveRate = if (playbackParamsApplied) playbackSpeed.coerceIn(0.5f, 2.0f) else 1.0f
-        val expectedMs = ((spokenFrames * 1000L) / rate.coerceAtLeast(1) / effectiveRate).toLong()
+        val expectedMs = ((targetFrames * 1000L) / rate.coerceAtLeast(1) / effectiveRate).toLong()
         val timeoutMs = maxOf(10_000L, expectedMs + 5_000L)
         withTimeout(timeoutMs) {
             val startedAt = System.nanoTime()
             var lastHead = -1L
             var stalledSinceNs = startedAt
-            while ((track.playbackHeadPosition.toLong() and 0xffffffffL) < spokenFrames) {
+            while ((track.playbackHeadPosition.toLong() and 0xffffffffL) < targetFrames) {
                 currentCoroutineContext().ensureActive()
                 check(!closed.get())
                 val head = track.playbackHeadPosition.toLong() and 0xffffffffL
@@ -169,5 +169,10 @@ internal class PcmSpeechPlayer(
         if (!closed.compareAndSet(false, true)) return
         if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
         track.release()
+    }
+
+    companion object {
+        internal const val DRAIN_PAD_MS = 240L
+        internal const val DRAIN_WAIT_MS = 200L
     }
 }

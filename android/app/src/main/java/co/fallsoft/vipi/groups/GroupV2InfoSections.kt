@@ -114,6 +114,13 @@ internal fun GroupPendingJoinRequestsCard(
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
+                        onClick = { onApproveAll(listOf(req.id)) },
+                        enabled = !busy,
+                        modifier = Modifier.testTag("group-join-request-approve-${req.id}"),
+                    ) {
+                        Text(stringResource(R.string.group_approve_person_action))
+                    }
+                    TextButton(
                         onClick = { onDecline(req.id) },
                         enabled = !busy,
                         modifier = Modifier.testTag("group-join-request-decline-${req.id}"),

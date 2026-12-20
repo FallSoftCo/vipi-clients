@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.UserManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -56,6 +58,8 @@ private suspend fun executePushSessionSync(
 ): Boolean {
     // Push must never register a replacement phone or create a profile.
     var protocolVerified = true
+    var deferredProtocolRefresh = false
+    var previousGroupProtocol = 0
     val syncOutcome =
         withContext(Dispatchers.Main.immediate) {
             if (!active.ready) {
@@ -70,7 +74,12 @@ private suspend fun executePushSessionSync(
                     BackgroundSyncOutcome.NOT_READY_TERMINAL
                 }
             }
-            protocolVerified = active.checkInboxProtocol()
+            if (active.hasCachedGroupProtocolVersion) {
+                deferredProtocolRefresh = true
+                previousGroupProtocol = active.groups?.serverProtocolVersion ?: 0
+            } else {
+                protocolVerified = active.checkInboxProtocol()
+            }
             active.synchronize(backgroundPush = true)
             BackgroundSyncOutcome.RAN
         }
@@ -79,17 +88,42 @@ private suspend fun executePushSessionSync(
         BackgroundSyncOutcome.NOT_READY_TERMINAL -> return true
         BackgroundSyncOutcome.RAN -> Unit
     }
+    notifyIfEligible(app, active, auth, user, urgency, onNotified)
+    if (deferredProtocolRefresh) {
+        val upgraded =
+            withContext(Dispatchers.Main.immediate) {
+                protocolVerified = active.checkInboxProtocol()
+                val nextProtocol = active.groups?.serverProtocolVersion ?: 0
+                nextProtocol > previousGroupProtocol
+            }
+        if (upgraded) {
+            withContext(Dispatchers.Main.immediate) { active.synchronize(backgroundPush = true) }
+            notifyIfEligible(app, active, auth, user, urgency, onNotified)
+        }
+    }
+    return withContext(Dispatchers.Main.immediate) { protocolVerified && active.lastSyncComplete }
+}
+
+private suspend fun notifyIfEligible(
+    app: Context,
+    active: ChatSession,
+    auth: Authentication,
+    user: String,
+    urgency: String?,
+    onNotified: () -> Unit,
+) {
     if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
         if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
             PushDelivery.clearIncomingCall(app)
         }
-        PushDelivery.awaitNotificationImmersion(app, active)
+        if (!VipiMessagingService.isUrgentPush(urgency)) {
+            PushDelivery.awaitNotificationImmersion(app, active)
+        }
         if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
             PushDelivery.notifyAsync(app, active)
             onNotified()
         }
     }
-    return withContext(Dispatchers.Main.immediate) { protocolVerified && active.lastSyncComplete }
 }
 
 /**
@@ -233,17 +267,21 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                             preloadedUser = user,
                         )
                     }
+                if (!synced && runAttemptCount == FALLBACK_ALERT_ATTEMPT) {
+                    PushDelivery.postFallbackNewMessagesAlert(applicationContext, user)
+                }
                 return@withContext if (synced) Result.success() else retryOrFail()
             }
-            runRegistrationWork(auth, user, testConfig)
+            runRegistrationWork(auth, user, userUnlocked, testConfig)
         }
 
     private fun retryOrFail(): Result =
-        if (runAttemptCount < 3) Result.retry() else Result.failure()
+        if (runAttemptCount < MAX_TRANSIENT_RETRY_ATTEMPTS) Result.retry() else Result.failure()
 
     private suspend fun runRegistrationWork(
         auth: Authentication,
         user: String,
+        userUnlocked: Boolean,
         testConfig: DebugTestConfig?,
     ): Result {
         if (testConfig?.registerExecutor != null) {
@@ -258,19 +296,34 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
         }
         var chat: ChatSession? = null
         return try {
-            withTimeout(90_000) {
-                val active =
-                    withContext(Dispatchers.Main.immediate) {
-                        DeliverySessions.acquire(applicationContext, auth, user).also { chat = it }
+            val outcome =
+                withTimeout(90_000) {
+                    val active =
+                        withContext(Dispatchers.Main.immediate) {
+                            DeliverySessions.acquire(applicationContext, auth, user).also {
+                                chat = it
+                            }
+                        }
+                    val (ready, cachedVaultLoadFailed) =
+                        withContext(Dispatchers.Main.immediate) {
+                            active.ready to active.cachedVaultLoadFailed
+                        }
+                    if (!ready) {
+                        return@withTimeout if (
+                            shouldRetryWhenSessionNotReady(userUnlocked, cachedVaultLoadFailed)
+                        ) {
+                            retryOrFail()
+                        } else {
+                            Result.success()
+                        }
                     }
-                val ready = withContext(Dispatchers.Main.immediate) { active.ready }
-                if (!ready) return@withTimeout
-                val messaging = FirebaseMessaging.getInstance()
-                messaging.isAutoInitEnabled = true
-                val token = messaging.token.await()
-                withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
-            }
-            Result.success()
+                    val messaging = FirebaseMessaging.getInstance()
+                    messaging.isAutoInitEnabled = true
+                    val token = messaging.token.await()
+                    withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
+                    Result.success()
+                }
+            outcome
         } catch (cancelled: CancellationException) {
             if (cancelled is TimeoutCancellationException) retryOrFail() else throw cancelled
         } catch (_: Exception) {
@@ -295,6 +348,8 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
     companion object {
         internal const val SYNC_CHANNEL_ID = "vipi_background_sync"
         internal const val SYNC_NOTIFICATION_ID = 6
+        internal const val MAX_TRANSIENT_RETRY_ATTEMPTS = 24
+        internal const val FALLBACK_ALERT_ATTEMPT = 2
 
         internal fun createForegroundInfo(context: Context): ForegroundInfo {
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -322,7 +377,15 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                     .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .build()
-            return ForegroundInfo(SYNC_NOTIFICATION_ID, notification)
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ForegroundInfo(
+                    SYNC_NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE,
+                )
+            } else {
+                ForegroundInfo(SYNC_NOTIFICATION_ID, notification)
+            }
         }
 
         @Volatile

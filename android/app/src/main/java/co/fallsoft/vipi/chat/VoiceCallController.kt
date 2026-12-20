@@ -69,10 +69,17 @@ internal class VoiceCallController(
     private var activeAccountId: UUID? = null
     private var healthJob: Job? = null
     private var ringTimeoutJob: Job? = null
+    private var connectingTimeoutJob: Job? = null
+    private var reconnectingTimeoutJob: Job? = null
+    private var iceDisconnectDebounceJob: Job? = null
+    private var iceFailedRestartCount = 0
     private var resolvedCallMeForActiveCall = false
     private var incomingOfferPrepared = false
     private var pendingAnswer = false
     private var pendingNotificationAnswerCallId: String? = null
+    internal var deferredNotificationAnswerCallId by mutableStateOf<String?>(null)
+        private set
+
     private var heldByAudioFocusLoss = false
     private var turnExpiresAtMonoMs = 0L
     private var turnFromFallback = false
@@ -170,6 +177,7 @@ internal class VoiceCallController(
         activeAudio?.startNetworkMonitor(::onNetworkTransition)
         onCallForegroundServiceChanged(true)
         val engine = engineFactory().also { activeEngine = it }
+        val initialRoute = activeAudio?.routeState ?: CallAudioRouteState()
         activeCall =
             ActiveVoiceCallState(
                 callId = callId,
@@ -180,6 +188,10 @@ internal class VoiceCallController(
                         CallSessionState.IDLE,
                         CallSessionEvent.StartOutgoing,
                     ),
+                speakerEnabled = initialRoute.speakerEnabled,
+                audioRoute = initialRoute.activeRoute,
+                availableRoutes = initialRoute.availableRoutes,
+                bluetoothDeviceName = initialRoute.bluetoothDeviceName,
                 micEnabledOnEngine = true,
             )
 
@@ -325,6 +337,19 @@ internal class VoiceCallController(
             )
         cachedMuted = preserveMuted
 
+        launchIncomingOfferWarmup(bridge, engine, peer, signal, sdp)
+        scheduleRingTimeout(signal.callId, outgoing = false)
+        if (autoAnswerNow) scheduleConnectingTimeout(signal.callId)
+        return true
+    }
+
+    private fun launchIncomingOfferWarmup(
+        bridge: CallSignalingBridge,
+        engine: VoiceCallMediaEngine,
+        peer: UUID,
+        signal: CallSignalPayload,
+        sdp: String,
+    ) {
         scope.launch {
             val turn = bridge.fetchTurnCredentials()
             if (
@@ -362,14 +387,15 @@ internal class VoiceCallController(
                 )
             }
         }
-        scheduleRingTimeout(signal.callId, outgoing = false)
-        return true
     }
 
     fun answerIncomingCall() {
         val current = activeCall ?: return
         if (current.sessionState != CallSessionState.INCOMING_RINGING) return
         onClearIncomingCallNotification()
+        if (deferredNotificationAnswerCallId == current.callId) {
+            deferredNotificationAnswerCallId = null
+        }
         ringTimeoutJob?.cancel()
         activeAudio?.activateForCall(
             ::onAudioRouteUpdated,
@@ -405,6 +431,7 @@ internal class VoiceCallController(
                 )
             }
         }
+        scheduleConnectingTimeout(current.callId)
     }
 
     fun declineIncomingCall() {
@@ -422,6 +449,17 @@ internal class VoiceCallController(
         finishLocally(CallEndReason.DECLINED, offerLeaveCallMe = false)
     }
 
+    fun requestNotificationAnswer(callId: String) {
+        onClearIncomingCallNotification()
+        deferredNotificationAnswerCallId = callId
+    }
+
+    internal fun consumeDeferredNotificationAnswer(callId: String): Boolean {
+        if (deferredNotificationAnswerCallId != callId) return false
+        deferredNotificationAnswerCallId = null
+        return true
+    }
+
     fun answerIncomingCallIfMatching(callId: String) {
         onClearIncomingCallNotification()
         val current = activeCall
@@ -437,6 +475,7 @@ internal class VoiceCallController(
     fun declineIncomingCallIfMatching(callId: String) {
         onClearIncomingCallNotification()
         if (pendingNotificationAnswerCallId == callId) pendingNotificationAnswerCallId = null
+        if (deferredNotificationAnswerCallId == callId) deferredNotificationAnswerCallId = null
         val current = activeCall ?: return
         if (current.callId == callId && current.sessionState == CallSessionState.INCOMING_RINGING) {
             declineIncomingCall()
@@ -487,10 +526,13 @@ internal class VoiceCallController(
         val current = activeCall ?: return
         val nextSpeaker = !current.speakerEnabled
         activeAudio?.setSpeakerEnabled(nextSpeaker)
+        val restoredRoute =
+            if (nextSpeaker) CallAudioRoute.SPEAKER
+            else CallAudioRouter.preferredNonSpeakerRoute(current.availableRoutes)
         updateCallState {
             it.copy(
                 speakerEnabled = nextSpeaker,
-                audioRoute = if (nextSpeaker) CallAudioRoute.SPEAKER else CallAudioRoute.EARPIECE,
+                audioRoute = restoredRoute,
             )
         }
     }
@@ -606,11 +648,105 @@ internal class VoiceCallController(
 
     private fun onNetworkTransition() {
         scope.launch {
-            if (activeCall?.sessionState == CallSessionState.CONNECTED) {
+            val current = activeCall ?: return@launch
+            if (current.sessionState == CallSessionState.CONNECTED) {
                 transitionSession(CallSessionEvent.NetworkHandoff)
+                scheduleReconnectingTimeout(current.callId)
                 runHealthTick(networkTransition = true)
             }
         }
+    }
+
+    internal fun onEngineDisconnected(callId: String) {
+        val current = activeCall ?: return
+        if (current.callId != callId || current.sessionState != CallSessionState.CONNECTED) return
+        transitionSession(CallSessionEvent.NetworkHandoff)
+        scheduleReconnectingTimeout(callId)
+        iceDisconnectDebounceJob?.cancel()
+        iceDisconnectDebounceJob = scope.launch {
+            delay(ICE_DISCONNECT_DEBOUNCE_MS)
+            val latest = activeCall ?: return@launch
+            if (latest.callId == callId && latest.sessionState == CallSessionState.RECONNECTING) {
+                triggerIceRestartWithTurnRefresh()
+            }
+        }
+    }
+
+    internal fun onEngineFailed(callId: String, peer: UUID) {
+        val current = activeCall ?: return
+        if (current.callId != callId || !current.sessionState.isActiveSession) return
+        if (current.sessionState == CallSessionState.INSTANT_CLIPS) {
+            return
+        }
+        if (iceFailedRestartCount < MAX_ICE_FAILED_RESTARTS) {
+            iceFailedRestartCount++
+            if (current.sessionState == CallSessionState.CONNECTED) {
+                transitionSession(CallSessionEvent.NetworkHandoff)
+            }
+            if (activeCall?.sessionState == CallSessionState.RECONNECTING) {
+                scheduleReconnectingTimeout(callId)
+            }
+            triggerIceRestartWithTurnRefresh()
+            return
+        }
+        sendOrBufferSignal(
+            peer,
+            CallSignalPayload(
+                callId = callId,
+                type = CallSignalType.HANGUP,
+                sentAtMs = wallClockMs(),
+                reason = CallEndReason.FAILED,
+            ),
+        )
+        finishLocally(CallEndReason.FAILED, offerLeaveCallMe = false)
+    }
+
+    internal fun scheduleConnectingTimeout(callId: String) {
+        if (!autoStartTimers) return
+        connectingTimeoutJob?.cancel()
+        connectingTimeoutJob = scope.launch {
+            delay(CONNECTING_TIMEOUT_MS)
+            val current = activeCall ?: return@launch
+            if (current.callId == callId && current.sessionState == CallSessionState.CONNECTING) {
+                sendOrBufferSignal(
+                    current.peer,
+                    CallSignalPayload(
+                        callId = callId,
+                        type = CallSignalType.HANGUP,
+                        sentAtMs = wallClockMs(),
+                        reason = CallEndReason.FAILED,
+                    ),
+                )
+                finishLocally(CallEndReason.FAILED, offerLeaveCallMe = false)
+            }
+        }
+    }
+
+    internal fun scheduleReconnectingTimeout(callId: String) {
+        if (!autoStartTimers || reconnectingTimeoutJob?.isActive == true) return
+        reconnectingTimeoutJob = scope.launch {
+            delay(RECONNECTING_TIMEOUT_MS)
+            val current = activeCall ?: return@launch
+            if (current.callId == callId && current.sessionState == CallSessionState.RECONNECTING) {
+                sendOrBufferSignal(
+                    current.peer,
+                    CallSignalPayload(
+                        callId = callId,
+                        type = CallSignalType.HANGUP,
+                        sentAtMs = wallClockMs(),
+                        reason = CallEndReason.FAILED,
+                    ),
+                )
+                finishLocally(CallEndReason.FAILED, offerLeaveCallMe = false)
+            }
+        }
+    }
+
+    internal fun cancelReconnectingTimers() {
+        reconnectingTimeoutJob?.cancel()
+        reconnectingTimeoutJob = null
+        iceDisconnectDebounceJob?.cancel()
+        iceDisconnectDebounceJob = null
     }
 
     private fun onAudioRouteUpdated(routeState: CallAudioRouteState) {
@@ -679,6 +815,10 @@ internal class VoiceCallController(
         val current = activeCall ?: return
         if (current.sessionState == CallSessionState.INCOMING_RINGING) return
         ringTimeoutJob?.cancel()
+        connectingTimeoutJob?.cancel()
+        connectingTimeoutJob = null
+        cancelReconnectingTimers()
+        iceFailedRestartCount = 0
         healthRuntime.onConnected(monoClockMs())
         val nowWall = wallClockMs()
         val nextState =
@@ -846,6 +986,10 @@ internal class VoiceCallController(
         healthJob = null
         ringTimeoutJob?.cancel()
         ringTimeoutJob = null
+        connectingTimeoutJob?.cancel()
+        connectingTimeoutJob = null
+        cancelReconnectingTimers()
+        iceFailedRestartCount = 0
         pendingOutboundSignals.clear()
         incomingOfferPrepared = false
         pendingAnswer = false
@@ -879,6 +1023,10 @@ internal class VoiceCallController(
         private const val HEALTH_TICK_INTERVAL_MS = 500L
         private const val TURN_REFRESH_MARGIN_MS = 120_000L
         private const val MAX_BUFFERED_SIGNALS = 64
+        internal const val CONNECTING_TIMEOUT_MS = 30_000L
+        internal const val RECONNECTING_TIMEOUT_MS = 40_000L
+        internal const val ICE_DISCONNECT_DEBOUNCE_MS = 2_500L
+        internal const val MAX_ICE_FAILED_RESTARTS = 2
         internal const val MAX_CLIPS_UI = 24
         @Volatile private var sharedInstance: VoiceCallController? = null
 

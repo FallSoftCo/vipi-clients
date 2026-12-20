@@ -199,8 +199,7 @@ internal object VipiCollabStore {
     ): CollabWireObject? {
         if (sender == vault.account) return null
         if (vault.get("blocked", sender.toString()) != null) return null
-        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, sender))
-            return null
+        if (vault.get("peer-recovery-needed", sender.toString()) != null) return null
         if (ref is ConversationRef.Direct) {
             if (ref.peer != sender) return null
             if (!MessageRequests.isTrustedInTransaction(vault, ref.peer)) return null

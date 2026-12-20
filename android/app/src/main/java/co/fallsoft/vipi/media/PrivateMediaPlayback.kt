@@ -56,19 +56,34 @@ internal fun PrivateMediaPlayback(kind: AttachmentKind, open: suspend () -> File
     var failed by remember { mutableStateOf(false) }
     var aspect by remember { mutableFloatStateOf(16f / 9f) }
     var display by remember { mutableStateOf<SurfaceHolder?>(null) }
+    val handoffOwner = remember { Any() }
     val focus = remember {
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener { change ->
-                if (change < 0 && playing) {
-                    player?.pause()
-                    playing = false
-                }
-            }
+            .setOnAudioFocusChangeListener(
+                { change ->
+                    if (change < 0 && playing) {
+                        player?.pause()
+                        playing = false
+                    }
+                },
+                android.os.Handler(android.os.Looper.getMainLooper()),
+            )
             .build()
+    }
+    fun pauseFromHandoff() {
+        if (playing) {
+            player?.pause()
+            playing = false
+            audio.abandonAudioFocusRequest(focus)
+        }
+    }
+    DisposableEffect(handoffOwner) {
+        onDispose { co.fallsoft.vipi.transport.MediaAudioHandoff.unregister(handoffOwner) }
     }
     fun play() {
         if (CallAudioArbitration.isVoiceCallActive) return
+        co.fallsoft.vipi.transport.MediaAudioHandoff.claim(handoffOwner) { pauseFromHandoff() }
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         player?.start()
         playing = true

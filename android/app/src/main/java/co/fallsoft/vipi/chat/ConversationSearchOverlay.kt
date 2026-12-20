@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -50,6 +53,7 @@ import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -70,15 +74,28 @@ internal fun ConversationSearchSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<ConversationSearchHit>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        delay(60L)
+        suspendRunCatching { focusRequester.requestFocus() }
+    }
 
     LaunchedEffect(query) {
         val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            searching = false
+            hits = emptyList()
+            return@LaunchedEffect
+        }
+        searching = true
+        delay(90L)
         hits =
-            if (trimmed.isEmpty()) emptyList()
-            else
-                withContext(Dispatchers.IO) {
-                    suspendRunCatching { search(trimmed) }.getOrDefault(emptyList())
-                }
+            withContext(Dispatchers.IO) {
+                suspendRunCatching { search(trimmed) }.getOrDefault(emptyList())
+            }
+        searching = false
     }
 
     ModalBottomSheet(
@@ -137,13 +154,19 @@ internal fun ConversationSearchSheet(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(horizontal = 20.dp)
+                        .focusRequester(focusRequester)
                         .testTag("conversation-search-input"),
             )
 
             Spacer(Modifier.height(10.dp))
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (query.isNotBlank() && hits.isEmpty()) {
+                if (searching) {
+                    CircularProgressIndicator(
+                        modifier =
+                            Modifier.align(Alignment.Center).testTag("conversation-search-loading")
+                    )
+                } else if (query.isNotBlank() && hits.isEmpty()) {
                     Text(
                         text = stringResource(R.string.conversation_search_no_matches),
                         style = MaterialTheme.typography.bodyMedium,

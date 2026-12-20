@@ -1,6 +1,9 @@
 package co.fallsoft.vipi.media
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -174,6 +177,7 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
     private var focusLostListener: ((Boolean) -> Unit)? = null
     private var focusGainedListener: (() -> Unit)? = null
     private var commDeviceListener: AudioManager.OnCommunicationDeviceChangedListener? = null
+    private var scoStateReceiver: BroadcastReceiver? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var activeNetworkId: Long? = null
@@ -208,7 +212,10 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                 AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(attrs)
                     .setAcceptsDelayedFocusGain(false)
-                    .setOnAudioFocusChangeListener(::handleAudioFocusChange)
+                    .setOnAudioFocusChangeListener(
+                        ::handleAudioFocusChange,
+                        Handler(Looper.getMainLooper()),
+                    )
                     .build()
             focusRequest = req
             audioManager.requestAudioFocus(req)
@@ -224,6 +231,26 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                 audioManager.addOnCommunicationDeviceChangedListener(
                     appContext.mainExecutor,
                     listener,
+                )
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching {
+                val receiver =
+                    object : BroadcastReceiver() {
+                        override fun onReceive(context: Context, intent: Intent) {
+                            if (
+                                active &&
+                                    intent.action == AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED
+                            ) {
+                                refreshRouteState()
+                            }
+                        }
+                    }
+                scoStateReceiver = receiver
+                appContext.registerReceiver(
+                    receiver,
+                    IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED),
                 )
             }
         }
@@ -344,7 +371,10 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
     }
 
     override fun setSpeakerEnabled(enabled: Boolean) {
-        selectRoute(if (enabled) CallAudioRoute.SPEAKER else CallAudioRoute.EARPIECE)
+        val target =
+            if (enabled) CallAudioRoute.SPEAKER
+            else preferredNonSpeakerRoute(routeState.availableRoutes, forcedPhoneMic)
+        selectRoute(target)
     }
 
     /**
@@ -435,6 +465,10 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
             commDeviceListener = null
             runCatching { audioManager.clearCommunicationDevice() }
         } else {
+            scoStateReceiver?.let { receiver ->
+                runCatching { appContext.unregisterReceiver(receiver) }
+            }
+            scoStateReceiver = null
             @Suppress("DEPRECATION")
             runCatching {
                 audioManager.stopBluetoothSco()
@@ -478,7 +512,10 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                             devices.firstOrNull { isWiredCommType(it.type) }
                     }
                 if (targetDevice != null) {
-                    audioManager.setCommunicationDevice(targetDevice)
+                    val accepted = audioManager.setCommunicationDevice(targetDevice)
+                    if (!accepted && route == CallAudioRoute.EARPIECE) {
+                        audioManager.clearCommunicationDevice()
+                    }
                 } else if (route == CallAudioRoute.EARPIECE) {
                     audioManager.clearCommunicationDevice()
                 }
@@ -600,5 +637,18 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                 vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
             }
         }
+    }
+
+    companion object {
+        internal fun preferredNonSpeakerRoute(
+            availableRoutes: Set<CallAudioRoute>,
+            forcedPhoneMic: Boolean = false,
+        ): CallAudioRoute =
+            when {
+                !forcedPhoneMic && CallAudioRoute.BLUETOOTH in availableRoutes ->
+                    CallAudioRoute.BLUETOOTH
+                CallAudioRoute.WIRED_HEADSET in availableRoutes -> CallAudioRoute.WIRED_HEADSET
+                else -> CallAudioRoute.EARPIECE
+            }
     }
 }

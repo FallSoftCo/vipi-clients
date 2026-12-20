@@ -152,18 +152,14 @@ internal suspend fun ChatSession.queuePeerReaction(
     val device = requireNotNull(eventDevice())
     val store = requireNotNull(sessionVault)
     check(peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer))
-    val support = sessionRequest("GET", "/v1/people/$peer/chat-features", device = device)
-    check(eventDevice() == device && support.optInt("version") >= 1 && !support.isNull("device_id"))
+    val targetDeviceId = resolvePeerChatFeaturesDevice(this, store, peer, device)
     val targetMessage = requireNotNull(quoteTarget(peer, target, sender))
     require(targetMessage.state in setOf("accepted", "delivered", "read"))
     check(peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer))
     val event = UUID.randomUUID()
     val now = System.currentTimeMillis()
     store.transaction {
-        check(
-            store.get("peer-device", peer.toString())?.toString(Charsets.UTF_8) ==
-                support.getString("device_id")
-        )
+        check(store.get("peer-device", peer.toString())?.toString(Charsets.UTF_8) == targetDeviceId)
         val next =
             ConversationReactions(store)
                 .next(ConversationRef.Direct(peer), target, sender, device.id, emoji)
@@ -180,11 +176,58 @@ internal suspend fun ChatSession.queuePeerReaction(
         store.put(
             "action-recipient-device",
             event.toString(),
-            support.getString("device_id").toByteArray(),
+            targetDeviceId.toByteArray(),
         )
         store.put("action-origin-device", event.toString(), device.id.toString().toByteArray())
     }
     return event
+}
+
+private suspend fun resolvePeerChatFeaturesDevice(
+    session: ChatSession,
+    store: co.fallsoft.vipi.crypto.VaultStore,
+    peer: UUID,
+    device: DeviceCredential,
+): String {
+    val known = store.transaction {
+        store.get("peer-device", peer.toString())?.toString(Charsets.UTF_8)
+    }
+    val support =
+        try {
+            session.sessionRequest("GET", "/v1/people/$peer/chat-features", device = device)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: IOException) {
+            if (failure is ServiceFailure && failure.status == 404) {
+                store.transaction { store.remove("peer-chat-features-device", peer.toString()) }
+                throw ServiceFailure(0, "chat_features_unavailable")
+            }
+            val transient = failure !is ServiceFailure || failure.status >= 500
+            val cached = store.transaction {
+                store.get("peer-chat-features-device", peer.toString())?.toString(Charsets.UTF_8)
+            }
+            if (
+                transient &&
+                    known != null &&
+                    known == cached &&
+                    session.eventDevice() == device &&
+                    peer !in session.peersNeedingRecovery &&
+                    peer !in session.blockedPeers
+            ) {
+                return known
+            }
+            throw failure
+        }
+    check(
+        session.eventDevice() == device &&
+            support.optInt("version") >= 1 &&
+            !support.isNull("device_id")
+    )
+    val targetDeviceId = support.getString("device_id")
+    store.transaction {
+        store.put("peer-chat-features-device", peer.toString(), targetDeviceId.toByteArray())
+    }
+    return targetDeviceId
 }
 
 internal fun ChatSession.enqueueOutgoingMessage(
@@ -280,6 +323,7 @@ internal fun isSessionFatalSendFailure(error: ServiceFailure): Boolean =
 internal fun terminalSendState(error: ServiceFailure): String? =
     when {
         error.status == 410 && error.code == "message_expired" -> "expired"
+        error.status == 413 || error.code == "media_too_large" -> "failed"
         error.status == 403 && error.code == "call_conversation_required" -> "failed"
         error.status == 404 && error.code == "recipient_unavailable" -> "failed"
         error.status == 409 &&
@@ -287,6 +331,7 @@ internal fun terminalSendState(error: ServiceFailure): String? =
                 setOf(
                     "recipient_identity_changed",
                     "message_id_conflict",
+                    "media_id_conflict",
                     "recipient_media_unsupported",
                     "chat_features_unavailable",
                 ) -> "failed"

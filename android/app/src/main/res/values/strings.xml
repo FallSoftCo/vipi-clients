@@ -31,7 +31,7 @@
     <string name="already_speak">I already speak</string>
     <string name="choose_languages">Choose languages</string>
     <string name="continue_signin">Continue to sign in</string>
-    <string name="fallsoft_link_detail">Sign in to Vipi again, then connect your Fallsoft login. Your chats, profile and original trial stay with you.</string>
+    <string name="fallsoft_link_detail">Sign in to Vipi again, then connect your Fallsoft login. Your chats and profile stay with you.</string>
     <string name="fallsoft_link_title">Use your Fallsoft login</string>
     <string name="languages_title_concise">Your languages</string>
     <string name="learn_concise">I’m learning</string>
@@ -104,7 +104,7 @@
 
     <!-- Authentication, Account Deletion & Device Recovery -->
     <string name="auth_open_browser_failed" formatted="false">We couldn’t open secure sign-in. Please try again.</string>
-    <string name="auth_preview_not_enabled" formatted="false">Vipi is being prepared for launch. This account isn’t in the preview yet.</string>
+    <string name="auth_preview_not_enabled" formatted="false">Vipi is temporarily unavailable for this account. Please try again later.</string>
     <string name="auth_reconnect_required" formatted="false">Please sign in again to reconnect your account. Your saved conversations are still on this device.</string>
     <string name="auth_same_account_required" formatted="false">Sign in to the same account to continue.</string>
     <string name="auth_sign_in_again" formatted="false">Sign in again</string>
@@ -184,7 +184,7 @@
     <string name="profile_name_label" formatted="false">Your name</string>
     <string name="profile_name_too_long_error">Name is too long (%1$d/%2$d characters max).</string>
     <string name="profile_setup_heading" formatted="false">How will friends\nfind you?</string>
-    <string name="profile_setup_subtitle" formatted="false">Choose a name they’ll recognise and a username to share.</string>
+    <string name="profile_setup_subtitle" formatted="false">Choose a name they’ll recognize and a username to share.</string>
     <string name="profile_username_chars_error">Use only English letters (A–Z), numbers, and underscores (_).</string>
     <string name="profile_username_empty_error">Enter a username (3–24 characters).</string>
     <string name="profile_username_guidance" formatted="false">Use 3–24 English letters, numbers or underscores. Start with a letter. Your phone number and contacts stay private.</string>
@@ -431,7 +431,7 @@
     <string name="photo_unavailable">This photo is no longer available.</string>
     <string name="photo_viewed">Opened photo</string>
     <string name="voice_discard">Discard recording</string>
-    <string name="voice_download_needed">Download a %1$s voice in your phone’s speech settings, then retry.</string>
+    <string name="voice_download_needed">Download the %1$s voice in your phone’s speech settings, then retry.</string>
     <string name="voice_gestures">Slide to cancel · Up to lock</string>
     <string name="voice_handsfree">Record hands-free</string>
     <string name="voice_locked">Hands-free recording</string>
@@ -1380,4 +1380,28 @@
     <string name="translation_downloading_status" formatted="false">Downloading…</string>
     <string name="tab_split_no_handle_for_currency">No saved payment handle for %1$s</string>
     <string name="tab_split_status_claimed_paid" formatted="false">Claimed paid</string>
+    <string name="group_resync_encryption_action" formatted="false">Resync encryption</string>
+    <string name="group_resync_sent_notice" formatted="false">Encryption resync sent.</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">Encryption needs resync</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Ask a group admin to tap Resync encryption for you in Group info. You can still read saved messages here.</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Reinstalling cleared this group’s encryption keys on this device. Leave this group and start a new one to continue messaging.</string>
+    <string name="group_v2_block_detail" formatted="false">Messages between you will stop and their future messages in this group will be hidden on your device. You’ll stay in this group.</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">Reset this link to change whether new people join automatically or need approval.</string>
+    <string name="group_error_not_member" formatted="false">You’re no longer in this group. Your saved messages remain on this device.</string>
+    <string name="group_error_changed_refresh" formatted="false">The group changed. Refresh to review the people, then try again.</string>
+    <string name="group_error_identity_changed" formatted="false">Someone’s encryption identity changed. Review their encryption details before sending.</string>
+    <string name="group_error_limit_reached" formatted="false">You’ve reached the limit on active groups. Leave an unused group and try again.</string>
+    <string name="group_error_report_limit" formatted="false">You’ve submitted too many reports recently. Please wait a little while before trying again.</string>
+    <string name="group_error_rate_limited" formatted="false">Too many requests right now. Please wait a moment and try again.</string>
+    <string name="group_error_full" formatted="false">This group is already full.</string>
+    <string name="group_error_not_available" formatted="false">Groups aren’t available on this service yet.</string>
+    <string name="group_error_member_device_unavailable" formatted="false">Someone needs to reconnect their device before this message can be sent to everyone.</string>
+    <string name="group_error_update_failed" formatted="false">This group couldn’t be updated. Refresh and try again.</string>
+    <string name="group_error_offline_saved" formatted="false">Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online.</string>
+    <string name="group_error_held_identity" formatted="false">A group message is held securely. Review the sender’s encryption identity before opening it.</string>
+    <string name="call_action_headset" formatted="false">Headset</string>
+    <string name="auth_terms_required_prompt" formatted="false">Accept the Terms and Privacy Policy above to continue.</string>
+    <string name="auth_resend_code_cooldown">Send a new code (%1$ds)</string>
+    <string name="auth_code_resent_notice" formatted="false">New code sent.</string>
+    <string name="chat_tap_to_retry" formatted="false">Tap to retry</string>
 </resources>

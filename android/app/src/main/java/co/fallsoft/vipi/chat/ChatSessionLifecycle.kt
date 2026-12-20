@@ -41,6 +41,59 @@ internal fun isPushRegistrationExplicitlyFalse(response: JSONObject): Boolean =
         !response.isNull("push_registered") &&
         response.opt("push_registered") == false
 
+internal fun collectProtectedAttachmentBlobs(
+    store: co.fallsoft.vipi.crypto.VaultStore
+): Set<String> = store.transaction {
+    val protected = HashSet<String>()
+    fun record(manifests: List<co.fallsoft.vipi.media.AttachmentManifest>) {
+        for (manifest in manifests) {
+            for (blobId in manifest.blobIds) {
+                protected += "$blobId.ciphertext"
+            }
+        }
+    }
+    for (id in store.ids("draft")) {
+        store.get("draft", id)?.let { raw ->
+            runCatching { DraftChat.parse(raw) }.getOrNull()?.let { record(it.attachments) }
+        }
+    }
+    for (id in store.ids("pending")) {
+        store.get("outgoing", id)?.let { raw ->
+            runCatching { StoredChat.parse(raw) }.getOrNull()?.let { record(it.attachments) }
+        }
+    }
+    for (id in store.ids(VoiceDrafts.RECORD)) {
+        store.get(VoiceDrafts.RECORD, id)?.let { raw ->
+            runCatching {
+                co.fallsoft.vipi.media.AttachmentManifest.parse(
+                    JSONObject(raw.toString(Charsets.UTF_8))
+                )
+            }
+                .getOrNull()
+                ?.let { record(listOf(it)) }
+        }
+    }
+    for (key in store.ids(GroupsStore.GROUP_QUEUED_KIND)) {
+        store.get("group-message", key)?.let { raw ->
+            runCatching {
+                co.fallsoft.vipi.groups.GroupMessage.parse(GroupsStore.json(raw))
+            }
+                .getOrNull()
+                ?.let { record(it.attachments) }
+        }
+    }
+    for (key in store.ids("group-outbox")) {
+        store.get("group-message", key)?.let { raw ->
+            runCatching {
+                co.fallsoft.vipi.groups.GroupMessage.parse(GroupsStore.json(raw))
+            }
+                .getOrNull()
+                ?.let { record(it.attachments) }
+        }
+    }
+    protected
+}
+
 internal fun readCachedGroupProtocolVersion(store: co.fallsoft.vipi.crypto.VaultStore): Int? =
     store.transaction {
         store
@@ -69,6 +122,9 @@ internal fun ChatSession.openAccountVault(value: ChatProfile) {
     if (sessionVault == null) {
         val store = MessageVault(appContext, value.id)
         sessionVault = store
+        AttachmentRepository.registerProtectedBlobsProvider(value.id) {
+            collectProtectedAttachmentBlobs(store)
+        }
         voiceDrafts = VoiceDrafts(store, AttachmentRepository(appContext, value.id))
         feedback = LaunchFeedback(store)
         holdEducation = HoldEducation(store)
@@ -79,11 +135,13 @@ internal fun ChatSession.openAccountVault(value: ChatProfile) {
         readCachedGroupProtocolVersion(store)?.let { cachedProtocol ->
             groupSession.serverProtocolVersion = cachedProtocol
             groupSession.remoteAvailable = cachedProtocol >= 1
+            hasCachedGroupProtocolVersion = true
         }
         groups = groupSession
         notificationPreviews = store.transaction {
             store.get("local", "notification-previews") != null
         }
+        onVaultOpened?.invoke(this)
         sessionTranslations.restoreOverrides(store)
         sessionActivity = createActivityEvents(store, newCore)
         ready = store.transaction {
@@ -215,7 +273,10 @@ internal fun ChatSession.applyServerProfile(response: JSONObject) {
     val groupSession = requireNotNull(groups)
     groupSession.serverProtocolVersion = protocolInt
     groupSession.remoteAvailable = protocolInt >= 1
-    sessionVault?.let { writeCachedGroupProtocolVersion(it, protocolInt) }
+    sessionVault?.let {
+        writeCachedGroupProtocolVersion(it, protocolInt)
+        hasCachedGroupProtocolVersion = true
+    }
     if (isPushRegistrationExplicitlyFalse(response)) {
         PushDelivery.clearPushRegistered(appContext)
         val callback = onPushRegistrationRetired
@@ -247,41 +308,52 @@ internal fun ChatSession.createGroupSession(
             }
         }
     return GroupsSession(
-        account,
-        GroupsAPI(transport, currentCore.device),
-        local,
-        GroupsCrypto(store, currentCore, local),
-        preparePeer = { peer ->
-            ensureSessionOpen()
-            check(ready && peer !in blockedPeers && peer !in peersNeedingRecovery)
-            establishPeerSession(peer)
-            ensureSenderCertificateFor(currentCore)
-        },
-        needsIdentityReview = { it in peersNeedingRecovery },
-        committed = { message ->
-            enqueueDurableTranslation(ConversationRef.Group(message.group), message.renderID)
-            notifyIncomingGroupMessage(message)
-        },
-        onGroupLeft = { groupId ->
-            PushDelivery.clearGroup(appContext, userID, groupId)
-            MessageReminderWorker.cancelConversation(appContext, ConversationRef.Group(groupId))
-        },
-        blockedPeersProvider = { blockedPeers },
-        uploadAttachment =
-            sessionMediaTransport?.let { mediaTransport ->
-                { manifest ->
-                    AttachmentRepository(appContext, account)
-                        .ensureUploaded(manifest, sessionApi, mediaTransport, currentCore.device)
-                }
+            account,
+            GroupsAPI(transport, currentCore.device),
+            local,
+            GroupsCrypto(store, currentCore, local),
+            preparePeer = { peer ->
+                ensureSessionOpen()
+                check(ready && peer !in blockedPeers && peer !in peersNeedingRecovery)
+                establishPeerSession(peer)
+                ensureSenderCertificateFor(currentCore)
             },
-        onGroupRead = { groupId -> PushDelivery.clearGroup(appContext, userID, groupId) },
-    )
+            needsIdentityReview = { it in peersNeedingRecovery },
+            committed = { message ->
+                enqueueDurableTranslation(ConversationRef.Group(message.group), message.renderID)
+                notifyIncomingGroupMessage(message)
+            },
+            onGroupLeft = { groupId ->
+                PushDelivery.clearGroup(appContext, userID, groupId)
+                MessageReminderWorker.cancelConversation(appContext, ConversationRef.Group(groupId))
+            },
+            blockedPeersProvider = { blockedPeers },
+            uploadAttachment =
+                sessionMediaTransport?.let { mediaTransport ->
+                    { manifest ->
+                        AttachmentRepository(appContext, account)
+                            .ensureUploaded(
+                                manifest,
+                                sessionApi,
+                                mediaTransport,
+                                currentCore.device,
+                            )
+                    }
+                },
+            onGroupRead = { groupId -> PushDelivery.clearGroup(appContext, userID, groupId) },
+            appContext = appContext,
+        )
+        .apply {
+            onPeerRecoveryNeeded = { peerId ->
+                peersNeedingRecovery = peersNeedingRecovery + peerId
+            }
+        }
 }
 
 internal suspend fun ChatSession.checkRemoteInboxProtocol(): Boolean {
     if (groupProtocolChecked || !ready || isSessionClosed) return true
     return try {
-        applyServerProfile(sessionRequest("GET", "/v1/me"))
+        applyServerProfile(sessionRequest("GET", "/v1/me", device = sessionCore?.device))
         true
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -330,7 +402,7 @@ internal suspend fun ChatSession.startSession() {
     notice = null
     recoveryNeedsSignIn = false
     try {
-        val currentProfile = sessionRequest("GET", "/v1/me")
+        val currentProfile = sessionRequest("GET", "/v1/me", device = sessionCore?.device)
         needsReauthentication = false
         reauthRequiresInteractiveSignIn = false
         applyServerProfile(currentProfile)
@@ -339,14 +411,29 @@ internal suspend fun ChatSession.startSession() {
         throw error
     } catch (error: ServiceFailure) {
         if (error.code == "profile_required") needsProfile = true
-        else notice = ChatSession.explanation(appContext, error)
+        else if (isActionableSessionError(error))
+            notice = ChatSession.explanation(appContext, error)
     } catch (error: Exception) {
-        notice = ChatSession.explanation(appContext, error)
+        if (isActionableSessionError(error)) notice = ChatSession.explanation(appContext, error)
     } finally {
         busy = false
     }
     if (ready) synchronize()
 }
+
+private fun isActionableSessionError(error: Exception): Boolean =
+    error is Authentication.SignInRequired ||
+        (error is ServiceFailure &&
+            error.code in
+                setOf(
+                    "sign_in_required",
+                    "recent_sign_in_required",
+                    "device_revoked",
+                    "device_replacement_confirmation_required",
+                    "device_registration_conflict",
+                    "account_suspended",
+                    "account_deleted",
+                ))
 
 internal suspend fun ChatSession.createProfileAccount(username: String, name: String) {
     if (busy || isSessionClosed) return

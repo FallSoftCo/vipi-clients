@@ -404,28 +404,88 @@ internal class GroupsV2SenderKeys(
      */
     fun encryptBroadcast(groupId: UUID, plaintext: ByteArray, nowMs: Long): ByteArray =
         vault.transaction {
-            val current =
-                requireNotNull(metaInTransaction(groupId)) {
-                    "Local Sender Key has not been initialized for group $groupId"
-                }
-            require(!current.needsRotation && current.hasLocalKey) {
-                "Sender Key rotation is mandatory before sending to group $groupId"
-            }
-            require(backend.hasLocalSenderKeyInTransaction(groupId)) {
-                "Missing local SenderKeyRecord for group $groupId"
-            }
-            val serialized = backend.encryptBroadcastInTransaction(groupId, plaintext)
-            require(serialized.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
-                "Invalid Sender Key ciphertext size: ${serialized.size}"
-            }
-            val gid = groupId.toString().lowercase(Locale.ROOT)
-            vault.put(
-                KIND_SK_COUNT,
-                gid,
-                (current.messagesSent + 1).toString().toByteArray(Charsets.UTF_8),
-            )
-            serialized
+            encryptBroadcastInTransaction(groupId, plaintext)
         }
+
+    internal fun encryptBroadcastInTransaction(groupId: UUID, plaintext: ByteArray): ByteArray {
+        val current =
+            requireNotNull(metaInTransaction(groupId)) {
+                "Local Sender Key has not been initialized for group $groupId"
+            }
+        require(!current.needsRotation && current.hasLocalKey) {
+            "Sender Key rotation is mandatory before sending to group $groupId"
+        }
+        require(backend.hasLocalSenderKeyInTransaction(groupId)) {
+            "Missing local SenderKeyRecord for group $groupId"
+        }
+        val serialized = backend.encryptBroadcastInTransaction(groupId, plaintext)
+        require(serialized.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
+            "Invalid Sender Key ciphertext size: ${serialized.size}"
+        }
+        val gid = groupId.toString().lowercase(Locale.ROOT)
+        vault.put(
+            KIND_SK_COUNT,
+            gid,
+            (current.messagesSent + 1).toString().toByteArray(Charsets.UTF_8),
+        )
+        return serialized
+    }
+
+    /**
+     * Atomically replays a previously persisted Sender Key ciphertext for `(groupId, messageId)`
+     * while `expectedEpoch` and `kind` still match, OR encrypts once and persists the exact
+     * ciphertext into `"group-v2-pending"` inside the exact same vault transaction as
+     * [encryptBroadcastInTransaction] so retries never advance the Sender Key ratchet twice.
+     */
+    fun encryptOrLoadPendingBroadcast(
+        groupId: UUID,
+        messageId: UUID,
+        expectedEpoch: Int,
+        kind: String,
+        plaintextProvider: () -> ByteArray,
+        nowMs: Long,
+    ): ByteArray = vault.transaction {
+        val key = pendingBroadcastKey(groupId, messageId)
+        val existing =
+            vault.get(KIND_V2_PENDING_BROADCAST, key)?.let { raw ->
+                runCatching { GroupsStore.json(raw) }.getOrNull()
+            }
+        if (
+            existing != null &&
+                existing.optInt("expected_epoch", -1) == expectedEpoch &&
+                existing.optString("kind") == kind
+        ) {
+            val cachedB64 = existing.optString("ciphertext_b64", "")
+            if (cachedB64.isNotEmpty()) {
+                val cached = runCatching { Base64.getDecoder().decode(cachedB64) }.getOrNull()
+                if (cached != null && cached.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
+                    return@transaction cached
+                }
+            }
+        }
+        val serialized = encryptBroadcastInTransaction(groupId, plaintextProvider())
+        val record =
+            JSONObject()
+                .put("group_id", groupId.toString().lowercase(Locale.ROOT))
+                .put("message_id", messageId.toString().lowercase(Locale.ROOT))
+                .put("expected_epoch", expectedEpoch)
+                .put("kind", kind)
+                .put("ciphertext_b64", Base64.getEncoder().encodeToString(serialized))
+                .put("created_at_ms", nowMs)
+        vault.put(KIND_V2_PENDING_BROADCAST, key, GroupsStore.bytes(record))
+        serialized
+    }
+
+    fun clearPendingBroadcast(groupId: UUID, messageId: UUID) = vault.transaction {
+        clearPendingBroadcastInTransaction(groupId, messageId)
+    }
+
+    fun clearPendingBroadcastInTransaction(groupId: UUID, messageId: UUID) {
+        vault.remove(KIND_V2_PENDING_BROADCAST, pendingBroadcastKey(groupId, messageId))
+    }
+
+    private fun pendingBroadcastKey(groupId: UUID, messageId: UUID): String =
+        "${groupId.toString().lowercase(Locale.ROOT)}/${messageId.toString().lowercase(Locale.ROOT)}"
 
     /**
      * Decrypts a single Sender Key broadcast ciphertext from [senderUserId] using the pinned
@@ -839,6 +899,7 @@ internal class GroupsV2SenderKeys(
         const val KIND_SKDM_ENVELOPE = "group-skdm-envelope"
         const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
         const val KIND_V2_CONTROL_OUTBOX = "group-control-outbox"
+        const val KIND_V2_PENDING_BROADCAST = "group-v2-pending"
         const val KIND_BROADCAST_ACKED_CURSOR = "group-broadcast-acked-cursor"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
@@ -855,6 +916,7 @@ internal class GroupsV2SenderKeys(
                 KIND_SKDM_ENVELOPE,
                 KIND_V2_QUARANTINE,
                 KIND_V2_CONTROL_OUTBOX,
+                KIND_V2_PENDING_BROADCAST,
                 GroupsStore.GROUP_V2_CURSOR_KIND,
                 KIND_BROADCAST_ACKED_CURSOR,
             )
@@ -901,6 +963,7 @@ internal class GroupsV2SenderKeys(
                     KIND_SK_SKIP,
                     KIND_V2_QUARANTINE,
                     KIND_V2_CONTROL_OUTBOX,
+                    KIND_V2_PENDING_BROADCAST,
                 )) {
                 vault.ids(kind).filter { it.startsWith(prefix) }.forEach { vault.remove(kind, it) }
             }

@@ -28,7 +28,7 @@
     <string name="already_speak" formatted="false">Já falo</string>
     <string name="choose_languages" formatted="false">Escolher idiomas</string>
     <string name="continue_signin" formatted="false">Continuar para entrar</string>
-    <string name="fallsoft_link_detail" formatted="false">Inicie sessão novamente no Vipi e depois associe a sua conta Fallsoft. As suas conversas, o perfil e o período de teste original serão mantidos.</string>
+    <string name="fallsoft_link_detail" formatted="false">Inicie sessão novamente no Vipi e associe o seu início de sessão da Fallsoft. As suas conversas e o seu perfil mantêm-se consigo.</string>
     <string name="fallsoft_link_title" formatted="false">Usar a sua conta Fallsoft</string>
     <string name="languages_title_concise" formatted="false">As tuas línguas</string>
     <string name="learn_concise" formatted="false">Estou a aprender</string>
@@ -97,7 +97,7 @@
     <string name="tutorial_tap" formatted="false">Toque para ouvir</string>
     <string name="want_learn" formatted="false">Quero aprender</string>
     <string name="auth_open_browser_failed" formatted="false">Não foi possível abrir a entrada segura. Tente novamente.</string>
-    <string name="auth_preview_not_enabled" formatted="false">O Vipi está sendo preparado para lançamento. Esta conta ainda não está na prévia.</string>
+    <string name="auth_preview_not_enabled" formatted="false">O Vipi está temporariamente indisponível para esta conta. Tente novamente mais tarde.</string>
     <string name="auth_reconnect_required" formatted="false">Entre novamente para reconectar sua conta. Suas conversas guardadas continuam neste dispositivo.</string>
     <string name="auth_same_account_required" formatted="false">Entre na mesma conta para continuar.</string>
     <string name="auth_sign_in_again" formatted="false">Entrar novamente</string>
@@ -412,7 +412,7 @@
     <string name="photo_unavailable" formatted="false">Esta fotografia já não está disponível.</string>
     <string name="photo_viewed" formatted="false">Fotografia aberta</string>
     <string name="voice_discard" formatted="false">Descartar gravação</string>
-    <string name="voice_download_needed">Baixe uma voz de %1$s nas definições de voz do telefone e tente novamente.</string>
+    <string name="voice_download_needed">Transfira a voz de %1$s nas definições de fala do telemóvel e tente novamente.</string>
     <string name="voice_gestures" formatted="false">Deslize para cancelar · Para cima para bloquear</string>
     <string name="voice_handsfree" formatted="false">Gravar sem manter premido</string>
     <string name="voice_locked" formatted="false">Gravação mãos-livres</string>
@@ -1302,4 +1302,28 @@
     <string name="translation_downloading_status" formatted="false">A transferir…</string>
     <string name="tab_split_no_handle_for_currency">Nenhuma conta de pagamento guardada para %1$s</string>
     <string name="tab_split_status_claimed_paid" formatted="false">Assinalado como pago</string>
+    <string name="group_resync_encryption_action" formatted="false">Ressincronizar encriptação</string>
+    <string name="group_resync_sent_notice" formatted="false">Ressincronização de encriptação enviada.</string>
+    <string name="group_unbootstrapped_banner_title" formatted="false">A encriptação precisa de ressincronização</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Peça a um administrador do grupo para tocar em Ressincronizar encriptação para si em Informações do grupo. Pode continuar a ler as mensagens guardadas aqui.</string>
+    <string name="group_unbootstrapped_sole_owner_detail" formatted="false">A reinstalação apagou as chaves de encriptação deste grupo neste dispositivo. Saia deste grupo e crie um novo para continuar a enviar mensagens.</string>
+    <string name="group_v2_block_detail" formatted="false">As mensagens entre ambos vão parar e as mensagens futuras dessa pessoa neste grupo serão ocultadas no seu dispositivo. Continuará neste grupo.</string>
+    <string name="group_invite_link_reset_to_change_mode" formatted="false">Repor esta ligação para alterar se novas pessoas entram automaticamente ou precisam de aprovação.</string>
+    <string name="group_error_not_member" formatted="false">Já não pertence a este grupo. As suas mensagens guardadas permanecem neste dispositivo.</string>
+    <string name="group_error_changed_refresh" formatted="false">O grupo foi alterado. Atualize para rever os membros e tente novamente.</string>
+    <string name="group_error_identity_changed" formatted="false">A identidade de encriptação de alguém mudou. Reveja os detalhes de encriptação antes de enviar.</string>
+    <string name="group_error_limit_reached" formatted="false">Atingiu o limite de grupos ativos. Saia de um grupo que não utiliza e tente novamente.</string>
+    <string name="group_error_report_limit" formatted="false">Enviou demasiadas denúncias recentemente. Aguarde um pouco antes de tentar novamente.</string>
+    <string name="group_error_rate_limited" formatted="false">Demasiados pedidos neste momento. Aguarde um instante e tente novamente.</string>
+    <string name="group_error_full" formatted="false">Este grupo já está cheio.</string>
+    <string name="group_error_not_available" formatted="false">Os grupos ainda não estão disponíveis neste serviço.</string>
+    <string name="group_error_member_device_unavailable" formatted="false">Alguém precisa de voltar a ligar o dispositivo antes de esta mensagem poder ser enviada para todos.</string>
+    <string name="group_error_update_failed" formatted="false">Não foi possível atualizar este grupo. Atualize e tente novamente.</string>
+    <string name="group_error_offline_saved" formatted="false">Não foi possível ligar. As suas mensagens e o rascunho estão guardados neste dispositivo. Tente novamente quando estiver online.</string>
+    <string name="group_error_held_identity" formatted="false">Uma mensagem do grupo está retida em segurança. Reveja a identidade de encriptação do remetente antes de a abrir.</string>
+    <string name="call_action_headset" formatted="false">Auscultadores</string>
+    <string name="auth_terms_required_prompt" formatted="false">Aceite os Termos e a Política de Privacidade acima para continuar.</string>
+    <string name="auth_resend_code_cooldown">Enviar novo código (%1$ds)</string>
+    <string name="auth_code_resent_notice" formatted="false">Novo código enviado.</string>
+    <string name="chat_tap_to_retry" formatted="false">Toque para tentar novamente</string>
 </resources>

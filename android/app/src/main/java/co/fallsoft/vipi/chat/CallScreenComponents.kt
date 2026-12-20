@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -395,6 +396,11 @@ internal fun InstantClipsSection(call: ActiveVoiceCallState, controller: VoiceCa
             }
         }
 
+        val holdClipLabel =
+            stringResource(
+                if (call.recordingInstantClip) R.string.call_clips_recording
+                else R.string.call_clips_hold_to_speak
+            )
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = if (call.recordingInstantClip) palette.action else palette.outgoing,
@@ -403,6 +409,18 @@ internal fun InstantClipsSection(call: ActiveVoiceCallState, controller: VoiceCa
                 Modifier.fillMaxWidth()
                     .height(58.dp)
                     .testTag("call-instant-clip-hold")
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = holdClipLabel
+                        onClick(label = holdClipLabel) {
+                            if (call.recordingInstantClip) {
+                                controller.finishRecordingInstantClip(send = true)
+                            } else {
+                                controller.startRecordingInstantClip()
+                            }
+                            true
+                        }
+                    }
                     .pointerInput(call.callId) {
                         detectTapGestures(
                             onPress = {
@@ -424,10 +442,7 @@ internal fun InstantClipsSection(call: ActiveVoiceCallState, controller: VoiceCa
                     tint = if (call.recordingInstantClip) palette.onAction else palette.ink,
                 )
                 Text(
-                    stringResource(
-                        if (call.recordingInstantClip) R.string.call_clips_recording
-                        else R.string.call_clips_hold_to_speak
-                    ),
+                    holdClipLabel,
                     fontWeight = FontWeight.SemiBold,
                     color = if (call.recordingInstantClip) palette.onAction else palette.ink,
                 )
@@ -486,6 +501,7 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
             containerColor = CallHangupCrimson,
             contentColor = Color.White,
             tag = "call-decline-button",
+            modifier = Modifier.weight(1f),
             onClick = onDecline,
         )
         CallRoundControlButton(
@@ -494,6 +510,7 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
             containerColor = palette.action,
             contentColor = palette.onAction,
             tag = "call-answer-button",
+            modifier = Modifier.weight(1f),
             onClick = onAnswer,
         )
     }
@@ -517,7 +534,7 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
             CallAudioRoute.BLUETOOTH ->
                 call.bluetoothDeviceName ?: stringResource(R.string.call_action_bluetooth)
             CallAudioRoute.SPEAKER -> stringResource(R.string.call_action_speaker)
-            CallAudioRoute.WIRED_HEADSET -> stringResource(R.string.call_action_earpiece)
+            CallAudioRoute.WIRED_HEADSET -> stringResource(R.string.call_action_headset)
             CallAudioRoute.EARPIECE -> stringResource(R.string.call_action_earpiece)
         }
     Row(
@@ -535,9 +552,10 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
             contentColor = if (call.muted) palette.canvas else palette.ink,
             border = if (call.muted) null else neutralBorder,
             tag = "call-mute-button",
+            modifier = Modifier.weight(1f),
             onClick = controller::toggleMute,
         )
-        Box {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             CallRoundControlButton(
                 icon = routeIcon,
                 label = routeLabel,
@@ -550,6 +568,7 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
                     if (call.speakerEnabled || call.audioRoute == CallAudioRoute.BLUETOOTH) null
                     else neutralBorder,
                 tag = "call-speaker-button",
+                modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     if (hasRoutePicker) showRoutePicker = true else controller.toggleSpeaker()
                 },
@@ -567,7 +586,7 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
                                     ?: stringResource(R.string.call_action_bluetooth)
                             CallAudioRoute.SPEAKER -> stringResource(R.string.call_action_speaker)
                             CallAudioRoute.WIRED_HEADSET ->
-                                stringResource(R.string.call_action_earpiece)
+                                stringResource(R.string.call_action_headset)
                             CallAudioRoute.EARPIECE -> stringResource(R.string.call_action_earpiece)
                         }
                     DropdownMenuItem(
@@ -594,6 +613,7 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
             containerColor = CallHangupCrimson,
             contentColor = Color.White,
             tag = "call-end-button",
+            modifier = Modifier.weight(1f),
             onClick = { controller.endCall() },
         )
     }
@@ -606,11 +626,13 @@ private fun CallRoundControlButton(
     containerColor: Color,
     contentColor: Color,
     tag: String,
+    modifier: Modifier = Modifier,
     border: BorderStroke? = null,
     onClick: () -> Unit,
 ) {
     val palette = vipiPalette()
     Column(
+        modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -63,20 +63,32 @@ internal class SpeechPlayback(
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
     private var focusRequest: AudioFocusRequest? = null
+    private var focusHeldEpoch: Int = -1
 
     private fun requestFocus(request: Int): Boolean {
+        co.fallsoft.vipi.transport.MediaAudioHandoff.claim(this) { if (!closed) interrupted() }
+        if (focusRequest != null) {
+            focusHeldEpoch = request
+            return true
+        }
         val focus =
             AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                 .setAudioAttributes(attributes)
                 .setWillPauseWhenDucked(true)
                 .setOnAudioFocusChangeListener(
-                    { change -> handleAudioFocusChange(request, change) },
+                    { change -> handleAudioFocusChange(focusHeldEpoch, change) },
                     Handler(Looper.getMainLooper()),
                 )
                 .build()
         // AudioManager registers the listener before deciding whether to grant focus.
         focusRequest = focus
-        return audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        focusHeldEpoch = request
+        val granted = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (!granted) {
+            focusRequest = null
+            focusHeldEpoch = -1
+        }
+        return granted
     }
 
     internal fun handleAudioFocusChange(requestEpoch: Int, change: Int) {
@@ -455,9 +467,8 @@ internal class SpeechPlayback(
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
         val priorPrewarm = prewarmJob
         val priorRendering = rendering
-        // Rapidly tapping the same actively speaking message or composer draft advances cleanly to
-        // the next mode in the degrading cycle (matching iOS `cycleTap`) without resetting cadence.
-        stopInternal(resetCadence = false)
+        // Rapidly tapping advances cleanly without resetting cadence or bouncing OS audio focus.
+        stopInternal(resetCadence = false, keepFocus = focusRequest != null)
         val chunks =
             if (value != null && value.words?.isEmpty() != true) {
                 MessageSpeech.pieces(value, focusedWordIndex)
@@ -741,7 +752,11 @@ internal class SpeechPlayback(
     /** Reading changes, navigation and interruptions invalidate pending audio too. */
     override fun stop() = stopInternal(resetCadence = true)
 
-    private fun stopInternal(resetCadence: Boolean, preserveModeLabel: Boolean = false) {
+    private fun stopInternal(
+        resetCadence: Boolean,
+        preserveModeLabel: Boolean = false,
+        keepFocus: Boolean = false,
+    ) {
         activeMessage?.let {
             MessageAudioQualification.emit("speech_stopped", it, "state" to state.name)
         }
@@ -755,8 +770,11 @@ internal class SpeechPlayback(
             player?.close()
         } finally {
             player = null
-            focusRequest?.let { audio.abandonAudioFocusRequest(it) }
-            focusRequest = null
+            if (!keepFocus) {
+                focusRequest?.let { audio.abandonAudioFocusRequest(it) }
+                focusRequest = null
+                focusHeldEpoch = -1
+            }
         }
         playingWord = null
         activeMessage = null
@@ -773,6 +791,7 @@ internal class SpeechPlayback(
         if (closed) return
         closed = true
         CallAudioArbitration.unregisterTtsStopHook(this)
+        co.fallsoft.vipi.transport.MediaAudioHandoff.unregister(this)
         stop()
         preparation?.cancel()
         preparation = null

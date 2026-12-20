@@ -49,6 +49,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -642,9 +643,10 @@ class GroupsLifecycleAndSearchTest {
             GroupsSession.explanation(ServiceFailure(409, "group_member_device_unavailable"))
                 .contains("reconnect")
         )
-        assertTrue(
-            GroupsSession.explanation(IllegalArgumentException("Custom msg")).contains("Custom msg")
-        )
+        // Raw internal exception messages must never leak to user-facing group notices.
+        val sanitized = GroupsSession.explanation(IllegalArgumentException("Custom msg"))
+        assertFalse(sanitized.contains("Custom msg"))
+        assertTrue(sanitized.contains("couldn’t be updated"))
         assertTrue(
             GroupsSession.explanation(IOException("offline")).contains("saved on this device")
         )

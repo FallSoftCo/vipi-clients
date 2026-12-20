@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
@@ -590,11 +591,8 @@ internal fun DirectConversationOpenEffects(
         onRefresh()
         onBlockBusyChange(true)
         try {
-            chat.refreshBlock(peer)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            onError(context.getString(R.string.chat_block_check_failed))
+            // Silent on background block-status check; explicit user block/unblock reports errors.
+            suspendRunCatching { chat.refreshBlock(peer) }
         } finally {
             onBlockBusyChange(false)
         }
@@ -684,8 +682,10 @@ internal fun refreshDirectConversation(
         ) {
             chat.markRead(peer)
         }
-        if (chat.lastSyncComplete && chat.notice == null) onError(null)
-    } catch (_: Exception) {
-        onError(context.getString(R.string.chat_saved_open_failed))
+        onError(null)
+    } catch (failure: Exception) {
+        if (!isTransientSqliteBusy(failure)) {
+            onError(context.getString(R.string.chat_saved_open_failed))
+        }
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -98,9 +99,23 @@ internal fun MamboAccountSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
     var accepted by rememberSaveable { mutableStateOf(false) }
+    var termsPromptVisible by rememberSaveable { mutableStateOf(false) }
+    var activeProvider by remember { mutableStateOf<SignInProvider?>(null) }
     var step by rememberSaveable { mutableStateOf(MagicAuthStep.CHOOSER) }
     var email by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
+    var resendCooldownSec by remember { mutableIntStateOf(0) }
+    var codeResentNotice by remember { mutableStateOf(false) }
+
+    LaunchedEffect(model.authentication.busy) {
+        if (!model.authentication.busy) activeProvider = null
+    }
+    LaunchedEffect(step, resendCooldownSec) {
+        if (step == MagicAuthStep.CODE && resendCooldownSec > 0) {
+            kotlinx.coroutines.delay(1_000L)
+            resendCooldownSec--
+        }
+    }
 
     LaunchedEffect(model.authentication.userID) {
         if (model.authentication.userID != null) onDismiss()
@@ -110,6 +125,13 @@ internal fun MamboAccountSheet(
     if (authError != null) lastAuthError = authError
     LaunchedEffect(authError) {
         if (authError != null) VipiHaptics.actionReject(view)
+    }
+
+    fun ensureTermsAccepted(): Boolean {
+        if (accepted) return true
+        termsPromptVisible = true
+        VipiHaptics.actionReject(view)
+        return false
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -152,40 +174,17 @@ internal fun MamboAccountSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .toggleable(
-                        value = accepted,
-                        role = Role.Checkbox,
-                        onValueChange = {
-                            VipiHaptics.selectionTick(view)
-                            accepted = it
-                        },
-                    )
-                    .testTag("mambo-terms"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = accepted, onCheckedChange = null)
-                Text(
-                    stringResource(R.string.mambo_terms_agree),
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(
-                    onClick = { openExternalUrl(context, "https://mambovipi.app/terms.html") }
-                ) {
-                    Text(stringResource(R.string.terms_service))
-                }
-                TextButton(
-                    onClick = { openExternalUrl(context, "https://mambovipi.app/privacy.html") }
-                ) {
-                    Text(stringResource(R.string.privacy_policy))
-                }
-            }
+            MamboAccountTermsSection(
+                context = context,
+                view = view,
+                accepted = accepted,
+                termsPromptVisible = termsPromptVisible,
+                motionEnabled = motionEnabled,
+                onAcceptedChange = {
+                    accepted = it
+                    if (it) termsPromptVisible = false
+                },
+            )
             AnimatedVisibility(
                 visible = authError != null,
                 enter = VipiMotion.bannerEnter(motionEnabled),
@@ -218,258 +217,89 @@ internal fun MamboAccountSheet(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     when (activeStep) {
-                        MagicAuthStep.CHOOSER -> {
-                            val googleEnabled = accepted && !model.authentication.busy
-                            val googleInteraction = remember { MutableInteractionSource() }
-                            Button(
-                                onClick = {
-                                    model.authentication.signIn(
-                                        context,
-                                        provider = SignInProvider.GOOGLE,
-                                    )
+                        MagicAuthStep.CHOOSER ->
+                            AccountChooserStep(
+                                busy = model.authentication.busy,
+                                activeProvider = activeProvider,
+                                motionEnabled = motionEnabled,
+                                onSelectProvider = { provider ->
+                                    if (!ensureTermsAccepted()) return@AccountChooserStep
+                                    if (provider == SignInProvider.EMAIL) {
+                                        model.authentication.error = null
+                                        step = MagicAuthStep.EMAIL
+                                    } else {
+                                        activeProvider = provider
+                                        model.authentication.signIn(context, provider = provider)
+                                    }
                                 },
-                                enabled = googleEnabled,
-                                interactionSource = googleInteraction,
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .heightIn(min = 54.dp)
-                                        .vipiPressScale(
-                                            googleInteraction,
-                                            enabled = googleEnabled,
-                                            motionEnabled = motionEnabled,
-                                        )
-                                        .testTag("mambo-sign-in-google"),
-                                shape = RoundedCornerShape(18.dp),
-                            ) {
-                                if (model.authentication.busy)
-                                    CircularProgressIndicator(
-                                        Modifier.size(20.dp),
-                                        strokeWidth = 2.dp,
-                                    )
-                                else
-                                    Text(
-                                        stringResource(R.string.auth_continue_google),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                            }
-                            val appleInteraction = remember { MutableInteractionSource() }
-                            OutlinedButton(
-                                onClick = {
-                                    model.authentication.signIn(
-                                        context,
-                                        provider = SignInProvider.APPLE,
-                                    )
-                                },
-                                enabled = googleEnabled,
-                                interactionSource = appleInteraction,
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .heightIn(min = 54.dp)
-                                        .vipiPressScale(
-                                            appleInteraction,
-                                            enabled = googleEnabled,
-                                            motionEnabled = motionEnabled,
-                                        )
-                                        .testTag("mambo-sign-in-apple"),
-                                shape = RoundedCornerShape(18.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.auth_continue_apple),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                            val emailInteraction = remember { MutableInteractionSource() }
-                            OutlinedButton(
-                                onClick = {
-                                    model.authentication.error = null
-                                    step = MagicAuthStep.EMAIL
-                                },
-                                enabled = googleEnabled,
-                                interactionSource = emailInteraction,
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .heightIn(min = 54.dp)
-                                        .vipiPressScale(
-                                            emailInteraction,
-                                            enabled = googleEnabled,
-                                            motionEnabled = motionEnabled,
-                                        )
-                                        .testTag("mambo-create-account"),
-                                shape = RoundedCornerShape(18.dp),
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Email,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.auth_continue_email),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                        MagicAuthStep.EMAIL -> {
-                            OutlinedTextField(
-                                value = email,
-                                onValueChange = {
+                            )
+                        MagicAuthStep.EMAIL ->
+                            AccountEmailStep(
+                                email = email,
+                                onEmailChange = {
                                     email = it
                                     model.authentication.error = null
                                 },
-                                enabled = !model.authentication.busy,
-                                colors = vipiTextFieldColors(),
-                                label = { Text(stringResource(R.string.auth_email_label)) },
-                                singleLine = true,
-                                keyboardOptions =
-                                    KeyboardOptions(
-                                        keyboardType = KeyboardType.Email,
-                                        capitalization = KeyboardCapitalization.None,
-                                        autoCorrectEnabled = false,
-                                    ),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().testTag("mambo-magic-email"),
-                            )
-                            val sendEnabled =
-                                accepted && email.isNotBlank() && !model.authentication.busy
-                            val sendInteraction = remember { MutableInteractionSource() }
-                            Button(
-                                onClick = {
+                                busy = model.authentication.busy,
+                                motionEnabled = motionEnabled,
+                                onSend = {
+                                    if (!ensureTermsAccepted()) return@AccountEmailStep
                                     scope.launch {
-                                        when (model.authentication.requestMagicAuthCode(email)) {
-                                            MagicAuthStartResult.CODE_SENT -> {
-                                                code = ""
-                                                step = MagicAuthStep.CODE
-                                            }
-                                            MagicAuthStartResult.FALLBACK_TO_BROWSER ->
-                                                model.authentication.signIn(
-                                                    context,
-                                                    provider = SignInProvider.EMAIL,
-                                                )
-                                            MagicAuthStartResult.FAILED -> Unit
+                                        if (sendMagicCodeOrFallback(context, model, email)) {
+                                            code = ""
+                                            codeResentNotice = false
+                                            resendCooldownSec = RESEND_COOLDOWN_SECONDS
+                                            step = MagicAuthStep.CODE
                                         }
                                     }
                                 },
-                                enabled = sendEnabled,
-                                interactionSource = sendInteraction,
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .heightIn(min = 54.dp)
-                                        .vipiPressScale(
-                                            sendInteraction,
-                                            enabled = sendEnabled,
-                                            motionEnabled = motionEnabled,
-                                        )
-                                        .testTag("mambo-magic-send"),
-                                shape = RoundedCornerShape(18.dp),
-                            ) {
-                                if (model.authentication.busy)
-                                    CircularProgressIndicator(
-                                        Modifier.size(20.dp),
-                                        strokeWidth = 2.dp,
-                                    )
-                                else
-                                    Text(
-                                        stringResource(R.string.auth_send_code),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                            }
-                            TextButton(
-                                onClick = {
+                                onBack = {
                                     model.authentication.error = null
                                     step = MagicAuthStep.CHOOSER
                                 },
-                                enabled = !model.authentication.busy,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.nav_back))
-                            }
-                        }
-                        MagicAuthStep.CODE -> {
-                            Text(
-                                stringResource(R.string.auth_code_sent, email.trim()),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            OutlinedTextField(
-                                value = code,
-                                onValueChange = { input ->
-                                    code = input.filter(Char::isDigit).take(6)
+                        MagicAuthStep.CODE ->
+                            AccountCodeStep(
+                                email = email,
+                                code = code,
+                                onCodeChange = {
+                                    code = it
                                     model.authentication.error = null
                                 },
-                                enabled = !model.authentication.busy,
-                                colors = vipiTextFieldColors(),
-                                label = { Text(stringResource(R.string.auth_code_label)) },
-                                singleLine = true,
-                                keyboardOptions =
-                                    KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().testTag("mambo-magic-code"),
-                            )
-                            val verifyEnabled =
-                                accepted && code.length == 6 && !model.authentication.busy
-                            val verifyInteraction = remember { MutableInteractionSource() }
-                            Button(
-                                onClick = {
+                                busy = model.authentication.busy,
+                                resendCooldownSec = resendCooldownSec,
+                                codeResentNotice = codeResentNotice,
+                                motionEnabled = motionEnabled,
+                                onVerify = {
+                                    if (!ensureTermsAccepted()) return@AccountCodeStep
                                     scope.launch {
-                                        if (model.authentication.verifyMagicAuthCode(email, code)) {
+                                        if (
+                                            model.authentication.verifyMagicAuthCode(
+                                                email,
+                                                code,
+                                            )
+                                        ) {
                                             onDismiss()
                                         }
                                     }
                                 },
-                                enabled = verifyEnabled,
-                                interactionSource = verifyInteraction,
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .heightIn(min = 54.dp)
-                                        .vipiPressScale(
-                                            verifyInteraction,
-                                            enabled = verifyEnabled,
-                                            motionEnabled = motionEnabled,
-                                        )
-                                        .testTag("mambo-magic-verify"),
-                                shape = RoundedCornerShape(18.dp),
-                            ) {
-                                if (model.authentication.busy)
-                                    CircularProgressIndicator(
-                                        Modifier.size(20.dp),
-                                        strokeWidth = 2.dp,
-                                    )
-                                else
-                                    Text(
-                                        stringResource(R.string.auth_verify_code),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                            }
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                TextButton(
-                                    onClick = {
-                                        model.authentication.error = null
-                                        step = MagicAuthStep.EMAIL
-                                    },
-                                    enabled = !model.authentication.busy,
-                                ) {
-                                    Text(stringResource(R.string.auth_change_email))
-                                }
-                                TextButton(
-                                    onClick = {
-                                        scope.launch {
-                                            model.authentication.requestMagicAuthCode(email)
+                                onChangeEmail = {
+                                    model.authentication.error = null
+                                    codeResentNotice = false
+                                    step = MagicAuthStep.EMAIL
+                                },
+                                onResend = {
+                                    scope.launch {
+                                        if (
+                                            model.authentication.requestMagicAuthCode(email) ==
+                                                MagicAuthStartResult.CODE_SENT
+                                        ) {
+                                            resendCooldownSec = RESEND_COOLDOWN_SECONDS
+                                            codeResentNotice = true
                                         }
-                                    },
-                                    enabled = !model.authentication.busy,
-                                ) {
-                                    Text(stringResource(R.string.auth_resend_code))
-                                }
-                            }
-                        }
+                                    }
+                                },
+                            )
                     }
                 }
             }
@@ -483,6 +313,296 @@ internal fun MamboAccountSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+private const val RESEND_COOLDOWN_SECONDS = 30
+
+private suspend fun sendMagicCodeOrFallback(
+    context: Context,
+    model: VipiModel,
+    email: String,
+): Boolean =
+    when (model.authentication.requestMagicAuthCode(email)) {
+        MagicAuthStartResult.CODE_SENT -> true
+        MagicAuthStartResult.FALLBACK_TO_BROWSER -> {
+            model.authentication.signIn(context, provider = SignInProvider.EMAIL)
+            false
+        }
+        MagicAuthStartResult.FAILED -> false
+    }
+
+@Composable
+private fun MamboAccountTermsSection(
+    context: Context,
+    view: android.view.View,
+    accepted: Boolean,
+    termsPromptVisible: Boolean,
+    motionEnabled: Boolean,
+    onAcceptedChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = accepted,
+                role = Role.Checkbox,
+                onValueChange = {
+                    VipiHaptics.selectionTick(view)
+                    onAcceptedChange(it)
+                },
+            )
+            .testTag("mambo-terms"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = accepted, onCheckedChange = null)
+        Text(
+            stringResource(R.string.mambo_terms_agree),
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    AnimatedVisibility(
+        visible = termsPromptVisible && !accepted,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        Text(
+            stringResource(R.string.auth_terms_required_prompt),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("mambo-terms-required"),
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextButton(onClick = { openExternalUrl(context, "https://mambovipi.app/terms.html") }) {
+            Text(stringResource(R.string.terms_service))
+        }
+        TextButton(onClick = { openExternalUrl(context, "https://mambovipi.app/privacy.html") }) {
+            Text(stringResource(R.string.privacy_policy))
+        }
+    }
+}
+
+@Composable
+private fun AccountChooserStep(
+    busy: Boolean,
+    activeProvider: SignInProvider?,
+    motionEnabled: Boolean,
+    onSelectProvider: (SignInProvider) -> Unit,
+) {
+    val enabled = !busy
+    val googleInteraction = remember { MutableInteractionSource() }
+    Button(
+        onClick = { onSelectProvider(SignInProvider.GOOGLE) },
+        enabled = enabled,
+        interactionSource = googleInteraction,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .vipiPressScale(
+                    googleInteraction,
+                    enabled = enabled,
+                    motionEnabled = motionEnabled,
+                )
+                .testTag("mambo-sign-in-google"),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        if (busy && activeProvider == SignInProvider.GOOGLE) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Text(
+                stringResource(R.string.auth_continue_google),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+    val appleInteraction = remember { MutableInteractionSource() }
+    OutlinedButton(
+        onClick = { onSelectProvider(SignInProvider.APPLE) },
+        enabled = enabled,
+        interactionSource = appleInteraction,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .vipiPressScale(
+                    appleInteraction,
+                    enabled = enabled,
+                    motionEnabled = motionEnabled,
+                )
+                .testTag("mambo-sign-in-apple"),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        if (busy && activeProvider == SignInProvider.APPLE) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Text(
+                stringResource(R.string.auth_continue_apple),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+    val emailInteraction = remember { MutableInteractionSource() }
+    OutlinedButton(
+        onClick = { onSelectProvider(SignInProvider.EMAIL) },
+        enabled = enabled,
+        interactionSource = emailInteraction,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .vipiPressScale(
+                    emailInteraction,
+                    enabled = enabled,
+                    motionEnabled = motionEnabled,
+                )
+                .testTag("mambo-create-account"),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.auth_continue_email),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun AccountEmailStep(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    busy: Boolean,
+    motionEnabled: Boolean,
+    onSend: () -> Unit,
+    onBack: () -> Unit,
+) {
+    OutlinedTextField(
+        value = email,
+        onValueChange = onEmailChange,
+        enabled = !busy,
+        colors = vipiTextFieldColors(),
+        label = { Text(stringResource(R.string.auth_email_label)) },
+        singleLine = true,
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+            ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().testTag("mambo-magic-email"),
+    )
+    val sendEnabled = email.isNotBlank() && !busy
+    val sendInteraction = remember { MutableInteractionSource() }
+    Button(
+        onClick = onSend,
+        enabled = sendEnabled,
+        interactionSource = sendInteraction,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .vipiPressScale(
+                    sendInteraction,
+                    enabled = sendEnabled,
+                    motionEnabled = motionEnabled,
+                )
+                .testTag("mambo-magic-send"),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        else
+            Text(
+                stringResource(R.string.auth_send_code),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+    }
+    TextButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.nav_back))
+    }
+}
+
+@Composable
+private fun AccountCodeStep(
+    email: String,
+    code: String,
+    onCodeChange: (String) -> Unit,
+    busy: Boolean,
+    resendCooldownSec: Int,
+    codeResentNotice: Boolean,
+    motionEnabled: Boolean,
+    onVerify: () -> Unit,
+    onChangeEmail: () -> Unit,
+    onResend: () -> Unit,
+) {
+    Text(
+        stringResource(R.string.auth_code_sent, email.trim()),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedTextField(
+        value = code,
+        onValueChange = { input -> onCodeChange(input.filter(Char::isDigit).take(6)) },
+        enabled = !busy,
+        colors = vipiTextFieldColors(),
+        label = { Text(stringResource(R.string.auth_code_label)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().testTag("mambo-magic-code"),
+    )
+    if (codeResentNotice) {
+        Text(
+            stringResource(R.string.auth_code_resent_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag("mambo-code-resent"),
+        )
+    }
+    val verifyEnabled = code.length == 6 && !busy
+    val verifyInteraction = remember { MutableInteractionSource() }
+    Button(
+        onClick = onVerify,
+        enabled = verifyEnabled,
+        interactionSource = verifyInteraction,
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .vipiPressScale(
+                    verifyInteraction,
+                    enabled = verifyEnabled,
+                    motionEnabled = motionEnabled,
+                )
+                .testTag("mambo-magic-verify"),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        else
+            Text(
+                stringResource(R.string.auth_verify_code),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(onClick = onChangeEmail, enabled = !busy) {
+            Text(stringResource(R.string.auth_change_email))
+        }
+        TextButton(
+            onClick = onResend,
+            enabled = !busy && resendCooldownSec == 0,
+            modifier = Modifier.testTag("mambo-resend-code"),
+        ) {
+            Text(
+                if (resendCooldownSec > 0)
+                    stringResource(R.string.auth_resend_code_cooldown, resendCooldownSec)
+                else stringResource(R.string.auth_resend_code)
+            )
         }
     }
 }

@@ -1,10 +1,23 @@
 package co.fallsoft.vipi.notifications
 
+import android.content.Context
 import android.util.Log
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.PrivateDeletionStore
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.transport.DeliverySessions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * FCM receiver that immediately drains encrypted inbox messages and posts alerts while Play
@@ -14,19 +27,38 @@ import kotlinx.coroutines.runBlocking
 class VipiMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         PushDelivery.clearPushRegistered(this)
-        PushDelivery.request(this, registration = true)
+        val registered = runCatching {
+            runBlocking(Dispatchers.IO) {
+                registerNewTokenDirectly(applicationContext, token, TOKEN_SYNC_TIMEOUT_MS)
+            }
+        }
+            .getOrDefault(false)
+        if (!registered) {
+            PushDelivery.request(this, registration = true, synchronous = true)
+        }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         if (!shouldHandlePushData(message.data)) return
         val urgency = message.data["urgency"]
+        val urgent = isUrgentPush(urgency)
+        if (urgent) {
+            activeNormalSyncJob.getAndSet(null)?.cancel()
+        }
+        val timeoutMs = fastPathTimeoutForUrgency(urgency)
         val delivered = runCatching {
             runBlocking(Dispatchers.IO) {
-                syncInboxAndNotify(
-                    applicationContext,
-                    timeoutMs = FAST_PATH_TIMEOUT_MS,
-                    urgency = urgency,
-                )
+                val job = coroutineContext[Job]
+                if (!urgent) activeNormalSyncJob.set(job)
+                try {
+                    syncInboxAndNotify(
+                        applicationContext,
+                        timeoutMs = timeoutMs,
+                        urgency = urgency,
+                    )
+                } finally {
+                    if (!urgent) activeNormalSyncJob.compareAndSet(job, null)
+                }
             }
         }
             .onFailure { failure ->
@@ -35,24 +67,70 @@ class VipiMessagingService : FirebaseMessagingService() {
             .getOrDefault(false)
         if (!delivered) {
             Log.w(TAG, "FCM fast-path incomplete (urgency=${urgency ?: "normal"}); queuing worker")
-            PushDelivery.request(this, immediateFallback = true)
+            PushDelivery.request(this, immediateFallback = true, synchronous = true)
         }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onDeletedMessages() {
-        PushDelivery.request(this, immediateFallback = true)
+        PushDelivery.request(this, immediateFallback = true, synchronous = true)
     }
 
     companion object {
         private const val TAG = "VipiMessagingService"
         internal const val FAST_PATH_TIMEOUT_MS = 18_000L
+        internal const val NORMAL_FAST_PATH_TIMEOUT_MS = 10_000L
+        private const val TOKEN_SYNC_TIMEOUT_MS = 8_000L
         private val ALLOWED_URGENCIES = setOf("normal", "call", "call_cancel")
+        private val URGENT_URGENCIES = setOf("call", "call_cancel")
+        private val activeNormalSyncJob = AtomicReference<Job?>(null)
+
+        internal fun isUrgentPush(urgency: String?): Boolean = urgency in URGENT_URGENCIES
+
+        internal fun fastPathTimeoutForUrgency(urgency: String?): Long =
+            if (isUrgentPush(urgency)) FAST_PATH_TIMEOUT_MS else NORMAL_FAST_PATH_TIMEOUT_MS
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
             if (data["kind"] != "inbox_changed") return false
             val urgency = data["urgency"]
             return urgency == null || urgency in ALLOWED_URGENCIES
+        }
+
+        private suspend fun registerNewTokenDirectly(
+            context: Context,
+            token: String,
+            timeoutMs: Long,
+        ): Boolean {
+            if (!BuildConfig.FIREBASE_CONFIGURED || token.isBlank()) return false
+            val app = context.applicationContext
+            val auth = Authentication(app)
+            val user = auth.userID ?: return true
+            if (suspendRunCatching { PrivateDeletionStore(app).load() }.getOrNull() != null) {
+                return true
+            }
+            var leased: ChatSession? = null
+            return try {
+                withTimeoutOrNull(timeoutMs) {
+                    val active =
+                        withContext(Dispatchers.Main.immediate) {
+                            DeliverySessions.acquire(app, auth, user).also { leased = it }
+                        }
+                    val ready = withContext(Dispatchers.Main.immediate) { active.ready }
+                    if (!ready) return@withTimeoutOrNull false
+                    withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
+                    true
+                } ?: false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            } finally {
+                leased?.let { session ->
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
+                        DeliverySessions.release(session)
+                    }
+                }
+            }
         }
     }
 }

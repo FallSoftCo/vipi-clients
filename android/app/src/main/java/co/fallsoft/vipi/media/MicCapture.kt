@@ -37,6 +37,7 @@ internal class MicCapture(private val context: Context, private val account: UUI
             "Microphone capture is disabled while a voice call is active"
         }
         CallAudioArbitration.stopAllTts()
+        co.fallsoft.vipi.transport.MediaAudioHandoff.stopAll()
         stopInlineVoicePlayback()
         try {
             val attrs =
@@ -48,9 +49,10 @@ internal class MicCapture(private val context: Context, private val account: UUI
                 AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
                     .setAudioAttributes(attrs)
                     .setAcceptsDelayedFocusGain(false)
-                    .setOnAudioFocusChangeListener { change ->
-                        if (change < 0 && recorder != null) onFailure()
-                    }
+                    .setOnAudioFocusChangeListener(
+                        { change -> if (change < 0 && recorder != null) onFailure() },
+                        android.os.Handler(android.os.Looper.getMainLooper()),
+                    )
                     .build()
             focusRequest = req
             val granted = runCatching {

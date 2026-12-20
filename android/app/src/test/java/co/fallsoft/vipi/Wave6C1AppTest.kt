@@ -13,6 +13,7 @@ import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.PeerPaymentProfileStore
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.chat.evaluatePeerVoiceCallGate
 import co.fallsoft.vipi.crypto.RoutedMessage
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.media.AudioPcmFrameInspector
@@ -359,9 +360,9 @@ class Wave6C1AppTest {
         assertFalse(controller.onIncomingSignal(bridge, peer, offer, nowMs = 1_001_000L))
         assertEquals(0, engineCreatedCount)
 
-        // 3. Unblock, then mark unverified identity-change -> fail closed
+        // 3. Unblock, then mark unreviewed peer-recovery-needed -> fail closed
         bridge.blockedPeers = emptySet()
-        vault.transaction { PeerPaymentProfileStore.markIdentityChangeInTransaction(vault, peer) }
+        vault.transaction { vault.put("peer-recovery-needed", peer.toString(), byteArrayOf(1)) }
         assertEquals(
             CallTrustGateResult.IDENTITY_CHANGED_UNVERIFIED,
             controller.startOutgoingCall(bridge, peer),
@@ -369,8 +370,13 @@ class Wave6C1AppTest {
         assertFalse(controller.onIncomingSignal(bridge, peer, offer, nowMs = 1_001_000L))
         assertEquals(0, engineCreatedCount)
 
-        // 4. Clear identity-change -> stale offer (>45s old) still rejected
-        vault.transaction { PeerPaymentProfileStore.clearIdentityChangeInTransaction(vault, peer) }
+        // 4. Confirm recovery (clears peer-recovery-needed, keeps payment-only identity-change) ->
+        // voice calls are ALLOWED (matching iOS), while stale offers (>45s old) are still rejected.
+        vault.transaction {
+            vault.remove("peer-recovery-needed", peer.toString())
+            PeerPaymentProfileStore.markIdentityChangeInTransaction(vault, peer)
+        }
+        assertEquals(CallTrustGateResult.ALLOWED, evaluatePeerVoiceCallGate(bridge, peer))
         assertFalse(controller.onIncomingSignal(bridge, peer, offer, nowMs = 1_046_000L))
         assertEquals(0, engineCreatedCount)
     }

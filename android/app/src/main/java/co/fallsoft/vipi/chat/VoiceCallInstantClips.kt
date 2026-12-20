@@ -28,6 +28,7 @@ internal fun VoiceCallController.switchToInstantClipsMode() {
     val nextState =
         CallSessionStateMachine.reduce(current.sessionState, CallSessionEvent.SwitchToInstantClips)
     if (nextState != CallSessionState.INSTANT_CLIPS) return
+    cancelReconnectingTimers()
     healthRuntime.resetForRouteOrModeRecovery()
     activeEngine?.setMicrophoneMuted(true)
     activeEngine?.setRemotePlayoutMuted(true)
@@ -54,6 +55,7 @@ internal fun VoiceCallController.enterRemoteInstantClipsMode() {
     val nextState =
         CallSessionStateMachine.reduce(current.sessionState, CallSessionEvent.SwitchToInstantClips)
     if (nextState != CallSessionState.INSTANT_CLIPS) return
+    cancelReconnectingTimers()
     healthRuntime.resetForRouteOrModeRecovery()
     activeEngine?.setMicrophoneMuted(true)
     activeEngine?.setRemotePlayoutMuted(true)
@@ -251,6 +253,7 @@ private fun applyRemoteAnswerSignal(controller: VoiceCallController, sdp: String
     recordRemoteDtlsFingerprint(controller, sdp)
     controller.activeEngine?.applyRemoteAnswer(sdp)
     controller.transitionSession(CallSessionEvent.RemoteAnswer)
+    controller.activeCall?.callId?.let(controller::scheduleConnectingTimeout)
 }
 
 private fun applyRemoteIceRestartSignal(
@@ -431,24 +434,8 @@ internal fun VoiceCallController.buildEngineListener(
                 when {
                     connected -> handleEngineConnected(peer)
                     disconnected && current.sessionState == CallSessionState.CONNECTED ->
-                        transitionSession(CallSessionEvent.NetworkHandoff)
-                    failed -> {
-                        if (current.sessionState == CallSessionState.INSTANT_CLIPS) {
-                            // Instant Clips remains usable via E2EE signaling fallback even if ICE
-                            // fails.
-                            return@launch
-                        }
-                        sendOrBufferSignal(
-                            peer,
-                            CallSignalPayload(
-                                callId = callId,
-                                type = CallSignalType.HANGUP,
-                                sentAtMs = wallClockMs(),
-                                reason = CallEndReason.FAILED,
-                            ),
-                        )
-                        finishLocally(CallEndReason.FAILED, offerLeaveCallMe = false)
-                    }
+                        onEngineDisconnected(callId)
+                    failed -> onEngineFailed(callId, peer)
                 }
             }
         }

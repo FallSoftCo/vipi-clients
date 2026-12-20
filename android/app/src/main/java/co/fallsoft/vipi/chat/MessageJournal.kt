@@ -485,19 +485,7 @@ internal class MessageJournal(private val vault: VaultStore) {
         val text = payload.getString("text")
         require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 32768)
         val rawFeatures = ChatFeatures.parse(payload, text)
-        val trustedSender = MessageRequests.isTrustedInTransaction(vault, envelope.sender)
-        val sanitizedFeatures =
-            rawFeatures.copy(
-                reply =
-                    rawFeatures.reply?.takeIf {
-                        it.sender == vault.account || it.sender == envelope.sender
-                    },
-                paymentRequest =
-                    rawFeatures.paymentRequest?.takeIf {
-                        trustedSender &&
-                            it.creditorId.equals(envelope.sender.toString(), ignoreCase = true)
-                    },
-            )
+        val sanitizedFeatures = sanitizeIncomingFeaturesInTransaction(envelope, rawFeatures)
         return StoredChat(
                 envelope,
                 text,
@@ -576,6 +564,29 @@ internal class MessageJournal(private val vault: VaultStore) {
             }
     }
 
+    private fun sanitizeIncomingFeaturesInTransaction(
+        envelope: ChatEnvelope,
+        rawFeatures: ChatFeatures,
+    ): ChatFeatures {
+        val trustedSender = MessageRequests.isTrustedInTransaction(vault, envelope.sender)
+        return rawFeatures.copy(
+            reply =
+                rawFeatures.reply?.takeIf {
+                    it.sender == vault.account || it.sender == envelope.sender
+                },
+            paymentRequest =
+                rawFeatures.paymentRequest?.takeIf {
+                    trustedSender &&
+                        !MessageRequests.isBlockedInTransaction(vault, envelope.sender) &&
+                        !PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(
+                            vault,
+                            envelope.sender,
+                        ) &&
+                        it.creditorId.equals(envelope.sender.toString(), ignoreCase = true)
+                },
+        )
+    }
+
     fun outgoing(id: UUID): StoredChat? = vault.transaction {
         vault.get("outgoing", id.toString())?.let(StoredChat::parse)
     }
@@ -588,15 +599,18 @@ internal class MessageJournal(private val vault: VaultStore) {
 
     fun pending(now: Long, limit: Int = 100): List<ChatEnvelope> = vault.transaction {
         require(now >= 0 && limit in 1..100)
-        buildList {
-            for (id in vault.ids("pending")) {
-                val item = StoredChat.parse(requireNotNull(vault.get("outgoing", id)))
-                if (now >= Math.addExact(item.envelope.createdAt, TTL)) {
-                    vault.put("outgoing", id, item.copy(state = "expired").encode())
-                    vault.remove("pending", id)
-                } else if (size < limit) add(item.envelope)
+        val live = mutableListOf<ChatEnvelope>()
+        for (id in vault.ids("pending")) {
+            val item = StoredChat.parse(requireNotNull(vault.get("outgoing", id)))
+            if (now >= Math.addExact(item.envelope.createdAt, TTL)) {
+                vault.put("outgoing", id, item.copy(state = "expired").encode())
+                vault.remove("pending", id)
+            } else {
+                live += item.envelope
             }
         }
+        live.sortWith(compareBy<ChatEnvelope>({ it.createdAt }, { it.id.toString() }))
+        if (live.size <= limit) live else live.subList(0, limit).toList()
     }
 
     fun setBlocked(blocked: Boolean, peer: UUID) = vault.transaction {

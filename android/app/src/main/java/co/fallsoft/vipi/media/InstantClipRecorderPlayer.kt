@@ -30,6 +30,7 @@ internal class InstantClipRecorderPlayer(private val context: Context) {
     private var playingTempFile: File? = null
 
     fun startRecording(): Boolean {
+        stopPlayback()
         stopRecording(keep = false)
         var mediaRecorder: MediaRecorder? = null
         var file: File? = null

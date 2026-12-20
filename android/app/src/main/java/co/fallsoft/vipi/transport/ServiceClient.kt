@@ -6,6 +6,7 @@ import co.fallsoft.vipi.crypto.VaultStore
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -358,7 +359,7 @@ internal class ServiceClient(
                     }
                     device?.let {
                         builder
-                            .header("X-Vipi-Device-ID", it.id.toString())
+                            .header("X-Vipi-Device-ID", it.id.toString().lowercase(Locale.ROOT))
                             .header("X-Vipi-Device-Secret", it.secret)
                     }
                     val request = builder.build()

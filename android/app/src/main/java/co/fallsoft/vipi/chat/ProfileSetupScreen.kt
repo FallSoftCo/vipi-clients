@@ -190,7 +190,7 @@ private fun rememberProfileUsernameFeedback(
 @Composable
 internal fun ProfileSetupScreen(model: VipiModel) {
     val chat = model.chat ?: return
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(initialSuggestedName(model)) }
     var username by rememberSaveable { mutableStateOf(HandleGenerator.generate()) }
     var nameFocusedOnce by remember { mutableStateOf(false) }
     var nameBlurred by rememberSaveable { mutableStateOf(false) }
@@ -269,43 +269,13 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         label = { Text(stringResource(R.string.profile_name_label)) },
         isError = nameError != null,
         supportingText = {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f)) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = nameError != null,
-                        enter = VipiMotion.bannerEnter(motionEnabled),
-                        exit = VipiMotion.bannerExit(motionEnabled),
-                    ) {
-                        val message = nameError ?: lastNameError
-                        if (message != null) {
-                            Text(
-                                message,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.testTag("profile-name-error"),
-                            )
-                        }
-                    }
-                }
-                if (name.isNotEmpty() || nameError != null) {
-                    Text(
-                        stringResource(
-                            R.string.profile_char_count,
-                            name.length,
-                            PROFILE_NAME_MAX_LENGTH,
-                        ),
-                        color =
-                            if (name.length > PROFILE_NAME_MAX_LENGTH)
-                                MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            ProfileNameSupportingText(name, nameError, lastNameError, motionEnabled)
         },
         singleLine = true,
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words
+            ),
         modifier =
             Modifier.fillMaxWidth()
                 .onFocusChanged { focus ->
@@ -509,8 +479,75 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         if (chat.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         else Text(stringResource(R.string.continue_action), fontWeight = FontWeight.SemiBold)
     }
-    TextButton(onClick = { model.navigate(Screen.DELETE_ACCOUNT) }, enabled = !chat.busy) {
-        Text(stringResource(R.string.deletion_action), color = MaterialTheme.colorScheme.error)
+    ProfileSetupAccountFooter(model, chat)
+}
+
+private fun initialSuggestedName(model: VipiModel): String =
+    model.authentication.suggestedDisplayName.orEmpty().trim().take(PROFILE_NAME_MAX_LENGTH)
+
+@Composable
+private fun ProfileNameSupportingText(
+    name: String,
+    nameError: String?,
+    lastNameError: String?,
+    motionEnabled: Boolean,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = nameError != null,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
+                val message = nameError ?: lastNameError
+                if (message != null) {
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("profile-name-error"),
+                    )
+                }
+            }
+        }
+        if (name.isNotEmpty() || nameError != null) {
+            Text(
+                stringResource(
+                    R.string.profile_char_count,
+                    name.length,
+                    PROFILE_NAME_MAX_LENGTH,
+                ),
+                color =
+                    if (name.length > PROFILE_NAME_MAX_LENGTH) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileSetupAccountFooter(model: VipiModel, chat: ChatSession) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(
+            onClick = { model.signOutFromOnboarding() },
+            enabled = !chat.busy && !model.authentication.busy,
+            modifier = Modifier.testTag("profile-sign-out"),
+        ) {
+            Text(stringResource(R.string.auth_sign_out_action))
+        }
+        TextButton(onClick = { model.navigate(Screen.DELETE_ACCOUNT) }, enabled = !chat.busy) {
+            Text(
+                stringResource(R.string.deletion_action),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 
@@ -530,12 +567,5 @@ private fun ProfileSetupReauthSection(
         error = model.authentication.error,
     ) { expected ->
         model.authentication.signIn(context, expectedUser = expected)
-    }
-    TextButton(
-        onClick = { model.signOutFromOnboarding() },
-        enabled = !chat.busy && !model.authentication.busy,
-        modifier = Modifier.testTag("profile-sign-out"),
-    ) {
-        Text(stringResource(R.string.auth_sign_out_action))
     }
 }

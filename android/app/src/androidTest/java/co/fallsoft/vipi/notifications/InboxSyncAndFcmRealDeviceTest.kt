@@ -223,6 +223,7 @@ class InboxSyncAndFcmRealDeviceTest {
             recipientVault.close()
         }
 
+        val serveMessage = AtomicBoolean(false)
         val delivered = AtomicBoolean(false)
         val seenRequests = CopyOnWriteArrayList<String>()
         val server = MiniLoopbackHttpServer { method, path, body ->
@@ -238,7 +239,7 @@ class InboxSyncAndFcmRealDeviceTest {
                     200 to JSONObject().put("revision", 2).put("remaining", 20).toString()
                 method == "GET" && path == "/v1/messages/pending" -> {
                     val arr = JSONArray()
-                    if (!delivered.get()) arr.put(wireMessage)
+                    if (serveMessage.get() && !delivered.get()) arr.put(wireMessage)
                     200 to
                         JSONObject()
                             .put("messages", arr)
@@ -277,8 +278,8 @@ class InboxSyncAndFcmRealDeviceTest {
             // Cache profile so DeliverySessions.acquire starts ChatSession ready with vault open!
             val auth = Authentication(isolatedContext)
             val serviceClient = ServiceClient(auth, subject, server.baseUrl)
-            // First initialize profile via ChatSession.start() once, then release & run
-            // syncInboxAndNotify!
+            // First initialize profile via ChatSession.start() once while inbox is empty so
+            // warm.start() NEVER pre-drains msgId; only serve msgId for syncInboxAndNotify!
             withContext(Dispatchers.Main) {
                 val warm = DeliverySessions.acquire(isolatedContext, auth, subject, serviceClient)
                 try {
@@ -288,9 +289,8 @@ class InboxSyncAndFcmRealDeviceTest {
                     DeliverySessions.release(warm)
                 }
             }
-            // Reset delivered flag & re-deliver a second message? Actually the warm start already
-            // drained msgId — verify syncInboxAndNotify runs cleanly through the full drain path
-            // too!
+            assertTrue("warm.start() must not pre-drain msgId", receiptedIds.isEmpty())
+            serveMessage.set(true)
             val syncOk =
                 syncInboxAndNotify(
                     context = isolatedContext,
