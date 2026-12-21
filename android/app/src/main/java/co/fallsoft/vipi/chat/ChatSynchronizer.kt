@@ -57,11 +57,18 @@ internal suspend fun ChatSession.runSynchronize(backgroundPush: Boolean = false)
         historyDone?.await()
         ensureSessionOpen()
     }
-    if (syncing) {
-        syncAgain = true
-        syncDone?.await()
-        return
-    }
+    val acquired =
+        awaitSyncSlotForFullSync(
+            isSyncing = { syncing },
+            isCallCancelActive = { callCancelFastPathActive },
+            requestSyncAgain = { syncAgain = true },
+            awaitDone = { syncDone?.await() },
+            onAfterCallCancelWait = {
+                ensureSessionOpen()
+                ready && !needsReauthentication && storageFaultLatch.canRunSync()
+            },
+        )
+    if (!acquired) return
     syncing = true
     lastSyncComplete = false
     var completed = true
@@ -259,9 +266,109 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
         }
 }
 
+internal data class CallCancelDrainResult(
+    val drained: Boolean,
+    val unknownSenders: Set<UUID>,
+)
+
+internal suspend fun awaitSyncSlotForFullSync(
+    isSyncing: () -> Boolean,
+    isCallCancelActive: () -> Boolean,
+    requestSyncAgain: () -> Unit,
+    awaitDone: suspend () -> Unit,
+    onAfterCallCancelWait: () -> Boolean,
+): Boolean {
+    while (isSyncing()) {
+        if (!isCallCancelActive()) {
+            requestSyncAgain()
+            awaitDone()
+            return false
+        }
+        awaitDone()
+        if (!onAfterCallCancelWait()) return false
+    }
+    return true
+}
+
+internal suspend fun runCallCancelFastPath(session: ChatSession): CallCancelDrainResult {
+    val activeCore = session.sessionCore ?: return CallCancelDrainResult(false, emptySet())
+    if (!session.ready || session.needsReauthentication || !session.storageFaultLatch.canRunSync())
+        return CallCancelDrainResult(false, emptySet())
+    while (session.historyBusy) {
+        session.historyDone?.await()
+        session.ensureSessionOpen()
+    }
+    if (session.syncing) {
+        session.syncDone?.await()
+        session.ensureSessionOpen()
+    }
+    if (
+        session.syncing ||
+            !session.ready ||
+            session.needsReauthentication ||
+            !session.storageFaultLatch.canRunSync()
+    ) {
+        return CallCancelDrainResult(false, emptySet())
+    }
+    session.syncing = true
+    session.callCancelFastPathActive = true
+    val myDone = CompletableDeferred<Unit>()
+    session.syncDone = myDone
+    val unknownSenders = linkedSetOf<UUID>()
+    return try {
+        val budgetContext =
+            if (currentCoroutineContext()[BackgroundPushBudget] == null) {
+                BackgroundPushBudget.forFastPath(VipiMessagingService.FAST_PATH_TIMEOUT_MS)
+            } else {
+                kotlin.coroutines.EmptyCoroutineContext
+            }
+        val drained =
+            withContext(budgetContext) {
+                session.drainInboxPages(activeCore, unknownSenders, skipGroupPackets = true)
+            }
+        CallCancelDrainResult(
+            drained = drained && session.storageFaultLatch.canScheduleAutoRetry(),
+            unknownSenders = unknownSenders.toSet(),
+        )
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        session.recordStorageFault(error)
+        CallCancelDrainResult(false, unknownSenders.toSet())
+    } finally {
+        session.callCancelFastPathActive = false
+        session.syncing = false
+        if (session.syncDone === myDone) session.syncDone = null
+        myDone.complete(Unit)
+    }
+}
+
+internal suspend fun resolveCallCancelUnknownSenders(
+    session: ChatSession,
+    unknownSenders: Set<UUID>,
+) {
+    if (unknownSenders.isEmpty()) return
+    val activeCore = session.sessionCore ?: return
+    if (
+        !session.ready ||
+            session.isSessionClosed ||
+            !session.storageFaultLatch.canScheduleAutoRetry()
+    ) {
+        return
+    }
+    val budgetContext =
+        if (currentCoroutineContext()[BackgroundPushBudget] == null) {
+            BackgroundPushBudget.forFastPath(VipiMessagingService.FAST_PATH_TIMEOUT_MS)
+        } else {
+            kotlin.coroutines.EmptyCoroutineContext
+        }
+    withContext(budgetContext) { session.resolveUnknownSenders(activeCore, unknownSenders) }
+}
+
 private suspend fun ChatSession.drainInboxPages(
     activeCore: MessagingCore,
     unknownSenders: LinkedHashSet<UUID>,
+    skipGroupPackets: Boolean = false,
 ): Boolean {
     var completed = true
     var cursor: String? = null
@@ -296,7 +403,7 @@ private suspend fun ChatSession.drainInboxPages(
             val raw = inbox.getJSONObject(index)
             try {
                 if (GroupIncoming.hasContext(raw)) {
-                    handleGroupPacket(raw, unknownSenders)
+                    if (!skipGroupPackets) handleGroupPacket(raw, unknownSenders)
                     continue
                 }
                 handleDirectPacket(activeCore, raw, unknownSenders, pageCallSignals)

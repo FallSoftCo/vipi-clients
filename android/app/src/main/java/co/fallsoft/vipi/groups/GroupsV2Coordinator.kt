@@ -391,6 +391,8 @@ internal class GroupsV2Coordinator(
         var authState = withContext(workDispatcher) { loadSyncAuthState(current.id) }
         val newlyReceived = mutableListOf<GroupMessage>()
         val missingKeySenders = LinkedHashSet<UUID>()
+        var missingKeyCount = 0
+        var ignoredCount = 0
 
         for (pageIndex in 0 until MAX_SYNC_PAGES) {
             val page =
@@ -427,19 +429,25 @@ internal class GroupsV2Coordinator(
                                 nowMs = nowMs,
                             )
                         when (outcome) {
-                            is AtomicBroadcastOutcome.CommittedMessage ->
+                            is AtomicBroadcastOutcome.CommittedMessage -> {
+                                senderKeys.removeQuarantined(current.id, item.seq)
                                 committedPage += outcome.message
+                            }
                             is AtomicBroadcastOutcome.ControlHandled -> {
+                                senderKeys.removeQuarantined(current.id, item.seq)
                                 authState = loadSyncAuthState(current.id)
                                 val (replayed, nextAuth) =
                                     replayQuarantinedItems(current, authState, null, nowMs)
                                 committedPage += replayed
                                 authState = nextAuth
                             }
-                            is AtomicBroadcastOutcome.MissingKey ->
+                            is AtomicBroadcastOutcome.MissingKey -> {
                                 missingKeySenders += outcome.senderId
-                            is AtomicBroadcastOutcome.Duplicate,
-                            is AtomicBroadcastOutcome.Ignored -> Unit
+                                missingKeyCount++
+                            }
+                            is AtomicBroadcastOutcome.Duplicate ->
+                                senderKeys.removeQuarantined(current.id, item.seq)
+                            is AtomicBroadcastOutcome.Ignored -> ignoredCount++
                         }
                     }
                     committedPage
@@ -470,6 +478,9 @@ internal class GroupsV2Coordinator(
             }
         }
 
+        logGroupsV2Info(
+            "sync_summary gid=${current.id.toString().take(8)} committed=${newlyReceived.size} replayed=${replayedPending.size} missing_keys=$missingKeyCount ignored=$ignoredCount"
+        )
         advanceAndAckBroadcastCursor(current.id, cursor, blockedPeers, nowMs)
 
         if (missingKeySenders.isNotEmpty()) {
@@ -487,15 +498,16 @@ internal class GroupsV2Coordinator(
         val (safeCursor, shouldAck) =
             withContext(workDispatcher) {
                 store.vault.transaction {
-                    val minControlSeq =
-                        senderKeys.minUnresolvedControlSeqInTransaction(
-                            groupId,
-                            blockedPeers,
-                            nowMs,
+                    val minUnresolvedSeq =
+                        senderKeys.minUnresolvedBroadcastSeqInTransaction(
+                            groupId = groupId,
+                            blockedPeers = blockedPeers,
+                            nowMs = nowMs,
+                            highestObservedSeq = cursor,
                         )
                     val safe =
-                        if (minControlSeq != null) {
-                            minOf(cursor, (minControlSeq - 1L).coerceAtLeast(0L))
+                        if (minUnresolvedSeq != null) {
+                            minOf(cursor, (minUnresolvedSeq - 1L).coerceAtLeast(0L))
                         } else {
                             cursor
                         }
@@ -504,7 +516,11 @@ internal class GroupsV2Coordinator(
                         senderKeys.saveBroadcastCursorInTransaction(groupId, safe)
                     }
                     val lastAcked = senderKeys.ackedBroadcastCursorOrNullInTransaction(groupId)
-                    safe to (safe > 0L && (lastAcked == null || safe > lastAcked))
+                    val ackNeeded = safe > 0L && (lastAcked == null || safe > lastAcked)
+                    logGroupsV2Info(
+                        "cursor_eval gid=${groupId.toString().take(8)} cursor=$cursor safe=$safe min_unresolved=${minUnresolvedSeq ?: -1} should_ack=$ackNeeded"
+                    )
+                    safe to ackNeeded
                 }
             }
         if (shouldAck) {
@@ -883,6 +899,10 @@ internal class GroupsV2Coordinator(
 
         private fun logGroupsV2Warn(detail: String) {
             runCatching { Log.w(TAG, detail) }
+        }
+
+        private fun logGroupsV2Info(detail: String) {
+            runCatching { Log.i(TAG, detail) }
         }
     }
 }

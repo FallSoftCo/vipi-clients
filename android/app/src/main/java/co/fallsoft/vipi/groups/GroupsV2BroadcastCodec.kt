@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.groups
 
+import android.util.Log
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.CollabJsonValue
 import co.fallsoft.vipi.chat.CollabWireObject
@@ -571,7 +572,11 @@ internal object GroupsV2BroadcastCodec {
     ): AtomicBroadcastOutcome {
         val ciphertext =
             runCatching { item.ciphertextBytes() }.getOrNull()
-                ?: return AtomicBroadcastOutcome.Ignored
+                ?: run {
+                    senderKeys.removeQuarantined(group.id, item.seq)
+                    logBroadcast("invalid_ciphertext", group.id, item.seq, item.kind)
+                    return AtomicBroadcastOutcome.Ignored
+                }
         val senderBlocked =
             store.vault.transaction {
                 val blocked = store.vault.get("blocked", item.senderId.toString()) != null
@@ -581,22 +586,27 @@ internal object GroupsV2BroadcastCodec {
                 blocked
             }
         if (senderBlocked) {
+            logBroadcast("sender_blocked", group.id, item.seq, item.kind)
             return AtomicBroadcastOutcome.Ignored
         }
         if (authState.hasConflict) {
             senderKeys.quarantineBroadcast(toQuarantined(group.id, item, nowMs))
+            logBroadcast("membership_conflict", group.id, item.seq, item.kind)
             return AtomicBroadcastOutcome.Ignored
         }
         if (authState.approved == null) {
             // Fail closed: NEVER trust raw server `group.members` when unbootstrapped!
             senderKeys.quarantineBroadcast(toQuarantined(group.id, item, nowMs))
+            logBroadcast("missing_approved", group.id, item.seq, item.kind)
             return AtomicBroadcastOutcome.MissingKey(item.senderId)
         }
         if (account !in authState.approvedIds) {
+            logBroadcast("account_not_approved", group.id, item.seq, item.kind)
             return AtomicBroadcastOutcome.Ignored
         }
         if (item.senderId !in authState.approvedIds) {
             senderKeys.quarantineBroadcast(toQuarantined(group.id, item, nowMs))
+            logBroadcast("sender_not_approved", group.id, item.seq, item.kind)
             return AtomicBroadcastOutcome.Ignored
         }
 
@@ -604,6 +614,7 @@ internal object GroupsV2BroadcastCodec {
             store.vault.transaction {
                 if (store.vault.get("blocked", item.senderId.toString()) != null) {
                     senderKeys.removeQuarantinedInTransaction(group.id, item.seq)
+                    logBroadcast("sender_blocked_in_tx", group.id, item.seq, item.kind)
                     return@transaction AtomicBroadcastOutcome.Ignored
                 }
                 when (
@@ -616,22 +627,37 @@ internal object GroupsV2BroadcastCodec {
                 ) {
                     is BroadcastDecryptResult.Decrypted ->
                         applyDecryptedInTransaction(
-                            store = store,
-                            membership = membership,
-                            senderKeys = senderKeys,
-                            group = group,
-                            item = item,
-                            plaintext = result.plaintext,
-                            nowMs = nowMs,
-                        )
+                                store = store,
+                                membership = membership,
+                                senderKeys = senderKeys,
+                                group = group,
+                                item = item,
+                                plaintext = result.plaintext,
+                                nowMs = nowMs,
+                            )
+                            .also { applied ->
+                                val tag =
+                                    if (applied is AtomicBroadcastOutcome.ControlHandled)
+                                        "control_handled"
+                                    else "committed_message"
+                                logBroadcast(tag, group.id, item.seq, item.kind)
+                            }
                     is BroadcastDecryptResult.MissingSenderKey -> {
                         senderKeys.quarantineBroadcastInTransaction(
                             toQuarantined(group.id, item, nowMs)
                         )
+                        logBroadcast("missing_sender_key", group.id, item.seq, item.kind)
                         AtomicBroadcastOutcome.MissingKey(result.senderId)
                     }
-                    is BroadcastDecryptResult.Duplicate -> AtomicBroadcastOutcome.Duplicate
-                    is BroadcastDecryptResult.Invalid -> AtomicBroadcastOutcome.Ignored
+                    is BroadcastDecryptResult.Duplicate -> {
+                        logBroadcast("duplicate", group.id, item.seq, item.kind)
+                        AtomicBroadcastOutcome.Duplicate
+                    }
+                    is BroadcastDecryptResult.Invalid -> {
+                        senderKeys.removeQuarantinedInTransaction(group.id, item.seq)
+                        logBroadcast("invalid_decrypt", group.id, item.seq, item.kind)
+                        AtomicBroadcastOutcome.Ignored
+                    }
                 }
             }
         } catch (quarantine: ControlQuarantineRollbackException) {
@@ -642,9 +668,21 @@ internal object GroupsV2BroadcastCodec {
                     SenderKeyRotationReason.MEMBER_REMOVED.wire,
                 )
             }
+            logBroadcast("control_quarantined", group.id, item.seq, item.kind)
             AtomicBroadcastOutcome.Ignored
         } catch (_: BroadcastBindingRollbackException) {
+            senderKeys.removeQuarantined(group.id, item.seq)
+            logBroadcast("binding_rollback", group.id, item.seq, item.kind)
             AtomicBroadcastOutcome.Ignored
+        }
+    }
+
+    private fun logBroadcast(reason: String, groupId: UUID, seq: Long, kind: String) {
+        runCatching {
+            Log.i(
+                "GroupsV2Broadcast",
+                "gid=${groupId.toString().take(8)} seq=$seq kind=$kind outcome=$reason",
+            )
         }
     }
 

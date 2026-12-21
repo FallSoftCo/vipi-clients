@@ -296,6 +296,7 @@ internal class ChatSession(
         internal set
 
     internal var syncAgain = false
+    internal var callCancelFastPathActive = false
     var lastSyncComplete = false
         internal set
 
@@ -958,6 +959,8 @@ internal class ChatSession(
     ): Bitmap? = loadPeerPhotoThumbnail(peer, manifest, repository)
 
     suspend fun synchronize(backgroundPush: Boolean = false) = runSynchronize(backgroundPush)
+
+    suspend fun synchronizeCallCancel(): Boolean = runCallCancelFastPath(this).drained
 
     internal suspend fun retryOutgoingMessage(peer: UUID, item: ChatItem) {
         if (isSessionClosed || !ready) return

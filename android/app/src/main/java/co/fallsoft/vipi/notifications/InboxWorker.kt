@@ -19,6 +19,8 @@ import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.chat.resolveCallCancelUnknownSenders
+import co.fallsoft.vipi.chat.runCallCancelFastPath
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.BackgroundPushBudget
 import co.fallsoft.vipi.transport.DeliverySessions
@@ -169,6 +171,10 @@ private fun logPushWarn(detail: String) {
     runCatching { Log.w("VipiPush", detail) }
 }
 
+private fun logPushInfo(detail: String) {
+    runCatching { Log.i("VipiPush", detail) }
+}
+
 internal enum class DeletionLoadState {
     ABSENT,
     PENDING,
@@ -257,6 +263,116 @@ internal fun resolveInboxWorkerResult(
             else androidx.work.ListenableWorker.Result.failure()
     }
 
+internal data class CallCancelPushRequest(
+    val storageFaultCanRetry: () -> Boolean,
+    val sessionReady: () -> Boolean,
+    val userUnlocked: Boolean,
+    val cachedVaultLoadFailed: Boolean,
+    val drainCallSignals: suspend () -> Boolean,
+    val loadDeletion: suspend () -> DeletionLoadState,
+    val isAccountActive: () -> Boolean,
+    val hasRingingCall: () -> Boolean,
+    val clearIncomingCall: () -> Unit,
+    val resolveUnknownSenders: suspend () -> Unit = {},
+    val enqueueFollowUpSync: () -> Unit,
+    val onHandled: () -> Unit,
+)
+
+internal suspend fun executeCallCancelPushSync(req: CallCancelPushRequest): SyncInboxOutcome {
+    if (!req.storageFaultCanRetry()) {
+        logPushInfo("call_cancel_skip reason=storage_fault")
+        return SyncInboxOutcome.STORAGE_FAULT
+    }
+    if (!req.sessionReady()) {
+        val retry = shouldRetryWhenSessionNotReady(req.userUnlocked, req.cachedVaultLoadFailed)
+        logPushInfo("call_cancel_skip reason=${if (retry) "not_ready_retry" else "not_ready"}")
+        return if (retry) SyncInboxOutcome.RETRY else SyncInboxOutcome.COMPLETE
+    }
+    if (!req.isAccountActive()) {
+        logPushInfo("call_cancel_skip reason=account_inactive_pre_drain")
+        return SyncInboxOutcome.COMPLETE
+    }
+    val drained = req.drainCallSignals()
+    if (!req.storageFaultCanRetry()) {
+        logPushInfo("call_cancel_skip reason=post_drain_storage_fault")
+        return SyncInboxOutcome.STORAGE_FAULT
+    }
+    when (val deletionState = req.loadDeletion()) {
+        DeletionLoadState.UNAVAILABLE -> {
+            logPushInfo("call_cancel_skip reason=deletion_unavailable")
+            return SyncInboxOutcome.RETRY
+        }
+        DeletionLoadState.PENDING -> {
+            logPushInfo("call_cancel_skip reason=deletion_pending")
+            return SyncInboxOutcome.COMPLETE
+        }
+        DeletionLoadState.ABSENT -> Unit
+    }
+    if (!req.isAccountActive()) {
+        logPushInfo("call_cancel_skip reason=account_inactive")
+        return SyncInboxOutcome.COMPLETE
+    }
+    val cleared = !req.hasRingingCall()
+    if (cleared) req.clearIncomingCall()
+    req.resolveUnknownSenders()
+    if (drained) {
+        req.enqueueFollowUpSync()
+        req.onHandled()
+    }
+    logPushInfo("call_cancel_fast_path drained=$drained cleared=$cleared follow_up=$drained")
+    return if (drained) SyncInboxOutcome.COMPLETE else SyncInboxOutcome.RETRY
+}
+
+private suspend fun executeCallCancelSessionSync(
+    app: Context,
+    active: ChatSession,
+    auth: Authentication,
+    user: String,
+    startedGeneration: UUID,
+    userUnlocked: Boolean,
+    onCallCancelHandled: () -> Unit,
+): SyncInboxOutcome {
+    var pendingUnknownSenders = emptySet<UUID>()
+    return executeCallCancelPushSync(
+        CallCancelPushRequest(
+            storageFaultCanRetry = { active.storageFaultLatch.canScheduleAutoRetry() },
+            sessionReady = { active.ready },
+            userUnlocked = userUnlocked,
+            cachedVaultLoadFailed = active.cachedVaultLoadFailed,
+            drainCallSignals = {
+                val result =
+                    withContext(Dispatchers.Main.immediate) { runCallCancelFastPath(active) }
+                pendingUnknownSenders = result.unknownSenders
+                result.drained
+            },
+            loadDeletion = { loadDeletionState { PrivateDeletionStore(app).load() } },
+            isAccountActive = {
+                isAccountActiveForPush(
+                    user,
+                    startedGeneration,
+                    auth.generation,
+                    auth::isCurrentAccount,
+                ) {
+                    false
+                }
+            },
+            hasRingingCall = VoiceCallController::hasRingingCall,
+            clearIncomingCall = { PushDelivery.clearIncomingCall(app) },
+            resolveUnknownSenders = {
+                if (pendingUnknownSenders.isNotEmpty()) {
+                    withContext(Dispatchers.Main.immediate) {
+                        resolveCallCancelUnknownSenders(active, pendingUnknownSenders)
+                    }
+                }
+            },
+            enqueueFollowUpSync = {
+                PushDelivery.request(app, immediateFallback = true, synchronous = true)
+            },
+            onHandled = onCallCancelHandled,
+        )
+    )
+}
+
 private suspend fun executePushSessionSync(
     app: Context,
     active: ChatSession,
@@ -266,8 +382,20 @@ private suspend fun executePushSessionSync(
     userUnlocked: Boolean,
     urgency: String?,
     debugNotificationsAllowed: ((Context) -> Boolean)?,
+    onCallCancelHandled: () -> Unit = {},
     onNotified: () -> Unit,
 ): SyncInboxOutcome {
+    if (urgency == "call_cancel") {
+        return executeCallCancelSessionSync(
+            app,
+            active,
+            auth,
+            user,
+            startedGeneration,
+            userUnlocked,
+            onCallCancelHandled,
+        )
+    }
     // Push must never register a replacement phone or create a profile.
     var protocolVerified = true
     var deferredProtocolRefresh = false
@@ -382,7 +510,13 @@ private suspend fun notifyIfEligible(
             else PushDelivery.allowed(app)
     }
     val initialDeletionState = deletionState()
-    if (initialDeletionState != DeletionLoadState.ABSENT) return initialDeletionState
+    val urgencyTag = urgency ?: "normal"
+    if (initialDeletionState != DeletionLoadState.ABSENT) {
+        logPushInfo(
+            "notify_skip urgency=$urgencyTag reason=deletion_${initialDeletionState.name.lowercase()}"
+        )
+        return initialDeletionState
+    }
     if (
         !isAccountActiveForPush(
             expectedUser = user,
@@ -392,32 +526,48 @@ private suspend fun notifyIfEligible(
             hasPendingDeletion = { false },
         )
     ) {
+        logPushInfo("notify_skip urgency=$urgencyTag reason=account_inactive")
         return DeletionLoadState.ABSENT
     }
     if (urgency == "skdm_sync") {
+        logPushInfo("notify_skip urgency=skdm_sync reason=skdm_sync_only")
         return DeletionLoadState.ABSENT
     }
     if (urgency == "call_cancel" && !VoiceCallController.hasRingingCall()) {
+        logPushInfo("call_cancel_clear_incoming")
         PushDelivery.clearIncomingCall(app)
     }
+    val allowedNow = allowedForUrgency()
     if (
         !shouldPostInboxAlert(
             expectedUser = user,
             startedGeneration = startedGeneration,
             currentGeneration = auth.generation,
             urgency = urgency,
-            notificationsAllowed = allowedForUrgency(),
+            notificationsAllowed = allowedNow,
             isCurrentAccount = auth::isCurrentAccount,
             hasPendingDeletion = { false },
         )
     ) {
+        val reason =
+            when {
+                !allowedNow && debugNotificationsAllowed != null -> "debug_disallowed"
+                !allowedNow -> PushDelivery.allowedDenyReason(app) ?: "disallowed"
+                else -> "alert_ineligible"
+            }
+        logPushInfo("notify_skip urgency=$urgencyTag reason=$reason")
         return DeletionLoadState.ABSENT
     }
     if (!VipiMessagingService.isUrgentPush(urgency)) {
         PushDelivery.awaitNotificationImmersion(app, active)
     }
     val postImmersionDeletionState = deletionState()
-    if (postImmersionDeletionState != DeletionLoadState.ABSENT) return postImmersionDeletionState
+    if (postImmersionDeletionState != DeletionLoadState.ABSENT) {
+        logPushInfo(
+            "notify_skip urgency=$urgencyTag reason=post_immersion_deletion_${postImmersionDeletionState.name.lowercase()}"
+        )
+        return postImmersionDeletionState
+    }
     if (
         shouldPostInboxAlert(
             expectedUser = user,
@@ -429,8 +579,11 @@ private suspend fun notifyIfEligible(
             hasPendingDeletion = { false },
         )
     ) {
+        logPushInfo("notify_dispatch urgency=$urgencyTag")
         PushDelivery.notifyAsync(app, active)
         onNotified()
+    } else {
+        logPushInfo("notify_skip urgency=$urgencyTag reason=post_immersion_ineligible")
     }
     return DeletionLoadState.ABSENT
 }
@@ -544,6 +697,7 @@ internal suspend fun syncInboxAndNotifyOutcome(
             return@withContext SyncInboxOutcome.COMPLETE
         var chat: ChatSession? = null
         var notified = false
+        var skipBestEffortNotify = false
         var storageFault = false
         val budgetContext = budgetContextForTimeout(timeoutMs)
         var syncFinished = false
@@ -564,6 +718,7 @@ internal suspend fun syncInboxAndNotifyOutcome(
                             userUnlocked,
                             effectiveUrgency,
                             debugNotificationsAllowed,
+                            onCallCancelHandled = { skipBestEffortNotify = true },
                         ) {
                             notified = true
                         }
@@ -588,7 +743,7 @@ internal suspend fun syncInboxAndNotifyOutcome(
             finishPushSessionLease(
                 app = app,
                 leased = chat,
-                notified = notified,
+                notified = notified || skipBestEffortNotify,
                 storageFault = storageFault,
                 auth = auth,
                 user = user,

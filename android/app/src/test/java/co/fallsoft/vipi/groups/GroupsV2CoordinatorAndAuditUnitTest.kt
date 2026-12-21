@@ -1331,14 +1331,14 @@ class GroupsV2CoordinatorAndAuditUnitTest {
                 workDispatcher = Dispatchers.Unconfined,
             )
 
-        // Bob syncs broadcasts BEFORE receiving Alice's SKDM -> message cannot decrypt yet.
+        // Bob syncs broadcasts BEFORE receiving Alice's SKDM -> message cannot decrypt yet and
+        // MUST stay quarantined without ACKing past seq 1.
         val beforeSkdm = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 100L)
         assertTrue("Undecryptable message must not commit before SKDM", beforeSkdm.isEmpty())
-        assertEquals(1, ackCalls)
-        assertTrue(
-            "Undecryptable missingSenderKey broadcast MUST be quarantined BEFORE POST /broadcast/ack",
-            quarantinedBeforeAck,
-        )
+        assertEquals(0, ackCalls)
+        assertFalse(quarantinedBeforeAck)
+        assertEquals(0L, bob.senderKeys.broadcastCursor(groupId))
+        assertNull(bob.senderKeys.ackedBroadcastCursorOrNull(groupId))
         assertTrue(bob.senderKeys.allQuarantined(groupId).any { it.messageId == sent.id })
         assertTrue(
             "Bob must request missing SKDM from Alice",
@@ -1360,8 +1360,8 @@ class GroupsV2CoordinatorAndAuditUnitTest {
             bob.senderKeys.allQuarantined(groupId).any { it.messageId == sent.id },
         )
 
-        // Once snapshot is cached and syncGroupBroadcasts runs (even though page.messages is EMPTY
-        // because seq 1 was already ACKed), the quarantined broadcast MUST replay & commit!
+        // Once snapshot is cached and syncGroupBroadcasts runs, the message decrypts, quarantine
+        // drains, and only THEN is POST /broadcast/ack sent for seq 1.
         bob.store.save(snap)
         val committed = mutableListOf<GroupMessage>()
         val replayed = bobCoord.syncGroupBroadcasts(snap, nowMs = now + 300L) { committed += it }
@@ -1373,6 +1373,9 @@ class GroupsV2CoordinatorAndAuditUnitTest {
             "Quarantine must be drained after successful replay",
             bob.senderKeys.allQuarantined(groupId).isEmpty(),
         )
+        assertEquals(1, ackCalls)
+        assertEquals(1L, bob.senderKeys.broadcastCursor(groupId))
+        assertEquals(1L, bob.senderKeys.ackedBroadcastCursorOrNull(groupId))
         assertEquals("Quarantine before ack!", bob.store.message(groupId, sent.id)?.text)
     }
 

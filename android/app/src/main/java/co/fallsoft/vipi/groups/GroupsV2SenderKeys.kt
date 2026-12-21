@@ -915,17 +915,49 @@ internal class GroupsV2SenderKeys(
     }
 
     /**
-     * Prunes quarantined entries older than [QUARANTINE_TTL_MS] (7 days) or from [blockedPeers] so
-     * blocked/deleted admins never permanently pin the broadcast cursor in large rooms, then
-     * returns the lowest remaining unresolved `kind == "control"` sequence number if any.
+     * Prunes corrupt, expired ([QUARANTINE_TTL_MS] = 7 days), or [blockedPeers] quarantine entries,
+     * then returns the lowest remaining unresolved `kind == "control"` sequence number if any.
      */
     fun minUnresolvedControlSeqInTransaction(
         groupId: UUID,
         blockedPeers: Set<UUID>,
         nowMs: Long,
+    ): Long? = scanAndPruneQuarantineInTransaction(groupId, blockedPeers, nowMs, null).first
+
+    /**
+     * Returns the lowest unresolved quarantined sequence (both `control` and `message`) so
+     * broadcast ACK never skips an unbootstrapped or missing-key message. Strictly bounded to avoid
+     * poison- pill pinning in large rooms: corrupt/expired/blocked rows are pruned immediately,
+     * excess legacy rows beyond [MAX_QUARANTINED_PER_GROUP] drop oldest non-control rows, and
+     * `message` rows lagging more than [MAX_MESSAGE_CURSOR_HOLDBACK_LAG] behind
+     * [highestObservedSeq] stop holding back the cursor while remaining quarantined for SKDM
+     * replay.
+     */
+    fun minUnresolvedBroadcastSeqInTransaction(
+        groupId: UUID,
+        blockedPeers: Set<UUID>,
+        nowMs: Long,
+        highestObservedSeq: Long,
     ): Long? {
+        val (minControl, minMessage) =
+            scanAndPruneQuarantineInTransaction(groupId, blockedPeers, nowMs, highestObservedSeq)
+        return when {
+            minControl == null -> minMessage
+            minMessage == null -> minControl
+            else -> minOf(minControl, minMessage)
+        }
+    }
+
+    private fun scanAndPruneQuarantineInTransaction(
+        groupId: UUID,
+        blockedPeers: Set<UUID>,
+        nowMs: Long,
+        highestObservedSeq: Long?,
+    ): Pair<Long?, Long?> {
         val prefix = "${groupId.toString().lowercase(Locale.ROOT)}/"
         var minControlSeq: Long? = null
+        var controlCount = 0
+        val messages = mutableListOf<Pair<String, QuarantinedBroadcast>>()
         for (key in vault.ids(KIND_V2_QUARANTINE).filter { it.startsWith(prefix) }) {
             val raw = vault.get(KIND_V2_QUARANTINE, key) ?: continue
             val parsed = parseQuarantinedBroadcast(raw)
@@ -943,12 +975,29 @@ internal class GroupsV2SenderKeys(
                 continue
             }
             if (parsed.kind == "control") {
+                controlCount++
                 if (minControlSeq == null || parsed.seq < minControlSeq) {
                     minControlSeq = parsed.seq
                 }
+            } else {
+                messages += key to parsed
             }
         }
-        return minControlSeq
+        val excess = (controlCount + messages.size) - MAX_QUARANTINED_PER_GROUP
+        val keptMessages =
+            if (excess > 0) {
+                val sorted = messages.sortedBy { it.second.seq }
+                sorted.take(excess).forEach { (key, _) -> vault.remove(KIND_V2_QUARANTINE, key) }
+                sorted.drop(excess)
+            } else messages
+        val minMessageSeq = highestObservedSeq?.let { highest ->
+            keptMessages
+                .asSequence()
+                .map { it.second.seq }
+                .filter { highest - it <= MAX_MESSAGE_CURSOR_HOLDBACK_LAG }
+                .minOrNull()
+        }
+        return minControlSeq to minMessageSeq
     }
 
     fun broadcastCursor(groupId: UUID): Long = vault.transaction {
@@ -1072,6 +1121,7 @@ internal class GroupsV2SenderKeys(
             co.fallsoft.vipi.crypto.GroupsVaultKinds.PENDING_BOOTSTRAP
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
+        const val MAX_MESSAGE_CURSOR_HOLDBACK_LAG = 500L
         const val QUARANTINE_TTL_MS = 7L * 24L * 60L * 60L * 1_000L
 
         val ALL_VAULT_KINDS: List<String> = co.fallsoft.vipi.crypto.GroupsVaultKinds.ALL

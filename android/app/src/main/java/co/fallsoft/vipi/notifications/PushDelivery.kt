@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.os.UserManager
+import android.util.Log
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -398,13 +399,27 @@ internal object PushDelivery {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
 
-    fun allowed(context: Context) =
-        permissionGranted(context) &&
-            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+    private fun logPushInfo(detail: String) {
+        runCatching { Log.i("VipiPush", detail) }
+    }
+
+    private fun logPushWarn(detail: String) {
+        runCatching { Log.w("VipiPush", detail) }
+    }
+
+    internal fun allowedDenyReason(context: Context): String? =
+        when {
+            !permissionGranted(context) -> "post_notifications_denied"
+            !NotificationManagerCompat.from(context).areNotificationsEnabled() ->
+                "notifications_disabled"
             context
                 .getSystemService(NotificationManager::class.java)
                 .getNotificationChannel(CHANNEL)
-                ?.importance != NotificationManager.IMPORTANCE_NONE
+                ?.importance == NotificationManager.IMPORTANCE_NONE -> "channel_muted"
+            else -> null
+        }
+
+    fun allowed(context: Context) = allowedDenyReason(context) == null
 
     fun incomingCallAllowed(context: Context): Boolean {
         if (!permissionGranted(context)) return false
@@ -753,9 +768,15 @@ internal object PushDelivery {
 
     internal suspend fun notifyAsync(context: Context, chat: ChatSession) {
         withContext(Dispatchers.IO) {
-            if (!allowed(context)) return@withContext
+            allowedDenyReason(context)?.let { reason ->
+                logPushInfo("notify_async_skip reason=$reason")
+                return@withContext
+            }
             val visible = withContext(Dispatchers.Main.immediate) { isUiActivelyVisible(context) }
-            if (visible) return@withContext
+            if (visible) {
+                logPushInfo("notify_async_skip reason=ui_visible")
+                return@withContext
+            }
             val protectedStorageAvailable =
                 context.getSystemService(UserManager::class.java).isUserUnlocked
             val alerts = buildNotifications(context, chat, protectedStorageAvailable)
@@ -777,18 +798,30 @@ internal object PushDelivery {
         posted(context).filter { it.tag !in current }.forEach { manager.cancel(it.tag, it.id) }
         // Empty deliveries describe the desired shade state but have already
         // been posted. A duplicate wake or a new peer/group must respect dismissal.
+        var postedAlerts = 0
+        var skippedAlreadyPosted = 0
+        var directDeliveriesCount = 0
+        var groupDeliveriesCount = 0
         try {
             for (alert in alerts) {
                 if (alert.deliveries.isNotEmpty() || alert.groupDeliveries.isNotEmpty()) {
                     manager.notify(alert.tag, ALERT_ID, alert.notification)
+                    postedAlerts++
+                    directDeliveriesCount += alert.deliveries.size
+                    groupDeliveriesCount += alert.groupDeliveries.size
                     if (alert.deliveries.isNotEmpty()) chat.notificationPosted(alert.deliveries)
                     if (alert.groupDeliveries.isNotEmpty()) {
                         chat.groupNotificationPosted(alert.groupDeliveries)
                     }
+                } else {
+                    skippedAlreadyPosted++
                 }
             }
+            logPushInfo(
+                "post_alerts alerts=${alerts.size} posted=$postedAlerts skipped_posted=$skippedAlreadyPosted direct_deliveries=$directDeliveriesCount group_deliveries=$groupDeliveriesCount"
+            )
         } catch (_: SecurityException) {
-            /* permission changed */
+            logPushWarn("post_alerts_skip reason=security_exception")
         }
     }
 
@@ -970,16 +1003,27 @@ internal object PushDelivery {
         chat: ChatSession,
         protectedStorageAvailable: Boolean,
     ): List<Alert> {
-        if (!chat.ready || chat.needsReauthentication || chat.needsDeviceRecovery)
+        if (!chat.ready || chat.needsReauthentication || chat.needsDeviceRecovery) {
+            logPushInfo(
+                "build_notifications_skip ready=${chat.ready} reauth=${chat.needsReauthentication} recovery=${chat.needsDeviceRecovery}"
+            )
             return emptyList()
+        }
         val groupDeliveries = runCatching {
             chat.groupNotificationDeliveries(protectedStorageAvailable)
         }
+            .onFailure { error ->
+                logPushWarn("group_deliveries_failed:${error.javaClass.simpleName}")
+            }
             .getOrDefault(emptyList())
         val alerts = mutableListOf<Alert>()
         val hidden = HiddenAlertsAccumulator()
         collectDirectAlerts(context, chat, protectedStorageAvailable, alerts, hidden)
+        val directAlertCount = alerts.size
         collectGroupAlerts(context, chat, groupDeliveries, alerts, hidden)
+        logPushInfo(
+            "build_notifications direct_alerts=$directAlertCount group_deliveries=${groupDeliveries.size} group_pending=${groupDeliveries.count { it.pending }} hidden_peers=${hidden.peers.size} hidden_groups=${hidden.groups.size}"
+        )
         val totalHidden = hidden.peers.size + hidden.groups.size
         if (totalHidden > 0) {
             val singlePeer = if (totalHidden == 1) hidden.peers.singleOrNull() else null
