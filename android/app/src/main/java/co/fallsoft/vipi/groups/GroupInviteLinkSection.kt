@@ -37,6 +37,10 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import kotlinx.coroutines.launch
 
+private fun groupInviteLinkBodyRes(group: GroupSnapshot, activeInstantJoin: Boolean): Int =
+    if (group.isV2 && activeInstantJoin) R.string.group_invite_link_body_instant
+    else R.string.group_invite_link_body
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
@@ -63,7 +67,10 @@ internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                stringResource(R.string.group_invite_link_body, group.maxMembers),
+                stringResource(
+                    groupInviteLinkBodyRes(group, summary?.instantJoin ?: instantJoin),
+                    group.maxMembers,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

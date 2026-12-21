@@ -217,10 +217,14 @@ internal fun AnimatedInboxPreviewText(
 internal fun LazyItemScope.InboxSignedOutPrompt(
     model: VipiModel,
     motionEnabled: Boolean,
+    minHeight: androidx.compose.ui.unit.Dp = 360.dp,
     onSignIn: () -> Unit,
 ) {
     Column(
-        Modifier.fillParentMaxSize().testTag("inbox-account").padding(24.dp),
+        Modifier.fillParentMaxWidth()
+            .heightIn(min = minHeight)
+            .testTag("inbox-account")
+            .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

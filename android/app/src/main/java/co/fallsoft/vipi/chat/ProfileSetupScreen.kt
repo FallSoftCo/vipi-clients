@@ -60,6 +60,7 @@ import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPressScale
+import co.fallsoft.vipi.ui.vipiPrimaryBusyButtonColors
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import kotlinx.coroutines.launch
 
@@ -464,6 +465,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             }
         },
         enabled = submitEnabled,
+        colors = vipiPrimaryBusyButtonColors(spinnerActive = chat.busy),
         interactionSource = submitInteraction,
         shape = RoundedCornerShape(18.dp),
         modifier =
@@ -476,7 +478,12 @@ internal fun ProfileSetupScreen(model: VipiModel) {
                 .testTag("profile-submit"),
         contentPadding = PaddingValues(20.dp),
     ) {
-        if (chat.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        if (chat.busy)
+            CircularProgressIndicator(
+                Modifier.size(20.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp,
+            )
         else Text(stringResource(R.string.continue_action), fontWeight = FontWeight.SemiBold)
     }
     ProfileSetupAccountFooter(model, chat)

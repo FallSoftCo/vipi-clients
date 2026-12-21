@@ -345,7 +345,7 @@
     <string name="group_draft_offline" formatted="false">Les discussions de groupe seront bientôt disponibles. Vous pouvez enregistrer un brouillon sur ce téléphone.</string>
     <string name="group_draft_save" formatted="false">Enregistrer le brouillon</string>
     <string name="group_draft_saved" formatted="false">Brouillon enregistré sur ce téléphone.</string>
-    <string name="group_field_add_first" formatted="false">Ajoutez un ami avant de créer un groupe.</string>
+    <string name="group_field_add_first" formatted="false">Aucun ami ajouté pour l’instant. Vous pouvez inviter des personnes à tout moment avec un lien d’invitation de groupe.</string>
     <string name="group_field_create" formatted="false">Créer le groupe</string>
     <string name="group_field_decline" formatted="false">Refuser</string>
     <string name="group_field_example" formatted="false">Par exemple, Amis du week-end</string>
@@ -1419,4 +1419,8 @@
     <string name="error_purchase_invalid" formatted="false">Cet achat n’a pas pu être vérifié. Vérifiez votre compte Google Play et réessayez.</string>
     <string name="group_error_use_standard_leave" formatted="false">Utilisez la sortie standard tant que votre appartenance authentifiée au groupe est active.</string>
     <string name="group_error_changed_review_info" formatted="false">Le groupe a changé. Consultez les infos du groupe, puis renvoyez ce message.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">Vous rejoindrez le groupe immédiatement et recevrez les messages envoyés ensuite. Les messages précédents restent privés.</string>
+    <string name="group_invite_link_body_instant">Toute personne disposant de ce lien peut rejoindre le groupe immédiatement (jusqu’à %1$d personnes). Les messages précédents restent privés.</string>
+    <string name="mic_permission_settings_title" formatted="false">L’accès au micro est désactivé</string>
+    <string name="voice_playback_scrub_label" formatted="false">Progression du message vocal</string>
 </resources>

@@ -433,7 +433,8 @@ internal fun GroupInfoScreen(
                         } else {
                             filteredMembers
                         }
-                    val activeBootstrapped = !isUnbootstrapped && session.isActive(groupID)
+                    val activeBootstrapped =
+                        vaultState.loaded && !isUnbootstrapped && session.isActive(groupID)
                     items(visibleMembers, key = { it.id }) { member ->
                         val isSelf = member.id == session.account
                         val memberLearningContext =

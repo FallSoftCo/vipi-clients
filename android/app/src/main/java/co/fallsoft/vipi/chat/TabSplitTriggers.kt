@@ -20,7 +20,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +41,27 @@ import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.PhotoTextOverlayController
 import co.fallsoft.vipi.media.PhotoViewportState
+import co.fallsoft.vipi.ui.VipiPalettes
 import java.util.UUID
+
+internal data class ReceiptSplitPillColors(
+    val container: Color,
+    val border: Color,
+    val icon: Color,
+    val text: Color,
+)
+
+internal fun receiptSplitPillColors(): ReceiptSplitPillColors {
+    // Dark translucent scrim pill rendered over full-screen photo viewer: always use the reviewed
+    // Dark palette accent token so icon/border retain >= 3:1 contrast in Light, Dark, and HC modes.
+    val accent = VipiPalettes.Dark.action
+    return ReceiptSplitPillColors(
+        container = Color(0xE6141418),
+        border = accent.copy(alpha = 0.80f),
+        icon = accent,
+        text = Color.White,
+    )
+}
 
 /**
  * Attachment `+` menu button shared by 1:1 and Group composers exposing Plans & Tab Split actions.
@@ -139,11 +158,12 @@ internal fun ReceiptSplitViewerPill(
         }
     if (receipt == null || dismissed || !viewport.chromeVisible || viewport.gestureActive) return
 
+    val pillColors = receiptSplitPillColors()
     Box(Modifier.fillMaxSize()) {
         Surface(
             shape = CircleShape,
-            color = Color(0xE6141418),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.80f)),
+            color = pillColors.container,
+            border = BorderStroke(1.dp, pillColors.border),
             shadowElevation = 8.dp,
             modifier =
                 Modifier.align(Alignment.BottomCenter)
@@ -162,12 +182,12 @@ internal fun ReceiptSplitViewerPill(
                 Icon(
                     Icons.AutoMirrored.Outlined.ReceiptLong,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = pillColors.icon,
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
                     text = stringResource(R.string.tab_split_receipt_pill),
-                    color = Color.White,
+                    color = pillColors.text,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )

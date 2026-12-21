@@ -118,11 +118,21 @@ internal fun DirectCallHeaderButton(
         explainCallGateFailure(context, gate)?.let(onError)
     }
 
+    var showMicSettingsDialog by remember { mutableStateOf(false) }
     val micLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) placeCallNow()
+            else if (co.fallsoft.vipi.media.isMicPermissionPermanentlyDenied(context))
+                showMicSettingsDialog = true
             else onError(context.getString(R.string.call_mic_permission_required))
         }
+    if (showMicSettingsDialog) {
+        co.fallsoft.vipi.media.MicPermissionSettingsDialog(
+            messageRes = R.string.call_mic_permission_required,
+            onOpenSettings = { co.fallsoft.vipi.media.openAppDetailsSettings(context) },
+            onDismiss = { showMicSettingsDialog = false },
+        )
+    }
 
     fun requestAndStartCall() {
         val granted =

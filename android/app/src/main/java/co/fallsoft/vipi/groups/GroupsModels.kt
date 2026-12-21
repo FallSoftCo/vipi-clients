@@ -92,14 +92,20 @@ internal data class GroupJoinRequest(
     val createdAtMs: Long,
     val expiresAt: String,
     val state: String,
+    val displayName: String? = null,
+    val username: String? = null,
 ) {
     fun json(): JSONObject =
         JSONObject()
-            .put("id", id)
-            .put("user_id", userId)
+            .put("id", id.toString())
+            .put("user_id", userId.toString())
             .put("created_at_ms", createdAtMs)
             .put("expires_at", expiresAt)
             .put("state", state)
+            .also { obj ->
+                displayName?.let { obj.put("display_name", it) }
+                username?.let { obj.put("username", it) }
+            }
 
     companion object {
         fun parse(o: JSONObject) =
@@ -109,7 +115,57 @@ internal data class GroupJoinRequest(
                 createdAtMs = o.optLong("created_at_ms", 0L),
                 expiresAt = o.getString("expires_at"),
                 state = o.optNonNullString("state") ?: "join_requested",
+                displayName = sanitizeJoinRequestText(o.optNonNullString("display_name")),
+                username = sanitizeJoinRequestUsername(o.optNonNullString("username")),
             )
+    }
+}
+
+private const val LTR_ISOLATE = '\u2066'
+private const val POP_DIRECTIONAL_ISOLATE = '\u2069'
+
+/**
+ * Strips BiDi overrides/isolates/marks and control/format characters while preserving `U+200C`
+ * (ZWNJ) and `U+200D` (ZWJ) for Persian/Indic scripts and ZWJ emoji sequences.
+ */
+internal fun sanitizeJoinRequestText(raw: String?): String? {
+    if (raw.isNullOrEmpty()) return null
+    val sb = StringBuilder(raw.length)
+    var i = 0
+    while (i < raw.length) {
+        val cp = raw.codePointAt(i)
+        i += Character.charCount(cp)
+        val keepJoiner = cp == 0x200C || cp == 0x200D
+        val type = Character.getType(cp)
+        val strip =
+            !keepJoiner &&
+                (type == Character.CONTROL.toInt() ||
+                    type == Character.FORMAT.toInt() ||
+                    type == Character.SURROGATE.toInt() ||
+                    type == Character.PRIVATE_USE.toInt() ||
+                    type == Character.UNASSIGNED.toInt() ||
+                    type == Character.LINE_SEPARATOR.toInt() ||
+                    type == Character.PARAGRAPH_SEPARATOR.toInt())
+        if (!strip) sb.appendCodePoint(cp)
+    }
+    return sb.toString().trim().takeIf { it.isNotEmpty() }
+}
+
+internal fun sanitizeJoinRequestUsername(raw: String?): String? {
+    val cleaned = sanitizeJoinRequestText(raw) ?: return null
+    val noAt = cleaned.trimStart('@').filterNot { it.isWhitespace() }
+    return noAt.takeIf { it.isNotEmpty() }
+}
+
+internal fun formatJoinRequestLabel(request: GroupJoinRequest, fallbackName: String): String {
+    val cleanDisplay = sanitizeJoinRequestText(request.displayName)
+    val cleanUser = sanitizeJoinRequestUsername(request.username)
+    val isolatedHandle = cleanUser?.let { "${LTR_ISOLATE}@$it${POP_DIRECTIONAL_ISOLATE}" }
+    return when {
+        cleanDisplay != null && isolatedHandle != null -> "$cleanDisplay · $isolatedHandle"
+        cleanDisplay != null -> cleanDisplay
+        isolatedHandle != null -> isolatedHandle
+        else -> sanitizeJoinRequestText(fallbackName) ?: fallbackName
     }
 }
 

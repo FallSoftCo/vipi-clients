@@ -58,6 +58,7 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
         }
     )
     invitationError = null
+    invitationDeferred = false
     invitationUsername = username
     prefs
         .edit()
@@ -114,10 +115,30 @@ internal fun VipiModel.persistPendingInvitation(next: PendingInvitation?) {
     if (next == pendingInvitation) return
     if (next == null) {
         waitingForInviter = false
+        invitationDeferred = false
         inviteRecords.remove("pending-invitation")
     } else inviteRecords.write("pending-invitation", next.json())
     pendingInvitation = next
 }
+
+private fun canDrivePendingInvitation(
+    model: VipiModel,
+    active: ChatSession,
+    account: String,
+): Boolean =
+    active.userID == account &&
+        active.ready &&
+        !active.needsReauthentication &&
+        !active.needsDeviceRecovery &&
+        !active.needsProfile &&
+        !active.busy &&
+        active.profile != null &&
+        model.screen == Screen.HOME &&
+        !model.claimingInvitation &&
+        !model.joiningGroupByLink &&
+        model.pendingGroupJoin == null &&
+        model.invitationError == null &&
+        !model.invitationDeferred
 
 internal suspend fun VipiModel.drivePendingInvitation() {
     val account = authentication.userID ?: return
@@ -133,21 +154,7 @@ internal suspend fun VipiModel.drivePendingInvitation() {
     }
     if (pending.owner == null) persistPendingInvitation(pending.copy(owner = account))
     val active = chat ?: return
-    if (
-        active.userID != account ||
-            !active.ready ||
-            active.needsReauthentication ||
-            active.needsDeviceRecovery ||
-            active.needsProfile ||
-            active.busy ||
-            active.profile == null ||
-            screen != Screen.HOME ||
-            claimingInvitation ||
-            joiningGroupByLink ||
-            pendingGroupJoin != null ||
-            invitationError != null
-    )
-        return
+    if (!canDrivePendingInvitation(this, active, account)) return
 
     fun current() =
         !deletion.active &&

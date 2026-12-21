@@ -485,6 +485,29 @@ internal fun GroupMessageRow(
 }
 
 @Composable
+private fun GroupReplyDraftBar(
+    messages: List<GroupMessage>,
+    translation: ConversationTranslation,
+    draftActions: MessageActionDraft,
+    text: String,
+    autoLinksEnabled: Boolean,
+    author: (UUID) -> String,
+) {
+    val q = draftActions.features.reply
+    val original = q?.let { quote ->
+        messages.find {
+            it.id == quote.message &&
+                it.sender == quote.sender &&
+                it.delivery != GroupDelivery.WITHHELD
+        }
+    }
+    val shown = original?.let {
+        translation.state(it.renderID, it.text)?.value?.practiceText ?: it.text
+    }
+    ActionComposer(draftActions, text, autoLinksEnabled, author, shown)
+}
+
+@Composable
 internal fun GroupConversationComposer(
     session: GroupsSession,
     groupID: UUID,
@@ -540,22 +563,19 @@ internal fun GroupConversationComposer(
                 syncing = vaultState.bootstrapSyncPending,
             )
         }
-        if (session.isActive(groupID) && !isUnbootstrapped) {
-            val q = draftActions.features.reply
-            val original = q?.let { quote ->
-                messages.find {
-                    it.id == quote.message &&
-                        it.sender == quote.sender &&
-                        it.delivery != GroupDelivery.WITHHELD
-                }
-            }
-            val shown = original?.let {
-                translation.state(it.renderID, it.text)?.value?.practiceText ?: it.text
-            }
-            ActionComposer(draftActions, text, vaultState.autoLinksEnabled, author, shown)
+        val composerReady = vaultState.loaded && !isUnbootstrapped
+        if (composerReady && session.isActive(groupID)) {
+            GroupReplyDraftBar(
+                messages = messages,
+                translation = translation,
+                draftActions = draftActions,
+                text = text,
+                autoLinksEnabled = vaultState.autoLinksEnabled,
+                author = author,
+            )
         }
         val isMember = session.isActive(groupID) && group?.role(session.account) != null
-        if (isMember && !isUnbootstrapped) {
+        if (composerReady && isMember) {
             val groupDensity = LocalDensity.current
             val largeText = groupDensity.fontScale >= 1.5f
             if (notificationPrompts != null && !(largeText && composerFocused)) {

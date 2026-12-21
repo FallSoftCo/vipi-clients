@@ -23,6 +23,9 @@ import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
+internal fun canCreateGroup(busy: Boolean, name: String): Boolean =
+    !busy && runCatching { GroupSelection.name(name) }.isSuccess
+
 @Composable
 internal fun GroupCreateScreen(
     session: GroupsSession,
@@ -181,10 +184,7 @@ internal fun GroupCreateScreen(
                         Text(stringResource(R.string.group_draft_save))
                     }
                 } else {
-                    val createEnabled =
-                        !session.busy &&
-                            (created != null || selected.isNotEmpty()) &&
-                            runCatching { GroupSelection.name(name) }.isSuccess
+                    val createEnabled = canCreateGroup(busy = session.busy, name = name)
                     val createInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {

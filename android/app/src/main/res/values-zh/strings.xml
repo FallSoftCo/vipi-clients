@@ -344,7 +344,7 @@
     <string name="group_draft_offline" formatted="false">群聊即将推出。你可以先在这部手机上保存草稿。</string>
     <string name="group_draft_save" formatted="false">保存草稿</string>
     <string name="group_draft_saved" formatted="false">草稿已保存在这部手机上。</string>
-    <string name="group_field_add_first" formatted="false">请先添加好友，再创建群聊。</string>
+    <string name="group_field_add_first" formatted="false">尚未添加好友。你可以随时通过群组邀请链接邀请他人。</string>
     <string name="group_field_create" formatted="false">创建群聊</string>
     <string name="group_field_decline" formatted="false">拒绝</string>
     <string name="group_field_example" formatted="false">例如：周末好友</string>
@@ -1405,4 +1405,8 @@
     <string name="error_purchase_invalid" formatted="false">无法验证此购买。请检查你的 Google Play 账号后重试。</string>
     <string name="group_error_use_standard_leave" formatted="false">在已验证的群组成员资格仍存在时，请使用常规退出。</string>
     <string name="group_error_changed_review_info" formatted="false">群组已变更。请查看群组信息，然后重新发送此消息。</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">你将立即加入，并收到加入后发送的消息。此前的消息保持私密。</string>
+    <string name="group_invite_link_body_instant">拥有此链接的任何人均可立即加入（最多 %1$d 人）。此前的消息保持私密。</string>
+    <string name="mic_permission_settings_title" formatted="false">麦克风权限已关闭</string>
+    <string name="voice_playback_scrub_label" formatted="false">语音消息进度</string>
 </resources>

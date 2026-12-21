@@ -63,6 +63,49 @@ private enum class RecordingPhase {
 }
 
 @Composable
+private fun rememberVoiceMicPermissionLauncher(
+    context: android.content.Context,
+    onDenied: (MediaActionFailure) -> Unit,
+): androidx.activity.compose.ManagedActivityResultLauncher<String, Boolean> {
+    var showMicSettingsDialog by remember { mutableStateOf(false) }
+    if (showMicSettingsDialog) {
+        MicPermissionSettingsDialog(
+            messageRes = R.string.media_permission,
+            onOpenSettings = { openAppDetailsSettings(context) },
+            onDismiss = { showMicSettingsDialog = false },
+        )
+    }
+    return rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted
+        ->
+        if (!granted) {
+            if (isMicPermissionPermanentlyDenied(context)) showMicSettingsDialog = true
+            onDenied(MediaActionFailure(R.string.media_permission))
+        }
+    }
+}
+
+@Composable
+private fun VoiceActionOrbContent(
+    phase: RecordingPhase,
+    iconColor: androidx.compose.ui.graphics.Color,
+) {
+    if (phase == RecordingPhase.SENDING) {
+        CircularProgressIndicator(Modifier.size(20.dp), color = iconColor, strokeWidth = 2.dp)
+    } else {
+        Icon(
+            when (phase) {
+                RecordingPhase.LOCKED,
+                RecordingPhase.PREVIEW -> Icons.AutoMirrored.Outlined.Send
+                RecordingPhase.TIP -> Icons.Outlined.Lock
+                else -> Icons.Outlined.Mic
+            },
+            null,
+            tint = iconColor,
+        )
+    }
+}
+
+@Composable
 internal fun VoiceComposer(
     drafts: VoiceDrafts,
     peer: UUID,
@@ -224,10 +267,7 @@ internal fun VoiceComposer(
             if (clip != null) show(RecordingPhase.PREVIEW)
         } else if (phase == RecordingPhase.TIP) show(RecordingPhase.IDLE)
     }
-    val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) report(MediaActionFailure(R.string.media_permission))
-        }
+    val permission = rememberVoiceMicPermissionLauncher(context) { report(it) }
     fun permitted(): Boolean {
         if (!enabled || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
         if (
@@ -599,19 +639,7 @@ internal fun VoiceComposer(
                     .background(activeColor),
                 contentAlignment = Alignment.Center,
             ) {
-                if (phase == RecordingPhase.SENDING)
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else
-                    Icon(
-                        when (phase) {
-                            RecordingPhase.LOCKED,
-                            RecordingPhase.PREVIEW -> Icons.AutoMirrored.Outlined.Send
-                            RecordingPhase.TIP -> Icons.Outlined.Lock
-                            else -> Icons.Outlined.Mic
-                        },
-                        null,
-                        tint = iconColor,
-                    )
+                VoiceActionOrbContent(phase = phase, iconColor = iconColor)
             }
         }
     }

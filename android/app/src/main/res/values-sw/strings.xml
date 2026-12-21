@@ -345,7 +345,7 @@
     <string name="group_draft_offline" formatted="false">Mazungumzo ya kikundi yataanza hivi karibuni. Unaweza kuhifadhi rasimu kwenye simu hii.</string>
     <string name="group_draft_save" formatted="false">Hifadhi rasimu</string>
     <string name="group_draft_saved" formatted="false">Rasimu imehifadhiwa kwenye simu hii.</string>
-    <string name="group_field_add_first" formatted="false">Ongeza rafiki kabla ya kuunda kikundi.</string>
+    <string name="group_field_add_first" formatted="false">Bado hujaongeza marafiki. Unaweza kualika watu wakati wowote kwa kiungo cha mwaliko wa kikundi.</string>
     <string name="group_field_create" formatted="false">Unda kikundi</string>
     <string name="group_field_decline" formatted="false">Kataa</string>
     <string name="group_field_example" formatted="false">Kwa mfano, Marafiki wa wikendi</string>
@@ -1419,4 +1419,8 @@
     <string name="error_purchase_invalid" formatted="false">Ununuzi huu haukuweza kuthibitishwa. Angalia akaunti yako ya Google Play kisha ujaribu tena.</string>
     <string name="group_error_use_standard_leave" formatted="false">Tumia kuondoka kwa kawaida wakati uanachama wa kikundi uliothibitishwa bado upo.</string>
     <string name="group_error_changed_review_info" formatted="false">Kikundi kimebadilika. Kagua maelezo ya kikundi kisha utume ujumbe huu tena.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">Utajiunga mara moja na kupokea ujumbe unaotumwa baada ya kujiunga. Ujumbe wa awali hubaki faraghani.</string>
+    <string name="group_invite_link_body_instant">Mtu yeyote mwenye kiungo hiki anaweza kujiunga mara moja (hadi watu %1$d). Ujumbe wa awali hubaki faraghani.</string>
+    <string name="mic_permission_settings_title" formatted="false">Ufikiaji wa maikrofoni umezimwa</string>
+    <string name="voice_playback_scrub_label" formatted="false">Maendeleo ya ujumbe wa sauti</string>
 </resources>

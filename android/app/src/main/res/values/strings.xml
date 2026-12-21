@@ -362,7 +362,7 @@
     <string name="group_draft_offline">Group chats are coming soon. You can save a draft on this phone.</string>
     <string name="group_draft_save">Save draft</string>
     <string name="group_draft_saved">Draft saved on this phone.</string>
-    <string name="group_field_add_first">Add a friend before creating a group.</string>
+    <string name="group_field_add_first">No friends added yet. You can invite people anytime with a group invite link.</string>
     <string name="group_field_create">Create group</string>
     <string name="group_field_decline">Decline</string>
     <string name="group_field_example">For example, Weekend friends</string>
@@ -1497,4 +1497,8 @@
     <string name="error_purchase_invalid" formatted="false">This purchase couldn’t be verified. Check your Google Play account and try again.</string>
     <string name="group_error_use_standard_leave" formatted="false">Use standard leave while authenticated group membership is present.</string>
     <string name="group_error_changed_review_info" formatted="false">The group changed. Review Group info, then send this message again.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">You’ll join right away and receive messages sent after you join. Earlier messages stay private.</string>
+    <string name="group_invite_link_body_instant">Anyone with this link can join right away (up to %1$d people). Earlier messages stay private.</string>
+    <string name="mic_permission_settings_title" formatted="false">Microphone access is off</string>
+    <string name="voice_playback_scrub_label" formatted="false">Voice note progress</string>
 </resources>

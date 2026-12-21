@@ -109,7 +109,7 @@ internal fun GroupPendingJoinRequestsCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        displayNameFor(req.userId),
+                        formatJoinRequestLabel(req, displayNameFor(req.userId)),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f),
                     )

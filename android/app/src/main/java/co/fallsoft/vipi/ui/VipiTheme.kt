@@ -117,6 +117,19 @@ internal fun VipiMark(size: Int = 36) {
 }
 
 @Composable
+internal fun vipiPrimaryBusyButtonColors(spinnerActive: Boolean) =
+    ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        disabledContainerColor =
+            if (spinnerActive) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+        disabledContentColor =
+            if (spinnerActive) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+    )
+
+@Composable
 internal fun PrimaryButton(
     title: String,
     enabled: Boolean = true,
@@ -130,11 +143,7 @@ internal fun PrimaryButton(
         enabled = active,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(18.dp),
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
+        colors = vipiPrimaryBusyButtonColors(spinnerActive = busy),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
         modifier = Modifier.fillMaxWidth().vipiPressScale(interactionSource, enabled = active),
     ) {

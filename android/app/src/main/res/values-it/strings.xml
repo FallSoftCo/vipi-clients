@@ -345,7 +345,7 @@
     <string name="group_draft_offline" formatted="false">Le chat di gruppo saranno presto disponibili. Puoi salvare una bozza su questo telefono.</string>
     <string name="group_draft_save" formatted="false">Salva bozza</string>
     <string name="group_draft_saved" formatted="false">Bozza salvata su questo telefono.</string>
-    <string name="group_field_add_first" formatted="false">Aggiungi un amico prima di creare un gruppo.</string>
+    <string name="group_field_add_first" formatted="false">Nessun amico aggiunto per ora. Puoi invitare persone in qualsiasi momento con un link di invito al gruppo.</string>
     <string name="group_field_create" formatted="false">Crea gruppo</string>
     <string name="group_field_decline" formatted="false">Rifiuta</string>
     <string name="group_field_example" formatted="false">Ad esempio, Amici del weekend</string>
@@ -1419,4 +1419,8 @@
     <string name="error_purchase_invalid" formatted="false">Impossibile verificare questo acquisto. Controlla il tuo account Google Play e riprova.</string>
     <string name="group_error_use_standard_leave" formatted="false">Usa l’uscita standard finché è presente un’iscrizione autenticata al gruppo.</string>
     <string name="group_error_changed_review_info" formatted="false">Il gruppo è cambiato. Controlla le info del gruppo, poi invia di nuovo questo messaggio.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">Ti unirai subito e riceverai i messaggi inviati dopo il tuo ingresso. I messaggi precedenti restano privati.</string>
+    <string name="group_invite_link_body_instant">Chiunque abbia questo link può unirsi subito (fino a %1$d persone). I messaggi precedenti restano privati.</string>
+    <string name="mic_permission_settings_title" formatted="false">L’accesso al microfono è disattivato</string>
+    <string name="voice_playback_scrub_label" formatted="false">Avanzamento del messaggio vocale</string>
 </resources>

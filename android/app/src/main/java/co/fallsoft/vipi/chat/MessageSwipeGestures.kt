@@ -132,6 +132,36 @@ internal fun dampedReplyTravelPx(
     return minOf(maxTravelPx, damped)
 }
 
+internal data class SwipeReplyGeometry(
+    val physicalTranslationX: Float,
+    val indicatorCenterX: Float,
+    val arrowTipX: Float,
+    val arrowTailX: Float,
+    val arrowWingX: Float,
+)
+
+internal fun logicalSwipeDeltaX(currentX: Float, downX: Float, rtl: Boolean): Float =
+    (currentX - downX) * if (rtl) -1f else 1f
+
+internal fun computeSwipeReplyGeometry(
+    visualTravelPx: Float,
+    widthPx: Float,
+    indicatorInsetPx: Float,
+    arrowRadiusPx: Float,
+    rtl: Boolean,
+): SwipeReplyGeometry {
+    val physicalOffset = if (rtl) -visualTravelPx else visualTravelPx
+    val cx = if (physicalOffset > 0f) indicatorInsetPx else widthPx - indicatorInsetPx
+    val dir = if (rtl) -1f else 1f
+    return SwipeReplyGeometry(
+        physicalTranslationX = physicalOffset,
+        indicatorCenterX = cx,
+        arrowTipX = cx - dir * arrowRadiusPx,
+        arrowTailX = cx + dir * arrowRadiusPx,
+        arrowWingX = cx - dir * arrowRadiusPx * 0.1f,
+    )
+}
+
 internal fun nextSwipeArmedState(
     rawLogicalDx: Float,
     @Suppress("UNUSED_PARAMETER") outgoing: Boolean,
@@ -201,39 +231,46 @@ internal fun Modifier.messageSwipes(
                 )
         }
         .drawBehind {
-            val physicalOffset = if (rtl) -visualTravelPx else visualTravelPx
             val magnitude = abs(visualTravelPx)
             if (magnitude > 4f) {
                 val progress = (magnitude / resistanceStartPx).coerceIn(0f, 1f)
                 val scale = maxOf(0.55f, progress) * armedScale
                 val baseRadius = 17.dp.toPx()
                 val r = baseRadius * scale
-                val cx = if (physicalOffset > 0f) 18.dp.toPx() else size.width - 18.dp.toPx()
+                val arrowRadius = r * 0.45f
+                val geometry =
+                    computeSwipeReplyGeometry(
+                        visualTravelPx = visualTravelPx,
+                        widthPx = size.width,
+                        indicatorInsetPx = 18.dp.toPx(),
+                        arrowRadiusPx = arrowRadius,
+                        rtl = rtl,
+                    )
+                val cx = geometry.indicatorCenterX
                 val cy = size.height / 2f
                 val alpha = (progress * 1.35f).coerceIn(0f, 1f)
                 val bg = bgColor.copy(alpha = alpha)
                 val fg = fgColor.copy(alpha = alpha)
                 drawCircle(color = bg, radius = r, center = Offset(cx, cy))
-                val arrowRadius = r * 0.45f
                 val stroke = 2.dp.toPx()
                 drawLine(
                     color = fg,
-                    start = Offset(cx + arrowRadius, cy),
-                    end = Offset(cx - arrowRadius, cy),
+                    start = Offset(geometry.arrowTailX, cy),
+                    end = Offset(geometry.arrowTipX, cy),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
                     color = fg,
-                    start = Offset(cx - arrowRadius, cy),
-                    end = Offset(cx - arrowRadius * 0.1f, cy - arrowRadius * 0.75f),
+                    start = Offset(geometry.arrowTipX, cy),
+                    end = Offset(geometry.arrowWingX, cy - arrowRadius * 0.75f),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
                     color = fg,
-                    start = Offset(cx - arrowRadius, cy),
-                    end = Offset(cx - arrowRadius * 0.1f, cy + arrowRadius * 0.75f),
+                    start = Offset(geometry.arrowTipX, cy),
+                    end = Offset(geometry.arrowWingX, cy + arrowRadius * 0.75f),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
@@ -301,7 +338,7 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                     while (true) {
                         val e = awaitPointerEvent(PointerEventPass.Initial)
                         val p = e.changes.singleOrNull() ?: break
-                        val dx = (p.position.x - down.position.x) * if (rtl) -1f else 1f
+                        val dx = logicalSwipeDeltaX(p.position.x, down.position.x, rtl)
                         val dy = abs(p.position.y - down.position.y)
                         val validDirection = dx > 0f
                         if (

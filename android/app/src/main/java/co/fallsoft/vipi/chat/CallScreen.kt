@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -269,14 +270,25 @@ internal fun CallScreen(
                 when (call.sessionState) {
                     CallSessionState.INCOMING_RINGING -> {
                         if (micPermissionNeededNotice) {
-                            Text(
-                                text = stringResource(R.string.call_mic_permission_required),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier =
-                                    Modifier.padding(bottom = 12.dp)
-                                        .testTag("call-mic-permission-notice"),
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.call_mic_permission_required),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.testTag("call-mic-permission-notice"),
+                                )
+                                TextButton(
+                                    onClick = {
+                                        co.fallsoft.vipi.media.openAppDetailsSettings(context)
+                                    },
+                                    modifier = Modifier.testTag("call-mic-open-settings"),
+                                ) {
+                                    Text(stringResource(R.string.notification_open_settings_button))
+                                }
+                            }
                         }
                         IncomingCallActions(
                             onDecline = controller::declineIncomingCall,

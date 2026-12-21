@@ -248,6 +248,48 @@ internal fun CallMeSheet(
  * un-expired `"Call Me"` ping exists for a trusted peer.
  */
 @Composable
+private fun CallMeCallbackButton(
+    chat: ChatSession,
+    peer: UUID,
+    onError: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val callController = remember(context) { VoiceCallController.ensureInitialized(context) }
+    fun startRealCallback() {
+        val gate = callController.startOutgoingCall(chat, peer)
+        explainCallGateFailure(context, gate)?.let(onError)
+    }
+    var showCallbackMicSettings by remember { mutableStateOf(false) }
+    val callbackMicLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startRealCallback()
+            else if (co.fallsoft.vipi.media.isMicPermissionPermanentlyDenied(context))
+                showCallbackMicSettings = true
+            else onError(context.getString(R.string.call_mic_permission_required))
+        }
+    if (showCallbackMicSettings) {
+        co.fallsoft.vipi.media.MicPermissionSettingsDialog(
+            messageRes = R.string.call_mic_permission_required,
+            onOpenSettings = { co.fallsoft.vipi.media.openAppDetailsSettings(context) },
+            onDismiss = { showCallbackMicSettings = false },
+        )
+    }
+    Button(
+        onClick = {
+            val granted =
+                ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+            if (granted) startRealCallback()
+            else callbackMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        },
+        modifier = Modifier.testTag("callme-callback-button"),
+    ) {
+        Icon(Icons.Outlined.Call, null, Modifier.size(16.dp))
+        Text(" ${stringResource(R.string.callme_call_back_action)}", fontSize = 13.sp)
+    }
+}
+
+@Composable
 internal fun CallMeBanner(
     chat: ChatSession,
     peer: UUID,
@@ -375,40 +417,7 @@ internal fun CallMeBanner(
                             Text(stringResource(R.string.callme_cancel_action), fontSize = 13.sp)
                         }
                     } else {
-                        val callController =
-                            remember(context) { VoiceCallController.ensureInitialized(context) }
-                        fun startRealCallback() {
-                            val gate = callController.startOutgoingCall(chat, peer)
-                            explainCallGateFailure(context, gate)?.let(onError)
-                        }
-                        val callbackMicLauncher =
-                            rememberLauncherForActivityResult(
-                                ActivityResultContracts.RequestPermission()
-                            ) { granted ->
-                                if (granted) startRealCallback()
-                                else
-                                    onError(
-                                        context.getString(R.string.call_mic_permission_required)
-                                    )
-                            }
-                        Button(
-                            onClick = {
-                                val granted =
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO,
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                if (granted) startRealCallback()
-                                else callbackMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            },
-                            modifier = Modifier.testTag("callme-callback-button"),
-                        ) {
-                            Icon(Icons.Outlined.Call, null, Modifier.size(16.dp))
-                            Text(
-                                " ${stringResource(R.string.callme_call_back_action)}",
-                                fontSize = 13.sp,
-                            )
-                        }
+                        CallMeCallbackButton(chat = chat, peer = peer, onError = onError)
                         OutlinedButton(
                             onClick = {
                                 val vault = chat.streakVault ?: return@OutlinedButton

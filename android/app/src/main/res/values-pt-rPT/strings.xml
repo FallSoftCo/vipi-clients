@@ -345,7 +345,7 @@
     <string name="group_draft_offline" formatted="false">As conversas de grupo estarão disponíveis em breve. Pode guardar um rascunho neste telemóvel.</string>
     <string name="group_draft_save" formatted="false">Guardar rascunho</string>
     <string name="group_draft_saved" formatted="false">Rascunho guardado neste telemóvel.</string>
-    <string name="group_field_add_first" formatted="false">Adiciona um amigo antes de criares um grupo.</string>
+    <string name="group_field_add_first" formatted="false">Ainda não adicionaste amigos. Podes convidar pessoas a qualquer momento com uma ligação de convite do grupo.</string>
     <string name="group_field_create" formatted="false">Criar grupo</string>
     <string name="group_field_decline" formatted="false">Recusar</string>
     <string name="group_field_example" formatted="false">Por exemplo, Amigos do fim de semana</string>
@@ -1419,4 +1419,8 @@
     <string name="error_purchase_invalid" formatted="false">Não foi possível verificar esta compra. Verifique a sua conta Google Play e tente novamente.</string>
     <string name="group_error_use_standard_leave" formatted="false">Utilize a saída normal enquanto existir uma adesão autenticada ao grupo.</string>
     <string name="group_error_changed_review_info" formatted="false">O grupo mudou. Reveja as informações do grupo e envie esta mensagem novamente.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">Entrará de imediato e receberá as mensagens enviadas depois de aderir. As mensagens anteriores permanecem privadas.</string>
+    <string name="group_invite_link_body_instant">Qualquer pessoa com esta ligação pode aderir de imediato (até %1$d pessoas). As mensagens anteriores permanecem privadas.</string>
+    <string name="mic_permission_settings_title" formatted="false">O acesso ao microfone está desativado</string>
+    <string name="voice_playback_scrub_label" formatted="false">Progresso da mensagem de voz</string>
 </resources>

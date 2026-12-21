@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -272,16 +273,13 @@ internal fun ChatsInbox(
                     }
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
-                    LazyColumn(
-                        Modifier.fillMaxSize().testTag("inbox-list"),
-                        state = listState,
-                        contentPadding =
-                            PaddingValues(
-                                bottom =
-                                    if (!searchActive && (rows.isNotEmpty() || canCompose)) 88.dp
-                                    else 0.dp
-                            ),
-                    ) {
+                    val listBottomPadding =
+                        if (!searchActive && (rows.isNotEmpty() || canCompose)) 88.dp else 0.dp
+                    InboxLazyListViewport(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        listState = listState,
+                        bottomPadding = listBottomPadding,
+                    ) { emptyMinHeight ->
                         if (chat != null && needsRecovery)
                             item("recovery") {
                                 Box(Modifier.padding(20.dp)) {
@@ -444,7 +442,11 @@ internal fun ChatsInbox(
                                 }
                             } else if (model.authentication.userID == null)
                                 item("account") {
-                                    InboxSignedOutPrompt(model, motionEnabled) {
+                                    InboxSignedOutPrompt(
+                                        model,
+                                        motionEnabled,
+                                        minHeight = emptyMinHeight,
+                                    ) {
                                         accountSheet = true
                                     }
                                 }
@@ -460,6 +462,7 @@ internal fun ChatsInbox(
                                         ready = ready,
                                         newChatLabel = newChatLabel,
                                         motionEnabled = motionEnabled,
+                                        minHeight = emptyMinHeight,
                                         onNewChat = newChat,
                                     )
                                 }
@@ -494,6 +497,25 @@ internal fun ChatsInbox(
         MamboAccountSheet(model, signIn = true, onDismiss = { accountSheet = false }) {
             accountSheet = false
         }
+}
+
+@Composable
+private fun InboxLazyListViewport(
+    modifier: Modifier,
+    listState: LazyListState,
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    content: androidx.compose.foundation.lazy.LazyListScope.(androidx.compose.ui.unit.Dp) -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val emptyMinHeight = (maxHeight - bottomPadding).coerceAtLeast(360.dp)
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("inbox-list"),
+            state = listState,
+            contentPadding = PaddingValues(bottom = bottomPadding),
+        ) {
+            content(emptyMinHeight)
+        }
+    }
 }
 
 @Composable
@@ -570,6 +592,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
     ready: Boolean,
     newChatLabel: String,
     motionEnabled: Boolean,
+    minHeight: androidx.compose.ui.unit.Dp,
     onNewChat: () -> Unit,
 ) {
     val showNotificationCard =
@@ -580,7 +603,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
     Column(
         (if (showNotificationCard)
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)
-            else Modifier.fillParentMaxSize().padding(24.dp))
+            else Modifier.fillParentMaxWidth().heightIn(min = minHeight).padding(24.dp))
             .testTag("inbox-empty"),
         verticalArrangement = if (showNotificationCard) Arrangement.Top else Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,

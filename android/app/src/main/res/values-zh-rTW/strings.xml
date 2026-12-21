@@ -344,7 +344,7 @@
     <string name="group_draft_offline" formatted="false">群組聊天即將推出。你可以先在這支手機上儲存草稿。</string>
     <string name="group_draft_save" formatted="false">儲存草稿</string>
     <string name="group_draft_saved" formatted="false">草稿已儲存在這支手機上。</string>
-    <string name="group_field_add_first" formatted="false">請先新增朋友，再建立群組。</string>
+    <string name="group_field_add_first" formatted="false">尚未新增朋友。您可以隨時透過群組邀請連結邀請他人。</string>
     <string name="group_field_create" formatted="false">建立群組</string>
     <string name="group_field_decline" formatted="false">拒絕</string>
     <string name="group_field_example" formatted="false">例如：週末好友</string>
@@ -1405,4 +1405,8 @@
     <string name="error_purchase_invalid" formatted="false">無法驗證此購買。請檢查你的 Google Play 帳戶後再試一次。</string>
     <string name="group_error_use_standard_leave" formatted="false">在已驗證的群組成員資格仍存在時，請使用一般退出。</string>
     <string name="group_error_changed_review_info" formatted="false">群組已變更。請查看群組資訊，然後重新傳送此訊息。</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">您將立即加入，並收到加入後傳送的訊息。先前的訊息會保持私密。</string>
+    <string name="group_invite_link_body_instant">任何取得此連結的人都可立即加入（上限 %1$d 人）。先前的訊息會保持私密。</string>
+    <string name="mic_permission_settings_title" formatted="false">麥克風存取權已關閉</string>
+    <string name="voice_playback_scrub_label" formatted="false">語音訊息進度</string>
 </resources>

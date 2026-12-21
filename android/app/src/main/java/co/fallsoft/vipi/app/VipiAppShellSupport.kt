@@ -238,6 +238,18 @@ internal fun VipiForegroundLifecycleBridge(
     }
 }
 
+@androidx.annotation.StringRes
+internal fun groupInvitePreviewDetailRes(isFull: Boolean, instantJoin: Boolean): Int =
+    when {
+        isFull -> R.string.group_invite_link_full
+        instantJoin -> R.string.group_invite_link_join_instant_detail
+        else -> R.string.group_invite_link_join_detail
+    }
+
+internal fun dismissInvitationErrorOnOutsideTap(model: VipiModel, isRetryable: Boolean) {
+    model.dismissInvitationError(discard = false, deferRetry = isRetryable)
+}
+
 @Composable
 internal fun VipiInvitationDialogs(model: VipiModel) {
     val joinScope = rememberCoroutineScope()
@@ -261,8 +273,10 @@ internal fun VipiInvitationDialogs(model: VipiModel) {
                     )
                     Text(
                         stringResource(
-                            if (isFull) R.string.group_invite_link_full
-                            else R.string.group_invite_link_join_detail
+                            groupInvitePreviewDetailRes(
+                                isFull = isFull,
+                                instantJoin = preview.instantJoin,
+                            )
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -309,7 +323,7 @@ internal fun VipiInvitationDialogs(model: VipiModel) {
     model.invitationError?.let { error ->
         val retry = error == R.string.invitation_try_again
         AlertDialog(
-            onDismissRequest = { model.dismissInvitationError(discard = retry) },
+            onDismissRequest = { dismissInvitationErrorOnOutsideTap(model, isRetryable = retry) },
             title = { Text(stringResource(R.string.nav_invite)) },
             text = { Text(stringResource(error)) },
             confirmButton = {

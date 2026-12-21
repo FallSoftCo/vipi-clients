@@ -142,10 +142,12 @@ internal constructor(
     internal var pendingGroupJoin by mutableStateOf<PendingGroupJoin?>(null)
     internal var joiningGroupByLink by mutableStateOf(false)
     internal var waitingForInviter by mutableStateOf(false)
+    internal var invitationDeferred by mutableStateOf(false)
     internal var invitationAttempt by mutableStateOf(0)
         private set
 
     internal fun retryInvitation() {
+        invitationDeferred = false
         invitationAttempt++
     }
 
@@ -528,8 +530,13 @@ internal constructor(
     internal suspend fun onboardingInvitationText(context: Context): String =
         mintOnboardingInvitationText(context)
 
-    internal fun dismissInvitationError(discard: Boolean) {
-        if (discard) persistPendingInvitation(null)
+    internal fun dismissInvitationError(discard: Boolean, deferRetry: Boolean = false) {
+        if (discard) {
+            invitationDeferred = false
+            persistPendingInvitation(null)
+        } else {
+            invitationDeferred = deferRetry
+        }
         invitationError = null
     }
 
@@ -695,6 +702,7 @@ internal constructor(
         chatError = null
         clearInvitationUsername()
         waitingForInviter = false
+        invitationDeferred = false
         inviteRecords.remove("pending-invitation")
         pendingInvitation = null
         clearOutgoingInvitationsForAccount(signedOutUser)

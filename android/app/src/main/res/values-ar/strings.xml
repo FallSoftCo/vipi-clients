@@ -349,7 +349,7 @@
     <string name="group_draft_offline" formatted="false">ستتوفر المحادثات الجماعية قريبًا. يمكنك حفظ مسودة على هذا الهاتف.</string>
     <string name="group_draft_save" formatted="false">حفظ المسودة</string>
     <string name="group_draft_saved" formatted="false">حُفظت المسودة على هذا الهاتف.</string>
-    <string name="group_field_add_first" formatted="false">أضف صديقًا قبل إنشاء مجموعة.</string>
+    <string name="group_field_add_first" formatted="false">لم تُضف أي أصدقاء بعد. يمكنك دعوة الأشخاص في أي وقت عبر رابط دعوة المجموعة.</string>
     <string name="group_field_create" formatted="false">إنشاء مجموعة</string>
     <string name="group_field_decline" formatted="false">رفض</string>
     <string name="group_field_example" formatted="false">مثال: أصدقاء عطلة نهاية الأسبوع</string>
@@ -1475,4 +1475,8 @@
     <string name="error_purchase_invalid" formatted="false">تعذر التحقق من عملية الشراء هذه. تحقّق من حساب Google Play وحاول مرة أخرى.</string>
     <string name="group_error_use_standard_leave" formatted="false">استخدم المغادرة العادية طالما كانت عضوية المجموعة المُتحقَّق منها قائمة.</string>
     <string name="group_error_changed_review_info" formatted="false">تغيّرت المجموعة. راجع معلومات المجموعة ثم أعد إرسال هذه الرسالة.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">ستنضم فوراً وستتلقى الرسائل المرسلة بعد انضمامك. وتبقى الرسائل السابقة خاصة.</string>
+    <string name="group_invite_link_body_instant">يمكن لأي شخص لديه هذا الرابط الانضمام فوراً (حتى %1$d شخصاً). وتبقى الرسائل السابقة خاصة.</string>
+    <string name="mic_permission_settings_title" formatted="false">الوصول إلى الميكروفون متوقف</string>
+    <string name="voice_playback_scrub_label" formatted="false">تقدّم الرسالة الصوتية</string>
 </resources>

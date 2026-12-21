@@ -72,6 +72,7 @@ import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPressScale
+import co.fallsoft.vipi.ui.vipiPrimaryBusyButtonColors
 import co.fallsoft.vipi.ui.vipiStepTransition
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import kotlinx.coroutines.launch
@@ -396,10 +397,12 @@ private fun AccountChooserStep(
     onSelectProvider: (SignInProvider) -> Unit,
 ) {
     val enabled = !busy
+    val googleBusy = busy && activeProvider == SignInProvider.GOOGLE
     val googleInteraction = remember { MutableInteractionSource() }
     Button(
         onClick = { onSelectProvider(SignInProvider.GOOGLE) },
         enabled = enabled,
+        colors = vipiPrimaryBusyButtonColors(spinnerActive = googleBusy),
         interactionSource = googleInteraction,
         modifier =
             Modifier.fillMaxWidth()
@@ -412,8 +415,12 @@ private fun AccountChooserStep(
                 .testTag("mambo-sign-in-google"),
         shape = RoundedCornerShape(18.dp),
     ) {
-        if (busy && activeProvider == SignInProvider.GOOGLE) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        if (googleBusy) {
+            CircularProgressIndicator(
+                Modifier.size(20.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp,
+            )
         } else {
             Text(
                 stringResource(R.string.auth_continue_google),
@@ -504,6 +511,7 @@ private fun AccountEmailStep(
     Button(
         onClick = onSend,
         enabled = sendEnabled,
+        colors = vipiPrimaryBusyButtonColors(spinnerActive = busy),
         interactionSource = sendInteraction,
         modifier =
             Modifier.fillMaxWidth()
@@ -516,7 +524,12 @@ private fun AccountEmailStep(
                 .testTag("mambo-magic-send"),
         shape = RoundedCornerShape(18.dp),
     ) {
-        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        if (busy)
+            CircularProgressIndicator(
+                Modifier.size(20.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp,
+            )
         else
             Text(
                 stringResource(R.string.auth_send_code),
@@ -572,6 +585,7 @@ private fun AccountCodeStep(
     Button(
         onClick = onVerify,
         enabled = verifyEnabled,
+        colors = vipiPrimaryBusyButtonColors(spinnerActive = busy),
         interactionSource = verifyInteraction,
         modifier =
             Modifier.fillMaxWidth()
@@ -584,7 +598,12 @@ private fun AccountCodeStep(
                 .testTag("mambo-magic-verify"),
         shape = RoundedCornerShape(18.dp),
     ) {
-        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        if (busy)
+            CircularProgressIndicator(
+                Modifier.size(20.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp,
+            )
         else
             Text(
                 stringResource(R.string.auth_verify_code),

@@ -345,7 +345,7 @@
     <string name="group_draft_offline" formatted="false">Gruppenchats sind bald verfügbar. Du kannst einen Entwurf auf diesem Gerät speichern.</string>
     <string name="group_draft_save" formatted="false">Entwurf speichern</string>
     <string name="group_draft_saved" formatted="false">Entwurf auf diesem Gerät gespeichert.</string>
-    <string name="group_field_add_first" formatted="false">Füge zuerst einen Freund hinzu, um eine Gruppe zu erstellen.</string>
+    <string name="group_field_add_first" formatted="false">Noch keine Freunde hinzugefügt. Du kannst jederzeit Personen über einen Gruppeneinladungslink einladen.</string>
     <string name="group_field_create" formatted="false">Gruppe erstellen</string>
     <string name="group_field_decline" formatted="false">Ablehnen</string>
     <string name="group_field_example" formatted="false">Zum Beispiel: Wochenendfreunde</string>
@@ -1419,4 +1419,8 @@
     <string name="error_purchase_invalid" formatted="false">Dieser Kauf konnte nicht überprüft werden. Prüfe dein Google Play-Konto und versuche es erneut.</string>
     <string name="group_error_use_standard_leave" formatted="false">Nutze das normale Verlassen, solange eine bestätigte Gruppenmitgliedschaft besteht.</string>
     <string name="group_error_changed_review_info" formatted="false">Die Gruppe wurde geändert. Prüfe die Gruppeninfo und sende diese Nachricht erneut.</string>
+    <string name="group_invite_link_join_instant_detail" formatted="false">Du trittst sofort bei und erhältst Nachrichten, die nach deinem Beitritt gesendet werden. Frühere Nachrichten bleiben privat.</string>
+    <string name="group_invite_link_body_instant">Alle mit diesem Link können sofort beitreten (bis zu %1$d Personen). Frühere Nachrichten bleiben privat.</string>
+    <string name="mic_permission_settings_title" formatted="false">Mikrofonzugriff ist deaktiviert</string>
+    <string name="voice_playback_scrub_label" formatted="false">Fortschritt der Sprachnachricht</string>
 </resources>
