@@ -19,6 +19,7 @@ enum MainThreadGuard {
     }
 }
 
+#if DEBUG
 /// Immediate in-process runloop watchdog flagging main-thread stalls exceeding `thresholdMs`
 /// (default `250ms`) without waiting for 24h-delayed `MetricKit` delivery.
 ///
@@ -235,3 +236,4 @@ final class MainThreadHangWatchdog: @unchecked Sendable {
         }
     }
 }
+#endif

@@ -398,7 +398,12 @@ import os
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         SessionKeepAlive.shared.register()
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+        #if DEBUG
+        let skipLaunchHooksForTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        let skipLaunchHooksForTests = false
+        #endif
+        if !skipLaunchHooksForTests {
             PushKitBridge.shared.start()
             AttachmentRepository.sweepCachesOnLaunch()
         }

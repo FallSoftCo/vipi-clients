@@ -51,14 +51,21 @@ import os
     }
 
     private final class PushCompletionState: @unchecked Sendable {
+        /// Safety: `PKPushRegistryDelegate`'s completion block is non-`@Sendable` in Obj-C headers
+        /// because `PushKitBridge` creates `PKPushRegistry(queue: .main)`. `PushCompletionState`
+        /// consumes it at most once under `lock` and invokes it exclusively on the main thread.
+        private struct CompletionBox: @unchecked Sendable {
+            let run: () -> Void
+        }
+
         private let lock = NSLock()
-        private var handler: (() -> Void)?
+        private var handler: CompletionBox?
         private var finished = false
         private var reportFailed = false
         private var timedOut = false
 
         init(_ handler: @escaping () -> Void) {
-            self.handler = handler
+            self.handler = CompletionBox(run: handler)
         }
 
         var didReportFail: Bool {
@@ -73,17 +80,19 @@ import os
             return reportFailed || timedOut
         }
 
-        private static func invokeOnMain(_ callback: (() -> Void)?) {
+        private static func invokeOnMain(_ callback: CompletionBox?) {
             guard let callback else { return }
             if Thread.isMainThread {
-                callback()
+                callback.run()
             } else {
-                DispatchQueue.main.async(execute: callback)
+                DispatchQueue.main.async {
+                    callback.run()
+                }
             }
         }
 
         func finish() {
-            let callback: (() -> Void)?
+            let callback: CompletionBox?
             lock.lock()
             finished = true
             callback = handler
@@ -93,7 +102,7 @@ import os
         }
 
         func markReportFailed() {
-            let callback: (() -> Void)?
+            let callback: CompletionBox?
             lock.lock()
             reportFailed = true
             finished = true
@@ -104,7 +113,7 @@ import os
         }
 
         func markTimedOut() -> Bool {
-            let callback: (() -> Void)?
+            let callback: CompletionBox?
             lock.lock()
             guard !finished else {
                 lock.unlock()

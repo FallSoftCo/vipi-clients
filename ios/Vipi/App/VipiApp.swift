@@ -14,13 +14,21 @@ import VipiCore
     @State private var authentication: AuthenticationManager
     @State private var deletion: AccountDeletion
 
+    private static var isRunningXCTest: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        false
+        #endif
+    }
+
     init() {
         let bootstrap = QualificationLaunch.prepareBootstrap()
         _state = State(initialValue: bootstrap.state)
         _authentication = State(initialValue: bootstrap.authentication)
         _deletion = State(initialValue: bootstrap.deletion)
         SessionKeepAlive.shared.bind(authentication: bootstrap.authentication)
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+        if !Self.isRunningXCTest {
             HistoryBackupStore.sweepStagedBackupsOnLaunch()
             LegacyUpgradeCleanup.scheduleLaunchCleanup()
         }
@@ -109,7 +117,7 @@ import VipiCore
                     recoverInvitation()
                     if !QualificationLaunch.shouldIgnoreAuthSessionChange,
                         !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") }),
-                        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+                        !Self.isRunningXCTest
                     {
                         Task { await authentication.refreshSessionIfNeeded() }
                     }
