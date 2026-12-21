@@ -203,6 +203,12 @@ internal fun ChatsInbox(
     var searchOpen by
         rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
     val searchActive = searchOpen || searchQuery.isNotEmpty()
+    InboxInitialTopAnchorEffect(
+        resetKey = model.authentication.userID to groups,
+        listState = listState,
+        rows = rows,
+        searchActive = searchActive,
+    )
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
     Box(

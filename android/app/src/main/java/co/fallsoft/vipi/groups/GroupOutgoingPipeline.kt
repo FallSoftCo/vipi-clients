@@ -13,6 +13,7 @@ import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -201,6 +202,30 @@ internal object GroupOutgoingPipeline {
         }
     }
 
+    /**
+     * Re-reads persisted delivery state before any crypto or network work so a stale `.queued`
+     * snapshot for an already-accepted, deleted, or terminal message is a strict no-op.
+     */
+    internal suspend fun deliverQueuedMessageIfPending(
+        store: GroupsStore,
+        ioDispatcher: CoroutineDispatcher,
+        isClosed: () -> Boolean,
+        message: GroupMessage,
+        deliver: suspend (GroupMessage) -> Boolean,
+    ): Boolean {
+        if (isClosed()) return false
+        val persisted = withContext(ioDispatcher) { store.message(message.group, message.id) }
+        if (isClosed()) return false
+        if (
+            persisted == null ||
+                (persisted.delivery != GroupDelivery.QUEUED &&
+                    persisted.delivery != GroupDelivery.FAILED)
+        ) {
+            return true
+        }
+        return deliver(persisted)
+    }
+
     private suspend fun deliverQueuedMessage(
         session: GroupsSession,
         message: GroupMessage,
@@ -208,30 +233,40 @@ internal object GroupOutgoingPipeline {
         silent: Boolean,
     ): Boolean {
         if (session.closed) return false
-        if (!silent) withContext(Dispatchers.Main.immediate) { session.notice = null }
-        try {
-            val activeGroup = session.group(message.group)
-            require(session.isActive(message.group) && activeGroup?.role(session.account) != null) {
-                localized(
-                    session,
-                    R.string.group_error_not_member,
-                    "You’re no longer in this group. Your saved messages remain on this device.",
-                )
-            }
-            val now = ServerClock.shared.effectiveServerNowMs()
-            if (now >= Math.addExact(message.createdAt, MessageJournal.TTL)) {
-                withContext(session.ioDispatcher) {
-                    session.store.saveMessage(message.copy(delivery = GroupDelivery.EXPIRED))
+        return try {
+            deliverQueuedMessageIfPending(
+                store = session.store,
+                ioDispatcher = session.ioDispatcher,
+                isClosed = { session.closed },
+                message = message,
+            ) { persisted ->
+                if (!silent) withContext(Dispatchers.Main.immediate) { session.notice = null }
+                val activeGroup = session.group(persisted.group)
+                require(
+                    session.isActive(persisted.group) && activeGroup?.role(session.account) != null
+                ) {
+                    localized(
+                        session,
+                        R.string.group_error_not_member,
+                        "You’re no longer in this group. Your saved messages remain on this device.",
+                    )
                 }
-                withContext(Dispatchers.Main.immediate) {
-                    if (!session.closed) session.revision++
+                val now = ServerClock.shared.effectiveServerNowMs()
+                if (now >= Math.addExact(persisted.createdAt, MessageJournal.TTL)) {
+                    withContext(session.ioDispatcher) {
+                        session.store.saveMessage(persisted.copy(delivery = GroupDelivery.EXPIRED))
+                    }
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!session.closed) session.revision++
+                    }
+                    return@deliverQueuedMessageIfPending false
                 }
-                return false
+                if (activeGroup.isV2) {
+                    deliverV2QueuedMessage(session, activeGroup, persisted, mentionUserIds, now)
+                } else {
+                    deliverV1QueuedMessage(session, persisted, now)
+                }
             }
-            if (activeGroup.isV2) {
-                return deliverV2QueuedMessage(session, activeGroup, message, mentionUserIds, now)
-            }
-            return deliverV1QueuedMessage(session, message, now)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -242,9 +277,37 @@ internal object GroupOutgoingPipeline {
                     }
                 }
             }
-            return false
+            false
         }
     }
+
+    internal data class V2FailurePersistOutcome(val alreadyAccepted: Boolean, val changed: Boolean)
+
+    internal fun recordV2SendFailureInTransaction(
+        store: GroupsStore,
+        message: GroupMessage,
+        failure: ServiceFailure,
+        isConflict: Boolean = failure.code == "group_request_conflict" || failure.status == 409,
+    ): V2FailurePersistOutcome =
+        store.vault.transaction {
+            val latest = store.messageInTransaction(message.group, message.id) ?: message
+            if (
+                latest.delivery == GroupDelivery.ACCEPTED ||
+                    latest.delivery == GroupDelivery.RECEIVED
+            ) {
+                return@transaction V2FailurePersistOutcome(
+                    alreadyAccepted = isConflict,
+                    changed = isConflict,
+                )
+            }
+            val next = mapSendFailure(failure, latest.delivery)
+            if (next != latest.delivery) {
+                store.saveMessageInTransaction(latest.copy(delivery = next))
+                V2FailurePersistOutcome(alreadyAccepted = false, changed = true)
+            } else {
+                V2FailurePersistOutcome(alreadyAccepted = false, changed = false)
+            }
+        }
 
     private suspend fun deliverV2QueuedMessage(
         session: GroupsSession,
@@ -274,31 +337,27 @@ internal object GroupOutgoingPipeline {
                     }
                 }
             }
-            if (failure.code == "group_request_conflict" || failure.status == 409) {
+            val isConflict = failure.code == "group_request_conflict" || failure.status == 409
+            if (isConflict) {
                 suspendRunCatching {
                     session.v2.syncGroupBroadcasts(activeGroup, session.blockedPeersProvider())
                 }
-                val accepted =
-                    withContext(session.ioDispatcher) {
-                        session.store.message(message.group, message.id)?.delivery ==
-                            GroupDelivery.ACCEPTED
-                    }
-                if (accepted) {
-                    withContext(Dispatchers.Main.immediate) {
-                        if (!session.closed) session.revision++
-                    }
-                    return true
-                }
             }
-            val state = mapSendFailure(failure, message.delivery)
-            if (state != message.delivery) {
+            val outcome =
                 withContext(session.ioDispatcher) {
-                    session.store.saveMessage(message.copy(delivery = state))
+                    recordV2SendFailureInTransaction(
+                        store = session.store,
+                        message = message,
+                        failure = failure,
+                        isConflict = isConflict,
+                    )
                 }
+            if (outcome.changed) {
                 withContext(Dispatchers.Main.immediate) {
                     if (!session.closed) session.revision++
                 }
             }
+            if (outcome.alreadyAccepted) return true
             throw failure
         }
         withContext(Dispatchers.Main.immediate) { if (!session.closed) session.revision++ }

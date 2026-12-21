@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -38,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -195,6 +197,108 @@ internal fun shouldShowInboxSearchEmpty(
 
 internal fun shouldShowInboxInviteCard(canInvite: Boolean, searchQuery: String): Boolean =
     canInvite && searchQuery.isBlank()
+
+internal fun nextPinnedAtTop(
+    currentlyPinnedAtTop: Boolean,
+    scrolling: Boolean,
+    firstVisibleItemIndex: Int,
+    firstVisibleItemScrollOffset: Int,
+    firstVisibleKey: Any?,
+    previousTopKey: String?,
+): Boolean =
+    when {
+        firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0 -> true
+        scrolling -> false
+        else ->
+            currentlyPinnedAtTop &&
+                firstVisibleItemScrollOffset == 0 &&
+                firstVisibleKey != null &&
+                firstVisibleKey == previousTopKey
+    }
+
+internal fun shouldScrollInboxToTopOnPrepend(
+    previousTopKey: String?,
+    currentTopKey: String?,
+    previousTopStillPresent: Boolean,
+    pinnedAtTop: Boolean,
+    scrollInProgress: Boolean,
+    searchActive: Boolean,
+): Boolean =
+    pinnedAtTop &&
+        !searchActive &&
+        !scrollInProgress &&
+        previousTopKey != null &&
+        currentTopKey != null &&
+        currentTopKey != previousTopKey &&
+        previousTopStillPresent
+
+private data class InboxScrollAnchorSnapshot(
+    val scrolling: Boolean,
+    val firstVisibleItemIndex: Int,
+    val firstVisibleItemScrollOffset: Int,
+    val firstVisibleKey: Any?,
+)
+
+/**
+ * Keeps index 0 visible whenever async summaries or incoming messages prepend a newer row above the
+ * anchored top item while pinned at the top, without ever fighting manual or programmatic scroll
+ * away from top.
+ */
+@Composable
+internal fun InboxInitialTopAnchorEffect(
+    resetKey: Any?,
+    listState: LazyListState,
+    rows: List<InboxEntry>,
+    searchActive: Boolean,
+) {
+    var pinnedAtTop by
+        remember(resetKey) {
+            mutableStateOf(
+                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            )
+        }
+    var previousTopKey by remember(resetKey) { mutableStateOf<String?>(null) }
+    LaunchedEffect(listState, resetKey) {
+        snapshotFlow {
+            InboxScrollAnchorSnapshot(
+                scrolling = listState.isScrollInProgress,
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+                firstVisibleKey = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key,
+            )
+        }
+            .collect { snap ->
+                pinnedAtTop =
+                    nextPinnedAtTop(
+                        currentlyPinnedAtTop = pinnedAtTop,
+                        scrolling = snap.scrolling,
+                        firstVisibleItemIndex = snap.firstVisibleItemIndex,
+                        firstVisibleItemScrollOffset = snap.firstVisibleItemScrollOffset,
+                        firstVisibleKey = snap.firstVisibleKey,
+                        previousTopKey = previousTopKey,
+                    )
+            }
+    }
+    LaunchedEffect(rows, searchActive, resetKey) {
+        val currentTopKey = rows.firstOrNull()?.key
+        if (
+            shouldScrollInboxToTopOnPrepend(
+                previousTopKey = previousTopKey,
+                currentTopKey = currentTopKey,
+                previousTopStillPresent =
+                    previousTopKey != null && rows.any { it.key == previousTopKey },
+                pinnedAtTop = pinnedAtTop,
+                scrollInProgress = listState.isScrollInProgress,
+                searchActive = searchActive,
+            )
+        ) {
+            listState.scrollToItem(0)
+        }
+        if (previousTopKey == null || currentTopKey != previousTopKey) {
+            previousTopKey = currentTopKey
+        }
+    }
+}
 
 @Composable
 internal fun InboxSearchEmptyRow(query: String) {

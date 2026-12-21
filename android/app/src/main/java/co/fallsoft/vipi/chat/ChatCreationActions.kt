@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -23,26 +24,45 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPressScale
 
+internal const val COMPACT_NEW_CHAT_FAB_HEIGHT_DP = 500
+
+internal fun shouldUseCompactNewChatFab(screenHeightDp: Int): Boolean =
+    screenHeightDp < COMPACT_NEW_CHAT_FAB_HEIGHT_DP
+
 @Composable
 internal fun NewChatFab(
     onClick: () -> Unit,
     motionEnabled: Boolean = rememberVipiMotionEnabled(),
+    compact: Boolean = shouldUseCompactNewChatFab(LocalConfiguration.current.screenHeightDp),
 ) {
     val newChatLabel = stringResource(R.string.nav_new_chat)
     val interactionSource = remember { MutableInteractionSource() }
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        modifier =
-            Modifier.vipiPressScale(interactionSource, motionEnabled = motionEnabled)
-                .testTag("inbox-compose")
-                .semantics { contentDescription = newChatLabel },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    ) {
-        Icon(Icons.Outlined.Edit, contentDescription = null)
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.compose_new_action))
+    val fabModifier =
+        Modifier.vipiPressScale(interactionSource, motionEnabled = motionEnabled)
+            .testTag("inbox-compose")
+            .semantics { contentDescription = newChatLabel }
+    if (compact) {
+        FloatingActionButton(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            modifier = fabModifier,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(Icons.Outlined.Edit, contentDescription = null)
+        }
+    } else {
+        ExtendedFloatingActionButton(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            modifier = fabModifier,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(Icons.Outlined.Edit, contentDescription = null)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.compose_new_action))
+        }
     }
 }
 
