@@ -4,45 +4,45 @@ import VipiCore
 extension FriendConversationView {
     private var hasActiveCallMeBanner: Bool {
         !blocked && !isMessageRequest
-            && (activeCallMeSnapshot != nil || chat.voiceCalls?.missedCallFollowUpPeer == peer)
+            && (ui.activeCallMeSnapshot != nil || chat.voiceCalls?.missedCallFollowUpPeer == peer)
     }
 
     private var hasVisibleDecisionPin: Bool {
         directCollabContext != nil
-            && activeDecisionsSnapshot.contains { !collab.dismissedDecisionIDs.contains($0.decisionID) }
+            && ui.activeDecisionsSnapshot.contains { !ui.collab.dismissedDecisionIDs.contains($0.decisionID) }
     }
 
     @ViewBuilder private var compactTopStatusPill: some View {
         if hasTopStatusItems {
             HStack(spacing: 12) {
-                if immersion.availability == .downloadable {
+                if ui.immersion.availability == .downloadable {
                     Button {
-                        downloadCoordinator.request(
+                        ui.downloadCoordinator.request(
                             languages: [state.knownLanguage, languageSelection.target],
                             source: state.knownLanguage, target: languageSelection.target,
-                            sampleTexts: messages.map(\.text))
+                            sampleTexts: ui.messages.map(\.text))
                     } label: {
                         statusLabel("Translation downloads", symbol: "arrow.down.circle")
                     }
-                    .disabled(downloadCoordinator.busy)
+                    .disabled(ui.downloadCoordinator.busy)
                     .accessibilityIdentifier("conversation-language-download")
                 }
                 if chat.changedIdentities.contains(peer) {
                     Button("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark") {
-                        showSecurityNumber = true
+                        ui.showSecurityNumber = true
                     }
                     .accessibilityIdentifier("peer-identity-review")
                 }
                 if let notice = messageNotice {
                     Button {
-                        showMessageStatus = true
+                        ui.showMessageStatus = true
                     } label: {
                         statusLabel("Message status", symbol: "exclamationmark.circle")
                     }.accessibilityHint(notice).accessibilityIdentifier("conversation-notice")
                 }
-                if speech.state != .unavailable, let notice = speech.error {
+                if ui.speech.state != .unavailable, let notice = ui.speech.error {
                     Button {
-                        showVoiceHelp = true
+                        ui.showVoiceHelp = true
                     } label: {
                         statusLabel("Audio", symbol: "speaker.badge.exclamationmark")
                     }.accessibilityHint(notice)
@@ -64,11 +64,11 @@ extension FriendConversationView {
         return VStack(spacing: 4) {
             if callMeActive {
                 directCallMeStickyBanner
-                if let toast = qolToast {
+                if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,
                         showOpenSettings: toast.showOpenSettings,
-                        onDismiss: { qolToast = nil }
+                        onDismiss: { ui.qolToast = nil }
                     )
                     .vipiBannerTransition()
                 } else {
@@ -76,32 +76,32 @@ extension FriendConversationView {
                 }
             } else {
                 compactTopStatusPill
-                LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
                     .padding(.horizontal, 18)
-                if let toast = qolToast {
+                if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,
                         showOpenSettings: toast.showOpenSettings,
-                        onDismiss: { qolToast = nil }
+                        onDismiss: { ui.qolToast = nil }
                     )
                     .vipiBannerTransition()
                 } else if decisionPinActive {
                     directDecisionPinStrip
                     if !isMessageRequest && !blocked {
-                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
+                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: ui.composing)
                     }
                 } else {
                     if !isMessageRequest && !hasTopStatusItems {
-                        ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
+                        ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
                             .padding(.horizontal, 18)
                     }
                     if !isMessageRequest && !blocked {
-                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
+                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: ui.composing)
                         ChatGesturesFloatingBanner(
-                            reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
-                            onOpenGuide: { showGesturesGuide = true },
+                            reading: state.chatReading, composing: ui.composing, dismissed: ui.gesturesGuideDismissed,
+                            onOpenGuide: { ui.showGesturesGuide = true },
                             onDismiss: {
-                                gesturesGuideDismissed = true
+                                ui.gesturesGuideDismissed = true
                                 ChatGesturesGuideStore.dismiss(chat.feedbackVault)
                             })
                     }
@@ -113,13 +113,21 @@ extension FriendConversationView {
     }
 
     var hasTopStatusItems: Bool {
-        immersion.availability == .downloadable || chat.changedIdentities.contains(peer) || messageNotice != nil
-            || (speech.state != .unavailable && speech.error != nil)
+        ui.immersion.availability == .downloadable || chat.changedIdentities.contains(peer) || messageNotice != nil
+            || (ui.speech.state != .unavailable && ui.speech.error != nil)
+    }
+
+    private func requestDirectTranslationPairs(_ pairs: [TranslationPair]) {
+        ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
+            guard let immersion else { return }
+            Task { await immersion.refreshAvailability() }
+        }
+        ui.downloadCoordinator.request(pairs: pairs)
     }
 
     var timeline: some View {
-        let canBottomAnchorInitial = messages.count > 4
-        let sizeAnchorOwnsResize = followingLatest && canAnchorBottomResize
+        let canBottomAnchorInitial = ui.messages.count > 4
+        let sizeAnchorOwnsResize = ui.followingLatest && ui.canAnchorBottomResize
         return ScrollView {
             LazyVStack(spacing: 10) {
                 if isMessageRequest {
@@ -127,7 +135,7 @@ extension FriendConversationView {
                         peer: peer, name: chat.name(peer), username: chat.contacts[peer]?.username,
                         sharedGroups: chat.sharedGroupTitles(peer))
                 }
-                if earlierAvailable {
+                if ui.earlierAvailable {
                     Button("Earlier messages", action: earlier)
                         .font(.footnote)
                         .padding(.horizontal, 14)
@@ -135,7 +143,7 @@ extension FriendConversationView {
                         .background(VipiDesign.canvas, in: Capsule())
                         .contentShape(Capsule())
                 }
-                if loaded && messages.isEmpty {
+                if ui.loaded && ui.messages.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "lock.shield").font(.title2)
                             .accessibilityLabel("End-to-end encrypted")
@@ -149,14 +157,14 @@ extension FriendConversationView {
                     }.foregroundStyle(VipiDesign.secondary).padding(24).background(
                         VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 20))
                 }
-                let dayStarts = TimelineDayGrouping.dividerIDs(for: messages, id: \.id, date: messageDate)
+                let dayStarts = TimelineDayGrouping.dividerIDs(for: ui.messages, id: \.id, date: messageDate)
                 let restingHintID = restingReactionCornerMessageID
-                ForEach(messages) { item in
+                ForEach(ui.messages) { item in
                     let reactionEntries = messageReactions(item)
-                    let allowReaction = supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
-                    let isActionTarget = selectedActions == item.id && !isMessageRequest
+                    let allowReaction = ui.supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
+                    let isActionTarget = ui.selectedActions == item.id && !isMessageRequest
                     VStack(spacing: 10) {
-                        if let digest = unreadDigest, digest.firstUnreadMessageID == item.id {
+                        if let digest = ui.unreadDigest, digest.firstUnreadMessageID == item.id {
                             UnreadDigestCard(
                                 digest: digest,
                                 onJump: { targetID, targetTs in
@@ -164,7 +172,7 @@ extension FriendConversationView {
                                 },
                                 onDismiss: {
                                     withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
-                                        unreadDigest = nil
+                                        ui.unreadDigest = nil
                                     }
                                 }
                             )
@@ -176,12 +184,12 @@ extension FriendConversationView {
                         }
                         MessageBubbleRow(
                             outgoing: item.outgoing,
-                            highlighted: highlightedMessage == item.id,
+                            highlighted: ui.highlightedMessage == item.id,
                             isActionTarget: isActionTarget,
                             isPressed: state.chatReading.pressedMessageID == item.id.uuidString,
                             isCornerArming: state.chatReading.cornerArmingMessageID == item.id,
                             showRestingCornerHint: item.id == restingHintID
-                                && speech.transientModeMessageID != item.id.uuidString,
+                                && ui.speech.transientModeMessageID != item.id.uuidString,
                             onBubbleFrame: { frame in
                                 state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
                                 if !isMessageRequest {
@@ -189,7 +197,7 @@ extension FriendConversationView {
                                         .init(
                                             id: item.id, frame: frame, outgoing: item.outgoing,
                                             allowReaction: true
-                                        ) { selectedActions = item.id })
+                                        ) { ui.selectedActions = item.id })
                                 }
                             },
                             topOuterBadge: reactionEntries.contains { $0.emoji != nil }
@@ -198,9 +206,9 @@ extension FriendConversationView {
                                         targetID: item.id, account: chat.profile?.id ?? UUID(),
                                         entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
                                         name: authorName,
-                                        onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil,
-                            pronunciationBadge: speech.transientModeMessageID == item.id.uuidString
-                                ? speech.transientModeLabel : nil
+                                        onOpenBar: { if !isMessageRequest { ui.selectedActions = item.id } })) : nil,
+                            pronunciationBadge: ui.speech.transientModeMessageID == item.id.uuidString
+                                ? ui.speech.transientModeLabel : nil
                         ) {
                             BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
                                 if let reply = item.features?.reply {
@@ -229,7 +237,7 @@ extension FriendConversationView {
                                             MediaPlaybackButton(
                                                 manifest: attachment, available: chat.canViewPhoto(peer: peer),
                                                 vault: chat.vault,
-                                                autoAdvance: attachment.kind == .voice ? voiceAutoAdvance : nil,
+                                                autoAdvance: attachment.kind == .voice ? ui.voiceAutoAdvance : nil,
                                                 messageID: item.id,
                                                 senderName: authorName(
                                                     item.outgoing ? (chat.profile?.id ?? peer) : peer),
@@ -239,7 +247,7 @@ extension FriendConversationView {
                                                     }
                                                     : nil
                                             ) {
-                                                speech.stop()
+                                                ui.speech.stop()
                                                 return try await chat.openMedia(attachment, peer: peer)
                                             }
                                         }
@@ -255,18 +263,16 @@ extension FriendConversationView {
                                             .padding(.horizontal, 6).padding(.top, 6)
                                     } else if !item.hasVoiceOnlyPlaceholder {
                                         ConversationImmersionText(
-                                            text: item.text, id: item.id.uuidString, immersion: immersion,
-                                            speech: speech, paused: scrolling || (composing && !text.isEmpty),
-                                            metadata: nil, onVoiceHelp: { showVoiceHelp = true },
+                                            text: item.text, id: item.id.uuidString, immersion: ui.immersion,
+                                            speech: ui.speech,
+                                            paused: ui.scrolling || (ui.composing && !ui.text.isEmpty),
+                                            metadata: nil, onVoiceHelp: { ui.showVoiceHelp = true },
                                             onTranslationSetup: { pair in
-                                                downloadCoordinator.onCompleted = {
-                                                    Task { await immersion.refreshAvailability() }
-                                                }
-                                                downloadCoordinator.request(pairs: [pair])
+                                                requestDirectTranslationPairs([pair])
                                             },
                                             onReport: !item.outgoing && item.state != "imported"
-                                                ? { reporting = HumanReportSelection(message: item) } : nil,
-                                            playback: autoplay,
+                                                ? { ui.reporting = HumanReportSelection(message: item) } : nil,
+                                            playback: ui.autoplay,
                                             accessibilityMessageContext: messageAccessibilityContext(item))
                                     }
                                 }
@@ -285,7 +291,7 @@ extension FriendConversationView {
                             MessageSwipeActions(
                                 outgoing: item.outgoing,
                                 reply: { if !isMessageRequest { startReply(item) } },
-                                actions: { if !isMessageRequest { selectedActions = item.id } })
+                                actions: { if !isMessageRequest { ui.selectedActions = item.id } })
                         )
                         .onChange(of: isMessageRequest) { _, request in
                             state.chatReading.setBubbleActionAllowed(item.id, allowed: !request)
@@ -297,30 +303,30 @@ extension FriendConversationView {
                             messageFrames[item.id] = frame
                             reportVisibleMessages()
                             settleModeAnchor()
-                            if item.id == messages.last?.id { settleMeasuredLatest() }
+                            if item.id == ui.messages.last?.id { settleMeasuredLatest() }
                         }
                         .onDisappear {
                             messageFrames.removeValue(forKey: item.id)
                             state.chatReading.removeBubbleAction(item.id)
                             state.chatReading.removeBubbleFrame(for: item.id.uuidString)
                             state.chatReading.removeQuoteFrame(for: item.id.uuidString)
-                            overlayRegistry.items.removeValue(forKey: item.id)
+                            ui.overlayRegistry.items.removeValue(forKey: item.id)
                             reportVisibleMessages()
                         }
                         .qualificationRowGeometry(messageID: item.id, outgoing: item.outgoing)
                         .onGeometryChange(for: CGRect.self) { proxy in
                             proxy.frame(in: .named("conversation-timeline"))
                         } action: { frame in
-                            if item.id == messages.first?.id { firstMessageFrame = frame }
-                            if item.id == pageAnchorID { pageAnchorFrame = frame }
-                            if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
+                            if item.id == ui.messages.first?.id { firstMessageFrame = frame }
+                            if item.id == ui.pageAnchorID { pageAnchorFrame = frame }
+                            if item.id == ui.textSizeAnchorID { textSizeAnchorFrame = frame }
                         }
                         directRowBottomAccessories(for: item)
                     }
                     .zIndex(isActionTarget ? 10 : 0)
-                    .vipiMessageInsertionTransition(active: animateMessageInsertions, outgoing: item.outgoing)
+                    .vipiMessageInsertionTransition(active: ui.animateMessageInsertions, outgoing: item.outgoing)
                 }
-                let peerTypingVisible = chat.isPeerTyping(peer) && conversationActive
+                let peerTypingVisible = chat.isPeerTyping(peer) && ui.conversationActive
                 Group {
                     if peerTypingVisible {
                         TypingIndicatorBubble()
@@ -352,7 +358,8 @@ extension FriendConversationView {
                 )
                 Color.clear.frame(height: 8).id(Self.bottomScrollID)
             }.scrollTargetLayout(
-                isEnabled: followingLatest || pageRestore != nil || textSizeRestore != nil || quoteJump != nil
+                isEnabled: ui.followingLatest || ui.pageRestore != nil || ui.textSizeRestore != nil
+                    || ui.quoteJump != nil
             ).padding(.top, 10).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
         }.contentMargins(.horizontal, 18, for: .scrollContent)
             .clipped()
@@ -365,40 +372,40 @@ extension FriendConversationView {
                 timelineFrame = frame
                 reportVisibleMessages()
             }
-            .qualificationScrollGeometry(composing: composing)
-            .scrollPosition($position)
+            .qualificationScrollGeometry(composing: ui.composing)
+            .scrollPosition(Bindable(ui).position)
             .defaultScrollAnchor(canBottomAnchorInitial ? .bottom : nil, for: .initialOffset)
             .defaultScrollAnchor(sizeAnchorOwnsResize ? .bottom : nil, for: .sizeChanges)
             .onScrollPhaseChange { _, phase in
-                scrolling = phase.isScrolling
-                userScrolling = phase == .interacting || phase == .decelerating
+                ui.scrolling = phase.isScrolling
+                ui.userScrolling = phase == .interacting || phase == .decelerating
                 // A lazy row may finish measuring during a programmatic
                 // scroll. Its height change was intentionally not followed
                 // while moving; settle that new bottom once motion ends.
-                if phase == .idle, followingLatest, !copyOriginal.holdingLayout, textSizeRestore == nil,
+                if phase == .idle, ui.followingLatest, !ui.copyOriginal.holdingLayout, ui.textSizeRestore == nil,
                     abs(scrollOffset - measuredLatestScrollY) > 0.5
                 {
-                    viewportRestore?.cancel()
-                    viewportRestore = Task { @MainActor in
+                    ui.viewportRestore?.cancel()
+                    ui.viewportRestore = Task { @MainActor in
                         do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-                        guard followingLatest, !scrolling, !copyOriginal.holdingLayout else { return }
+                        guard ui.followingLatest, !ui.scrolling, !ui.copyOriginal.holdingLayout else { return }
                         scrollToLatest("idle_after_lazy_layout")
-                        viewportRestore = nil
+                        ui.viewportRestore = nil
                     }
                 }
-                if phase == .idle, !followingLatest, !copyOriginal.holdingLayout, pageRestore == nil,
-                    textSizeRestore == nil, readingRestore == nil
+                if phase == .idle, !ui.followingLatest, !ui.copyOriginal.holdingLayout, ui.pageRestore == nil,
+                    ui.textSizeRestore == nil, ui.readingRestore == nil
                 {
                     recordReadingAnchorsIfAvailable()
                 }
                 if phase == .tracking || phase == .interacting {
                     state.chatReading.setCornerArmingMessage(nil)
                     cancelPageRestoration()
-                    viewportRestore?.cancel()
-                    viewportRestore = nil
-                    textSizeRestore?.cancel()
-                    textSizeRestore = nil
-                    textSizeAnchorID = nil
+                    ui.viewportRestore?.cancel()
+                    ui.viewportRestore = nil
+                    ui.textSizeRestore?.cancel()
+                    ui.textSizeRestore = nil
+                    ui.textSizeAnchorID = nil
                 }
             }
             .onScrollGeometryChange(for: ConversationViewport.self) { geometry in
@@ -409,27 +416,28 @@ extension FriendConversationView {
                     bottomInset: geometry.contentInsets.bottom, topInset: geometry.contentInsets.top,
                     leadingInset: geometry.contentInsets.leading)
             } action: { old, new in
-                LiveImmersionQualification.recordViewportChange(
+                QualificationHooks.recordViewportChange(
                     offset: new.offset, visibleOffset: new.visibleOffset, height: new.height, content: new.content,
-                    bottomInset: new.bottomInset, topInset: new.topInset, followingLatest: followingLatest,
-                    scrolling: scrolling, userScrolling: userScrolling, composing: composing, draftEmpty: text.isEmpty)
+                    bottomInset: new.bottomInset, topInset: new.topInset, followingLatest: ui.followingLatest,
+                    scrolling: ui.scrolling, userScrolling: ui.userScrolling, composing: ui.composing,
+                    draftEmpty: ui.text.isEmpty)
                 viewportHeight = new.height
                 viewportContainerHeight = new.containerHeight
                 viewportTopInset = new.topInset
                 viewportBottomInset = new.bottomInset
                 viewportLeadingInset = new.leadingInset
                 scrollOffset = new.offset
-                if userScrolling && abs(new.offset - old.offset) > 8, selectedActions != nil {
-                    selectedActions = nil
+                if ui.userScrolling && abs(new.offset - old.offset) > 8, ui.selectedActions != nil {
+                    ui.selectedActions = nil
                 }
                 latestScrollY = new.latestScrollY
                 // Only a user's scroll changes reading intent. Lazy row
                 // estimates can briefly look like the bottom during a
                 // keyboard resize, even while reading much older messages.
-                if userScrolling {
-                    followingLatest = new.nearBottom
-                    if followingLatest {
-                        unseenIncoming.removeAll()
+                if ui.userScrolling {
+                    ui.followingLatest = new.nearBottom
+                    if ui.followingLatest {
+                        ui.unseenIncoming.removeAll()
                         try? chat.markRead(peer)
                     }
                     clearJumpBackIfReached()
@@ -442,44 +450,45 @@ extension FriendConversationView {
                     abs(old.height - new.height) > 0.5 || abs(old.bottomInset - new.bottomInset) > 0.5
                     || abs(old.topInset - new.topInset) > 0.5 || abs(old.leadingInset - new.leadingInset) > 0.5
                 let contentResized = abs(old.content - new.content) > 0.5
-                if !viewportResized && !contentResized && !followingLatest && !scrolling && !userScrolling
-                    && pageRestore == nil && textSizeRestore == nil && readingRestore == nil && modeAnchor == nil
+                if !viewportResized && !contentResized && !ui.followingLatest && !ui.scrolling && !ui.userScrolling
+                    && ui.pageRestore == nil && ui.textSizeRestore == nil && ui.readingRestore == nil
+                    && ui.modeAnchor == nil
                 {
                     recordReadingAnchorsIfAvailable()
-                } else if !viewportResized && followingLatest {
+                } else if !viewportResized && ui.followingLatest {
                     readingStableAnchors = []
                 }
-                if !copyOriginal.holdingLayout && !followingLatest && !userScrolling
-                    && pageRestore == nil && textSizeRestore == nil && modeAnchor == nil && viewportResized
+                if !ui.copyOriginal.holdingLayout && !ui.followingLatest && !ui.userScrolling
+                    && ui.pageRestore == nil && ui.textSizeRestore == nil && ui.modeAnchor == nil && viewportResized
                 {
                     let anchors = !readingStableAnchors.isEmpty ? readingStableAnchors : visibleReadingAnchors()
                     if let primary = anchors.first(where: { anchored in
-                        messages.contains { $0.id == anchored.message }
+                        ui.messages.contains { $0.id == anchored.message }
                     }) {
                         readingStableAnchors = anchors
-                        readingRestore?.cancel()
-                        readingRestore = Task { @MainActor in
+                        ui.readingRestore?.cancel()
+                        ui.readingRestore = Task { @MainActor in
                             await restoreReadingPosition(anchors: anchors, fallbackID: primary.message)
                         }
                     }
                 }
-                if !copyOriginal.holdingLayout && followingLatest && !scrolling && textSizeRestore == nil
+                if !ui.copyOriginal.holdingLayout && ui.followingLatest && !ui.scrolling && ui.textSizeRestore == nil
                     && !sizeAnchorOwnsResize && (viewportResized || contentResized)
                 {
-                    let keepLazySettle = contentResized || viewportRestore != nil
-                    viewportRestore?.cancel()
-                    viewportRestore = Task { @MainActor in
+                    let keepLazySettle = contentResized || ui.viewportRestore != nil
+                    ui.viewportRestore?.cancel()
+                    ui.viewportRestore = Task { @MainActor in
                         if viewportResized {
                             await Task.yield()
-                            guard !Task.isCancelled, followingLatest, !scrolling else { return }
+                            guard !Task.isCancelled, ui.followingLatest, !ui.scrolling else { return }
                             scrollToLatest("viewport_resized")
                         }
                         if keepLazySettle {
                             do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-                            guard followingLatest && !scrolling else { return }
+                            guard ui.followingLatest && !ui.scrolling else { return }
                             scrollToLatest("layout_settled")
                         }
-                        viewportRestore = nil
+                        ui.viewportRestore = nil
                     }
                 }
             }
@@ -487,9 +496,9 @@ extension FriendConversationView {
                 await chat.synchronize()
                 refresh()
             }
-            .onChange(of: messages.last?.id) { oldID, _ in
-                guard followingLatest else { return }
-                if oldID != nil && animateMessageInsertions {
+            .onChange(of: ui.messages.last?.id) { oldID, _ in
+                guard ui.followingLatest else { return }
+                if oldID != nil && ui.animateMessageInsertions {
                     withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                         scrollToLatest("newest_message")
                     }
@@ -497,26 +506,26 @@ extension FriendConversationView {
                     scrollToLatest("newest_message")
                 }
             }
-            .onChange(of: jumpRevision) { _, _ in
+            .onChange(of: ui.jumpRevision) { _, _ in
                 withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                     scrollToLatest("send")
                 }
             }
-            .onChange(of: chat.isPeerTyping(peer) && conversationActive) { _, typing in
-                if typing && followingLatest && !copyOriginal.holdingLayout {
+            .onChange(of: chat.isPeerTyping(peer) && ui.conversationActive) { _, typing in
+                if typing && ui.followingLatest && !ui.copyOriginal.holdingLayout {
                     withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                         scrollToLatest("peer_typing")
                     }
                 }
             }
-            .onChange(of: composing) { _, focused in
-                modeAnchorTask?.cancel()
-                modeAnchorTask = nil
-                modeAnchor = nil
-                if !followingLatest && !scrolling && readingRestore == nil {
+            .onChange(of: ui.composing) { _, focused in
+                ui.modeAnchorTask?.cancel()
+                ui.modeAnchorTask = nil
+                ui.modeAnchor = nil
+                if !ui.followingLatest && !ui.scrolling && ui.readingRestore == nil {
                     recordReadingAnchorsIfAvailable()
                 }
-                if focused && followingLatest && !copyOriginal.holdingLayout {
+                if focused && ui.followingLatest && !ui.copyOriginal.holdingLayout {
                     withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                         scrollToLatest("composer_focus")
                     }
@@ -526,27 +535,27 @@ extension FriendConversationView {
                 // Font changes invalidate every lazy row's measured height.
                 // Restore a semantic message anchor after the new layout,
                 // rather than keeping an offset calculated with old fonts.
-                let latest = followingLatest
+                let latest = ui.followingLatest
                 guard
                     let target = latest
-                        ? messages.last?.id
+                        ? ui.messages.last?.id
                         : (readingStableAnchors.first?.message
                             ?? visibleReadingAnchors().first?.message
-                            ?? messages.first { messageFrames[$0.id] != nil }?.id)
+                            ?? ui.messages.first { messageFrames[$0.id] != nil }?.id)
                 else { return }
                 cancelPageRestoration()
-                viewportRestore?.cancel()
-                viewportRestore = nil
-                textSizeRestore?.cancel()
-                textSizeAnchorID = target
+                ui.viewportRestore?.cancel()
+                ui.viewportRestore = nil
+                ui.textSizeRestore?.cancel()
+                ui.textSizeAnchorID = target
                 textSizeAnchorFrame = .zero
-                textSizeRestore = Task { @MainActor in
+                ui.textSizeRestore = Task { @MainActor in
                     do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-                    guard !scrolling else {
-                        textSizeRestore = nil
+                    guard !ui.scrolling else {
+                        ui.textSizeRestore = nil
                         return
                     }
-                    position.scrollTo(id: target, anchor: latest ? .bottom : .top)
+                    ui.position.scrollTo(id: target, anchor: latest ? .bottom : .top)
                     // Realizing a large lazy row can replace another size
                     // estimate after the initial ID scroll. Settle only this
                     // explicit font change against its measured row; never
@@ -554,14 +563,14 @@ extension FriendConversationView {
                     var settled = 0
                     for _ in 0..<8 {
                         do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
-                        guard textSizeAnchorID == target, !userScrolling,
-                            messages.contains(where: { $0.id == target })
+                        guard ui.textSizeAnchorID == target, !ui.userScrolling,
+                            ui.messages.contains(where: { $0.id == target })
                         else { return }
                         guard textSizeAnchorFrame.height > 0 else { continue }
                         let desired = latest ? viewportHeight - viewportBottomInset - 18 : 0
                         let actual = latest ? textSizeAnchorFrame.maxY : textSizeAnchorFrame.minY
                         let delta = actual - desired
-                        LiveImmersionQualification.recordTextSizeAnchor(
+                        QualificationHooks.recordTextSizeAnchor(
                             messageID: target, latest: latest, actual: actual, desired: desired, delta: delta)
                         if abs(delta) > 0.5 {
                             settled = 0
@@ -571,17 +580,17 @@ extension FriendConversationView {
                             if settled >= 2 { break }
                         }
                     }
-                    textSizeAnchorID = nil
-                    textSizeRestore = nil
+                    ui.textSizeAnchorID = nil
+                    ui.textSizeRestore = nil
                 }
             }
     }
 
     func jumpToLatestFromOverlay() {
         cancelPageRestoration()
-        jumpBack.dismiss()
-        followingLatest = true
-        unseenIncoming.removeAll()
+        ui.jumpBack.dismiss()
+        ui.followingLatest = true
+        ui.unseenIncoming.removeAll()
         try? chat.markRead(peer)
         withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
             scrollToLatest("explicit_latest")
@@ -604,14 +613,14 @@ extension FriendConversationView {
     func startReply(_ item: ChatItem) {
         guard let account = chat.profile?.id else { return }
         withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-            actionDraft.reply = actionTarget(item, account: account).quote
+            ui.actionDraft.reply = actionTarget(item, account: account).quote
         }
-        composing = true
+        ui.composing = true
     }
     func authorName(_ id: UUID) -> String { id == chat.profile?.id ? String(localized: "You") : chat.name(id) }
     @ViewBuilder func replyDecoration(_ item: ChatItem, reply: ChatFeatures.Reply) -> some View {
-        let original = quotedOriginalsSnapshot[reply.message_id]
-        let cached = original.flatMap { immersion.cachedTranslation($0.text, messageID: $0.id.uuidString) }
+        let original = ui.quotedOriginalsSnapshot[reply.message_id]
+        let cached = original.flatMap { ui.immersion.cachedTranslation($0.text, messageID: $0.id.uuidString) }
         let value = original.map { quotedText($0, reply: reply) } ?? reply.excerpt
         let jump: (() -> Void)? = original.map { orig in { jumpToQuote(orig) } }
         BubbleQuotedReplyCard(
@@ -633,7 +642,7 @@ extension FriendConversationView {
         if reply.kind != "text", let account = chat.profile?.id {
             return actionTarget(item, account: account).quote.excerpt
         }
-        guard let cached = immersion.cachedTranslation(item.text, messageID: item.id.uuidString) else {
+        guard let cached = ui.immersion.cachedTranslation(item.text, messageID: item.id.uuidString) else {
             return item.text
         }
         if state.immersionMode == .fullMessages {
@@ -654,7 +663,7 @@ extension FriendConversationView {
             .map(\.text).joined()
     }
     func messageReactions(_ item: ChatItem) -> [MessageReactions.Entry] {
-        reactionsSnapshot[item.id] ?? []
+        ui.reactionsSnapshot[item.id] ?? []
     }
     @ViewBuilder func actionMetadata(_ item: ChatItem) -> some View {
         if let account = chat.profile?.id {
@@ -662,23 +671,23 @@ extension FriendConversationView {
             let entries = messageReactions(item)
             MessageActionFooter(
                 target: target, account: account, entries: entries,
-                allowReaction: supportsReactions && ["accepted", "delivered", "read"].contains(item.state),
+                allowReaction: ui.supportsReactions && ["accepted", "delivered", "read"].contains(item.state),
                 metadataLabel: messageAccessibilityContext(item), name: authorName,
                 outgoing: item.outgoing, copyText: item.text,
                 onReport: !item.outgoing && item.state != "imported"
-                    ? { reporting = HumanReportSelection(message: item) } : nil,
-                isSaved: savedMessageIDs.contains(item.id),
+                    ? { ui.reporting = HumanReportSelection(message: item) } : nil,
+                isSaved: ui.savedMessageIDs.contains(item.id),
                 onToggleSave: !isMessageRequest ? { toggleSaveMessage(item) } : nil,
                 onRemind: !isMessageRequest ? { preset in scheduleMessageReminder(item, preset: preset) } : nil,
                 onPinDecision: !isMessageRequest && !blocked && item.collabObj == nil
                     && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    ? { collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
-                overlayRegistry: overlayRegistry,
+                    ? { ui.collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
+                overlayRegistry: ui.overlayRegistry,
                 reply: { startReply(item) },
                 react: { emoji in
                     _ = try await chat.sendReaction(peer: peer, target: item.id, author: target.sender, emoji: emoji)
                     await chat.synchronize()
-                }, selected: $selectedActions
+                }, selected: Bindable(ui).selectedActions
             ) { rowMetadata(item) }
         } else {
             rowMetadata(item)
@@ -696,8 +705,8 @@ extension FriendConversationView {
             timestamp: photoTimestamp,
             caption: photoCaption,
             vault: chat.vault,
-            immersion: immersion,
-            speech: speech,
+            immersion: ui.immersion,
+            speech: ui.speech,
             knownLanguage: state.knownLanguage,
             targetLanguage: languageSelection.target,
             zoomSourceID: "\(item.id.uuidString)-\(photo.id)",
@@ -714,8 +723,8 @@ extension FriendConversationView {
                 await chat.loadPhotoThumbnail(photo, peer: peer)
             },
             onSplitReceipt: { receipt in
-                collab.receiptSplitSeed = receipt
-                collab.showTabSplitSheet = true
+                ui.collab.receiptSplitSeed = receipt
+                ui.collab.showTabSplitSheet = true
             }
         ) {
             try await chat.viewPhoto(photo, peer: peer)

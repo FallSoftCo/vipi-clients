@@ -2,6 +2,9 @@ import AVFoundation
 import Foundation
 import UIKit
 import VipiCore
+import os
+
+private let pronunciationPlaybackLogger = Logger(subsystem: "co.fallsoft.vipi", category: "pronunciation-playback")
 
 extension PronunciationPlaybackMode {
     var isHuman: Bool {
@@ -205,7 +208,11 @@ extension SpeechPlayback {
                     }
                 } catch is CancellationError {
                     throw CancellationError()
-                } catch {}
+                } catch {
+                    pronunciationPlaybackLogger.debug(
+                        "Neural word bridge failed for \(code, privacy: .public): \(String(describing: type(of: error)), privacy: .public)"
+                    )
+                }
             }
             try Task.checkCancellation()
             guard let self else { return nil }

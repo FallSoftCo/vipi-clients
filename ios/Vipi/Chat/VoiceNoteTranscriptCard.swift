@@ -18,11 +18,11 @@ extension FriendConversationView {
                 isTrusted: peerTrustedAndActive,
                 captionsEnabled: state.voiceNoteCaptionsEnabled,
                 vault: chat.vault,
-                immersion: immersion,
+                immersion: ui.immersion,
                 knownLanguage: state.knownLanguage,
                 targetLanguage: languageSelection.target
             ) {
-                speech.stop()
+                ui.speech.stop()
                 return try await chat.openMedia(voiceAttachment, peer: peer)
             }
         }

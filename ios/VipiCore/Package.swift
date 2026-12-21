@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
@@ -14,8 +14,13 @@ let package = Package(
                 .copy("Resources/persian-reading.tsv.gz"),
                 .copy("Resources/urdu-reading.tsv.gz"),
                 .copy("Resources/hebrew-reading.tsv.gz")
-            ]
+            ],
+            swiftSettings: [.treatAllWarnings(as: .error)]
         ),
-        .testTarget(name: "VipiCoreTests", dependencies: ["VipiCore"])
+        .testTarget(
+            name: "VipiCoreTests",
+            dependencies: ["VipiCore"],
+            swiftSettings: [.treatAllWarnings(as: .error)]
+        )
     ]
 )

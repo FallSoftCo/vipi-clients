@@ -3,72 +3,72 @@ import SwiftUI
 import VipiCore
 
 extension FriendConversationView {
-    var messageTooLong: Bool { text.utf8.count > 32768 }
+    var messageTooLong: Bool { ui.text.utf8.count > 32768 }
     var editableDraft: Binding<String> {
         Binding(
-            get: { text },
+            get: { ui.text },
             set: { value in
-                guard loaded else { return }
+                guard ui.loaded else { return }
                 guard value.utf8.count <= ConversationHistory.maximumDraftBytes else {
-                    rejectedDraftEdit = true
+                    ui.rejectedDraftEdit = true
                     return
                 }
-                guard value != text else { return }
-                rejectedDraftEdit = false
-                text = value
+                guard value != ui.text else { return }
+                ui.rejectedDraftEdit = false
+                ui.text = value
                 chat.composerActivity(
                     peer,
-                    active: composing && scenePhase == .active
+                    active: ui.composing && scenePhase == .active
                         && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             })
     }
     var hasDraftText: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !ui.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     var showsSendButton: Bool {
-        hasDraftText && !voice.active && !voice.reviewing
+        hasDraftText && !ui.voice.active && !ui.voice.reviewing
     }
     var canSend: Bool {
-        loaded && hasDraftText && text.utf8.count <= 32768
+        ui.loaded && hasDraftText && ui.text.utf8.count <= 32768
     }
     func send(silent: Bool = false) {
-        let draft = text
+        let draft = ui.text
         let debouncer = ensureDraftDebouncer()
         debouncer.cancelAndClear()
         do {
             cancelPageRestoration()
-            let prepared = composerLens.consumePreparedPreview(for: draft)
-            try chat.send(draft, peer: peer, features: actionDraft.composed(draft), silent: silent) { messageID in
+            let prepared = ui.composerLens.consumePreparedPreview(for: draft)
+            try chat.send(draft, peer: peer, features: ui.actionDraft.composed(draft), silent: silent) { messageID in
                 if let prepared {
-                    immersion.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
+                    ui.immersion.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
                 }
             }
-            composerLens.didSend()
+            ui.composerLens.didSend()
             withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-                text = ""
-                actionDraft.reset()
-                sendQuietlyArmed = false
-                jumpBack.dismiss()
+                ui.text = ""
+                ui.actionDraft.reset()
+                ui.sendQuietlyArmed = false
+                ui.jumpBack.dismiss()
             }
-            if text.isEmpty {
+            if ui.text.isEmpty {
                 debouncer.persistCleared()
             }
-            error = nil
+            ui.error = nil
             chat.composerActivity(peer, active: false)
-            viewportRestore?.cancel()
-            viewportRestore = nil
-            textSizeRestore?.cancel()
-            textSizeRestore = nil
-            textSizeAnchorID = nil
-            followingLatest = true
-            unseenIncoming.removeAll()
-            jumpRevision += 1
+            ui.viewportRestore?.cancel()
+            ui.viewportRestore = nil
+            ui.textSizeRestore?.cancel()
+            ui.textSizeRestore = nil
+            ui.textSizeAnchorID = nil
+            ui.followingLatest = true
+            ui.unseenIncoming.removeAll()
+            ui.jumpRevision += 1
             refresh()
             offerReplyNotificationsAfterSend()
             Task { await chat.synchronize() }
         } catch {
             if !draft.isEmpty { debouncer.schedule(draft) }
-            self.error = ChatSession.explanation(error)
+            ui.error = ChatSession.explanation(error)
         }
     }
     @ViewBuilder private func composerErrorBanner(_ error: String) -> some View {
@@ -79,7 +79,7 @@ extension FriendConversationView {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("composer-send-error")
-            if !loaded {
+            if !ui.loaded {
                 Button("Try again") {
                     Task { await retryDirectRefreshAfterError() }
                 }
@@ -94,24 +94,24 @@ extension FriendConversationView {
     @ViewBuilder var recordingHint: some View {
         Text("Hold to record. Release to send.").font(.footnote).foregroundStyle(VipiDesign.secondary)
         Button("Record hands-free") {
-            composing = false
-            speech.stop()
-            voice.begin(lock: true)
+            ui.composing = false
+            ui.speech.stop()
+            ui.voice.begin(lock: true)
         }.font(.footnote.weight(.semibold)).frame(minHeight: 44).accessibilityIdentifier("voice-hands-free")
     }
     private var isCompactScreenHeight: Bool {
         ComposerLayoutPolicy.isCompactHeight(ComposerLayoutPolicy.currentWindowHeight())
     }
     private var shouldShowComposerNotificationPrompt: Bool {
-        !blocked && !isMessageRequest && notificationPrompt != nil && !PushNotifications.shared.canShowAlerts
-            && !(composing && (typeSize.isAccessibilitySize || isCompactScreenHeight))
+        !blocked && !isMessageRequest && ui.notificationPrompt != nil && !PushNotifications.shared.canShowAlerts
+            && !(ui.composing && (typeSize.isAccessibilitySize || isCompactScreenHeight))
     }
     private var hasComposerNotices: Bool {
         (!blocked && chat.changedIdentities.contains(peer))
-            || (!blocked && !(error ?? "").isEmpty)
+            || (!blocked && !(ui.error ?? "").isEmpty)
             || shouldShowComposerNotificationPrompt
-            || rejectedDraftEdit || messageTooLong
-            || autoplay.voiceNotice != nil
+            || ui.rejectedDraftEdit || messageTooLong
+            || ui.autoplay.voiceNotice != nil
     }
     @ViewBuilder private var composerNoticeStack: some View {
         if hasComposerNotices {
@@ -124,7 +124,7 @@ extension FriendConversationView {
                                 .foregroundStyle(VipiDesign.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                             Button {
-                                showSecurityNumber = true
+                                ui.showSecurityNumber = true
                             } label: {
                                 Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
                                     .frame(minHeight: 44)
@@ -140,22 +140,22 @@ extension FriendConversationView {
                             RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
                         )
                         .padding(.horizontal, 14)
-                    } else if !blocked, let error, !error.isEmpty {
+                    } else if !blocked, let error = ui.error, !error.isEmpty {
                         composerErrorBanner(error)
                     }
                     // A large optional card must not consume the transcript while
                     // an accessibility-size or compact 375x667 keyboard is open.
-                    if shouldShowComposerNotificationPrompt, let prompt = notificationPrompt {
+                    if shouldShowComposerNotificationPrompt, let prompt = ui.notificationPrompt {
                         ReplyNotificationInvitation(
                             previews: chat.previewsOutsideApp,
                             denied: PushNotifications.shared.authorization == .denied,
                             busy: PushNotifications.shared.busy, prompt: prompt,
                             notify: enableReplyNotifications, dismiss: dismissReplyNotifications)
                     }
-                    if rejectedDraftEdit || messageTooLong {
+                    if ui.rejectedDraftEdit || messageTooLong {
                         Text(
                             LocalizedStringKey(
-                                rejectedDraftEdit
+                                ui.rejectedDraftEdit
                                     ? "That text is too long. Your previous draft is still here."
                                     : "This message is too long. Send a shorter message.")
                         )
@@ -163,7 +163,7 @@ extension FriendConversationView {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 14).accessibilityIdentifier("message-length-notice")
                     }
-                    if let notice = autoplay.voiceNotice {
+                    if let notice = ui.autoplay.voiceNotice {
                         HStack(alignment: .top) {
                             Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
                                 horizontal: false, vertical: true)
@@ -183,9 +183,9 @@ extension FriendConversationView {
 
     var composer: some View {
         VStack(spacing: 9) {
-            if !blocked && !isMessageRequest && !voice.active, actionDraft.hasContext(for: text) {
+            if !blocked && !isMessageRequest && !ui.voice.active, ui.actionDraft.hasContext(for: ui.text) {
                 MessageComposerContext(
-                    draft: actionDraft, text: text, name: authorName, vault: chat.feedbackVault,
+                    draft: ui.actionDraft, text: ui.text, name: authorName, vault: chat.feedbackVault,
                     conversation: ConversationRef.direct(peer).storageKey,
                     vaultWork: chat.vaultWork
                 )
@@ -195,26 +195,26 @@ extension FriendConversationView {
             if blocked {
                 HStack {
                     Text("You blocked this person.").font(.subheadline)
-                    Button("Unblock") { confirmBlock = true }.disabled(blockBusy)
+                    Button("Unblock") { ui.confirmBlock = true }.disabled(ui.blockBusy)
                 }.padding(16).accessibilityIdentifier("conversation-blocked")
             } else if isMessageRequest {
                 MessageRequestDecisionBar(
                     name: chat.name(peer),
-                    busy: blockBusy,
+                    busy: ui.blockBusy,
                     onAccept: acceptMessageRequest,
-                    onDelete: { confirmDeleteRequest = true },
-                    onBlock: { confirmBlockRequest = true })
+                    onDelete: { ui.confirmDeleteRequest = true },
+                    onBlock: { ui.confirmBlockRequest = true })
             } else {
-                if voice.showHandsFree {
+                if ui.voice.showHandsFree {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 10) { recordingHint }
                         VStack(alignment: .leading, spacing: 2) { recordingHint }
                     }.padding(.horizontal, 14)
                 }
-                if let notice = voice.notice {
+                if let notice = ui.voice.notice {
                     voiceNoticeRow(notice)
                 }
-                if let cameraNotice {
+                if let cameraNotice = ui.cameraNotice {
                     HStack {
                         Text(cameraNotice.message).font(.footnote).foregroundStyle(VipiDesign.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -226,45 +226,45 @@ extension FriendConversationView {
                     .padding(.horizontal, 14)
                     .accessibilityIdentifier("camera-permission-notice")
                 }
-                if !voice.active, let peerTZ = peerTimeZoneIDForWhisper {
+                if !ui.voice.active, let peerTZ = peerTimeZoneIDForWhisper {
                     QuietHoursComposerWhisper(
                         peerName: chat.name(peer),
                         peerTimeZoneID: peerTZ,
                         canSendNow: canSend,
-                        quietArmed: sendQuietlyArmed,
+                        quietArmed: ui.sendQuietlyArmed,
                         onAction: handleQuietHoursWhisperTap
                     )
                 }
                 directFooterModeBar
                 HStack(alignment: .bottom, spacing: 6) {
-                    if voice.active {
-                        InlineVoiceStatus(voice: voice)
+                    if ui.voice.active {
+                        InlineVoiceStatus(voice: ui.voice)
                             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                     } else {
                         AttachmentComposeButton(
-                            chat: chat, peer: peer, immersion: immersion, speech: speech,
+                            chat: chat, peer: peer, immersion: ui.immersion, speech: ui.speech,
                             onOpen: {
-                                cameraNotice = nil
-                                composing = false
-                                composerLens.pause()
-                                speech.stop()
+                                ui.cameraNotice = nil
+                                ui.composing = false
+                                ui.composerLens.pause()
+                                ui.speech.stop()
                             },
                             onCommitted: {
-                                cameraNotice = nil
-                                followingLatest = true
+                                ui.cameraNotice = nil
+                                ui.followingLatest = true
                                 refresh()
                                 offerReplyNotificationsAfterSend()
                                 Task { await chat.synchronize() }
                             },
-                            onPlanTrip: { collab.showNewTripSheet = true },
-                            onSharedList: { collab.showNewChecklistSheet = true },
-                            onFindTime: { collab.showNewAvailabilitySheet = true },
+                            onPlanTrip: { ui.collab.showNewTripSheet = true },
+                            onSharedList: { ui.collab.showNewChecklistSheet = true },
+                            onFindTime: { ui.collab.showNewAvailabilitySheet = true },
                             onSplitTab: {
-                                collab.receiptSplitSeed = nil
-                                collab.showTabSplitSheet = true
+                                ui.collab.receiptSplitSeed = nil
+                                ui.collab.showTabSplitSheet = true
                             },
                             onCameraDenied: { message, showSettings in
-                                cameraNotice = (message, showSettings)
+                                ui.cameraNotice = (message, showSettings)
                             })
                         LiveComposerLensInput(
                             text: editableDraft,
@@ -274,33 +274,33 @@ extension FriendConversationView {
                                     fallback: String(localized: "Message")
                                 )
                                 : String(localized: "Message"),
-                            focus: $composing,
+                            focus: Bindable(ui).composing,
                             maximumBytes: ConversationHistory.maximumDraftBytes,
-                            rejected: { rejectedDraftEdit = true },
-                            controller: composerLens,
-                            immersion: immersion,
-                            speech: speech,
+                            rejected: { ui.rejectedDraftEdit = true },
+                            controller: ui.composerLens,
+                            immersion: ui.immersion,
+                            speech: ui.speech,
                             speechScopeID: peer.uuidString.lowercased(),
-                            enabled: loaded,
+                            enabled: ui.loaded,
                             accessibilityIdentifier: "message-input"
                         )
                     }
                     ComposerTrailingAction(
                         showsSend: showsSendButton,
                         canSend: canSend,
-                        voice: voice,
-                        micEnabled: loaded && chat.canViewPhoto(peer: peer),
+                        voice: ui.voice,
+                        micEnabled: ui.loaded && chat.canViewPhoto(peer: peer),
                         prepareMic: {
-                            composing = false
-                            composerLens.pause()
-                            speech.stop()
+                            ui.composing = false
+                            ui.composerLens.pause()
+                            ui.speech.stop()
                         },
                         onSend: { send(silent: false) },
                         onSendQuietly: { send(silent: true) },
-                        quietArmed: sendQuietlyArmed
+                        quietArmed: ui.sendQuietlyArmed
                     )
                 }
-                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voice.active)
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: ui.voice.active)
                 .padding(.horizontal, 14).padding(.bottom, 10)
             }
         }
@@ -310,31 +310,31 @@ extension FriendConversationView {
         .background(VipiDesign.canvas)
         .modifier(
             MessageComposerDraftObserver(
-                draft: actionDraft, text: text, vault: chat.feedbackVault,
+                draft: ui.actionDraft, text: ui.text, vault: chat.feedbackVault,
                 conversation: ConversationRef.direct(peer).storageKey,
                 vaultWork: chat.vaultWork)
         )
         .onAppear {
-            voice.bind(chat, peer: peer) {
-                followingLatest = true
+            ui.voice.bind(chat, peer: peer) {
+                ui.followingLatest = true
                 refresh()
                 offerReplyNotificationsAfterSend()
                 Task { await chat.synchronize() }
             }
         }
         .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in
-            if !allowed { voice.interruption() }
+            if !allowed { ui.voice.interruption() }
         }
-        .onChange(of: voice.recorder.phase) { _, _ in voice.recorderChanged() }
+        .onChange(of: ui.voice.recorder.phase) { _, _ in ui.voice.recorderChanged() }
         .onDisappear {
-            composerLens.teardown()
-            voice.interruption(leaving: true)
+            ui.composerLens.teardown()
+            ui.voice.interruption(leaving: true)
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 == AVAudioSession.InterruptionType.began.rawValue
             {
-                voice.interruption()
+                ui.voice.interruption()
             }
         }
         .onChange(of: scenePhase) { _, value in handleComposerScenePhase(value) }
@@ -343,16 +343,16 @@ extension FriendConversationView {
         } action: { value in
             composerFrame = value
             reportVisibleMessages()
-            LiveImmersionQualification.recordComposerGeometry(value)
+            QualificationHooks.recordComposerGeometry(value)
         }
     }
 
     private func handleComposerScenePhase(_ value: ScenePhase) {
-        if value == .background { voice.interruption() }
+        if value == .background { ui.voice.interruption() }
         if value == .active {
-            voice.clearDeniedNoticeIfAuthorized()
-            if cameraNotice != nil, AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
-                cameraNotice = nil
+            ui.voice.clearDeniedNoticeIfAuthorized()
+            if ui.cameraNotice != nil, AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
+                ui.cameraNotice = nil
             }
         }
     }
@@ -363,7 +363,7 @@ extension FriendConversationView {
                 .font(.footnote)
                 .foregroundStyle(VipiDesign.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if voice.denied {
+            if ui.voice.denied {
                 Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
             }
         }

@@ -90,25 +90,25 @@ extension GroupConversationView {
 
     @MainActor
     func refreshGroupMessagesAsync() async {
-        groupRefreshBox.messagesGeneration &+= 1
-        let gen = groupRefreshBox.messagesGeneration
+        ui.groupRefreshBox.messagesGeneration &+= 1
+        let gen = ui.groupRefreshBox.messagesGeneration
         let page = await groups.historyPageAsync(groupID, before: nil, limit: 50)
-        guard !groups.closed, groupRefreshBox.messagesGeneration == gen else { return }
-        if loadedMessages.isEmpty {
-            loadedMessages = page.messages.reversed()
-            historyPagination = GroupHistoryPagination(
+        guard !groups.closed, ui.groupRefreshBox.messagesGeneration == gen else { return }
+        if ui.loadedMessages.isEmpty {
+            ui.loadedMessages = page.messages.reversed()
+            ui.historyPagination = GroupHistoryPagination(
                 cursor: page.nextCursor,
                 hasMore: page.hasMore,
                 exhausted: !page.hasMore
             )
         } else {
             var byID: [UUID: GroupMessage] = [:]
-            byID.reserveCapacity(loadedMessages.count + page.messages.count)
-            for existing in loadedMessages { byID[existing.id] = existing }
+            byID.reserveCapacity(ui.loadedMessages.count + page.messages.count)
+            for existing in ui.loadedMessages { byID[existing.id] = existing }
             for fresh in page.messages { byID[fresh.id] = fresh }
-            loadedMessages = GroupMessage.sorted(Array(byID.values))
-            if historyPagination.cursor == nil && !historyPagination.exhausted {
-                historyPagination = GroupHistoryPagination(
+            ui.loadedMessages = GroupMessage.sorted(Array(byID.values))
+            if ui.historyPagination.cursor == nil && !ui.historyPagination.exhausted {
+                ui.historyPagination = GroupHistoryPagination(
                     cursor: page.nextCursor,
                     hasMore: page.hasMore,
                     exhausted: !page.hasMore
@@ -119,7 +119,7 @@ extension GroupConversationView {
     }
 
     func loadEarlierGroupMessages() {
-        guard historyPagination.hasMore else { return }
+        guard ui.historyPagination.hasMore else { return }
         Task { @MainActor in
             await loadEarlierGroupMessagesAsync()
         }
@@ -127,20 +127,20 @@ extension GroupConversationView {
 
     @MainActor
     func loadEarlierGroupMessagesAsync() async {
-        guard historyPagination.hasMore else { return }
-        groupRefreshBox.messagesGeneration &+= 1
-        let gen = groupRefreshBox.messagesGeneration
-        let page = await groups.historyPageAsync(groupID, before: historyPagination.cursor, limit: 50)
-        guard !groups.closed, groupRefreshBox.messagesGeneration == gen else { return }
-        let existingIDs = Set(loadedMessages.map(\.id))
+        guard ui.historyPagination.hasMore else { return }
+        ui.groupRefreshBox.messagesGeneration &+= 1
+        let gen = ui.groupRefreshBox.messagesGeneration
+        let page = await groups.historyPageAsync(groupID, before: ui.historyPagination.cursor, limit: 50)
+        guard !groups.closed, ui.groupRefreshBox.messagesGeneration == gen else { return }
+        let existingIDs = Set(ui.loadedMessages.map(\.id))
         let older = page.messages.reversed().filter { !existingIDs.contains($0.id) }
         if !older.isEmpty {
-            loadedMessages = GroupMessage.sorted(older + loadedMessages)
+            ui.loadedMessages = GroupMessage.sorted(older + ui.loadedMessages)
         }
-        historyPagination.cursor = page.nextCursor
-        historyPagination.hasMore = page.hasMore
+        ui.historyPagination.cursor = page.nextCursor
+        ui.historyPagination.hasMore = page.hasMore
         if !page.hasMore {
-            historyPagination.exhausted = true
+            ui.historyPagination.exhausted = true
         }
         await refreshGroupBodySnapshotsAsync()
     }
@@ -153,12 +153,12 @@ extension GroupConversationView {
 
     @MainActor
     func refreshGroupBodySnapshotsAsync() async {
-        groupRefreshBox.snapshotsGeneration &+= 1
-        let snapGen = groupRefreshBox.snapshotsGeneration
+        ui.groupRefreshBox.snapshotsGeneration &+= 1
+        let snapGen = ui.groupRefreshBox.snapshotsGeneration
         let store = groups.store
         let cryptoBox = VaultWorkBox(groups.crypto)
         let targetGroupID = groupID
-        let targets: [(id: UUID, author: UUID)] = loadedMessages.map { ($0.id, $0.sender) }
+        let targets: [(id: UUID, author: UUID)] = ui.loadedMessages.map { ($0.id, $0.sender) }
         let ref = ConversationRef.group(targetGroupID)
         let nowMs = chat.now
         let latch = groups.closedState
@@ -175,58 +175,58 @@ extension GroupConversationView {
             let held = ((try? cryptoBox.value.heldEnvelopes()) ?? []).filter { $0.group_id == targetGroupID }
             return (reactions, decisions, trips, held)
         }
-        guard !groups.closed, groupRefreshBox.snapshotsGeneration == snapGen, let loaded else { return }
-        groupReactionsSnapshot = loaded.0
-        groupActiveDecisionsSnapshot = loaded.1
-        groupActiveTripsSnapshot = loaded.2
-        heldMessagesSnapshot = loaded.3
+        guard !groups.closed, ui.groupRefreshBox.snapshotsGeneration == snapGen, let loaded else { return }
+        ui.groupReactionsSnapshot = loaded.0
+        ui.groupActiveDecisionsSnapshot = loaded.1
+        ui.groupActiveTripsSnapshot = loaded.2
+        ui.heldMessagesSnapshot = loaded.3
     }
 
     func currentGroupReadingAnchorID() -> UUID? {
-        if followingLatest {
+        if ui.followingLatest {
             return messages.last?.id
         }
-        return messages.last { visibleMessages.contains($0.id) }?.id ?? messages.last?.id
+        return messages.last { ui.visibleMessages.contains($0.id) }?.id ?? messages.last?.id
     }
 
     func jumpToGroupMessage(_ targetID: UUID, source: JumpBackSource, recordAnchor: Bool = true) {
         Task { @MainActor in
             if !messages.contains(where: { $0.id == targetID }) {
                 for _ in 0..<40 {
-                    guard !groups.closed, historyPagination.hasMore else { break }
+                    guard !groups.closed, ui.historyPagination.hasMore else { break }
                     await loadEarlierGroupMessagesAsync()
                     if messages.contains(where: { $0.id == targetID }) { break }
                 }
             }
             guard !groups.closed, messages.contains(where: { $0.id == targetID }) else { return }
             if recordAnchor {
-                jumpBack.recordJump(
+                ui.jumpBack.recordJump(
                     from: currentGroupReadingAnchorID(),
                     to: targetID,
-                    wasFollowingLatest: followingLatest,
+                    wasFollowingLatest: ui.followingLatest,
                     source: source
                 )
             }
-            followingLatest = false
-            activeDrawerJumpID = targetID
+            ui.followingLatest = false
+            ui.activeDrawerJumpID = targetID
         }
     }
 
     func returnFromGroupJumpBack() {
-        guard let anchor = jumpBack.consume() else { return }
+        guard let anchor = ui.jumpBack.consume() else { return }
         if anchor.wasFollowingLatest {
-            followingLatest = true
-            unseenIncoming.removeAll()
-            groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
-            scrollToLatestRevision += 1
+            ui.followingLatest = true
+            ui.unseenIncoming.removeAll()
+            groups.markRead(groupID, visible: ui.visibleMessages.union(ui.unseenIncoming))
+            ui.scrollToLatestRevision += 1
             return
         }
         jumpToGroupMessage(anchor.returnMessageID, source: anchor.source, recordAnchor: false)
     }
 
     func captureGroupUnreadDigestIfNeeded() {
-        guard !didCaptureUnreadDigest else { return }
-        didCaptureUnreadDigest = true
+        guard !ui.didCaptureUnreadDigest else { return }
+        ui.didCaptureUnreadDigest = true
         let prefs = groups.preferences(groupID)
         let unreadIncoming = messages.filter {
             $0.sender != groups.account && $0.delivery == .received
@@ -245,11 +245,11 @@ extension GroupConversationView {
                 voiceCount: 0
             )
         }
-        unreadDigest = UnreadDigestBuilder.build(from: projections)
+        ui.unreadDigest = UnreadDigestBuilder.build(from: projections)
     }
 
     func reloadGroupSavedMessages() {
-        savedMessageIDs = SavedMessageStore.savedIDs(groups.store.vault, ref: .group(groupID))
+        ui.savedMessageIDs = SavedMessageStore.savedIDs(groups.store.vault, ref: .group(groupID))
     }
 
     func toggleSaveGroupMessage(_ message: GroupMessage) {
@@ -304,28 +304,28 @@ extension GroupConversationView {
     }
 
     func showGroupQoLToast(_ message: String, openSettings: Bool = false) {
-        qolToastTask?.cancel()
+        ui.qolToastTask?.cancel()
         let next = QoLToastState(message: message, showOpenSettings: openSettings)
         withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-            qolToast = next
+            ui.qolToast = next
         }
-        qolToastTask = Task { @MainActor in
+        ui.qolToastTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(openSettings ? 5 : 3))
-            guard !Task.isCancelled, qolToast?.id == next.id else { return }
+            guard !Task.isCancelled, ui.qolToast?.id == next.id else { return }
             withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
-                qolToast = nil
+                ui.qolToast = nil
             }
         }
     }
 
     func residentGroupSearchTranslations() -> [String: [String]] {
         var map: [String: [String]] = [:]
-        for (identity, value) in immersion.translations {
+        for (identity, value) in ui.immersion.translations {
             map[identity.messageID.lowercased(), default: []] += [
                 value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
             ]
         }
-        for (identity, value) in immersion.linkTitles {
+        for (identity, value) in ui.immersion.linkTitles {
             map[identity.messageID.lowercased(), default: []] += [
                 value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
             ]
@@ -334,51 +334,53 @@ extension GroupConversationView {
     }
 
     func offerGroupNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
-        guard isActiveMember, notificationPrompt == nil else { return }
-        notificationTask?.cancel()
-        notificationTask = Task { @MainActor in
+        guard isActiveMember, ui.notificationPrompt == nil else { return }
+        ui.notificationTask?.cancel()
+        ui.notificationTask = Task { @MainActor in
             if trigger == .receivedMessage {
                 try? await Task.sleep(for: .milliseconds(550))
-                guard !Task.isCancelled, !scrolling else { return }
+                guard !Task.isCancelled, !ui.scrolling else { return }
             }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive,
-                autoplay.sceneActive && UIApplication.shared.applicationState == .active, isActiveMember
+            guard !Task.isCancelled, ui.conversationActive,
+                ui.autoplay.sceneActive && UIApplication.shared.applicationState == .active, isActiveMember
             else { return }
-            if trigger == .receivedMessage, scrolling { return }
+            if trigger == .receivedMessage, ui.scrolling { return }
             let notifications = PushNotifications.shared
             guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
             else { return }
-            notificationPrompt = .init(targetName: group?.title ?? "", trigger: trigger, isGroup: true)
+            ui.notificationPrompt = .init(targetName: group?.title ?? "", trigger: trigger, isGroup: true)
         }
     }
 
     func dismissGroupNotifications() {
-        notificationPrompt = nil
+        ui.notificationPrompt = nil
         NotificationPromptCoordinator.shared.dismiss(.conversation)
     }
 
     func enableGroupNotifications() {
         let notifications = PushNotifications.shared
-        notificationPrompt = nil
+        ui.notificationPrompt = nil
         NotificationPromptCoordinator.shared.recordConversationHandled()
         if notifications.authorization == .denied {
             openNotificationSettings(using: openURL)
         } else {
-            restoreNotificationFocus = composing
-            notificationTask = Task { @MainActor in
+            ui.restoreNotificationFocus = ui.composing
+            ui.notificationTask = Task { @MainActor in
                 await notifications.enable()
-                guard !Task.isCancelled, conversationActive else { return }
-                if autoplay.sceneActive && UIApplication.shared.applicationState == .active, restoreNotificationFocus {
-                    composing = true
-                    restoreNotificationFocus = false
+                guard !Task.isCancelled, ui.conversationActive else { return }
+                if ui.autoplay.sceneActive && UIApplication.shared.applicationState == .active,
+                    ui.restoreNotificationFocus
+                {
+                    ui.composing = true
+                    ui.restoreNotificationFocus = false
                 }
             }
         }
     }
 
     func toggleMode() {
-        autoplay.stop(speech: speech)
+        ui.autoplay.stop(speech: ui.speech)
         state.chatReading.cancelInteractions()
         state.immersionMode = state.immersionMode.next
     }
@@ -386,12 +388,12 @@ extension GroupConversationView {
     func toggleAutoplay() {
         state.chatReading.cancelPendingPlayback()
         if group?.largeRoomBehavior.continuousTtsAutoplayAllowed == false {
-            autoplay.stop(speech: speech)
+            ui.autoplay.stop(speech: ui.speech)
             showGroupQoLToast(String(localized: "Tap any message to hear it in large groups."))
             return
         }
-        autoplay.toggle(
+        ui.autoplay.toggle(
             snapshot: messages.map { .init(id: $0.renderID, text: $0.text) },
-            immersion: immersion, speech: speech)
+            immersion: ui.immersion, speech: ui.speech)
     }
 }

@@ -85,23 +85,23 @@ extension FriendConversationView {
     }
 
     func currentReadingAnchorID() -> UUID? {
-        if followingLatest {
-            return messages.last?.id
+        if ui.followingLatest {
+            return ui.messages.last?.id
         }
         return visibleReadingAnchors().first?.message
-            ?? messages.first { messageFrames[$0.id] != nil }?.id
-            ?? messages.last?.id
+            ?? ui.messages.first { messageFrames[$0.id] != nil }?.id
+            ?? ui.messages.last?.id
     }
 
     func clearJumpBackIfReached() {
-        guard jumpBack.isVisible else { return }
+        guard ui.jumpBack.isVisible else { return }
         let viewport = visibleTimeline
         let visibleIDs = Set(
             messageFrames.compactMap { id, frame in
                 frame.height > 0 && frame.intersects(viewport) ? id : nil
             }
         )
-        jumpBack.clearIfReached(visibleMessageIDs: visibleIDs, nearBottom: followingLatest)
+        ui.jumpBack.clearIfReached(visibleMessageIDs: visibleIDs, nearBottom: ui.followingLatest)
     }
 
     func jumpToMessage(
@@ -111,10 +111,10 @@ extension FriendConversationView {
         recordAnchor: Bool = true
     ) {
         if recordAnchor {
-            jumpBack.recordJump(
+            ui.jumpBack.recordJump(
                 from: currentReadingAnchorID(),
                 to: id,
-                wasFollowingLatest: followingLatest,
+                wasFollowingLatest: ui.followingLatest,
                 source: source
             )
         }
@@ -122,12 +122,12 @@ extension FriendConversationView {
             peer.uuidString.lowercased() + "/" + String(format: "%019lld", max(0, $0)) + "/"
                 + id.uuidString.lowercased()
         }
-        quoteJump?.cancel()
-        quoteJump = Task {
+        ui.quoteJump?.cancel()
+        ui.quoteJump = Task {
             var pages: [ChatItem] = []
-            var head = messages.map(\.cursor).min()
+            var head = ui.messages.map(\.cursor).min()
             var loadedPages = 0
-            while !messages.contains(where: { $0.id == id }), let cursor = head, loadedPages < 12 {
+            while !ui.messages.contains(where: { $0.id == id }), let cursor = head, loadedPages < 12 {
                 if let targetCursor, !(targetCursor < cursor) { break }
                 guard !Task.isCancelled else { return }
                 guard let page = try? chat.messages(peer, before: cursor),
@@ -140,23 +140,24 @@ extension FriendConversationView {
                 head = oldestCursor
                 await Task.yield()
             }
-            guard !Task.isCancelled, conversationActive else { return }
+            guard !Task.isCancelled, ui.conversationActive else { return }
             if !pages.isEmpty {
-                let visible = Set(messages.map(\.id))
-                messages = (pages.filter { !visible.contains($0.id) } + messages).sorted(by: ChatItem.isOrderedBefore)
+                let visible = Set(ui.messages.map(\.id))
+                ui.messages = (pages.filter { !visible.contains($0.id) } + ui.messages)
+                    .sorted(by: ChatItem.isOrderedBefore)
             }
-            guard messages.contains(where: { $0.id == id }) else { return }
-            followingLatest = false
-            highlightedMessage = id
+            guard ui.messages.contains(where: { $0.id == id }) else { return }
+            ui.followingLatest = false
+            ui.highlightedMessage = id
             do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
             guard !Task.isCancelled else { return }
             withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                position.scrollTo(id: id, anchor: .center)
+                ui.position.scrollTo(id: id, anchor: .center)
             }
             try? await Task.sleep(for: .milliseconds(1200))
             if !Task.isCancelled {
-                highlightedMessage = nil
-                quoteJump = nil
+                ui.highlightedMessage = nil
+                ui.quoteJump = nil
             }
         }
     }
@@ -166,12 +167,12 @@ extension FriendConversationView {
     }
 
     func returnFromJumpBack() {
-        guard let anchor = jumpBack.consume() else { return }
+        guard let anchor = ui.jumpBack.consume() else { return }
         if anchor.wasFollowingLatest {
             jumpToLatestFromOverlay()
             return
         }
-        let existingTimestamp = messages.first(where: { $0.id == anchor.returnMessageID })?.createdAt
+        let existingTimestamp = ui.messages.first(where: { $0.id == anchor.returnMessageID })?.createdAt
         jumpToMessage(
             id: anchor.returnMessageID,
             timestampMs: existingTimestamp,
@@ -187,7 +188,7 @@ extension FriendConversationView {
         else { return }
 
         // Ensure enough history is loaded to cover the unread slice (bounded to 400 messages).
-        var working = messages
+        var working = ui.messages
         var head = working.map(\.cursor).min()
         var pagesFetched = 0
         while working.filter({ !$0.outgoing && $0.state != "imported" }).count < initialUnreadCount,
@@ -203,8 +204,8 @@ extension FriendConversationView {
             head = oldestCursor
             pagesFetched += 1
         }
-        if working.count > messages.count {
-            messages = working
+        if working.count > ui.messages.count {
+            ui.messages = working
         }
 
         let incoming = working.filter { !$0.outgoing && $0.state != "imported" }
@@ -222,15 +223,15 @@ extension FriendConversationView {
                 voiceCount: item.attachments.filter { $0.kind == .voice }.count
             )
         }
-        unreadDigest = UnreadDigestBuilder.build(from: projections)
+        ui.unreadDigest = UnreadDigestBuilder.build(from: projections)
     }
 
     func reloadSavedMessages() {
         guard let vault = chat.vault, !isMessageRequest else {
-            savedMessageIDs = []
+            ui.savedMessageIDs = []
             return
         }
-        savedMessageIDs = SavedMessageStore.savedIDs(vault, ref: conversationRef)
+        ui.savedMessageIDs = SavedMessageStore.savedIDs(vault, ref: conversationRef)
     }
 
     func toggleSaveMessage(_ item: ChatItem) {
@@ -285,16 +286,16 @@ extension FriendConversationView {
     }
 
     func showQoLToast(_ message: String, openSettings: Bool = false) {
-        qolToastTask?.cancel()
+        ui.qolToastTask?.cancel()
         let next = QoLToastState(message: message, showOpenSettings: openSettings)
         withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-            qolToast = next
+            ui.qolToast = next
         }
-        qolToastTask = Task { @MainActor in
+        ui.qolToastTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(openSettings ? 5 : 3))
-            guard !Task.isCancelled, qolToast?.id == next.id else { return }
+            guard !Task.isCancelled, ui.qolToast?.id == next.id else { return }
             withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
-                qolToast = nil
+                ui.qolToast = nil
             }
         }
     }
@@ -304,13 +305,13 @@ extension FriendConversationView {
             send(silent: true)
         } else {
             withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-                sendQuietlyArmed.toggle()
+                ui.sendQuietlyArmed.toggle()
             }
         }
     }
 
     func handleVoiceNoteFinished(attachmentID: String, rate: Float) {
-        let entries = messages.map { item in
+        let entries = ui.messages.map { item in
             VoiceTimelineEntry(
                 messageID: item.id,
                 voiceAttachmentID: item.attachments.first(where: { $0.kind == .voice })?.id
@@ -319,22 +320,22 @@ extension FriendConversationView {
         guard let next = VoicePlaybackResumeStore.nextConsecutiveVoiceNote(after: attachmentID, in: entries) else {
             return
         }
-        voiceAutoAdvance.requestPlay(attachmentID: next.attachmentID, rate: rate)
+        ui.voiceAutoAdvance.requestPlay(attachmentID: next.attachmentID, rate: rate)
         if messageFrames[next.messageID] == nil || !visibleTimeline.intersects(messageFrames[next.messageID] ?? .zero) {
             withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                position.scrollTo(id: next.messageID, anchor: .center)
+                ui.position.scrollTo(id: next.messageID, anchor: .center)
             }
         }
     }
 
     func residentSearchTranslations() -> [String: [String]] {
         var map: [String: [String]] = [:]
-        for (identity, value) in immersion.translations {
+        for (identity, value) in ui.immersion.translations {
             map[identity.messageID.lowercased(), default: []] += [
                 value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
             ]
         }
-        for (identity, value) in immersion.linkTitles {
+        for (identity, value) in ui.immersion.linkTitles {
             map[identity.messageID.lowercased(), default: []] += [
                 value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
             ]
@@ -394,18 +395,18 @@ extension FriendConversationView {
         } else {
             actionMetadata(item)
                 .contextMenu {
-                    Button("Report message", systemImage: "flag") { reporting = HumanReportSelection(message: item) }
+                    Button("Report message", systemImage: "flag") { ui.reporting = HumanReportSelection(message: item) }
                 }
-                .accessibilityAction(named: "Report message") { reporting = HumanReportSelection(message: item) }
+                .accessibilityAction(named: "Report message") { ui.reporting = HumanReportSelection(message: item) }
         }
     }
 
     @ViewBuilder func messageMetadata(_ item: ChatItem) -> some View {
-        let index = messages.firstIndex { $0.id == item.id } ?? 0
-        let previous = index > 0 ? messageDate(messages[index - 1]) : nil
+        let index = ui.messages.firstIndex { $0.id == item.id } ?? 0
+        let previous = index > 0 ? messageDate(ui.messages[index - 1]) : nil
         let time = MessageTimelineMetadata.timeLabel(for: messageDate(item), previous: previous)
         let displayedTime = time ?? messageDate(item).formatted(date: .omitted, time: .shortened)
-        let isSaved = savedMessageIDs.contains(item.id)
+        let isSaved = ui.savedMessageIDs.contains(item.id)
         let showMutedBell = item.outgoing && item.silent
         let layout =
             typeSize.isAccessibilitySize

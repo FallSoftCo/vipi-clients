@@ -84,13 +84,13 @@ extension FriendConversationView {
             group: nil,
             ref: .direct(peer),
             accountID: selfID,
-            immersion: immersion,
+            immersion: ui.immersion,
             nameForID: authorName,
             onRefresh: refresh,
             onToast: { showQoLToast($0) },
             onJumpToMessage: { msgID in
                 withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
-                    footerMode = .chat
+                    ui.footerMode = .chat
                 }
                 jumpToMessage(id: msgID, timestampMs: nil, source: .mediaDrawer, recordAnchor: true)
             }
@@ -100,10 +100,10 @@ extension FriendConversationView {
     @ViewBuilder var directDecisionPinStrip: some View {
         if directCollabContext != nil {
             DecisionPinStrip(
-                decisions: activeDecisionsSnapshot,
-                dismissedIDs: collab.dismissedDecisionIDs,
-                onOpen: { collab.openDecision($0.decisionID) },
-                onDismiss: { collab.dismissDecisionBanner($0) }
+                decisions: ui.activeDecisionsSnapshot,
+                dismissedIDs: ui.collab.dismissedDecisionIDs,
+                onOpen: { ui.collab.openDecision($0.decisionID) },
+                onDismiss: { ui.collab.dismissDecisionBanner($0) }
             )
             .vipiBannerTransition()
         }
@@ -111,7 +111,7 @@ extension FriendConversationView {
 
     @ViewBuilder var directHeaderCallButton: some View {
         if canOpenMediaDrawer, !blocked, !chat.changedIdentities.contains(peer),
-            headerViewport == 0 || headerViewport >= 360
+            ui.headerViewport == 0 || ui.headerViewport >= 360
         {
             Image(systemName: "phone.fill")
                 .font(.subheadline.weight(.semibold))
@@ -120,7 +120,7 @@ extension FriendConversationView {
                 .contentShape(Rectangle())
                 .onTapGesture { startDirectVoiceCall() }
                 .onLongPressGesture(minimumDuration: 0.45) {
-                    collab.showCallMeSheet = true
+                    ui.collab.showCallMeSheet = true
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Voice call \(chat.name(peer))"))
@@ -128,7 +128,7 @@ extension FriendConversationView {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { startDirectVoiceCall() }
                 .accessibilityAction(named: String(localized: "Ask for a call back")) {
-                    collab.showCallMeSheet = true
+                    ui.collab.showCallMeSheet = true
                 }
                 .accessibilityIdentifier("conversation-voice-call")
         }
@@ -140,8 +140,8 @@ extension FriendConversationView {
             return
         }
         let voiceCalls = chat.ensureVoiceCalls()
-        speech.stop()
-        autoplay.stop(speech: speech)
+        ui.speech.stop()
+        ui.autoplay.stop(speech: ui.speech)
         let priorErrorRevision = voiceCalls.lastErrorRevision
         Task { @MainActor in
             do {
@@ -156,7 +156,7 @@ extension FriendConversationView {
     }
 
     @ViewBuilder var directCallMeStickyBanner: some View {
-        if !blocked, !isMessageRequest, let activePing = activeCallMeSnapshot {
+        if !blocked, !isMessageRequest, let activePing = ui.activeCallMeSnapshot {
             CallMeStickyBanner(
                 record: activePing,
                 peerName: chat.name(peer),
@@ -177,7 +177,7 @@ extension FriendConversationView {
                 Spacer(minLength: 4)
                 Button("Leave card") {
                     chat.voiceCalls?.dismissMissedCallFollowUp()
-                    collab.showCallMeSheet = true
+                    ui.collab.showCallMeSheet = true
                 }
                 .font(.caption.weight(.semibold))
                 .buttonStyle(.borderedProminent)
@@ -360,7 +360,7 @@ extension FriendConversationView {
                     vault: chat.vault,
                     identityChangeLocked: chat.isPaymentLockedForIdentityChange(peer: peer),
                     revision: chat.revision,
-                    onVerifyIdentity: { showSecurityNumber = true },
+                    onVerifyIdentity: { ui.showSecurityNumber = true },
                     onMarkSent: { railKind in
                         sendDirectTabSplitMarkSent(
                             splitID: paymentReq.splitID,
@@ -400,13 +400,13 @@ extension FriendConversationView {
                     accountID: selfID,
                     revision: chat.revision,
                     nowMs: chat.now,
-                    onOpenTrip: { collab.openTrip($0) },
-                    onOpenChecklist: { collab.openChecklist($0) },
-                    onOpenAvailability: { collab.openAvailability($0) },
-                    onOpenDecision: { collab.openDecision($0) }
+                    onOpenTrip: { ui.collab.openTrip($0) },
+                    onOpenChecklist: { ui.collab.openChecklist($0) },
+                    onOpenAvailability: { ui.collab.openAvailability($0) },
+                    onOpenDecision: { ui.collab.openDecision($0) }
                 )
             } else if let callMe = item.callMe, callMe.action == .request {
-                let active = activeCallMeSnapshot?.payload.id == callMe.id
+                let active = ui.activeCallMeSnapshot?.payload.id == callMe.id
                 CallMeTimelinePill(payload: callMe, outgoing: item.outgoing, isActive: active)
             }
         }

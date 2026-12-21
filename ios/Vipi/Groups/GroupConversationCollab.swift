@@ -89,13 +89,13 @@ extension GroupConversationView {
             group: group,
             ref: .group(groupID),
             accountID: groups.account,
-            immersion: immersion,
+            immersion: ui.immersion,
             nameForID: authorName,
             onRefresh: { refreshGroupMessages() },
             onToast: { showGroupQoLToast($0) },
             onJumpToMessage: { msgID in
                 withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
-                    footerMode = .chat
+                    ui.footerMode = .chat
                 }
                 jumpToGroupMessage(msgID, source: .mediaDrawer, recordAnchor: true)
             }
@@ -105,10 +105,10 @@ extension GroupConversationView {
     @ViewBuilder var groupDecisionPinStrip: some View {
         if groupCollabContext != nil {
             DecisionPinStrip(
-                decisions: groupActiveDecisionsSnapshot,
-                dismissedIDs: collab.dismissedDecisionIDs,
-                onOpen: { collab.openDecision($0.decisionID) },
-                onDismiss: { collab.dismissDecisionBanner($0) }
+                decisions: ui.groupActiveDecisionsSnapshot,
+                dismissedIDs: ui.collab.dismissedDecisionIDs,
+                onOpen: { ui.collab.openDecision($0.decisionID) },
+                onDismiss: { ui.collab.dismissDecisionBanner($0) }
             )
             .vipiBannerTransition()
         }
@@ -116,7 +116,7 @@ extension GroupConversationView {
 
     private var hasVisibleGroupDecisionPin: Bool {
         groupCollabContext != nil
-            && groupActiveDecisionsSnapshot.contains { !collab.dismissedDecisionIDs.contains($0.decisionID) }
+            && ui.groupActiveDecisionsSnapshot.contains { !ui.collab.dismissedDecisionIDs.contains($0.decisionID) }
     }
 
     @ViewBuilder var groupTopBannerStack: some View {
@@ -138,7 +138,7 @@ extension GroupConversationView {
                     )
                     .font(.subheadline)
                     .foregroundStyle(VipiDesign.ink)
-                    Button("Open Group info") { showInfo = true }
+                    Button("Open Group info") { ui.showInfo = true }
                         .font(.subheadline.weight(.semibold))
                 }
                 .padding()
@@ -155,27 +155,27 @@ extension GroupConversationView {
                 .background(VipiDesign.surface)
                 .vipiBannerTransition()
             } else {
-                LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
                     .padding(.horizontal, 18)
-                if let toast = qolToast {
+                if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,
                         showOpenSettings: toast.showOpenSettings,
-                        onDismiss: { qolToast = nil }
+                        onDismiss: { ui.qolToast = nil }
                     )
                     .vipiBannerTransition()
                 } else if decisionPinActive {
                     groupDecisionPinStrip
-                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
+                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: ui.composing)
                 } else {
-                    ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
+                    ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
                         .padding(.horizontal, 18)
-                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
+                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: ui.composing)
                     ChatGesturesFloatingBanner(
-                        reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
-                        onOpenGuide: { showGesturesGuide = true },
+                        reading: state.chatReading, composing: ui.composing, dismissed: ui.gesturesGuideDismissed,
+                        onOpenGuide: { ui.showGesturesGuide = true },
                         onDismiss: {
-                            gesturesGuideDismissed = true
+                            ui.gesturesGuideDismissed = true
                             ChatGesturesGuideStore.dismiss(groups.store.vault)
                         })
                 }
@@ -260,10 +260,10 @@ extension GroupConversationView {
                 accountID: groups.account,
                 revision: groups.revision,
                 nowMs: chat.now,
-                onOpenTrip: { collab.openTrip($0) },
-                onOpenChecklist: { collab.openChecklist($0) },
-                onOpenAvailability: { collab.openAvailability($0) },
-                onOpenDecision: { collab.openDecision($0) }
+                onOpenTrip: { ui.collab.openTrip($0) },
+                onOpenChecklist: { ui.collab.openChecklist($0) },
+                onOpenAvailability: { ui.collab.openAvailability($0) },
+                onOpenDecision: { ui.collab.openDecision($0) }
             )
             .padding(.horizontal, 6)
         }

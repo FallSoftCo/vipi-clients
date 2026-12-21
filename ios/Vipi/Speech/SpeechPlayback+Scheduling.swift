@@ -86,16 +86,22 @@ extension SpeechPlayback {
         scheduledFrames += frameLength
         let id = UUID()
         scheduled.insert(id)
-        LiveImmersionQualification.recordSpeechFileScheduled(
+        QualificationHooks.recordSpeechFileScheduled(
             messageID: message, fileName: audio.file.lastPathComponent,
             frames: frameLength, sampleRate: format.sampleRate)
         let finishChunk: @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void = { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, request == self.epoch else { return }
-                LiveImmersionQualification.recordSpeechFilePlayedBack(
+                #if DEBUG
+                let sampleTime =
+                    self.player.flatMap { node in
+                        node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0)?.sampleTime }
+                    } ?? 0
+                QualificationHooks.recordSpeechFilePlayedBack(
                     messageID: message, fileName: audio.file.lastPathComponent,
                     frames: frameLength, sampleRate: format.sampleRate,
-                    player: self.player, engineRunning: self.engine?.isRunning == true)
+                    sampleTime: sampleTime, engineRunning: self.engine?.isRunning == true)
+                #endif
                 self.scheduled.remove(id)
                 if self.scheduled.isEmpty {
                     if self.schedulingFinished {

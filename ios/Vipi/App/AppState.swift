@@ -3,29 +3,7 @@ import Observation
 import SwiftUI
 import VipiCore
 
-struct VipiLanguage: Identifiable, Hashable {
-    let id: String
-    let name: String
-    let localName: String
-    // UI locale is independent of the language selected for immersion.
-    var localizedName: String {
-        let locale = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0) } ?? .current
-        return locale.localizedString(forLanguageCode: id) ?? name
-    }
-    /// Source UI copy only; the practice face is always produced on device.
-    let exampleGreeting: String
-    static let initial = LocalLanguageCatalog.languages
-    static func named(_ code: String) -> Self { initial.first { $0.id == code } ?? initial[0] }
-}
-
 enum OnboardingStep: String { case welcome, language, tutorial, account }
-enum ImmersionMode: String, CaseIterable, Identifiable {
-    case incremental, fullMessages
-    var id: String { rawValue }
-    var title: String { self == .fullMessages ? String(localized: "Deep") : String(localized: "Shallow") }
-    var symbolName: String { self == .fullMessages ? "anchor" : "water.waves" }
-    var next: Self { self == .fullMessages ? .incremental : .fullMessages }
-}
 
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system, light, dark

@@ -390,11 +390,11 @@ extension FriendConversationView {
             ),
             onMatchLanguage: { target in
                 languageSelection.select(target)
-                downloadCoordinator.request(
+                ui.downloadCoordinator.request(
                     languages: [state.knownLanguage, target],
                     source: state.knownLanguage,
                     target: target,
-                    sampleTexts: messages.map(\.text)
+                    sampleTexts: ui.messages.map(\.text)
                 )
             },
             peerTimeZoneID: (!isMessageRequest && !blocked) ? chat.peerTimezoneHint(direct: peer)?.tz : nil,

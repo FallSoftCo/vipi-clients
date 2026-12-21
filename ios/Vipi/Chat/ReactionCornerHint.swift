@@ -115,8 +115,8 @@ struct ReactionCornerBubbleGlow<S: InsettableShape>: View {
 
 extension FriendConversationView {
     var restingReactionCornerMessageID: UUID? {
-        guard !reactionCornerRetired, !isMessageRequest, supportsReactions else { return nil }
-        return messages.last { item in
+        guard !ui.reactionCornerRetired, !isMessageRequest, ui.supportsReactions else { return nil }
+        return ui.messages.last { item in
             let reactionCapable = ["accepted", "delivered", "read"].contains(item.state)
             let hasReactions = messageReactions(item).contains { $0.emoji != nil }
             return reactionCapable && !hasReactions
@@ -125,6 +125,6 @@ extension FriendConversationView {
 
     func recordReactionOverlayOpen() {
         let count = ReactionCornerHintStore.recordOpen(chat.feedbackVault)
-        reactionCornerRetired = ReactionCornerHintPolicy.isRetired(openCount: count)
+        ui.reactionCornerRetired = ReactionCornerHintPolicy.isRetired(openCount: count)
     }
 }

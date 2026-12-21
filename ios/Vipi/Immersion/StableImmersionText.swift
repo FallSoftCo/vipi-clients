@@ -291,12 +291,6 @@ final class ImmersionWordAttachment: NSTextAttachment {
 
 /// UITextView exposes attachment links without names. A standard UIKit
 /// accessibility container supplies readable text and named native word actions.
-struct ImmersionTextFace: Equatable {
-    let scope: UUID
-    let message: String
-    let mode: ImmersionMode
-}
-
 @MainActor final class ImmersionTextContainer: UIView {
     let textView: ImmersionNativeTextView = {
         let storage = NSTextStorage(), layout = ImmersionHighlightLayoutManager()
@@ -318,7 +312,12 @@ struct ImmersionTextFace: Equatable {
     override func layoutSubviews() {
         super.layoutSubviews()
         textView.frame = bounds
-        qualificationGeometry.recordParagraphGeometry(for: textView)
+        #if DEBUG
+        if QualificationHooks.isFullMessageGeometryEnabled() {
+            let rect = textView.convert(textView.bounds, to: nil)
+            qualificationGeometry.recordParagraphGeometry(rect: rect, text: textView.attributedText.string)
+        }
+        #endif
     }
     func refreshAccessibility() {
         paragraph.activate = textView.onPlayMessage
@@ -566,9 +565,11 @@ struct StableImmersionText: UIViewRepresentable {
             for: baseLanguage, text: isShallow ? result.original : current.string,
             preferDominantLanguage: isShallow)
         view.semanticContentAttribute = primaryDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
-        LiveImmersionQualification.recordNativeFace(
+        #if DEBUG
+        QualificationHooks.recordNativeFace(
             showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
             original: originalForCopy ?? result.original, displayed: view.visibleText())
+        #endif
         let arabicLang = ArabicTypography.preferredLanguage(primary: practiceLanguage, secondary: baseLanguage)
         view.currentFaceVariants =
             reservedSentences.isEmpty

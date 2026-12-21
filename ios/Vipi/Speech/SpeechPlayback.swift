@@ -208,7 +208,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                     let next = word.map { ActiveWord(range: $0.range, text: $0.text) }
                     if self.activeWord != next {
                         self.activeWord = next
-                        LiveImmersionQualification.recordSpeechActiveWord(
+                        QualificationHooks.recordSpeechActiveWord(
                             messageID: self.activeMessage ?? "", sampleTime: sample,
                             start: next?.range.location ?? -1, length: next?.range.length ?? 0)
                     }
@@ -485,7 +485,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         guard ready, (pair != nil || hasHumanPackForAnySpan(spans) || hasAvailableTTSVoice(for: spans)) else {
             return
         }
-        LiveImmersionQualification.recordSpeech(message, spans: spans)
+        QualificationHooks.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
         stop(keepSessionActive: true)

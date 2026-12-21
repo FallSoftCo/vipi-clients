@@ -86,82 +86,82 @@ struct ConversationViewport: Equatable {
 
 extension FriendConversationView {
     var messageFrames: [UUID: CGRect] {
-        get { timelineGeometry.messageFrames }
-        nonmutating set { timelineGeometry.messageFrames = newValue }
+        get { ui.timelineGeometry.messageFrames }
+        nonmutating set { ui.timelineGeometry.messageFrames = newValue }
     }
     var timelineFrame: CGRect {
-        get { timelineGeometry.timelineFrame }
+        get { ui.timelineGeometry.timelineFrame }
         nonmutating set {
-            timelineGeometry.timelineFrame = newValue
+            ui.timelineGeometry.timelineFrame = newValue
             syncBottomResizeAnchor()
         }
     }
     var composerFrame: CGRect {
-        get { timelineGeometry.composerFrame }
-        nonmutating set { timelineGeometry.composerFrame = newValue }
+        get { ui.timelineGeometry.composerFrame }
+        nonmutating set { ui.timelineGeometry.composerFrame = newValue }
     }
     var peerTypingFrame: CGRect {
-        get { timelineGeometry.peerTypingFrame }
-        nonmutating set { timelineGeometry.peerTypingFrame = newValue }
+        get { ui.timelineGeometry.peerTypingFrame }
+        nonmutating set { ui.timelineGeometry.peerTypingFrame = newValue }
     }
     var viewportTopInset: CGFloat {
-        get { timelineGeometry.viewportTopInset }
-        nonmutating set { timelineGeometry.viewportTopInset = newValue }
+        get { ui.timelineGeometry.viewportTopInset }
+        nonmutating set { ui.timelineGeometry.viewportTopInset = newValue }
     }
     var viewportContainerHeight: CGFloat {
-        get { timelineGeometry.viewportContainerHeight }
-        nonmutating set { timelineGeometry.viewportContainerHeight = newValue }
+        get { ui.timelineGeometry.viewportContainerHeight }
+        nonmutating set { ui.timelineGeometry.viewportContainerHeight = newValue }
     }
     var viewportHeight: CGFloat {
-        get { timelineGeometry.viewportHeight }
-        nonmutating set { timelineGeometry.viewportHeight = newValue }
+        get { ui.timelineGeometry.viewportHeight }
+        nonmutating set { ui.timelineGeometry.viewportHeight = newValue }
     }
     var viewportBottomInset: CGFloat {
-        get { timelineGeometry.viewportBottomInset }
-        nonmutating set { timelineGeometry.viewportBottomInset = newValue }
+        get { ui.timelineGeometry.viewportBottomInset }
+        nonmutating set { ui.timelineGeometry.viewportBottomInset = newValue }
     }
     var viewportLeadingInset: CGFloat {
-        get { timelineGeometry.viewportLeadingInset }
-        nonmutating set { timelineGeometry.viewportLeadingInset = newValue }
+        get { ui.timelineGeometry.viewportLeadingInset }
+        nonmutating set { ui.timelineGeometry.viewportLeadingInset = newValue }
     }
     var latestScrollY: CGFloat {
-        get { timelineGeometry.latestScrollY }
+        get { ui.timelineGeometry.latestScrollY }
         nonmutating set {
-            timelineGeometry.latestScrollY = newValue
+            ui.timelineGeometry.latestScrollY = newValue
             syncBottomResizeAnchor()
         }
     }
     var scrollOffset: CGFloat {
-        get { timelineGeometry.scrollOffset }
-        nonmutating set { timelineGeometry.scrollOffset = newValue }
+        get { ui.timelineGeometry.scrollOffset }
+        nonmutating set { ui.timelineGeometry.scrollOffset = newValue }
     }
     var firstMessageFrame: CGRect {
-        get { timelineGeometry.firstMessageFrame }
-        nonmutating set { timelineGeometry.firstMessageFrame = newValue }
+        get { ui.timelineGeometry.firstMessageFrame }
+        nonmutating set { ui.timelineGeometry.firstMessageFrame = newValue }
     }
     var pageAnchorFrame: CGRect {
-        get { timelineGeometry.pageAnchorFrame }
-        nonmutating set { timelineGeometry.pageAnchorFrame = newValue }
+        get { ui.timelineGeometry.pageAnchorFrame }
+        nonmutating set { ui.timelineGeometry.pageAnchorFrame = newValue }
     }
     var textSizeAnchorFrame: CGRect {
-        get { timelineGeometry.textSizeAnchorFrame }
-        nonmutating set { timelineGeometry.textSizeAnchorFrame = newValue }
+        get { ui.timelineGeometry.textSizeAnchorFrame }
+        nonmutating set { ui.timelineGeometry.textSizeAnchorFrame = newValue }
     }
     var reportedIncoming: Set<UUID> {
-        get { timelineGeometry.reportedIncoming }
-        nonmutating set { timelineGeometry.reportedIncoming = newValue }
+        get { ui.timelineGeometry.reportedIncoming }
+        nonmutating set { ui.timelineGeometry.reportedIncoming = newValue }
     }
     var reportedOutgoing: Set<UUID> {
-        get { timelineGeometry.reportedOutgoing }
-        nonmutating set { timelineGeometry.reportedOutgoing = newValue }
+        get { ui.timelineGeometry.reportedOutgoing }
+        nonmutating set { ui.timelineGeometry.reportedOutgoing = newValue }
     }
     var readingStableAnchors: [ReadingPositionAnchor] {
-        get { timelineGeometry.readingStableAnchors }
-        nonmutating set { timelineGeometry.readingStableAnchors = newValue }
+        get { ui.timelineGeometry.readingStableAnchors }
+        nonmutating set { ui.timelineGeometry.readingStableAnchors = newValue }
     }
     func syncBottomResizeAnchor() {
         let next = visibleTimeline.height > 120 && latestScrollY > -viewportTopInset + 1
-        if canAnchorBottomResize != next { canAnchorBottomResize = next }
+        if ui.canAnchorBottomResize != next { ui.canAnchorBottomResize = next }
     }
     var visibleTimeline: CGRect {
         ChatMessageVisibility.viewport(
@@ -169,11 +169,11 @@ extension FriendConversationView {
             topInset: viewportTopInset, bottomInset: viewportBottomInset, composer: composerFrame)
     }
     func reportVisibleMessages() {
-        LiveImmersionQualification.recordTimelineViewportAndRows(viewport: visibleTimeline, rows: messageFrames)
+        QualificationHooks.recordTimelineViewportAndRows(viewport: visibleTimeline, rows: messageFrames)
         var incoming = Set<UUID>(), outgoing = Set<UUID>()
         if canReportVisible {
             let viewport = visibleTimeline
-            for item in messages where item.state != "imported" {
+            for item in ui.messages where item.state != "imported" {
                 guard let frame = messageFrames[item.id], frame.height > 0 else { continue }
                 guard ChatMessageVisibility.containsReadableMessage(frame, in: viewport) else { continue }
                 if item.outgoing { outgoing.insert(item.id) } else { incoming.insert(item.id) }
@@ -185,48 +185,49 @@ extension FriendConversationView {
         chat.visibleMessages(
             peer, incoming: incoming.sorted { $0.uuidString < $1.uuidString },
             outgoing: outgoing.sorted { $0.uuidString < $1.uuidString })
-        LiveImmersionQualification.recordVisibleGeometry(
+        QualificationHooks.recordVisibleGeometry(
             viewport: visibleTimeline, incoming: incoming, outgoing: outgoing, foreground: canReportVisible)
     }
     func captureModeAnchor(for mode: ImmersionMode) {
-        modeAnchorTask?.cancel()
-        modeAnchorTask = nil
-        modeAnchor = nil
-        LiveImmersionQualification.recordModeSwitch(
-            next: mode.rawValue, followingLatest: followingLatest, composing: composing, count: messages.count,
+        ui.modeAnchorTask?.cancel()
+        ui.modeAnchorTask = nil
+        ui.modeAnchor = nil
+        QualificationHooks.recordModeSwitch(
+            next: mode.rawValue, followingLatest: ui.followingLatest, composing: ui.composing, count: ui.messages.count,
             offset: scrollOffset, bottomInset: viewportBottomInset)
-        if followingLatest {
-            viewportRestore?.cancel()
-            viewportRestore = nil
+        if ui.followingLatest {
+            ui.viewportRestore?.cancel()
+            ui.viewportRestore = nil
             // Keep the existing visual position while the new face measures.
             // The size-change anchor and an explicit scroll cannot both own
             // this resize without applying the keyboard inset twice.
             return
         }
-        guard !scrolling, pageRestore == nil, textSizeRestore == nil else { return }
+        guard !ui.scrolling, ui.pageRestore == nil, ui.textSizeRestore == nil else { return }
         let viewport = visibleTimeline
         let visible = messageFrames.filter { $0.value.intersects(viewport) }
         guard let first = visible.min(by: { $0.value.minY < $1.value.minY }) else { return }
-        modeAnchor = .init(
+        ui.modeAnchor = .init(
             message: first.key, top: first.value.minY - viewport.minY,
             mode: mode, visibleIDs: Set(visible.keys))
     }
     func settleModeAnchor() {
-        guard modeAnchor != nil, modeAnchorTask == nil else { return }
-        modeAnchorTask = Task { @MainActor in
+        guard ui.modeAnchor != nil, ui.modeAnchorTask == nil else { return }
+        ui.modeAnchorTask = Task { @MainActor in
             // Read all updated lazy-row frames from the same layout pass.
             do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
-            modeAnchorTask = nil
-            guard let anchor = modeAnchor, !followingLatest, !userScrolling, !copyOriginal.holdingLayout,
-                immersion.mode == anchor.mode, let row = messageFrames[anchor.message]
+            ui.modeAnchorTask = nil
+            guard let anchor = ui.modeAnchor, !ui.followingLatest, !ui.userScrolling, !ui.copyOriginal.holdingLayout,
+                ui.immersion.mode == anchor.mode, let row = messageFrames[anchor.message]
             else { return }
             let delta = row.minY - visibleTimeline.minY - anchor.top
             if abs(delta) > 0.5 {
                 scrollVertically(to: scrollOffset + delta)
-            } else if messages.lazy.filter({ anchor.visibleIDs.contains($0.id) }).allSatisfy({
-                immersion.phase(for: immersion.identity(messageID: $0.id.uuidString, text: $0.text)) != .translating
+            } else if ui.messages.lazy.filter({ anchor.visibleIDs.contains($0.id) }).allSatisfy({
+                ui.immersion.phase(for: ui.immersion.identity(messageID: $0.id.uuidString, text: $0.text))
+                    != .translating
             }) {
-                modeAnchor = nil
+                ui.modeAnchor = nil
             }
         }
     }
@@ -254,10 +255,10 @@ extension FriendConversationView {
         for step in 0..<14 {
             await Task.yield()
             guard !Task.isCancelled else { return }
-            guard !followingLatest, !userScrolling, !copyOriginal.holdingLayout,
-                messages.contains(where: { $0.id == fallbackID })
+            guard !ui.followingLatest, !ui.userScrolling, !ui.copyOriginal.holdingLayout,
+                ui.messages.contains(where: { $0.id == fallbackID })
             else {
-                readingRestore = nil
+                ui.readingRestore = nil
                 return
             }
             if let match = anchors.first(where: { messageFrames[$0.message] != nil }),
@@ -296,24 +297,24 @@ extension FriendConversationView {
                 settled = 0
                 if step >= 2 && !didIDFallback {
                     didIDFallback = true
-                    position.scrollTo(id: fallbackID, anchor: .top)
+                    ui.position.scrollTo(id: fallbackID, anchor: .top)
                 }
             }
             do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
         }
         guard !Task.isCancelled else { return }
-        readingRestore = nil
-        if !followingLatest && !userScrolling { recordReadingAnchorsIfAvailable() }
+        ui.readingRestore = nil
+        if !ui.followingLatest && !ui.userScrolling { recordReadingAnchorsIfAvailable() }
     }
     func cancelPageRestoration() {
-        modeAnchorTask?.cancel()
-        modeAnchorTask = nil
-        modeAnchor = nil
-        pageRestore?.cancel()
-        pageRestore = nil
-        pageAnchorID = nil
-        readingRestore?.cancel()
-        readingRestore = nil
+        ui.modeAnchorTask?.cancel()
+        ui.modeAnchorTask = nil
+        ui.modeAnchor = nil
+        ui.pageRestore?.cancel()
+        ui.pageRestore = nil
+        ui.pageAnchorID = nil
+        ui.readingRestore?.cancel()
+        ui.readingRestore = nil
         readingStableAnchors = []
     }
     func scrollVertically(to y: CGFloat) {
@@ -322,20 +323,23 @@ extension FriendConversationView {
         // Preserve that inset explicitly when restoring a vertical position.
         // ScrollPosition points start at content origin, while UIKit geometry
         // reports contentOffset with the top inset subtracted. Convert once.
-        position.scrollTo(x: -viewportLeadingInset, y: y + viewportTopInset)
+        ui.position.scrollTo(x: -viewportLeadingInset, y: y + viewportTopInset)
     }
     func settleMeasuredLatest() {
-        guard followingLatest, !scrolling, !copyOriginal.holdingLayout, textSizeRestore == nil else { return }
-        viewportRestore?.cancel()
-        viewportRestore = Task { @MainActor in
+        guard ui.followingLatest, !ui.scrolling, !ui.copyOriginal.holdingLayout, ui.textSizeRestore == nil else {
+            return
+        }
+        ui.viewportRestore?.cancel()
+        ui.viewportRestore = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-            guard followingLatest, !scrolling, !copyOriginal.holdingLayout else { return }
+            guard ui.followingLatest, !ui.scrolling, !ui.copyOriginal.holdingLayout else { return }
             scrollToLatest("measured_latest_row")
-            viewportRestore = nil
+            ui.viewportRestore = nil
         }
     }
     var measuredLatestScrollY: CGFloat {
-        guard let last = messages.last, let frame = messageFrames[last.id], frame.height > 0, visibleTimeline.height > 0
+        guard let last = ui.messages.last, let frame = messageFrames[last.id], frame.height > 0,
+            visibleTimeline.height > 0
         else { return latestScrollY }
         let bottom =
             chat.isPeerTyping(peer) && peerTypingFrame.height > 0 ? max(frame.maxY, peerTypingFrame.maxY) : frame.maxY
@@ -347,17 +351,17 @@ extension FriendConversationView {
         return min(latestScrollY, max(-viewportTopInset, desired))
     }
     func scrollToLatest(_ reason: String) {
-        guard !copyOriginal.holdingLayout else { return }
+        guard !ui.copyOriginal.holdingLayout else { return }
         let target = measuredLatestScrollY
         guard abs(scrollOffset - target) > 0.5 else { return }
-        LiveImmersionQualification.recordLatestScrollCommand(
+        QualificationHooks.recordLatestScrollCommand(
             reason: reason, target: target, topInset: viewportTopInset, fallback: latestScrollY,
             leadingInset: viewportLeadingInset, offset: scrollOffset, viewportHeight: viewportHeight,
-            bottomInset: viewportBottomInset, followingLatest: followingLatest, scrolling: scrolling)
-        if let last = messages.last, messageFrames[last.id] != nil {
+            bottomInset: viewportBottomInset, followingLatest: ui.followingLatest, scrolling: ui.scrolling)
+        if let last = ui.messages.last, messageFrames[last.id] != nil {
             scrollVertically(to: target)
         } else {
-            position.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
+            ui.position.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
         }
     }
     struct DirectRefreshPayload: Sendable {
@@ -442,19 +446,19 @@ extension FriendConversationView {
 
     @MainActor
     func retryDirectRefreshAfterError() async {
-        timelineGeometry.resetForManualRetry()
-        error = nil
+        ui.timelineGeometry.resetForManualRetry()
+        ui.error = nil
         await refreshAsync()
     }
 
     @MainActor
     func refreshAsync() async {
-        timelineGeometry.refreshGeneration &+= 1
-        let gen = timelineGeometry.refreshGeneration
-        let wasLoaded = loaded
-        let previousIDs = Set(messages.map(\.id))
-        let existingMessages = messages
-        let shouldMarkRead = followingLatest && scenePhase == .active
+        ui.timelineGeometry.refreshGeneration &+= 1
+        let gen = ui.timelineGeometry.refreshGeneration
+        let wasLoaded = ui.loaded
+        let previousIDs = Set(ui.messages.map(\.id))
+        let existingMessages = ui.messages
+        let shouldMarkRead = ui.followingLatest && scenePhase == .active
         let hasUnread = chat.threads.contains(where: { $0.peer == peer && $0.unread > 0 })
         let initialUnreadCount = chat.threads.first(where: { $0.peer == peer })?.unread ?? 0
         let account = chat.profile?.id
@@ -480,42 +484,42 @@ extension FriendConversationView {
                     hasUnread: hasUnread, allowCallMe: allowCallMe, nowMs: nowMs, storageKey: storageKey, ref: ref,
                     isCurrent: isCurrent)
             }
-            guard !Task.isCancelled, timelineGeometry.refreshGeneration == gen else { return }
-            timelineGeometry.busyRetryCount = 0
-            timelineGeometry.busyRetryTask?.cancel()
-            timelineGeometry.busyRetryTask = nil
+            guard !Task.isCancelled, ui.timelineGeometry.refreshGeneration == gen else { return }
+            ui.timelineGeometry.busyRetryCount = 0
+            ui.timelineGeometry.busyRetryTask?.cancel()
+            ui.timelineGeometry.busyRetryTask = nil
             let ids = Set(payload.current.map(\.id))
-            if wasLoaded && !followingLatest {
-                unseenIncoming.formUnion(
+            if wasLoaded && !ui.followingLatest {
+                ui.unseenIncoming.formUnion(
                     payload.current.filter { !$0.outgoing && $0.state != "imported" && !previousIDs.contains($0.id) }
                         .map(\.id))
             }
-            let updated = (payload.current + messages.filter { !ids.contains($0.id) })
+            let updated = (payload.current + ui.messages.filter { !ids.contains($0.id) })
                 .sorted(by: ChatItem.isOrderedBefore)
-            let hasNewRows = updated.count > messages.count || updated.contains { !previousIDs.contains($0.id) }
+            let hasNewRows = updated.count > ui.messages.count || updated.contains { !previousIDs.contains($0.id) }
             if wasLoaded && hasNewRows {
-                animateMessageInsertions = true
+                ui.animateMessageInsertions = true
                 withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
-                    messages = updated
+                    ui.messages = updated
                 }
             } else {
-                messages = updated
+                ui.messages = updated
             }
-            if !loaded {
-                if text.isEmpty { text = payload.compose ?? "" }
-                if actionDraft.reply == nil && actionDraft.preview == nil {
-                    actionDraft.restore(payload.savedFeatures)
+            if !ui.loaded {
+                if ui.text.isEmpty { ui.text = payload.compose ?? "" }
+                if ui.actionDraft.reply == nil && ui.actionDraft.preview == nil {
+                    ui.actionDraft.restore(payload.savedFeatures)
                 }
-                earlierAvailable = payload.current.count == 50
-                loaded = true
+                ui.earlierAvailable = payload.current.count == 50
+                ui.loaded = true
                 captureInitialUnreadDigestIfNeeded(initialUnreadCount: initialUnreadCount)
             }
-            reactionsSnapshot = payload.reactions
-            quotedOriginalsSnapshot = payload.quotes
-            activeDecisionsSnapshot = payload.decisions
-            activeCallMeSnapshot = payload.callMe
+            ui.reactionsSnapshot = payload.reactions
+            ui.quotedOriginalsSnapshot = payload.quotes
+            ui.activeDecisionsSnapshot = payload.decisions
+            ui.activeCallMeSnapshot = payload.callMe
             reportVisibleMessages()
-            self.error = nil
+            ui.error = nil
             if payload.didMarkRead {
                 try? await chat.reloadAsync()
             }
@@ -528,30 +532,30 @@ extension FriendConversationView {
 
     @MainActor
     private func handleDirectRefreshError(_ error: Error, generation: Int) {
-        if let message = timelineGeometry.handleRefreshError(
+        if let message = ui.timelineGeometry.handleRefreshError(
             error, generation: generation,
-            isActive: { conversationActive },
+            isActive: { ui.conversationActive },
             retry: { await refreshAsync() })
         {
-            self.error = message
+            ui.error = message
         }
     }
     func refreshBodySnapshots() {
         if let account = chat.profile?.id, let vault = chat.feedbackVault {
-            let targets: [(id: UUID, author: UUID)] = messages.map { item in
+            let targets: [(id: UUID, author: UUID)] = ui.messages.map { item in
                 (id: item.id, author: item.outgoing ? account : peer)
             }
-            reactionsSnapshot =
+            ui.reactionsSnapshot =
                 (try? MessageReactions.entriesBatch(
                     vault, scope: .direct, conversation: peer, targets: targets)) ?? [:]
         } else {
-            reactionsSnapshot = [:]
+            ui.reactionsSnapshot = [:]
         }
         var byID: [UUID: ChatItem] = [:]
-        byID.reserveCapacity(messages.count)
-        for item in messages { byID[item.id] = item }
+        byID.reserveCapacity(ui.messages.count)
+        for item in ui.messages { byID[item.id] = item }
         var quotes: [UUID: ChatItem] = [:]
-        for item in messages {
+        for item in ui.messages {
             guard let reply = item.features?.reply else { continue }
             if let existing = byID[reply.message_id] {
                 quotes[reply.message_id] = existing
@@ -561,38 +565,38 @@ extension FriendConversationView {
                 quotes[reply.message_id] = original
             }
         }
-        quotedOriginalsSnapshot = quotes
-        activeDecisionsSnapshot = directCollabContext?.activeDecisions() ?? []
-        activeCallMeSnapshot = (!blocked && !isMessageRequest) ? chat.activeCallMePing(for: peer) : nil
+        ui.quotedOriginalsSnapshot = quotes
+        ui.activeDecisionsSnapshot = directCollabContext?.activeDecisions() ?? []
+        ui.activeCallMeSnapshot = (!blocked && !isMessageRequest) ? chat.activeCallMePing(for: peer) : nil
     }
     func earlier() {
         do {
-            let anchorID = messages.first?.id
+            let anchorID = ui.messages.first?.id
             let frame = firstMessageFrame
             let relativeY = frame.minY / max(1, viewportHeight - frame.height)
-            pageRestore?.cancel()
-            readingRestore?.cancel()
-            readingRestore = nil
-            pageAnchorID = anchorID
+            ui.pageRestore?.cancel()
+            ui.readingRestore?.cancel()
+            ui.readingRestore = nil
+            ui.pageAnchorID = anchorID
             pageAnchorFrame = frame
-            let page = try chat.messages(peer, before: messages.map(\.cursor).min())
-            let ids = Set(messages.map(\.id))
-            messages = (page.filter { !ids.contains($0.id) } + messages).sorted(by: ChatItem.isOrderedBefore)
-            earlierAvailable = page.count == 50
+            let page = try chat.messages(peer, before: ui.messages.map(\.cursor).min())
+            let ids = Set(ui.messages.map(\.id))
+            ui.messages = (page.filter { !ids.contains($0.id) } + ui.messages).sorted(by: ChatItem.isOrderedBefore)
+            ui.earlierAvailable = page.count == 50
             refreshBodySnapshots()
             if let anchorID {
-                followingLatest = false
-                pageRestore = Task { @MainActor in
+                ui.followingLatest = false
+                ui.pageRestore = Task { @MainActor in
                     do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
                     guard !Task.isCancelled else { return }
-                    position.scrollTo(id: anchorID, anchor: UnitPoint(x: 0.5, y: relativeY))
+                    ui.position.scrollTo(id: anchorID, anchor: UnitPoint(x: 0.5, y: relativeY))
                     // Lazy row estimates can make ID restoration inaccurate on
                     // iPadOS 18. Preserve the measured row position as the new
                     // page lays out. A fresh touch cancels this bounded settling.
                     var settled = 0
                     for _ in 0..<16 {
                         do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
-                        guard pageAnchorID == anchorID else { return }
+                        guard ui.pageAnchorID == anchorID else { return }
                         let delta = pageAnchorFrame.minY - frame.minY
                         if abs(delta) > 0.5 {
                             settled = 0
@@ -602,11 +606,11 @@ extension FriendConversationView {
                             if settled >= 2 { break }
                         }
                     }
-                    pageAnchorID = nil
-                    pageRestore = nil
+                    ui.pageAnchorID = nil
+                    ui.pageRestore = nil
                     recordReadingAnchorsIfAvailable()
                 }
             }
-        } catch { self.error = String(localized: "Earlier messages couldn’t be opened. Please try again.") }
+        } catch { ui.error = String(localized: "Earlier messages couldn’t be opened. Please try again.") }
     }
 }

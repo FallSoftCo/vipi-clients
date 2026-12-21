@@ -235,13 +235,13 @@ extension FriendConversationView {
             VStack(alignment: .leading, spacing: 6) {
                 if let preview {
                     ImmersionLinkPreviewRow(
-                        preview: preview, messageID: item.id.uuidString, immersion: immersion,
+                        preview: preview, messageID: item.id.uuidString, immersion: ui.immersion,
                         reading: state.chatReading, showThumbnail: peerTrustedAndActive
                     )
                 }
                 if let suggestion = placeSuggestion, let trip = activeTrip {
                     AddPlaceToTripPill(suggestion: suggestion, activeTripTitle: trip.title) {
-                        collab.openAddPlaceToTrip(suggestion)
+                        ui.collab.openAddPlaceToTrip(suggestion)
                     }
                 }
             }

@@ -12,9 +12,9 @@ extension GroupConversationView {
     func startReply(_ message: GroupMessage) {
         guard message.delivery != .withheld else { return }
         withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-            actionDraft.reply = .quoting(id: message.id, sender: message.sender, text: message.text)
+            ui.actionDraft.reply = .quoting(id: message.id, sender: message.sender, text: message.text)
         }
-        composing = true
+        ui.composing = true
     }
 
     func actionMetadata(_ message: GroupMessage) -> some View {
@@ -25,7 +25,7 @@ extension GroupConversationView {
         let canReport =
             message.sender != groups.account && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let isSaved = savedMessageIDs.contains(message.id)
+        let isSaved = ui.savedMessageIDs.contains(message.id)
         return MessageActionFooter(
             target: target, account: groups.account, entries: entries,
             allowReaction: groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
@@ -36,7 +36,7 @@ extension GroupConversationView {
             outgoing: message.sender == groups.account, copyText: message.text,
             onReport: canReport
                 ? {
-                    reporting = HumanReportSelection(
+                    ui.reporting = HumanReportSelection(
                         peer: message.sender, peerName: sender(message), groupMessage: message)
                 } : nil,
             isSaved: isSaved,
@@ -45,13 +45,13 @@ extension GroupConversationView {
                 ? { preset in scheduleGroupReminder(message, preset: preset) } : nil,
             onPinDecision: isActiveMember && message.delivery != .withheld && message.collabObj == nil
                 && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? { collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
-            overlayRegistry: overlayRegistry,
+                ? { ui.collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
+            overlayRegistry: ui.overlayRegistry,
             reply: { startReply(message) },
             react: { emoji in
                 guard let group else { throw GroupsFailure.notMember }
                 _ = try await groups.sendReaction(group, target: message, emoji: emoji)
-            }, selected: $selectedActions
+            }, selected: Bindable(ui).selectedActions
         ) {
             HStack(spacing: 4) {
                 if isSaved {
@@ -67,7 +67,7 @@ extension GroupConversationView {
     }
 
     private func quotedGroupExcerpt(original: GroupMessage?, reply: ChatFeatures.Reply) -> (String, String?) {
-        let cached = original.flatMap { immersion.cachedTranslation($0.text, messageID: $0.renderID) }
+        let cached = original.flatMap { ui.immersion.cachedTranslation($0.text, messageID: $0.renderID) }
         guard let cached else { return (original?.text ?? reply.excerpt, nil) }
         if state.immersionMode == .fullMessages {
             return (cached.practiceReading ?? cached.practiceText, cached.inputLanguage)
@@ -100,20 +100,20 @@ extension GroupConversationView {
         let (text, dominantLanguage) = quotedGroupExcerpt(original: original, reply: reply)
         let jump: (() -> Void)? = original.map { orig in
             {
-                jumpBack.recordJump(
+                ui.jumpBack.recordJump(
                     from: currentGroupReadingAnchorID(),
                     to: orig.id,
-                    wasFollowingLatest: followingLatest,
+                    wasFollowingLatest: ui.followingLatest,
                     source: .quotedReply
                 )
-                followingLatest = false
-                highlightedMessage = orig.id
+                ui.followingLatest = false
+                ui.highlightedMessage = orig.id
                 withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                     proxy.scrollTo(orig.id, anchor: .center)
                 }
                 Task {
                     try? await Task.sleep(for: .seconds(1))
-                    if highlightedMessage == orig.id { highlightedMessage = nil }
+                    if ui.highlightedMessage == orig.id { ui.highlightedMessage = nil }
                 }
             }
         }
@@ -136,7 +136,7 @@ extension GroupConversationView {
         let preview = message.features?.link_preview
         let activeTrip =
             (isActiveMember && message.delivery != .withheld && message.collabObj == nil)
-            ? groupActiveTripsSnapshot.first : nil
+            ? ui.groupActiveTripsSnapshot.first : nil
         let placeSuggestion: TripPlaceSuggestion? =
             activeTrip != nil
             ? TripPlaceSuggestion.detect(
@@ -150,12 +150,13 @@ extension GroupConversationView {
             VStack(alignment: .leading, spacing: 6) {
                 if let preview {
                     ImmersionLinkPreviewRow(
-                        preview: preview, messageID: message.renderID, immersion: immersion, reading: state.chatReading
+                        preview: preview, messageID: message.renderID, immersion: ui.immersion,
+                        reading: state.chatReading
                     )
                 }
                 if let suggestion = placeSuggestion, let trip = activeTrip {
                     AddPlaceToTripPill(suggestion: suggestion, activeTripTitle: trip.title) {
-                        collab.openAddPlaceToTrip(suggestion)
+                        ui.collab.openAddPlaceToTrip(suggestion)
                     }
                 }
             }
@@ -164,7 +165,15 @@ extension GroupConversationView {
     }
 
     func messageReactions(_ message: GroupMessage) -> [MessageReactions.Entry] {
-        groupReactionsSnapshot[message.id] ?? []
+        ui.groupReactionsSnapshot[message.id] ?? []
+    }
+
+    private func requestGroupTranslationPairs(_ pairs: [TranslationPair]) {
+        ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
+            guard let immersion else { return }
+            Task { await immersion.refreshAvailability() }
+        }
+        ui.downloadCoordinator.request(pairs: pairs)
     }
 
     func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy, showRestingCornerHint: Bool = false) -> some View {
@@ -176,7 +185,7 @@ extension GroupConversationView {
             && (group?.isV2 == true
                 || group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
                     == true)
-        let isActionTarget = selectedActions == message.id && message.delivery != .withheld
+        let isActionTarget = ui.selectedActions == message.id && message.delivery != .withheld
         let isPressed = state.chatReading.pressedMessageID == message.renderID
         let isCornerArming =
             state.chatReading.cornerArmingMessageID == message.id && message.delivery != .withheld
@@ -200,14 +209,14 @@ extension GroupConversationView {
                                 "The people in this group changed before this message arrived. Ask \(sender(message)) to send it again."
                             ).font(.body).padding(.horizontal, 12)
                             Button("Ask sender to resend") {
-                                text = "\(sender(message)), could you send your last message again?"
-                                groups.saveDraft(groupID, text)
+                                ui.text = "\(sender(message)), could you send your last message again?"
+                                groups.saveDraft(groupID, ui.text)
                             }.padding(.horizontal, 12).padding(.bottom, 10)
                         } else {
                             Text(
                                 "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device."
                             ).font(.body).padding(.horizontal, 12)
-                            Button("Review group approval") { showInfo = true }
+                            Button("Review group approval") { ui.showInfo = true }
                                 .padding(.horizontal, 12).padding(.bottom, 10)
                         }
                     }
@@ -231,21 +240,18 @@ extension GroupConversationView {
                                 groupCollabAttachmentCard(message)
                             } else {
                                 ConversationImmersionText(
-                                    text: message.text, id: message.renderID, immersion: immersion, speech: speech,
-                                    paused: scenePhase != .active, metadata: nil,
-                                    onVoiceHelp: { voiceHelp = true },
+                                    text: message.text, id: message.renderID, immersion: ui.immersion,
+                                    speech: ui.speech, paused: scenePhase != .active, metadata: nil,
+                                    onVoiceHelp: { ui.voiceHelp = true },
                                     onTranslationSetup: { pair in
-                                        downloadCoordinator.onCompleted = {
-                                            Task { await immersion.refreshAvailability() }
-                                        }
-                                        downloadCoordinator.request(pairs: [pair])
+                                        requestGroupTranslationPairs([pair])
                                     },
                                     onReport: canReport
                                         ? {
-                                            reporting = HumanReportSelection(
+                                            ui.reporting = HumanReportSelection(
                                                 peer: message.sender, peerName: sender(message), groupMessage: message)
                                         } : nil,
-                                    playback: autoplay,
+                                    playback: ui.autoplay,
                                     accessibilityMessageContext: sender(message) + ". " + status(message)
                                 )
                                 .environment(\.vipiOutgoingMessage, outgoing)
@@ -260,8 +266,8 @@ extension GroupConversationView {
                                     "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready."
                                 ).font(.body).padding(.horizontal, 12)
                                 Button("Copy to draft") {
-                                    text = message.text
-                                    groups.saveDraft(groupID, text)
+                                    ui.text = message.text
+                                    groups.saveDraft(groupID, ui.text)
                                 }.padding(.horizontal, 12).padding(.bottom, 4)
                             }
                         }
@@ -275,15 +281,15 @@ extension GroupConversationView {
                     GroupMessageOptionsMenu(
                         messageID: message.id, senderName: sender(message),
                         onReportMessage: {
-                            reporting = HumanReportSelection(
+                            ui.reporting = HumanReportSelection(
                                 peer: message.sender, peerName: sender(message), groupMessage: message)
                         },
                         onReportPerson: {
-                            reporting = HumanReportSelection(
+                            ui.reporting = HumanReportSelection(
                                 peer: message.sender, peerName: sender(message), groupMessage: nil)
                         },
                         onBlock: {
-                            blockingMember = GroupMemberBlockTarget(id: message.sender, name: sender(message))
+                            ui.blockingMember = GroupMemberBlockTarget(id: message.sender, name: sender(message))
                         }
                     )
                     .padding(.top, 2)
@@ -292,7 +298,7 @@ extension GroupConversationView {
             }
             .modifier(MessageBubbleSurface(outgoing: outgoing))
             .overlay {
-                let highlighted = highlightedMessage == message.id
+                let highlighted = ui.highlightedMessage == message.id
                 ZStack {
                     bubbleShape.fill(
                         VipiDesign.focus.opacity(
@@ -314,9 +320,9 @@ extension GroupConversationView {
                             AppliedReactionsBadge(
                                 targetID: message.id, account: groups.account,
                                 entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                                onOpenBar: { selectedActions = message.id })) : nil,
-                    pronunciationBadge: speech.transientModeMessageID == message.renderID
-                        ? speech.transientModeLabel : nil,
+                                onOpenBar: { ui.selectedActions = message.id })) : nil,
+                    pronunciationBadge: ui.speech.transientModeMessageID == message.renderID
+                        ? ui.speech.transientModeLabel : nil,
                     showRestingCornerHint: showRestingCornerHint && !isActionTarget,
                     isCornerArming: isCornerArming && !isActionTarget)
             )
@@ -342,7 +348,7 @@ extension GroupConversationView {
                 MessageSwipeActions(
                     outgoing: outgoing,
                     reply: { startReply(message) },
-                    actions: { if message.delivery != .withheld { selectedActions = message.id } })
+                    actions: { if message.delivery != .withheld { ui.selectedActions = message.id } })
             )
             .onChange(of: message.delivery == .withheld) { _, withheld in
                 state.chatReading.setBubbleActionAllowed(message.id, allowed: !withheld)
@@ -354,20 +360,20 @@ extension GroupConversationView {
                 if message.delivery != .withheld {
                     state.chatReading.registerBubbleAction(
                         .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: true) {
-                            selectedActions = message.id
+                            ui.selectedActions = message.id
                         })
                 }
             }
             .id(message.id)
             .onScrollVisibilityChange(threshold: 0.5) { visible in
-                if visible { visibleMessages.insert(message.id) } else { visibleMessages.remove(message.id) }
+                if visible { ui.visibleMessages.insert(message.id) } else { ui.visibleMessages.remove(message.id) }
                 if visible && scenePhase == .active { groups.markRead(groupID, visible: [message.id]) }
             }
             .onDisappear {
                 state.chatReading.removeBubbleAction(message.id)
                 state.chatReading.removeBubbleFrame(for: message.renderID)
                 state.chatReading.removeQuoteFrame(for: message.renderID)
-                overlayRegistry.items.removeValue(forKey: message.id)
+                ui.overlayRegistry.items.removeValue(forKey: message.id)
             }
             if !outgoing { Spacer(minLength: 42) }
         }

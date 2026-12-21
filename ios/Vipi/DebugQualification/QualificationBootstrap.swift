@@ -15,6 +15,7 @@ import VipiCore
     }
 
     static func prepareBootstrap() -> Bootstrap {
+        LiveImmersionQualification.installHooks()
         let arguments = ProcessInfo.processInfo.arguments
         precondition(
             !(arguments.contains("-vipi-deletion-root-qa") && arguments.contains("-vipi-first-month-root-qa")),

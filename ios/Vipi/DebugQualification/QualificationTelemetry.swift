@@ -35,28 +35,79 @@ struct FullMessageViewportGeometry: Equatable {
     }
 }
 
-/// Deduplicates per-view paragraph geometry telemetry in DEBUG builds; zero-byte
-/// empty struct in Release builds.
-@MainActor struct QualificationGeometryTracker {
-    private var lastKey = ""
-    mutating func recordParagraphGeometry(for textView: UITextView) {
-        guard LiveImmersionQualification.fullMessageGeometryEnabled else { return }
-        let rect = textView.convert(textView.bounds, to: nil)
-        let digest = SHA256.hash(data: Data(textView.attributedText.string.utf8)).map { String(format: "%02x", $0) }
-            .joined()
-        let key = "\(rect)|" + digest
-        guard key != lastKey else { return }
-        lastKey = key
-        LiveImmersionQualification.recordFullMessageGeometry([
-            "event": "full_message_paragraph_geometry",
-            "text_sha256": digest, "frame": LiveImmersionQualification.frameFields(rect)
-        ])
-    }
-}
-
 /// Explicit debug-only observation of owned live QA sessions. Contains no
 /// message text, keys, tokens or audio; it never changes presentation state.
 @MainActor enum LiveImmersionQualification {
+    static func installHooks() {
+        QualificationHooks.fullMessageGeometryEnabled = { fullMessageGeometryEnabled }
+        QualificationHooks.onParagraphGeometry = { rect, digest in
+            recordFullMessageGeometry([
+                "event": "full_message_paragraph_geometry",
+                "text_sha256": digest, "frame": frameFields(rect)
+            ])
+        }
+        QualificationHooks.onSpeech = { message, spans in
+            recordSpeech(message, spans: spans)
+        }
+        QualificationHooks.onSpeechActiveWord = { messageID, sampleTime, start, length in
+            recordSpeechActiveWord(messageID: messageID, sampleTime: sampleTime, start: start, length: length)
+        }
+        QualificationHooks.onSpeechFileScheduled = { messageID, fileName, frames, sampleRate in
+            recordSpeechFileScheduled(
+                messageID: messageID, fileName: fileName, frames: frames, sampleRate: sampleRate)
+        }
+        QualificationHooks.onSpeechFilePlayedBack = {
+            messageID, fileName, frames, sampleRate, sampleTime, engineRunning in
+            recordFirstMonthSpeechOutput([
+                "event": "speech_file_played_back",
+                "message_id": messageID, "audio_file": fileName,
+                "frames": frames, "sample_rate": sampleRate,
+                "node_sample_time": sampleTime, "engine_running": engineRunning,
+                "callback": "dataPlayedBack", "epoch_matches": true
+            ])
+        }
+        QualificationHooks.onNativeFace = { showingMeaning, showingNativeScript, original, displayed in
+            recordNativeFace(
+                showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
+                original: original, displayed: displayed)
+        }
+        QualificationHooks.onTimelineViewportAndRows = { viewport, rows in
+            recordTimelineViewportAndRows(viewport: viewport, rows: rows)
+        }
+        QualificationHooks.onVisibleGeometry = { viewport, incoming, outgoing, foreground in
+            recordVisibleGeometry(
+                viewport: viewport, incoming: incoming, outgoing: outgoing, foreground: foreground)
+        }
+        QualificationHooks.onComposerGeometry = { frame in
+            recordComposerGeometry(frame)
+        }
+        QualificationHooks.onModeSwitch = { next, followingLatest, composing, count, offset, bottomInset in
+            recordModeSwitch(
+                next: next, followingLatest: followingLatest, composing: composing,
+                count: count, offset: offset, bottomInset: bottomInset)
+        }
+        QualificationHooks.onLatestScrollCommand = {
+            reason, target, topInset, fallback, leadingInset, offset, viewportHeight, bottomInset,
+            followingLatest, scrolling in
+            recordLatestScrollCommand(
+                reason: reason, target: target, topInset: topInset, fallback: fallback,
+                leadingInset: leadingInset, offset: offset, viewportHeight: viewportHeight,
+                bottomInset: bottomInset, followingLatest: followingLatest, scrolling: scrolling)
+        }
+        QualificationHooks.onViewportChange = {
+            offset, visibleOffset, height, content, bottomInset, topInset,
+            followingLatest, scrolling, userScrolling, composing, draftEmpty in
+            recordViewportChange(
+                offset: offset, visibleOffset: visibleOffset, height: height, content: content,
+                bottomInset: bottomInset, topInset: topInset, followingLatest: followingLatest,
+                scrolling: scrolling, userScrolling: userScrolling, composing: composing, draftEmpty: draftEmpty)
+        }
+        QualificationHooks.onTextSizeAnchor = { messageID, latest, actual, desired, delta in
+            recordTextSizeAnchor(
+                messageID: messageID, latest: latest, actual: actual, desired: desired, delta: delta)
+        }
+    }
+
     private static func digest(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
@@ -282,11 +333,8 @@ import CoreGraphics
 import Foundation
 import UIKit
 
-@MainActor struct QualificationGeometryTracker {
-    @inline(__always) mutating func recordParagraphGeometry(for textView: UITextView) {}
-}
-
 @MainActor enum LiveImmersionQualification {
+    @inline(__always) static func installHooks() {}
     @inline(__always) static func recordSpeech(_ message: String, spans: [(text: String, language: String)]) {}
     @inline(__always) static func recordSpeechActiveWord(messageID: String, sampleTime: Int64, start: Int, length: Int)
     {}

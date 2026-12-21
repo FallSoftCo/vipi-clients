@@ -90,7 +90,9 @@ struct GroupsHomeView: View {
                         NavigationLink {
                             GroupConversationView(
                                 groups: groups, groupID: group.id, people: people, chat: chat,
-                                reviewIdentity: reviewIdentity)
+                                reviewIdentity: reviewIdentity
+                            )
+                            .id(group.id)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
@@ -102,7 +104,6 @@ struct GroupsHomeView: View {
                                 Text("Left group · Messages saved here").font(.body)
                             }
                         }
-                        .id(group.id)
                     }
                 }
             }

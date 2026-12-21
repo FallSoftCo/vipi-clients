@@ -335,12 +335,12 @@ struct ConversationFooterModeBarHost: View {
 
 extension FriendConversationView {
     var showDirectFooterModeBar: Bool {
-        canOpenMediaDrawer && !composing && !keyboardObserver.isVisible && !voice.active
+        canOpenMediaDrawer && !ui.composing && !ui.keyboardObserver.isVisible && !ui.voice.active
     }
 
     @ViewBuilder var directFooterModeBar: some View {
         ConversationFooterModeBarHost(
-            mode: $footerMode,
+            mode: Bindable(ui).footerMode,
             vault: chat.vault,
             ref: .direct(peer),
             revision: chat.revision,
@@ -351,19 +351,19 @@ extension FriendConversationView {
 
     @ViewBuilder var directMainContent: some View {
         ConversationPagedModesContainer(
-            mode: $footerMode,
+            mode: Bindable(ui).footerMode,
             pagingEnabled: showDirectFooterModeBar,
             allowArtifactPages: canOpenMediaDrawer
         ) {
             timeline
                 .overlay {
                     ConversationFloatingNavigationOverlay(
-                        showJumpToLatest: !followingLatest && !messages.isEmpty,
-                        unreadCount: unseenIncoming.count,
-                        jumpBackAnchor: jumpBack.current,
+                        showJumpToLatest: !ui.followingLatest && !ui.messages.isEmpty,
+                        unreadCount: ui.unseenIncoming.count,
+                        jumpBackAnchor: ui.jumpBack.current,
                         onJumpToLatest: jumpToLatestFromOverlay,
                         onJumpBack: returnFromJumpBack,
-                        onDismissJumpBack: { jumpBack.dismiss() }
+                        onDismissJumpBack: { ui.jumpBack.dismiss() }
                     )
                 }
         } plansPage: {
@@ -373,13 +373,13 @@ extension FriendConversationView {
                     ref: .direct(peer),
                     revision: chat.revision,
                     collabContext: directCollabContext,
-                    onPlanTrip: { collab.showNewTripSheet = true },
+                    onPlanTrip: { ui.collab.showNewTripSheet = true },
                     onSplitTab: {
-                        collab.receiptSplitSeed = nil
-                        collab.showTabSplitSheet = true
+                        ui.collab.receiptSplitSeed = nil
+                        ui.collab.showTabSplitSheet = true
                     },
-                    onSharedList: { collab.showNewChecklistSheet = true },
-                    onFindTime: { collab.showNewAvailabilitySheet = true }
+                    onSharedList: { ui.collab.showNewChecklistSheet = true },
+                    onFindTime: { ui.collab.showNewAvailabilitySheet = true }
                 )
             }
         } mediaPage: {
@@ -397,7 +397,7 @@ extension FriendConversationView {
                         try await chat.viewPhoto(manifest, peer: peer)
                     },
                     openMedia: { manifest in
-                        speech.stop()
+                        ui.speech.stop()
                         return try await chat.openMedia(manifest, peer: peer)
                     },
                     collabContext: directCollabContext,
@@ -405,7 +405,7 @@ extension FriendConversationView {
                         withVipiAnimation(
                             VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
                         ) {
-                            footerMode = .chat
+                            ui.footerMode = .chat
                         }
                         jumpToDrawerMessage(id: messageID, timestampMs: timestampMs)
                     },
@@ -417,7 +417,7 @@ extension FriendConversationView {
     }
 
     @ViewBuilder var directBottomInset: some View {
-        if footerMode == .chat || !canOpenMediaDrawer {
+        if ui.footerMode == .chat || !canOpenMediaDrawer {
             composer
         } else if showDirectFooterModeBar {
             VStack(spacing: 0) {
@@ -436,12 +436,12 @@ extension FriendConversationView {
 
 extension GroupConversationView {
     var showGroupFooterModeBar: Bool {
-        isActiveMember && !composing && !keyboardObserver.isVisible
+        isActiveMember && !ui.composing && !ui.keyboardObserver.isVisible
     }
 
     @ViewBuilder var groupFooterModeBar: some View {
         ConversationFooterModeBarHost(
-            mode: $footerMode,
+            mode: Bindable(ui).footerMode,
             vault: groups.store.vault,
             ref: .group(groupID),
             revision: groups.revision,
@@ -452,25 +452,25 @@ extension GroupConversationView {
 
     @ViewBuilder var groupMainContent: some View {
         ConversationPagedModesContainer(
-            mode: $footerMode,
+            mode: Bindable(ui).footerMode,
             pagingEnabled: showGroupFooterModeBar,
             allowArtifactPages: isActiveMember
         ) {
             conversationScroll
                 .overlay {
                     ConversationFloatingNavigationOverlay(
-                        showJumpToLatest: !followingLatest && !messages.isEmpty,
-                        unreadCount: unseenIncoming.count,
-                        jumpBackAnchor: jumpBack.current,
+                        showJumpToLatest: !ui.followingLatest && !messages.isEmpty,
+                        unreadCount: ui.unseenIncoming.count,
+                        jumpBackAnchor: ui.jumpBack.current,
                         onJumpToLatest: {
-                            jumpBack.dismiss()
-                            followingLatest = true
-                            unseenIncoming.removeAll()
-                            groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
-                            scrollToLatestRevision += 1
+                            ui.jumpBack.dismiss()
+                            ui.followingLatest = true
+                            ui.unseenIncoming.removeAll()
+                            groups.markRead(groupID, visible: ui.visibleMessages.union(ui.unseenIncoming))
+                            ui.scrollToLatestRevision += 1
                         },
                         onJumpBack: returnFromGroupJumpBack,
-                        onDismissJumpBack: { jumpBack.dismiss() }
+                        onDismissJumpBack: { ui.jumpBack.dismiss() }
                     )
                 }
         } plansPage: {
@@ -480,20 +480,20 @@ extension GroupConversationView {
                 revision: groups.revision,
                 collabContext: groupCollabContext,
                 onPlanTrip: {
-                    composing = false
-                    collab.showNewTripSheet = true
+                    ui.composing = false
+                    ui.collab.showNewTripSheet = true
                 },
                 onSplitTab: {
-                    composing = false
-                    collab.showTabSplitSheet = true
+                    ui.composing = false
+                    ui.collab.showTabSplitSheet = true
                 },
                 onSharedList: {
-                    composing = false
-                    collab.showNewChecklistSheet = true
+                    ui.composing = false
+                    ui.collab.showNewChecklistSheet = true
                 },
                 onFindTime: {
-                    composing = false
-                    collab.showNewAvailabilitySheet = true
+                    ui.composing = false
+                    ui.collab.showNewAvailabilitySheet = true
                 }
             )
         } mediaPage: {
@@ -514,7 +514,7 @@ extension GroupConversationView {
                     withVipiAnimation(
                         VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
                     ) {
-                        footerMode = .chat
+                        ui.footerMode = .chat
                     }
                     jumpToGroupMessage(messageID, source: .mediaDrawer)
                 },
