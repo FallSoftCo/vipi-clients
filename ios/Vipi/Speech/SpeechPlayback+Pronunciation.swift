@@ -18,6 +18,17 @@ extension PronunciationPlaybackMode {
 }
 
 extension SpeechPlayback {
+    nonisolated static func nonPIIErrorSummary(stage: String, error: Error) -> String {
+        let nsError = error as NSError
+        return
+            "stage=\(stage) type=\(String(describing: type(of: error))) domain=\(nsError.domain) code=\(nsError.code)"
+    }
+
+    nonisolated static func logPlaybackError(stage: String, error: Error) {
+        let summary = nonPIIErrorSummary(stage: stage, error: error)
+        pronunciationPlaybackLogger.error("\(summary, privacy: .public)")
+    }
+
     func currentClockMs() -> Int64 {
         Int64((clockValue() * 1000.0).rounded())
     }
@@ -146,23 +157,30 @@ extension SpeechPlayback {
 
         for span in speakableSpans {
             try Task.checkCancellation()
-            if let stitched = try await HumanSpeechStitcher.renderSpan(
-                text: span.text,
-                language: span.language,
-                decision: decision,
-                store: store,
-                allowNetwork: allowNetwork,
-                ttsWordBridge: bridge
-            ) {
-                anyHuman = true
-                renderedSpans.append((span, stitched.rendered))
-            } else if speakableSpans.count > 1, let pair = activeSpeechPair {
-                let fallback = try await pair.render([span])
-                renderedSpans.append((span, fallback))
-            } else {
-                // Single-span abort (caller falls back to smooth full-sentence Neural TTS) or
-                // multi-span human-only mode where dropping a span is strictly forbidden.
-                return nil
+            do {
+                if let stitched = try await HumanSpeechStitcher.renderSpan(
+                    text: span.text,
+                    language: span.language,
+                    decision: decision,
+                    store: store,
+                    allowNetwork: allowNetwork,
+                    ttsWordBridge: bridge
+                ) {
+                    anyHuman = true
+                    renderedSpans.append((span, stitched.rendered))
+                } else if speakableSpans.count > 1, let pair = activeSpeechPair {
+                    let fallback = try await pair.render([span])
+                    renderedSpans.append((span, fallback))
+                } else {
+                    // Single-span abort (caller falls back to smooth full-sentence Neural TTS) or
+                    // multi-span human-only mode where dropping a span is strictly forbidden.
+                    return nil
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                Self.logPlaybackError(stage: "human_stitch", error: error)
+                throw error
             }
         }
         return anyHuman && renderedSpans.count == speakableSpans.count ? renderedSpans : nil
@@ -237,6 +255,7 @@ extension SpeechPlayback {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            Self.logPlaybackError(stage: "human_word_bridge_pair", error: error)
             return nil
         }
     }

@@ -273,11 +273,27 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     }
 
     func reloadVoice(source: String, target: String, warmups: [String: String]) {
+        error = nil
+        resetAudioEngineGraph()
         close()
         prepare(source: source, target: target, warmups: warmups)
     }
 
-    func prepare(source: String, target: String, warmups: [String: String]) {
+    func retryVoices(source: String, target: String, warmups: [String: String]) {
+        if error != nil || pair == nil || !ready {
+            error = nil
+            resetAudioEngineGraph()
+            close()
+            prepare(source: source, target: target, warmups: warmups, preserveErrorOnHumanOnlyFailure: true)
+        } else {
+            prepare(source: source, target: target, warmups: warmups)
+        }
+    }
+
+    func prepare(
+        source: String, target: String, warmups: [String: String],
+        preserveErrorOnHumanOnlyFailure: Bool = false
+    ) {
         let requested = Set([
             LocalLanguageCatalog.canonicalCode(source),
             LocalLanguageCatalog.canonicalCode(target)
@@ -341,13 +357,22 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 self.drainPrewarm()
             } catch is CancellationError {
                 guard self.preparationID == preparationID, !Task.isCancelled else { return }
-                self.finishPreparationFailure(target: target, missingVoiceLanguage: nil)
+                Self.logPlaybackError(stage: "prepare.cancelled", error: CancellationError())
+                self.finishPreparationFailure(
+                    target: target, missingVoiceLanguage: nil,
+                    preserveErrorOnHumanOnlyFailure: preserveErrorOnHumanOnlyFailure)
             } catch LocalSpeechError.missingVoice(let language) {
                 guard self.preparationID == preparationID else { return }
-                self.finishPreparationFailure(target: target, missingVoiceLanguage: language)
+                Self.logPlaybackError(stage: "prepare.missing_voice", error: LocalSpeechError.missingVoice(language))
+                self.finishPreparationFailure(
+                    target: target, missingVoiceLanguage: language,
+                    preserveErrorOnHumanOnlyFailure: preserveErrorOnHumanOnlyFailure)
             } catch {
                 guard self.preparationID == preparationID else { return }
-                self.finishPreparationFailure(target: target, missingVoiceLanguage: nil)
+                Self.logPlaybackError(stage: "prepare", error: error)
+                self.finishPreparationFailure(
+                    target: target, missingVoiceLanguage: nil,
+                    preserveErrorOnHumanOnlyFailure: preserveErrorOnHumanOnlyFailure)
             }
         }
     }
@@ -369,7 +394,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         }
     }
 
-    private func finishPreparationFailure(target: String, missingVoiceLanguage: String?) {
+    static func missingVoiceMessage(for language: String) -> String {
+        String(
+            localized:
+                "Add the \(VipiLanguage.named(language).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
+        )
+    }
+
+    private func finishPreparationFailure(
+        target: String, missingVoiceLanguage: String?, preserveErrorOnHumanOnlyFailure: Bool = false
+    ) {
         pair = nil
         hasPreparedTTSVoice = false
         preparedLanguages.removeAll()
@@ -378,15 +412,18 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         maybeStartVoiceAutoDownloads(target: targetCode, includeNeural: true)
         if pronunciationStore.isCorePackInstalled(for: targetCode) {
             ready = true
-            error = nil
+            if preserveErrorOnHumanOnlyFailure {
+                error =
+                    missingVoiceLanguage.map(Self.missingVoiceMessage(for:))
+                    ?? String(localized: "Voices couldn’t get ready. Try again.")
+            } else {
+                error = nil
+            }
             state = .ready
             return
         }
         if let missingVoiceLanguage {
-            error = String(
-                localized:
-                    "Add the \(VipiLanguage.named(missingVoiceLanguage).localizedName) voice in Settings → Accessibility → Spoken Content → Voices, then retry."
-            )
+            error = Self.missingVoiceMessage(for: missingVoiceLanguage)
         } else {
             error = String(localized: "Voices couldn’t get ready. Try again.")
         }
@@ -527,6 +564,14 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                     var activeDecision = await self.resolveStage2UpgradeIfAvailable(
                         initialDecision: initialDecision, spans: spans, autoplay: autoplay)
                 else {
+                    if self.pair == nil, !self.hasAvailableTTSVoice(for: spans),
+                        let missingLanguage =
+                            spans.first(where: {
+                                !self.hasAvailableTTSVoice(for: [$0]) && SpeechChunks.hasSpokenContent($0.text)
+                            })?.language ?? spans.first(where: { !self.hasAvailableTTSVoice(for: [$0]) })?.language
+                    {
+                        throw LocalSpeechError.missingVoice(LocalLanguageCatalog.canonicalCode(missingLanguage))
+                    }
                     throw LocalSpeechError.unavailable
                 }
                 guard !Task.isCancelled, request == self.epoch else { return }
@@ -581,8 +626,17 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 if self.scheduled.isEmpty { self.completed(message, succeeded: true) }
             } catch is CancellationError {
                 if request == self.epoch { self.completed(message, succeeded: false) }
+            } catch LocalSpeechError.missingVoice(let language) {
+                if request == self.epoch {
+                    Self.logPlaybackError(
+                        stage: "playback.missing_voice", error: LocalSpeechError.missingVoice(language))
+                    self.completed(message, succeeded: false)
+                    self.needsBetterVoice = true
+                    self.error = Self.missingVoiceMessage(for: language)
+                }
             } catch {
                 if request == self.epoch {
+                    Self.logPlaybackError(stage: "playback", error: error)
                     self.completed(message, succeeded: false)
                     self.error = String(localized: "This message couldn’t play. Try again.")
                 }
@@ -774,6 +828,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            Self.logPlaybackError(stage: "resolve_pair", error: error)
             if NeuralSpeech.isRuntimeAvailable,
                 spans.allSatisfy({
                     NeuralVoiceStore.shared.isInstalled(LocalLanguageCatalog.canonicalCode($0.language))

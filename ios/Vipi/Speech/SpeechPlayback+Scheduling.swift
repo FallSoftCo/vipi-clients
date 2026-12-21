@@ -16,51 +16,107 @@ extension SpeechPlayback {
         return scheduledFrames
     }
 
+    func resetAudioEngineGraph(releaseSessionOwner: Bool = true) {
+        player?.stop()
+        player?.reset()
+        timePitch?.reset()
+        engine?.stop()
+        engine?.reset()
+        player = nil
+        timePitch = nil
+        engine = nil
+        engineFormat = nil
+        resetWordSchedule()
+        if releaseSessionOwner, Self.sessionOwner === self {
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe()
+            Self.sessionOwner = nil
+        }
+    }
+
+    #if DEBUG
+    private static var _audioEngineStartForTesting: ((AVAudioEngine) throws -> Void)?
+    static var audioEngineStartForTesting: ((AVAudioEngine) throws -> Void)? {
+        get { _audioEngineStartForTesting }
+        set { _audioEngineStartForTesting = newValue }
+    }
+    #endif
+
+    private func prepareAudioEngineAndSession(
+        format: AVAudioFormat, selectedRate: Double
+    ) throws -> AVAudioPlayerNode {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            if Self.sessionOwner !== self {
+                VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }
+                Self.sessionOwner?.stop()
+                try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+                AudioSessionCoordinator.markNonCallAudioActivated()
+                try session.setActive(true)
+                Self.sessionOwner = self
+            }
+            if engine == nil || player == nil || timePitch == nil || engineFormat != format {
+                player?.stop()
+                engine?.stop()
+                resetWordSchedule()
+                let engine = AVAudioEngine()
+                let playerNode = AVAudioPlayerNode()
+                let pitchUnit = AVAudioUnitTimePitch()
+                pitchUnit.pitch = 0
+                pitchUnit.rate = Float(selectedRate)
+                engine.attach(playerNode)
+                engine.attach(pitchUnit)
+                engine.connect(playerNode, to: pitchUnit, format: format)
+                engine.connect(pitchUnit, to: engine.mainMixerNode, format: format)
+                self.engine = engine
+                self.player = playerNode
+                self.timePitch = pitchUnit
+                self.engineFormat = format
+                engine.prepare()
+            }
+            timePitch?.pitch = 0
+            timePitch?.rate = Float(selectedRate)
+            if let engine, !engine.isRunning {
+                #if DEBUG
+                if let startEngine = Self.audioEngineStartForTesting {
+                    try startEngine(engine)
+                } else {
+                    try engine.start()
+                }
+                #else
+                try engine.start()
+                #endif
+            }
+            guard let activeNode = player else { throw LocalSpeechError.unavailable }
+            return activeNode
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            Self.logPlaybackError(stage: "schedule_chunk", error: error)
+            resetAudioEngineGraph()
+            throw error
+        }
+    }
+
     func scheduleAudioChunk(
         audio: RenderedSpeech, chunkLength: Int, textOffset: Int, spokenText: NSString,
         pauseBetweenSpans: Bool, pauseOffsets: Set<Int>, selectedRate: Double,
         message: String, request: Int
     ) throws {
         let buffer = audio.pcm?.makePCMBuffer()
-        let file = buffer == nil ? try AVAudioFile(forReading: audio.file) : nil
+        let file: AVAudioFile?
+        do {
+            file = buffer == nil ? try AVAudioFile(forReading: audio.file) : nil
+        } catch {
+            Self.logPlaybackError(stage: "schedule_chunk.open_file", error: error)
+            throw error
+        }
         let format = buffer?.format ?? file!.processingFormat
         let frameLength = buffer.map { Int64($0.frameLength) } ?? file!.length
         let bytesPerFrame = max(1, Int(format.streamDescription.pointee.mBytesPerFrame))
         guard AudioSessionCoordinator.canStartNonCallAudio(), VoiceAudioHandoff.owns(self) else {
             throw CancellationError()
         }
-        let session = AVAudioSession.sharedInstance()
-        if Self.sessionOwner !== self {
-            VoiceAudioHandoff.claim(self) { [weak self] in self?.stop() }
-            Self.sessionOwner?.stop()
-            try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-            AudioSessionCoordinator.markNonCallAudioActivated()
-            try session.setActive(true)
-            Self.sessionOwner = self
-        }
-        if engine == nil || player == nil || timePitch == nil || engineFormat != format {
-            player?.stop()
-            engine?.stop()
-            resetWordSchedule()
-            let engine = AVAudioEngine()
-            let node = AVAudioPlayerNode()
-            let pitchUnit = AVAudioUnitTimePitch()
-            pitchUnit.pitch = 0
-            pitchUnit.rate = Float(selectedRate)
-            engine.attach(node)
-            engine.attach(pitchUnit)
-            engine.connect(node, to: pitchUnit, format: format)
-            engine.connect(pitchUnit, to: engine.mainMixerNode, format: format)
-            self.engine = engine
-            self.player = node
-            self.timePitch = pitchUnit
-            self.engineFormat = format
-            engine.prepare()
-        }
-        timePitch?.pitch = 0
-        timePitch?.rate = Float(selectedRate)
-        if let engine, !engine.isRunning { try engine.start() }
-        guard let node = player else { throw LocalSpeechError.unavailable }
+        let node = try prepareAudioEngineAndSession(format: format, selectedRate: selectedRate)
         if node.isPlaying {
             let liveSample = node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0)?.sampleTime }
             scheduledFrames = Self.rebasedScheduledFrames(

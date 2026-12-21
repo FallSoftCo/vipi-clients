@@ -167,7 +167,7 @@ extension FriendConversationView {
                         HStack(alignment: .top) {
                             Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
                                 horizontal: false, vertical: true)
-                            Button("Retry voices") { prepareVoices() }.frame(minHeight: 44)
+                            Button("Retry voices") { retryVoices() }.frame(minHeight: 44)
                         }.padding(.horizontal, 14).accessibilityIdentifier("chat-voice-recovery")
                     }
                 }

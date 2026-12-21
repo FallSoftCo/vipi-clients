@@ -388,7 +388,7 @@ struct FriendConversationView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Listen in your practice language").font(.title2).fontWeight(.semibold)
                     Text(ui.speech.error ?? "Prepare the voice for the language you’re learning to listen offline.")
-                    Button("Retry voices") { prepareVoices() }
+                    Button("Retry voices") { retryVoices() }
                         .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight)
                         .disabled(ui.speech.state == .preparing)
                     if ui.speech.state == .preparing { ProgressView("Preparing voices") }
@@ -568,7 +568,7 @@ struct FriendConversationView: View {
                 }
             }
             .onChange(of: ui.speech.state) { _, value in
-                if value == .ready {
+                if value == .ready, ui.speech.error == nil {
                     ui.showVoiceHelp = false
                     ui.autoplay.voicesReady()
                 }
@@ -698,6 +698,12 @@ struct FriendConversationView: View {
     func prepareVoices() {
         let language = languageSelection.target
         ui.speech.prepare(
+            source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
+    }
+
+    func retryVoices() {
+        let language = languageSelection.target
+        ui.speech.retryVoices(
             source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
     }
 }

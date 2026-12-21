@@ -217,7 +217,7 @@ struct GroupConversationView: View {
                 bindGroupPlayback()
             }
             .onChange(of: ui.speech.state) { _, value in
-                if value == .ready {
+                if value == .ready, ui.speech.error == nil {
                     ui.voiceHelp = false
                     ui.autoplay.voicesReady()
                 }
@@ -323,7 +323,7 @@ struct GroupConversationView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Listen in your practice language").font(.title2).fontWeight(.semibold)
                     Text(ui.speech.error ?? "Prepare the voice for the language you’re learning to listen offline.")
-                    Button("Retry voices") { prepareGroupVoices() }
+                    Button("Retry voices") { retryGroupVoices() }
                         .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight)
                         .disabled(ui.speech.state == .preparing)
                     if ui.speech.state == .preparing { ProgressView("Preparing voices") }
@@ -352,6 +352,12 @@ struct GroupConversationView: View {
     private func prepareGroupVoices() {
         let language = languageSelection.target
         ui.speech.prepare(
+            source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
+    }
+
+    private func retryGroupVoices() {
+        let language = languageSelection.target
+        ui.speech.retryVoices(
             source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
     }
     private func ensureDraftDebouncer() -> DraftPersistenceDebouncer {
