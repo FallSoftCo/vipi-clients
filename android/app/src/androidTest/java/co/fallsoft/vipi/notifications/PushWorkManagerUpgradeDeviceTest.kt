@@ -8,10 +8,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.Configuration
+import androidx.work.ListenableWorker
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.Worker
+import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import co.fallsoft.vipi.app.VipiApplication
@@ -20,6 +22,7 @@ import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.IdentityAuthority
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.notifications.InboxWorker
+import co.fallsoft.vipi.notifications.InboxWorkerDependencies
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.VipiMessagingService
 import java.io.File
@@ -104,11 +107,26 @@ class PushWorkManagerUpgradeDeviceTest {
         val syncCalls = AtomicInteger(0)
         val syncedUser = AtomicReference<String?>(null)
         val regCalls = AtomicInteger(0)
+        val vipiApp = context.applicationContext as VipiApplication
+        fun installInboxDeps(deps: InboxWorkerDependencies) {
+            vipiApp.setDebugWorkerFactory(
+                object : WorkerFactory() {
+                    override fun createWorker(
+                        appContext: Context,
+                        workerClassName: String,
+                        workerParameters: WorkerParameters,
+                    ): ListenableWorker? =
+                        if (workerClassName == InboxWorker::class.java.name) {
+                            InboxWorker(appContext, workerParameters, deps)
+                        } else null
+                }
+            )
+        }
         try {
             // 1. Real WorkManager enqueue executes InboxWorker sync path (not FIREBASE_CONFIGURED
             //    no-op!) and passes the authenticated user into syncExecutor.
-            InboxWorker.debugTestConfig =
-                InboxWorker.DebugTestConfig(
+            installInboxDeps(
+                InboxWorkerDependencies(
                     forceFirebaseConfigured = true,
                     authFactory = { Authentication(isolatedContext) },
                     deletionLoader = { null },
@@ -119,6 +137,7 @@ class PushWorkManagerUpgradeDeviceTest {
                     },
                     registerExecutor = { _, _, _ -> regCalls.incrementAndGet() },
                 )
+            )
             val syncReq = OneTimeWorkRequestBuilder<InboxWorker>().build()
             workManager.enqueue(syncReq).result.get(10, TimeUnit.SECONDS)
             val syncInfo = awaitFinishedWork(workManager, syncReq.id)
@@ -128,8 +147,8 @@ class PushWorkManagerUpgradeDeviceTest {
             assertEquals(0, regCalls.get())
 
             // 2. Pending account deletion short-circuits sync cleanly without touching network.
-            InboxWorker.debugTestConfig =
-                InboxWorker.DebugTestConfig(
+            installInboxDeps(
+                InboxWorkerDependencies(
                     forceFirebaseConfigured = true,
                     authFactory = { Authentication(isolatedContext) },
                     deletionLoader = {
@@ -145,6 +164,7 @@ class PushWorkManagerUpgradeDeviceTest {
                         true
                     },
                 )
+            )
             val blockedReq = OneTimeWorkRequestBuilder<InboxWorker>().build()
             workManager.enqueue(blockedReq).result.get(10, TimeUnit.SECONDS)
             assertEquals(
@@ -154,8 +174,8 @@ class PushWorkManagerUpgradeDeviceTest {
             assertEquals("Pending deletion must prevent sync execution", 1, syncCalls.get())
 
             // 3. Registration inputData routes through registration branch.
-            InboxWorker.debugTestConfig =
-                InboxWorker.DebugTestConfig(
+            installInboxDeps(
+                InboxWorkerDependencies(
                     forceFirebaseConfigured = true,
                     authFactory = { Authentication(isolatedContext) },
                     deletionLoader = { null },
@@ -164,6 +184,7 @@ class PushWorkManagerUpgradeDeviceTest {
                         regCalls.incrementAndGet()
                     },
                 )
+            )
             val regReq =
                 OneTimeWorkRequestBuilder<InboxWorker>()
                     .setInputData(workDataOf("registration" to true))
@@ -171,10 +192,68 @@ class PushWorkManagerUpgradeDeviceTest {
             workManager.enqueue(regReq).result.get(10, TimeUnit.SECONDS)
             assertEquals(WorkInfo.State.SUCCEEDED, awaitFinishedWork(workManager, regReq.id).state)
             assertEquals("Registration branch must execute", 1, regCalls.get())
+
+            // 4. Transient deletion-store read failure MUST fail closed (no sync/registration)
+            //    AND return Result.retry() (never silently drop as SUCCEEDED).
+            val unavailableSyncReq = OneTimeWorkRequestBuilder<InboxWorker>().build()
+            val unavailableRegReq =
+                OneTimeWorkRequestBuilder<InboxWorker>()
+                    .setInputData(workDataOf("registration" to true))
+                    .build()
+            try {
+                installInboxDeps(
+                    InboxWorkerDependencies(
+                        forceFirebaseConfigured = true,
+                        authFactory = { Authentication(isolatedContext) },
+                        deletionLoader = {
+                            throw IllegalStateException("transient keystore error")
+                        },
+                        syncExecutor = { _, _, _, _ ->
+                            syncCalls.incrementAndGet()
+                            true
+                        },
+                        registerExecutor = { _, _, _ -> regCalls.incrementAndGet() },
+                    )
+                )
+                workManager.enqueue(unavailableSyncReq).result.get(10, TimeUnit.SECONDS)
+                val syncRetryInfo = awaitRetryAttempt(workManager, unavailableSyncReq.id)
+                assertEquals(WorkInfo.State.ENQUEUED, syncRetryInfo.state)
+                assertTrue(syncRetryInfo.runAttemptCount >= 1)
+                assertEquals("Unavailable deletion store must suppress sync", 1, syncCalls.get())
+
+                workManager.enqueue(unavailableRegReq).result.get(10, TimeUnit.SECONDS)
+                val regRetryInfo = awaitRetryAttempt(workManager, unavailableRegReq.id)
+                assertEquals(WorkInfo.State.ENQUEUED, regRetryInfo.state)
+                assertTrue(regRetryInfo.runAttemptCount >= 1)
+                assertEquals(
+                    "Unavailable deletion store must suppress registration",
+                    1,
+                    regCalls.get(),
+                )
+            } finally {
+                workManager.cancelWorkById(unavailableSyncReq.id).result.get(5, TimeUnit.SECONDS)
+                workManager.cancelWorkById(unavailableRegReq.id).result.get(5, TimeUnit.SECONDS)
+            }
         } finally {
-            InboxWorker.debugTestConfig = null
+            vipiApp.setDebugWorkerFactory(null)
             root.deleteRecursively()
         }
+    }
+
+    private fun awaitRetryAttempt(workManager: WorkManager, id: UUID): WorkInfo {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
+        var info: WorkInfo? = null
+        while (System.nanoTime() < deadline) {
+            info = workManager.getWorkInfoById(id).get(5, TimeUnit.SECONDS)
+            if (info?.state == WorkInfo.State.ENQUEUED && info.runAttemptCount >= 1) return info
+            if (info?.state?.isFinished == true) {
+                error("Expected WorkInfo $id to retry, but finished with state=${info.state}")
+            }
+            Thread.sleep(100)
+        }
+        error(
+            "Timed out waiting for retry of WorkInfo $id (last state=${info?.state}, attempts=${info?.runAttemptCount})"
+        )
     }
 
     private fun awaitFinishedWork(workManager: WorkManager, id: UUID): WorkInfo {

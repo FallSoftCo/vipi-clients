@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.groups
 
+import android.util.Log
 import co.fallsoft.vipi.crypto.DurableSignalStore
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
@@ -10,6 +11,7 @@ import java.util.Base64
 import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import org.signal.libsignal.protocol.SignalProtocolAddress
 import org.signal.libsignal.protocol.message.CiphertextMessage
@@ -64,9 +66,13 @@ internal data class GroupSenderKeyMeta(
             val distObj = o.optJSONObject("distributed_to_devices") ?: JSONObject()
             val distributed = LinkedHashMap<UUID, UUID>(distObj.length())
             for (k in distObj.keys()) {
-                val uid = runCatching { UUID.fromString(k) }.getOrNull() ?: continue
+                val uid =
+                    GroupsV2SenderKeys.parseStoredRecord("sk_meta_uid") { UUID.fromString(k) }
+                        ?: continue
                 val did =
-                    runCatching { UUID.fromString(distObj.getString(k)) }.getOrNull() ?: continue
+                    GroupsV2SenderKeys.parseStoredRecord("sk_meta_did") {
+                        UUID.fromString(distObj.getString(k))
+                    } ?: continue
                 distributed[uid] = did
             }
             return GroupSenderKeyMeta(
@@ -181,7 +187,9 @@ internal data class QuarantinedBroadcast(
             val attArr = o.optJSONArray("attachment_ids") ?: JSONArray()
             val attachments =
                 (0 until attArr.length()).mapNotNull { idx ->
-                    runCatching { UUID.fromString(attArr.getString(idx)) }.getOrNull()
+                    GroupsV2SenderKeys.parseStoredRecord("quarantine_att_uuid") {
+                        UUID.fromString(attArr.getString(idx))
+                    }
                 }
             return QuarantinedBroadcast(
                 groupId = UUID.fromString(o.getString("group_id")),
@@ -382,7 +390,7 @@ internal class GroupsV2SenderKeys(
 
     private fun peerSkipStateInTransaction(gidLower: String, peerId: UUID): SkdmPeerSkipState? =
         vault.get(KIND_SK_SKIP, "$gidLower/${peerId.toString().lowercase(Locale.ROOT)}")?.let {
-            runCatching { SkdmPeerSkipState.parse(GroupsStore.json(it)) }.getOrNull()
+            parseStoredRecord("peer_skip_parse") { SkdmPeerSkipState.parse(GroupsStore.json(it)) }
         }
 
     /** Persists per-`(groupId, userId, deviceId)` skip/backoff state preventing retry storms. */
@@ -480,7 +488,7 @@ internal class GroupsV2SenderKeys(
         val key = pendingBroadcastKey(groupId, messageId)
         val existing =
             vault.get(KIND_V2_PENDING_BROADCAST, key)?.let { raw ->
-                runCatching { GroupsStore.json(raw) }.getOrNull()
+                parseStoredRecord("pending_broadcast_parse") { GroupsStore.json(raw) }
             }
         if (
             existing != null &&
@@ -489,7 +497,10 @@ internal class GroupsV2SenderKeys(
         ) {
             val cachedB64 = existing.optNonNullString("ciphertext_b64").orEmpty()
             if (cachedB64.isNotEmpty()) {
-                val cached = runCatching { Base64.getDecoder().decode(cachedB64) }.getOrNull()
+                val cached =
+                    parseStoredRecord("pending_broadcast_b64") {
+                        Base64.getDecoder().decode(cachedB64)
+                    }
                 if (cached != null && cached.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
                     return@transaction cached
                 }
@@ -763,11 +774,12 @@ internal class GroupsV2SenderKeys(
         "${groupId.toString().lowercase(Locale.ROOT)}/${envelopeId.toString().lowercase(Locale.ROOT)}"
 
     private fun parsePendingBootstrapRecord(raw: ByteArray): PendingBootstrapRecord? =
-        try {
+        parseStoredRecord("pending_bootstrap_parse") {
             PendingBootstrapRecord.parse(GroupsStore.json(raw))
-        } catch (_: Exception) {
-            null
         }
+
+    private fun parseQuarantinedBroadcast(raw: ByteArray): QuarantinedBroadcast? =
+        parseStoredRecord("quarantine_parse") { QuarantinedBroadcast.parse(GroupsStore.json(raw)) }
 
     private fun hasPendingBootstrapEnvelopeInTransaction(
         groupId: UUID,
@@ -821,15 +833,9 @@ internal class GroupsV2SenderKeys(
                 .filter { it.startsWith(prefix) }
                 .forEach { key ->
                     vault.get(KIND_PENDING_BOOTSTRAP, key)?.let { raw ->
-                        runCatching { PendingBootstrapRecord.parse(GroupsStore.json(raw)) }
-                            .getOrNull()
-                            ?.let { rec ->
-                                vault.put(
-                                    "group-receipt",
-                                    rec.envelopeId.toString(),
-                                    byteArrayOf(1),
-                                )
-                            }
+                        parsePendingBootstrapRecord(raw)?.let { rec ->
+                            vault.put("group-receipt", rec.envelopeId.toString(), byteArrayOf(1))
+                        }
                     }
                     vault.remove(KIND_PENDING_BOOTSTRAP, key)
                 }
@@ -848,9 +854,7 @@ internal class GroupsV2SenderKeys(
         val existingQuarantinedAt =
             vault
                 .get(KIND_V2_QUARANTINE, key)
-                ?.let { raw ->
-                    runCatching { QuarantinedBroadcast.parse(GroupsStore.json(raw)) }.getOrNull()
-                }
+                ?.let(::parseQuarantinedBroadcast)
                 ?.quarantinedAtMs
                 ?.takeIf { it > 0L }
         val effectiveItem =
@@ -864,10 +868,9 @@ internal class GroupsV2SenderKeys(
             val oldestNonControlKey =
                 existingKeys.sorted().firstOrNull { candidateKey ->
                     val parsed =
-                        vault.get(KIND_V2_QUARANTINE, candidateKey)?.let { raw ->
-                            runCatching { QuarantinedBroadcast.parse(GroupsStore.json(raw)) }
-                                .getOrNull()
-                        }
+                        vault
+                            .get(KIND_V2_QUARANTINE, candidateKey)
+                            ?.let(::parseQuarantinedBroadcast)
                     parsed?.kind != "control"
                 }
             if (oldestNonControlKey != null) {
@@ -885,9 +888,7 @@ internal class GroupsV2SenderKeys(
             .ids(KIND_V2_QUARANTINE)
             .filter { it.startsWith(prefix) }
             .mapNotNull { key ->
-                vault.get(KIND_V2_QUARANTINE, key)?.let {
-                    runCatching { QuarantinedBroadcast.parse(GroupsStore.json(it)) }.getOrNull()
-                }
+                vault.get(KIND_V2_QUARANTINE, key)?.let(::parseQuarantinedBroadcast)
             }
             .sortedBy { it.seq }
     }
@@ -921,10 +922,7 @@ internal class GroupsV2SenderKeys(
         var minControlSeq: Long? = null
         for (key in vault.ids(KIND_V2_QUARANTINE).filter { it.startsWith(prefix) }) {
             val raw = vault.get(KIND_V2_QUARANTINE, key) ?: continue
-            val parsed = runCatching {
-                QuarantinedBroadcast.parse(GroupsStore.json(raw))
-            }
-                .getOrNull()
+            val parsed = parseQuarantinedBroadcast(raw)
             if (parsed == null) {
                 vault.remove(KIND_V2_QUARANTINE, key)
                 continue
@@ -1031,6 +1029,23 @@ internal class GroupsV2SenderKeys(
     }
 
     companion object {
+        private const val TAG = "GroupsV2SenderKeys"
+
+        internal fun <T> parseStoredRecord(label: String, block: () -> T): T? =
+            try {
+                block()
+            } catch (error: JSONException) {
+                logSenderKeysWarn("$label:${error.javaClass.simpleName}")
+                null
+            } catch (error: IllegalArgumentException) {
+                logSenderKeysWarn("$label:${error.javaClass.simpleName}")
+                null
+            }
+
+        private fun logSenderKeysWarn(detail: String) {
+            runCatching { Log.w(TAG, detail) }
+        }
+
         const val SENDER_KEY_CIPHER_TYPE = CiphertextMessage.SENDERKEY_TYPE
         const val SKDM_PAYLOAD_KIND = GroupV2SKDMPayload.WIRE_KIND
         const val KIND_SENDER_KEY = "sender-key"

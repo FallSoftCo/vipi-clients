@@ -206,12 +206,20 @@ internal object OemBatteryOptimization {
     }
         .getOrDefault(false)
 
-    fun recordAgedRecoveryIfEligible(context: Context, nowMs: Long = System.currentTimeMillis()) {
+    fun recordAgedRecoveryIfEligible(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis(),
+        notificationsAllowed: Boolean? = null,
+        ignoringBatteryOptimizations: Boolean? = null,
+    ) {
         val app = context.applicationContext
         val tracker = OemBatteryRecoveryTracker(app, nowMs = { nowMs })
+        val allowed =
+            notificationsAllowed ?: runCatching { PushDelivery.allowed(app) }.getOrDefault(false)
+        val ignoring = ignoringBatteryOptimizations ?: isIgnoringBatteryOptimizations(app)
         tracker.recordAgedRecovery(
-            notificationsAllowed = runCatching { PushDelivery.allowed(app) }.getOrDefault(false),
-            ignoringBatteryOptimizations = isIgnoringBatteryOptimizations(app),
+            notificationsAllowed = allowed,
+            ignoringBatteryOptimizations = ignoring,
         )
     }
 

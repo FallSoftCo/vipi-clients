@@ -81,7 +81,7 @@ internal fun VipiModel.openAudioCreditsScreen() {
 }
 
 private fun clearTransientNavigationState(model: VipiModel, value: Screen) {
-    if (value == Screen.NEW_CHAT && model.screen == Screen.HOME) {
+    if (model.screen == Screen.HOME && (value == Screen.NEW_CHAT || value == Screen.SETTINGS)) {
         model.pendingDeveloperChat = false
     }
     if (value != Screen.GROUPS) model.inboxGroup = null

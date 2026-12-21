@@ -199,7 +199,7 @@ internal class GroupsCrypto(
                         .put("group_epoch", roster.epoch)
                         .put("group_message_id", message.id)
                         .put("group_revision", approved.revision)
-                message.features.writeWire(payload)
+                writeOutgoingGroupFeatures(message.features, payload)
                 if (!message.features.isNonTimelineEvent) {
                     PeerLearningContextStore.attachIfNeededInTransaction(
                         vault = vault,
@@ -555,6 +555,11 @@ internal class GroupsCrypto(
     }
 
     companion object {
+        internal fun writeOutgoingGroupFeatures(features: ChatFeatures, payload: JSONObject) {
+            // Call-Me pings are strictly 1:1 DM signals; never emit call_me in group payloads.
+            features.copy(callMe = null).writeWire(payload)
+        }
+
         internal fun parseIncomingGroupFeatures(
             payload: JSONObject,
             text: String,

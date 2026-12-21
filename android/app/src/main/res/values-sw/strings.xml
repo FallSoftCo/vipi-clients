@@ -1313,7 +1313,6 @@
     <string name="group_error_changed_refresh" formatted="false">Kikundi kimebadilika. Onyesha upya ili kukagua wanachama, kisha jaribu tena.</string>
     <string name="group_error_identity_changed" formatted="false">Utambulisho wa usimbaji wa mtu fulani umebadilika. Kagua maelezo yake ya usimbaji kabla ya kutuma.</string>
     <string name="group_error_limit_reached" formatted="false">Umefikia kikomo cha vikundi vinavyotumika. Ondoka kwenye kikundi usichotumia kisha jaribu tena.</string>
-    <string name="group_error_report_limit" formatted="false">Umetuma ripoti nyingi hivi karibuni. Tafadhali subiri kidogo kabla ya kujaribu tena.</string>
     <string name="group_error_rate_limited" formatted="false">Maombi mengi sana sasa hivi. Tafadhali subiri kidogo kisha jaribu tena.</string>
     <string name="group_error_full" formatted="false">Kikundi hiki tayari kimejaa.</string>
     <string name="group_error_not_available" formatted="false">Vikundi bado havipatikani kwenye huduma hii.</string>

@@ -1391,7 +1391,6 @@
     <string name="group_error_changed_refresh" formatted="false">The group changed. Refresh to review the people, then try again.</string>
     <string name="group_error_identity_changed" formatted="false">Someone’s encryption identity changed. Review their encryption details before sending.</string>
     <string name="group_error_limit_reached" formatted="false">You’ve reached the limit on active groups. Leave an unused group and try again.</string>
-    <string name="group_error_report_limit" formatted="false">You’ve submitted too many reports recently. Please wait a little while before trying again.</string>
     <string name="group_error_rate_limited" formatted="false">Too many requests right now. Please wait a moment and try again.</string>
     <string name="group_error_full" formatted="false">This group is already full.</string>
     <string name="group_error_not_available" formatted="false">Groups aren’t available on this service yet.</string>

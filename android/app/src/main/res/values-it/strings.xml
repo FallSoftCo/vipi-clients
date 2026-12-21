@@ -1313,7 +1313,6 @@
     <string name="group_error_changed_refresh" formatted="false">Il gruppo è cambiato. Aggiorna per rivedere i partecipanti e riprova.</string>
     <string name="group_error_identity_changed" formatted="false">L’identità di crittografia di qualcuno è cambiata. Controlla i dettagli di crittografia prima di inviare.</string>
     <string name="group_error_limit_reached" formatted="false">Hai raggiunto il limite di gruppi attivi. Esci da un gruppo inutilizzato e riprova.</string>
-    <string name="group_error_report_limit" formatted="false">Hai inviato troppe segnalazioni di recente. Attendi qualche minuto prima di riprovare.</string>
     <string name="group_error_rate_limited" formatted="false">Troppe richieste in questo momento. Attendi un attimo e riprova.</string>
     <string name="group_error_full" formatted="false">Questo gruppo è già pieno.</string>
     <string name="group_error_not_available" formatted="false">I gruppi non sono ancora disponibili su questo servizio.</string>

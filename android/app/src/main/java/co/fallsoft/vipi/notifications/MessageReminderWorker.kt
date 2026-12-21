@@ -4,8 +4,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.work.Configuration
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -31,6 +33,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
+ * Returns the shared [WorkManager] instance when WorkManager is initialized OR the application
+ * implements [Configuration.Provider] (allowing WorkManager's lazy initialization when
+ * `WorkManagerInitializer` is disabled in the manifest). Never swallows `SecurityException`,
+ * `NullPointerException`, serialization errors, or unrelated runtime faults.
+ */
+internal fun workManagerIfInitialized(
+    context: Context,
+    isInitialized: () -> Boolean = WorkManager::isInitialized,
+    provider: (Context) -> WorkManager = WorkManager::getInstance,
+): WorkManager? {
+    val app = context.applicationContext ?: context
+    if (!isInitialized() && app !is Configuration.Provider) return null
+    return try {
+        provider(app)
+    } catch (error: IllegalStateException) {
+        if (error.message?.contains("WorkManager is not initialized", ignoreCase = true) == true) {
+            null
+        } else {
+            throw error
+        }
+    }
+}
+
+/**
  * Local-only WorkManager worker for private "Remind me" message notifications.
  *
  * Security/privacy invariants:
@@ -45,7 +71,8 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
             val app = applicationContext
             if (
                 suspendRunCatching { PrivateDeletionStore(app).load() }
-                    .getOrElse {
+                    .getOrElse { error ->
+                        logReminderWarn("deletion_store_read_failed:${error.javaClass.simpleName}")
                         return@withContext Result.success()
                     } != null
             ) {
@@ -92,10 +119,17 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                         .digest(userID.toByteArray(Charsets.UTF_8))
                         .joinToString("") { "%02x".format(it) }
             val profileJson =
-                runCatching { PrivateRecords(context).read(profileKey) }.getOrNull() ?: return false
+                runCatching { PrivateRecords(context).read(profileKey) }
+                    .onFailure { error ->
+                        logReminderWarn("profile_read_failed:${error.javaClass.simpleName}")
+                    }
+                    .getOrNull() ?: return false
             val accountId =
-                runCatching { UUID.fromString(profileJson.optString("id")) }.getOrNull()
-                    ?: return false
+                runCatching { UUID.fromString(profileJson.optString("id")) }
+                    .onFailure { error ->
+                        logReminderWarn("profile_id_invalid:${error.javaClass.simpleName}")
+                    }
+                    .getOrNull() ?: return false
             val dbFile = File(context.noBackupFilesDir, "messages/$accountId/messages.sqlite")
             if (!dbFile.exists()) return false
             // Fail closed if an existing encrypted vault cannot be read.
@@ -104,7 +138,16 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                         vault.transaction { vault.get("blocked", peerId) != null }
                     }
                 }
+                .onFailure { error ->
+                    logReminderWarn("vault_block_check_failed:${error.javaClass.simpleName}")
+                }
                 .getOrDefault(true)
+        }
+
+        private const val TAG = "MessageReminderWorker"
+
+        private fun logReminderWarn(detail: String) {
+            runCatching { Log.w(TAG, detail) }
         }
 
         const val ACTION_OPEN_REMINDER = "co.fallsoft.vipi.OPEN_REMINDER"
@@ -188,8 +231,8 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                     .build()
             try {
                 NotificationManagerCompat.from(context).notify(tag, REMINDER_ALERT_ID, notification)
-            } catch (_: SecurityException) {
-                // Notification permission revoked between check and post.
+            } catch (error: SecurityException) {
+                logReminderWarn("post_permission_revoked:${error.javaClass.simpleName}")
             }
         }
 
@@ -223,22 +266,14 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                     .addTag(SavedMessageWorkName.GLOBAL_TAG)
                     .addTag(SavedMessageWorkName.conversationTag(ref.storageKey))
                     .build()
-            try {
-                WorkManager.getInstance(context.applicationContext)
-                    .enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, request)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests skips scheduling.
-            }
+            workManagerIfInitialized(context)
+                ?.enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, request)
             return triggerAtMs
         }
 
         internal fun cancelMessage(context: Context, ref: ConversationRef, messageId: UUID) {
             val workName = SavedMessageWorkName.uniqueWorkName(ref.storageKey, messageId.toString())
-            try {
-                WorkManager.getInstance(context.applicationContext).cancelUniqueWork(workName)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests.
-            }
+            workManagerIfInitialized(context)?.cancelUniqueWork(workName)
             val (convType, targetId) =
                 when (ref) {
                     is ConversationRef.Direct -> TYPE_DIRECT to ref.peer.toString()
@@ -251,15 +286,14 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                         REMINDER_ALERT_ID,
                     )
             }
+                .onFailure { error ->
+                    logReminderWarn("cancel_message_active_failed:${error.javaClass.simpleName}")
+                }
         }
 
         internal fun cancelConversation(context: Context, ref: ConversationRef) {
             val tag = SavedMessageWorkName.conversationTag(ref.storageKey)
-            try {
-                WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(tag)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests.
-            }
+            workManagerIfInitialized(context)?.cancelAllWorkByTag(tag)
             val (convType, targetId) =
                 when (ref) {
                     is ConversationRef.Direct -> TYPE_DIRECT to ref.peer.toString()
@@ -270,18 +304,20 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                 val nm = context.getSystemService(NotificationManager::class.java) ?: return
                 val compat = NotificationManagerCompat.from(context)
                 nm.activeNotifications
-                    .filter { it.id == REMINDER_ALERT_ID && it.tag?.startsWith(convPrefix) == true }
+                    .filter {
+                        it.id == REMINDER_ALERT_ID && it.tag?.startsWith(convPrefix) == true
+                    }
                     .forEach { compat.cancel(it.tag, it.id) }
             }
+                .onFailure { error ->
+                    logReminderWarn(
+                        "cancel_conversation_active_failed:${error.javaClass.simpleName}"
+                    )
+                }
         }
 
         internal fun cancelAll(context: Context) {
-            try {
-                WorkManager.getInstance(context.applicationContext)
-                    .cancelAllWorkByTag(SavedMessageWorkName.GLOBAL_TAG)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests.
-            }
+            workManagerIfInitialized(context)?.cancelAllWorkByTag(SavedMessageWorkName.GLOBAL_TAG)
             clearPostedReminders(context)
         }
 
@@ -296,6 +332,9 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                     }
                     .forEach { compat.cancel(it.tag, it.id) }
             }
+                .onFailure { error ->
+                    logReminderWarn("clear_posted_failed:${error.javaClass.simpleName}")
+                }
         }
     }
 }

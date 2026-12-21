@@ -4,12 +4,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import co.fallsoft.vipi.MainActivity
@@ -38,7 +38,8 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
             val app = applicationContext
             if (
                 suspendRunCatching { PrivateDeletionStore(app).load() }
-                    .getOrElse {
+                    .getOrElse { error ->
+                        logReminderWarn("deletion_store_read_failed:${error.javaClass.simpleName}")
                         return@withContext Result.success()
                     } != null
             ) {
@@ -68,11 +69,16 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
 
     companion object {
         const val GLOBAL_TAG = "vipi-callme-snooze"
+        private const val TAG = "CallMeReminderWorker"
         private const val KEY_ACCOUNT_USER_ID = "account_user_id"
         private const val KEY_PEER_ID = "peer_id"
         private const val KEY_PING_ID = "ping_id"
         private const val CALLME_ALERT_ID = 3
         private const val TAG_PREFIX = "vipi-callme-"
+
+        private fun logReminderWarn(detail: String) {
+            runCatching { Log.w(TAG, detail) }
+        }
 
         internal fun peerTag(peer: UUID): String = "$GLOBAL_TAG:$peer"
 
@@ -130,8 +136,8 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
                     .build()
             try {
                 NotificationManagerCompat.from(context).notify(tag, CALLME_ALERT_ID, notification)
-            } catch (_: SecurityException) {
-                // Notification permission revoked between check and post.
+            } catch (error: SecurityException) {
+                logReminderWarn("post_permission_revoked:${error.javaClass.simpleName}")
             }
         }
 
@@ -156,37 +162,29 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
                     .addTag(GLOBAL_TAG)
                     .addTag(peerTag(peer))
                     .build()
-            try {
-                WorkManager.getInstance(context.applicationContext)
-                    .enqueueUniqueWork(workName(peer, pingId), ExistingWorkPolicy.REPLACE, request)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests skips scheduling.
-            }
+            workManagerIfInitialized(context)
+                ?.enqueueUniqueWork(workName(peer, pingId), ExistingWorkPolicy.REPLACE, request)
         }
 
         internal fun cancelPeer(context: Context, peer: UUID) {
-            try {
-                WorkManager.getInstance(context.applicationContext)
-                    .cancelAllWorkByTag(peerTag(peer))
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests.
-            }
+            workManagerIfInitialized(context)?.cancelAllWorkByTag(peerTag(peer))
             val peerPrefix = "$TAG_PREFIX$peer:"
             runCatching {
                 val nm = context.getSystemService(NotificationManager::class.java) ?: return
                 val compat = NotificationManagerCompat.from(context)
                 nm.activeNotifications
-                    .filter { it.id == CALLME_ALERT_ID && it.tag?.startsWith(peerPrefix) == true }
+                    .filter {
+                        it.id == CALLME_ALERT_ID && it.tag?.startsWith(peerPrefix) == true
+                    }
                     .forEach { compat.cancel(it.tag, it.id) }
             }
+                .onFailure { error ->
+                    logReminderWarn("cancel_peer_active_failed:${error.javaClass.simpleName}")
+                }
         }
 
         internal fun cancelAll(context: Context) {
-            try {
-                WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(GLOBAL_TAG)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager in unit tests.
-            }
+            workManagerIfInitialized(context)?.cancelAllWorkByTag(GLOBAL_TAG)
             runCatching {
                 val nm = context.getSystemService(NotificationManager::class.java) ?: return
                 val compat = NotificationManagerCompat.from(context)
@@ -196,6 +194,9 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
                     }
                     .forEach { compat.cancel(it.tag, it.id) }
             }
+                .onFailure { error ->
+                    logReminderWarn("cancel_all_active_failed:${error.javaClass.simpleName}")
+                }
         }
     }
 }

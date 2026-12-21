@@ -1369,7 +1369,6 @@
     <string name="group_error_changed_refresh" formatted="false">تغيّرت المجموعة. حدّث لمراجعة الأعضاء ثم حاول مرة أخرى.</string>
     <string name="group_error_identity_changed" formatted="false">تغيّرت هوية التشفير لأحد الأعضاء. راجع تفاصيل التشفير قبل الإرسال.</string>
     <string name="group_error_limit_reached" formatted="false">وصلت إلى الحد الأقصى للمجموعات النشطة. غادر مجموعة غير مستخدمة وحاول مرة أخرى.</string>
-    <string name="group_error_report_limit" formatted="false">أرسلت عددًا كبيرًا من البلاغات مؤخرًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.</string>
     <string name="group_error_rate_limited" formatted="false">طلبات كثيرة جدًا الآن. يُرجى الانتظار لحظة والمحاولة مرة أخرى.</string>
     <string name="group_error_full" formatted="false">هذه المجموعة ممتلئة بالفعل.</string>
     <string name="group_error_not_available" formatted="false">المجموعات غير متاحة على هذه الخدمة بعد.</string>

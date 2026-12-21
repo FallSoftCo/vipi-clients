@@ -1299,7 +1299,6 @@
     <string name="group_error_changed_refresh" formatted="false">グループが変更されました。更新してメンバーを確認してから、もう一度お試しください。</string>
     <string name="group_error_identity_changed" formatted="false">メンバーの暗号化IDが変更されました。送信前に暗号化の詳細を確認してください。</string>
     <string name="group_error_limit_reached" formatted="false">参加できるグループの上限に達しました。使っていないグループを退出してから再度お試しください。</string>
-    <string name="group_error_report_limit" formatted="false">短時間に報告が多すぎます。しばらく待ってからもう一度お試しください。</string>
     <string name="group_error_rate_limited" formatted="false">現在リクエストが多すぎます。少し待ってからもう一度お試しください。</string>
     <string name="group_error_full" formatted="false">このグループはすでに定員に達しています。</string>
     <string name="group_error_not_available" formatted="false">このサービスではグループ機能がまだ利用できません。</string>

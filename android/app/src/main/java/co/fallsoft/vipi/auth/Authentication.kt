@@ -142,6 +142,9 @@ internal constructor(
                     it.getString("userID")
                 }
             }
+                .onFailure { failure ->
+                    logAuthWarn("session_init_read_failed:${failure.javaClass.simpleName}")
+                }
                 .getOrNull()
         )
         internal set
@@ -174,6 +177,9 @@ internal constructor(
                         IdentityAuthority.read(it) == IdentityAuthority.VIPI_PRODUCTION &&
                             it.getString("userID") == userID
                     } == true
+                }
+                .onFailure { failure ->
+                    logAuthWarn("link_eligibility_read_failed:${failure.javaClass.simpleName}")
                 }
                 .getOrDefault(false)
         }
@@ -242,6 +248,9 @@ internal constructor(
         val forceFresh = runCatching {
             records.read(RECORD_FORCE_FRESH_AUTH)?.optBoolean("required") == true
         }
+            .onFailure { failure ->
+                logAuthWarn("force_fresh_read_failed:${failure.javaClass.simpleName}")
+            }
             .getOrDefault(false)
         val url =
             signInAuthorizationURL(
@@ -277,8 +286,14 @@ internal constructor(
             if (saved != null) require(saved.getString("userID") == userID)
             val boundUser = expectedUser ?: userID
             launchSignIn(context, authority, boundUser, provider)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logAuthWarn("sign_in_launch_failed:${failure.javaClass.simpleName}")
             runCatching { records.remove("pending-sign-in") }
+                .onFailure { cleanupFailure ->
+                    logAuthWarn(
+                        "pending_sign_in_clear_failed:${cleanupFailure.javaClass.simpleName}"
+                    )
+                }
             error = appContext.getString(R.string.auth_open_browser_failed)
         }
     }
@@ -305,7 +320,8 @@ internal constructor(
             )
         } catch (cancel: CancellationException) {
             throw cancel
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logAuthWarn("link_launch_failed:${failure.javaClass.simpleName}")
             records.remove("pending-sign-in")
             error = appContext.getString(R.string.auth_open_browser_failed)
         }
@@ -435,6 +451,9 @@ internal constructor(
                 if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
                 writeRecordRecoveringKeyStore("session", nextRecord)
                 suspendRunCatching { records.remove(RECORD_FORCE_FRESH_AUTH) }
+                    .onFailure { failure ->
+                        logAuthWarn("force_fresh_clear_failed:${failure.javaClass.simpleName}")
+                    }
                 val access = nextRecord.getString("accessToken")
                 recordRefreshTimestamp(access)
                 val nextGen = UUID.randomUUID()
@@ -530,8 +549,13 @@ internal constructor(
                             val gen = generation
                             val saved = records.read("session") ?: return@synchronized null
                             val auth =
-                                suspendRunCatching { IdentityAuthority.read(saved) }.getOrNull()
-                                    ?: return@synchronized null
+                                suspendRunCatching { IdentityAuthority.read(saved) }
+                                    .onFailure { failure ->
+                                        logAuthWarn(
+                                            "refresh_authority_invalid:${failure.javaClass.simpleName}"
+                                        )
+                                    }
+                                    .getOrNull() ?: return@synchronized null
                             if (
                                 saved.getString("userID") != expectedUser ||
                                     (userID != null && userID != expectedUser)
@@ -747,6 +771,9 @@ internal constructor(
             it.getString("userID") == expected
         } == true
     }
+        .onFailure { failure ->
+            logAuthWarn("current_account_check_failed:${failure.javaClass.simpleName}")
+        }
         .getOrDefault(false)
 
     internal fun peekCurrentAccessToken(expectedUser: String): String? =
@@ -771,6 +798,9 @@ internal constructor(
                     ?.optString("accessToken")
                     ?.takeIf { it.isNotBlank() }
             }
+                .onFailure { failure ->
+                    logAuthWarn("peek_token_failed:${failure.javaClass.simpleName}")
+                }
                 .getOrNull()
         }
 
@@ -781,6 +811,9 @@ internal constructor(
                 JSONObject().put("required", true),
             )
         }
+            .onFailure { failure ->
+                logAuthWarn("force_fresh_write_failed:${failure.javaClass.simpleName}")
+            }
     }
 
     fun signOutLocally() {
@@ -814,19 +847,21 @@ internal constructor(
             PrivateSpeechCache.erase(ctx)
             co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(ctx)
             AttachmentRepository.cleanupAllTransientCaches(ctx)
-            runCatching { VoiceCaptionOptInPrefs.clearForAccountErase(ctx) }
-            runCatching { Wave6BChatHooks.onAccountEraseLocal(ctx) }
+            runCleanupStep("voice_caption_prefs") {
+                VoiceCaptionOptInPrefs.clearForAccountErase(ctx)
+            }
+            runCleanupStep("wave6b_erase") { Wave6BChatHooks.onAccountEraseLocal(ctx) }
             clearWebViewLocalData(ctx)
         }
         Wave6BChatHooks.bumpGlobalPurgeEpochs()
         LocalPhotoVision.evictAsync()
         ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
         PhotoVisionCache.bumpGlobalPurgeEpoch()
-        runCatching { DrawerThumbnailCache.clear() }
-        runCatching { LinkThumbnailCache.clear() }
-        runCatching { ContactAvatarCache.clear() }
-        runCatching { VoiceNotePlaybackController.stopAndClearCurrent() }
-        runCatching { NotePlayback.stopAndClearCurrent() }
+        runCleanupStep("drawer_thumbs") { DrawerThumbnailCache.clear() }
+        runCleanupStep("link_thumbs") { LinkThumbnailCache.clear() }
+        runCleanupStep("contact_avatars") { ContactAvatarCache.clear() }
+        runCleanupStep("voice_note_playback") { VoiceNotePlaybackController.stopAndClearCurrent() }
+        runCleanupStep("note_playback") { NotePlayback.stopAndClearCurrent() }
         VoiceCallController.onAccountSignedOutIfInitialized()
         onKeepAliveChanged(false)
     }
@@ -901,7 +936,8 @@ internal constructor(
                 } ?: false
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                logAuthWarn("push_deregister_failed:${failure.javaClass.simpleName}")
                 false
             }
         }
@@ -920,23 +956,38 @@ internal constructor(
             return combined.takeIf { it.isNotEmpty() }
         }
 
+        private fun logAuthWarn(detail: String) {
+            runCatching { Log.w("VipiAuth", detail) }
+        }
+
+        private inline fun runCleanupStep(step: String, block: () -> Unit) {
+            runCatching(block).onFailure { failure ->
+                logAuthWarn("cleanup_${step}_failed:${failure.javaClass.simpleName}")
+            }
+        }
+
         internal fun markForceFreshAuthNextSignIn(context: Context) {
             runCatching {
                 PrivateRecords(context)
                     .write(RECORD_FORCE_FRESH_AUTH, JSONObject().put("required", true))
             }
+                .onFailure { failure ->
+                    logAuthWarn("force_fresh_write_failed:${failure.javaClass.simpleName}")
+                }
         }
 
         internal fun clearWebViewLocalData(context: Context) {
-            runCatching {
+            runCleanupStep("webview_cookies") {
                 android.webkit.CookieManager.getInstance().apply {
                     removeAllCookies(null)
                     flush()
                 }
             }
-            runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
+            runCleanupStep("webview_storage") {
+                android.webkit.WebStorage.getInstance().deleteAllData()
+            }
             val clearCacheOnMain = {
-                runCatching {
+                runCleanupStep("webview_instance") {
                     val wv = android.webkit.WebView(context.applicationContext)
                     wv.clearCache(true)
                     wv.clearHistory()
@@ -950,7 +1001,7 @@ internal constructor(
             } else if (mainLooper != null) {
                 android.os.Handler(mainLooper).post { clearCacheOnMain() }
             }
-            runCatching {
+            runCleanupStep("webview_cache_dir") {
                 java.io.File(context.applicationContext.cacheDir, "WebView").deleteRecursively()
             }
         }

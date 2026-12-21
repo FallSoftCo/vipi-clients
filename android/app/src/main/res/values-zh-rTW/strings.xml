@@ -1299,7 +1299,6 @@
     <string name="group_error_changed_refresh" formatted="false">群組已變更。請重新整理檢視成員後再試。</string>
     <string name="group_error_identity_changed" formatted="false">有成員的加密身分已變更。傳送前請先檢視其加密詳情。</string>
     <string name="group_error_limit_reached" formatted="false">你已達到活躍群組數量上限。請退出未使用的群組後再試。</string>
-    <string name="group_error_report_limit" formatted="false">你近期提交的檢舉過多。請稍後再試。</string>
     <string name="group_error_rate_limited" formatted="false">目前請求過多。請稍候再試。</string>
     <string name="group_error_full" formatted="false">此群組已滿。</string>
     <string name="group_error_not_available" formatted="false">此服務目前尚未支援群組功能。</string>

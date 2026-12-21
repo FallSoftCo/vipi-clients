@@ -1313,7 +1313,6 @@
     <string name="group_error_changed_refresh" formatted="false">Die Gruppe hat sich geändert. Aktualisiere die Mitgliederliste und versuche es erneut.</string>
     <string name="group_error_identity_changed" formatted="false">Die Verschlüsselungsidentität einer Person hat sich geändert. Prüfe die Verschlüsselungsdetails vor dem Senden.</string>
     <string name="group_error_limit_reached" formatted="false">Du hast das Limit aktiver Gruppen erreicht. Verlasse eine ungenutzte Gruppe und versuche es erneut.</string>
-    <string name="group_error_report_limit" formatted="false">Du hast kürzlich zu viele Meldungen gesendet. Bitte warte kurz und versuche es erneut.</string>
     <string name="group_error_rate_limited" formatted="false">Zu viele Anfragen. Bitte warte einen Moment und versuche es erneut.</string>
     <string name="group_error_full" formatted="false">Diese Gruppe ist bereits voll.</string>
     <string name="group_error_not_available" formatted="false">Gruppen sind auf diesem Dienst noch nicht verfügbar.</string>

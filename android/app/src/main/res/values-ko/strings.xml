@@ -1299,7 +1299,6 @@
     <string name="group_error_changed_refresh" formatted="false">그룹이 변경되었습니다. 새로고침하여 멤버를 확인한 뒤 다시 시도해 주세요.</string>
     <string name="group_error_identity_changed" formatted="false">누군가의 암호화 ID가 변경되었습니다. 보내기 전에 암호화 세부 정보를 확인하세요.</string>
     <string name="group_error_limit_reached" formatted="false">활성 그룹 수 한도에 도달했습니다. 사용하지 않는 그룹을 나간 후 다시 시도하세요.</string>
-    <string name="group_error_report_limit" formatted="false">최근 신고를 너무 많이 제출했습니다. 잠시 후 다시 시도해 주세요.</string>
     <string name="group_error_rate_limited" formatted="false">지금 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.</string>
     <string name="group_error_full" formatted="false">이 그룹은 이미 정원이 가득 찼습니다.</string>
     <string name="group_error_not_available" formatted="false">이 서비스에서는 아직 그룹 기능을 사용할 수 없습니다.</string>

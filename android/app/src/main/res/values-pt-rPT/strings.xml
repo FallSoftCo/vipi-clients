@@ -1313,7 +1313,6 @@
     <string name="group_error_changed_refresh" formatted="false">O grupo foi alterado. Atualize para rever os membros e tente novamente.</string>
     <string name="group_error_identity_changed" formatted="false">A identidade de encriptação de alguém mudou. Reveja os detalhes de encriptação antes de enviar.</string>
     <string name="group_error_limit_reached" formatted="false">Atingiu o limite de grupos ativos. Saia de um grupo que não utiliza e tente novamente.</string>
-    <string name="group_error_report_limit" formatted="false">Enviou demasiadas denúncias recentemente. Aguarde um pouco antes de tentar novamente.</string>
     <string name="group_error_rate_limited" formatted="false">Demasiados pedidos neste momento. Aguarde um instante e tente novamente.</string>
     <string name="group_error_full" formatted="false">Este grupo já está cheio.</string>
     <string name="group_error_not_available" formatted="false">Os grupos ainda não estão disponíveis neste serviço.</string>

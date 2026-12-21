@@ -35,6 +35,14 @@ import com.google.firebase.FirebaseOptions
  * WorkManager upgrade compatibility for persisted `"co.fallsoft.vipi.InboxWorker"` jobs.
  */
 class VipiApplication : Application(), Configuration.Provider {
+    @Volatile private var debugWorkerFactory: WorkerFactory? = null
+
+    /** Debug-only DI hook for instrumentation tests running against the process WorkManager. */
+    internal fun setDebugWorkerFactory(factory: WorkerFactory?) {
+        check(BuildConfig.DEBUG)
+        debugWorkerFactory = factory
+    }
+
     override val workManagerConfiguration: Configuration
         get() =
             Configuration.Builder()
@@ -44,8 +52,15 @@ class VipiApplication : Application(), Configuration.Provider {
                             appContext: Context,
                             workerClassName: String,
                             workerParameters: WorkerParameters,
-                        ): ListenableWorker? =
-                            when (workerClassName) {
+                        ): ListenableWorker? {
+                            if (BuildConfig.DEBUG) {
+                                debugWorkerFactory
+                                    ?.createWorker(appContext, workerClassName, workerParameters)
+                                    ?.let {
+                                        return it
+                                    }
+                            }
+                            return when (workerClassName) {
                                 LEGACY_INBOX_WORKER_CLASS,
                                 InboxWorker::class.java.name ->
                                     InboxWorker(appContext, workerParameters)
@@ -57,6 +72,7 @@ class VipiApplication : Application(), Configuration.Provider {
                                     CallMeReminderWorker(appContext, workerParameters)
                                 else -> null
                             }
+                        }
                     }
                 )
                 .build()

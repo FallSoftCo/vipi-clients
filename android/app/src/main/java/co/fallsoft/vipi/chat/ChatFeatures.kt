@@ -162,6 +162,7 @@ internal data class ChatFeatures(
                         )
                         .none(it.host::endsWith) &&
                     !it.host.all { c -> c.isDigit() || c == '.' } &&
+                    it.host.substringAfterLast('.').any(Char::isLetter) &&
                     !it.host.contains(':') &&
                     url.none(Char::isISOControl)
             }
