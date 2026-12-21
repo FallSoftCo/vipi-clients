@@ -559,6 +559,8 @@
     <string name="settings_account" formatted="false">Akaunti</string>
     <string name="settings_appearance" formatted="false">Mwonekano</string>
     <string name="settings_delivery" formatted="false">Arifa za ujumbe</string>
+    <string name="call_full_screen_settings_title" formatted="false">Arifa za simu za skrini nzima</string>
+    <string name="call_full_screen_settings_hint" formatted="false">Ruhusu arifa za skrini nzima ili simu zinazoingia zionekane juu ya skrini iliyofungwa.</string>
     <string name="settings_example" formatted="false">Mfano wa arifa</string>
     <string name="settings_maker_credit" formatted="false">Imetengenezwa na FallSoft.Co</string>
     <string name="settings_message_previews" formatted="false">Onyesha mtumaji na ujumbe</string>

@@ -588,6 +588,8 @@
     <string name="settings_account">Account</string>
     <string name="settings_appearance" formatted="false">Appearance</string>
     <string name="settings_delivery">Message alerts</string>
+    <string name="call_full_screen_settings_title" formatted="false">Full-screen call alerts</string>
+    <string name="call_full_screen_settings_hint" formatted="false">Allow full-screen notifications so incoming calls can appear over the lock screen.</string>
     <string name="settings_example">Example notification</string>
     <string name="settings_maker_credit" formatted="false">Made by FallSoft.Co</string>
     <string name="settings_message_previews">Show sender and message</string>

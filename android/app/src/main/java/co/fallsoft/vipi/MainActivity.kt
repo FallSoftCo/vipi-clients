@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.lifecycleScope
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiApp
@@ -15,9 +16,11 @@ import co.fallsoft.vipi.auth.playInstallReferrer
 import co.fallsoft.vipi.chat.LocalAvatarChat
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.debug.PersistenceProbe
+import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.ui.VipiTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -31,6 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        observeCallLockScreenFlags()
         // Consume deep links, notifications, and reminders only on fresh launch (never on
         // configuration-change recreation); new deliveries arrive via onNewIntent.
         // Queue plain Intents (never Activity-capturing lambdas) in VipiModel while hydrating.
@@ -152,7 +156,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        const val EXTRA_CALLBACK_CONSUMED = "co.fallsoft.vipi.EXTRA_CALLBACK_CONSUMED"
+    private fun observeCallLockScreenFlags() {
+        val controller = VoiceCallController.ensureInitialized(applicationContext)
+        applyCallLockScreenFlags(shouldShowCallOverLockScreen(controller.activeCall?.sessionState))
+        lifecycleScope.launch {
+            snapshotFlow { shouldShowCallOverLockScreen(controller.activeCall?.sessionState) }
+                .distinctUntilChanged()
+                .collect(::applyCallLockScreenFlags)
+        }
+    }
+
+    private fun applyCallLockScreenFlags(showOverLockScreen: Boolean) {
+        // Show over keyguard and wake screen strictly while an incoming or active call is live;
+        // always clear when the call ends so normal chat stays behind the lock screen.
+        setShowWhenLocked(showOverLockScreen)
+        setTurnScreenOn(showOverLockScreen)
+    }
+
+    companion object {
+        private const val EXTRA_CALLBACK_CONSUMED = "co.fallsoft.vipi.EXTRA_CALLBACK_CONSUMED"
+
+        internal fun shouldShowCallOverLockScreen(sessionState: CallSessionState?): Boolean =
+            sessionState?.isActiveSession == true
     }
 }

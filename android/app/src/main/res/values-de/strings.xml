@@ -559,6 +559,8 @@
     <string name="settings_account" formatted="false">Konto</string>
     <string name="settings_appearance" formatted="false">Darstellung</string>
     <string name="settings_delivery" formatted="false">Nachrichtenhinweise</string>
+    <string name="call_full_screen_settings_title" formatted="false">Vollbild-Anrufhinweise</string>
+    <string name="call_full_screen_settings_hint" formatted="false">Vollbildbenachrichtigungen erlauben, damit eingehende Anrufe über dem Sperrbildschirm erscheinen.</string>
     <string name="settings_example" formatted="false">Beispielmitteilung</string>
     <string name="settings_maker_credit" formatted="false">Von FallSoft.Co</string>
     <string name="settings_message_previews" formatted="false">Absender und Nachricht anzeigen</string>

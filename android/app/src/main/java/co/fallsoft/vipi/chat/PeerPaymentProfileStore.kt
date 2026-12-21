@@ -213,6 +213,7 @@ internal object PeerPaymentProfileStore {
         peerDevice: String?,
         messageId: UUID,
         nowMs: Long = System.currentTimeMillis(),
+        maxPayloadBytes: Int = MAX_WIRED_PAYLOAD_BYTES,
     ) {
         if (peer == vault.account) return
         if (ref is ConversationRef.Direct && ref.peer != peer) return
@@ -234,7 +235,7 @@ internal object PeerPaymentProfileStore {
         }
 
         payload.put(PeerPaymentProfile.FIELD_NAME, toJson(current))
-        if (payload.toString().toByteArray(Charsets.UTF_8).size > MAX_WIRED_PAYLOAD_BYTES) {
+        if (payload.toString().toByteArray(Charsets.UTF_8).size > maxPayloadBytes) {
             payload.remove(PeerPaymentProfile.FIELD_NAME)
             return
         }

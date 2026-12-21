@@ -888,13 +888,16 @@ internal constructor(
             },
         timeoutMs: Long = Authentication.PUSH_DEREGISTER_TIMEOUT_MS,
         overrideDevice: DeviceCredential? = null,
+        resolveAccessToken: suspend (String) -> String? = { user ->
+            suspendRunCatching { authentication.accessToken(user) }.getOrNull()
+                ?: authentication.peekCurrentAccessToken(user)
+        },
     ) {
         if (signingOut) return
         signingOut = true
         val activeChat = chat
         val activeUser = activeChat?.userID ?: authentication.userID
         val activeDevice = overrideDevice ?: activeChat?.eventDevice()
-        val capturedToken = activeUser?.let { authentication.peekCurrentAccessToken(it) }
         val startedGeneration = authentication.generation
         activeChat?.onPushRegistrationRetired = null
         activeChat?.onVaultOpened = null
@@ -904,11 +907,13 @@ internal constructor(
         NotePlayback.stopAndClearCurrent()
         VoiceCallController.onAccountSignedOutIfInitialized()
         try {
-            // Best-effort bounded DELETE /v1/devices/push before clearing local credentials;
-            // never enqueues deferred FirebaseMessaging.deleteToken() (protects Account B token).
-            if (activeUser != null && activeDevice != null && capturedToken != null) {
+            // Best-effort bounded token refresh + DELETE /v1/devices/push before clearing local
+            // credentials so expired access tokens never skip deregistration; never enqueues
+            // deferred FirebaseMessaging.deleteToken() (protects Account B token).
+            if (activeUser != null && activeDevice != null) {
                 withTimeoutOrNull(timeoutMs.coerceIn(500L, 3_000L)) {
-                    deregisterPush(activeUser, activeDevice, capturedToken)
+                    val token = resolveAccessToken(activeUser)?.takeIf { it.isNotBlank() }
+                    if (token != null) deregisterPush(activeUser, activeDevice, token)
                 }
             }
         } finally {

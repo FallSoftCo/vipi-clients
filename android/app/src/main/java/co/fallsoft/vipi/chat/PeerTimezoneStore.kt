@@ -143,6 +143,7 @@ internal object PeerTimezoneStore {
         messageId: UUID,
         currentZoneId: String = ZoneId.systemDefault().id,
         now: Long = System.currentTimeMillis(),
+        maxPayloadBytes: Int = MAX_WIRED_PAYLOAD_BYTES,
     ) {
         if (peer == vault.account) return
         if (vault.get("blocked", peer.toString()) != null) return
@@ -160,7 +161,7 @@ internal object PeerTimezoneStore {
             return
 
         payload.put(PeerTimezoneHint.FIELD_NAME, toJson(current))
-        if (payload.toString().toByteArray(Charsets.UTF_8).size > MAX_WIRED_PAYLOAD_BYTES) {
+        if (payload.toString().toByteArray(Charsets.UTF_8).size > maxPayloadBytes) {
             payload.remove(PeerTimezoneHint.FIELD_NAME)
             return
         }

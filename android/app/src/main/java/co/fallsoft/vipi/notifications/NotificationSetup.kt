@@ -1,6 +1,13 @@
 package co.fallsoft.vipi.notifications
 
 import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -15,6 +22,40 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 
+internal fun canUseFullScreenCallIntent(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 34) return true
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return true
+    return manager.canUseFullScreenIntent()
+}
+
+internal fun shouldShowFullScreenCallGuidance(
+    sdkInt: Int,
+    notificationsAllowed: Boolean,
+    fullScreenAllowed: Boolean,
+): Boolean = sdkInt >= 34 && notificationsAllowed && !fullScreenAllowed
+
+internal fun openFullScreenIntentSettings(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= 34) {
+        val intent =
+            Intent(
+                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.fromParts("package", context.packageName, null),
+                )
+                .apply {
+                    if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+        val launched =
+            try {
+                context.startActivity(intent)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        if (launched) return true
+    }
+    return openAndroidNotificationSettings(context)
+}
+
 @Composable
 internal fun NotificationSetup(
     notificationPrompts: NotificationPromptCoordinator? = null,
@@ -23,6 +64,7 @@ internal fun NotificationSetup(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var allowed by remember { mutableStateOf(PushDelivery.allowed(context)) }
+    var fullScreenAllowed by remember { mutableStateOf(canUseFullScreenCallIntent(context)) }
     var unavailable by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("preferences", 0) }
     var asked by remember { mutableStateOf(prefs.getBoolean("notificationAsked", false)) }
@@ -32,6 +74,7 @@ internal fun NotificationSetup(
                 val nowAllowed = PushDelivery.allowed(context)
                 if (!allowed && nowAllowed) PushDelivery.request(context, registration = true)
                 allowed = nowAllowed
+                fullScreenAllowed = canUseFullScreenCallIntent(context)
                 notificationPrompts?.refreshAvailability()
                 if (nowAllowed) unavailable = false
             }
@@ -42,6 +85,7 @@ internal fun NotificationSetup(
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             allowed = PushDelivery.allowed(context)
+            fullScreenAllowed = canUseFullScreenCallIntent(context)
             notificationPrompts?.onPermissionResult()
             if (allowed) {
                 unavailable = false
@@ -60,6 +104,20 @@ internal fun NotificationSetup(
         } else if (!openAndroidNotificationSettings(context)) {
             unavailable = true
         }
+    }
+    if (shouldShowFullScreenCallGuidance(Build.VERSION.SDK_INT, allowed, fullScreenAllowed)) {
+        actionRow(
+            stringResource(R.string.call_full_screen_settings_title),
+            stringResource(R.string.settings_off),
+        ) {
+            if (!openFullScreenIntentSettings(context)) {
+                unavailable = true
+            }
+        }
+        Text(
+            stringResource(R.string.call_full_screen_settings_hint),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
     if (unavailable)
         Text(

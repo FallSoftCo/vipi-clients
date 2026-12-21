@@ -85,14 +85,19 @@ internal fun VaultStore.storeAvatar(peer: UUID, avatar: ProfileAvatar) {
 }
 
 /** Called inside the same transaction as Signal encryption and the durable envelope. */
-internal fun VaultStore.attachOwnAvatar(payload: JSONObject, peer: UUID, message: UUID) {
+internal fun VaultStore.attachOwnAvatar(
+    payload: JSONObject,
+    peer: UUID,
+    message: UUID,
+    maxPayloadBytes: Int = MessageJournal.MAX_PIGGYBACK_PAYLOAD_BYTES,
+) {
     val avatar = avatar(account) ?: return
     val device = get("peer-device", peer.toString())?.toString(Charsets.UTF_8) ?: return
     val contact = "$peer/$device"
     val delivered = get("avatar-delivered", contact)?.toString(Charsets.UTF_8)?.toLongOrNull() ?: 0
     if (delivered >= avatar.revision) return
     payload.put("profile_avatar", avatar.json())
-    if (payload.toString().toByteArray().size > 60_000) {
+    if (payload.toString().toByteArray(Charsets.UTF_8).size > maxPayloadBytes) {
         payload.remove("profile_avatar")
         return
     }

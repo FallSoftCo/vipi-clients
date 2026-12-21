@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.media.CallAudioRoute
 import co.fallsoft.vipi.media.CallEndReason
@@ -7,6 +8,7 @@ import co.fallsoft.vipi.media.CallHealthState
 import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.TurnCredentialsClient
 import co.fallsoft.vipi.transport.TurnCredentialsResult
 import java.util.UUID
@@ -102,10 +104,21 @@ internal interface CallSignalingBridge {
 
     fun sendSignal(peer: UUID, signal: CallSignalPayload)
 
+    suspend fun sendSignalAndAwait(peer: UUID, signal: CallSignalPayload): Boolean {
+        sendSignal(peer, signal)
+        return isUsable
+    }
+
+    fun invalidate() {}
+
     fun resolveCallMeOnConnected(peer: UUID, nowMs: Long)
 }
 
 internal class ChatSessionCallBridge(private val session: ChatSession) : CallSignalingBridge {
+    private val snapshotDevice: DeviceCredential? = session.eventDevice()
+    private val leasedTransport = session.sessionApi
+    @Volatile private var invalidatedBySignOut = false
+
     override val accountId: UUID?
         get() = session.profile?.id
 
@@ -119,7 +132,7 @@ internal class ChatSessionCallBridge(private val session: ChatSession) : CallSig
         get() = session.peersNeedingRecovery
 
     override val isUsable: Boolean
-        get() = !session.isSessionClosed && session.ready
+        get() = !invalidatedBySignOut && !session.isSessionClosed && session.ready
 
     override val sessionHandle: CallSessionHandle
         get() = session
@@ -129,16 +142,34 @@ internal class ChatSessionCallBridge(private val session: ChatSession) : CallSig
     override fun peerDisplayName(peer: UUID): String = session.name(peer)
 
     override suspend fun fetchTurnCredentials(): TurnCredentialsResult {
-        val device = session.eventDevice() ?: return TurnCredentialsClient.fallbackResult()
-        return TurnCredentialsClient.fetch(session.sessionApi, device)
+        if (invalidatedBySignOut) return TurnCredentialsClient.fallbackResult()
+        // Keep the captured device credential + pooled ChatTransport usable through background FCM
+        // warm-up even if a transient session closes mid-fetch; explicit sign-out invalidates it.
+        val device =
+            session.eventDevice() ?: snapshotDevice ?: return TurnCredentialsClient.fallbackResult()
+        return TurnCredentialsClient.fetch(leasedTransport, device)
     }
 
     override fun sendSignal(peer: UUID, signal: CallSignalPayload) {
-        if (session.isSessionClosed || !session.ready) return
+        if (invalidatedBySignOut || session.isSessionClosed || !session.ready) return
         runCatching {
             session.enqueueCallSignal(peer, signal)
             session.sessionMediaScope.launch { session.synchronize() }
         }
+    }
+
+    override suspend fun sendSignalAndAwait(peer: UUID, signal: CallSignalPayload): Boolean {
+        if (invalidatedBySignOut || session.isSessionClosed || !session.ready) return false
+        return suspendRunCatching {
+                session.enqueueCallSignal(peer, signal)
+                session.synchronize()
+                true
+            }
+            .getOrDefault(false)
+    }
+
+    override fun invalidate() {
+        invalidatedBySignOut = true
     }
 
     override fun resolveCallMeOnConnected(peer: UUID, nowMs: Long) {

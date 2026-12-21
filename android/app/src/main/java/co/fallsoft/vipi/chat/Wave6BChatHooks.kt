@@ -38,8 +38,9 @@ internal object Wave6BChatHooks {
         messageId: UUID,
         features: ChatFeatures,
         nowMs: Long,
+        maxPayloadBytes: Int = MessageJournal.MAX_PIGGYBACK_PAYLOAD_BYTES,
     ) {
-        if (features.reaction == null) {
+        if (features.reaction == null && features.callSignal == null) {
             PeerPaymentProfileStore.attachIfNeededInTransaction(
                 vault = vault,
                 payload = payload,
@@ -48,6 +49,7 @@ internal object Wave6BChatHooks {
                 peerDevice = peerDevice,
                 messageId = messageId,
                 nowMs = nowMs,
+                maxPayloadBytes = maxPayloadBytes,
             )
         }
     }

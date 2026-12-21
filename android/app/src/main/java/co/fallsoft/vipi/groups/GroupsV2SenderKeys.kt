@@ -678,6 +678,7 @@ internal class GroupsV2SenderKeys(
             vault.remove("identity", "${env.sender}/1")
             vault.remove("peer-device", env.sender.toString())
             vault.put("retired-peer-device", "${env.sender}/$savedDevice", byteArrayOf(1))
+            SignalKeys.recordPeerIdentityRecoveredInTransaction(vault, env.sender)
         }
         val clear = backend.openPairwiseInTransaction(env.sender, env.type, env.ciphertext)
         val payload = GroupV2SKDMPayload.decode(clear)

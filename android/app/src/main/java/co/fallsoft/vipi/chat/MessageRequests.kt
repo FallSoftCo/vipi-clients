@@ -418,18 +418,7 @@ internal object MessageRequests {
         }
 
         // 4. Sweep any remaining sealed delivery receipts or read-pending markers keyed to peer.
-        for (id in vault.ids("sealed-delivery-receipt")) {
-            val owner = vault.get("sealed-delivery-receipt", id)?.toString(Charsets.UTF_8)
-            if (owner != null && owner.equals(key, ignoreCase = true)) {
-                vault.remove("sealed-delivery-receipt", id)
-            }
-        }
-        for (readKey in collectPrefixedKeys(vault, "read-pending", "q.")) {
-            val owner = vault.get("read-pending", readKey)?.toString(Charsets.UTF_8)
-            if (owner != null && owner.equals(key, ignoreCase = true)) {
-                vault.remove("read-pending", readKey)
-            }
-        }
+        purgePeerReceiptMarkersInTransaction(vault, peer, key)
 
         // 5. Purge derivative plaintext translation caches and word plans for removed messages.
         FullMessageTranslationStore.purgeMessagesInTransaction(vault, removedTexts)
@@ -518,6 +507,22 @@ internal object MessageRequests {
                     ?.optString("text")
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { texts.putIfAbsent(id, it) }
+        }
+    }
+
+    private fun purgePeerReceiptMarkersInTransaction(vault: VaultStore, peer: UUID, key: String) {
+        SealedReceiptOutbox.purgePeerInTransaction(vault, peer)
+        for (id in vault.ids("sealed-delivery-receipt")) {
+            val owner = vault.get("sealed-delivery-receipt", id)?.toString(Charsets.UTF_8)
+            if (owner != null && owner.equals(key, ignoreCase = true)) {
+                vault.remove("sealed-delivery-receipt", id)
+            }
+        }
+        for (readKey in collectPrefixedKeys(vault, "read-pending", "q.")) {
+            val owner = vault.get("read-pending", readKey)?.toString(Charsets.UTF_8)
+            if (owner != null && owner.equals(key, ignoreCase = true)) {
+                vault.remove("read-pending", readKey)
+            }
         }
     }
 

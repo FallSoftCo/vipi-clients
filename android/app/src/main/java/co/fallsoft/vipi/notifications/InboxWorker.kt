@@ -466,6 +466,8 @@ internal suspend fun syncInboxAndNotify(
         allowWithoutFirebase = allowWithoutFirebase,
     ) == SyncInboxOutcome.COMPLETE
 
+private const val INCOMING_CALL_WARMUP_LEASE_TIMEOUT_MS = 5_000L
+
 private fun budgetContextForTimeout(timeoutMs: Long): kotlin.coroutines.CoroutineContext =
     if (timeoutMs <= VipiMessagingService.FAST_PATH_TIMEOUT_MS) {
         BackgroundPushBudget.forFastPath(timeoutMs)
@@ -544,9 +546,10 @@ internal suspend fun syncInboxAndNotifyOutcome(
         var notified = false
         var storageFault = false
         val budgetContext = budgetContextForTimeout(timeoutMs)
+        var syncFinished = false
         try {
-            withTimeout(timeoutMs) {
-                withContext(budgetContext) {
+            val outcome =
+                runTimedPushSync(timeoutMs, budgetContext) {
                     val active =
                         withContext(Dispatchers.Main.immediate) {
                             DeliverySessions.acquire(app, auth, user, transport = debugTransport)
@@ -566,17 +569,21 @@ internal suspend fun syncInboxAndNotifyOutcome(
                         }
                         .also { result ->
                             if (result == SyncInboxOutcome.STORAGE_FAULT) storageFault = true
+                            syncFinished = true
                         }
                 }
+            if (syncFinished && !storageFault) {
+                // Keep the transient FCM ChatSession lease alive through TURN credential fetch +
+                // RINGING send AFTER executePushSessionSync's withTimeout so <5s left never flips
+                // COMPLETE -> RETRY; finally unconditionally releases the lease.
+                chat?.let { active ->
+                    VoiceCallController.awaitIncomingWarmupIfInitialized(
+                        active,
+                        INCOMING_CALL_WARMUP_LEASE_TIMEOUT_MS,
+                    )
+                }
             }
-        } catch (cancelled: CancellationException) {
-            if (cancelled is TimeoutCancellationException) {
-                Log.w("VipiPush", "syncInboxAndNotify timed out after ${timeoutMs}ms")
-                SyncInboxOutcome.RETRY
-            } else throw cancelled
-        } catch (failure: Exception) {
-            Log.w("VipiPush", "syncInboxAndNotify failed: ${failure.javaClass.simpleName}")
-            SyncInboxOutcome.RETRY
+            outcome
         } finally {
             finishPushSessionLease(
                 app = app,
@@ -590,6 +597,23 @@ internal suspend fun syncInboxAndNotifyOutcome(
                 debugNotificationsAllowed = debugNotificationsAllowed,
             )
         }
+    }
+
+private suspend fun runTimedPushSync(
+    timeoutMs: Long,
+    budgetContext: kotlin.coroutines.CoroutineContext,
+    block: suspend () -> SyncInboxOutcome,
+): SyncInboxOutcome =
+    try {
+        withTimeout(timeoutMs) { withContext(budgetContext) { block() } }
+    } catch (cancelled: CancellationException) {
+        if (cancelled is TimeoutCancellationException) {
+            Log.w("VipiPush", "syncInboxAndNotify timed out after ${timeoutMs}ms")
+            SyncInboxOutcome.RETRY
+        } else throw cancelled
+    } catch (failure: Exception) {
+        Log.w("VipiPush", "syncInboxAndNotify failed: ${failure.javaClass.simpleName}")
+        SyncInboxOutcome.RETRY
     }
 
 private suspend fun postPendingNotificationsBestEffort(

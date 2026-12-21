@@ -213,6 +213,11 @@ internal class MessagingCore(
         )
     }
 
+    internal data class PreparedSealedReceipt(
+        val routed: RoutedMessage,
+        val certExpiresMs: Long,
+    )
+
     fun queueSealedReceipt(
         ids: List<UUID>,
         kind: String,
@@ -221,44 +226,65 @@ internal class MessagingCore(
         certNow: Long? = null,
     ): RoutedMessage? {
         if (ids.isEmpty() || kind !in setOf("delivery", "read")) return null
-        val effectiveCertNow = certNow ?: now
         return vault.transaction {
-            val address = SignalProtocolAddress(peer.toString(), 1)
-            val cert =
-                keys.cachedSenderCertificateInTransaction(effectiveCertNow)
-                    ?: return@transaction null
-            val targetRaw = vault.get("peer-device", peer.toString()) ?: return@transaction null
-            val targetDevice = UUID.fromString(targetRaw.toString(Charsets.UTF_8))
-            if (!store.containsSession(address)) return@transaction null
-            val envelopeId = UUID.randomUUID()
-            val payload =
-                JSONObject()
-                    .put("version", 1)
-                    .put("kind", "receipt")
-                    .put("sender", vault.account.toString())
-                    .put("recipient", peer.toString())
-                    .put("sender_device_id", device.id.toString())
-                    .put("receipt_type", kind)
-                    .put("message_ids", JSONArray(ids.map(UUID::toString)))
-                    .put("createdAt", now)
-                    .toString()
-                    .toByteArray(Charsets.UTF_8)
-            val cipher = SessionCipher(store, local, address).encrypt(payload)
-            val usmc =
-                UnidentifiedSenderMessageContent(
-                    cipher,
-                    cert,
-                    UnidentifiedSenderMessageContent.CONTENT_HINT_IMPLICIT,
-                    Optional.empty(),
-                )
-            val sealed = SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
-            RoutedMessage(
-                ChatEnvelope(envelopeId, vault.account, peer, now, 4, sealed),
-                device.id,
-                targetDevice,
-                silent = true,
-            )
+            queueSealedReceiptInTransaction(ids, kind, peer, now, certNow)?.routed
         }
+    }
+
+    internal fun queueSealedReceiptInTransaction(
+        ids: List<UUID>,
+        kind: String,
+        peer: UUID,
+        now: Long,
+        certNow: Long? = null,
+    ): PreparedSealedReceipt? {
+        if (ids.isEmpty() || kind !in setOf("delivery", "read")) return null
+        val effectiveCertNow = certNow ?: now
+        val address = SignalProtocolAddress(peer.toString(), 1)
+        val cert = keys.cachedSenderCertificateInTransaction(effectiveCertNow) ?: return null
+        val storedExpiresMs =
+            vault.get("sender-cert", "current")?.let {
+                runCatching { JSONObject(it.toString(Charsets.UTF_8)).optLong("expires_ms", 0L) }
+                    .getOrNull()
+            }
+        val certExpiresMs =
+            storedExpiresMs?.takeIf { it > 0L }?.let { minOf(it, cert.expiration) }
+                ?: cert.expiration
+        val targetRaw = vault.get("peer-device", peer.toString()) ?: return null
+        val targetDevice = UUID.fromString(targetRaw.toString(Charsets.UTF_8))
+        if (!store.containsSession(address)) return null
+        val envelopeId = UUID.randomUUID()
+        val payload =
+            JSONObject()
+                .put("version", 1)
+                .put("kind", "receipt")
+                .put("sender", vault.account.toString())
+                .put("recipient", peer.toString())
+                .put("sender_device_id", device.id.toString())
+                .put("receipt_type", kind)
+                .put("message_ids", JSONArray(ids.map(UUID::toString)))
+                .put("createdAt", now)
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+        val cipher = SessionCipher(store, local, address).encrypt(payload)
+        val usmc =
+            UnidentifiedSenderMessageContent(
+                cipher,
+                cert,
+                UnidentifiedSenderMessageContent.CONTENT_HINT_IMPLICIT,
+                Optional.empty(),
+            )
+        val sealed = SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
+        return PreparedSealedReceipt(
+            routed =
+                RoutedMessage(
+                    ChatEnvelope(envelopeId, vault.account, peer, now, 4, sealed),
+                    device.id,
+                    targetDevice,
+                    silent = true,
+                ),
+            certExpiresMs = certExpiresMs,
+        )
     }
 
     fun encryptOpaqueSealed(

@@ -571,6 +571,8 @@
     <string name="settings_account" formatted="false">الحساب</string>
     <string name="settings_appearance" formatted="false">المظهر</string>
     <string name="settings_delivery" formatted="false">تنبيهات الرسائل</string>
+    <string name="call_full_screen_settings_title" formatted="false">تنبيهات المكالمات بملء الشاشة</string>
+    <string name="call_full_screen_settings_hint" formatted="false">اسمح بإشعارات ملء الشاشة حتى تظهر المكالمات الواردة فوق شاشة القفل.</string>
     <string name="settings_example" formatted="false">مثال لإشعار</string>
     <string name="settings_maker_credit" formatted="false">من إنتاج FallSoft.Co</string>
     <string name="settings_message_previews" formatted="false">إظهار المرسل والرسالة</string>

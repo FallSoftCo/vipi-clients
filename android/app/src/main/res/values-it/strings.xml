@@ -559,6 +559,8 @@
     <string name="settings_account" formatted="false">Account</string>
     <string name="settings_appearance" formatted="false">Aspetto</string>
     <string name="settings_delivery" formatted="false">Avvisi dei messaggi</string>
+    <string name="call_full_screen_settings_title" formatted="false">Avvisi di chiamata a schermo intero</string>
+    <string name="call_full_screen_settings_hint" formatted="false">Consenti le notifiche a schermo intero per mostrare le chiamate in arrivo sulla schermata di blocco.</string>
     <string name="settings_example" formatted="false">Esempio di notifica</string>
     <string name="settings_maker_credit" formatted="false">Creato da FallSoft.Co</string>
     <string name="settings_message_previews" formatted="false">Mostra mittente e messaggio</string>

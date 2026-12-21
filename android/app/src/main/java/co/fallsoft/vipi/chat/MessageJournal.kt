@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.crypto.ChatUsageCounter
+import co.fallsoft.vipi.crypto.GroupsVaultKinds
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -11,6 +12,7 @@ import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.transport.ServerClock
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
 import org.json.JSONObject
 
@@ -376,37 +378,20 @@ internal class MessageJournal(private val vault: VaultStore) {
                     .also {
                         if (attachments.isNotEmpty())
                             it.put("attachments", MessageAttachments.json(attachments))
-                        if (!features.isNonTimelineEvent) {
-                            vault.attachOwnAvatar(it, recipient, id)
-                            PeerLearningContextStore.attachIfNeededInTransaction(
-                                vault = vault,
-                                payload = it,
-                                ref = ConversationRef.Direct(recipient),
-                                peer = recipient,
-                                peerDevice = peerDevice,
-                                messageId = id,
-                            )
-                            PeerTimezoneStore.attachIfNeededInTransaction(
-                                vault = vault,
-                                payload = it,
-                                peer = recipient,
-                                peerDevice = peerDevice,
-                                messageId = id,
-                                now = now,
-                            )
-                            Wave6BChatHooks.onDirectQueuePayloadInTransaction(
-                                vault,
-                                it,
-                                recipient,
-                                peerDevice,
-                                id,
-                                features,
-                                now,
-                            )
-                        }
                         if (senderDevice != null)
                             it.put("sender_device_id", senderDevice.toString())
+                        // Write message features before optional piggybacks so the 58 KB cap
+                        // matches iOS and always preserves headroom under Signal's 65,536 B limit.
                         features.writeWire(it)
+                        attachDirectPiggybacksInTransaction(
+                            vault = vault,
+                            payload = it,
+                            recipient = recipient,
+                            peerDevice = peerDevice,
+                            messageId = id,
+                            features = features,
+                            now = now,
+                        )
                     }
                     .toString()
                     .toByteArray(Charsets.UTF_8)
@@ -723,9 +708,11 @@ internal class MessageJournal(private val vault: VaultStore) {
     fun setBlocked(blocked: Boolean, peer: UUID) = vault.transaction {
         if (!blocked) {
             vault.remove("blocked", peer.toString())
+            clearBlockedSenderKeySkipsInTransaction(vault, peer)
             return@transaction
         }
         vault.put("blocked", peer.toString(), byteArrayOf(1))
+        SealedReceiptOutbox.purgePeerInTransaction(vault, peer)
         PeerLearningContextStore.wipePeerEverywhereInTransaction(vault, peer)
         PeerTimezoneStore.wipePeerEverywhereInTransaction(vault, peer)
         Wave6BChatHooks.onPeerBlockedInTransaction(vault, peer)
@@ -853,5 +840,69 @@ internal class MessageJournal(private val vault: VaultStore) {
 
     companion object {
         const val TTL = 72 * 60 * 60 * 1000L
+        const val MAX_PIGGYBACK_PAYLOAD_BYTES = 58 * 1024
+
+        internal fun attachDirectPiggybacksInTransaction(
+            vault: VaultStore,
+            payload: JSONObject,
+            recipient: UUID,
+            peerDevice: String?,
+            messageId: UUID,
+            features: ChatFeatures,
+            now: Long,
+        ) {
+            if (
+                features.isNonTimelineEvent ||
+                    features.reaction != null ||
+                    features.callSignal != null
+            ) {
+                return
+            }
+            vault.attachOwnAvatar(payload, recipient, messageId, MAX_PIGGYBACK_PAYLOAD_BYTES)
+            PeerLearningContextStore.attachIfNeededInTransaction(
+                vault = vault,
+                payload = payload,
+                ref = ConversationRef.Direct(recipient),
+                peer = recipient,
+                peerDevice = peerDevice,
+                messageId = messageId,
+                maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+            )
+            PeerTimezoneStore.attachIfNeededInTransaction(
+                vault = vault,
+                payload = payload,
+                peer = recipient,
+                peerDevice = peerDevice,
+                messageId = messageId,
+                now = now,
+                maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+            )
+            Wave6BChatHooks.onDirectQueuePayloadInTransaction(
+                vault = vault,
+                payload = payload,
+                recipient = recipient,
+                peerDevice = peerDevice,
+                messageId = messageId,
+                features = features,
+                nowMs = now,
+                maxPayloadBytes = MAX_PIGGYBACK_PAYLOAD_BYTES,
+            )
+        }
+
+        internal fun clearBlockedSenderKeySkipsInTransaction(vault: VaultStore, peer: UUID) {
+            val skipSuffix = "/${peer.toString().lowercase(Locale.ROOT)}"
+            for (key in vault.ids(GroupsVaultKinds.SK_SKIP)) {
+                if (!key.endsWith(skipSuffix)) continue
+                val raw = vault.get(GroupsVaultKinds.SK_SKIP, key) ?: continue
+                val parsed =
+                    runCatching { JSONObject(raw.toString(Charsets.UTF_8)) }.getOrNull() ?: continue
+                if (
+                    parsed.optString("reason") == "blocked" ||
+                        parsed.optLong("next_retry_at_ms", 0L) == Long.MAX_VALUE
+                ) {
+                    vault.remove(GroupsVaultKinds.SK_SKIP, key)
+                }
+            }
+        }
     }
 }

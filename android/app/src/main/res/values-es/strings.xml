@@ -559,6 +559,8 @@
     <string name="settings_account" formatted="false">Cuenta</string>
     <string name="settings_appearance" formatted="false">Apariencia</string>
     <string name="settings_delivery" formatted="false">Avisos de mensajes</string>
+    <string name="call_full_screen_settings_title" formatted="false">Avisos de llamada a pantalla completa</string>
+    <string name="call_full_screen_settings_hint" formatted="false">Permite notificaciones a pantalla completa para que las llamadas entrantes aparezcan sobre la pantalla de bloqueo.</string>
     <string name="settings_example" formatted="false">Ejemplo de notificación</string>
     <string name="settings_maker_credit" formatted="false">Creado por FallSoft.Co</string>
     <string name="settings_message_previews" formatted="false">Mostrar remitente y mensaje</string>

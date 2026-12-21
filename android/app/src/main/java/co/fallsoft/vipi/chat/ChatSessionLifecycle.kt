@@ -356,33 +356,39 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
                 val activeCore = sessionCore
                 val sealedCapable = activeCore != null && activeCore.hasSession(peer)
                 if (seenIds.isNotEmpty() && sealedCapable) {
-                    var sealedSent = false
+                    val ackedIds = mutableListOf<UUID>()
                     try {
                         ensureSenderCertificateFor(activeCore)
-                        val routed =
-                            activeCore.queueSealedReceipt(
-                                seenIds,
-                                "read",
-                                peer,
-                                effectiveServerNowMs,
-                                certNow = certValidationNowMs,
-                            )
-                        if (routed != null) {
-                            sessionRequest(
-                                "POST",
-                                "/v1/messages",
-                                routed.sendJSON(),
-                                activeCore.device,
-                            )
-                            sealedSent = true
-                        }
+                        val seenSet = seenIds.toSet()
+                        SealedReceiptOutbox.sendBatch(
+                            vault = store,
+                            core = activeCore,
+                            kind = "read",
+                            peer = peer,
+                            ids = seenIds,
+                            nowMs = effectiveServerNowMs,
+                            certNowMs = certValidationNowMs,
+                            post = { body ->
+                                sessionRequest("POST", "/v1/messages", body, activeCore.device)
+                            },
+                            onAcknowledge = { ackIds ->
+                                ackedIds.addAll(ackIds.filter { it in seenSet })
+                            },
+                            onMarkPeerRecoveryNeeded = ::markPeerRecoveryNeeded,
+                            onRecordStorageFault = ::recordStorageFault,
+                        )
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (_: Exception) {
+                    } catch (auth: Authentication.SignInRequired) {
+                        throw auth
+                    } catch (failure: ServiceFailure) {
+                        if (isSessionFatalSendFailure(failure)) throw failure
                         // Never fall back to plaintext /receipts and never acknowledge
-                        // read-pending until sealed delivery succeeds.
+                        // read-pending until sealed delivery succeeds or fails terminally.
+                    } catch (error: Exception) {
+                        if (recordStorageFault(error)) throw error
                     }
-                    val acknowledged = if (sealedSent) seenArray else JSONArray()
+                    val acknowledged = JSONArray(ackedIds.map(UUID::toString))
                     val read =
                         if (checkArray.length() > 0) {
                             val checkOnly =
@@ -581,7 +587,7 @@ internal suspend fun ChatSession.startSession() {
     if (ready) synchronize()
 }
 
-private fun isActionableSessionError(error: Exception): Boolean =
+internal fun isActionableSessionError(error: Exception): Boolean =
     error is Authentication.SignInRequired ||
         (error is ServiceFailure &&
             error.code in
@@ -591,6 +597,7 @@ private fun isActionableSessionError(error: Exception): Boolean =
                     "device_revoked",
                     "device_replacement_confirmation_required",
                     "device_registration_conflict",
+                    "account_restricted",
                     "account_suspended",
                     "account_deleted",
                 ))

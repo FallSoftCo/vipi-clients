@@ -261,6 +261,7 @@ internal object PeerLearningContextStore {
         peer: UUID,
         peerDevice: String?,
         messageId: UUID,
+        maxPayloadBytes: Int = MAX_WIRED_PAYLOAD_BYTES,
     ) {
         if (ref is ConversationRef.Direct && ref.peer != peer) return
         if (vault.get("blocked", peer.toString()) != null) return
@@ -280,7 +281,7 @@ internal object PeerLearningContextStore {
             return
         }
         payload.put("learning_context", current.toJson())
-        if (payload.toString().toByteArray(Charsets.UTF_8).size > MAX_WIRED_PAYLOAD_BYTES) {
+        if (payload.toString().toByteArray(Charsets.UTF_8).size > maxPayloadBytes) {
             payload.remove("learning_context")
             return
         }

@@ -556,6 +556,8 @@
     <string name="settings_account" formatted="false">账户</string>
     <string name="settings_appearance" formatted="false">外观</string>
     <string name="settings_delivery" formatted="false">消息提醒</string>
+    <string name="call_full_screen_settings_title" formatted="false">全屏来电提醒</string>
+    <string name="call_full_screen_settings_hint" formatted="false">允许全屏通知，以便来电在锁屏界面上显示。</string>
     <string name="settings_example" formatted="false">通知示例</string>
     <string name="settings_maker_credit" formatted="false">由 FallSoft.Co 制作</string>
     <string name="settings_message_previews" formatted="false">显示发件人和消息</string>

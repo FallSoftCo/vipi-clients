@@ -562,9 +562,10 @@ private suspend fun ChatSession.acknowledgeDirectReceipts(activeCore: MessagingC
     return true
 }
 
-private val PERMANENT_RECEIPT_HTTP_STATUSES = setOf(400, 403, 404, 410)
+private val PERMANENT_RECEIPT_HTTP_STATUSES = SealedReceiptOutbox.PERMANENT_HTTP_STATUSES
 
 private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: MessagingCore) {
+    val store = sessionVault ?: return
     val pendingSealedReceipts =
         withContext(Dispatchers.IO) { activeCore.journal.pendingSealedDeliveryReceipts() }
     if (pendingSealedReceipts.isEmpty()) return
@@ -572,40 +573,59 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
         ensureSenderCertificateFor(activeCore)
         for ((peer, ids) in pendingSealedReceipts) {
             if (peer in blockedPeers || peer in peersNeedingRecovery) {
-                withContext(Dispatchers.IO) { activeCore.journal.removeSealedDeliveryReceipts(ids) }
+                withContext(Dispatchers.IO) {
+                    store.transaction { SealedReceiptOutbox.purgePeerInTransaction(store, peer) }
+                    activeCore.journal.removeSealedDeliveryReceipts(ids)
+                }
                 continue
             }
             if (!isTrustedLive(peer)) continue
-            try {
-                val routed =
-                    withContext(Dispatchers.IO) {
-                        activeCore.queueSealedReceipt(
-                            ids,
-                            "delivery",
-                            peer,
-                            effectiveServerNowMs,
-                            certNow = certValidationNowMs,
+            val rateLimited =
+                SealedReceiptOutbox.drainPeerDeliveryReceipts(
+                    vault = store,
+                    peer = peer,
+                    ids = ids,
+                    isPeerBlockedOrNeedsRecovery = {
+                        peer in blockedPeers || peer in peersNeedingRecovery
+                    },
+                    sendAttempt = { batchIds, onHandled ->
+                        SealedReceiptOutbox.sendBatch(
+                            vault = store,
+                            core = activeCore,
+                            kind = "delivery",
+                            peer = peer,
+                            ids = batchIds,
+                            nowMs = effectiveServerNowMs,
+                            certNowMs = certValidationNowMs,
+                            post = { body ->
+                                sessionRequest("POST", "/v1/messages", body, activeCore.device)
+                            },
+                            onAcknowledge = { ackIds ->
+                                withContext(Dispatchers.IO) {
+                                    activeCore.journal.removeSealedDeliveryReceipts(ackIds)
+                                }
+                                onHandled(ackIds)
+                            },
+                            onMarkPeerRecoveryNeeded = ::markPeerRecoveryNeeded,
+                            onRecordStorageFault = ::recordStorageFault,
                         )
-                    }
-                if (routed != null) {
-                    sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
-                    withContext(Dispatchers.IO) {
-                        activeCore.journal.removeSealedDeliveryReceipts(ids)
-                    }
-                }
-            } catch (error: ServiceFailure) {
-                if (error.status == 429) break
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                if (recordStorageFault(error)) return
-                // Best-effort sealed delivery receipt; retained in journal for next sync.
-            }
+                    },
+                    removePendingIds = { staleIds ->
+                        withContext(Dispatchers.IO) {
+                            activeCore.journal.removeSealedDeliveryReceipts(staleIds)
+                        }
+                    },
+                )
+            if (rateLimited) return
         }
     } catch (error: CancellationException) {
         throw error
+    } catch (auth: Authentication.SignInRequired) {
+        throw auth
+    } catch (failure: ServiceFailure) {
+        if (isSessionFatalSendFailure(failure)) throw failure
     } catch (error: Exception) {
-        recordStorageFault(error)
+        if (recordStorageFault(error)) throw error
         // Sender certificate or transport unavailable; sealed receipts stay queued for retry.
     }
 }
@@ -923,7 +943,7 @@ internal fun isActionableGlobalNoticeError(error: Exception): Boolean =
     error is Authentication.SignInRequired ||
         (error is ServiceFailure &&
             (isSessionFatalSendFailure(error) ||
-                error.code in setOf("account_suspended", "account_deleted")))
+                error.code in setOf("account_restricted", "account_suspended", "account_deleted")))
 
 internal fun isTransientSqliteBusy(error: Throwable): Boolean =
     error is VaultBusyException || VaultSqliteDurability.isBusyOrLockedFailure(error)

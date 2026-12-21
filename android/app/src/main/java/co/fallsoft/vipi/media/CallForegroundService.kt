@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -33,34 +34,44 @@ internal class CallForegroundService : Service() {
                 startForegroundPending = false
                 pendingStop || intent?.action == ACTION_STOP
             }
+        val hasMicPermission = hasMicrophonePermission(this)
+        val foregroundEligible = isForegroundStartEligible(this)
+        if (!shouldPromoteOnStartCommand(stopRequested, hasMicPermission, foregroundEligible)) {
+            if (!stopRequested) {
+                Log.w(
+                    TAG,
+                    "skipping_fgs_promote:mic=$hasMicPermission,eligible=$foregroundEligible",
+                )
+            }
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         ensureChannel(this)
         val notification = buildNotification(this)
+        // Always start typed FOREGROUND_SERVICE_TYPE_MICROPHONE; never fall back to untyped 2-arg
+        // startForeground() on API 34+ (throws MissingForegroundServiceTypeException). Because
+        // start() uses startService() while foreground-eligible, stopSelf() here cannot trigger
+        // ForegroundServiceDidNotStartInTimeException on permission-revocation or stop races.
         val startedForeground =
-            if (hasMicrophonePermission(this)) {
-                try {
-                    ServiceCompat.startForeground(
-                        this,
-                        NOTIFICATION_ID,
-                        notification,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-                    )
-                    true
-                } catch (_: SecurityException) {
-                    false
-                } catch (_: Exception) {
-                    false
-                }
-            } else {
-                // Honor the startForegroundService() contract before stopping so rapid permission
-                // revocation or start/stop races never trigger ForegroundServiceDidNotStartInTime.
-                runCatching {
-                        startForeground(NOTIFICATION_ID, notification)
-                        true
-                    }
-                    .getOrDefault(false)
+            try {
+                ServiceCompat.startForeground(
+                    this,
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+                )
+                true
+            } catch (error: SecurityException) {
+                Log.w(TAG, "fgs_promote_security_failed:${error.javaClass.simpleName}")
+                false
+            } catch (error: IllegalStateException) {
+                Log.w(TAG, "fgs_promote_state_failed:${error.javaClass.simpleName}")
+                false
+            } catch (error: RuntimeException) {
+                Log.w(TAG, "fgs_promote_failed:${error.javaClass.simpleName}")
+                false
             }
-        if (stopRequested || !startedForeground) {
-            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        if (!startedForeground) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -85,6 +96,7 @@ internal class CallForegroundService : Service() {
     }
 
     companion object {
+        private const val TAG = "VipiCallFgs"
         internal const val CHANNEL_ID = "vipi_active_call"
         internal const val NOTIFICATION_ID = 5
         internal const val ACTION_START = "co.fallsoft.vipi.media.CALL_FGS_START"
@@ -97,6 +109,17 @@ internal class CallForegroundService : Service() {
 
         internal val isRunning: Boolean
             get() = synchronized(stateLock) { runningInstance != null }
+
+        internal fun canAttemptStart(
+            hasMicPermission: Boolean,
+            isForegroundEligible: Boolean,
+        ): Boolean = hasMicPermission && isForegroundEligible
+
+        internal fun shouldPromoteOnStartCommand(
+            stopRequested: Boolean,
+            hasMicPermission: Boolean,
+            isForegroundEligible: Boolean,
+        ): Boolean = !stopRequested && hasMicPermission && isForegroundEligible
 
         internal fun hasMicrophonePermission(context: Context): Boolean = runCatching {
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -167,20 +190,32 @@ internal class CallForegroundService : Service() {
 
         fun start(context: Context): Boolean {
             val app = context.applicationContext
-            if (!hasMicrophonePermission(app) || !isForegroundStartEligible(app)) return false
+            if (!canAttemptStart(hasMicrophonePermission(app), isForegroundStartEligible(app))) {
+                return false
+            }
             val intent = Intent(app, CallForegroundService::class.java).setAction(ACTION_START)
             synchronized(stateLock) {
                 pendingStop = false
                 startForegroundPending = true
             }
+            // Use startService() because start() is strictly gated on while-in-use foreground
+            // eligibility; onStartCommand promotes with FOREGROUND_SERVICE_TYPE_MICROPHONE only
+            // when permission and eligibility still hold, preventing DidNotStartInTime crashes.
             return try {
-                ContextCompat.startForegroundService(app, intent)
-                true
-            } catch (_: SecurityException) {
+                val started = app.startService(intent) != null
+                if (!started) synchronized(stateLock) { startForegroundPending = false }
+                started
+            } catch (error: SecurityException) {
                 synchronized(stateLock) { startForegroundPending = false }
+                Log.w(TAG, "fgs_start_security_failed:${error.javaClass.simpleName}")
                 false
-            } catch (_: Exception) {
+            } catch (error: IllegalStateException) {
                 synchronized(stateLock) { startForegroundPending = false }
+                Log.w(TAG, "fgs_start_state_failed:${error.javaClass.simpleName}")
+                false
+            } catch (error: RuntimeException) {
+                synchronized(stateLock) { startForegroundPending = false }
+                Log.w(TAG, "fgs_start_failed:${error.javaClass.simpleName}")
                 false
             }
         }
