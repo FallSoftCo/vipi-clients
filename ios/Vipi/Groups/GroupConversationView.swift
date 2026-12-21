@@ -114,7 +114,7 @@ struct GroupConversationView: View {
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
-                ui.headerViewport = $0
+                if ui.headerViewport != $0 { ui.headerViewport = $0 }
             }
             .navigationTitle(group?.title ?? "Group").navigationBarTitleDisplayMode(.inline)
             .toolbar { groupToolbar }
@@ -520,7 +520,7 @@ struct GroupConversationView: View {
                 ChatReadingGestureSurface(reading: state.chatReading)
             }
             .onScrollPhaseChange { _, phase in
-                ui.scrolling = phase.isScrolling
+                applyGroupScrollPhase(phase)
                 if phase == .interacting || phase == .tracking {
                     state.chatReading.setCornerArmingMessage(nil)
                 }
@@ -531,12 +531,7 @@ struct GroupConversationView: View {
                     - geometry.visibleRect.height
                 return CGSize(width: geometry.visibleRect.height, height: remaining)
             } action: { old, new in
-                let nearBottom = new.height <= 44
-                if ui.scrolling || nearBottom {
-                    ui.followingLatest = nearBottom
-                    if nearBottom { ui.unseenIncoming.removeAll() }
-                    ui.jumpBack.clearIfReached(visibleMessageIDs: ui.visibleMessages, nearBottom: nearBottom)
-                }
+                updateGroupFollowingLatest(nearBottom: new.height <= 44)
                 if abs(old.width - new.width) > 0.5, ui.followingLatest, !ui.scrolling, !messages.isEmpty {
                     Task { @MainActor in
                         await Task.yield()
@@ -580,6 +575,17 @@ struct GroupConversationView: View {
                     ui.drawerJumpTask = nil
                 }
             }
+        }
+    }
+    private func applyGroupScrollPhase(_ phase: ScrollPhase) {
+        let nextScrolling = phase.isScrolling
+        if ui.scrolling != nextScrolling { ui.scrolling = nextScrolling }
+    }
+    private func updateGroupFollowingLatest(nearBottom: Bool) {
+        if ui.scrolling || nearBottom {
+            if ui.followingLatest != nearBottom { ui.followingLatest = nearBottom }
+            if nearBottom && !ui.unseenIncoming.isEmpty { ui.unseenIncoming.removeAll() }
+            ui.jumpBack.clearIfReached(visibleMessageIDs: ui.visibleMessages, nearBottom: nearBottom)
         }
     }
     private func scrollToNewest(_ proxy: ScrollViewProxy, oldLastID: UUID?, newLastID: UUID?) {

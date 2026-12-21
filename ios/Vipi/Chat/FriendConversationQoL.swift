@@ -152,7 +152,7 @@ extension FriendConversationView {
             do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
             guard !Task.isCancelled else { return }
             withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                ui.position.scrollTo(id: id, anchor: .center)
+                ui.scrollController.scrollTo(id: id, anchor: .center)
             }
             try? await Task.sleep(for: .milliseconds(1200))
             if !Task.isCancelled {
@@ -323,7 +323,7 @@ extension FriendConversationView {
         ui.voiceAutoAdvance.requestPlay(attachmentID: next.attachmentID, rate: rate)
         if messageFrames[next.messageID] == nil || !visibleTimeline.intersects(messageFrames[next.messageID] ?? .zero) {
             withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                ui.position.scrollTo(id: next.messageID, anchor: .center)
+                ui.scrollController.scrollTo(id: next.messageID, anchor: .center)
             }
         }
     }

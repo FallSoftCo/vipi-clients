@@ -297,7 +297,7 @@ extension FriendConversationView {
                 settled = 0
                 if step >= 2 && !didIDFallback {
                     didIDFallback = true
-                    ui.position.scrollTo(id: fallbackID, anchor: .top)
+                    ui.scrollController.scrollTo(id: fallbackID, anchor: .top)
                 }
             }
             do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
@@ -323,7 +323,7 @@ extension FriendConversationView {
         // Preserve that inset explicitly when restoring a vertical position.
         // ScrollPosition points start at content origin, while UIKit geometry
         // reports contentOffset with the top inset subtracted. Convert once.
-        ui.position.scrollTo(x: -viewportLeadingInset, y: y + viewportTopInset)
+        ui.scrollController.scrollTo(x: -viewportLeadingInset, y: y + viewportTopInset)
     }
     func settleMeasuredLatest() {
         guard ui.followingLatest, !ui.scrolling, !ui.copyOriginal.holdingLayout, ui.textSizeRestore == nil else {
@@ -361,7 +361,7 @@ extension FriendConversationView {
         if let last = ui.messages.last, messageFrames[last.id] != nil {
             scrollVertically(to: target)
         } else {
-            ui.position.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
+            ui.scrollController.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
         }
     }
     struct DirectRefreshPayload: Sendable {
@@ -589,7 +589,7 @@ extension FriendConversationView {
                 ui.pageRestore = Task { @MainActor in
                     do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
                     guard !Task.isCancelled else { return }
-                    ui.position.scrollTo(id: anchorID, anchor: UnitPoint(x: 0.5, y: relativeY))
+                    ui.scrollController.scrollTo(id: anchorID, anchor: UnitPoint(x: 0.5, y: relativeY))
                     // Lazy row estimates can make ID restoration inaccurate on
                     // iPadOS 18. Preserve the measured row position as the new
                     // page lays out. A fresh touch cancels this bounded settling.

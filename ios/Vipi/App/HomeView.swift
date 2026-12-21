@@ -7,6 +7,7 @@ struct HomeView: View {
     var reauthenticate: (() -> Void)? = nil
     var authenticationBusy = false
     var authenticationError: String? = nil
+    var showsPausedBannerInRoot = false
     @Environment(AppState.self) private var state
     @Environment(\.requestReview) private var requestReview
     @State private var breakAfterConversation = UUID()
@@ -112,6 +113,9 @@ struct HomeView: View {
     private var showsFundingBanner: Bool {
         ChatFeedback.surveyEnabled && chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
     }
+    private var visibleChatNotice: String? {
+        showsPausedBannerInRoot ? nil : chat?.notice
+    }
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
@@ -125,7 +129,7 @@ struct HomeView: View {
                     let conversations = displayedInbox
                     let showsReauth = chat?.needsReauthentication == true && reauthenticate != nil
                     let showsInvitationNotice = state.invitations.notice != nil
-                    let showsChatNotice = chat?.notice != nil
+                    let showsChatNotice = visibleChatNotice != nil
                     let showsFunding = showsFundingBanner
                     let showsRequests = chat != nil && !requests.isEmpty && !isSearchingInbox
                     let showsPopulatedNotification =
@@ -153,7 +157,7 @@ struct HomeView: View {
                             }
                             .vipiBannerTransition()
                         }
-                        if let notice = chat?.notice {
+                        if let notice = visibleChatNotice {
                             Text(notice).font(.body).foregroundStyle(VipiDesign.secondary)
                                 .vipiBannerTransition()
                         }
@@ -256,7 +260,7 @@ struct HomeView: View {
                                 showsReauth, showsInvitationNotice, showsChatNotice, showsFunding, showsRequests,
                                 showsPopulatedNotification
                             ],
-                            extra: "\(state.invitations.notice ?? "")|\(chat?.notice ?? "")|\(requests.count)"
+                            extra: "\(state.invitations.notice ?? "")|\(visibleChatNotice ?? "")|\(requests.count)"
                         )
                 }.clipped()
             }

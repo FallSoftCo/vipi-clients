@@ -19,6 +19,7 @@ import VipiCore
     let voiceNotePlayback = VoiceNotePlaybackController()
     let composerLens = LiveComposerLensController()
     @ObservationIgnored let timelineGeometry = DirectTimelineGeometryBox()
+    @ObservationIgnored let scrollController = DirectScrollPositionController()
 
     // MARK: - Timeline & Snapshots
     var messages: [ChatItem] = []
@@ -83,7 +84,6 @@ import VipiCore
     var canAnchorBottomResize = false
     var scrolling = false
     var userScrolling = false
-    var position = ScrollPosition(idType: UUID.self, edge: .bottom)
     var jumpRevision = 0
     var modeAnchor: FriendConversationView.ModeReadingAnchor?
     var pageAnchorID: UUID?
@@ -105,5 +105,66 @@ import VipiCore
 
     init(immersion: ConversationImmersion) {
         self.immersion = immersion
+    }
+}
+
+/// Bridges imperative `ScrollPosition` commands from `FriendConversationView` helpers to a leaf
+/// `@State private var position` owned by `DirectScrollPositionModifier` so SwiftUI's scroll
+/// feedback never writes into `@Observable` and never invalidates `ConversationPagedModesContainer`.
+@MainActor final class DirectScrollPositionController {
+    private var activeToken: UUID?
+    private var scrollToIDHandler: ((UUID, UnitPoint?) -> Void)?
+    private var scrollToPointHandler: ((CGFloat, CGFloat) -> Void)?
+
+    func bind(
+        token: UUID,
+        scrollToID: @escaping (UUID, UnitPoint?) -> Void,
+        scrollToPoint: @escaping (CGFloat, CGFloat) -> Void
+    ) {
+        activeToken = token
+        scrollToIDHandler = scrollToID
+        scrollToPointHandler = scrollToPoint
+    }
+
+    func unbind(token: UUID) {
+        guard activeToken == token else { return }
+        activeToken = nil
+        scrollToIDHandler = nil
+        scrollToPointHandler = nil
+    }
+
+    func scrollTo(id: UUID, anchor: UnitPoint? = nil) {
+        scrollToIDHandler?(id, anchor)
+    }
+
+    func scrollTo(x: CGFloat, y: CGFloat) {
+        scrollToPointHandler?(x, y)
+    }
+}
+
+struct DirectScrollPositionModifier: ViewModifier {
+    let controller: DirectScrollPositionController
+    @State private var position = ScrollPosition(idType: UUID.self, edge: .bottom)
+    @State private var bindToken = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onAppear { bind() }
+            .onChange(of: ObjectIdentifier(controller)) { _, _ in bind() }
+            .onDisappear { controller.unbind(token: bindToken) }
+    }
+
+    private func bind() {
+        let binding = $position
+        controller.bind(
+            token: bindToken,
+            scrollToID: { id, anchor in
+                binding.wrappedValue.scrollTo(id: id, anchor: anchor)
+            },
+            scrollToPoint: { x, y in
+                binding.wrappedValue.scrollTo(x: x, y: y)
+            }
+        )
     }
 }

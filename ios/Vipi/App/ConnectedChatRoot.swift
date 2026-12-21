@@ -199,48 +199,72 @@ struct ConnectedChatRoot: View {
         }
     }
 
+    @ViewBuilder private func pausedBanner(chat: ChatSession) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Chatting is paused").font(.headline)
+            Text(
+                chat.notice
+                    ?? String(
+                        localized:
+                            "Your saved conversations are available while this device reconnects."
+                    )
+            )
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            if let error = authentication.errorMessage {
+                Text(error)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { pausedBannerActions(chat: chat) }
+                VStack(alignment: .leading, spacing: 8) { pausedBannerActions(chat: chat) }
+            }
+            .disabled(chat.busy || authentication.busy)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VipiDesign.surface)
+        .overlay(alignment: .bottom) { Divider().overlay(VipiDesign.separator) }
+        .vipiBannerTransition()
+    }
+
+    @ViewBuilder private func pausedBannerActions(chat: ChatSession) -> some View {
+        if chat.needsDeviceReplacement {
+            Button("Review this device") {
+                do {
+                    replacement = try chat.deviceReplacementCandidate()
+                } catch { chat.notice = ChatSession.explanation(error) }
+            }.accessibilityIdentifier("device-replacement-review")
+        } else {
+            Button("Try again") { Task { await chat.start() } }
+        }
+        Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
+    }
+
     var body: some View {
         ZStack {
             if let chat {
                 if chat.profile != nil {
-                    HomeView(
-                        chat: chat,
-                        reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
-                        authenticationBusy: authentication.busy, authenticationError: authentication.errorMessage
-                    )
-                    .safeAreaInset(edge: .top) {
-                        let paused = !chat.ready && !chat.needsReauthentication
+                    let paused = !chat.ready && !chat.needsReauthentication
+                    VStack(spacing: 0) {
                         VStack(spacing: 0) {
                             if paused {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Chatting is paused").font(.headline)
-                                    Text(
-                                        chat.notice
-                                            ?? String(
-                                                localized:
-                                                    "Your saved conversations are available while this device reconnects."
-                                            )
-                                    ).font(.footnote)
-                                    if let error = authentication.errorMessage { Text(error).font(.footnote) }
-                                    HStack {
-                                        if chat.needsDeviceReplacement {
-                                            Button("Review this device") {
-                                                do {
-                                                    replacement = try chat.deviceReplacementCandidate()
-                                                } catch { chat.notice = ChatSession.explanation(error) }
-                                            }.accessibilityIdentifier("device-replacement-review")
-                                        } else {
-                                            Button("Try again") { Task { await chat.start() } }
-                                        }
-                                        Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
-                                    }.disabled(chat.busy || authentication.busy)
-                                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(
-                                    VipiDesign.surface
-                                )
-                                .vipiBannerTransition()
+                                pausedBanner(chat: chat)
                             }
                         }
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                        .background(paused ? VipiDesign.surface : Color.clear, ignoresSafeAreaEdges: .top)
                         .vipiBannerAnimation(isPresented: paused, value: paused)
+
+                        HomeView(
+                            chat: chat,
+                            reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
+                            authenticationBusy: authentication.busy,
+                            authenticationError: authentication.errorMessage,
+                            showsPausedBannerInRoot: paused
+                        )
                     }
                     .transition(.opacity)
                 } else if chat.needsProfile {

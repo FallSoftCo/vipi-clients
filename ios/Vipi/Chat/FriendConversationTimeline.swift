@@ -373,12 +373,11 @@ extension FriendConversationView {
                 reportVisibleMessages()
             }
             .qualificationScrollGeometry(composing: ui.composing)
-            .scrollPosition(Bindable(ui).position)
+            .modifier(DirectScrollPositionModifier(controller: ui.scrollController))
             .defaultScrollAnchor(canBottomAnchorInitial ? .bottom : nil, for: .initialOffset)
             .defaultScrollAnchor(sizeAnchorOwnsResize ? .bottom : nil, for: .sizeChanges)
             .onScrollPhaseChange { _, phase in
-                ui.scrolling = phase.isScrolling
-                ui.userScrolling = phase == .interacting || phase == .decelerating
+                applyScrollPhase(phase)
                 // A lazy row may finish measuring during a programmatic
                 // scroll. Its height change was intentionally not followed
                 // while moving; settle that new bottom once motion ends.
@@ -435,11 +434,7 @@ extension FriendConversationView {
                 // estimates can briefly look like the bottom during a
                 // keyboard resize, even while reading much older messages.
                 if ui.userScrolling {
-                    ui.followingLatest = new.nearBottom
-                    if ui.followingLatest {
-                        ui.unseenIncoming.removeAll()
-                        try? chat.markRead(peer)
-                    }
+                    updateFollowingLatestFromUserScroll(new.nearBottom)
                     clearJumpBackIfReached()
                 }
                 reportVisibleMessages()
@@ -555,7 +550,7 @@ extension FriendConversationView {
                         ui.textSizeRestore = nil
                         return
                     }
-                    ui.position.scrollTo(id: target, anchor: latest ? .bottom : .top)
+                    ui.scrollController.scrollTo(id: target, anchor: latest ? .bottom : .top)
                     // Realizing a large lazy row can replace another size
                     // estimate after the initial ID scroll. Settle only this
                     // explicit font change against its measured row; never
@@ -584,6 +579,21 @@ extension FriendConversationView {
                     ui.textSizeRestore = nil
                 }
             }
+    }
+
+    private func applyScrollPhase(_ phase: ScrollPhase) {
+        let nextScrolling = phase.isScrolling
+        if ui.scrolling != nextScrolling { ui.scrolling = nextScrolling }
+        let nextUserScrolling = phase == .interacting || phase == .decelerating
+        if ui.userScrolling != nextUserScrolling { ui.userScrolling = nextUserScrolling }
+    }
+
+    private func updateFollowingLatestFromUserScroll(_ nearBottom: Bool) {
+        if ui.followingLatest != nearBottom { ui.followingLatest = nearBottom }
+        if nearBottom {
+            if !ui.unseenIncoming.isEmpty { ui.unseenIncoming.removeAll() }
+            try? chat.markRead(peer)
+        }
     }
 
     func jumpToLatestFromOverlay() {

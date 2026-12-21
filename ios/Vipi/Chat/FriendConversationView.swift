@@ -239,7 +239,7 @@ struct FriendConversationView: View {
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
-            ui.headerViewport = $0
+            if ui.headerViewport != $0 { ui.headerViewport = $0 }
         }
         .navigationTitle(chat.name(peer)).navigationBarTitleDisplayMode(.inline)
         .toolbar {
