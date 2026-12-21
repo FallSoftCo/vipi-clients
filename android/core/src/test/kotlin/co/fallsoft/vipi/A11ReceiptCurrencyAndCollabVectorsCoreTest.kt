@@ -178,7 +178,7 @@ class A11ReceiptCurrencyAndCollabVectorsCoreTest {
         }
 
         val layouts = receiptRoot.arr("receipt_layout_cases")
-        assertEquals(5, layouts.size)
+        assertEquals(6, layouts.size)
         for (raw in layouts) {
             val c = raw as CollabJsonValue.Obj
             val id = c.str("id")

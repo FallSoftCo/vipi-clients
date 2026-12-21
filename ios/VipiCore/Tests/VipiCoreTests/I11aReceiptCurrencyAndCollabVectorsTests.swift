@@ -240,7 +240,7 @@ final class I11aReceiptCurrencyAndCollabVectorsTests: XCTestCase {
     func testReceiptLayoutCasesAllVectors() throws {
         let root = try Self.loadJSON(relativePath: "qa/protocol/receipt-currency-vectors-v1.json")
         let cases = try XCTUnwrap(root["receipt_layout_cases"] as? [[String: Any]])
-        XCTAssertEqual(cases.count, 5)
+        XCTAssertEqual(cases.count, 6)
 
         for entry in cases {
             let id = try XCTUnwrap(entry["id"] as? String)

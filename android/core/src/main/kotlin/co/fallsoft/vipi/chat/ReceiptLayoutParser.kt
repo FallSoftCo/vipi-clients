@@ -623,6 +623,7 @@ object ReceiptLayoutParser {
                 adjLeft != null && adjRight != null ->
                     if (
                         suffixes[adjRight] != null ||
+                            prefixes[adjRight] != null ||
                             bindSymbolToLeft(text, numbers[adjLeft], sym, numbers[adjRight])
                     ) {
                         suffixes[adjLeft] = sym

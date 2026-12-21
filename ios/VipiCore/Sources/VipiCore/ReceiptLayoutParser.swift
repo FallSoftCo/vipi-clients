@@ -350,6 +350,15 @@ public enum ReceiptLayoutParser: Sendable {
         return (parsed.amountMinor, parsed.detectedCurrency ?? defaultCurrency.uppercased())
     }
 
+    private static func isNegativeAdjustmentRow(_ lower: String) -> Bool {
+        if matchesKeyword(lower, keyword: "discount") || matchesKeyword(lower, keyword: "refund")
+            || matchesKeyword(lower, keyword: "coupon")
+        {
+            return true
+        }
+        return matchesKeyword(lower, keyword: "credit") && !matchesKeyword(lower, keyword: "credit card")
+    }
+
     private static func classifyRow(_ text: String) -> RowKind {
         let lower = text.lowercased()
         // Order matters: check subtotal before total, and tax/service/tip before generic total.
@@ -357,6 +366,7 @@ public enum ReceiptLayoutParser: Sendable {
         if taxKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .tax }
         if serviceKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .service }
         if tipKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .tip }
+        if isNegativeAdjustmentRow(lower) { return .ignored }
         if totalKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .total }
         if ignoredKeywords.contains(where: { matchesKeyword(lower, keyword: $0) }) { return .ignored }
         return .item
@@ -406,61 +416,49 @@ public enum ReceiptLayoutParser: Sendable {
         return hints
     }
 
-    private static let priceTokenRegex: NSRegularExpression? = {
-        let tokens =
-            "R\\$|CA\\$|A\\$|CHF|د\\.ك|USD|EUR|GBP|JPY|INR|BRL|KRW|VND|CLP|ISK|BHD|IQD|JOD|KWD|LYD|OMR|TND|ILS|SAR|\\$|€|£|¥|￥|₹|₩|₪"
-        let pattern = "(?:(\(tokens))\\s*)?([0-9]+(?:[.,][0-9]+)*(?:[eE][+-]?[0-9]+)?)(?:\\s*(\(tokens)))?"
-        return try? NSRegularExpression(pattern: pattern, options: [])
-    }()
+    private static let currencyTokensPattern =
+        "R\\$|CA\\$|A\\$|CHF|د\\.ك|USD|EUR|GBP|JPY|INR|BRL|KRW|VND|CLP|ISK|BHD|IQD|JOD|KWD|LYD|OMR|TND|ILS|SAR|\\$|€|£|¥|￥|₹|₩|₪"
+    private static let rawNumberRegex = try? NSRegularExpression(
+        pattern: "[0-9]+(?:[.,][0-9]+)*(?:[eE][+-]?[0-9]+)?")
+    private static let currencySymbolRegex = try? NSRegularExpression(pattern: currencyTokensPattern)
 
-    private static func isASCIIAlnum(_ ch: Character) -> Bool {
-        ch.isASCII && (ch.isLetter || ch.isNumber)
+    private static func isASCIIAlnum(_ ch: Character) -> Bool { ch.isASCII && (ch.isLetter || ch.isNumber) }
+    private static func isASCIILetter(_ ch: Character) -> Bool { ch.isASCII && ch.isLetter }
+    private static func isHorizontalSpace(_ ch: Character) -> Bool { ch == " " || ch == "\t" || ch == "\u{00A0}" }
+
+    private static func isHorizontalGap(_ text: String, from start: String.Index, to end: String.Index) -> Bool {
+        text[start..<end].allSatisfy(isHorizontalSpace)
     }
 
-    private static func trimBoundaryCurrencyTokens(
-        text: String,
-        fullRange: Range<String.Index>,
-        prefixSym: String?,
-        suffixSym: String?
-    ) -> (prefix: String?, suffix: String?, validSuffixBoundary: Bool) {
-        var pre = prefixSym
-        var suf = suffixSym
-        if let token = pre, let first = token.first, isASCIIAlnum(first),
-            fullRange.lowerBound > text.startIndex,
-            isASCIIAlnum(text[text.index(before: fullRange.lowerBound)])
-        {
-            pre = nil
+    private static func hasPrecedingUnaryMinus(text: String, at index: String.Index) -> Bool {
+        guard index > text.startIndex else { return false }
+        var i = text.index(before: index)
+        if text[i] == "-" || text[i] == "\u{2212}" { return true }
+        while isHorizontalSpace(text[i]) {
+            if i == text.startIndex { return false }
+            i = text.index(before: i)
         }
-        if let token = suf, let last = token.last, isASCIIAlnum(last),
-            fullRange.upperBound < text.endIndex,
-            isASCIIAlnum(text[fullRange.upperBound])
-        {
-            suf = nil
+        if text[i] == "\u{2212}" { return true }
+        guard text[i] == "-" else { return false }
+        // Space-separated ASCII '-' is unary only at start-of-string or after a delimiter.
+        if i == text.startIndex { return true }
+        var j = text.index(before: i)
+        while isHorizontalSpace(text[j]) {
+            if j == text.startIndex { return true }
+            j = text.index(before: j)
         }
-        // Reject percentages (`10%`) and bare numbers glued to trailing letters (`12.50ea`, `10x`).
-        if suf == nil, fullRange.upperBound < text.endIndex {
-            let nextChar = text[fullRange.upperBound]
-            if nextChar == "%" || isASCIIAlnum(nextChar) {
-                return (pre, suf, false)
-            }
-        }
-        return (pre, suf, true)
+        return ":([,;=".contains(text[j])
     }
 
     private static func isInvalidPriceContext(
         text: String, fullRange: Range<String.Index>, numRange: Range<String.Index>,
         hasDecimals: Bool, hasExplicitSymbol: Bool
     ) -> Bool {
-        // Always reject negative prices (e.g. "-$5.00", "Discount -$5.00", "-10.500 KWD", "-¥100", "−¥100").
-        if fullRange.lowerBound > text.startIndex {
-            let before = text[text.index(before: fullRange.lowerBound)]
-            if before == "-" || before == "\u{2212}" { return true }
+        if hasPrecedingUnaryMinus(text: text, at: fullRange.lowerBound)
+            || hasPrecedingUnaryMinus(text: text, at: numRange.lowerBound)
+        {
+            return true
         }
-        if numRange.lowerBound > text.startIndex {
-            let beforeNum = text[text.index(before: numRange.lowerBound)]
-            if beforeNum == "-" || beforeNum == "\u{2212}" { return true }
-        }
-        // Avoid matching date/time fragments like "12:30", "2026-12-20", or "2026/12/20".
         if !hasDecimals && !hasExplicitSymbol {
             if numRange.lowerBound > text.startIndex {
                 let prev = text[text.index(before: numRange.lowerBound)]
@@ -474,20 +472,90 @@ public enum ReceiptLayoutParser: Sendable {
         return false
     }
 
+    private static func isValidCurrencyBoundary(text: String, sym: Range<String.Index>) -> Bool {
+        if let first = text[sym].first, isASCIILetter(first), sym.lowerBound > text.startIndex,
+            isASCIILetter(text[text.index(before: sym.lowerBound)])
+        {
+            return false
+        }
+        if let last = text[sym].last, isASCIILetter(last), sym.upperBound < text.endIndex,
+            isASCIILetter(text[sym.upperBound])
+        {
+            return false
+        }
+        return true
+    }
+
+    private static func bindSymbolToLeft(
+        text: String, leftNum: Range<String.Index>, sym: Range<String.Index>, rightNum: Range<String.Index>
+    ) -> Bool {
+        let gluedLeft = leftNum.upperBound == sym.lowerBound
+        let gluedRight = sym.upperBound == rightNum.lowerBound
+        if gluedLeft && !gluedRight { return true }
+        if !gluedLeft && gluedRight { return false }
+        let leftHasSep = text[leftNum].contains(".") || text[leftNum].contains(",")
+        let rightHasSep = text[rightNum].contains(".") || text[rightNum].contains(",")
+        let rightEnd = rightNum.upperBound
+        let qty = rightEnd < text.endIndex && (text[rightEnd] == "x" || text[rightEnd] == "X")
+        return (leftHasSep && !rightHasSep) || qty
+    }
+
+    private static func bindCurrencyTokens(
+        text: String, numbers: [Range<String.Index>], symbols: [Range<String.Index>]
+    ) -> [(num: Range<String.Index>, pre: Range<String.Index>?, suf: Range<String.Index>?, rejected: Bool)] {
+        var prefixes = [Range<String.Index>?](repeating: nil, count: numbers.count)
+        var suffixes = [Range<String.Index>?](repeating: nil, count: numbers.count)
+        var rejected = [Bool](repeating: false, count: numbers.count)
+        // Right-to-left so a middle symbol binds left when the right number already owns a currency.
+        for sym in symbols.reversed() {
+            let lIdx = numbers.lastIndex { $0.upperBound <= sym.lowerBound }
+            let rIdx = numbers.firstIndex { $0.lowerBound >= sym.upperBound }
+            let adjL = lIdx.flatMap {
+                isHorizontalGap(text, from: numbers[$0].upperBound, to: sym.lowerBound) ? $0 : nil
+            }
+            let adjR = rIdx.flatMap {
+                isHorizontalGap(text, from: sym.upperBound, to: numbers[$0].lowerBound) ? $0 : nil
+            }
+            guard isValidCurrencyBoundary(text: text, sym: sym) else {
+                if let l = adjL, adjR == nil { rejected[l] = true }
+                continue
+            }
+            if let l = adjL, let r = adjR {
+                if suffixes[r] != nil || prefixes[r] != nil
+                    || bindSymbolToLeft(text: text, leftNum: numbers[l], sym: sym, rightNum: numbers[r])
+                {
+                    suffixes[l] = sym
+                } else {
+                    prefixes[r] = sym
+                }
+            } else if let l = adjL {
+                suffixes[l] = sym
+            } else if let r = adjR {
+                prefixes[r] = sym
+            }
+        }
+        return numbers.indices.map { (numbers[$0], prefixes[$0], suffixes[$0], rejected[$0]) }
+    }
+
     private static func parsePrice(in text: String, defaultCurrency: String) -> ParsedPrice? {
-        guard let regex = priceTokenRegex else { return nil }
-        let matches = regex.matches(in: text, options: [], range: NSRange(text.startIndex..., in: text))
-        for match in matches.reversed() {
-            guard let fullRange = Range(match.range, in: text), let numRange = Range(match.range(at: 2), in: text)
-            else { continue }
-            let numberRaw = String(text[numRange])
-            if numberRaw.contains("e") || numberRaw.contains("E") { continue }
-            let boundary = trimBoundaryCurrencyTokens(
-                text: text, fullRange: fullRange,
-                prefixSym: Range(match.range(at: 1), in: text).map { String(text[$0]) },
-                suffixSym: Range(match.range(at: 3), in: text).map { String(text[$0]) })
-            guard boundary.validSuffixBoundary else { continue }
-            let currency = currencyFromSymbol(boundary.prefix) ?? currencyFromSymbol(boundary.suffix)
+        guard let numRegex = rawNumberRegex, let symRegex = currencySymbolRegex else { return nil }
+        let nsRange = NSRange(text.startIndex..., in: text)
+        let numbers = numRegex.matches(in: text, range: nsRange).compactMap { Range($0.range, in: text) }
+        guard !numbers.isEmpty else { return nil }
+        let symbols = symRegex.matches(in: text, range: nsRange).compactMap { Range($0.range, in: text) }
+        for token in bindCurrencyTokens(text: text, numbers: numbers, symbols: symbols).reversed() {
+            let numberRaw = String(text[token.num])
+            if numberRaw.contains("e") || numberRaw.contains("E") || token.rejected { continue }
+            let fullStart = token.pre?.lowerBound ?? token.num.lowerBound
+            let fullEnd = token.suf?.upperBound ?? token.num.upperBound
+            let fullRange = fullStart..<fullEnd
+            if token.suf == nil, fullRange.upperBound < text.endIndex {
+                let nextChar = text[fullRange.upperBound]
+                if nextChar == "%" || isASCIIAlnum(nextChar) { continue }
+            }
+            let currency =
+                currencyFromSymbol(token.pre.map { String(text[$0]) })
+                ?? currencyFromSymbol(token.suf.map { String(text[$0]) })
             let effectiveCurrency = currency ?? defaultCurrency.uppercased()
             let hasExplicitSymbol = currency != nil
             let hasDecimals = hasDecimalTail(numberRaw)
@@ -496,7 +564,7 @@ public enum ReceiptLayoutParser: Sendable {
                 if isZero ? (!hasExplicitSymbol && numberRaw.count < 2) : !hasExplicitSymbol { continue }
             }
             if isInvalidPriceContext(
-                text: text, fullRange: fullRange, numRange: numRange,
+                text: text, fullRange: fullRange, numRange: token.num,
                 hasDecimals: hasDecimals, hasExplicitSymbol: hasExplicitSymbol)
             {
                 continue

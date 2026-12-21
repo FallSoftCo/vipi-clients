@@ -428,6 +428,217 @@
       "expected_amount_minor": null,
       "expected_currency": null,
       "expected_reason": "non_positive_amount"
+    },
+    {
+      "id": "qty_prefix_2_jpy_1200",
+      "input": "2 ¥1,200",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY",
+      "note": "Must NOT bind ¥ left to quantity 2 (600x undercharge)."
+    },
+    {
+      "id": "item_qty_prefix_usd_12_50",
+      "input": "Ramen 2 $12.50",
+      "default_currency": "KWD",
+      "expected_amount_minor": 1250,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "date_prefix_jpy_1200",
+      "input": "2026/12/20 ¥1,200",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "qty_x2_prefix_usd_14_00",
+      "input": "Beer x2 $14.00",
+      "default_currency": "KWD",
+      "expected_amount_minor": 1400,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "suffix_usd_trailing_digit",
+      "input": "15.00 USD 2",
+      "default_currency": "EUR",
+      "expected_amount_minor": 1500,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "suffix_kwd_arabic_trailing_digit",
+      "input": "12.500 د.ك 2",
+      "default_currency": "USD",
+      "expected_amount_minor": 12500,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "suffix_glued_eur_trailing_digit",
+      "input": "100€ 2",
+      "default_currency": "USD",
+      "expected_amount_minor": 10000,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "suffix_eur_trailing_two_digit_int",
+      "input": "15.00 EUR 20",
+      "default_currency": "USD",
+      "expected_amount_minor": 1500,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "suffix_eur_trailing_qty_2x",
+      "input": "100 € 2x",
+      "default_currency": "USD",
+      "expected_amount_minor": 10000,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "glued_suffix_iso_usd",
+      "input": "12.50USD",
+      "default_currency": "EUR",
+      "expected_amount_minor": 1250,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "glued_prefix_iso_usd",
+      "input": "USD12.50",
+      "default_currency": "EUR",
+      "expected_amount_minor": 1250,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "glued_suffix_iso_kwd",
+      "input": "10.500KWD",
+      "default_currency": "EUR",
+      "expected_amount_minor": 10500,
+      "expected_currency": "KWD"
+    },
+    {
+      "id": "trailing_word_eurabc_rejected",
+      "input": "12.50 EURabc",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "invalid_currency_boundary"
+    },
+    {
+      "id": "trailing_word_usdabc_before_digit_rejected",
+      "input": "12.50 USDabc 2",
+      "default_currency": "EUR",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "invalid_currency_boundary"
+    },
+    {
+      "id": "dual_currency_usd_then_eur",
+      "input": "10.00 USD 20.00 EUR",
+      "default_currency": "JPY",
+      "expected_amount_minor": 2000,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "repeated_suffix_eur",
+      "input": "100 € 200 €",
+      "default_currency": "USD",
+      "expected_amount_minor": 20000,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "repeated_prefix_usd",
+      "input": "$10.00 $20.00",
+      "default_currency": "EUR",
+      "expected_amount_minor": 2000,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "suffix_eur_then_prefix_usd",
+      "input": "10.00 € $20.00",
+      "default_currency": "JPY",
+      "expected_amount_minor": 2000,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "separator_hyphen_latte_usd",
+      "input": "Latte - $5.00",
+      "default_currency": "EUR",
+      "expected_amount_minor": 500,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "separator_hyphen_coffee_paren_usd",
+      "input": "Coffee (Large) - $5.00",
+      "default_currency": "EUR",
+      "expected_amount_minor": 500,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "separator_hyphen_item_hash_usd",
+      "input": "Item #1 - $9.00",
+      "default_currency": "EUR",
+      "expected_amount_minor": 900,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "separator_hyphen_total_usd",
+      "input": "Total - $45.00",
+      "default_currency": "EUR",
+      "expected_amount_minor": 4500,
+      "expected_currency": "USD"
+    },
+    {
+      "id": "separator_hyphen_ramen_jpy",
+      "input": "Ramen - ¥1,200",
+      "default_currency": "USD",
+      "expected_amount_minor": 1200,
+      "expected_currency": "JPY"
+    },
+    {
+      "id": "separator_hyphen_subtotal_eur",
+      "input": "Subtotal - €20.00",
+      "default_currency": "USD",
+      "expected_amount_minor": 2000,
+      "expected_currency": "EUR"
+    },
+    {
+      "id": "unary_minus_spaced_start_rejected",
+      "input": "- $5.00",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "negative_amount_rejected"
+    },
+    {
+      "id": "unary_minus_spaced_after_paren_rejected",
+      "input": "(- $5.00)",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "negative_amount_rejected"
+    },
+    {
+      "id": "unary_minus_spaced_after_colon_rejected",
+      "input": "Discount: - $3.00",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "negative_amount_rejected"
+    },
+    {
+      "id": "unary_minus_unicode_spaced_jpy_rejected",
+      "input": "− ¥100",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "negative_amount_rejected"
+    },
+    {
+      "id": "unary_minus_adjacent_usd_rejected",
+      "input": "-$5.00",
+      "default_currency": "USD",
+      "expected_amount_minor": null,
+      "expected_currency": null,
+      "expected_reason": "negative_amount_rejected"
     }
   ],
   "user_amount_input_cases": [
@@ -1680,6 +1891,197 @@
         "computed_total_minor": 5382
       },
       "parity_note": "Both Kotlin and Swift currently lack ₪/ILS symbol mapping, Hebrew anchor keywords (מע\"מ, סה\"כ), and left-side price extraction for RTL rows."
+    },
+    {
+      "id": "usd_negative_adjustment_totals_vs_credit_card_total",
+      "fallback_currency": "USD",
+      "lines": [
+        {
+          "text": "Pasta",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 100
+            },
+            "top_right": {
+              "x": 300,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 300,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "$50.00",
+          "quad": {
+            "top_left": {
+              "x": 700,
+              "y": 100
+            },
+            "top_right": {
+              "x": 900,
+              "y": 100
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 140
+            },
+            "bottom_left": {
+              "x": 700,
+              "y": 140
+            }
+          }
+        },
+        {
+          "text": "Refund Total $10.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 170
+            },
+            "top_right": {
+              "x": 900,
+              "y": 170
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 210
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 210
+            }
+          }
+        },
+        {
+          "text": "Discount Total $5.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 240
+            },
+            "top_right": {
+              "x": 900,
+              "y": 240
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 280
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 280
+            }
+          }
+        },
+        {
+          "text": "Coupon Total $2.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 310
+            },
+            "top_right": {
+              "x": 900,
+              "y": 310
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 350
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 350
+            }
+          }
+        },
+        {
+          "text": "Credit Memo Total $3.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 380
+            },
+            "top_right": {
+              "x": 900,
+              "y": 380
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 420
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 420
+            }
+          }
+        },
+        {
+          "text": "Discount - $3.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 450
+            },
+            "top_right": {
+              "x": 900,
+              "y": 450
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 490
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 490
+            }
+          }
+        },
+        {
+          "text": "Credit Card Total $50.00",
+          "quad": {
+            "top_left": {
+              "x": 50,
+              "y": 520
+            },
+            "top_right": {
+              "x": 900,
+              "y": 520
+            },
+            "bottom_right": {
+              "x": 900,
+              "y": 560
+            },
+            "bottom_left": {
+              "x": 50,
+              "y": 560
+            }
+          }
+        }
+      ],
+      "expected": {
+        "currency": "USD",
+        "is_likely_receipt": true,
+        "has_anchor_keyword": true,
+        "items": [
+          {
+            "label": "Pasta",
+            "amount_minor": 5000
+          }
+        ],
+        "subtotal_minor": null,
+        "tax_minor": 0,
+        "tip_minor": 0,
+        "service_minor": 0,
+        "total_minor": 5000,
+        "computed_total_minor": 5000
+      }
     }
   ],
   "receipt_split_and_cap_cases": {
