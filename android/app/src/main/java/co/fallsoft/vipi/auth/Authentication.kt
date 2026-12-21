@@ -247,6 +247,8 @@ internal constructor(
         provider: SignInProvider,
         link: IdentityLinkIntent? = null,
         sourceLink: IdentityLinkIntent? = null,
+        forceFreshPrompt: Boolean = provider == SignInProvider.EMAIL,
+        loginHint: String? = null,
     ) {
         val start = PublicClient.create(authority.clientID).getAuthorizationUrlWithPkce(callback)
         val pending =
@@ -272,6 +274,8 @@ internal constructor(
                 start.url,
                 provider,
                 reauthenticate = expectedUser != null || link != null || forceFresh,
+                forceFreshPrompt = forceFreshPrompt || provider == SignInProvider.EMAIL,
+                loginHint = loginHint,
             )
         qualificationSignInLaunch?.let {
             check(BuildConfig.DEBUG)
@@ -287,6 +291,7 @@ internal constructor(
         context: Context,
         expectedUser: String? = null,
         provider: SignInProvider = SignInProvider.EMAIL,
+        loginHint: String? = null,
     ) {
         if (busy) return
         error = null
@@ -300,7 +305,14 @@ internal constructor(
                 )
             if (saved != null) require(saved.getString("userID") == userID)
             val boundUser = expectedUser ?: userID
-            launchSignIn(context, authority, boundUser, provider)
+            launchSignIn(
+                context,
+                authority,
+                boundUser,
+                provider,
+                forceFreshPrompt = provider == SignInProvider.EMAIL,
+                loginHint = loginHint,
+            )
         } catch (failure: Exception) {
             logAuthWarn("sign_in_launch_failed:${failure.javaClass.simpleName}")
             runCatching { records.remove("pending-sign-in") }
@@ -868,6 +880,7 @@ internal constructor(
             suggestedDisplayName = null
             signInRevision++
         }
+        markForceFreshAuthNextSignIn()
         appContextOrNull?.let { ctx ->
             MessageReminderWorker.cancelAll(ctx)
             CallMeReminderWorker.cancelAll(ctx)

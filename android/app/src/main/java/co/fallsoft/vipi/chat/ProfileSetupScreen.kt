@@ -611,6 +611,8 @@ private fun ProfileSetupReauthSection(
         chat = chat,
         busy = model.authentication.busy,
         error = model.authentication.error,
+        onSignOut = { model.signOutFromOnboarding() },
+        signOutEnabled = !model.signingOut && !model.authentication.busy,
     ) { expected ->
         model.authentication.signIn(context, expectedUser = expected)
     }

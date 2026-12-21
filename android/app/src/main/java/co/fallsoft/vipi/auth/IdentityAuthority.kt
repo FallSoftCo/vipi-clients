@@ -4,6 +4,7 @@ import android.net.Uri
 import co.fallsoft.vipi.BuildConfig
 import java.io.IOException
 import java.util.Locale
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONObject
 
 /** EMAIL opens hosted AuthKit, which also offers the environment's enabled providers. */
@@ -60,31 +61,62 @@ internal enum class IdentityAuthority(val recordID: String, val clientID: String
     }
 }
 
-internal fun signInAuthorizationURL(
+private val LOGIN_HINT_EMAIL_PATTERN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+internal fun normalizeLoginHint(email: String?): String? {
+    val normalized =
+        email?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } ?: return null
+    if (normalized.any { it.isISOControl() }) return null
+    return normalized.takeIf { LOGIN_HINT_EMAIL_PATTERN.matches(it) }
+}
+
+internal fun buildSignInAuthorizationURLString(
     start: String,
     provider: SignInProvider,
     reauthenticate: Boolean,
-): Uri {
-    val original = Uri.parse(start)
-    val builder = original.buildUpon().clearQuery()
-    for (name in original.queryParameterNames) {
-        if (name !in setOf("provider", "max_age", "screen_hint")) {
-            for (value in original.getQueryParameters(name)) builder.appendQueryParameter(
-                name,
-                value,
-            )
+    forceFreshPrompt: Boolean = false,
+    loginHint: String? = null,
+): String {
+    val original = start.toHttpUrl()
+    val builder = original.newBuilder().query(null)
+    val strippedParams = setOf("provider", "max_age", "screen_hint", "login_hint")
+    for (index in 0 until original.querySize) {
+        val name = original.queryParameterName(index)
+        if (name !in strippedParams) {
+            builder.addQueryParameter(name, original.queryParameterValue(index))
         }
     }
     // Fresh same-account authentication must go through AuthKit's factor selection.
     // A direct upstream OAuth session is not proof of recent authentication.
-    builder.appendQueryParameter(
-        "provider",
-        if (reauthenticate) "authkit" else provider.workosProvider,
-    )
-    if (reauthenticate)
-        builder.appendQueryParameter("max_age", "0").appendQueryParameter("screen_hint", "sign-in")
-    return builder.build()
+    val effectiveProvider = if (reauthenticate) "authkit" else provider.workosProvider
+    builder.addQueryParameter("provider", effectiveProvider)
+    if (reauthenticate || forceFreshPrompt) {
+        builder.addQueryParameter("max_age", "0").addQueryParameter("screen_hint", "sign-in")
+    }
+    if (effectiveProvider == "authkit") {
+        normalizeLoginHint(loginHint)?.let { hint ->
+            builder.addQueryParameter("login_hint", hint)
+        }
+    }
+    return builder.build().toString()
 }
+
+internal fun signInAuthorizationURL(
+    start: String,
+    provider: SignInProvider,
+    reauthenticate: Boolean,
+    forceFreshPrompt: Boolean = false,
+    loginHint: String? = null,
+): Uri =
+    Uri.parse(
+        buildSignInAuthorizationURLString(
+            start = start,
+            provider = provider,
+            reauthenticate = reauthenticate,
+            forceFreshPrompt = forceFreshPrompt,
+            loginHint = loginHint,
+        )
+    )
 
 private val PERMANENT_WORKOS_ERRORS = setOf("invalid_grant", "invalid_token", "session_expired")
 

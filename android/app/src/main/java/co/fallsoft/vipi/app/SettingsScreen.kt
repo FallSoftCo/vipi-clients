@@ -307,13 +307,25 @@ internal fun SettingsView(model: VipiModel) {
     SettingsAccountSection(model = model, chat = chat, profile = profile)
 }
 
+internal fun shouldShowSettingsSignOut(
+    userID: String?,
+    hasProfile: Boolean,
+    hasChat: Boolean,
+): Boolean = userID != null || hasProfile || hasChat
+
 @Composable
 private fun SettingsAccountSection(
     model: VipiModel,
     chat: ChatSession?,
     profile: co.fallsoft.vipi.chat.ChatProfile?,
 ) {
-    if (model.authentication.userID == null && profile == null) return
+    val showSignOut =
+        shouldShowSettingsSignOut(
+            userID = model.authentication.userID,
+            hasProfile = profile != null,
+            hasChat = chat != null,
+        )
+    if (!showSignOut) return
     val context = LocalContext.current
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     SettingsGroup(stringResource(R.string.settings_account)) {
@@ -332,7 +344,7 @@ private fun SettingsAccountSection(
             )
             model.authentication.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        if (model.authentication.userID != null) {
+        if (showSignOut) {
             SettingsAction(
                 stringResource(R.string.auth_sign_out_action),
                 Modifier.testTag("settings-sign-out"),

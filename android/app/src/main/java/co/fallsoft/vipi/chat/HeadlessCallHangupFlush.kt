@@ -195,7 +195,7 @@ internal object HeadlessCallHangupFlush {
                 val matched =
                     instance?.declineIncomingCallIfMatching(callId, triggerHeadlessFlush = false)
                 when {
-                    matched != null -> instance!!.pendingTerminalHangups.claim(callId) ?: matched
+                    matched != null -> instance?.pendingTerminalHangups?.claim(callId) ?: matched
                     instance == null && peerHint != null ->
                         PendingTerminalHangup(
                             accountId = null,

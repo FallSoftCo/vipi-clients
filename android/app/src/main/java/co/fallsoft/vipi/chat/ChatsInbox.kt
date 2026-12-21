@@ -295,6 +295,9 @@ internal fun ChatsInbox(
                                         chat,
                                         model.authentication.busy,
                                         model.authentication.error,
+                                        onSignOut = { model.signOutFromOnboarding() },
+                                        signOutEnabled =
+                                            !model.signingOut && !model.authentication.busy,
                                     ) { expected ->
                                         model.authentication.signIn(
                                             context,

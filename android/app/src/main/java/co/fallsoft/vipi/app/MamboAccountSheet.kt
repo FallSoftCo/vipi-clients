@@ -330,7 +330,11 @@ private suspend fun sendMagicCodeOrFallback(
     when (model.authentication.requestMagicAuthCode(email)) {
         MagicAuthStartResult.CODE_SENT -> true
         MagicAuthStartResult.FALLBACK_TO_BROWSER -> {
-            model.authentication.signIn(context, provider = SignInProvider.EMAIL)
+            model.authentication.signIn(
+                context,
+                provider = SignInProvider.EMAIL,
+                loginHint = email,
+            )
             false
         }
         MagicAuthStartResult.FAILED -> false
