@@ -1,5 +1,7 @@
 package co.fallsoft.vipi.app
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -236,35 +238,30 @@ internal fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                var legalLinkError by remember { mutableStateOf<String?>(null) }
+                val openLegal: (String) -> Unit = { url ->
+                    val opened = launchOnboardingLegalUrl(context, url)
+                    legalLinkError =
+                        if (opened) null else context.getString(R.string.settings_page_open_failed)
+                }
                 val legalLinks: @Composable () -> Unit = {
-                    TextButton(
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://mambovipi.app/terms.html"),
-                                )
-                            )
-                        }
-                    ) {
+                    TextButton(onClick = { openLegal("https://mambovipi.app/terms.html") }) {
                         Text(stringResource(R.string.terms_service), fontSize = 15.sp)
                     }
-                    TextButton(
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://mambovipi.app/privacy.html"),
-                                )
-                            )
-                        }
-                    ) {
+                    TextButton(onClick = { openLegal("https://mambovipi.app/privacy.html") }) {
                         Text(stringResource(R.string.privacy_policy), fontSize = 15.sp)
                     }
                 }
                 if (largeText)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { legalLinks() }
                 else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { legalLinks() }
+                legalLinkError?.let { errorText ->
+                    Text(
+                        errorText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 AnimatedVisibility(
                     visible = authError != null,
                     enter = VipiMotion.bannerEnter(motionEnabled),
@@ -310,4 +307,25 @@ internal fun DownloadView(model: VipiModel) {
         onSelectTarget = model::selectTarget,
         onOpenAudioCredits = model::openAudioCredits,
     )
+}
+
+internal fun dispatchActivitySafely(intent: Intent, starter: (Intent) -> Unit): Boolean =
+    try {
+        starter(intent)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+internal fun launchOnboardingLegalUrl(
+    context: Context,
+    url: String,
+    starter: (Intent) -> Unit = context::startActivity,
+): Boolean {
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+    val intent =
+        Intent(Intent.ACTION_VIEW, uri).apply {
+            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    return dispatchActivitySafely(intent, starter)
 }

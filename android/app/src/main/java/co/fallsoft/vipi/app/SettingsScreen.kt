@@ -304,29 +304,49 @@ internal fun SettingsView(model: VipiModel) {
             color = secondary,
         )
     }
-    if (profile != null)
-        SettingsGroup(stringResource(R.string.settings_account)) {
-            if (model.authentication.canLinkFallsoft) {
-                SettingsAction(
-                    stringResource(R.string.fallsoft_link_title),
-                    Modifier.testTag("fallsoft-link-start"),
-                    enabled = !model.authentication.busy && chat.eventDevice() != null,
-                ) {
-                    model.beginFallsoftLink(context)
-                }
-                Text(
-                    stringResource(R.string.fallsoft_link_detail),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                )
-                model.authentication.error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
-                }
+    SettingsAccountSection(model = model, chat = chat, profile = profile)
+}
+
+@Composable
+private fun SettingsAccountSection(
+    model: VipiModel,
+    chat: ChatSession?,
+    profile: co.fallsoft.vipi.chat.ChatProfile?,
+) {
+    if (model.authentication.userID == null && profile == null) return
+    val context = LocalContext.current
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsGroup(stringResource(R.string.settings_account)) {
+        if (profile != null && chat != null && model.authentication.canLinkFallsoft) {
+            SettingsAction(
+                stringResource(R.string.fallsoft_link_title),
+                Modifier.testTag("fallsoft-link-start"),
+                enabled = !model.authentication.busy && chat.eventDevice() != null,
+            ) {
+                model.beginFallsoftLink(context)
             }
+            Text(
+                stringResource(R.string.fallsoft_link_detail),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+            )
+            model.authentication.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+        if (model.authentication.userID != null) {
+            SettingsAction(
+                stringResource(R.string.auth_sign_out_action),
+                Modifier.testTag("settings-sign-out"),
+                enabled = !model.signingOut && !model.authentication.busy,
+            ) {
+                model.signOutFromOnboarding()
+            }
+        }
+        if (profile != null) {
             SettingsAction(stringResource(R.string.deletion_action), destructive = true) {
                 model.navigate(Screen.DELETE_ACCOUNT)
             }
         }
+    }
 }
 
 @Composable

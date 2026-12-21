@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -304,30 +305,11 @@ internal fun ChatsInbox(
                             }
                         if (loading)
                             item("loading") {
-                                Column(
-                                    Modifier.padding(20.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (chat?.busy == true)
-                                        Text(
-                                            stringResource(R.string.inbox_connecting),
-                                            style = MaterialTheme.typography.titleMedium,
-                                        )
-                                    Text(
-                                        model.chatError
-                                            ?: chat?.notice
-                                            ?: stringResource(R.string.conversations_local),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    if (chat?.busy == true)
-                                        CircularProgressIndicator(Modifier.size(24.dp))
-                                    else
-                                        TextButton(
-                                            onClick = { scope.launch { model.activateChats() } }
-                                        ) {
-                                            Text(stringResource(R.string.inbox_try_again))
-                                        }
-                                }
+                                InboxLoadingItem(
+                                    model = model,
+                                    chat = chat,
+                                    onRetry = { scope.launch { model.activateChats() } },
+                                )
                             }
                         else {
                             if (model.waitingForInviter && model.pendingInvitation != null) {
@@ -636,6 +618,54 @@ private fun InboxTopPromptBannerSlot(
     ) {
         developerError?.let { message ->
             DeveloperContactErrorBanner(message = message, onDismiss = onDismissDeveloperError)
+        }
+    }
+}
+
+internal fun shouldShowInboxErrorSignOut(
+    userID: String?,
+    chatError: String?,
+    chatNotice: String?,
+    chatBusy: Boolean,
+): Boolean = userID != null && !chatBusy && (chatError != null || chatNotice != null)
+
+@Composable
+private fun InboxLoadingItem(model: VipiModel, chat: ChatSession?, onRetry: () -> Unit) {
+    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (chat?.busy == true)
+            Text(
+                stringResource(R.string.inbox_connecting),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        Text(
+            model.chatError ?: chat?.notice ?: stringResource(R.string.conversations_local),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (chat?.busy == true) {
+            CircularProgressIndicator(Modifier.size(24.dp))
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.inbox_try_again)) }
+                if (
+                    shouldShowInboxErrorSignOut(
+                        userID = model.authentication.userID,
+                        chatError = model.chatError,
+                        chatNotice = chat?.notice,
+                        chatBusy = chat?.busy == true,
+                    )
+                ) {
+                    TextButton(
+                        onClick = { model.signOutFromOnboarding() },
+                        enabled = !model.signingOut && !model.authentication.busy,
+                        modifier = Modifier.testTag("inbox-sign-out"),
+                    ) {
+                        Text(stringResource(R.string.auth_sign_out_action))
+                    }
+                }
+            }
         }
     }
 }

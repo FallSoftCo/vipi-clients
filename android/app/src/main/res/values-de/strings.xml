@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">Ihr Vipi-Konto löschen</string>
     <string name="deletion_sign_in_again" formatted="false">Melden Sie sich erneut bei demselben Konto an, um zu bestätigen, dass Sie es sind, und fahren Sie dann fort.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Melden Sie sich an, um zu bestätigen</string>
-    <string name="deletion_subscription_reminder" formatted="false">Durch das Löschen deines Kontos wird ein aktives Abo nicht automatisch gekündigt. Kündige aktive Abos in Google Play oder den Apple-Abos, um weitere Kosten zu vermeiden.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Ihr Konto wurde auf ein anderes Gerät übertragen. Ihre gespeicherten Unterhaltungen bleiben hier verfügbar.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">Dieses Konto ist bereits auf einem anderen Gerät aktiv. Der Umzug Ihres Kontos erfordert eine separate Bestätigung.</string>
     <string name="device_recovery_confirm_detail" formatted="false">Dadurch wird jedes andere aktive Gerät abgemeldet. Chats auf diesem Gerät bleiben erhalten. Wartende Nachrichten können nicht zwischen Geräten übertragen werden und werden gestoppt. Ihre Verschlüsselungsschlüssel ändern sich; Freunde müssen sie erneut bestätigen und Sicherheitsnummern vergleichen.</string>

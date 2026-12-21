@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">Futa akaunti yako ya Vipi</string>
     <string name="deletion_sign_in_again" formatted="false">Ingia tena kwenye akaunti hiyo hiyo ili kuthibitisha kuwa ni wewe, kisha uendelee.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Ingia ili kuthibitisha</string>
-    <string name="deletion_subscription_reminder" formatted="false">Kufuta akaunti yako hakughairi usajili unaoendelea kiotomatiki. Ghairi usajili wowote unaoendelea katika Google Play au Apple Subscriptions ili kuepuka malipo yajayo.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Akaunti yako imehamishwa kwenye kifaa kingine. Mazungumzo uliyohifadhi bado yanapatikana hapa.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">Akaunti hii tayari inatumika kwenye kifaa kingine. Kuhamisha akaunti yako kunahitaji uthibitisho tofauti.</string>
     <string name="device_recovery_confirm_detail" formatted="false">Hii inaondoa akaunti yako kwenye kifaa kingine kinachotumika. Mazungumzo yaliyo kwenye kifaa hiki yanabaki hapa. Ujumbe unaosubiri hauwezi kuhamishwa kati ya vifaa na utasitishwa. Funguo zako za usimbaji fiche zinabadilika; marafiki watahitaji kuzikubali na kulinganisha nambari za usalama tena.</string>

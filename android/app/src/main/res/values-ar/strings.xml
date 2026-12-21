@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">حذف حساب Vipi الخاص بك</string>
     <string name="deletion_sign_in_again" formatted="false">قم بتسجيل الدخول إلى نفس الحساب مرة أخرى للتأكد من أنك أنت، ثم تابع.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">سجل الدخول للتأكيد</string>
-    <string name="deletion_subscription_reminder" formatted="false">لا يؤدي حذف حسابك إلى إلغاء أي اشتراك نشط تلقائياً. ألغِ أي اشتراك نشط عبر Google Play أو اشتراكات Apple لتجنّب الرسوم المستقبلية.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">انتقل حسابك إلى جهاز آخر. تظل محادثاتك المحفوظة متاحة هنا.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">هذا الحساب نشط بالفعل على جهاز آخر. يحتاج نقل حسابك إلى تأكيد منفصل.</string>
     <string name="device_recovery_confirm_detail" formatted="false">سيؤدي هذا إلى تسجيل خروج أي جهاز آخر نشط. تبقى المحادثات الموجودة على هذا الجهاز هنا. لا يمكن نقل الرسائل المنتظرة بين الأجهزة وستتوقف. ستتغير مفاتيح التشفير، وسيحتاج الأصدقاء إلى الموافقة عليها ومقارنة أرقام الأمان مجددًا.</string>

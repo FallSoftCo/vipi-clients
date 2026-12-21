@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">Vipiアカウントを削除</string>
     <string name="deletion_sign_in_again" formatted="false">同じアカウントにもう一度サインインして、あなたであることを確認し、続行してください。</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">サインインして確認してください</string>
-    <string name="deletion_subscription_reminder" formatted="false">アカウントを削除しても、有効なサブスクリプションは自動的には解約されません。今後の課金を防ぐため、Google PlayまたはAppleのサブスクリプション設定から解約してください。</string>
     <string name="device_moved_elsewhere_notice" formatted="false">アカウントが別のデバイスに移動しました。保存済みの会話はここで引き続き利用できます。</string>
     <string name="device_recovery_active_elsewhere" formatted="false">このアカウントはすでに別のデバイスで有効です。 アカウントの移行には別途確認が必要です。</string>
     <string name="device_recovery_confirm_detail" formatted="false">他の有効なデバイスはサインアウトされます。このデバイス上のチャットは残ります。待機中のメッセージはデバイス間で移動できず、送信が停止します。暗号化キーが変わるため、友達は再承認し、セキュリティ番号を再確認する必要があります。</string>

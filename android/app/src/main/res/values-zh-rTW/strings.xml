@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">刪除您的 Vipi 帳號</string>
     <string name="deletion_sign_in_again" formatted="false">再次登錄同一帳戶以確認是您，然後繼續。</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">登錄確認</string>
-    <string name="deletion_subscription_reminder" formatted="false">刪除帳號不會自動取消有效中的訂閱。請前往 Google Play 或 Apple 訂閱項目取消有效訂閱，以免日後扣款。</string>
     <string name="device_moved_elsewhere_notice" formatted="false">您的帳戶已轉移到另一部裝置。您儲存的對話仍可在此查看。</string>
     <string name="device_recovery_active_elsewhere" formatted="false">該帳戶已在另一台設備上處於活動狀態。 移動您的帳戶需要單獨確認。</string>
     <string name="device_recovery_confirm_detail" formatted="false">這會讓其他正在使用的裝置登出。本裝置上的對話會保留。等候中的訊息無法在裝置間轉移，將停止傳送。您的加密金鑰會改變；好友需要重新核准並比對安全號碼。</string>

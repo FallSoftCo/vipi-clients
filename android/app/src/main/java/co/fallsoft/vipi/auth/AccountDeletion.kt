@@ -111,8 +111,12 @@ internal interface DeletionTransport {
         DeletionProbeResult.UNKNOWN
 }
 
-internal class AccountDeletionService(private val authentication: Authentication) :
-    DeletionTransport {
+internal class AccountDeletionService(
+    private val authentication: Authentication,
+    private val requestMe: suspend (String) -> JSONObject = { userId ->
+        ServiceClient(authentication, userId).request("GET", "/v1/me")
+    },
+) : DeletionTransport {
     private val http = VipiHttpClients.apiClient
 
     override suspend fun submit(record: DeletionRecord) =
@@ -125,7 +129,7 @@ internal class AccountDeletionService(private val authentication: Authentication
 
     override suspend fun probeAccount(record: DeletionRecord): DeletionProbeResult =
         try {
-            val response = ServiceClient(authentication, record.userID).request("GET", "/v1/me")
+            val response = requestMe(record.userID)
             val id = suspendRunCatching { UUID.fromString(response.getString("id")) }.getOrNull()
             if (id == record.account) DeletionProbeResult.ACCOUNT_ACTIVE
             else DeletionProbeResult.ACCOUNT_GONE
@@ -135,7 +139,9 @@ internal class AccountDeletionService(private val authentication: Authentication
             DeletionProbeResult.NEEDS_SIGN_IN
         } catch (failure: ServiceFailure) {
             when {
-                failure.status in setOf(404, 410) -> DeletionProbeResult.ACCOUNT_GONE
+                failure.status in setOf(404, 410) ||
+                    (failure.status == 403 && failure.code == "account_deleted") ->
+                    DeletionProbeResult.ACCOUNT_GONE
                 failure.status == 401 ||
                     failure.code in setOf("sign_in_required", "recent_sign_in_required") ->
                     DeletionProbeResult.NEEDS_SIGN_IN
@@ -174,6 +180,7 @@ internal class AccountDeletion(
     private val erase: (DeletionRecord) -> Unit,
     private val signOut: (String) -> Unit,
     deferInitialLoad: Boolean = false,
+    private val signOutCurrentSession: () -> Unit = {},
 ) {
     private var initialLoadModified = false
 
@@ -245,6 +252,10 @@ internal class AccountDeletion(
             }
         },
         deferInitialLoad = deferInitialLoad,
+        signOutCurrentSession = {
+            authentication.signOutLocally()
+            authentication.markForceFreshAuthNextSignIn()
+        },
     )
 
     fun begin(account: UUID, userID: String, closeChat: () -> Unit) {
@@ -397,12 +408,17 @@ internal class AccountDeletion(
      */
     fun forceClearDeviceAndSignOut() {
         if (busy) return
+        initialLoadModified = true
         val record = pending
+        val wasLoadFailed = loadFailed
         if (record != null) {
             if (!record.localErased) {
                 runCatching { erase(record) }
             }
             runCatching { signOut(record.userID) }
+        }
+        if (wasLoadFailed || record == null) {
+            runCatching { signOutCurrentSession() }
         }
         runCatching { store.remove() }
         pending = null

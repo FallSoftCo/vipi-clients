@@ -32,7 +32,8 @@ internal fun shouldShowFullScreenCallGuidance(
     sdkInt: Int,
     notificationsAllowed: Boolean,
     fullScreenAllowed: Boolean,
-): Boolean = sdkInt >= 34 && notificationsAllowed && !fullScreenAllowed
+    incomingCallAllowed: Boolean = notificationsAllowed,
+): Boolean = sdkInt >= 34 && incomingCallAllowed && !fullScreenAllowed
 
 internal fun openFullScreenIntentSettings(context: Context): Boolean {
     if (Build.VERSION.SDK_INT >= 34) {
@@ -64,6 +65,9 @@ internal fun NotificationSetup(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var allowed by remember { mutableStateOf(PushDelivery.allowed(context)) }
+    var incomingCallAllowed by remember {
+        mutableStateOf(PushDelivery.incomingCallAllowed(context))
+    }
     var fullScreenAllowed by remember { mutableStateOf(canUseFullScreenCallIntent(context)) }
     var unavailable by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("preferences", 0) }
@@ -74,6 +78,7 @@ internal fun NotificationSetup(
                 val nowAllowed = PushDelivery.allowed(context)
                 if (!allowed && nowAllowed) PushDelivery.request(context, registration = true)
                 allowed = nowAllowed
+                incomingCallAllowed = PushDelivery.incomingCallAllowed(context)
                 fullScreenAllowed = canUseFullScreenCallIntent(context)
                 notificationPrompts?.refreshAvailability()
                 if (nowAllowed) unavailable = false
@@ -85,6 +90,7 @@ internal fun NotificationSetup(
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             allowed = PushDelivery.allowed(context)
+            incomingCallAllowed = PushDelivery.incomingCallAllowed(context)
             fullScreenAllowed = canUseFullScreenCallIntent(context)
             notificationPrompts?.onPermissionResult()
             if (allowed) {
@@ -105,7 +111,14 @@ internal fun NotificationSetup(
             unavailable = true
         }
     }
-    if (shouldShowFullScreenCallGuidance(Build.VERSION.SDK_INT, allowed, fullScreenAllowed)) {
+    if (
+        shouldShowFullScreenCallGuidance(
+            Build.VERSION.SDK_INT,
+            allowed,
+            fullScreenAllowed,
+            incomingCallAllowed,
+        )
+    ) {
         actionRow(
             stringResource(R.string.call_full_screen_settings_title),
             stringResource(R.string.settings_off),

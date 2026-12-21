@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">Excluir sua conta Vipi</string>
     <string name="deletion_sign_in_again" formatted="false">Entre na mesma conta novamente para confirmar sua identidade e continue.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Entre para confirmar</string>
-    <string name="deletion_subscription_reminder" formatted="false">Excluir sua conta não cancela automaticamente uma assinatura ativa. Cancele qualquer assinatura ativa no Google Play ou nas Assinaturas da Apple para evitar cobranças futuras.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Sua conta foi transferida para outro dispositivo. Suas conversas salvas continuam disponíveis aqui.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">Esta conta já está ativa em outro dispositivo. A transferência exige uma confirmação separada.</string>
     <string name="device_recovery_confirm_detail" formatted="false">Isso desconecta qualquer outro dispositivo ativo. As conversas já neste dispositivo ficam aqui. Mensagens pendentes não podem ser transferidas e serão interrompidas. Suas chaves de criptografia mudarão; amigos precisarão aprová-las e comparar novamente os números de segurança.</string>

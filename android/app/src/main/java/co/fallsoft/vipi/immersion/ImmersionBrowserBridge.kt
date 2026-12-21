@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -23,15 +24,16 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import co.fallsoft.vipi.BuildConfig
 import java.io.ByteArrayInputStream
 import java.net.URI
+import java.util.Collections
 import java.util.Locale
 import java.util.UUID
+import java.util.WeakHashMap
 import org.json.JSONObject
 
 internal sealed interface BrowserBridgeInbound {
@@ -90,15 +92,31 @@ internal class ImmersionBrowserBridge(
         get() = installedScriptHandler != null
 
     private var installedHandshakeNonce: String = ""
-    private var activeReplyProxy: JavaScriptReplyProxy? = null
+    private var navigationEpoch: Long = 0L
+    private var activeReplyToken: Any? = null
+    private var activeReplySender: ((String) -> Unit)? = null
     private var activeReplyOrigin: String? = null
+    private var activeReplyEpoch: Long = -1L
+    private val retiredReplyTokens: MutableSet<Any> = Collections.newSetFromMap(WeakHashMap())
     private var pendingInitConfigJson: String? = null
     private var lastInitConfigJson: String? = null
+    private var lastInitConfigOrigin: String? = null
     private var activeOrigin: String? = null
     private var sessionToken: String = ""
     private var expectedSpeechRequestId: String? = null
     private var expectedReaderRequestId: String? = null
     private val inboundTimestampsMs = ArrayDeque<Long>()
+
+    /**
+     * Marks the start of a main-frame navigation, retiring any previously observed reply proxy and
+     * advancing the monotonic navigation epoch so late `bridgeHello` messages from that proxy
+     * cannot steal `init`.
+     */
+    internal fun onNavigationStarted(): Long {
+        detachPageChannelOnly(clearReplyProxy = true)
+        navigationEpoch += 1L
+        return navigationEpoch
+    }
 
     /**
      * Installs document-start `WebViewCompat` listener & isolated bootstrap script before the first
@@ -116,6 +134,7 @@ internal class ImmersionBrowserBridge(
             .getOrDefault(false)
         if (!listenerSupported || !docStartSupported) return false
 
+        detachPageChannelOnly(clearReplyProxy = true)
         uninstallDocumentStartBridge()
         val bridgeName = "__vipiBridge_" + UUID.randomUUID().toString().replace("-", "")
         val nonce = "vipi-hello-" + UUID.randomUUID().toString()
@@ -134,10 +153,22 @@ internal class ImmersionBrowserBridge(
                     allowedOriginFor(sourceOrigin.toString(), debugLoopbackPort)
                         ?: return@addWebMessageListener
                 val raw = message.data ?: return@addWebMessageListener
-                if (tryHandleBridgeHello(raw, originStr, nonce, replyProxy)) {
+                if (
+                    tryHandleBridgeHello(
+                        raw = raw,
+                        originStr = originStr,
+                        expectedNonce = nonce,
+                        replyToken = replyProxy,
+                        postMessage = { payload -> replyProxy.postMessage(payload) },
+                    )
+                ) {
                     return@addWebMessageListener
                 }
-                if (activeReplyProxy !== replyProxy || activeOrigin != originStr) {
+                if (
+                    activeReplyToken !== replyProxy ||
+                        activeOrigin != originStr ||
+                        activeReplyEpoch != navigationEpoch
+                ) {
                     return@addWebMessageListener
                 }
                 handleRawInboundMessage(raw)
@@ -156,35 +187,79 @@ internal class ImmersionBrowserBridge(
             }
     }
 
-    private fun tryHandleBridgeHello(
+    /**
+     * Handles a document-start `bridgeHello` handshake.
+     *
+     * Note on `WebViewCompat.addWebMessageListener`: Chromium delivers `JavaScriptReplyProxy`
+     * without a native navigation epoch, so production cannot distinguish a delayed *first-ever*
+     * hello sent by an earlier document whose proxy object was never previously observed. For all
+     * previously observed proxies, `onNavigationStarted()` records the proxy identity in
+     * [retiredReplyTokens] so late forward hellos are genuinely rejected in production. BFCache
+     * resumes (`resumed = true`) never consume a forward navigation's `pendingInitConfigJson` and
+     * only restore `lastInitConfigJson` when `lastInitConfigOrigin == originStr`. Explicit
+     * [replyEpoch] mismatch rejects both forward and BFCache hellos in deterministic tests.
+     */
+    internal fun tryHandleBridgeHello(
         raw: String,
         originStr: String,
         expectedNonce: String,
-        replyProxy: JavaScriptReplyProxy,
+        replyToken: Any,
+        postMessage: (String) -> Unit,
+        replyEpoch: Long = navigationEpoch,
     ): Boolean {
         if (raw.length > 512) return false
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return false
         if (obj.optString("type") != "bridgeHello") return false
         if (obj.optString("nonce") != expectedNonce) return true
         val resumedFromBfCache = obj.optBoolean("resumed", false)
-        activeReplyProxy = replyProxy
-        activeReplyOrigin = originStr
-        val pendingConfig = pendingInitConfigJson
-        if (pendingConfig != null && activeOrigin == originStr) {
-            pendingInitConfigJson = null
-            runCatching { replyProxy.postMessage(buildInitEnvelope(pendingConfig)) }
-        } else if (resumedFromBfCache) {
-            val savedConfig = lastInitConfigJson
-            if (savedConfig != null) {
-                activeOrigin = originStr
-                expectedSpeechRequestId = null
-                expectedReaderRequestId = null
-                inboundTimestampsMs.clear()
+        if (replyEpoch != navigationEpoch) return true
+        if (!resumedFromBfCache) {
+            if (replyToken in retiredReplyTokens) return true
+            activeReplyToken = replyToken
+            activeReplySender = postMessage
+            activeReplyOrigin = originStr
+            activeReplyEpoch = navigationEpoch
+            val pendingConfig = pendingInitConfigJson
+            if (pendingConfig != null && activeOrigin == originStr) {
                 pendingInitConfigJson = null
-                runCatching { replyProxy.postMessage(buildInitEnvelope(savedConfig)) }
+                runCatching { postMessage(buildInitEnvelope(pendingConfig)) }
             }
+            return true
+        }
+        // BFCache resume must never steal a forward navigation's queued pending config or leak
+        // another origin's lastInitConfigJson across A -> B -> goBack(A).
+        if (pendingInitConfigJson != null) return true
+        val savedConfig = lastInitConfigJson
+        if (savedConfig != null && lastInitConfigOrigin == originStr) {
+            activeReplyToken = replyToken
+            activeReplySender = postMessage
+            activeReplyOrigin = originStr
+            activeReplyEpoch = navigationEpoch
+            activeOrigin = originStr
+            expectedSpeechRequestId = null
+            expectedReaderRequestId = null
+            inboundTimestampsMs.clear()
+            runCatching { postMessage(buildInitEnvelope(savedConfig)) }
         }
         return true
+    }
+
+    internal fun attachDocumentStartConfig(origin: String, configJson: String) {
+        val keepReplyProxy =
+            activeReplySender != null &&
+                activeReplyOrigin == origin &&
+                activeReplyEpoch == navigationEpoch
+        detachPageChannelOnly(clearReplyProxy = !keepReplyProxy)
+        activeOrigin = origin
+        lastInitConfigJson = configJson
+        lastInitConfigOrigin = origin
+        if (keepReplyProxy) {
+            val sender = activeReplySender
+            pendingInitConfigJson = null
+            runCatching { sender?.invoke(buildInitEnvelope(configJson)) }
+        } else {
+            pendingInitConfigJson = configJson
+        }
     }
 
     fun attachToPage(
@@ -197,13 +272,12 @@ internal class ImmersionBrowserBridge(
         debugLoopbackPort: Int? = null,
     ) {
         check(debugLoopbackPort == null || BuildConfig.DEBUG)
-        detachPageChannelOnly()
-        val origin = allowedOriginFor(pageUrl, debugLoopbackPort) ?: return
-        activeOrigin = origin
-        expectedSpeechRequestId = null
-        expectedReaderRequestId = null
-        inboundTimestampsMs.clear()
-
+        val origin =
+            allowedOriginFor(pageUrl, debugLoopbackPort)
+                ?: run {
+                    detachPageChannelOnly(clearReplyProxy = true)
+                    return
+                }
         val configJson =
             ImmersionBrowserJson.buildConfigObject(
                 mode = liveDomMode,
@@ -212,18 +286,15 @@ internal class ImmersionBrowserBridge(
                 palette = palette,
             )
 
-        // Primary hardened path: reuse the document-start WebMessageListener channel.
+        // Primary hardened path: reuse the document-start WebMessageListener channel only if a
+        // reply proxy arrived in the current navigation epoch for this exact origin.
         if (installedWebView === webView && installedBridgeName != null) {
-            lastInitConfigJson = configJson
-            val proxy = activeReplyProxy
-            if (proxy != null && activeReplyOrigin == origin) {
-                pendingInitConfigJson = null
-                runCatching { proxy.postMessage(buildInitEnvelope(configJson)) }
-            } else {
-                pendingInitConfigJson = configJson
-            }
+            attachDocumentStartConfig(origin, configJson)
             return
         }
+
+        detachPageChannelOnly(clearReplyProxy = true)
+        activeOrigin = origin
 
         // Fallback path (legacy WebView or test harnesses that attach post-load): still isolates
         // the DOM engine off mutable window.__vipiImmersion so page scripts cannot pre-define it.
@@ -259,12 +330,16 @@ internal class ImmersionBrowserBridge(
     }
 
     fun sendJson(json: String) {
-        val proxy = activeReplyProxy
-        if (proxy != null) {
+        val sender = activeReplySender
+        if (sender != null) {
             val origin = activeOrigin
-            if (origin == null || activeReplyOrigin != origin) return
+            if (
+                origin == null || activeReplyOrigin != origin || activeReplyEpoch != navigationEpoch
+            ) {
+                return
+            }
             recordExpectedRequestIdFromOutbound(json)
-            runCatching { proxy.postMessage(json) }
+            runCatching { sender(json) }
             return
         }
         val port = nativePort ?: return
@@ -313,9 +388,16 @@ internal class ImmersionBrowserBridge(
         return true
     }
 
-    private fun detachPageChannelOnly() {
-        runCatching {
-            activeReplyProxy?.postMessage(ImmersionBrowserJson.buildDestroyMessage())
+    private fun detachPageChannelOnly(clearReplyProxy: Boolean = true) {
+        if (clearReplyProxy) {
+            activeReplyToken?.let(retiredReplyTokens::add)
+            runCatching {
+                activeReplySender?.invoke(ImmersionBrowserJson.buildDestroyMessage())
+            }
+            activeReplyToken = null
+            activeReplySender = null
+            activeReplyOrigin = null
+            activeReplyEpoch = -1L
         }
         runCatching {
             nativePort?.postMessage(WebMessage(ImmersionBrowserJson.buildDestroyMessage()))
@@ -343,13 +425,18 @@ internal class ImmersionBrowserBridge(
         installedWebView = null
         installedBridgeName = null
         installedHandshakeNonce = ""
-        activeReplyProxy = null
+        navigationEpoch += 1L
+        activeReplyToken = null
+        activeReplySender = null
         activeReplyOrigin = null
+        activeReplyEpoch = -1L
+        retiredReplyTokens.clear()
         lastInitConfigJson = null
+        lastInitConfigOrigin = null
     }
 
     fun detach() {
-        detachPageChannelOnly()
+        detachPageChannelOnly(clearReplyProxy = true)
         uninstallDocumentStartBridge()
     }
 
@@ -759,69 +846,12 @@ internal fun createImmersionWebView(
                 }
             }
         webViewClient =
-            object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                ): Boolean {
-                    val req = request ?: return true
-                    val next = req.url?.toString() ?: return true
-                    // C-P1-2: Subframe navigations NEVER update the main address bar or open
-                    // external schemes; allow only policy-compliant HTTPS subframes.
-                    if (!req.isForMainFrame) {
-                        val allowed = isAllowedImmersionPageUrl(next, debugLoopbackPort)
-                        if (!allowed) onBlockedSubresource?.invoke(next)
-                        return !allowed
-                    }
-                    if (isAllowedImmersionPageUrl(next, debugLoopbackPort)) {
-                        callbacks.onNavigateHttps(next)
-                        return false
-                    }
-                    if (req.hasGesture()) {
-                        if (ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(next)) {
-                            callbacks.onOpenExternalHttp(next)
-                        } else if (isAllowedExternalSchemeUri(next)) {
-                            callbacks.onOpenSchemeUri(next)
-                        }
-                    }
-                    return true
-                }
-
-                override fun shouldInterceptRequest(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                ): WebResourceResponse? {
-                    val target = request?.url?.toString() ?: return blockedSubresourceResponse()
-                    if (isAllowedImmersionSubresourceUrl(target, debugLoopbackPort)) return null
-                    onBlockedSubresource?.invoke(target)
-                    return blockedSubresourceResponse()
-                }
-
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    val wv = view ?: return
-                    val loadedUrl = url ?: return
-                    if (isAllowedImmersionPageUrl(loadedUrl, debugLoopbackPort)) {
-                        callbacks.onPageFinishedHttps(wv, loadedUrl)
-                    }
-                }
-
-                override fun onReceivedError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    error: WebResourceError?,
-                ) {
-                    if (request?.isForMainFrame == true) callbacks.onLoadFailed()
-                }
-
-                override fun onRenderProcessGone(
-                    view: WebView?,
-                    detail: RenderProcessGoneDetail?,
-                ): Boolean {
-                    view?.let { destroyImmersionWebView(it) }
-                    callbacks.onLoadFailed()
-                    return true
-                }
-            }
+            buildImmersionWebViewClient(
+                callbacks = callbacks,
+                debugLoopbackPort = debugLoopbackPort,
+                onBlockedSubresource = onBlockedSubresource,
+                bridge = bridge,
+            )
         if (isAllowedImmersionPageUrl(initialUrl, debugLoopbackPort)) {
             loadUrl(initialUrl)
         } else {
@@ -829,6 +859,80 @@ internal fun createImmersionWebView(
         }
     }
 }
+
+private fun buildImmersionWebViewClient(
+    callbacks: ImmersionWebViewCallbacks,
+    debugLoopbackPort: Int?,
+    onBlockedSubresource: ((String) -> Unit)?,
+    bridge: ImmersionBrowserBridge?,
+): WebViewClient =
+    object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(
+            view: WebView?,
+            request: WebResourceRequest?,
+        ): Boolean {
+            val req = request ?: return true
+            val next = req.url?.toString() ?: return true
+            // C-P1-2: Subframe navigations NEVER update the main address bar or open
+            // external schemes; allow only policy-compliant HTTPS subframes.
+            if (!req.isForMainFrame) {
+                val allowed = isAllowedImmersionPageUrl(next, debugLoopbackPort)
+                if (!allowed) onBlockedSubresource?.invoke(next)
+                return !allowed
+            }
+            if (isAllowedImmersionPageUrl(next, debugLoopbackPort)) {
+                callbacks.onNavigateHttps(next)
+                return false
+            }
+            if (req.hasGesture()) {
+                if (ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(next)) {
+                    callbacks.onOpenExternalHttp(next)
+                } else if (isAllowedExternalSchemeUri(next)) {
+                    callbacks.onOpenSchemeUri(next)
+                }
+            }
+            return true
+        }
+
+        override fun shouldInterceptRequest(
+            view: WebView?,
+            request: WebResourceRequest?,
+        ): WebResourceResponse? {
+            val target = request?.url?.toString() ?: return blockedSubresourceResponse()
+            if (isAllowedImmersionSubresourceUrl(target, debugLoopbackPort)) return null
+            onBlockedSubresource?.invoke(target)
+            return blockedSubresourceResponse()
+        }
+
+        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            bridge?.onNavigationStarted()
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+            val wv = view ?: return
+            val loadedUrl = url ?: return
+            if (isAllowedImmersionPageUrl(loadedUrl, debugLoopbackPort)) {
+                callbacks.onPageFinishedHttps(wv, loadedUrl)
+            }
+        }
+
+        override fun onReceivedError(
+            view: WebView?,
+            request: WebResourceRequest?,
+            error: WebResourceError?,
+        ) {
+            if (request?.isForMainFrame == true) callbacks.onLoadFailed()
+        }
+
+        override fun onRenderProcessGone(
+            view: WebView?,
+            detail: RenderProcessGoneDetail?,
+        ): Boolean {
+            view?.let { destroyImmersionWebView(it) }
+            callbacks.onLoadFailed()
+            return true
+        }
+    }
 
 internal fun isAllowedExternalSchemeUri(url: String): Boolean =
     url.startsWith("mailto:", ignoreCase = true) || url.startsWith("tel:", ignoreCase = true)

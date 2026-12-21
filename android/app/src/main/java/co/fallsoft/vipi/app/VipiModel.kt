@@ -210,27 +210,19 @@ internal constructor(
     private fun resolveInitialScreen(
         activeUserId: String?,
         activeInvite: PendingInvitation?,
-    ): Screen {
-        val restoredNavMatchesAccount = restoredUserId != null && restoredUserId == activeUserId
-        val restoredScreen =
-            if (restoredNavMatchesAccount || activeUserId == null) {
+    ): Screen =
+        resolveInitialScreenForState(
+            restoredNavScreen =
                 savedStateHandle.get<String>(KEY_NAV_SCREEN)?.let {
                     runCatching { Screen.valueOf(it) }.getOrNull()
-                }
-            } else null
-        return restoredScreen
-            ?: when {
-                activeUserId != null && storedScreen in firstRunScreens -> Screen.HOME
-                activeUserId == null && (activeInvite != null || invitationUsername != null) ->
-                    Screen.WELCOME
-                (activeInvite != null || invitationUsername != null) &&
-                    storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
-                    Screen.HOME
-                prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
-                    storedScreen in firstRunScreens -> Screen.WELCOME
-                else -> storedScreen
-            }
-    }
+                },
+            restoredUserId = restoredUserId,
+            storedScreen = storedScreen,
+            firstRunScreens = firstRunScreens,
+            onboardingNeedsWelcomeStep = onboardingNeedsWelcomeStep,
+            activeUserId = activeUserId,
+            hasInvite = activeInvite != null || invitationUsername != null,
+        )
 
     private val restoredNavMatchesAccount: Boolean
         get() = restoredUserId != null && restoredUserId == authentication.userID
@@ -238,9 +230,10 @@ internal constructor(
     private val restoredScreen: Screen?
         get() =
             if (restoredNavMatchesAccount || authentication.userID == null) {
-                savedStateHandle.get<String>(KEY_NAV_SCREEN)?.let {
-                    runCatching { Screen.valueOf(it) }.getOrNull()
-                }
+                savedStateHandle
+                    .get<String>(KEY_NAV_SCREEN)
+                    ?.let { runCatching { Screen.valueOf(it) }.getOrNull() }
+                    ?.takeIf { authentication.userID != null || it in guestSafeScreens }
             } else null
 
     private var _screen by

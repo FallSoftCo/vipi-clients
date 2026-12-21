@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">Supprimer votre compte Vipi</string>
     <string name="deletion_sign_in_again" formatted="false">Reconnectez-vous au même compte pour confirmer votre identité, puis continuez.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Connectez-vous pour confirmer</string>
-    <string name="deletion_subscription_reminder" formatted="false">La suppression de votre compte n’annule pas automatiquement un abonnement actif. Annulez tout abonnement actif dans Google Play ou les abonnements Apple pour éviter de futurs frais.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Votre compte a été transféré sur un autre appareil. Vos conversations enregistrées restent disponibles ici.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">Ce compte est déjà actif sur un autre appareil. Son transfert nécessite une confirmation distincte.</string>
     <string name="device_recovery_confirm_detail" formatted="false">Cela déconnecte tout autre appareil actif. Les discussions déjà sur cet appareil y restent. Les messages en attente ne peuvent pas être transférés et seront arrêtés. Vos clés de chiffrement changent ; vos amis devront les approuver et comparer à nouveau les numéros de sécurité.</string>

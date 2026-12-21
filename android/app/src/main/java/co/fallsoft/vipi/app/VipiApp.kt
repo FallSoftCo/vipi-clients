@@ -15,17 +15,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -120,10 +124,20 @@ private fun VipiAppContent(model: VipiModel) {
     }
     if (model.deletion.active) {
         AccountDeletionProgress(model.deletion, model.authentication) {
+            if (model.authentication.userID == null) model.clearAccountUiState()
             model.navigate(Screen.WELCOME)
         }
         return
     }
+    val hasInvite = model.pendingInvitation != null || model.invitationUsername != null
+    val guestFallback = if (hasInvite) Screen.WELCOME else Screen.HOME
+    LaunchedEffect(model.screen, model.authentication.userID, guestFallback) {
+        if (model.authentication.userID == null && model.screen !in guestSafeScreens) {
+            model.navigate(guestFallback)
+        }
+    }
+    val displayedScreen =
+        resolveGuestSafeScreen(model.screen, model.authentication.userID, hasInvite)
     val session = model.chat
     LaunchedEffect(
         session,
@@ -209,17 +223,17 @@ private fun VipiAppContent(model: VipiModel) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val currentDepth =
         vipiScreenDepth(
-            screen = model.screen,
+            screen = displayedScreen,
             replayingGuide = model.replayingGuide,
             tutorialFromApp = model.tutorialReturnScreen != Screen.ACCOUNT,
             audioCreditsFromDownloads =
-                model.screen == Screen.LICENSES &&
+                displayedScreen == Screen.LICENSES &&
                     model.licensesReturnScreen == Screen.LANGUAGE_DOWNLOAD,
         )
     val destination =
         VipiNavDestination(
-            screen = model.screen,
-            peer = if (model.screen == Screen.CONVERSATION) model.selectedPeer else null,
+            screen = displayedScreen,
+            peer = if (displayedScreen == Screen.CONVERSATION) model.selectedPeer else null,
             depth = currentDepth,
         )
     Box(Modifier.fillMaxSize()) {
@@ -238,7 +252,7 @@ private fun VipiAppContent(model: VipiModel) {
             label = "vipi-root-screen",
         ) { target ->
             val slotActive =
-                model.screen == target.screen &&
+                displayedScreen == target.screen &&
                     (target.screen != Screen.CONVERSATION || model.selectedPeer == target.peer)
             when (target.screen) {
                 Screen.WELCOME -> MamboOnboarding(model)
@@ -434,11 +448,13 @@ private fun VipiAppContent(model: VipiModel) {
                                                 Screen.LANGUAGE_DOWNLOAD -> DownloadView(model)
                                                 Screen.PROFILE -> ProfileSetupScreen(model)
                                                 Screen.DELETE_ACCOUNT ->
-                                                    DeleteAccountScreen { model.beginDeletion() }
+                                                    DeleteAccountDestination(model, activeChat)
+                                                Screen.BACKUP ->
+                                                    SignedInUnavailableDestination(model)
+                                                Screen.CONVERSATION ->
+                                                    MissingConversationDestination(model, peer)
                                                 Screen.HOME,
                                                 Screen.GROUPS,
-                                                Screen.CONVERSATION,
-                                                Screen.BACKUP,
                                                 Screen.LICENSES -> Unit
                                             }
                                             if (onboarding && largeText)
@@ -458,6 +474,56 @@ private fun VipiAppContent(model: VipiModel) {
             modifier = Modifier.align(Alignment.TopCenter),
         )
         VoiceCallOverlayHost(model.chat)
+    }
+}
+
+@Composable
+private fun DeleteAccountDestination(
+    model: VipiModel,
+    activeChat: co.fallsoft.vipi.chat.ChatSession?,
+) {
+    if (activeChat != null) DeleteAccountScreen { model.beginDeletion() }
+    else AccountUnavailableFallback(model)
+}
+
+@Composable
+private fun SignedInUnavailableDestination(model: VipiModel) {
+    if (model.authentication.userID != null) AccountUnavailableFallback(model)
+}
+
+@Composable
+private fun MissingConversationDestination(model: VipiModel, peer: UUID?) {
+    if (peer == null) {
+        LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
+    } else if (model.authentication.userID != null) {
+        AccountUnavailableFallback(model)
+    }
+}
+
+@Composable
+private fun AccountUnavailableFallback(model: VipiModel) {
+    val scope = rememberCoroutineScope()
+    val error = model.chatError
+    if (error != null) {
+        Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { scope.launch { model.activateChats() } }) {
+            Text(stringResource(R.string.inbox_try_again))
+        }
+    } else if (model.authentication.userID != null) {
+        Text(
+            stringResource(R.string.inbox_connecting),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        CircularProgressIndicator(Modifier.size(24.dp))
+    }
+    if (model.authentication.userID != null) {
+        TextButton(
+            onClick = { model.signOutFromOnboarding() },
+            enabled = !model.signingOut && !model.authentication.busy,
+            modifier = Modifier.testTag("account-unavailable-sign-out"),
+        ) {
+            Text(stringResource(R.string.auth_sign_out_action))
+        }
     }
 }
 

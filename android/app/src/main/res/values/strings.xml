@@ -133,7 +133,6 @@
     <string name="deletion_screen_title" formatted="false">Delete your Vipi account</string>
     <string name="deletion_sign_in_again">Sign in to the same account once more to confirm it’s you, then continue.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Sign in to confirm</string>
-    <string name="deletion_subscription_reminder" formatted="false">Deleting your account doesn’t automatically cancel an active subscription. Cancel any active subscription in Google Play or Apple Subscriptions to avoid future charges.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Your account moved to another device. Your saved conversations are still available here.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">This account is already active on another device. Moving your account needs a separate confirmation.</string>
     <string name="device_recovery_confirm_detail" formatted="false">This signs out whichever other device is active. Chats already on this device stay here. Waiting messages cannot move between devices and will stop. Your encryption keys change; friends will need to approve them and compare security numbers again.</string>

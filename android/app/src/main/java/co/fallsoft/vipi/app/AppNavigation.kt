@@ -31,6 +31,54 @@ enum class Screen {
     HELP,
 }
 
+internal val guestSafeScreens: Set<Screen> =
+    setOf(
+        Screen.WELCOME,
+        Screen.LANGUAGE,
+        Screen.TUTORIAL,
+        Screen.ACCOUNT,
+        Screen.HOME,
+        Screen.SETTINGS,
+        Screen.LANGUAGE_DOWNLOAD,
+        Screen.LICENSES,
+        Screen.HELP,
+    )
+
+internal fun resolveGuestSafeScreen(
+    candidate: Screen,
+    activeUserId: String?,
+    hasInvite: Boolean,
+): Screen =
+    if (activeUserId != null || candidate in guestSafeScreens) candidate
+    else if (hasInvite) Screen.WELCOME else Screen.HOME
+
+internal fun resolveInitialScreenForState(
+    restoredNavScreen: Screen?,
+    restoredUserId: String?,
+    storedScreen: Screen,
+    firstRunScreens: Set<Screen>,
+    onboardingNeedsWelcomeStep: Boolean,
+    activeUserId: String?,
+    hasInvite: Boolean,
+): Screen {
+    val restoredNavMatchesAccount = restoredUserId != null && restoredUserId == activeUserId
+    val allowedRestored = restoredNavScreen?.takeIf {
+        if (activeUserId != null) restoredNavMatchesAccount else it in guestSafeScreens
+    }
+    val chosen =
+        allowedRestored
+            ?: when {
+                activeUserId != null && storedScreen in firstRunScreens -> Screen.HOME
+                activeUserId == null && hasInvite -> Screen.WELCOME
+                hasInvite &&
+                    storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
+                    Screen.HOME
+                onboardingNeedsWelcomeStep && storedScreen in firstRunScreens -> Screen.WELCOME
+                else -> storedScreen
+            }
+    return resolveGuestSafeScreen(chosen, activeUserId, hasInvite)
+}
+
 internal fun vipiScreenDepth(
     screen: Screen,
     replayingGuide: Boolean = false,

@@ -126,7 +126,6 @@
     <string name="deletion_screen_title" formatted="false">Elimina tu cuenta de Vipi</string>
     <string name="deletion_sign_in_again" formatted="false">Vuelve a iniciar sesión en la misma cuenta para confirmar que eres tú y continúa.</string>
     <string name="deletion_sign_in_confirm_action" formatted="false">Inicia sesión para confirmar</string>
-    <string name="deletion_subscription_reminder" formatted="false">Eliminar tu cuenta no cancela automáticamente una suscripción activa. Cancela cualquier suscripción activa en Google Play o Suscripciones de Apple para evitar cargos futuros.</string>
     <string name="device_moved_elsewhere_notice" formatted="false">Tu cuenta se ha trasladado a otro dispositivo. Tus conversaciones guardadas siguen disponibles aquí.</string>
     <string name="device_recovery_active_elsewhere" formatted="false">Esta cuenta ya está activa en otro dispositivo. Trasladarla requiere una confirmación aparte.</string>
     <string name="device_recovery_confirm_detail" formatted="false">Esto cierra la sesión en cualquier otro dispositivo activo. Los chats que ya están en este dispositivo permanecen aquí. Los mensajes pendientes no pueden trasladarse y se detendrán. Tus claves de cifrado cambiarán; tus amigos tendrán que aprobarlas y volver a comparar los números de seguridad.</string>

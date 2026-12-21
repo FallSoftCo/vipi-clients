@@ -190,7 +190,11 @@ private fun rememberProfileUsernameFeedback(
 
 @Composable
 internal fun ProfileSetupScreen(model: VipiModel) {
-    val chat = model.chat ?: return
+    val chat = model.chat
+    if (chat == null) {
+        ProfileSetupUnavailableState(model)
+        return
+    }
     var name by rememberSaveable { mutableStateOf(initialSuggestedName(model)) }
     var username by rememberSaveable { mutableStateOf(HandleGenerator.generate()) }
     var nameFocusedOnce by remember { mutableStateOf(false) }
@@ -487,6 +491,35 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         else Text(stringResource(R.string.continue_action), fontWeight = FontWeight.SemiBold)
     }
     ProfileSetupAccountFooter(model, chat)
+}
+
+@Composable
+private fun ProfileSetupUnavailableState(model: VipiModel) {
+    val scope = rememberCoroutineScope()
+    if (model.authentication.userID == null) {
+        LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
+        return
+    }
+    val chatError = model.chatError
+    if (chatError != null) {
+        Text(chatError, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { scope.launch { model.activateChats() } }) {
+            Text(stringResource(R.string.inbox_try_again))
+        }
+    } else {
+        Text(
+            stringResource(R.string.inbox_connecting),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        CircularProgressIndicator(Modifier.size(24.dp))
+    }
+    TextButton(
+        onClick = { model.signOutFromOnboarding() },
+        enabled = !model.authentication.busy && !model.signingOut,
+        modifier = Modifier.testTag("profile-sign-out"),
+    ) {
+        Text(stringResource(R.string.auth_sign_out_action))
+    }
 }
 
 private fun initialSuggestedName(model: VipiModel): String =
