@@ -28,11 +28,26 @@ internal data class StrippedPhotoResult(
  * atoms before [MediaCryptography.seal].
  */
 internal object MediaMetadataStripper {
-    private const val MAX_PHOTO_DIMENSION = 4096
+    internal const val MAX_PHOTO_DIMENSION = 2560
+    internal const val MAX_PNG_DIMENSION = 2048
     private const val PHOTO_JPEG_QUALITY = 88
     private const val THUMBNAIL_MAX_DIMENSION = 256
     private const val INITIAL_MUX_BUFFER_BYTES = 512 * 1024
     private const val MAX_MUX_BUFFER_BYTES = 16 * 1024 * 1024
+
+    internal fun targetDecodedDimensions(
+        width: Int,
+        height: Int,
+        mimeType: String,
+    ): Pair<Int, Int> {
+        val cap =
+            if (mimeType.equals("image/png", ignoreCase = true)) MAX_PNG_DIMENSION
+            else MAX_PHOTO_DIMENSION
+        val maxSide = maxOf(width, height)
+        if (maxSide <= cap) return width to height
+        val scale = cap.toDouble() / maxSide.toDouble()
+        return maxOf(1, (width * scale).roundToInt()) to maxOf(1, (height * scale).roundToInt())
+    }
 
     private val MP4_COMPATIBLE_VIDEO_MIMES =
         setOf(
@@ -150,13 +165,10 @@ internal object MediaMetadataStripper {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(sourceFile)) { decoder, info, _ ->
                 require(info.mimeType.startsWith("image/")) { "Choose a supported photo" }
                 checkPhotoDimensions(info.size.width, info.size.height)
-                val maxSide = maxOf(info.size.width, info.size.height)
-                if (maxSide > MAX_PHOTO_DIMENSION) {
-                    val scale = MAX_PHOTO_DIMENSION.toDouble() / maxSide.toDouble()
-                    decoder.setTargetSize(
-                        maxOf(1, (info.size.width * scale).roundToInt()),
-                        maxOf(1, (info.size.height * scale).roundToInt()),
-                    )
+                val (targetW, targetH) =
+                    targetDecodedDimensions(info.size.width, info.size.height, info.mimeType)
+                if (targetW != info.size.width || targetH != info.size.height) {
+                    decoder.setTargetSize(targetW, targetH)
                 }
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
@@ -167,10 +179,13 @@ internal object MediaMetadataStripper {
             val height = uprightBitmap.height
             checkPhotoDimensions(width, height)
             // Composite transparent PNGs onto opaque white before JPEG encoding so alpha pixels
-            // never turn solid black.
+            // never turn solid black, and recycle the source immediately to avoid dual 4K spikes.
             val jpegSource =
-                flattenAlphaOntoWhiteIfNeeded(uprightBitmap).also {
-                    if (it !== uprightBitmap) flattenedBitmap = it
+                flattenAlphaOntoWhiteIfNeeded(uprightBitmap).also { flattened ->
+                    if (flattened !== uprightBitmap) {
+                        flattenedBitmap = flattened
+                        uprightBitmap.recycle()
+                    }
                 }
             FileOutputStream(outputFile).use { out ->
                 require(jpegSource.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, out)) {
@@ -203,9 +218,9 @@ internal object MediaMetadataStripper {
             )
         } finally {
             if (flattenedBitmap != null && flattenedBitmap !== uprightBitmap) {
-                flattenedBitmap.recycle()
+                if (!flattenedBitmap.isRecycled) flattenedBitmap.recycle()
             }
-            uprightBitmap.recycle()
+            if (!uprightBitmap.isRecycled) uprightBitmap.recycle()
         }
     }
 

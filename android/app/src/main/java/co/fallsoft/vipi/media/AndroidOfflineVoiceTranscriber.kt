@@ -18,6 +18,7 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.util.Log
 import androidx.annotation.RequiresApi
 import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
@@ -26,6 +27,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -187,6 +189,8 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         Thread(
                 {
                     try {
+                        // Sole owner of `writeSide` once started: AutoCloseOutputStream closes the
+                        // fd exactly once on exit, and closing `readSide` unblocks stuck writes.
                         ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { out ->
                             var offset = 0
                             while (offset < pcm16k.size && !Thread.currentThread().isInterrupted) {
@@ -196,13 +200,61 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             }
                             out.flush()
                         }
-                    } catch (_: Exception) {
-                        suspendRunCatching { writeSide.close() }
+                    } catch (error: Exception) {
+                        // AutoCloseOutputStream already closes writeSide; log only class name.
+                        Log.d("VipiStt", "pipe_write_closed:${error.javaClass.simpleName}")
                     }
                 },
                 "vipi-stt-pcm-pipe",
             )
             .apply { isDaemon = true }
+
+    private fun createRecognitionListener(
+        finished: AtomicBoolean,
+        localeIdentifier: String,
+        languageCode: String,
+        audioDurationMs: Long,
+        truncatedAtMs: Long?,
+        cleanup: () -> Unit,
+        onFailure: (Throwable) -> Unit,
+        onSuccess: (VoiceTranscriptMetadata) -> Unit,
+    ): RecognitionListener =
+        object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) = Unit
+
+            override fun onBeginningOfSpeech() = Unit
+
+            override fun onRmsChanged(rmsdB: Float) = Unit
+
+            override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+            override fun onEndOfSpeech() = Unit
+
+            override fun onPartialResults(partialResults: Bundle?) = Unit
+
+            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+            override fun onError(error: Int) {
+                if (!finished.compareAndSet(false, true)) return
+                cleanup()
+                onFailure(IllegalStateException("On-device STT failed (code=$error)"))
+            }
+
+            override fun onResults(results: Bundle?) {
+                if (!finished.compareAndSet(false, true)) return
+                val metadata =
+                    parseRecognitionBundle(
+                        results = results,
+                        localeIdentifier = localeIdentifier,
+                        languageCode = languageCode,
+                        audioDurationMs = audioDurationMs,
+                        truncatedAtMs = truncatedAtMs,
+                    )
+                cleanup()
+                if (metadata != null) onSuccess(metadata)
+                else onFailure(IllegalStateException("Empty recognition result"))
+            }
+        }
 
     @RequiresApi(33)
     private suspend fun recognizePcmOnDeviceApi33(
@@ -216,19 +268,35 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         val readSide = pipe[0]
         val writeSide = pipe[1]
         val writerThread = createPcmWriterThread(writeSide, pcm16k)
+        val writerStarted = AtomicBoolean(false)
+        val readClosed = AtomicBoolean(false)
+        val writeClosed = AtomicBoolean(false)
+
+        fun closeReadOnce() {
+            if (readClosed.compareAndSet(false, true)) suspendRunCatching { readSide.close() }
+        }
+
+        fun closeWriteIfNeverStarted() {
+            if (!writerStarted.get() && writeClosed.compareAndSet(false, true)) {
+                suspendRunCatching { writeSide.close() }
+            }
+        }
 
         val mainHandler = Handler(Looper.getMainLooper())
-        return withContext(Dispatchers.Main) {
-            try {
+        return try {
+            withContext(Dispatchers.Main) {
                 suspendCancellableCoroutine { cont ->
                     val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
                     val finished = AtomicBoolean(false)
+                    val destroyed = AtomicBoolean(false)
 
                     fun cleanup() {
                         writerThread.interrupt()
-                        suspendRunCatching { readSide.close() }
-                        suspendRunCatching { writeSide.close() }
-                        suspendRunCatching { recognizer.destroy() }
+                        closeReadOnce()
+                        closeWriteIfNeverStarted()
+                        if (destroyed.compareAndSet(false, true)) {
+                            suspendRunCatching { recognizer.destroy() }
+                        }
                     }
 
                     cont.invokeOnCancellation {
@@ -240,51 +308,16 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                     }
 
                     recognizer.setRecognitionListener(
-                        object : RecognitionListener {
-                            override fun onReadyForSpeech(params: Bundle?) = Unit
-
-                            override fun onBeginningOfSpeech() = Unit
-
-                            override fun onRmsChanged(rmsdB: Float) = Unit
-
-                            override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-                            override fun onEndOfSpeech() = Unit
-
-                            override fun onPartialResults(partialResults: Bundle?) = Unit
-
-                            override fun onEvent(eventType: Int, params: Bundle?) = Unit
-
-                            override fun onError(error: Int) {
-                                if (!finished.compareAndSet(false, true)) return
-                                cleanup()
-                                if (cont.isActive) {
-                                    cont.resumeWithException(
-                                        IllegalStateException("On-device STT failed (code=$error)")
-                                    )
-                                }
-                            }
-
-                            override fun onResults(results: Bundle?) {
-                                if (!finished.compareAndSet(false, true)) return
-                                val metadata =
-                                    parseRecognitionBundle(
-                                        results = results,
-                                        localeIdentifier = localeIdentifier,
-                                        languageCode = languageCode,
-                                        audioDurationMs = audioDurationMs,
-                                        truncatedAtMs = truncatedAtMs,
-                                    )
-                                cleanup()
-                                if (cont.isActive) {
-                                    if (metadata != null) cont.resume(metadata)
-                                    else
-                                        cont.resumeWithException(
-                                            IllegalStateException("Empty recognition result")
-                                        )
-                                }
-                            }
-                        }
+                        createRecognitionListener(
+                            finished = finished,
+                            localeIdentifier = localeIdentifier,
+                            languageCode = languageCode,
+                            audioDurationMs = audioDurationMs,
+                            truncatedAtMs = truncatedAtMs,
+                            cleanup = ::cleanup,
+                            onFailure = { err -> if (cont.isActive) cont.resumeWithException(err) },
+                            onSuccess = { meta -> if (cont.isActive) cont.resume(meta) },
+                        )
                     )
 
                     val intent =
@@ -294,7 +327,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             apiLevel = Build.VERSION.SDK_INT,
                         )
                     try {
-                        writerThread.start()
+                        startWriterThreadOnce(writerStarted, writerThread)
                         recognizer.startListening(intent)
                     } catch (error: Exception) {
                         if (finished.compareAndSet(false, true)) {
@@ -303,10 +336,67 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                         }
                     }
                 }
-            } finally {
-                writerThread.interrupt()
-                suspendRunCatching { readSide.close() }
-                suspendRunCatching { writeSide.close() }
+            }
+        } finally {
+            writerThread.interrupt()
+            closeReadOnce()
+            closeWriteIfNeverStarted()
+        }
+    }
+
+    private fun startWriterThreadOnce(writerStarted: AtomicBoolean, writerThread: Thread) {
+        if (!writerStarted.compareAndSet(false, true)) return
+        try {
+            writerThread.start()
+        } catch (startError: Throwable) {
+            writerStarted.set(false)
+            throw startError
+        }
+    }
+
+    @RequiresApi(33)
+    private fun startSupportProbe(
+        recognizer: SpeechRecognizer,
+        destroyed: AtomicBoolean,
+        empty: RawRecognitionSupport,
+        onComplete: (RawRecognitionSupport) -> Unit,
+    ) {
+        fun destroyOnce() {
+            if (destroyed.compareAndSet(false, true)) suspendRunCatching { recognizer.destroy() }
+        }
+        try {
+            recognizer.checkRecognitionSupport(
+                buildSupportProbeIntent(),
+                appContext.mainExecutor,
+                object : RecognitionSupportCallback {
+                    override fun onSupportResult(support: RecognitionSupport) {
+                        destroyOnce()
+                        onComplete(
+                            RawRecognitionSupport(
+                                installed = support.installedOnDeviceLanguages.toList(),
+                                supported = support.supportedOnDeviceLanguages.toList(),
+                                pending = support.pendingOnDeviceLanguages.toList(),
+                            )
+                        )
+                    }
+
+                    override fun onError(error: Int) {
+                        destroyOnce()
+                        onComplete(empty)
+                    }
+                },
+            )
+        } catch (_: Exception) {
+            destroyOnce()
+            onComplete(empty)
+        }
+    }
+
+    @RequiresApi(33)
+    private fun scheduleDestroyOnce(recognizer: SpeechRecognizer, destroyed: AtomicBoolean) {
+        Handler(Looper.getMainLooper()).post {
+            if (destroyed.compareAndSet(false, true)) {
+                suspendRunCatching { recognizer.destroy() }
             }
         }
     }
@@ -314,39 +404,15 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
     @RequiresApi(33)
     private suspend fun queryOnDeviceRecognitionSupport(): RawRecognitionSupport {
         val empty = RawRecognitionSupport(emptyList(), emptyList(), emptyList())
-        return withTimeoutOrNull(2_500L) {
+        return withTimeoutOrNull(SUPPORT_PROBE_TIMEOUT_MS) {
             withContext(Dispatchers.Main) {
                 suspendCancellableCoroutine { cont ->
                     val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
-                    val intent = buildSupportProbeIntent()
-                    recognizer.checkRecognitionSupport(
-                        intent,
-                        appContext.mainExecutor,
-                        object : RecognitionSupportCallback {
-                            override fun onSupportResult(support: RecognitionSupport) {
-                                suspendRunCatching { recognizer.destroy() }
-                                if (cont.isActive) {
-                                    cont.resume(
-                                        RawRecognitionSupport(
-                                            installed = support.installedOnDeviceLanguages.toList(),
-                                            supported = support.supportedOnDeviceLanguages.toList(),
-                                            pending = support.pendingOnDeviceLanguages.toList(),
-                                        )
-                                    )
-                                }
-                            }
-
-                            override fun onError(error: Int) {
-                                suspendRunCatching { recognizer.destroy() }
-                                if (cont.isActive) cont.resume(empty)
-                            }
-                        },
-                    )
-                    cont.invokeOnCancellation {
-                        Handler(Looper.getMainLooper()).post {
-                            suspendRunCatching { recognizer.destroy() }
-                        }
+                    val destroyed = AtomicBoolean(false)
+                    startSupportProbe(recognizer, destroyed, empty) { result ->
+                        if (cont.isActive) cont.resume(result)
                     }
+                    cont.invokeOnCancellation { scheduleDestroyOnce(recognizer, destroyed) }
                 }
             }
         } ?: empty
@@ -481,6 +547,8 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             var sampleRate =
                 trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, 24_000).coerceAtLeast(1)
             var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, 1).coerceAtLeast(1)
+            var pcmEncoding =
+                trackFormat.getInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             val deadlineNs = System.nanoTime() + DECODE_WALL_LIMIT_MS * 1_000_000L
             var iterations = 0
 
@@ -523,6 +591,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                         outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE, sampleRate).coerceAtLeast(1)
                     channels =
                         outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channels).coerceAtLeast(1)
+                    pcmEncoding = outFmt.getInteger(MediaFormat.KEY_PCM_ENCODING, pcmEncoding)
                 } else if (outIdx >= 0) {
                     val outBuf = activeCodec.getOutputBuffer(outIdx)
                     var clipped = false
@@ -537,6 +606,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                                 channels,
                                 pcmOut,
                                 MAX_DECODED_PCM_BYTES,
+                                pcmEncoding,
                             )
                     }
                     activeCodec.releaseOutputBuffer(outIdx, false)
@@ -569,6 +639,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         internal const val DECODE_TIMEOUT_MS = 30_000L
         internal const val DECODE_WALL_LIMIT_MS = 28_000L
         internal const val MAX_DECODE_LOOP_ITERATIONS = 60_000
+        internal const val SUPPORT_PROBE_TIMEOUT_MS = 6_000L
 
         /** Derives STT timeout strictly from actual decoded 16 kHz mono PCM16 byte length. */
         internal fun deriveSttTimeoutMs(pcmByteCount: Int): Long {
@@ -627,24 +698,50 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             channels: Int,
             output: ByteArrayOutputStream,
             maxOutputBytes: Int = MAX_DECODED_PCM_BYTES,
+            pcmEncoding: Int = AudioFormat.ENCODING_PCM_16BIT,
         ): Boolean {
-            val remainingBytes = maxOutputBytes - output.size()
-            if (remainingBytes < 2 || byteCount < 2) return byteCount >= 2 && remainingBytes < 2
-            val safeRate = srcSampleRate.coerceAtLeast(1)
+            val bytesPerSample =
+                when (pcmEncoding) {
+                    AudioFormat.ENCODING_PCM_16BIT -> 2
+                    AudioFormat.ENCODING_PCM_FLOAT -> 4
+                    AudioFormat.ENCODING_PCM_8BIT -> 1
+                    else -> throw IllegalArgumentException("Unsupported PCM encoding: $pcmEncoding")
+                }
             val safeChannels = channels.coerceAtLeast(1)
+            val frameSizeBytes = bytesPerSample * safeChannels
+            val remainingBytes = maxOutputBytes - output.size()
+            if (remainingBytes < 2 || byteCount < frameSizeBytes) {
+                return byteCount >= frameSizeBytes && remainingBytes < 2
+            }
+            val safeRate = srcSampleRate.coerceAtLeast(1)
             val safeBytes = byteCount.coerceAtMost(buffer.remaining())
             val little = buffer.slice().order(ByteOrder.LITTLE_ENDIAN)
-            val totalShorts = safeBytes / 2
-            val frameCount = totalShorts / safeChannels
+            val frameCount = safeBytes / frameSizeBytes
             if (frameCount <= 0) return false
 
             val mono = ShortArray(frameCount)
             for (i in 0 until frameCount) {
-                var sum = 0
+                var sum = 0.0
                 for (c in 0 until safeChannels) {
-                    sum += little.short.toInt()
+                    sum +=
+                        when (pcmEncoding) {
+                            AudioFormat.ENCODING_PCM_16BIT -> little.short.toDouble()
+                            AudioFormat.ENCODING_PCM_FLOAT -> {
+                                val sample = little.float.toDouble()
+                                if (sample.isNaN()) 0.0 else sample.coerceIn(-1.0, 1.0) * 32767.0
+                            }
+                            AudioFormat.ENCODING_PCM_8BIT -> {
+                                val unsigned = little.get().toInt() and 0xFF
+                                ((unsigned - 128) / 128.0) * 32767.0
+                            }
+                            else -> 0.0
+                        }
                 }
-                mono[i] = (sum / safeChannels).toShort()
+                mono[i] =
+                    (sum / safeChannels)
+                        .roundToInt()
+                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        .toShort()
             }
 
             val maxOutFrames = remainingBytes / 2

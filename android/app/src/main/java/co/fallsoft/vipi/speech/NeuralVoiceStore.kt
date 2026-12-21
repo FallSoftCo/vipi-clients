@@ -112,6 +112,59 @@ internal object NeuralVoiceStore {
     }
 
     /**
+     * Tri-state on-disk integrity check for a neural voice pack:
+     * - `true`: files exist and match pinned sizes, marker, and SHA-256 digests.
+     * - `false`: explicit missing file, size mismatch, marker mismatch, or SHA-256 mismatch.
+     * - `null`: transient I/O or permission error (caller MUST NOT delete valid pack files).
+     */
+    internal fun registerActiveJobForTest(language: String, job: Job?): Job? =
+        synchronized(stateLock) {
+            if (job == null) activeJobs.remove(language) else activeJobs.put(language, job)
+        }
+
+    fun verifyPackIntegrity(context: Context, language: String): Boolean? {
+        val spec = NeuralVoiceCatalog.forLanguage(language) ?: return null
+        val downloading = synchronized(stateLock) { activeJobs[language]?.isActive == true }
+        if (downloading) return null
+        return verifyPackDirectoryIntegrity(
+            rootDir = File(context.applicationContext.noBackupFilesDir, ROOT_DIR),
+            voiceDir = voiceDir(context, spec),
+            spec = spec,
+            hashFile = ::sha256Of,
+        )
+    }
+
+    internal fun verifyPackDirectoryIntegrity(
+        rootDir: File,
+        voiceDir: File,
+        spec: NeuralVoiceSpec,
+        hashFile: (File) -> String = ::sha256Of,
+    ): Boolean? =
+        try {
+            val base = rootDir.parentFile?.parentFile
+            if (base != null && (!base.exists() || !base.canRead())) return null
+            if (!voiceDir.exists()) return false
+            if (!voiceDir.isDirectory || !voiceDir.canRead()) return null
+            val model = File(voiceDir, MODEL_FILE)
+            val config = File(voiceDir, CONFIG_FILE)
+            val marker = File(voiceDir, MARKER_FILE)
+            if (!model.exists() || !config.exists() || !marker.exists()) return false
+            if (!model.isFile || !config.isFile || !marker.isFile) return false
+            if (!model.canRead() || !config.canRead() || !marker.canRead()) return null
+            if (model.length() != spec.onnxBytes || config.length() != spec.configBytes)
+                return false
+            val saved = marker.readText(Charsets.UTF_8).trim()
+            if (saved != markerValue(spec)) return false
+            hashFile(model) == spec.onnxSha256 && hashFile(config) == spec.configSha256
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+
+    /**
      * Returns the cached in-memory voice state without performing any synchronous filesystem I/O on
      * the calling thread, triggering one-shot background hydration on [Dispatchers.IO] when a
      * language has not yet been inspected.
@@ -229,6 +282,31 @@ internal object NeuralVoiceStore {
         call?.cancel()
         job?.cancel()
         publishState(language, NeuralVoiceState.Idle, epoch)
+    }
+
+    /**
+     * Deletes a verified-corrupt neural voice pack and resets `Installed -> Idle` **only** when no
+     * download job is currently active for [language], preventing self-heal from cancelling or
+     * deleting an in-flight download.
+     */
+    internal suspend fun removeCorruptIfIdle(context: Context, language: String): Boolean {
+        val app = context.applicationContext
+        val spec = NeuralVoiceCatalog.forLanguage(language) ?: return false
+        val epoch =
+            synchronized(stateLock) {
+                if (activeJobs[language]?.isActive == true) return false
+                nextEpochLocked(language)
+            }
+        withContext(NonCancellable) {
+            NeuralSpeech.evict(spec.id)
+            withContext(Dispatchers.IO) {
+                if (isEpochCurrent(language, epoch)) {
+                    voiceDir(app, spec).deleteRecursively()
+                }
+            }
+            publishState(language, NeuralVoiceState.Idle, epoch, bumpRevision = true)
+        }
+        return true
     }
 
     suspend fun remove(context: Context, language: String) {

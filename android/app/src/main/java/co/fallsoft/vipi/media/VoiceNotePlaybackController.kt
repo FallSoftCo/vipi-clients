@@ -70,15 +70,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.CallAudioArbitration
 import co.fallsoft.vipi.transport.MediaAudioHandoff
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Hardware adapter for proximity-sensor earpiece routing during voice-note playback. */
 internal interface VoiceNoteProximityAdapter {
@@ -154,8 +158,11 @@ internal class SystemVoiceNoteProximityAdapter(context: Context) : VoiceNoteProx
     @Suppress("DEPRECATION")
     override fun applyRoute(earpiece: Boolean) {
         val manager = audio ?: return
-        if (earpiece) {
-            if (!routedEarpiece) {
+        applyVoiceNoteRouteGuarded(
+            earpiece = earpiece,
+            wasRoutedEarpiece = routedEarpiece,
+            voiceCallActive = CallAudioArbitration.isVoiceCallActive,
+            onEnterEarpiece = {
                 routedEarpiece = true
                 runCatching {
                     manager.mode = AudioManager.MODE_IN_COMMUNICATION
@@ -172,11 +179,8 @@ internal class SystemVoiceNoteProximityAdapter(context: Context) : VoiceNoteProx
                         manager.isSpeakerphoneOn = false
                     }
                 }
-            }
-            acquireProximityWakeLock()
-        } else {
-            releaseProximityWakeLock()
-            if (routedEarpiece) {
+            },
+            onExitEarpiece = {
                 routedEarpiece = false
                 runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -186,8 +190,11 @@ internal class SystemVoiceNoteProximityAdapter(context: Context) : VoiceNoteProx
                     }
                     manager.mode = AudioManager.MODE_NORMAL
                 }
-            }
-        }
+            },
+            onResetFlagOnly = { routedEarpiece = false },
+            onAcquireWakeLock = ::acquireProximityWakeLock,
+            onReleaseWakeLock = ::releaseProximityWakeLock,
+        )
     }
 
     private fun acquireProximityWakeLock() {
@@ -230,6 +237,32 @@ internal class SystemVoiceNoteProximityAdapter(context: Context) : VoiceNoteProx
                 AudioDeviceInfo.TYPE_USB_DEVICE,
                 AudioDeviceInfo.TYPE_HEARING_AID,
             )
+    }
+}
+
+internal fun applyVoiceNoteRouteGuarded(
+    earpiece: Boolean,
+    wasRoutedEarpiece: Boolean,
+    voiceCallActive: Boolean,
+    onEnterEarpiece: () -> Unit,
+    onExitEarpiece: () -> Unit,
+    onResetFlagOnly: () -> Unit,
+    onAcquireWakeLock: () -> Unit,
+    onReleaseWakeLock: () -> Unit,
+) {
+    // Never let voice-note proximity routing or teardown clobber an active WebRTC call's audio
+    // mode back to MODE_NORMAL; still release the proximity wake lock so the screen stays usable.
+    if (voiceCallActive) {
+        onReleaseWakeLock()
+        if (wasRoutedEarpiece) onResetFlagOnly()
+        return
+    }
+    if (earpiece) {
+        if (!wasRoutedEarpiece) onEnterEarpiece()
+        onAcquireWakeLock()
+    } else {
+        onReleaseWakeLock()
+        if (wasRoutedEarpiece) onExitEarpiece()
     }
 }
 
@@ -675,52 +708,79 @@ internal class VoiceNotePlaybackController(
         val token = ++serial
         state = VoiceNotePlayState.LOADING
         opening = scope.launch {
+            var handoffMedia: MediaPlayer? = null
             try {
-                open().use { descriptor ->
-                    if (token != serial) return@launch
-                    val media = MediaPlayer()
-                    player = media
-                    appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
-                    media.setAudioAttributes(audioAttributesFor(earpiece))
-                    media.setDataSource(descriptor.fileDescriptor)
-                    media.setOnPreparedListener {
-                        if (token != serial) return@setOnPreparedListener
-                        actualDurationMs = media.duration.toLong()
-                        if (actualDurationMs <= 0L) {
-                            fail()
-                            return@setOnPreparedListener
+                val preparedMedia =
+                    open().use { descriptor ->
+                        if (token != serial) return@launch
+                        withContext(Dispatchers.IO) {
+                            if (token != serial) return@withContext null
+                            val media = MediaPlayer()
+                            try {
+                                media.setAudioAttributes(audioAttributesFor(earpiece))
+                                media.setDataSource(descriptor.fileDescriptor)
+                                handoffMedia = media
+                                media
+                            } catch (error: Throwable) {
+                                handoffMedia = null
+                                suspendRunCatching { media.release() }
+                                throw error
+                            }
                         }
-                        if (startAtMs > 0L) {
-                            media.seekTo(
-                                startAtMs.coerceAtMost(actualDurationMs),
-                                MediaPlayer.SEEK_CLOSEST,
-                            )
-                        }
-                        playMedia(media, earpiece)
+                    } ?: return@launch
+                if (token != serial) {
+                    handoffMedia = null
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        suspendRunCatching { preparedMedia.release() }
                     }
-                    media.setOnCompletionListener {
-                        if (token == serial) {
-                            val finishedDuration = actualDurationMs
-                            val persist = activePersistPosition
-                            val finished = activeOnFinished
-                            positionMs = finishedDuration
-                            stopProximityMonitoring()
-                            releasePlayerOnly()
-                            abandonFocus()
-                            unregisterNoisyReceiver()
-                            MediaAudioHandoff.unregister(this@VoiceNotePlaybackController)
-                            state = VoiceNotePlayState.FINISHED
-                            persist?.invoke(0L, finishedDuration)
-                            finished?.invoke()
-                        }
-                    }
-                    media.setOnErrorListener { _, _, _ ->
-                        if (token == serial) fail()
-                        true
-                    }
-                    media.prepareAsync()
+                    return@launch
                 }
+                player = preparedMedia
+                handoffMedia = null
+                appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
+                preparedMedia.setOnPreparedListener {
+                    if (token != serial) return@setOnPreparedListener
+                    actualDurationMs = preparedMedia.duration.toLong()
+                    if (actualDurationMs <= 0L) {
+                        fail()
+                        return@setOnPreparedListener
+                    }
+                    if (startAtMs > 0L) {
+                        preparedMedia.seekTo(
+                            startAtMs.coerceAtMost(actualDurationMs),
+                            MediaPlayer.SEEK_CLOSEST,
+                        )
+                    }
+                    playMedia(preparedMedia, earpiece)
+                }
+                preparedMedia.setOnCompletionListener {
+                    if (token == serial) {
+                        val finishedDuration = actualDurationMs
+                        val persist = activePersistPosition
+                        val finished = activeOnFinished
+                        positionMs = finishedDuration
+                        stopProximityMonitoring()
+                        releasePlayerOnly()
+                        abandonFocus()
+                        unregisterNoisyReceiver()
+                        MediaAudioHandoff.unregister(this@VoiceNotePlaybackController)
+                        state = VoiceNotePlayState.FINISHED
+                        persist?.invoke(0L, finishedDuration)
+                        finished?.invoke()
+                    }
+                }
+                preparedMedia.setOnErrorListener { _, _, _ ->
+                    if (token == serial) fail()
+                    true
+                }
+                preparedMedia.prepareAsync()
             } catch (cancel: CancellationException) {
+                handoffMedia?.let { orphan ->
+                    handoffMedia = null
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        suspendRunCatching { orphan.release() }
+                    }
+                }
                 if (token == serial) {
                     stopProximityMonitoring()
                     releasePlayerOnly()
@@ -730,6 +790,12 @@ internal class VoiceNotePlaybackController(
                 }
                 throw cancel
             } catch (_: Exception) {
+                handoffMedia?.let { orphan ->
+                    handoffMedia = null
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        suspendRunCatching { orphan.release() }
+                    }
+                }
                 if (token == serial) fail()
             }
         }

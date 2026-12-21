@@ -57,6 +57,111 @@ private const val READER_NOTICE_DURATION_MS = 3_800L
 
 private fun Color.toCssHex(): String = "#%06X".format(Locale.ROOT, toArgb() and 0xFFFFFF)
 
+private fun kotlinx.coroutines.CoroutineScope.launchReaderTimeout(
+    previous: Job?,
+    stillPending: () -> Boolean,
+    onTimeout: () -> Unit,
+): Job {
+    previous?.cancel()
+    return launch {
+        delay(READER_EXTRACT_TIMEOUT_MS)
+        if (stillPending()) onTimeout()
+    }
+}
+
+private fun shouldShowReaderLoadFailedNotice(
+    requestedByUser: Boolean,
+    pendingAfterReady: Boolean,
+    pendingRequestId: String?,
+    mode: BrowserImmersionMode,
+): Boolean =
+    requestedByUser &&
+        (pendingAfterReady || pendingRequestId != null || mode == BrowserImmersionMode.READER)
+
+private fun resolveBrowserDisplayTitle(
+    showingReader: Boolean,
+    readerArticleTitle: String?,
+    readerTranslatedTitle: String?,
+    revealed: Boolean,
+    pageTitle: String,
+): String =
+    when {
+        showingReader && !(readerTranslatedTitle ?: readerArticleTitle).isNullOrBlank() ->
+            (if (revealed) readerArticleTitle else readerTranslatedTitle ?: readerArticleTitle)
+                .orEmpty()
+        pageTitle.isNotBlank() -> pageTitle
+        else -> ""
+    }
+
+private fun resolveReaderProgress(
+    showingReader: Boolean,
+    readerTranslating: Boolean,
+    paragraphs: List<TranslatedReaderParagraph>,
+): Float? {
+    if (!showingReader || !readerTranslating || paragraphs.isEmpty()) return null
+    val done = paragraphs.count { it.status != ReaderParagraphStatus.PENDING }
+    return done.toFloat() / paragraphs.size.toFloat()
+}
+
+private fun seedReaderParagraphs(
+    article: ReaderArticle,
+    cached: (String) -> String?,
+): List<TranslatedReaderParagraph> =
+    article.paragraphs.map { p ->
+        val translated = cached(p.text)
+        if (translated != null) {
+            TranslatedReaderParagraph(p, translated, ReaderParagraphStatus.TRANSLATED)
+        } else {
+            TranslatedReaderParagraph(p, null, ReaderParagraphStatus.PENDING)
+        }
+    }
+
+internal fun wrapDynamicWebViewCallbacks(
+    current: () -> ImmersionWebViewCallbacks
+): ImmersionWebViewCallbacks =
+    object : ImmersionWebViewCallbacks {
+        override fun onProgress(value: Int) = current().onProgress(value)
+
+        override fun onTitle(title: String) = current().onTitle(title)
+
+        override fun onNavigateHttps(url: String) = current().onNavigateHttps(url)
+
+        override fun onOpenExternalHttp(url: String) = current().onOpenExternalHttp(url)
+
+        override fun onOpenSchemeUri(url: String) = current().onOpenSchemeUri(url)
+
+        override fun onPageFinishedHttps(webView: WebView, url: String) =
+            current().onPageFinishedHttps(webView, url)
+
+        override fun onLoadFailed() = current().onLoadFailed()
+    }
+
+private fun buildImmersionWebViewCallbacks(
+    onProgress: (Int) -> Unit,
+    onTitle: (String) -> Unit,
+    onNavigateHttps: (String) -> Unit,
+    onOpenExternalHttp: (String) -> Unit,
+    onOpenSchemeUri: (String) -> Unit,
+    onPageFinishedHttps: (WebView, String) -> Unit,
+    onLoadFailed: () -> Unit,
+): ImmersionWebViewCallbacks =
+    object : ImmersionWebViewCallbacks {
+        override fun onProgress(value: Int) = onProgress(value)
+
+        override fun onTitle(title: String) = onTitle(title)
+
+        override fun onNavigateHttps(url: String) = onNavigateHttps(url)
+
+        override fun onOpenExternalHttp(url: String) = onOpenExternalHttp(url)
+
+        override fun onOpenSchemeUri(url: String) = onOpenSchemeUri(url)
+
+        override fun onPageFinishedHttps(webView: WebView, url: String) =
+            onPageFinishedHttps(webView, url)
+
+        override fun onLoadFailed() = onLoadFailed()
+    }
+
 @Composable
 internal fun ImmersionBrowserHost(
     sourceLanguage: String,
@@ -204,15 +309,7 @@ internal fun ImmersionBrowserSheet(
     fun startReaderTranslation(article: ReaderArticle) {
         readerTranslateJob?.cancel()
         readerTranslatedTitle = browserTranslator.cachedReaderTranslation(article.title)
-        val seeded =
-            article.paragraphs.map { p ->
-                val cached = browserTranslator.cachedReaderTranslation(p.text)
-                if (cached != null) {
-                    TranslatedReaderParagraph(p, cached, ReaderParagraphStatus.TRANSLATED)
-                } else {
-                    TranslatedReaderParagraph(p, null, ReaderParagraphStatus.PENDING)
-                }
-            }
+        val seeded = seedReaderParagraphs(article, browserTranslator::cachedReaderTranslation)
         readerParagraphs = seeded
         readerTouchRevealed = false
         readerA11yRevealed = false
@@ -261,7 +358,8 @@ internal fun ImmersionBrowserSheet(
     }
 
     fun dispatchExtractReader(requestedByUser: Boolean) {
-        if (loadFailed) {
+        if (loadFailed || !ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(currentUrl)) {
+            cancelReaderWork()
             mode = BrowserImmersionMode.SHALLOW
             if (requestedByUser) readerStatusNotice = readerUnavailableText
             return
@@ -269,7 +367,19 @@ internal fun ImmersionBrowserSheet(
         if (!bridgeReady) {
             pendingReaderAfterReady = true
             pendingReaderRequestedByUser = requestedByUser
+            pendingReaderRequestId = null
             readerExtracting = true
+            readerTimeoutJob =
+                scope.launchReaderTimeout(
+                    previous = readerTimeoutJob,
+                    stillPending = { pendingReaderAfterReady && !bridgeReady },
+                    onTimeout = {
+                        pendingReaderAfterReady = false
+                        readerExtracting = false
+                        mode = BrowserImmersionMode.SHALLOW
+                        if (requestedByUser) readerStatusNotice = readerUnavailableText
+                    },
+                )
             return
         }
         val reqId = UUID.randomUUID().toString()
@@ -277,17 +387,18 @@ internal fun ImmersionBrowserSheet(
         pendingReaderRequestedByUser = requestedByUser
         pendingReaderAfterReady = false
         readerExtracting = true
-        readerTimeoutJob?.cancel()
-        readerTimeoutJob = scope.launch {
-            delay(READER_EXTRACT_TIMEOUT_MS)
-            if (pendingReaderRequestId == reqId) {
-                pendingReaderRequestId = null
-                readerExtracting = false
-                mode = BrowserImmersionMode.SHALLOW
-                applyLiveWebViewMode(BrowserLiveDomMode.SHALLOW)
-                if (requestedByUser) readerStatusNotice = readerUnavailableText
-            }
-        }
+        readerTimeoutJob =
+            scope.launchReaderTimeout(
+                previous = readerTimeoutJob,
+                stillPending = { pendingReaderRequestId == reqId },
+                onTimeout = {
+                    pendingReaderRequestId = null
+                    readerExtracting = false
+                    mode = BrowserImmersionMode.SHALLOW
+                    applyLiveWebViewMode(BrowserLiveDomMode.SHALLOW)
+                    if (requestedByUser) readerStatusNotice = readerUnavailableText
+                },
+            )
         bridge.sendJson(ImmersionBrowserJson.buildExtractReaderMessage(reqId))
     }
 
@@ -437,6 +548,13 @@ internal fun ImmersionBrowserSheet(
         }
     }
 
+    LaunchedEffect(initialUrl) {
+        if (!ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(initialUrl)) {
+            cancelReaderWork()
+            mode = BrowserImmersionMode.SHALLOW
+        }
+    }
+
     LaunchedEffect(readerStatusNotice) {
         if (readerStatusNotice != null) {
             delay(READER_NOTICE_DURATION_MS)
@@ -509,50 +627,35 @@ internal fun ImmersionBrowserSheet(
 
     val showingReader = mode == BrowserImmersionMode.READER && readerArticle != null
     val displayTitle =
-        when {
-            showingReader && !(readerTranslatedTitle ?: readerArticle?.title).isNullOrBlank() ->
-                (if (readerTouchRevealed || readerA11yRevealed) readerArticle?.title
-                    else readerTranslatedTitle ?: readerArticle?.title)
-                    .orEmpty()
-            pageTitle.isNotBlank() -> pageTitle
-            else -> ""
-        }
-    val translatedReaderCount = readerParagraphs.count {
-        it.status != ReaderParagraphStatus.PENDING
-    }
+        resolveBrowserDisplayTitle(
+            showingReader = showingReader,
+            readerArticleTitle = readerArticle?.title,
+            readerTranslatedTitle = readerTranslatedTitle,
+            revealed = readerTouchRevealed || readerA11yRevealed,
+            pageTitle = pageTitle,
+        )
     val readerProgress =
-        if (showingReader && readerTranslating && readerParagraphs.isNotEmpty()) {
-            translatedReaderCount.toFloat() / readerParagraphs.size.toFloat()
-        } else null
+        resolveReaderProgress(
+            showingReader = showingReader,
+            readerTranslating = readerTranslating,
+            paragraphs = readerParagraphs,
+        )
 
     val webCallbacks by
         rememberUpdatedState(
-            object : ImmersionWebViewCallbacks {
-                override fun onProgress(value: Int) {
-                    progress = value
-                }
-
-                override fun onTitle(title: String) {
-                    pageTitle = title
-                }
-
-                override fun onNavigateHttps(url: String) {
+            buildImmersionWebViewCallbacks(
+                onProgress = { progress = it },
+                onTitle = { pageTitle = it },
+                onNavigateHttps = { url ->
                     currentUrl = url
                     pageTitle = ""
                     speech?.stop()
                     resetReaderForNavigation()
                     if (mode == BrowserImmersionMode.READER) mode = BrowserImmersionMode.SHALLOW
-                }
-
-                override fun onOpenExternalHttp(url: String) {
-                    openInExternalBrowser(context, url)
-                }
-
-                override fun onOpenSchemeUri(url: String) {
-                    runCatching { uriHandler.openUri(url) }
-                }
-
-                override fun onPageFinishedHttps(webView: WebView, url: String) {
+                },
+                onOpenExternalHttp = { openInExternalBrowser(context, it) },
+                onOpenSchemeUri = { runCatching { uriHandler.openUri(it) } },
+                onPageFinishedHttps = { webView, url ->
                     currentUrl = url
                     loadFailed = false
                     pageSessionId++
@@ -570,12 +673,21 @@ internal fun ImmersionBrowserSheet(
                         targetLanguage = targetLanguage,
                         palette = cssPalette,
                     )
-                }
-
-                override fun onLoadFailed() {
+                },
+                onLoadFailed = {
                     loadFailed = true
-                }
-            }
+                    val showNotice =
+                        shouldShowReaderLoadFailedNotice(
+                            requestedByUser = pendingReaderRequestedByUser,
+                            pendingAfterReady = pendingReaderAfterReady,
+                            pendingRequestId = pendingReaderRequestId,
+                            mode = mode,
+                        )
+                    cancelReaderWork()
+                    if (mode == BrowserImmersionMode.READER) mode = BrowserImmersionMode.SHALLOW
+                    if (showNotice) readerStatusNotice = readerUnavailableText
+                },
+            )
         )
 
     Surface(
@@ -623,30 +735,7 @@ internal fun ImmersionBrowserSheet(
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            val proxy =
-                                object : ImmersionWebViewCallbacks {
-                                    override fun onProgress(value: Int) =
-                                        webCallbacks.onProgress(value)
-
-                                    override fun onTitle(title: String) =
-                                        webCallbacks.onTitle(title)
-
-                                    override fun onNavigateHttps(url: String) =
-                                        webCallbacks.onNavigateHttps(url)
-
-                                    override fun onOpenExternalHttp(url: String) =
-                                        webCallbacks.onOpenExternalHttp(url)
-
-                                    override fun onOpenSchemeUri(url: String) =
-                                        webCallbacks.onOpenSchemeUri(url)
-
-                                    override fun onPageFinishedHttps(
-                                        webView: WebView,
-                                        url: String,
-                                    ) = webCallbacks.onPageFinishedHttps(webView, url)
-
-                                    override fun onLoadFailed() = webCallbacks.onLoadFailed()
-                                }
+                            val proxy = wrapDynamicWebViewCallbacks { webCallbacks }
                             createImmersionWebView(
                                     context = ctx,
                                     initialUrl = initialUrl,

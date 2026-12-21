@@ -12,7 +12,9 @@ import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.text.Normalizer
 import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -495,6 +497,39 @@ internal object NeuralSpeech {
         slot.clear()
     }
 
+    private class ModelAcquireException(override val cause: Exception) : Exception(cause)
+
+    internal suspend fun handleModelLoadFailure(
+        error: Exception,
+        verifyIntegrity: suspend () -> Boolean?,
+        resetCorruptPack: suspend () -> Unit,
+    ): Nothing {
+        if (error is CancellationException) throw error
+        val intact = verifyIntegrity()
+        // Only delete and reset Installed -> Idle on explicit SHA-256/size/member mismatch (false).
+        // Never destroy valid packs on intact bytes (true) or transient I/O/permission errors
+        // (null).
+        if (intact == false) {
+            withContext(NonCancellable) { resetCorruptPack() }
+        }
+        throw error
+    }
+
+    private suspend fun selfHealAfterAcquireFailure(
+        context: Context,
+        language: String,
+        error: Exception,
+    ): Nothing =
+        handleModelLoadFailure(
+            error = error,
+            verifyIntegrity = {
+                withContext(Dispatchers.IO) {
+                    NeuralVoiceStore.verifyPackIntegrity(context, language)
+                }
+            },
+            resetCorruptPack = { NeuralVoiceStore.removeCorruptIfIdle(context, language) },
+        )
+
     suspend fun prepare(context: Context, language: String): String {
         val spec =
             NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
@@ -503,7 +538,11 @@ internal object NeuralSpeech {
         if (!installed) {
             throw OfflineVoiceUnavailable(language)
         }
-        mutex.withLock { acquireModelLocked(context, spec).use {} }
+        try {
+            mutex.withLock { acquireModelLocked(context, spec).use {} }
+        } catch (error: Exception) {
+            selfHealAfterAcquireFailure(context, language, error)
+        }
         return identifier(spec)
     }
 
@@ -677,92 +716,110 @@ internal object NeuralSpeech {
     ): RenderedSpeech {
         val spec =
             NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
-        val configSnapshot = mutex.withLock {
-            acquireModelLocked(context, spec).use { it.value.config }
-        }
+        val configSnapshot =
+            try {
+                mutex.withLock { acquireModelLocked(context, spec).use { it.value.config } }
+            } catch (error: Exception) {
+                selfHealAfterAcquireFailure(context, language, error)
+            }
         val sentences = phonemizeSentences(context, spec, configSnapshot, text)
         if (sentences.isEmpty()) throw IOException("No phonemes produced for $language")
 
-        return mutex.withLock {
-            withContext(Dispatchers.IO) {
-                acquireModelLocked(context, spec).use { lease ->
-                    val model = lease.value
-                    val env = OrtEnvironment.getEnvironment()
-                    val sampleRate = model.config.sampleRate
-                    val pauseSamples = (sampleRate * 160L / 1000L).toInt()
-                    val pcmOut = ByteArrayOutputStream(sampleRate * 2)
-                    var totalFrames = 0
-                    val maxFrames = sampleRate * 180
-                    val emptyIdsCount = piperEmptyEncodedCount(model.config.phonemeIdMap)
-                    val baseParams =
-                        NeuralInferenceParams(
-                            noiseScale = model.config.noiseScale,
-                            lengthScale =
-                                effectiveNeuralLengthScale(model.config.lengthScale, speechRate),
-                            noiseW = model.config.noiseW,
-                        )
-                    val sentenceSpans = mutableListOf<SynthesizedSentenceSpan>()
+        return try {
+            mutex.withLock {
+                withContext(Dispatchers.IO) {
+                    val lease =
+                        try {
+                            acquireModelLocked(context, spec)
+                        } catch (error: Exception) {
+                            throw ModelAcquireException(error)
+                        }
+                    lease.use { lease ->
+                        val model = lease.value
+                        val env = OrtEnvironment.getEnvironment()
+                        val sampleRate = model.config.sampleRate
+                        val pauseSamples = (sampleRate * 160L / 1000L).toInt()
+                        val pcmOut = ByteArrayOutputStream(sampleRate * 2)
+                        var totalFrames = 0
+                        val maxFrames = sampleRate * 180
+                        val emptyIdsCount = piperEmptyEncodedCount(model.config.phonemeIdMap)
+                        val baseParams =
+                            NeuralInferenceParams(
+                                noiseScale = model.config.noiseScale,
+                                lengthScale =
+                                    effectiveNeuralLengthScale(
+                                        model.config.lengthScale,
+                                        speechRate,
+                                    ),
+                                noiseW = model.config.noiseW,
+                            )
+                        val sentenceSpans = mutableListOf<SynthesizedSentenceSpan>()
 
-                    for ((index, sentence) in sentences.withIndex()) {
-                        ensureActive()
-                        val ids =
-                            when (sentence) {
-                                is PhonemizedSentence.Symbols ->
-                                    piperPhonemeIds(
-                                        sentence.text,
-                                        model.config.phonemeIdMap,
-                                        sentence.normalizeForm,
-                                        sentence.matchMultiChar,
-                                    )
-                                is PhonemizedSentence.Tokens ->
-                                    piperTokenIds(sentence.tokens, model.config.phonemeIdMap)
+                        for ((index, sentence) in sentences.withIndex()) {
+                            ensureActive()
+                            val ids =
+                                when (sentence) {
+                                    is PhonemizedSentence.Symbols ->
+                                        piperPhonemeIds(
+                                            sentence.text,
+                                            model.config.phonemeIdMap,
+                                            sentence.normalizeForm,
+                                            sentence.matchMultiChar,
+                                        )
+                                    is PhonemizedSentence.Tokens ->
+                                        piperTokenIds(sentence.tokens, model.config.phonemeIdMap)
+                                }
+                            if (ids.size <= emptyIdsCount) continue
+                            val phonemeCount =
+                                estimatePiperPhonemeCount(
+                                    ids.size,
+                                    emptyIdsCount,
+                                    model.config.phonemeIdMap,
+                                )
+                            val audio =
+                                synthesizeSentenceWithGuard(sampleRate, phonemeCount, baseParams) {
+                                    params ->
+                                    runSentenceInference(env, model, ids, params)
+                                }
+                            if (totalFrames + audio.size > maxFrames) {
+                                throw IOException("Neural synthesis exceeded duration limit")
                             }
-                        if (ids.size <= emptyIdsCount) continue
-                        val phonemeCount =
-                            estimatePiperPhonemeCount(
-                                ids.size,
-                                emptyIdsCount,
-                                model.config.phonemeIdMap,
-                            )
-                        val audio =
-                            synthesizeSentenceWithGuard(sampleRate, phonemeCount, baseParams) {
-                                params ->
-                                runSentenceInference(env, model, ids, params)
+                            val sentenceStartFrame = totalFrames
+                            writeFloatPcmChunk(audio, pcmOut)
+                            totalFrames += audio.size
+                            sentenceSpans +=
+                                SynthesizedSentenceSpan(
+                                    charRange = sentence.charRange,
+                                    startFrame = sentenceStartFrame,
+                                    frameCount = audio.size,
+                                )
+                            if (
+                                index < sentences.lastIndex &&
+                                    totalFrames + pauseSamples <= maxFrames
+                            ) {
+                                pcmOut.write(ByteArray(pauseSamples * 2))
+                                totalFrames += pauseSamples
                             }
-                        if (totalFrames + audio.size > maxFrames) {
-                            throw IOException("Neural synthesis exceeded duration limit")
                         }
-                        val sentenceStartFrame = totalFrames
-                        writeFloatPcmChunk(audio, pcmOut)
-                        totalFrames += audio.size
-                        sentenceSpans +=
-                            SynthesizedSentenceSpan(
-                                charRange = sentence.charRange,
-                                startFrame = sentenceStartFrame,
-                                frameCount = audio.size,
-                            )
-                        if (
-                            index < sentences.lastIndex && totalFrames + pauseSamples <= maxFrames
-                        ) {
-                            pcmOut.write(ByteArray(pauseSamples * 2))
-                            totalFrames += pauseSamples
-                        }
+                        if (totalFrames <= 0)
+                            throw IOException("Neural synthesis produced empty audio")
+                        val pcmBytes = pcmOut.toByteArray()
+                        val alignedMarks =
+                            alignSentenceWordMarks(text, sampleRate, pcmBytes, sentenceSpans)
+                        val wave = PcmWave(sampleRate, 1, pcmBytes, alignedMarks)
+                        wave.write(destination)
+                        RenderedSpeech(
+                            file = destination,
+                            milliseconds = wave.durationMs,
+                            sampleRate = sampleRate,
+                            channels = 1,
+                            marks = alignedMarks,
+                        )
                     }
-                    if (totalFrames <= 0) throw IOException("Neural synthesis produced empty audio")
-                    val pcmBytes = pcmOut.toByteArray()
-                    val alignedMarks =
-                        alignSentenceWordMarks(text, sampleRate, pcmBytes, sentenceSpans)
-                    val wave = PcmWave(sampleRate, 1, pcmBytes, alignedMarks)
-                    wave.write(destination)
-                    RenderedSpeech(
-                        file = destination,
-                        milliseconds = wave.durationMs,
-                        sampleRate = sampleRate,
-                        channels = 1,
-                        marks = alignedMarks,
-                    )
                 }
             }
+        } catch (wrapped: ModelAcquireException) {
+            selfHealAfterAcquireFailure(context, language, wrapped.cause)
         }
     }
 }

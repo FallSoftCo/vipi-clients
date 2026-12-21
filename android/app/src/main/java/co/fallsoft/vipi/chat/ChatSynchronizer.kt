@@ -883,6 +883,14 @@ internal fun classifyTerminalDraftFailure(error: Exception): String? =
                     "recipient_media_unsupported",
                     "media_not_enabled",
                     "media_unavailable",
+                    "media_upload_cancelled",
+                    "media_already_sent",
+                    "chat_features_unsupported",
+                    "recipient_chat_features_unsupported",
+                    "invalid_media_references",
+                    "clock_ahead",
+                    "invalid_chat_features",
+                    "invalid_urgency",
                 ) -> "failed"
         error is FileNotFoundException || error is NoSuchFileException -> "failed"
         else -> null

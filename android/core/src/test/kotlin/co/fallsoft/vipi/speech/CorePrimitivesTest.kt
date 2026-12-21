@@ -4,10 +4,13 @@ import co.fallsoft.vipi.chat.MessageTimelineMetadata
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.ImmersionTutorialSource
 import java.io.File
+import java.io.FileNotFoundException
+import java.nio.file.Files
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -55,6 +58,39 @@ class CorePrimitivesTest {
         val wordCues = cues.filter { it.range != null }
         assertEquals(words, wordCues.map { it.range })
         assertTrue(wordCues[0].frame < wordCues[1].frame)
+    }
+
+    @Test
+    fun pcmWaveWriteReplacesAtomicallyAndLeavesNoTempFiles() {
+        val dir = Files.createTempDirectory("vipi-pcm-atomic-").toFile()
+        try {
+            val target = File(dir, "cache.wav")
+            val first = PcmWave(24000, 1, ByteArray(240) { 1 }, listOf(SpeechMark(0, 2, 10)))
+            val second = PcmWave(24000, 1, ByteArray(480) { 7 }, listOf(SpeechMark(0, 4, 20)))
+            first.write(target)
+            assertEquals(first, PcmWave.read(target))
+            second.write(target)
+            assertEquals(second, PcmWave.read(target))
+            assertTrue(
+                "Atomic write must leave zero temporary .tmp files",
+                dir.listFiles().orEmpty().none { it.name.endsWith(".tmp") },
+            )
+            val missing = File(dir, "missing.wav")
+            val missingError = runCatching { PcmWave.read(missing) }.exceptionOrNull()
+            assertTrue(
+                "Missing file must throw FileNotFoundException, got $missingError",
+                missingError is FileNotFoundException,
+            )
+            val bad = File(dir, "bad.wav").apply { writeBytes(ByteArray(64) { 0x42 }) }
+            val badError = runCatching { PcmWave.read(bad) }.exceptionOrNull()
+            assertTrue(
+                "Corrupt header must throw IllegalArgumentException, got $badError",
+                badError is IllegalArgumentException,
+            )
+            assertFalse(dir.listFiles().orEmpty().any { it.name.endsWith(".tmp") })
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

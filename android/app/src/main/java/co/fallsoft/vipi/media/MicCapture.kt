@@ -13,6 +13,33 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.log10
 
+internal fun teardownMicCapture(
+    unregisterCallback: (() -> Unit)?,
+    stopRecorder: () -> Unit,
+    releaseRecorder: () -> Unit,
+    abandonFocus: (() -> Unit)?,
+    hasRecorder: Boolean,
+): Boolean =
+    try {
+        if (!hasRecorder) {
+            false
+        } else {
+            try {
+                unregisterCallback?.let { runCatching { it() } }
+                try {
+                    stopRecorder()
+                    true
+                } catch (_: RuntimeException) {
+                    false
+                }
+            } finally {
+                runCatching { releaseRecorder() }
+            }
+        }
+    } finally {
+        abandonFocus?.let { runCatching { it() } }
+    }
+
 internal fun captureFile(context: Context, account: UUID, suffix: String): File {
     val dir =
         File(context.cacheDir, "media-capture/$account").apply { check(isDirectory || mkdirs()) }
@@ -116,22 +143,23 @@ internal class MicCapture(private val context: Context, private val account: UUI
     fun finish(keep: Boolean): File? {
         val path = file
         val active = recorder
+        val callback = recordingCallback
+        val focus = focusRequest
         recorder = null
-        recordingCallback?.let { active?.unregisterAudioRecordingCallback(it) }
         recordingCallback = null
         file = null
-        focusRequest?.let { req -> runCatching { audioManager.abandonAudioFocusRequest(req) } }
         focusRequest = null
         val stopped =
-            active != null &&
-                try {
-                    active.stop()
-                    true
-                } catch (_: RuntimeException) {
-                    false
-                } finally {
-                    active.release()
-                }
+            teardownMicCapture(
+                unregisterCallback =
+                    if (active != null && callback != null) {
+                        { active.unregisterAudioRecordingCallback(callback) }
+                    } else null,
+                stopRecorder = { active?.stop() },
+                releaseRecorder = { active?.release() },
+                abandonFocus = focus?.let { req -> { audioManager.abandonAudioFocusRequest(req) } },
+                hasRecorder = active != null,
+            )
         if (stopped && keep && path != null && path.length() > 0) return path
         path?.delete()
         return null

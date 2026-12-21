@@ -448,7 +448,11 @@ internal fun terminalSendState(error: ServiceFailure): String? =
                     "recipient_identity_changed",
                     "message_id_conflict",
                     "media_id_conflict",
+                    "media_upload_cancelled",
+                    "media_already_sent",
                     "recipient_media_unsupported",
+                    "recipient_chat_features_unsupported",
+                    "chat_features_unsupported",
                     "chat_features_unavailable",
                 ) -> "failed"
         error.status == 400 &&
@@ -457,6 +461,10 @@ internal fun terminalSendState(error: ServiceFailure): String? =
                     "invalid_ciphertext",
                     "invalid_ciphertext_size",
                     "invalid_cipher_type",
+                    "invalid_media_references",
+                    "clock_ahead",
+                    "invalid_chat_features",
+                    "invalid_urgency",
                 ) -> "failed"
         else -> null
     }

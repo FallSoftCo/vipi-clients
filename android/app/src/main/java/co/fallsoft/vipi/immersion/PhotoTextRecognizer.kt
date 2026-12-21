@@ -2,6 +2,8 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import co.fallsoft.vipi.core.suspendRunCatching
 import com.google.android.gms.common.moduleinstall.InstallStatusListener
 import com.google.android.gms.common.moduleinstall.ModuleInstall
@@ -16,6 +18,7 @@ import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -60,6 +63,35 @@ internal sealed interface PhotoTextRecognitionOutcome {
  * statistics for WCAG AA contrast & busy-meme scene routing.
  */
 internal object PhotoTextRecognizer {
+    internal var progressMainDispatcher: (() -> Unit) -> Unit = ::dispatchProgressOnMain
+
+    private fun dispatchProgressOnMain(action: () -> Unit) {
+        val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+        if (mainLooper == null || Looper.myLooper() == mainLooper) {
+            action()
+        } else {
+            Handler(mainLooper).post(action)
+        }
+    }
+
+    internal fun emitProgressOnMain(
+        onProgress: (PhotoTextOcrProgress) -> Unit,
+        progress: PhotoTextOcrProgress,
+        finished: AtomicBoolean = AtomicBoolean(false),
+    ) {
+        progressMainDispatcher { if (!finished.get()) onProgress(progress) }
+    }
+
+    private suspend fun emitSuspendProgressOnMain(
+        onProgress: (PhotoTextOcrProgress) -> Unit,
+        progress: PhotoTextOcrProgress,
+        finished: AtomicBoolean,
+    ) {
+        withContext(Dispatchers.Main.immediate) {
+            if (!finished.get()) onProgress(progress)
+        }
+    }
+
     private enum class ModuleInstallOutcome {
         READY,
         PENDING_BACKGROUND,
@@ -148,6 +180,7 @@ internal object PhotoTextRecognizer {
             return PhotoTextRecognitionOutcome.NoTextFound
         }
         return withContext(Dispatchers.Default) {
+            val finished = AtomicBoolean(false)
             val safeBitmap =
                 if (bitmap.config == Bitmap.Config.HARDWARE) {
                     bitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -176,6 +209,7 @@ internal object PhotoTextRecognizer {
                                 urgentInstall = true,
                                 allowCellular = allowCellular,
                                 onProgress = onProgress,
+                                finished = finished,
                             )
                         if (installOutcome == ModuleInstallOutcome.PENDING_BACKGROUND) {
                             pendingDownloadScript = script
@@ -184,7 +218,11 @@ internal object PhotoTextRecognizer {
                         if (installOutcome == ModuleInstallOutcome.INSTALL_FAILED) {
                             continue
                         }
-                        onProgress(PhotoTextOcrProgress.Scanning)
+                        emitSuspendProgressOnMain(
+                            onProgress,
+                            PhotoTextOcrProgress.Scanning,
+                            finished,
+                        )
                         val result = runSingleScript(input, recognizer)
                         if (result == null) {
                             continue
@@ -221,6 +259,7 @@ internal object PhotoTextRecognizer {
                     else -> PhotoTextRecognitionOutcome.NoTextFound
                 }
             } finally {
+                finished.set(true)
                 if (safeBitmap !== bitmap && !safeBitmap.isRecycled) {
                     safeBitmap.recycle()
                 }
@@ -312,6 +351,7 @@ internal object PhotoTextRecognizer {
         urgentInstall: Boolean,
         allowCellular: Boolean,
         onProgress: (PhotoTextOcrProgress) -> Unit,
+        finished: AtomicBoolean = AtomicBoolean(false),
     ): ModuleInstallOutcome {
         val client =
             try {
@@ -341,12 +381,20 @@ internal object PhotoTextRecognizer {
             return ModuleInstallOutcome.PENDING_BACKGROUND
         }
 
-        onProgress(PhotoTextOcrProgress.DownloadingModel(script, progress = null))
+        emitSuspendProgressOnMain(
+            onProgress,
+            PhotoTextOcrProgress.DownloadingModel(script, progress = null),
+            finished,
+        )
         val completion = CompletableDeferred<ModuleInstallOutcome>()
         val listener = InstallStatusListener { update ->
             when (update.installState) {
                 ModuleInstallStatusUpdate.InstallState.STATE_PENDING -> {
-                    onProgress(PhotoTextOcrProgress.DownloadingModel(script, null))
+                    emitProgressOnMain(
+                        onProgress,
+                        PhotoTextOcrProgress.DownloadingModel(script, null),
+                        finished,
+                    )
                 }
                 ModuleInstallStatusUpdate.InstallState.STATE_DOWNLOADING -> {
                     val info = update.progressInfo
@@ -357,10 +405,18 @@ internal object PhotoTextRecognizer {
                         } else {
                             null
                         }
-                    onProgress(PhotoTextOcrProgress.DownloadingModel(script, fraction))
+                    emitProgressOnMain(
+                        onProgress,
+                        PhotoTextOcrProgress.DownloadingModel(script, fraction),
+                        finished,
+                    )
                 }
                 ModuleInstallStatusUpdate.InstallState.STATE_INSTALLING -> {
-                    onProgress(PhotoTextOcrProgress.DownloadingModel(script, 1f))
+                    emitProgressOnMain(
+                        onProgress,
+                        PhotoTextOcrProgress.DownloadingModel(script, 1f),
+                        finished,
+                    )
                 }
                 ModuleInstallStatusUpdate.InstallState.STATE_COMPLETED -> {
                     completion.complete(ModuleInstallOutcome.READY)

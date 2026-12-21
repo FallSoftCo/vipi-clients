@@ -1,8 +1,13 @@
 package co.fallsoft.vipi.speech
 
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** UTF-16 character range and PCM frame offset emitted by a speech synthesizer. */
 data class SpeechMark(
@@ -48,10 +53,24 @@ data class PcmWave(
             .putShort(16)
             .put("data".toByteArray())
             .putInt(samples.size)
-        file.outputStream().use {
-            it.write(header.array())
-            it.write(samples)
-            it.write(cues.array())
+        val parent = file.absoluteFile.parentFile ?: File(".")
+        if (!parent.isDirectory) {
+            check(parent.mkdirs() || parent.isDirectory) { "PCM cache directory unavailable" }
+        }
+        val temp = File.createTempFile("pcm-", ".tmp", parent)
+        var moved = false
+        try {
+            FileOutputStream(temp).use { out ->
+                out.write(header.array())
+                out.write(samples)
+                out.write(cues.array())
+                out.flush()
+                out.fd.sync()
+            }
+            replaceAtomically(temp, file)
+            moved = true
+        } finally {
+            if (!moved) temp.delete()
         }
     }
 
@@ -73,8 +92,31 @@ data class PcmWave(
     }
 
     companion object {
+        fun replaceAtomically(source: File, target: File) {
+            try {
+                Files.move(
+                    source.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(
+                    source.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
+        }
+
         fun read(file: File): PcmWave {
-            require(file.length() in 44..33_554_432)
+            val fileSize =
+                try {
+                    Files.size(file.toPath())
+                } catch (_: java.nio.file.NoSuchFileException) {
+                    throw FileNotFoundException(file.path)
+                }
+            require(fileSize in 44..33_554_432)
             val bytes = file.readBytes()
             val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             require(String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE")

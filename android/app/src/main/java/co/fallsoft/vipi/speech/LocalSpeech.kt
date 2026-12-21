@@ -362,7 +362,9 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         }
     }
 
-    override fun close() {
+    override fun close() = close(returnToPool = true)
+
+    internal fun close(returnToPool: Boolean) {
         val snapshot =
             synchronized(engineLock) {
                 if (closed) return
@@ -373,7 +375,13 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         completions.values.forEach { it.cancel() }
         completions.clear()
         markers.clear()
-        if (!hadError && neuralVoiceId == null && activeReady.isCompleted && selectedName != null) {
+        if (
+            returnToPool &&
+                !hadError &&
+                neuralVoiceId == null &&
+                activeReady.isCompleted &&
+                selectedName != null
+        ) {
             WarmTtsPool.release(
                 application,
                 language,
@@ -390,6 +398,36 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         }
     }
 }
+
+internal fun isCorruptPcmWaveFailure(error: Throwable): Boolean =
+    error is IllegalArgumentException ||
+        error is java.nio.BufferUnderflowException ||
+        error is IndexOutOfBoundsException ||
+        error is NegativeArraySizeException
+
+internal suspend fun readCachedPcmWaveOrPurgeCorrupt(
+    file: File,
+    readWave: (File) -> PcmWave = PcmWave::read,
+    deleteCorrupt: (File) -> Unit = { target ->
+        target.delete()
+        target.parentFile?.let { dir ->
+            File(dir, "${target.name}.json").delete()
+            File(dir, "${target.nameWithoutExtension}.json").delete()
+        }
+    },
+): PcmWave? =
+    try {
+        withContext(Dispatchers.IO) { readWave(file) }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        if (isCorruptPcmWaveFailure(error)) {
+            deleteCorrupt(file)
+            null
+        } else {
+            throw error
+        }
+    }
 
 internal fun buildSpeechPairCacheKey(
     spans: List<SpeechSpan>,
@@ -437,12 +475,14 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
             override fun sizeOf(key: String, value: RenderedWave) =
                 maxOf(1, value.wave.samples.size)
         }
+    private val closingForReuse = java.util.concurrent.atomic.AtomicBoolean(false)
     private val cache =
         PrivateSpeechCache.register(context, files = true) {
             memoryCache.evictAll()
-            WarmTtsPool.clearForRoot(appContext)
             NeuralSpeech.clear()
-            voices.values.forEach { it.close() }
+            val returnToPool = closingForReuse.get()
+            voices.values.forEach { it.close(returnToPool = returnToPool) }
+            if (!returnToPool) WarmTtsPool.clearForRoot(appContext)
         }
 
     internal val needsBetterVoice: Boolean
@@ -518,7 +558,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
         val temporary = cache.access { File.createTempFile("pause-", ".wav", it) }
         try {
             withContext(Dispatchers.IO) { pause.write(temporary) }
-            cache.access { check(temporary.renameTo(result)) }
+            cache.access { PcmWave.replaceAtomically(temporary, result) }
         } finally {
             temporary.delete()
         }
@@ -571,7 +611,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
             val temporary = cache.access { File.createTempFile("joined-", ".wav", it) }
             try {
                 joined.write(temporary)
-                cache.access { check(temporary.renameTo(finalFile)) }
+                cache.access { PcmWave.replaceAtomically(temporary, finalFile) }
             } finally {
                 temporary.delete()
             }
@@ -621,16 +661,28 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
             }
             val result = cache.access { File(it, "$hash.wav") }
             if (result.exists()) {
-                val wave = withContext(Dispatchers.IO) { PcmWave.read(result) }
-                val speech =
-                    RenderedSpeech(
-                        result,
-                        wave.durationMs,
-                        wave.sampleRate,
-                        wave.channels,
-                        wave.marks,
+                val wave =
+                    readCachedPcmWaveOrPurgeCorrupt(
+                        file = result,
+                        deleteCorrupt = { target ->
+                            cache.access { dir ->
+                                target.delete()
+                                File(dir, "$hash.wav.json").delete()
+                                File(dir, "$hash.json").delete()
+                            }
+                        },
                     )
-                return@withLock RenderedWave(speech, wave).also { memoryCache.put(hash, it) }
+                if (wave != null) {
+                    val speech =
+                        RenderedSpeech(
+                            result,
+                            wave.durationMs,
+                            wave.sampleRate,
+                            wave.channels,
+                            wave.marks,
+                        )
+                    return@withLock RenderedWave(speech, wave).also { memoryCache.put(hash, it) }
+                }
             }
             // Chunk boundaries can isolate punctuation between spoken text. It is
             // a separator, not a missing voice/render failure: retain a short PCM
@@ -655,6 +707,7 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
     }
 
     override fun close() {
+        closingForReuse.set(true)
         memoryCache.evictAll()
         cache.close()
     }

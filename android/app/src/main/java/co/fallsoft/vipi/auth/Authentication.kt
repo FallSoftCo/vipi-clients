@@ -451,32 +451,46 @@ internal constructor(
         nextRecord: JSONObject,
     ): Boolean {
         var mismatch = false
+        var erasedSpeech = false
         withContext(NonCancellable) {
-            synchronized(coordinator.sessionStateLock) {
-                if (started != generation) throw SignInRequired()
-                val existing = readSessionRecoveringKeyStore()
-                if (
-                    existing != null &&
-                        (IdentityAuthority.read(existing) != authority ||
-                            existing.getString("userID") != resultUser)
-                ) {
-                    mismatch = true
-                    return@synchronized
-                }
-                if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
-                writeRecordRecoveringKeyStore("session", nextRecord)
-                suspendRunCatching { records.remove(RECORD_FORCE_FRESH_AUTH) }
-                    .onFailure { failure ->
-                        logAuthWarn("force_fresh_clear_failed:${failure.javaClass.simpleName}")
+            while (true) {
+                val needsSpeechErase =
+                    synchronized(coordinator.sessionStateLock) {
+                        if (started != generation) throw SignInRequired()
+                        val existing = readSessionRecoveringKeyStore()
+                        if (
+                            existing != null &&
+                                (IdentityAuthority.read(existing) != authority ||
+                                    existing.getString("userID") != resultUser)
+                        ) {
+                            mismatch = true
+                            return@synchronized false
+                        }
+                        if (!erasedSpeech && userID != resultUser) {
+                            return@synchronized true
+                        }
+                        writeRecordRecoveringKeyStore("session", nextRecord)
+                        suspendRunCatching { records.remove(RECORD_FORCE_FRESH_AUTH) }
+                            .onFailure { failure ->
+                                logAuthWarn(
+                                    "force_fresh_clear_failed:${failure.javaClass.simpleName}"
+                                )
+                            }
+                        val access = nextRecord.getString("accessToken")
+                        recordRefreshTimestamp(access)
+                        val nextGen = UUID.randomUUID()
+                        generation = nextGen
+                        val rev = coordinator.tokenRevision.incrementAndGet()
+                        cachedToken.set(CachedAccessToken(nextGen, rev, resultUser, access))
+                        userID = resultUser
+                        signInRevision++
+                        false
                     }
-                val access = nextRecord.getString("accessToken")
-                recordRefreshTimestamp(access)
-                val nextGen = UUID.randomUUID()
-                generation = nextGen
-                val rev = coordinator.tokenRevision.incrementAndGet()
-                cachedToken.set(CachedAccessToken(nextGen, rev, resultUser, access))
-                userID = resultUser
-                signInRevision++
+                if (mismatch || !needsSpeechErase) break
+                // Erase private speech strictly outside sessionStateLock so UI/BroadcastReceiver
+                // teardown can never deadlock or run while holding auth state locks.
+                appContextOrNull?.let { PrivateSpeechCache.erase(it) }
+                erasedSpeech = true
             }
         }
         if (mismatch) return false

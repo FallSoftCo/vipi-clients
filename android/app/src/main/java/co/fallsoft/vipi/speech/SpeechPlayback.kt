@@ -45,6 +45,35 @@ import kotlinx.coroutines.withTimeout
  * active AudioTrack playback on stop()/close() or background transition.
  */
 
+/** Bounded FIFO speech prewarm tracker ensuring rejected, evicted, and finished IDs never leak. */
+internal class SpeechPrewarmQueue(private val maxSize: Int = 12) {
+    private val queue = ArrayDeque<Pair<String, List<SpeechSpan>>>()
+    private val queued = mutableSetOf<String>()
+
+    fun reserve(message: String): Boolean = queued.add(message)
+
+    fun release(message: String) {
+        queued.remove(message)
+    }
+
+    fun isQueued(message: String): Boolean = message in queued
+
+    fun enqueue(message: String, spans: List<SpeechSpan>) {
+        if (queue.size >= maxSize) {
+            val dropped = queue.removeFirst()
+            queued.remove(dropped.first)
+        }
+        queue.addLast(message to spans)
+    }
+
+    fun dequeue(): Pair<String, List<SpeechSpan>>? = queue.removeFirstOrNull()
+
+    fun clear() {
+        queue.clear()
+        queued.clear()
+    }
+}
+
 /** Conversation-scoped: one prepared pair, one player, never a player per word. */
 internal class SpeechPlayback(
     context: Context,
@@ -136,9 +165,8 @@ internal class SpeechPlayback(
     private var rendering: Job? = null
     private var modeLabelFadeJob: Job? = null
     private var prewarmJob: Job? = null
-    private val prewarmQueue = ArrayDeque<Pair<String, List<SpeechSpan>>>()
-    private val prewarmQueued = mutableSetOf<String>()
-    private var player: PcmSpeechPlayer? = null
+    private val prewarmTracker = SpeechPrewarmQueue(maxSize = 12)
+    @Volatile private var player: PcmSpeechPlayer? = null
     var outputUnderruns = 0
         private set
 
@@ -176,7 +204,8 @@ internal class SpeechPlayback(
             field = value
         }
 
-    private val audioLifetime = PrivateSpeechCache.register(context, files = false) { close() }
+    private val audioLifetime =
+        PrivateSpeechCache.register(context, files = false, dispatchOnMain = true) { close() }
 
     init {
         androidx.core.content.ContextCompat.registerReceiver(
@@ -334,30 +363,28 @@ internal class SpeechPlayback(
                 activeMessage == message
         )
             return
-        if (!prewarmQueued.add(message)) return
+        if (!prewarmTracker.reserve(message)) return
         val pieces =
             if (value.words?.isEmpty() == true) listOf(SpeechPiece(value.practiceText, 0))
             else MessageSpeech.pieces(value)
         val first = pieces.firstOrNull()?.takeIf { it.text.isNotBlank() }
         if (first == null) {
-            prewarmQueued.remove(message)
+            prewarmTracker.release(message)
             return
         }
         val spans = listOf(SpeechSpan(first.text, target))
-        if (pair.isCached(spans)) return
-        if (prewarmQueue.size >= 12) {
-            val dropped = prewarmQueue.removeFirst()
-            prewarmQueued.remove(dropped.first)
+        if (pair.isCached(spans)) {
+            prewarmTracker.release(message)
+            return
         }
-        prewarmQueue.addLast(message to spans)
+        prewarmTracker.enqueue(message, spans)
         drainPrewarm()
     }
 
     private fun cancelPrewarm() {
         prewarmJob?.cancel()
         prewarmJob = null
-        prewarmQueue.clear()
-        prewarmQueued.clear()
+        prewarmTracker.clear()
     }
 
     private fun drainPrewarm() {
@@ -370,19 +397,63 @@ internal class SpeechPlayback(
                 prewarmJob?.isActive == true
         )
             return
-        val (_, spans) = prewarmQueue.removeFirstOrNull() ?: return
-        prewarmJob =
+        val (message, spans) = prewarmTracker.dequeue() ?: return
+        var startedJob: Job? = null
+        startedJob =
             scope.launch(Dispatchers.Main.immediate) {
                 try {
                     withContext(Dispatchers.IO) { pair.prewarm(spans) }
                 } finally {
-                    prewarmJob = null
-                    drainPrewarm()
+                    if (prewarmJob === startedJob) {
+                        prewarmTracker.release(message)
+                        prewarmJob = null
+                        drainPrewarm()
+                    }
                 }
             }
+        prewarmJob = startedJob
     }
 
     override fun toggle(message: String, spans: List<SpeechSpan>) = play(message, spans, null, null)
+
+    private suspend fun drivePcmTrack(
+        request: Int,
+        message: String,
+        next: PcmSpeechPlayer,
+        timeline: PlaybackWords,
+        first: TimedPcm,
+        queue: Channel<TimedPcm>,
+        trackSpeed: Float,
+    ) {
+        timeline.append(first)
+        next.append(first.wave) { markPlaybackStarted(request, message, next, trackSpeed) }
+        for (piece in queue) {
+            timeline.append(piece)
+            next.append(piece.wave) {}
+        }
+        val beforeFinish = next.underruns
+        withContext(Dispatchers.Main.immediate) {
+            if (request == epoch) outputUnderruns = beforeFinish
+        }
+        next.finish()
+        val afterFinish = next.underruns
+        if (request == epoch) endOfStreamUnderruns = afterFinish - beforeFinish
+    }
+
+    private suspend fun markPlaybackStarted(
+        request: Int,
+        message: String,
+        next: PcmSpeechPlayer,
+        trackSpeed: Float,
+    ) =
+        withContext(Dispatchers.Main.immediate) {
+            if (request != epoch) return@withContext
+            if (trackSpeed != SpeechCadencePolicy.NORMAL_RATE && !next.playbackParamsApplied) {
+                audioTrackSupportsSpeed = false
+            }
+            state = SpeechState.PLAYING
+            AudioQualificationHooks.emit("pcm_started", message)
+        }
 
     private suspend fun streamQueueToTrack(
         request: Int,
@@ -392,52 +463,39 @@ internal class SpeechPlayback(
         trackSpeed: Float,
         requireSpeed: Boolean,
     ) = coroutineScope {
-        val next =
-            PcmSpeechPlayer(
-                first.wave.sampleRate,
-                first.wave.channels,
-                attributes,
-                playbackSpeed = trackSpeed,
-                requirePlaybackSpeed = requireSpeed,
-                playbackParamsApplier =
-                    playbackParamsApplierForTest ?: { t, p -> t.playbackParams = p },
-            )
-        player = next
         outputUnderruns = 0
         endOfStreamUnderruns = 0
         val timeline = PlaybackWords()
         val observe = launch {
             while (request == epoch) {
-                if (state == SpeechState.PLAYING) playingWord = timeline.at(next.playedFrames)
+                val activePlayer = player
+                if (state == SpeechState.PLAYING && activePlayer != null) {
+                    playingWord = timeline.at(activePlayer.playedFrames)
+                }
                 delay(16)
             }
         }
         try {
             withContext(Dispatchers.IO) {
-                timeline.append(first)
-                next.append(first.wave) {
-                    withContext(Dispatchers.Main.immediate) {
-                        if (request == epoch) {
-                            if (
-                                trackSpeed != SpeechCadencePolicy.NORMAL_RATE &&
-                                    !next.playbackParamsApplied
-                            ) {
-                                audioTrackSupportsSpeed = false
-                            }
-                            state = SpeechState.PLAYING
-                            AudioQualificationHooks.emit("pcm_started", message)
-                        }
+                if (closed || request != epoch) throw CancellationException("Playback stopped")
+                val next =
+                    PcmSpeechPlayer(
+                        first.wave.sampleRate,
+                        first.wave.channels,
+                        attributes,
+                        playbackSpeed = trackSpeed,
+                        requirePlaybackSpeed = requireSpeed,
+                        playbackParamsApplier =
+                            playbackParamsApplierForTest ?: { t, p -> t.playbackParams = p },
+                    )
+                next.useOnOwnerThread {
+                    player = next
+                    try {
+                        drivePcmTrack(request, message, next, timeline, first, queue, trackSpeed)
+                    } finally {
+                        if (player === next) player = null
                     }
                 }
-                for (piece in queue) {
-                    timeline.append(piece)
-                    next.append(piece.wave) {}
-                }
-                withContext(Dispatchers.Main.immediate) {
-                    if (request == epoch) outputUnderruns = next.underruns
-                }
-                next.finish()
-                if (request == epoch) endOfStreamUnderruns = next.underruns - outputUnderruns
             }
         } finally {
             observe.cancel()
@@ -766,7 +824,8 @@ internal class SpeechPlayback(
         rendering?.cancel()
         rendering = null
         try {
-            player?.close()
+            // Non-blocking signal only; the IO playback coroutine owns AudioTrack stop/release.
+            player?.requestStop()
         } finally {
             player = null
             if (!keepFocus) {
