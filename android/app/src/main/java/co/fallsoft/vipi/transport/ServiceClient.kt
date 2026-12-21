@@ -415,7 +415,9 @@ internal class ServiceClient(
                 }
             if (result.first in 200..299) return result.second
             val retryAfterMs = result.third
-            val error = result.second.optString("error", "service_unavailable")
+            val error =
+                (if (!result.second.has("error") || result.second.isNull("error")) null
+                else result.second.opt("error") as? String) ?: "service_unavailable"
             recordCooldownIfNeeded(scope, result.first, error, retryAfterMs)
             // An older FastAPI deployment has no invitation route. A structured 404 from the
             // invitation handler (for example profile_required) retains its account semantics.
@@ -424,7 +426,7 @@ internal class ServiceClient(
                     path in setOf("/v1/invitations", "/v1/invitations/draft") &&
                     result.first == 404 &&
                     !result.second.has("error") &&
-                    result.second.optString("detail") == "Not Found"
+                    result.second.opt("detail") == "Not Found"
             )
                 throw ServiceFailure(404, "invitation_endpoint_missing")
             if (
@@ -432,10 +434,14 @@ internal class ServiceClient(
                     path in setOf("/v1/auth/magic/start", "/v1/auth/magic/verify") &&
                     result.first == 404 &&
                     !result.second.has("error") &&
-                    result.second.optString("detail") == "Not Found"
+                    result.second.opt("detail") == "Not Found"
             )
                 throw ServiceFailure(404, "magic_auth_unavailable")
-            val nextChangeAt = result.second.optString("next_change_at", "").ifBlank { null }
+            val nextChangeAt =
+                (if (!result.second.has("next_change_at") || result.second.isNull("next_change_at"))
+                        null
+                    else result.second.opt("next_change_at") as? String)
+                    ?.ifBlank { null }
             if (
                 authenticated &&
                     attempt == 0 &&

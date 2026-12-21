@@ -202,7 +202,7 @@ internal class GroupsAPI(
                 JSONObject().put("claim_token", claimToken).put("request_id", request),
                 device,
             )
-        return if (response.optString("status", "") == "pending_approval") {
+        return if (response.optNonNullString("status") == "pending_approval") {
             GroupInviteLinkJoinResult.PendingApproval(
                 groupId = response.uuid("group_id"),
                 requestId = response.uuid("request_id"),

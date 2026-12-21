@@ -302,7 +302,7 @@ internal suspend fun GroupsSession.leaveGroupMutation(group: GroupSnapshot): Boo
 internal fun GroupsSession.pendingCreateOperationTitle(): String? =
     store.vault.transaction {
         store.vault.get("group-operation", "create")?.let {
-            GroupsStore.json(it).optString("title").takeIf(String::isNotEmpty)
+            GroupsStore.json(it).optNonNullString("title")?.takeIf(String::isNotEmpty)
         }
     }
 

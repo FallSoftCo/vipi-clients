@@ -58,8 +58,9 @@ internal data class GroupSenderKeyMeta(
         fun parse(o: JSONObject): GroupSenderKeyMeta {
             val gid = UUID.fromString(o.getString("group_id"))
             val distId =
-                o.optString("distribution_id", "").takeIf { it.isNotEmpty() }?.let(UUID::fromString)
-                    ?: gid
+                o.optNonNullString("distribution_id")
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let(UUID::fromString) ?: gid
             val distObj = o.optJSONObject("distributed_to_devices") ?: JSONObject()
             val distributed = LinkedHashMap<UUID, UUID>(distObj.length())
             for (k in distObj.keys()) {
@@ -77,7 +78,7 @@ internal data class GroupSenderKeyMeta(
                 distributedToDevices = distributed,
                 needsRotation = o.optBoolean("needs_rotation", false),
                 hasLocalKey = o.optBoolean("has_local_key", false),
-                lastRotationReason = o.optString("last_rotation_reason", "").ifEmpty { null },
+                lastRotationReason = o.optNonNullString("last_rotation_reason")?.ifEmpty { null },
             )
         }
     }
@@ -484,9 +485,9 @@ internal class GroupsV2SenderKeys(
         if (
             existing != null &&
                 existing.optInt("expected_epoch", -1) == expectedEpoch &&
-                existing.optString("kind") == kind
+                existing.optNonNullString("kind") == kind
         ) {
-            val cachedB64 = existing.optString("ciphertext_b64", "")
+            val cachedB64 = existing.optNonNullString("ciphertext_b64").orEmpty()
             if (cachedB64.isNotEmpty()) {
                 val cached = runCatching { Base64.getDecoder().decode(cachedB64) }.getOrNull()
                 if (cached != null && cached.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {

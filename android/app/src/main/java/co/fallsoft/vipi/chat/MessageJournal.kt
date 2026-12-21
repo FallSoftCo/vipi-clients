@@ -605,7 +605,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                             vault,
                             envelope.sender,
                         ) &&
-                        it.creditorId.equals(envelope.sender.toString(), ignoreCase = true)
+                        it.creditorId == envelope.sender.toString().lowercase(java.util.Locale.ROOT)
                 },
         )
     }

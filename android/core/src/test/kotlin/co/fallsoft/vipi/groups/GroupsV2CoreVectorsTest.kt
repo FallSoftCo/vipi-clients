@@ -805,4 +805,23 @@ class GroupsV2CoreVectorsTest {
             bsPacket.encodeRaw().toString(Charsets.UTF_8),
         )
     }
+
+    @Test
+    fun titleKeyEpochBindingVectorsDecodeAndCheckEpochMatch() {
+        val cases = root.obj("title_key_epoch_binding_vectors").arr("cases")
+        assertEquals(3, cases.size)
+        for (raw in cases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val packet = BootstrapRosterPacket.decodeAndVerify(decodeHex(c.str("zlib_hex")))
+            assertEquals("epoch $name", c.long("packet_epoch").toInt(), packet.epoch)
+            assertEquals("rosterHash $name", c.str("expected_roster_hash"), packet.rosterHash)
+            assertEquals("titleKey $name", c.str("expected_title_key_b64"), packet.titleKeyB64)
+            assertEquals(
+                "epochMatches $name",
+                c.bool("expected_epoch_matches"),
+                packet.epoch == c.long("envelope_epoch").toInt(),
+            )
+        }
+    }
 }

@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -253,18 +252,26 @@ internal data class PendingSkdmRequest(
 ) {
     companion object {
         fun parse(o: JSONObject): PendingSkdmRequest {
-            val rawRequestedAt = o.optNonNullString("requested_at") ?: ""
-            val parsedMs =
-                rawRequestedAt
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
+            val rawRequestedAt = o.optNonNullString("requested_at")
+            require(!rawRequestedAt.isNullOrBlank()) { "Missing requested_at on SKDM request" }
+            val parsedMs = OffsetDateTime.parse(rawRequestedAt).toInstant().toEpochMilli()
             return PendingSkdmRequest(
-                groupId = o.uuid("group_id"),
-                requesterId = o.uuid("requester_id"),
-                requesterDeviceId = o.uuid("requester_device_id"),
+                groupId = o.canonicalLowerUuid("group_id"),
+                requesterId = o.canonicalLowerUuid("requester_id"),
+                requesterDeviceId = o.canonicalLowerUuid("requester_device_id"),
                 requestedAt = rawRequestedAt,
                 requestedAtMs = parsedMs,
             )
+        }
+
+        fun parseResponse(response: JSONObject): List<PendingSkdmRequest> =
+            response.getJSONArray("requests").objects().map(PendingSkdmRequest::parse)
+
+        fun parseResponseJson(rawJson: String): List<PendingSkdmRequest> {
+            require(rawJson.trimStart().startsWith('{')) {
+                "SKDM requests response must be a JSON object"
+            }
+            return parseResponse(JSONObject(rawJson))
         }
     }
 }
@@ -280,8 +287,8 @@ internal class GroupsV2Api(
             val count = response.optInt("member_count", 1)
             val push =
                 response
-                    .optString("push_level", "")
-                    .takeIf { it.isNotEmpty() }
+                    .optNonNullString("push_level")
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let(GroupPushLevel::fromWire)
                     ?: GroupsV2Policy.behaviorFor(count).defaultPushLevel
             return GroupDetailDeltaResult.Unchanged(
@@ -415,9 +422,7 @@ internal class GroupsV2Api(
     suspend fun pendingSkdmRequests(): List<PendingSkdmRequest> =
         try {
             val response = transport.request("GET", "/v1/groups/skdm-requests", null, device)
-            response.optJSONArray("requests")?.objects()?.mapNotNull { obj ->
-                suspendRunCatching { PendingSkdmRequest.parse(obj) }.getOrNull()
-            } ?: emptyList()
+            PendingSkdmRequest.parseResponse(response)
         } catch (failure: ServiceFailure) {
             if (failure.status == 404) emptyList() else throw failure
         }

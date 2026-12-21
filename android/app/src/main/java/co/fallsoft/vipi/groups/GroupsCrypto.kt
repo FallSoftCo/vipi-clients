@@ -12,6 +12,7 @@ import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.time.Instant
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -422,7 +423,7 @@ internal class GroupsCrypto(
                 approved.revision == revision &&
                 approved.contains(envelope.sender) &&
                 approved.contains(vault.account)
-        val features = ChatFeatures.parse(payload, text)
+        val features = parseIncomingGroupFeatures(payload, text, envelope.sender)
         var message =
             GroupMessage(
                 item.message,
@@ -554,6 +555,19 @@ internal class GroupsCrypto(
     }
 
     companion object {
+        internal fun parseIncomingGroupFeatures(
+            payload: JSONObject,
+            text: String,
+            sender: UUID,
+        ): ChatFeatures {
+            val senderKey = sender.toString().lowercase(Locale.ROOT)
+            val raw = ChatFeatures.parse(payload, text)
+            return raw.copy(
+                callMe = null,
+                paymentRequest = raw.paymentRequest?.takeIf { it.creditorId == senderKey },
+            )
+        }
+
         internal fun buildFanoutRequestBody(
             message: GroupMessage,
             epoch: Int,

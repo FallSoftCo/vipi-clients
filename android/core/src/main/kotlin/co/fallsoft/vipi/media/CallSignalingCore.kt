@@ -174,6 +174,10 @@ data class CallSignalPayload(
         private val ALLOWED_CLIP_MIMES =
             setOf("audio/mp4", "audio/aac", "audio/ogg", "audio/opus", "audio/webm")
 
+        private fun rawClipBase64(entries: Map<String, CollabJsonValue>): CollabJsonValue? =
+            if (entries.containsKey("clip_data_b64")) entries["clip_data_b64"]
+            else entries["clip_b64"]
+
         private fun isValidSdp(raw: String): Boolean {
             if (raw.isBlank()) return false
             if (raw.toByteArray(Charsets.UTF_8).size > MAX_SDP_BYTES) return false
@@ -251,7 +255,7 @@ data class CallSignalPayload(
                     else -> return null
                 }
             val clipBase64 =
-                when (val v = e["clip_data_b64"] ?: e["clip_b64"]) {
+                when (val v = rawClipBase64(e)) {
                     null,
                     CollabJsonValue.Null -> null
                     is CollabJsonValue.Str ->
@@ -381,9 +385,14 @@ object SdpAudioPolicy {
         for (rawLine in sdp.split('\n')) {
             val line = rawLine.trimEnd('\r')
             if (line.startsWith("m=audio ")) hasAudio = true
-            else if (line.startsWith("a=ice-ufrag:") && line.length > "a=ice-ufrag:".length)
+            else if (
+                line.startsWith("a=ice-ufrag:") &&
+                    line.substring("a=ice-ufrag:".length).isNotBlank()
+            )
                 hasIceUfrag = true
-            else if (line.startsWith("a=ice-pwd:") && line.length > "a=ice-pwd:".length)
+            else if (
+                line.startsWith("a=ice-pwd:") && line.substring("a=ice-pwd:".length).isNotBlank()
+            )
                 hasIcePwd = true
         }
         return hasAudio && hasIceUfrag && hasIcePwd && extractDtlsFingerprints(sdp).isNotEmpty()

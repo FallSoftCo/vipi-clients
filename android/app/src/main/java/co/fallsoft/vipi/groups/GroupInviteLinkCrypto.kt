@@ -104,8 +104,8 @@ internal object GroupInviteLinkCrypto {
                 }
             val o = JSONObject(cipher.doFinal(body).toString(Charsets.UTF_8))
             val titleKey =
-                o.optString("title_key", "")
-                    .takeIf { it.isNotEmpty() }
+                o.optNonNullString("title_key")
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let(Base64.getDecoder()::decode)
                     ?.takeIf { it.size == 32 }
             GroupInviteLinkPreviewPackage(

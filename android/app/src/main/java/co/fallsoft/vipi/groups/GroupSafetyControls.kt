@@ -74,7 +74,7 @@ internal object GroupSafetyFilter {
     ): List<GroupMessage> = messages.filter {
         it.sender != account &&
             it.delivery == GroupDelivery.RECEIVED &&
-            it.features.reaction == null &&
+            !it.features.isNonTimelineEvent &&
             it.sender !in blockedPeers &&
             it.text.isNotBlank()
     }

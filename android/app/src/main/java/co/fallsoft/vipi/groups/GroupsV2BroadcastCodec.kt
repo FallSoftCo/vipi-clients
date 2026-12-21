@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.chat.CallMePayload
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.CollabJsonValue
 import co.fallsoft.vipi.chat.CollabWireObject
@@ -101,7 +100,7 @@ internal data class SkdmPeerSkipState(
         fun parse(o: JSONObject): SkdmPeerSkipState =
             SkdmPeerSkipState(
                 deviceId = UUID.fromString(o.getString("device_id")),
-                reason = o.optString("reason", REASON_LOCAL_ERROR),
+                reason = o.optNonNullString("reason") ?: REASON_LOCAL_ERROR,
                 attempts = o.optInt("attempts", 1).coerceAtLeast(1),
                 nextRetryAtMs = o.optLong("next_retry_at_ms", 0L),
             )
@@ -220,7 +219,7 @@ internal object GroupsV2BroadcastCodec {
                 featuresWire.optJSONObject(PeerPaymentProfile.FIELD_NAME)?.toString(),
             paymentRequestJson =
                 featuresWire.optJSONObject(PaymentRequestPayload.FIELD_NAME)?.toString(),
-            callMeJson = featuresWire.optJSONObject(CallMePayload.FIELD_NAME)?.toString(),
+            callMeJson = null,
         )
     }
 
@@ -276,11 +275,18 @@ internal object GroupsV2BroadcastCodec {
         wire.paymentRequestJson?.let {
             featurePayload.put(PaymentRequestPayload.FIELD_NAME, JSONObject(it))
         }
-        wire.callMeJson?.let { featurePayload.put(CallMePayload.FIELD_NAME, JSONObject(it)) }
-        val features = ChatFeatures.parse(featurePayload, wire.text)
-        require(
-            wire.text.isNotBlank() || attachments.isNotEmpty() || features != ChatFeatures.EMPTY
-        ) {
+        // Call-Me pings are strictly 1:1 DM signals; ignore call_me in group broadcasts.
+        val features =
+            GroupsCrypto.parseIncomingGroupFeatures(featurePayload, wire.text, item.senderId)
+        val hasRenderableText =
+            wire.text.codePoints().anyMatch { cp ->
+                cp != 0x0085 &&
+                    cp != 0x00A0 &&
+                    cp !in 0x001C..0x001F &&
+                    !Character.isWhitespace(cp) &&
+                    !Character.isSpaceChar(cp)
+            }
+        require(hasRenderableText || attachments.isNotEmpty() || features != ChatFeatures.EMPTY) {
             "Broadcast message has no renderable content"
         }
 

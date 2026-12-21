@@ -5,11 +5,14 @@ import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.groups.GroupIncoming
+import co.fallsoft.vipi.groups.canonicalLowerUuid
+import co.fallsoft.vipi.groups.optNonNullString
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.DeviceCredential
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.Base64
+import java.util.Locale
 import java.util.Optional
 import java.util.UUID
 import org.json.JSONArray
@@ -442,10 +445,10 @@ internal class MessagingCore(
         certNow: Long? = null,
         isBlocked: (UUID) -> Boolean = { false },
     ): ReceivedOutcome {
+        requireDirectEnvelope(raw)
         if (raw.getInt("cipher_type") != 4) {
             return receiveNonSealedIncoming(raw, account, now, isBlocked)
         }
-        require(!GroupIncoming.hasContext(raw))
         val msgId = UUID.fromString(raw.getString("id"))
         val recipientDevice = UUID.fromString(raw.getString("recipient_device_id"))
         require(recipientDevice == device.id)
@@ -485,7 +488,8 @@ internal class MessagingCore(
             }
             val certValidationMs =
                 resolveCertValidationTimeMs(certNow ?: now, acceptedAtMs, PENDING_CERT_MAX_AGE_MS)
-            val outerSenderDevice = raw.optString("sender_device_id", "").takeIf { it.isNotEmpty() }
+            val outerSenderDevice =
+                raw.optNonNullString("sender_device_id")?.takeIf { it.isNotEmpty() }
             val (senderUUID, clear) =
                 decryptSealedCheckedInTransaction(
                     sealed = ciphertext,
@@ -512,7 +516,7 @@ internal class MessagingCore(
             }
             require(clear.size <= 65536)
             val payload = JSONObject(clear.toString(Charsets.UTF_8))
-            val senderDeviceStr = payload.optString("sender_device_id", "")
+            val senderDeviceStr = payload.optNonNullString("sender_device_id").orEmpty()
             require(senderDeviceStr.isNotEmpty()) {
                 "Missing sender_device_id on sealed message"
             }
@@ -526,23 +530,10 @@ internal class MessagingCore(
             }
             vault.put("peer-device", peerKey, deviceBytes)
             vault.put("incoming-route", msgId.toString(), deviceBytes)
-            if (payload.optString("kind") == "receipt") {
-                require(
-                    payload.getInt("version") == 1 &&
-                        payload.getString("sender") == peerKey &&
-                        payload.getString("recipient") == account.toString()
-                )
-                val type = payload.getString("receipt_type")
-                val ids = payload.getJSONArray("message_ids")
-                val targetState =
-                    when (type) {
-                        "delivery" -> "delivered"
-                        "read" -> "read"
-                        else -> null
-                    }
+            if (payload.optNonNullString("kind") == "receipt") {
+                val (targetState, targetIds) = validateSealedReceipt(payload, senderUUID, account)
                 if (targetState != null) {
-                    repeat(ids.length()) { idx ->
-                        val targetId = UUID.fromString(ids.getString(idx))
+                    for (targetId in targetIds) {
                         val savedOutgoing =
                             vault.get("outgoing", targetId.toString())?.let(StoredChat::parse)
                         if (
@@ -651,6 +642,49 @@ internal class MessagingCore(
                 .toString()
                 .toByteArray(Charsets.UTF_8)
 
+        internal fun requireDirectEnvelope(raw: JSONObject) {
+            require(!GroupIncoming.hasContext(raw)) {
+                "Group-context envelope rejected by direct MessagingCore receiver"
+            }
+        }
+
+        internal fun validateSealedReceipt(
+            payload: JSONObject,
+            authenticatedSender: UUID,
+            recipientAccount: UUID,
+        ): Pair<String?, List<UUID>> {
+            val rawVersion = payload.get("version")
+            require(
+                (rawVersion is Int || rawVersion is Long) && (rawVersion as Number).toLong() == 1L
+            )
+            val senderKey = authenticatedSender.toString().lowercase(Locale.ROOT)
+            val recipientKey = recipientAccount.toString().lowercase(Locale.ROOT)
+            require(
+                payload.canonicalLowerUuid("sender").toString() == senderKey &&
+                    payload.canonicalLowerUuid("recipient").toString() == recipientKey
+            )
+            val ids = payload.getJSONArray("message_ids")
+            val parsedIds =
+                (0 until ids.length()).map { idx ->
+                    val rawId = ids.get(idx)
+                    require(rawId is String && rawId.length == 36) {
+                        "Expected canonical lowercase UUID in sealed receipt message_ids"
+                    }
+                    UUID.fromString(rawId).also {
+                        require(it.toString() == rawId) {
+                            "Expected canonical lowercase UUID in sealed receipt message_ids"
+                        }
+                    }
+                }
+            val targetState =
+                when (payload.getString("receipt_type")) {
+                    "delivery" -> "delivered"
+                    "read" -> "read"
+                    else -> null
+                }
+            return targetState to parsedIds
+        }
+
         private fun parseHandledSealedMarker(
             bytes: ByteArray,
             ciphertextHash: ByteArray,
@@ -660,7 +694,7 @@ internal class MessagingCore(
             val obj = JSONObject(bytes.toString(Charsets.UTF_8))
             val savedHash = Base64.getDecoder().decode(obj.getString("hash"))
             require(savedHash.contentEquals(ciphertextHash)) { "Message ID conflict" }
-            val senderStr = obj.optString("sender", "")
+            val senderStr = obj.optNonNullString("sender").orEmpty()
             return if (senderStr.isNotEmpty()) UUID.fromString(senderStr) else fallbackAccount
         }
     }

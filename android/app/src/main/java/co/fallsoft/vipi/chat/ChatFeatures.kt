@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
+import co.fallsoft.vipi.groups.optNonNullString
 import co.fallsoft.vipi.groups.uuid
 import co.fallsoft.vipi.media.CallSignalPayload
 import java.util.Base64
@@ -145,6 +146,7 @@ internal data class ChatFeatures(
                         .not() &&
                     it.port == 443 &&
                     it.host.contains('.') &&
+                    !it.host.endsWith('.') &&
                     listOf(
                             ".local",
                             ".localhost",
@@ -152,8 +154,11 @@ internal data class ChatFeatures(
                             ".internal",
                             ".corp",
                             ".lan",
+                            ".home",
                             ".home.arpa",
+                            ".test",
                             ".onion",
+                            ".arpa",
                         )
                         .none(it.host::endsWith) &&
                     !it.host.all { c -> c.isDigit() || c == '.' } &&
@@ -201,6 +206,22 @@ internal data class ChatFeatures(
             }
                 .getOrNull()
         }
+
+        private fun parseReaction(f: JSONObject, text: String): MessageReaction? = runCatching {
+            val r = f.getJSONObject("reaction")
+            require(
+                f.keys().asSequence().toSet() == setOf("version", "reaction") &&
+                    text == EVENT_BODY &&
+                    r.has("emoji")
+            )
+            val seq =
+                (r.get("sequence") as? Int)?.takeIf { it > 0 } ?: error("Invalid reaction sequence")
+            val emoji =
+                if (r.isNull("emoji")) null
+                else (r.get("emoji") as String).also { require(validEmoji(it)) }
+            MessageReaction(r.uuid("message_id"), r.uuid("target_sender_id"), seq, emoji)
+        }
+            .getOrNull()
 
         fun parse(o: JSONObject, text: String): ChatFeatures {
             val collabObj = runCatching {
@@ -262,23 +283,7 @@ internal data class ChatFeatures(
                     )
             }
             if (f.has("reaction")) {
-                val parsedReaction = runCatching {
-                    val r = f.getJSONObject("reaction")
-                    require(f.length() == 2 && text == EVENT_BODY && r.has("emoji"))
-                    val seq =
-                        (r.get("sequence") as? Int)?.takeIf { it > 0 }
-                            ?: error("Invalid reaction sequence")
-                    val emoji =
-                        if (r.isNull("emoji")) null
-                        else (r.get("emoji") as String).also { require(validEmoji(it)) }
-                    MessageReaction(
-                        r.uuid("message_id"),
-                        r.uuid("target_sender_id"),
-                        seq,
-                        emoji,
-                    )
-                }
-                    .getOrNull()
+                val parsedReaction = parseReaction(f, text)
                 return if (parsedReaction != null) {
                     ChatFeatures(reaction = parsedReaction)
                 } else if (text == EVENT_BODY) {
@@ -320,7 +325,9 @@ internal data class ChatFeatures(
                         LinkSnapshot(
                             url,
                             title,
-                            thumbnail(l.optString("thumbnail_jpeg").takeIf(String::isNotEmpty)),
+                            thumbnail(
+                                l.optNonNullString("thumbnail_jpeg")?.takeIf(String::isNotEmpty)
+                            ),
                         )
                     }
                         .getOrNull()

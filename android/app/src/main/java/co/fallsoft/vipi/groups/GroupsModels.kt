@@ -62,10 +62,10 @@ internal data class GroupInvitation(
         fun parse(o: JSONObject): GroupInvitation {
             val dec = java.util.Base64.getDecoder()
             val enc =
-                o.optString("encrypted_title", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
+                o.optNonNullString("encrypted_title")?.takeIf { it.isNotEmpty() }?.let(dec::decode)
             val grpEnc =
-                o.optString("group_encrypted_title", "")
-                    .takeIf { it.isNotEmpty() }
+                o.optNonNullString("group_encrypted_title")
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let(dec::decode)
             val createdAtMs =
                 if (o.has("created_at_ms") && !o.isNull("created_at_ms")) {
@@ -108,7 +108,7 @@ internal data class GroupJoinRequest(
                 userId = o.uuid("user_id"),
                 createdAtMs = o.optLong("created_at_ms", 0L),
                 expiresAt = o.getString("expires_at"),
-                state = o.optString("state", "join_requested"),
+                state = o.optNonNullString("state") ?: "join_requested",
             )
     }
 }
@@ -165,15 +165,17 @@ internal data class GroupInviteLinkPreview(
         fun parse(o: JSONObject): GroupInviteLinkPreview {
             val dec = java.util.Base64.getDecoder()
             val encPreview =
-                o.optString("encrypted_preview", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
+                o.optNonNullString("encrypted_preview")
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let(dec::decode)
             val grpEnc =
-                o.optString("group_encrypted_title", "")
-                    .takeIf { it.isNotEmpty() }
+                o.optNonNullString("group_encrypted_title")
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let(dec::decode)
             val proto = o.optInt("protocol_version", 1)
             return GroupInviteLinkPreview(
                 groupId = o.uuid("group_id"),
-                title = o.optString("title", ""),
+                title = o.optNonNullString("title") ?: "",
                 memberCount = o.getInt("member_count"),
                 maxMembers = o.optInt("max_members", GroupsUpgrade.maximumPeopleFor(proto)),
                 alreadyMember = o.optBoolean("already_member", false),
@@ -389,24 +391,24 @@ internal data class GroupSnapshot(
             val maxMembers =
                 o.optInt("max_members", defaultMax).coerceIn(2, GroupsUpgrade.maximumPeopleHardCap)
             val pushLevel =
-                o.optString("push_level", "")
-                    .takeIf { it.isNotEmpty() }
+                o.optNonNullString("push_level")
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let(GroupPushLevel::fromWire)
                     ?: GroupsV2Policy.behaviorFor(count).defaultPushLevel
             val myRole =
-                o.optString("my_role", "").takeIf { it.isNotEmpty() }?.let(GroupRole::parse)
+                o.optNonNullString("my_role")?.takeIf { it.isNotEmpty() }?.let(GroupRole::parse)
             val compact = !hasMembers || o.optBoolean("compact_summary", false)
             val value =
                 GroupSnapshot(
                     id = o.uuid("id"),
-                    title = o.optString("title", ""),
+                    title = o.optNonNullString("title") ?: "",
                     epoch = o.getInt("epoch"),
-                    state = o.optString("state", "active"),
+                    state = o.optNonNullString("state") ?: "active",
                     members = members,
                     invitations = invitations,
                     encryptedTitle =
-                        o.optString("encrypted_title", "")
-                            .takeIf { it.isNotEmpty() }
+                        o.optNonNullString("encrypted_title")
+                            ?.takeIf { it.isNotEmpty() }
                             ?.let(java.util.Base64.getDecoder()::decode),
                     inviteLink = o.optJSONObject("invite_link")?.let(GroupInviteLinkSummary::parse),
                     protocolVersion = proto,
@@ -658,6 +660,14 @@ internal object GroupSelection {
 }
 
 internal fun JSONObject.uuid(name: String): UUID = UUID.fromString(getString(name))
+
+internal fun JSONObject.canonicalLowerUuid(name: String): UUID {
+    val raw = get(name)
+    require(raw is String && raw.length == 36) { "Expected canonical lowercase UUID for $name" }
+    val parsed = UUID.fromString(raw)
+    require(parsed.toString() == raw) { "Expected canonical lowercase UUID for $name" }
+    return parsed
+}
 
 internal fun JSONObject.optNonNullString(name: String): String? =
     if (!has(name) || isNull(name)) null else opt(name) as? String

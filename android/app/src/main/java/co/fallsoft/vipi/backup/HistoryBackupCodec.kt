@@ -101,7 +101,20 @@ internal object HistoryBackupCodec {
 
     private fun parse(bytes: ByteArray): JSONObject = StrictFlatJsonParser.parseObject(bytes)
 
-    private class Validation(private val account: UUID) {
+    internal fun isBackupWhitespace(cp: Int): Boolean =
+        cp == 0x0085 ||
+            cp == 0x00A0 ||
+            cp in 0x001C..0x001F ||
+            Character.isWhitespace(cp) ||
+            Character.isSpaceChar(cp)
+
+    internal fun isBackupBlank(value: String): Boolean =
+        value.codePoints().allMatch(::isBackupWhitespace)
+
+    private fun normalizeDisplayName(raw: Any): Any =
+        if (raw is String && isBackupBlank(raw)) JSONObject.NULL else raw
+
+    internal class Validation(private val account: UUID) {
         var count = 0
             private set
 
@@ -129,17 +142,9 @@ internal object HistoryBackupCodec {
             return (value as Number).toLong().also { require(it in 0..max) }
         }
 
-        private fun normalizeBlankToNull(row: JSONObject, field: String): Any {
-            val raw = row.get(field)
-            if (raw is String && raw.isBlank()) {
-                row.put(field, JSONObject.NULL)
-                return JSONObject.NULL
-            }
-            return raw
-        }
-
-        fun accept(row: JSONObject) {
+        fun accept(row: JSONObject): JSONObject {
             require(!ended && count < MAX_RECORDS)
+            var output = row
             when (row.getString("type")) {
                 "metadata" -> {
                     require(count == 0)
@@ -153,8 +158,14 @@ internal object HistoryBackupCodec {
                     schema(row, "type", "id", "username", "display_name")
                     val peer = uuid(row, "id")
                     require(peer != account && peers.add(peer))
-                    val username = normalizeBlankToNull(row, "username")
-                    val name = normalizeBlankToNull(row, "display_name")
+                    // Username stays strictly regex-validated; only display_name normalizes
+                    // Unicode whitespace-only values to null (without mutating caller input).
+                    val username = row.get("username")
+                    val rawName = row.get("display_name")
+                    val name = normalizeDisplayName(rawName)
+                    if (name !== rawName) {
+                        output = JSONObject(row.toString()).put("display_name", JSONObject.NULL)
+                    }
                     if (username != JSONObject.NULL) {
                         require(
                             username is String && username.matches(Regex("[a-z][a-z0-9_]{2,23}"))
@@ -188,7 +199,9 @@ internal object HistoryBackupCodec {
                     require(row.get("direction") in setOf("incoming", "outgoing"))
                     number(row, "sent_at_ms")
                     val text = row.get("text")
-                    require(text is String && text.isNotBlank() && strictUTF8(text).size <= 32768)
+                    require(
+                        text is String && !isBackupBlank(text) && strictUTF8(text).size <= 32768
+                    )
                 }
                 "end" -> {
                     require(count > 0)
@@ -205,6 +218,7 @@ internal object HistoryBackupCodec {
                 else -> throw IOException("Unsupported backup record")
             }
             count++
+            return output
         }
     }
 
@@ -494,8 +508,8 @@ internal object HistoryBackupCodec {
                     } finally {
                         clear.fill(0)
                     }
-                validation.accept(row)
-                record(row)
+                val normalized = validation.accept(row)
+                record(normalized)
             }
             require(input.read() == -1)
             check()
@@ -542,8 +556,8 @@ internal object HistoryBackupCodec {
                 fun emit(row: JSONObject) {
                     check()
                     val index = validation.count
-                    validation.accept(row)
-                    val clear = strictUTF8(row.toString())
+                    val normalized = validation.accept(row)
+                    val clear = strictUTF8(normalized.toString())
                     require(clear.size <= MAX_CLEAR)
                     val length = intBytes(clear.size + 16)
                     val encrypted =

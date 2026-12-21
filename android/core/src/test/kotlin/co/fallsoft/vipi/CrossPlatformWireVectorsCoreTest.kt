@@ -835,4 +835,87 @@ class CrossPlatformWireVectorsCoreTest {
             assertNull("Expected rejected invite: $url", FriendInvitationLink.username(url))
         }
     }
+
+    @Test
+    fun callSignalDtlsAndTabSplitBoundaryCasesMatchGoldenVectors() {
+        // call_signal.boundary_cases
+        val csBoundary = root.obj("call_signal").obj("boundary_cases")
+        for (raw in csBoundary.arr("sdp_control_char_cases")) {
+            val c = raw as CollabJsonValue.Obj
+            assertNull(c.str("name"), CallSignalPayload.parseJson(c.str("wire_json")))
+        }
+        val emptyMid = csBoundary.obj("ice_empty_sdp_mid")
+        val parsedIce =
+            requireNotNull(CallSignalPayload.parseJson(emptyMid.str("wire_json"))) {
+                emptyMid.str("name")
+            }
+        assertEquals(emptyMid.str("expected_android_sdp_mid"), parsedIce.ice?.sdpMid)
+        val mimeOnly = csBoundary.obj("instant_clip_mime_only")
+        assertNull(mimeOnly.str("name"), CallSignalPayload.parseJson(mimeOnly.str("wire_json")))
+
+        // Explicit "clip_data_b64": null must block fallback to legacy alias "clip_b64", whereas
+        // omitting "clip_data_b64" accepts "clip_b64".
+        val clipNullOverride =
+            """{"version":1,"call_id":"c1111111-1111-4111-8111-111111111111","type":"instant_clip","sent_at_ms":1765670400000,"clip_id":"d1111111-1111-4111-8111-111111111111","clip_data_b64":null,"clip_b64":"AQID","clip_duration_ms":500,"clip_mime":"audio/mp4"}"""
+        assertNull(CallSignalPayload.parseJson(clipNullOverride))
+        val clipAliasOnly =
+            """{"version":1,"call_id":"c1111111-1111-4111-8111-111111111111","type":"instant_clip","sent_at_ms":1765670400000,"clip_id":"d1111111-1111-4111-8111-111111111111","clip_b64":"AQID","clip_duration_ms":500,"clip_mime":"audio/mp4"}"""
+        assertEquals("AQID", CallSignalPayload.parseJson(clipAliasOnly)?.clipBase64)
+
+        // sdp_audio_policy.dtls_boundary_cases + whitespace-only ICE credentials
+        for (raw in root.obj("sdp_audio_policy").arr("dtls_boundary_cases")) {
+            val c = raw as CollabJsonValue.Obj
+            assertEquals(
+                c.str("name"),
+                c.bool("expected_has_valid_dtls_sdp"),
+                SdpAudioPolicy.hasValidDtlsFingerprint(c.str("sdp")),
+            )
+        }
+        val fpLine =
+            "a=fingerprint:sha-256 " +
+                "a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:" +
+                "01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\n"
+        assertFalse(
+            SdpAudioPolicy.hasValidDtlsFingerprint(
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:   \r\na=ice-pwd:pw\r\n$fpLine"
+            )
+        )
+        assertFalse(
+            SdpAudioPolicy.hasValidDtlsFingerprint(
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=ice-ufrag:u\r\na=ice-pwd:   \r\n$fpLine"
+            )
+        )
+
+        // collab_obj.boundary_cases.tab_split_zero_total_minor
+        val zeroCase =
+            root.obj("collab_obj").obj("boundary_cases").obj("tab_split_zero_total_minor")
+        val zeroParsed =
+            requireNotNull(CollabWireObject.parseJson(zeroCase.str("wire_json"))) {
+                zeroCase.str("name")
+            }
+        assertEquals(zeroCase.str("expected_digest"), zeroParsed.digest)
+        assertEquals(
+            zeroCase.long("expected_total_minor"),
+            TabSplitCollabCodec.totalMinor(zeroParsed),
+        )
+        assertTrue(TabSplitCollabCodec.sharesMinor(zeroParsed).isEmpty())
+        for (badTotal in listOf(0L, -100L, PaymentRequestPayload.MAX_AMOUNT_MINOR + 1L)) {
+            val badSplit =
+                TabSplitCollabCodec.createSplitObject(
+                    splitId = "a8888888-8888-4888-8888-888888888888",
+                    title = "Bad Total",
+                    currency = "USD",
+                    totalMinor = badTotal,
+                    creditorId = "11111111-1111-4111-8111-111111111111",
+                    sharesMinor = emptyMap(),
+                    groupId = null,
+                    nowMs = 1_765_670_400_000L,
+                )
+            assertEquals(
+                "Expected totalMinor() to reject $badTotal",
+                0L,
+                TabSplitCollabCodec.totalMinor(badSplit),
+            )
+        }
+    }
 }

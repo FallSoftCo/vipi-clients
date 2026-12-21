@@ -30,7 +30,10 @@ internal class GroupsStore(val vault: VaultStore) {
             GroupCreationDraft(
                 fields.getString("title"),
                 (0 until people.length()).map { UUID.fromString(people.getString(it)) }.toSet(),
-                fields.optString("created_group").takeIf(String::isNotEmpty)?.let(UUID::fromString),
+                fields
+                    .optNonNullString("created_group")
+                    ?.takeIf(String::isNotEmpty)
+                    ?.let(UUID::fromString),
             )
         }
     }
@@ -151,7 +154,7 @@ internal class GroupsStore(val vault: VaultStore) {
             return it.toString(Charsets.UTF_8)
         }
         return vault.get("group-preferences", group.toString())?.let { data ->
-            json(data).optString("draft", "")
+            json(data).optNonNullString("draft") ?: ""
         } ?: ""
     }
 
@@ -194,7 +197,8 @@ internal class GroupsStore(val vault: VaultStore) {
                     } else emptySet()
                 val draftText =
                     vault.get(GROUP_DRAFT_KIND, group.toString())?.toString(Charsets.UTF_8)
-                        ?: o.optString("draft", "")
+                        ?: o.optNonNullString("draft")
+                        ?: ""
                 GroupPreferences(
                     muted = o.optBoolean("muted", false),
                     read = readSet,
@@ -602,7 +606,7 @@ internal class GroupsStore(val vault: VaultStore) {
         }
         if (!eligible(value)) return
         val existingLatest =
-            saved.optString("latest").takeIf(String::isNotEmpty)?.let { id ->
+            saved.optNonNullString("latest")?.takeIf(String::isNotEmpty)?.let { id ->
                 runCatching { UUID.fromString(id) }
                     .getOrNull()
                     ?.let {
@@ -645,7 +649,7 @@ internal class GroupsStore(val vault: VaultStore) {
         val cached = vault.get("group-inbox", key)?.let(::json)
         if (cached != null) {
             val latest =
-                cached.optString("latest").takeIf(String::isNotEmpty)?.let { id ->
+                cached.optNonNullString("latest")?.takeIf(String::isNotEmpty)?.let { id ->
                     vault.get("group-message", "$group/$id")?.let { GroupMessage.parse(json(it)) }
                 }
             return@transaction latest to cached.getInt("unread")

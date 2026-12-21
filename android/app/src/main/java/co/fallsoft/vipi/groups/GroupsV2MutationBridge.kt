@@ -38,7 +38,7 @@ internal fun enqueuePendingV2ControlInTransaction(
     val existingId =
         vault.get(GroupsV2SenderKeys.KIND_V2_CONTROL_OUTBOX, key)?.let { raw ->
             runCatching {
-                GroupsStore.json(raw).optString("message_id", "").takeIf { it.isNotEmpty() }
+                GroupsStore.json(raw).optNonNullString("message_id")?.takeIf { it.isNotEmpty() }
             }
                 .getOrNull()
         }
@@ -80,8 +80,8 @@ internal fun listPendingV2Controls(vault: VaultStore, groupId: UUID): List<Pendi
                                 ?.let(targets::add)
                         }
                         val messageId =
-                            obj.optString("message_id", "")
-                                .takeIf { it.isNotEmpty() }
+                            obj.optNonNullString("message_id")
+                                ?.takeIf { it.isNotEmpty() }
                                 ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
                                 ?: UUID.nameUUIDFromBytes(
                                     "v2-control:$key".toByteArray(Charsets.UTF_8)
