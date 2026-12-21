@@ -1090,7 +1090,7 @@
     <string name="group_member_actions_desc" formatted="false">Actions du membre</string>
     <string name="group_members_show_all">Afficher les %1$d membres</string>
     <string name="group_members_show_fewer" formatted="false">Afficher moins de membres</string>
-    <string name="group_member_needs_approval_badge" formatted="false">Approbation requise</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Chiffrement en attente</string>
     <string name="chat_gestures_banner_short" formatted="false">Toucher · Maintenir · Double tap · Glisser · Réagir</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
     <string name="chat_gestures_tap_title" formatted="false">Toucher un message</string>
@@ -1307,7 +1307,7 @@
     <string name="group_resync_encryption_action" formatted="false">Resynchroniser le chiffrement</string>
     <string name="group_resync_sent_notice" formatted="false">Resynchronisation du chiffrement envoyée.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">Le chiffrement doit être resynchronisé</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">Demandez à un administrateur d’appuyer sur Resynchroniser le chiffrement pour vous dans Infos du groupe. Vous pouvez toujours lire vos messages enregistrés ici.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">La confirmation du chiffrement est toujours en attente sur cet appareil. Demandez à un administrateur du groupe d’appuyer sur Resynchroniser le chiffrement pour vous dans Infos du groupe. Vous pouvez toujours lire vos messages enregistrés ici.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">La réinstallation a effacé les clés de chiffrement de ce groupe sur cet appareil. Quittez ce groupe et créez-en un nouveau pour continuer.</string>
     <string name="group_v2_block_detail" formatted="false">Les messages entre vous s’arrêteront et ses futurs messages dans ce groupe seront masqués sur votre appareil. Vous resterez dans ce groupe.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">Réinitialisez ce lien pour changer si les nouveaux membres rejoignent automatiquement ou sur approbation.</string>

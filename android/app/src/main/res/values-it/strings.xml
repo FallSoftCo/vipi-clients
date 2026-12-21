@@ -1090,7 +1090,7 @@
     <string name="group_member_actions_desc" formatted="false">Azioni membro</string>
     <string name="group_members_show_all">Mostra tutti i %1$d membri</string>
     <string name="group_members_show_fewer" formatted="false">Mostra meno membri</string>
-    <string name="group_member_needs_approval_badge" formatted="false">Richiede approvazione</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Crittografia in sospeso</string>
     <string name="chat_gestures_banner_short" formatted="false">Tocca · Tieni · Doppio tocco · Scorri · Reagisci</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guida</string>
     <string name="chat_gestures_tap_title" formatted="false">Tocca un messaggio</string>
@@ -1307,7 +1307,7 @@
     <string name="group_resync_encryption_action" formatted="false">Risincronizza crittografia</string>
     <string name="group_resync_sent_notice" formatted="false">Risincronizzazione della crittografia inviata.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">La crittografia va risincronizzata</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">Chiedi a un amministratore di toccare Risincronizza crittografia per te in Info gruppo. Puoi comunque leggere i messaggi salvati qui.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">La conferma della crittografia è ancora in sospeso su questo dispositivo. Chiedi a un amministratore del gruppo di toccare Risincronizza crittografia per te in Info sul gruppo. Puoi comunque leggere i messaggi salvati qui.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">La reinstallazione ha cancellato le chiavi di crittografia di questo gruppo su questo dispositivo. Esci da questo gruppo e creane uno nuovo per continuare.</string>
     <string name="group_v2_block_detail" formatted="false">I messaggi tra voi si interromperanno e i suoi futuri messaggi in questo gruppo verranno nascosti sul tuo dispositivo. Resterai in questo gruppo.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">Reimposta questo link per cambiare se i nuovi membri entrano automaticamente o con approvazione.</string>

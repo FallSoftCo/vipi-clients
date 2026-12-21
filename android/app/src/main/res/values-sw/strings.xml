@@ -1090,7 +1090,7 @@
     <string name="group_member_actions_desc" formatted="false">Vitendo vya mwanachama</string>
     <string name="group_members_show_all">Onyesha wanachama wote %1$d</string>
     <string name="group_members_show_fewer" formatted="false">Onyesha wanachama wachache</string>
-    <string name="group_member_needs_approval_badge" formatted="false">Inahitaji idhini</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Usimbaji unasubiri</string>
     <string name="chat_gestures_banner_short" formatted="false">Gusa · Shikilia · Gusa mara mbili · Telezesha · Itikia</string>
     <string name="chat_gestures_banner_guide" formatted="false">Mwongozo</string>
     <string name="chat_gestures_tap_title" formatted="false">Gusa ujumbe</string>
@@ -1307,7 +1307,7 @@
     <string name="group_resync_encryption_action" formatted="false">Sawazisha tena usimbaji</string>
     <string name="group_resync_sent_notice" formatted="false">Usawazishaji wa usimbaji umetumwa.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">Usimbaji unahitaji kusawazishwa tena</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">Mwombe msimamizi wa kikundi aguse Sawazisha tena usimbaji kwa ajili yako katika Maelezo ya kikundi. Bado unaweza kusoma ujumbe uliohifadhiwa hapa.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Uthibitishaji wa usimbaji bado unasubiri kwenye kifaa hiki. Mwombe msimamizi wa kikundi aguse Sawazisha tena usimbaji kwa ajili yako katika Taarifa za kikundi. Bado unaweza kusoma ujumbe uliohifadhiwa hapa.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Kusakinisha upya kulifuta funguo za usimbaji za kikundi hiki kwenye kifaa hiki. Ondoka kwenye kikundi hiki na uanze kipya ili kuendelea kutuma ujumbe.</string>
     <string name="group_v2_block_detail" formatted="false">Ujumbe kati yenu utasimama na ujumbe wao wa baadaye katika kikundi hiki utafichwa kwenye kifaa chako. Utabaki kwenye kikundi hiki.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">Weka upya kiungo hiki ili kubadilisha ikiwa watu wapya watajiunga moja kwa moja au watahitaji idhini.</string>

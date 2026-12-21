@@ -38521,6 +38521,88 @@
         }
       }
     },
+    "Encryption pending" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التشفير قيد الانتظار"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselung ausstehend"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrado pendiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrement en attente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crittografia in sospeso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暗号化の確認待ち"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호화 확인 대기"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criptografia pendente"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criptografia pendente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encriptação pendente"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usimbaji fiche unasubiri"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加密待确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加密待確認"
+          }
+        }
+      }
+    },
     "End" : {
       "localizations" : {
         "ar" : {
@@ -44615,178 +44697,178 @@
         }
       }
     },
-    "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or leave and rejoin the group." : {
+    "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or leave and rejoin the group." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يتم تأكيد تشفير المجموعة على هذا الجهاز بعد. اطلب من أحد المشرفين إعادة مزامنة عضويتك، أو غادر المجموعة وانضم إليها مجددًا."
+            "value" : "تأكيد تشفير المجموعة لا يزال قيد الانتظار على هذا الجهاز. اطلب من أحد مشرفي المجموعة النقر على إعادة مزامنة التشفير لك، أو غادر المجموعة وانضم إليها مجددًا."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Gruppenverschlüsselung wurde auf diesem Gerät noch nicht bestätigt. Bitte einen Admin, deine Mitgliedschaft neu zu synchronisieren, oder verlasse die Gruppe und tritt erneut bei."
+            "value" : "Die Bestätigung der Gruppenverschlüsselung steht auf diesem Gerät noch aus. Bitte einen Gruppenadmin, für dich auf „Verschlüsselung neu synchronisieren“ zu tippen, oder verlasse die Gruppe und tritt erneut bei."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or leave and rejoin the group."
+            "value" : "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or leave and rejoin the group."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El cifrado del grupo aún no se ha confirmado en este dispositivo. Pide a un administrador que vuelva a sincronizar tu membresía, o sal y vuelve a unirte al grupo."
+            "value" : "La confirmación del cifrado del grupo aún está pendiente en este dispositivo. Pide a un administrador del grupo que toque Resincronizar cifrado para ti, o sal y vuelve a unirte al grupo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le chiffrement du groupe n’a pas encore été confirmé sur cet appareil. Demandez à un administrateur de resynchroniser votre adhésion, ou quittez le groupe puis rejoignez-le."
+            "value" : "La confirmation du chiffrement du groupe est toujours en attente sur cet appareil. Demandez à un administrateur du groupe d’appuyer sur Resynchroniser le chiffrement pour vous, ou quittez le groupe puis rejoignez-le."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La crittografia del gruppo non è ancora stata confermata su questo dispositivo. Chiedi a un amministratore di risincronizzare la tua partecipazione oppure esci e rientra nel gruppo."
+            "value" : "La conferma della crittografia del gruppo è ancora in sospeso su questo dispositivo. Chiedi a un amministratore del gruppo di toccare Risincronizza crittografia per te oppure esci e rientra nel gruppo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスではグループの暗号化がまだ確認されていません。管理者にメンバーシップの再同期を依頼するか、グループを退出して再度参加してください。"
+            "value" : "このデバイスではグループの暗号化の確認がまだ完了していません。グループ管理者にあなたの「暗号化を再同期」をタップするよう依頼するか、グループを退出して再度参加してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기에서 그룹 암호화가 아직 확인되지 않았습니다. 관리자에게 멤버십 재동기화를 요청하거나 그룹에서 나갔다가 다시 참여하세요."
+            "value" : "이 기기에서 그룹 암호화 확인이 아직 대기 중입니다. 그룹 관리자에게 암호화 다시 동기화를 탭해 달라고 요청하거나 그룹에서 나갔다가 다시 참여하세요."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A criptografia do grupo ainda não foi confirmada neste dispositivo. Peça a um administrador para ressincronizar sua participação ou saia e entre novamente no grupo."
+            "value" : "A confirmação da criptografia do grupo ainda está pendente neste dispositivo. Peça a um administrador do grupo para tocar em Ressincronizar criptografia para você ou saia e entre novamente no grupo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A criptografia do grupo ainda não foi confirmada neste dispositivo. Peça a um administrador para ressincronizar sua participação ou saia e entre novamente no grupo."
+            "value" : "A confirmação da criptografia do grupo ainda está pendente neste dispositivo. Peça a um administrador do grupo para tocar em Ressincronizar criptografia para você ou saia e entre novamente no grupo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A encriptação do grupo ainda não foi confirmada neste dispositivo. Peça a um administrador para ressincronizar a sua participação ou saia e volte a entrar no grupo."
+            "value" : "A confirmação da encriptação do grupo ainda está pendente neste dispositivo. Peça a um administrador do grupo para tocar em Ressincronizar encriptação para si ou saia e volte a entrar no grupo."
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usimbaji fiche wa kikundi bado haujathibitishwa kwenye kifaa hiki. Mwombe msimamizi asawazishe tena uanachama wako, au ondoka kisha ujiunge tena na kikundi."
+            "value" : "Uthibitishaji wa usimbaji fiche wa kikundi bado unasubiri kwenye kifaa hiki. Mwombe msimamizi wa kikundi aguse Sawazisha upya usimbaji fiche kwa ajili yako, au ondoka kisha ujiunge tena na kikundi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备尚未确认群组加密。请让管理员重新同步您的成员身份，或退出后重新加入该群组。"
+            "value" : "此设备的群组加密确认仍在等待中。请让群组管理员为你轻点“重新同步加密”，或退出后重新加入该群组。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置尚未確認群組加密。請聯絡管理員重新同步您的成員身分，或退出後重新加入該群組。"
+            "value" : "此裝置的群組加密確認仍在等待中。請聯絡群組管理員為您點一下「重新同步加密」，或退出後重新加入該群組。"
           }
         }
       }
     },
-    "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or open Group info to leave." : {
+    "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or open Group info to leave." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يتم تأكيد تشفير المجموعة على هذا الجهاز بعد. اطلب من أحد المشرفين إعادة مزامنة عضويتك، أو افتح معلومات المجموعة للمغادرة."
+            "value" : "تأكيد تشفير المجموعة لا يزال قيد الانتظار على هذا الجهاز. اطلب من أحد مشرفي المجموعة النقر على إعادة مزامنة التشفير لك، أو افتح معلومات المجموعة للمغادرة."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Gruppenverschlüsselung wurde auf diesem Gerät noch nicht bestätigt. Bitte einen Admin, deine Mitgliedschaft neu zu synchronisieren, oder öffne die Gruppeninfo zum Verlassen."
+            "value" : "Die Bestätigung der Gruppenverschlüsselung steht auf diesem Gerät noch aus. Bitte einen Gruppenadmin, für dich auf „Verschlüsselung neu synchronisieren“ zu tippen, oder öffne die Gruppeninfo zum Verlassen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or open Group info to leave."
+            "value" : "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or open Group info to leave."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El cifrado del grupo aún no se ha confirmado en este dispositivo. Pide a un administrador que vuelva a sincronizar tu membresía, o abre la información del grupo para salir."
+            "value" : "La confirmación del cifrado del grupo aún está pendiente en este dispositivo. Pide a un administrador del grupo que toque Resincronizar cifrado para ti, o abre Información del grupo para salir."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le chiffrement du groupe n’a pas encore été confirmé sur cet appareil. Demandez à un administrateur de resynchroniser votre adhésion, ou ouvrez les infos du groupe pour quitter."
+            "value" : "La confirmation du chiffrement du groupe est toujours en attente sur cet appareil. Demandez à un administrateur du groupe d’appuyer sur Resynchroniser le chiffrement pour vous, ou ouvrez les infos du groupe pour quitter."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La crittografia del gruppo non è ancora stata confermata su questo dispositivo. Chiedi a un amministratore di risincronizzare la tua partecipazione oppure apri le info del gruppo per uscire."
+            "value" : "La conferma della crittografia del gruppo è ancora in sospeso su questo dispositivo. Chiedi a un amministratore del gruppo di toccare Risincronizza crittografia per te oppure apri Info sul gruppo per uscire."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスではグループの暗号化がまだ確認されていません。管理者にメンバーシップの再同期を依頼するか、グループ情報を開いて退出してください。"
+            "value" : "このデバイスではグループの暗号化の確認がまだ完了していません。グループ管理者にあなたの「暗号化を再同期」をタップするよう依頼するか、グループ情報を開いて退出してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기에서 그룹 암호화가 아직 확인되지 않았습니다. 관리자에게 멤버십 재동기화를 요청하거나 그룹 정보를 열어 나가세요."
+            "value" : "이 기기에서 그룹 암호화 확인이 아직 대기 중입니다. 그룹 관리자에게 암호화 다시 동기화를 탭해 달라고 요청하거나 그룹 정보를 열어 나가세요."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A criptografia do grupo ainda não foi confirmada neste dispositivo. Peça a um administrador para ressincronizar sua participação ou abra as informações do grupo para sair."
+            "value" : "A confirmação da criptografia do grupo ainda está pendente neste dispositivo. Peça a um administrador do grupo para tocar em Ressincronizar criptografia para você ou abra Informações do grupo para sair."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A criptografia do grupo ainda não foi confirmada neste dispositivo. Peça a um administrador para ressincronizar sua participação ou abra as informações do grupo para sair."
+            "value" : "A confirmação da criptografia do grupo ainda está pendente neste dispositivo. Peça a um administrador do grupo para tocar em Ressincronizar criptografia para você ou abra Informações do grupo para sair."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A encriptação do grupo ainda não foi confirmada neste dispositivo. Peça a um administrador para ressincronizar a sua participação ou abra as informações do grupo para sair."
+            "value" : "A confirmação da encriptação do grupo ainda está pendente neste dispositivo. Peça a um administrador do grupo para tocar em Ressincronizar encriptação para si ou abra Informações do grupo para sair."
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usimbaji fiche wa kikundi bado haujathibitishwa kwenye kifaa hiki. Mwombe msimamizi asawazishe tena uanachama wako, au fungua Maelezo ya kikundi ili kuondoka."
+            "value" : "Uthibitishaji wa usimbaji fiche wa kikundi bado unasubiri kwenye kifaa hiki. Mwombe msimamizi wa kikundi aguse Sawazisha upya usimbaji fiche kwa ajili yako, au fungua Taarifa za kikundi ili kuondoka."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备尚未确认群组加密。请让管理员重新同步您的成员身份，或打开群组信息以退出。"
+            "value" : "此设备的群组加密确认仍在等待中。请让群组管理员为你轻点“重新同步加密”，或打开群组信息以退出。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置尚未確認群組加密。請聯絡管理員重新同步您的成員身分，或開啟群組資訊以退出。"
+            "value" : "此裝置的群組加密確認仍在等待中。請聯絡群組管理員為您點一下「重新同步加密」，或開啟群組資訊以退出。"
           }
         }
       }
@@ -63296,88 +63378,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的自然離線語音已就緒。"
-          }
-        }
-      }
-    },
-    "Needs admin approval" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يتطلب موافقة المشرف"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Admin-Genehmigung nötig"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requiere aprobación de administrador"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approbation d’un admin requise"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richiede approvazione admin"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理者の承認が必要"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "관리자 승인 필요"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requer aprovação de admin"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requer aprovação de admin"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Precisa de aprovação de admin"
-          }
-        },
-        "sw" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inahitaji idhini ya msimamizi"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要管理员批准"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需管理員核准"
           }
         }
       }

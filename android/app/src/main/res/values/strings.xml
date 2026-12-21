@@ -1161,7 +1161,7 @@
     <string name="group_member_actions_desc" formatted="false">Member actions</string>
     <string name="group_members_show_all">Show all %1$d members</string>
     <string name="group_members_show_fewer" formatted="false">Show fewer members</string>
-    <string name="group_member_needs_approval_badge" formatted="false">Needs approval</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Encryption pending</string>
     <string name="chat_gestures_banner_short" formatted="false">Tap · Hold · Double-tap · Swipe · React</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
     <string name="chat_gestures_tap_title" formatted="false">Tap a message</string>
@@ -1385,7 +1385,7 @@
     <string name="group_resync_encryption_action" formatted="false">Resync encryption</string>
     <string name="group_resync_sent_notice" formatted="false">Encryption resync sent.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">Encryption needs resync</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">Ask a group admin to tap Resync encryption for you in Group info. You can still read saved messages here.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you in Group info. You can still read saved messages here.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Reinstalling cleared this group’s encryption keys on this device. Leave this group and start a new one to continue messaging.</string>
     <string name="group_v2_block_detail" formatted="false">Messages between you will stop and their future messages in this group will be hidden on your device. You’ll stay in this group.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">Reset this link to change whether new people join automatically or need approval.</string>

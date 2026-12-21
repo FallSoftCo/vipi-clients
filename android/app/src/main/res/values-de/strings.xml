@@ -1090,7 +1090,7 @@
     <string name="group_member_actions_desc" formatted="false">Mitgliedsaktionen</string>
     <string name="group_members_show_all">Alle %1$d Mitglieder anzeigen</string>
     <string name="group_members_show_fewer" formatted="false">Weniger Mitglieder anzeigen</string>
-    <string name="group_member_needs_approval_badge" formatted="false">Genehmigung nötig</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Verschlüsselung ausstehend</string>
     <string name="chat_gestures_banner_short" formatted="false">Tippen · Halten · Doppeltippen · Wischen · Reagieren</string>
     <string name="chat_gestures_banner_guide" formatted="false">Anleitung</string>
     <string name="chat_gestures_tap_title" formatted="false">Nachricht antippen</string>
@@ -1307,7 +1307,7 @@
     <string name="group_resync_encryption_action" formatted="false">Verschlüsselung neu synchronisieren</string>
     <string name="group_resync_sent_notice" formatted="false">Verschlüsselungs-Synchronisierung gesendet.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">Verschlüsselung neu synchronisieren</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">Bitte einen Gruppenadmin, in den Gruppeninfos auf „Verschlüsselung neu synchronisieren“ zu tippen. Gespeicherte Nachrichten bleiben hier lesbar.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">Die Verschlüsselungsbestätigung steht auf diesem Gerät noch aus. Bitte einen Gruppenadmin, in den Gruppeninfos für dich auf „Verschlüsselung neu synchronisieren“ zu tippen. Gespeicherte Nachrichten bleiben hier lesbar.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Durch die Neuinstallation wurden die Schlüssel dieser Gruppe gelöscht. Verlasse diese Gruppe und starte eine neue, um weiterzuschreiben.</string>
     <string name="group_v2_block_detail" formatted="false">Nachrichten zwischen euch werden gestoppt und künftige Gruppennachrichten dieser Person werden auf deinem Gerät ausgeblendet. Du bleibst in dieser Gruppe.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">Setze diesen Link zurück, um zwischen automatischem Beitritt und Admin-Freigabe zu wechseln.</string>

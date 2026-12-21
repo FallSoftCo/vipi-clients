@@ -1080,7 +1080,7 @@
     <string name="group_member_actions_desc" formatted="false">멤버 작업</string>
     <string name="group_members_show_all">전체 %1$d명 보기</string>
     <string name="group_members_show_fewer" formatted="false">멤버 접기</string>
-    <string name="group_member_needs_approval_badge" formatted="false">승인 필요</string>
+    <string name="group_member_needs_approval_badge" formatted="false">암호화 확인 대기</string>
     <string name="chat_gestures_banner_short" formatted="false">탭 · 길게 누르기 · 두 번 탭 · 스와이프 · 반응</string>
     <string name="chat_gestures_banner_guide" formatted="false">안내</string>
     <string name="chat_gestures_tap_title" formatted="false">메시지 탭하기</string>
@@ -1293,7 +1293,7 @@
     <string name="group_resync_encryption_action" formatted="false">암호화 다시 동기화</string>
     <string name="group_resync_sent_notice" formatted="false">암호화 재동기화를 보냈습니다.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">암호화 재동기화 필요</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">그룹 관리자에게 그룹 정보에서 암호화 다시 동기화를 탭해 달라고 요청하세요. 저장된 메시지는 여기서 계속 읽을 수 있습니다.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">이 기기에서 암호화 확인이 아직 대기 중입니다. 그룹 관리자에게 그룹 정보에서 암호화 다시 동기화를 탭해 달라고 요청하세요. 저장된 메시지는 여기서 계속 읽을 수 있습니다.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">앱 재설치로 이 기기의 그룹 암호화 키가 삭제되었습니다. 대화를 계속하려면 이 그룹을 나가고 새 그룹을 시작하세요.</string>
     <string name="group_v2_block_detail" formatted="false">상대방과의 메시지가 중단되며 이 그룹에서 상대방의 향후 메시지가 내 기기에 숨겨집니다. 그룹에는 계속 남아 있게 됩니다.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">자동 참여 또는 승인 필요 설정을 바꾸려면 이 링크를 재설정하세요.</string>

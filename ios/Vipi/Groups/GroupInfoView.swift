@@ -149,7 +149,7 @@ struct GroupInfoView: View {
                 if isUnbootstrapped {
                     Section("Encryption confirmation needed") {
                         Text(
-                            "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or leave and rejoin the group."
+                            "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or leave and rejoin the group."
                         ).font(.body)
                         Button("Refresh group") { Task { await groups.refreshGroupDetail(groupID) } }
                             .disabled(groups.busy)
@@ -484,7 +484,7 @@ struct GroupInfoView: View {
                         .accessibilityIdentifier("group-member-language-" + member.id.uuidString.lowercased())
                 }
                 if needsApproval {
-                    Text("Needs admin approval")
+                    Text("Encryption pending")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(VipiDesign.highlight)
                 }

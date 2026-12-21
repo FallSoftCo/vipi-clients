@@ -134,7 +134,7 @@ extension GroupConversationView {
                         }
                     }
                     Text(
-                        "Group encryption hasn’t been confirmed on this device yet. Ask an admin to resync your membership, or open Group info to leave."
+                        "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or open Group info to leave."
                     )
                     .font(.subheadline)
                     .foregroundStyle(VipiDesign.ink)

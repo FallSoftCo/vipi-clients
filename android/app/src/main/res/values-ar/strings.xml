@@ -1130,7 +1130,7 @@
     <string name="group_member_actions_desc" formatted="false">إجراءات العضو</string>
     <string name="group_members_show_all">عرض جميع الأعضاء (%1$d)</string>
     <string name="group_members_show_fewer" formatted="false">عرض عدد أقل من الأعضاء</string>
-    <string name="group_member_needs_approval_badge" formatted="false">بانتظار الموافقة</string>
+    <string name="group_member_needs_approval_badge" formatted="false">التشفير قيد الانتظار</string>
     <string name="chat_gestures_banner_short" formatted="false">نقر · ضغط مطوّل · نقر مزدوج · سحب · تفاعل</string>
     <string name="chat_gestures_banner_guide" formatted="false">الدليل</string>
     <string name="chat_gestures_tap_title" formatted="false">انقر على رسالة</string>
@@ -1363,7 +1363,7 @@
     <string name="group_resync_encryption_action" formatted="false">إعادة مزامنة التشفير</string>
     <string name="group_resync_sent_notice" formatted="false">تم إرسال إعادة مزامنة التشفير.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">التشفير يحتاج إلى إعادة مزامنة</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">اطلب من أحد مشرفي المجموعة النقر على إعادة مزامنة التشفير لك في معلومات المجموعة. لا يزال بإمكانك قراءة الرسائل المحفوظة هنا.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">تأكيد التشفير لا يزال قيد الانتظار على هذا الجهاز. اطلب من أحد مشرفي المجموعة النقر على إعادة مزامنة التشفير لك في معلومات المجموعة. لا يزال بإمكانك قراءة الرسائل المحفوظة هنا.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">أدت إعادة التثبيت إلى مسح مفاتيح تشفير هذه المجموعة على هذا الجهاز. غادر هذه المجموعة وأنشئ مجموعة جديدة لمواصلة المراسلة.</string>
     <string name="group_v2_block_detail" formatted="false">ستتوقف الرسائل بينكما وستُخفى رسائلهم المستقبلية في هذه المجموعة على جهازك. ستبقى في هذه المجموعة.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">أعد تعيين هذا الرابط لتغيير ما إذا كان الأعضاء الجدد ينضمون تلقائيًا أو يحتاجون إلى موافقة.</string>

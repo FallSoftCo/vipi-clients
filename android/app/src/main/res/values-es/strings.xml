@@ -1090,7 +1090,7 @@
     <string name="group_member_actions_desc" formatted="false">Acciones del miembro</string>
     <string name="group_members_show_all">Mostrar los %1$d miembros</string>
     <string name="group_members_show_fewer" formatted="false">Mostrar menos miembros</string>
-    <string name="group_member_needs_approval_badge" formatted="false">Requiere aprobación</string>
+    <string name="group_member_needs_approval_badge" formatted="false">Cifrado pendiente</string>
     <string name="chat_gestures_banner_short" formatted="false">Tocar · Mantener · Doble toque · Deslizar · Reaccionar</string>
     <string name="chat_gestures_banner_guide" formatted="false">Guía</string>
     <string name="chat_gestures_tap_title" formatted="false">Toca un mensaje</string>
@@ -1307,7 +1307,7 @@
     <string name="group_resync_encryption_action" formatted="false">Resincronizar cifrado</string>
     <string name="group_resync_sent_notice" formatted="false">Resincronización de cifrado enviada.</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">El cifrado necesita resincronizarse</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">Pide a un administrador que toque Resincronizar cifrado para ti en Info del grupo. Aún puedes leer los mensajes guardados aquí.</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">La confirmación del cifrado aún está pendiente en este dispositivo. Pide a un administrador del grupo que toque Resincronizar cifrado para ti en Información del grupo. Aún puedes leer los mensajes guardados aquí.</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">Al reinstalar se borraron las claves de cifrado de este grupo en este dispositivo. Sal de este grupo y crea uno nuevo para seguir enviando mensajes.</string>
     <string name="group_v2_block_detail" formatted="false">Se detendrán los mensajes entre ustedes y sus futuros mensajes en este grupo quedarán ocultos en tu dispositivo. Seguirás en este grupo.</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">Restablece este enlace para cambiar si las personas nuevas entran automáticamente o requieren aprobación.</string>

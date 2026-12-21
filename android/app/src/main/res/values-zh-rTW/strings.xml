@@ -1080,7 +1080,7 @@
     <string name="group_member_actions_desc" formatted="false">成員操作</string>
     <string name="group_members_show_all">顯示全部 %1$d 位成員</string>
     <string name="group_members_show_fewer" formatted="false">顯示較少成員</string>
-    <string name="group_member_needs_approval_badge" formatted="false">需核准</string>
+    <string name="group_member_needs_approval_badge" formatted="false">加密待確認</string>
     <string name="chat_gestures_banner_short" formatted="false">點按 · 長按 · 點兩下 · 滑動 · 回應</string>
     <string name="chat_gestures_banner_guide" formatted="false">指南</string>
     <string name="chat_gestures_tap_title" formatted="false">輕觸訊息</string>
@@ -1293,7 +1293,7 @@
     <string name="group_resync_encryption_action" formatted="false">重新同步加密</string>
     <string name="group_resync_sent_notice" formatted="false">已傳送加密重新同步。</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">需要重新同步加密</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">請讓群組管理員在群組資訊中為你點選「重新同步加密」。你仍可在此閱讀已儲存的訊息。</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">此裝置的加密確認仍在等待中。請讓群組管理員在群組資訊中為你點選「重新同步加密」。你仍可在此閱讀已儲存的訊息。</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">重新安裝已清除此裝置上的該群組加密金鑰。請退出此群組並建立新群組以繼續傳訊。</string>
     <string name="group_v2_block_detail" formatted="false">你們之間的私訊將停止，且對方今後在此群組中的訊息會在你的裝置上隱藏。你仍會留在此群組中。</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">重設此連結即可變更成員是自動加入還是需要核准。</string>

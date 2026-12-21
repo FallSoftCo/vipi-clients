@@ -1080,7 +1080,7 @@
     <string name="group_member_actions_desc" formatted="false">メンバーのアクション</string>
     <string name="group_members_show_all">全%1$d人のメンバーを表示</string>
     <string name="group_members_show_fewer" formatted="false">メンバーを折りたたむ</string>
-    <string name="group_member_needs_approval_badge" formatted="false">承認待ち</string>
+    <string name="group_member_needs_approval_badge" formatted="false">暗号化の確認待ち</string>
     <string name="chat_gestures_banner_short" formatted="false">タップ・長押し・ダブルタップ・スワイプ・リアクション</string>
     <string name="chat_gestures_banner_guide" formatted="false">ガイド</string>
     <string name="chat_gestures_tap_title" formatted="false">メッセージをタップ</string>
@@ -1293,7 +1293,7 @@
     <string name="group_resync_encryption_action" formatted="false">暗号化を再同期</string>
     <string name="group_resync_sent_notice" formatted="false">暗号化の再同期を送信しました。</string>
     <string name="group_unbootstrapped_banner_title" formatted="false">暗号化の再同期が必要です</string>
-    <string name="group_unbootstrapped_banner_detail" formatted="false">グループ管理者に、グループ情報からあなたの「暗号化を再同期」をタップするよう依頼してください。保存済みメッセージはここで読めます。</string>
+    <string name="group_unbootstrapped_banner_detail" formatted="false">このデバイスでは暗号化の確認がまだ完了していません。グループ管理者に、グループ情報からあなたの「暗号化を再同期」をタップするよう依頼してください。保存済みメッセージはここで読めます。</string>
     <string name="group_unbootstrapped_sole_owner_detail" formatted="false">再インストールにより、この端末上のグループ暗号化キーが消去されました。メッセージを続けるにはこのグループを退出し、新しいグループを作成してください。</string>
     <string name="group_v2_block_detail" formatted="false">お互いのメッセージは停止され、このグループ内での相手の今後のメッセージはこの端末で非表示になります。あなたはグループに残ります。</string>
     <string name="group_invite_link_reset_to_change_mode" formatted="false">自動参加と承認制を切り替えるには、このリンクをリセットしてください。</string>
