@@ -597,9 +597,28 @@ final class MessageVault: @unchecked Sendable {
             guard code == SQLITE_DONE else { throw Failure.database(code) }
         }
     }
+    #if DEBUG
+    private var debugIDsQueryCountByKind: [String: Int] = [:]
+
+    func resetDebugQueryCounts() {
+        lock.lock()
+        defer { lock.unlock() }
+        debugIDsQueryCountByKind.removeAll()
+    }
+
+    func debugIDsQueryCount(for kind: String) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return debugIDsQueryCountByKind[kind, default: 0]
+    }
+    #endif
+
     func ids(_ kind: String) throws -> [String] {
         lock.lock()
         defer { lock.unlock() }
+        #if DEBUG
+        debugIDsQueryCountByKind[kind, default: 0] += 1
+        #endif
         _ = try aad(kind, "enumerate")
         return try statement(.ids, "SELECT id FROM records WHERE kind=? ORDER BY id", kind) { raw in
             var result: [String] = []

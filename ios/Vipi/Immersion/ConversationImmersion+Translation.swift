@@ -434,15 +434,13 @@ extension ConversationImmersion {
         // Mixed multi-sentence message: normalize Tier 1 Romanized pieces locally, verify
         // required forward directions up front, keep pure-target sentences verbatim, and abstain
         // cleanly on Tier 2-4 or OOV Romanized pieces.
-        var normalizedByGroup: [Int: NormalizationResult] = [:]
+        let normalizedByGroup = await normalizeRomanizedGroups(groups)
+        guard valid() else { return nil }
         var checkedPairs = Set<TranslationPair>()
         for (idx, group) in groups.enumerated() {
             let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
             if group.inputScript == .romanized {
-                if let assessment = group.romanizedAssessment,
-                    let norm = RomanizedNormalizer.shared.normalize(group.text, assessment: assessment)
-                {
-                    normalizedByGroup[idx] = norm
+                if normalizedByGroup[idx] != nil {
                     guard groupLang != pair.target else { continue }
                 } else {
                     continue

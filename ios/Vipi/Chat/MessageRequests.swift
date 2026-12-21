@@ -43,7 +43,22 @@ enum MessageRequests {
         try vault.get("blocked", key(peer)) != nil
     }
 
-    static func hasOutgoingHistoryInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
+    private static func unindexedDraftRecipientsInTransaction(_ vault: MessageVault) throws -> Set<UUID> {
+        let decoder = JSONDecoder()
+        var recipients = Set<UUID>()
+        for id in try vault.ids("draft") {
+            guard let bytes = try vault.get("draft", id),
+                let draft = try? decoder.decode(DraftChat.self, from: bytes),
+                draft.features?.reaction == nil
+            else { continue }
+            recipients.insert(draft.recipient)
+        }
+        return recipients
+    }
+
+    static func hasOutgoingHistoryInTransaction(
+        _ vault: MessageVault, peer: UUID, draftRecipients: (() throws -> Set<UUID>)? = nil
+    ) throws -> Bool {
         let decoder = JSONDecoder()
         let prefix = key(peer) + "/"
         var before: String? = nil
@@ -67,6 +82,9 @@ enum MessageRequests {
             before = page.last
         }
         // Fallback for any queued outgoing draft not yet indexed in history.
+        if let draftRecipients {
+            return try draftRecipients().contains(peer)
+        }
         for id in try vault.ids("draft") {
             guard let bytes = try vault.get("draft", id),
                 let draft = try? decoder.decode(DraftChat.self, from: bytes)
@@ -77,7 +95,8 @@ enum MessageRequests {
     }
 
     static func isTrustedInTransaction(
-        _ vault: MessageVault, peer: UUID, memoize: Bool = false
+        _ vault: MessageVault, peer: UUID, memoize: Bool = false,
+        draftRecipients: (() throws -> Set<UUID>)? = nil
     ) throws -> Bool {
         guard peer != vault.account else { return true }
         let peerKey = key(peer)
@@ -90,7 +109,7 @@ enum MessageRequests {
         {
             return true
         }
-        if try hasOutgoingHistoryInTransaction(vault, peer: peer) {
+        if try hasOutgoingHistoryInTransaction(vault, peer: peer, draftRecipients: draftRecipients) {
             if memoize { try markAcceptedInTransaction(vault, peer: peer) }
             return true
         }
@@ -135,6 +154,13 @@ enum MessageRequests {
             if let uuid = UUID(uuidString: id) { accepted.insert(uuid) }
         }
         let knownUnaccepted = Set(try vault.ids(unacceptedRecord).compactMap(UUID.init(uuidString:)))
+        var cachedDraftRecipients: Set<UUID>?
+        let loadDraftRecipients: () throws -> Set<UUID> = {
+            if let cached = cachedDraftRecipients { return cached }
+            let loaded = try unindexedDraftRecipientsInTransaction(vault)
+            cachedDraftRecipients = loaded
+            return loaded
+        }
         var pending = Set<UUID>()
         for thread in threads {
             let peer = thread.peer
@@ -147,7 +173,9 @@ enum MessageRequests {
                 }
                 continue
             }
-            if try isTrustedInTransaction(vault, peer: peer, memoize: memoize) {
+            if try isTrustedInTransaction(
+                vault, peer: peer, memoize: memoize, draftRecipients: loadDraftRecipients)
+            {
                 accepted.insert(peer)
             } else if !blocked.contains(peer) {
                 if thread.latest != nil {

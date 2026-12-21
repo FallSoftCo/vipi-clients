@@ -49,23 +49,28 @@ struct HomeView: View {
         guard let chat else { return false }
         return chat.ready && !chat.needsReauthentication && !state.guestMode
     }
-    private var messageRequests: [ChatThread] { chat?.messageRequestThreads ?? [] }
-    private var inbox: [InboxConversation] {
-        let direct = chat?.acceptedThreads.map(InboxConversation.friend) ?? []
+    private func partitionedThreads() -> (accepted: [ChatThread], requests: [ChatThread], blocked: [ChatThread]) {
+        guard let chat else { return ([], [], []) }
+        return MessageRequests.partitionThreads(
+            chat.threads, blockedPeers: chat.blockedPeers, acceptedPeers: chat.acceptedPeers,
+            pendingRequestPeers: chat.pendingRequestPeers)
+    }
+    private func buildInbox(accepted: [ChatThread]) -> [InboxConversation] {
+        let direct = accepted.map(InboxConversation.friend)
         guard let groups = groupSession else { return direct }
         let joined = groups.groups.filter { $0.role(for: groups.account) != nil }
         return (direct + joined.map { .group($0, groups.inboxSummaries[$0.id]) }).sorted(by: InboxConversation.order)
     }
-    private var isSearchingInbox: Bool { !BilingualSearchMatcher.tokens(in: searchQuery).isEmpty }
-    private var displayedInbox: [InboxConversation] {
-        let base = inbox
-        guard isSearchingInbox, let chat else { return base }
+    private func filteredInbox(from base: [InboxConversation], searching: Bool) -> [InboxConversation] {
+        guard searching, let chat else { return base }
         let matches =
             searchState.matched
             ?? HomeInboxSearch.quickMatchingDestinations(
                 query: searchQuery, conversations: base, chat: chat, groups: groupSession)
         return base.filter { matches.contains($0.id) }
     }
+    private var inbox: [InboxConversation] { buildInbox(accepted: partitionedThreads().accepted) }
+    private var isSearchingInbox: Bool { !BilingualSearchMatcher.tokens(in: searchQuery).isEmpty }
     private var narrowPadToolbar: Bool { VipiDesign.hasNarrowPadToolbar(inboxWidth) }
     private var toolbarWidth: CGFloat { max(0, inboxWidth - (narrowPadToolbar ? 88 : 32)) }
     private var languageFitsToolbar: Bool {
@@ -117,6 +122,11 @@ struct HomeView: View {
         showsPausedBannerInRoot ? nil : chat?.notice
     }
     var body: some View {
+        let partitioned = partitionedThreads()
+        let requests = partitioned.requests
+        let baseInbox = buildInbox(accepted: partitioned.accepted)
+        let searching = isSearchingInbox
+        let conversations = filteredInbox(from: baseInbox, searching: searching)
         NavigationStack(path: $path) {
             ZStack {
                 ConversationWaterScene(
@@ -124,16 +134,13 @@ struct HomeView: View {
                 )
                 .ignoresSafeArea()
                 ScrollView {
-                    let requests = messageRequests
-                    let baseInbox = inbox
-                    let conversations = displayedInbox
                     let showsReauth = chat?.needsReauthentication == true && reauthenticate != nil
                     let showsInvitationNotice = state.invitations.notice != nil
                     let showsChatNotice = visibleChatNotice != nil
                     let showsFunding = showsFundingBanner
-                    let showsRequests = chat != nil && !requests.isEmpty && !isSearchingInbox
+                    let showsRequests = chat != nil && !requests.isEmpty && !searching
                     let showsPopulatedNotification =
-                        chat != nil && !baseInbox.isEmpty && !isSearchingInbox && !showsFunding && requests.isEmpty
+                        chat != nil && !baseInbox.isEmpty && !searching && !showsFunding && requests.isEmpty
                         && NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
                             signedInReady: canPromptForNotifications, hasConversations: true,
                             notifications: PushNotifications.shared)
@@ -199,10 +206,10 @@ struct HomeView: View {
                                 }
                             }
                             .vipiInboxReorderAnimation(ids: conversations.map(\.id))
-                            if chat.ready, chat.profile != nil, !isSearchingInbox {
+                            if chat.ready, chat.profile != nil, !searching {
                                 HomeInviteCard { showingFriendInvite = true }
                             }
-                        } else if chat != nil, !baseInbox.isEmpty, isSearchingInbox {
+                        } else if chat != nil, !baseInbox.isEmpty, searching {
                             ContentUnavailableView.search(text: searchQuery)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 32)
@@ -294,7 +301,7 @@ struct HomeView: View {
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
             .modifier(
                 ConditionalInboxSearchable(
-                    enabled: chat != nil && (!inbox.isEmpty || isSearchingInbox),
+                    enabled: chat != nil && (!baseInbox.isEmpty || searching),
                     text: $searchQuery
                 )
             )
@@ -403,13 +410,13 @@ struct HomeView: View {
                 Button("OK", role: .cancel) { developerLookupError = nil }
             }
             .sheet(isPresented: $showingMessageRequests) {
-                if let chat, !messageRequests.isEmpty {
-                    MessageRequestsSheet(chat: chat, requests: messageRequests) { peer in
+                if let chat, !requests.isEmpty {
+                    MessageRequestsSheet(chat: chat, requests: requests) { peer in
                         path.append(.friend(peer))
                     }
                 }
             }
-            .onChange(of: messageRequests.isEmpty) { _, empty in
+            .onChange(of: requests.isEmpty) { _, empty in
                 if empty { showingMessageRequests = false }
             }
             .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }
@@ -736,8 +743,11 @@ struct HomeView: View {
         path = [destination]
     }
     private var showsEmptyDeveloperCard: Bool {
-        chat?.ready == true && chat?.profile != nil && inbox.isEmpty && messageRequests.isEmpty
-            && !isSearchingInbox && DeveloperContactPolicy.shouldShow(for: chat)
+        guard chat?.ready == true, chat?.profile != nil, !isSearchingInbox,
+            DeveloperContactPolicy.shouldShow(for: chat)
+        else { return false }
+        let partitioned = partitionedThreads()
+        return buildInbox(accepted: partitioned.accepted).isEmpty && partitioned.requests.isEmpty
     }
     private var nonEmptyDeveloperErrorPresented: Binding<Bool> {
         Binding(

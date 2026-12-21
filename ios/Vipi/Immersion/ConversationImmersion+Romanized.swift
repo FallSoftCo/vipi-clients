@@ -2,6 +2,32 @@ import Foundation
 import VipiCore
 
 extension ConversationImmersion {
+    func normalizeRomanizedGroups(_ groups: [ClassifiedGroup]) async -> [Int: NormalizationResult] {
+        let items: [(index: Int, text: String, assessment: RomanizedAssessment)] = groups.enumerated()
+            .compactMap { idx, group in
+                guard group.inputScript == .romanized, let assessment = group.romanizedAssessment else { return nil }
+                return (index: idx, text: group.text, assessment: assessment)
+            }
+        return await RomanizedNormalizer.shared.normalizeBatchAsync(items)
+    }
+
+    private func eligibleRomanizedTokens(
+        _ nativeTokens: [NormalizedToken],
+        known: [String: IntroducedWord],
+        input: String,
+        allowNew: Bool
+    ) async -> [NormalizedToken] {
+        guard allowNew else { return [] }
+        let polysemousForms = await RomanizedNormalizer.shared.polysemousFormsAsync(
+            language: input, forms: nativeTokens.map(\.nativeForm))
+        var seenCandidateKeys = Set<String>()
+        return nativeTokens.filter { tok in
+            let nativeKey = IncrementalWords.normalized(tok.nativeForm, language: input)
+            return known[nativeKey] == nil && tok.confidenceMargin >= 0.25
+                && !polysemousForms.contains(tok.nativeForm) && seenCandidateKeys.insert(nativeKey).inserted
+        }
+    }
+
     func translateRomanizedFullMessage(
         _ identity: ImmersionRequestIdentity,
         group: ClassifiedGroup,
@@ -18,8 +44,11 @@ extension ConversationImmersion {
         }
 
         let input = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
-        let normalized = group.romanizedAssessment.flatMap {
-            RomanizedNormalizer.shared.normalize(identity.text, assessment: $0)
+        let normalized: NormalizationResult?
+        if let assessment = group.romanizedAssessment {
+            normalized = await RomanizedNormalizer.shared.normalizeAsync(identity.text, assessment: assessment)
+        } else {
+            normalized = nil
         }
         guard valid() else { return nil }
 
@@ -119,8 +148,11 @@ extension ConversationImmersion {
         func valid() -> Bool { isActiveIdentity(identity, active: active) }
 
         let input = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
-        let normalized = group.romanizedAssessment.flatMap {
-            RomanizedNormalizer.shared.normalize(identity.text, assessment: $0)
+        let normalized: NormalizationResult?
+        if let assessment = group.romanizedAssessment {
+            normalized = await RomanizedNormalizer.shared.normalizeAsync(identity.text, assessment: assessment)
+        } else {
+            normalized = nil
         }
         guard valid() else { return nil }
 
@@ -169,19 +201,8 @@ extension ConversationImmersion {
         }
 
         let allowNew = try !restoredFromHistory(identity)
-        var seenCandidateKeys = Set<String>()
-        let eligible =
-            allowNew
-            ? nativeTokens.filter { tok in
-                let nativeKey = IncrementalWords.normalized(tok.nativeForm, language: input)
-                guard known[nativeKey] == nil,
-                    tok.confidenceMargin >= 0.25,
-                    !RomanizedNormalizer.shared.isPolysemous(language: input, nativeForm: tok.nativeForm),
-                    seenCandidateKeys.insert(nativeKey).inserted
-                else { return false }
-                return true
-            }
-            : []
+        let eligible = await eligibleRomanizedTokens(nativeTokens, known: known, input: input, allowNew: allowNew)
+        guard valid() else { return nil }
 
         var introduced: IntroducedWord?
         var providerCalls = 0

@@ -270,6 +270,24 @@ extension ConversationImmersion {
         )
     }
 
+    private func areMixedDraftPairsInstalled(
+        groups: [ClassifiedGroup],
+        normalizedByGroup: [Int: NormalizationResult],
+        activePair: TranslationPair,
+        valid: () -> Bool
+    ) async -> Bool {
+        var checkedPairs = Set<TranslationPair>()
+        for (idx, group) in groups.enumerated() {
+            if group.inputScript == .romanized && normalizedByGroup[idx] == nil { continue }
+            let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : activePair.source
+            guard groupLang != activePair.target else { continue }
+            let direction = TranslationPair(source: groupLang, target: activePair.target)
+            guard checkedPairs.insert(direction).inserted else { continue }
+            guard direction.valid, await modelStatus(direction) == .installed, valid() else { return false }
+        }
+        return true
+    }
+
     private func translateFullDraftReadOnly(
         _ draft: String,
         groups: [ClassifiedGroup],
@@ -285,8 +303,9 @@ extension ConversationImmersion {
 
             if single.inputScript == .romanized {
                 guard let assessment = single.romanizedAssessment,
-                    let normalized = RomanizedNormalizer.shared.normalize(draft, assessment: assessment)
+                    let normalized = await RomanizedNormalizer.shared.normalizeAsync(draft, assessment: assessment)
                 else { return nil }
+                guard valid() else { return nil }
                 if input == activePair.target {
                     return await buildReverseTargetPreview(
                         draft: draft, targetPracticeText: normalized.normalizedText,
@@ -333,21 +352,11 @@ extension ConversationImmersion {
         }
 
         // Mixed multi-sentence draft: verify required installed pairs before calling enqueue.
-        var normalizedByGroup: [Int: NormalizationResult] = [:]
-        var checkedPairs = Set<TranslationPair>()
-        for (idx, group) in groups.enumerated() {
-            let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : activePair.source
-            if group.inputScript == .romanized {
-                guard let assessment = group.romanizedAssessment,
-                    let norm = RomanizedNormalizer.shared.normalize(group.text, assessment: assessment)
-                else { continue }
-                normalizedByGroup[idx] = norm
-            }
-            guard groupLang != activePair.target else { continue }
-            let direction = TranslationPair(source: groupLang, target: activePair.target)
-            guard checkedPairs.insert(direction).inserted else { continue }
-            guard direction.valid, await modelStatus(direction) == .installed, valid() else { return nil }
-        }
+        let normalizedByGroup = await normalizeRomanizedGroups(groups)
+        guard valid(),
+            await areMixedDraftPairsInstalled(
+                groups: groups, normalizedByGroup: normalizedByGroup, activePair: activePair, valid: valid)
+        else { return nil }
 
         var practice = ""
         var meaning = ""
@@ -435,8 +444,9 @@ extension ConversationImmersion {
         if groups.count == 1, let single = groups.first, single.inputScript == .romanized {
             let input = LocalLanguageCatalog.codes.contains(single.language) ? single.language : activePair.source
             guard let assessment = single.romanizedAssessment,
-                let normalized = RomanizedNormalizer.shared.normalize(draft, assessment: assessment)
+                let normalized = await RomanizedNormalizer.shared.normalizeAsync(draft, assessment: assessment)
             else { return nil }
+            guard valid() else { return nil }
             if input == activePair.target {
                 return await buildReverseTargetPreview(
                     draft: draft, targetPracticeText: normalized.normalizedText,
@@ -444,14 +454,16 @@ extension ConversationImmersion {
                     requireReverseTranslation: false, mode: .incremental, valid: valid)
             }
             let nativeTokens = normalized.tokens.filter { !$0.isCodeMixLoanword && !$0.nativeForm.isEmpty }
+            let polysemousForms = await RomanizedNormalizer.shared.polysemousFormsAsync(
+                language: input, forms: nativeTokens.map(\.nativeForm))
+            guard valid() else { return nil }
             let tokenInputs = nativeTokens.map { tok in
                 (
                     range: NSRange(location: tok.startUTF16, length: tok.endUTF16 - tok.startUTF16),
                     sourceText: tok.raw,
                     lookupText: tok.nativeForm,
                     key: IncrementalWords.normalized(tok.nativeForm, language: input),
-                    eligibleForNew: tok.confidenceMargin >= 0.25
-                        && !RomanizedNormalizer.shared.isPolysemous(language: input, nativeForm: tok.nativeForm)
+                    eligibleForNew: tok.confidenceMargin >= 0.25 && !polysemousForms.contains(tok.nativeForm)
                 )
             }
             return await resolveShallowPreviewTokens(

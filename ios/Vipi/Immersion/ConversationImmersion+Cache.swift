@@ -96,8 +96,9 @@ extension ConversationImmersion {
                 let assessment = RomanizedScriptShield.assess(
                     identity.text, source: identity.source, target: identity.target),
                 assessment.language == identity.target,
-                let normalized = RomanizedNormalizer.shared.normalize(identity.text, assessment: assessment)
+                let normalized = await RomanizedNormalizer.shared.normalizeAsync(identity.text, assessment: assessment)
             {
+                guard !closed, !cacheWriter.shouldAbort, !Task.isCancelled else { throw CancellationError() }
                 let meaning = await resolveReverseMeaning(
                     normalized.normalizedText, active: epoch, timeout: fullTranslationTimeout, priority: false
                 ) { !closed && !Task.isCancelled }

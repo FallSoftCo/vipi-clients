@@ -69,6 +69,10 @@ final class IndicXlitNormalizer: @unchecked Sendable {
 
     private let bundle: Bundle
     private let lock = NSLock()
+    private let lexiconLoadLock = NSLock()
+    private let rulesLoadLock = NSLock()
+    private let vocabLoadLock = NSLock()
+    private var memoryEpoch: UInt64 = 0
     private var encoder: MLModel?
     private var decoder: MLModel?
     private var vocab: Vocab?
@@ -77,6 +81,24 @@ final class IndicXlitNormalizer: @unchecked Sendable {
     private var lexicon: [String: [String: Double]]?
     private var wordCache: [String: [(String, Double)]] = [:]
     private var cacheOrder: [String] = []
+
+    private static let pow10Table: [Double] = [
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+        1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22
+    ]
+
+    #if DEBUG
+    struct DebugLoadTelemetry: Equatable, Sendable {
+        var lexiconLoadCount = 0
+        var lexiconLoadedOnMain: Bool?
+        var modelLoadCount = 0
+        var modelLoadedOnMain: Bool?
+    }
+    static let debugLoadTelemetry = OSAllocatedUnfairLock(initialState: DebugLoadTelemetry())
+    static func resetDebugLoadTelemetry() {
+        debugLoadTelemetry.withLock { $0 = DebugLoadTelemetry() }
+    }
+    #endif
 
     init(bundle: Bundle = .main) {
         self.bundle = bundle
@@ -109,6 +131,7 @@ final class IndicXlitNormalizer: @unchecked Sendable {
 
     func handleMemoryWarning() {
         lock.withLock {
+            memoryEpoch &+= 1
             wordCache.removeAll()
             cacheOrder.removeAll()
             encoder = nil
@@ -390,6 +413,13 @@ final class IndicXlitNormalizer: @unchecked Sendable {
 
     private func ensureModelsLocked() -> Bool {
         if encoder != nil && decoder != nil { return true }
+        #if DEBUG
+        let onMain = Thread.isMainThread
+        Self.debugLoadTelemetry.withLock {
+            $0.modelLoadCount += 1
+            $0.modelLoadedOnMain = onMain
+        }
+        #endif
         let config = MLModelConfiguration()
         config.computeUnits = .cpuOnly
         guard let encURL = modelURL(named: "IndicXlitEncoder"),
@@ -415,55 +445,219 @@ final class IndicXlitNormalizer: @unchecked Sendable {
     }
 
     private func loadVocab() -> (Vocab, [String: Int])? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let v = vocab, let m = srcTokenToId { return (v, m) }
+        if let cached = lock.withLock({ vocab.flatMap { v in srcTokenToId.map { (v, $0) } } }) {
+            return cached
+        }
+        vocabLoadLock.lock()
+        defer { vocabLoadLock.unlock() }
+        if let cached = lock.withLock({ vocab.flatMap { v in srcTokenToId.map { (v, $0) } } }) {
+            return cached
+        }
         guard let url = bundle.url(forResource: "indicxlit-vocab", withExtension: "json"),
             let data = try? Data(contentsOf: url),
             let decoded = try? JSONDecoder().decode(Vocab.self, from: data)
         else { return nil }
         var map: [String: Int] = [:]
+        map.reserveCapacity(decoded.src_syms.count)
         for (i, sym) in decoded.src_syms.enumerated() { map[sym] = i }
-        vocab = decoded
-        srcTokenToId = map
-        return (decoded, map)
+        return lock.withLock {
+            if let v = vocab, let m = srcTokenToId { return (v, m) }
+            vocab = decoded
+            srcTokenToId = map
+            return (decoded, map)
+        }
     }
 
     private func loadRules() -> LoadedRules? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let r = rules { return r }
+        if let cached = lock.withLock({ rules }) { return cached }
+        rulesLoadLock.lock()
+        defer { rulesLoadLock.unlock() }
+        if let cached = lock.withLock({ rules }) { return cached }
         guard let url = bundle.url(forResource: "scriptcore-rules", withExtension: "json"),
             let data = try? Data(contentsOf: url),
             let decoded = try? JSONDecoder().decode(Rules.self, from: data)
         else { return nil }
         var poly: [String: Set<String>] = [:]
+        poly.reserveCapacity(decoded.polysemy_requires_context.count)
         for (k, arr) in decoded.polysemy_requires_context { poly[k] = Set(arr) }
         let loaded = LoadedRules(
             polysemy: poly,
             hiMainFollowers: Set(decoded.hi_pronoun_main_followers),
             preferredForms: decoded.preferred_function_forms,
             attestedLoanwords: Set(decoded.attested_codemix_tokens))
-        rules = loaded
-        return loaded
+        return lock.withLock {
+            if let r = rules { return r }
+            rules = loaded
+            return loaded
+        }
     }
 
     private func loadLexicon() -> [String: [String: Double]]? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let l = lexicon { return l }
+        if let cached = lock.withLock({ lexicon }) { return cached }
+        lexiconLoadLock.lock()
+        defer { lexiconLoadLock.unlock() }
+        if let cached = lock.withLock({ lexicon }) { return cached }
+        let observedEpoch = lock.withLock { memoryEpoch }
+        #if DEBUG
+        let onMain = Thread.isMainThread
+        Self.debugLoadTelemetry.withLock {
+            $0.lexiconLoadCount += 1
+            $0.lexiconLoadedOnMain = onMain
+        }
+        #endif
         guard let url = bundle.url(forResource: "indic-lexicon.tsv", withExtension: "gz"),
             let gzData = try? Data(contentsOf: url),
             let raw = SlavicGreekNormalizer.gunzip(gzData),
-            let text = String(data: raw, encoding: .utf8)
+            let parsed = Self.parseLexiconTSV(raw)
         else { return nil }
-        var map: [String: [String: Double]] = [:]
-        text.enumerateLines { line, _ in
-            let parts = line.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
-            guard parts.count == 3, let lp = Double(parts[2]) else { return }
-            map[String(parts[0]), default: [:]][String(parts[1])] = lp
+        return lock.withLock {
+            if let existing = lexicon { return existing }
+            if memoryEpoch == observedEpoch {
+                lexicon = parsed
+            }
+            return parsed
         }
-        lexicon = map
+    }
+
+    private static func findLineBounds(
+        base: UnsafePointer<UInt8>, from index: Int, count: Int
+    ) -> (end: Int, next: Int) {
+        var cursor = index
+        while cursor < count, base[cursor] != 0x0A, base[cursor] != 0x0D { cursor += 1 }
+        let next =
+            if cursor < count && base[cursor] == 0x0D && cursor + 1 < count && base[cursor + 1] == 0x0A {
+                cursor + 2
+            } else {
+                min(cursor + 1, count)
+            }
+        return (cursor, next)
+    }
+
+    private static func findTwoTabs(
+        base: UnsafePointer<UInt8>, start: Int, end: Int
+    ) -> (first: Int, second: Int)? {
+        var first = -1
+        for scan in start..<end where base[scan] == 0x09 {
+            if first == -1 { first = scan } else { return (first, scan) }
+        }
+        return nil
+    }
+
+    private static func mergeLanguageBucket(
+        _ bucket: [String: Double], lang: String, into map: inout [String: [String: Double]]
+    ) {
+        if map[lang] == nil {
+            map[lang] = bucket
+        } else {
+            for (word, score) in bucket { map[lang]?[word] = score }
+        }
+    }
+
+    static func parseLexiconTSV(_ raw: Data) -> [String: [String: Double]]? {
+        var map: [String: [String: Double]] = [:]
+        map.reserveCapacity(12)
+        var currentLang = ""
+        var currentLangStart = 0
+        var currentLangLength = 0
+        var hasCurrentLang = false
+        var currentDict: [String: Double] = [:]
+
+        let valid: Bool = raw.withUnsafeBytes { rawBuffer in
+            let count = rawBuffer.count
+            guard count > 0, let base = rawBuffer.bindMemory(to: UInt8.self).baseAddress else { return true }
+            var index = 0
+            while index < count {
+                let lineStart = index
+                let bounds = findLineBounds(base: base, from: index, count: count)
+                index = bounds.next
+                guard bounds.end > lineStart,
+                    let tabs = findTwoTabs(base: base, start: lineStart, end: bounds.end)
+                else { continue }
+                let scoreStart = tabs.second + 1
+                let scoreLength = bounds.end - scoreStart
+                guard scoreLength > 0,
+                    let score = parseFiniteDouble(base: base, start: scoreStart, length: scoreLength)
+                else { continue }
+
+                let langLength = tabs.first - lineStart
+                let sameLang =
+                    hasCurrentLang && langLength == currentLangLength
+                    && (langLength == 0 || memcmp(base + lineStart, base + currentLangStart, langLength) == 0)
+                if !sameLang {
+                    guard
+                        let lang = String(
+                            bytes: UnsafeBufferPointer(start: base + lineStart, count: langLength), encoding: .utf8)
+                    else { return false }
+                    if hasCurrentLang { mergeLanguageBucket(currentDict, lang: currentLang, into: &map) }
+                    currentLang = lang
+                    currentLangStart = lineStart
+                    currentLangLength = langLength
+                    hasCurrentLang = true
+                    currentDict = map.removeValue(forKey: lang) ?? Dictionary(minimumCapacity: 24_000)
+                }
+
+                let wordStart = tabs.first + 1
+                guard
+                    let word = String(
+                        bytes: UnsafeBufferPointer(start: base + wordStart, count: tabs.second - wordStart),
+                        encoding: .utf8)
+                else { return false }
+                currentDict[word] = score
+            }
+            return true
+        }
+        guard valid else { return nil }
+        if hasCurrentLang { mergeLanguageBucket(currentDict, lang: currentLang, into: &map) }
         return map
+    }
+
+    private static func parseFiniteDouble(
+        base: UnsafePointer<UInt8>, start: Int, length: Int
+    ) -> Double? {
+        var idx = start
+        let end = start + length
+        var negative = false
+        if base[idx] == 0x2D {
+            negative = true
+            idx += 1
+        } else if base[idx] == 0x2B {
+            idx += 1
+        }
+        var mantissa: UInt64 = 0
+        var digits = 0
+        var fracDigits = 0
+        var seenDot = false
+        var fastOK = idx < end
+        while idx < end {
+            let b = base[idx]
+            if b >= 0x30 && b <= 0x39 {
+                digits += 1
+                if digits > 15 {
+                    fastOK = false
+                    break
+                }
+                mantissa = mantissa * 10 + UInt64(b - 0x30)
+                if seenDot {
+                    fracDigits += 1
+                    if fracDigits > 22 {
+                        fastOK = false
+                        break
+                    }
+                }
+            } else if b == 0x2E && !seenDot {
+                seenDot = true
+            } else {
+                fastOK = false
+                break
+            }
+            idx += 1
+        }
+        if fastOK && digits > 0 {
+            let absValue = fracDigits == 0 ? Double(mantissa) : Double(mantissa) / pow10Table[fracDigits]
+            return negative ? -absValue : absValue
+        }
+        guard let str = String(bytes: UnsafeBufferPointer(start: base + start, count: length), encoding: .utf8)
+        else { return nil }
+        return Double(str)
     }
 }
