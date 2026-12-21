@@ -5,29 +5,56 @@ extension ConversationImmersion {
     func warmStored(id: String, load: @escaping @MainActor () -> String?) {
         guard !closed, warmKnown.insert(id).inserted else { return }
         warmQueue.append(.init(id: id, load: load))
+        guard !cacheWriter.isPausedOrBackgrounded else { return }
         startWarming()
     }
     func startWarming() {
-        guard warmTask == nil, !warmQueue.isEmpty else { return }
+        guard warmTask == nil, !warmQueue.isEmpty, !cacheWriter.shouldAbort else { return }
         let active = epoch
+        let token = UUID()
+        warmTaskToken = token
         warmTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            defer { if epoch == active { warmTask = nil } }
-            while !Task.isCancelled, !closed, epoch == active, !warmQueue.isEmpty {
-                while !Task.isCancelled, !closed, epoch == active,
+            defer {
+                if epoch == active, warmTaskToken == token {
+                    warmTask = nil
+                    warmTaskToken = nil
+                }
+            }
+            while !Task.isCancelled, !closed, !cacheWriter.shouldAbort, epoch == active, !warmQueue.isEmpty {
+                while !Task.isCancelled, !closed, !cacheWriter.shouldAbort, epoch == active,
                     inFlight.keys.contains(where: { visibleTranslations[$0] != nil })
                 {
                     try? await Task.sleep(for: .milliseconds(45))
                 }
-                guard !Task.isCancelled, !closed, epoch == active, !warmQueue.isEmpty else { break }
+                guard !Task.isCancelled, !closed, !cacheWriter.shouldAbort, epoch == active, !warmQueue.isEmpty else {
+                    break
+                }
                 let next = warmQueue.removeFirst()
-                if let text = next.load() { _ = await translatedMessage(for: identity(messageID: next.id, text: text)) }
+                if let text = next.load() {
+                    _ = await translatedMessage(for: identity(messageID: next.id, text: text))
+                    if Task.isCancelled || cacheWriter.shouldAbort {
+                        if !closed && epoch == active && warmKnown.contains(next.id)
+                            && !warmQueue.contains(where: { $0.id == next.id })
+                        {
+                            warmQueue.insert(next, at: 0)
+                        }
+                        break
+                    }
+                } else if cacheWriter.shouldAbort {
+                    if !closed && epoch == active && warmKnown.contains(next.id)
+                        && !warmQueue.contains(where: { $0.id == next.id })
+                    {
+                        warmQueue.insert(next, at: 0)
+                    }
+                    break
+                }
                 warmKnown.remove(next.id)
             }
         }
     }
     func prepareStoredMessage(id: String, text: String) async {
-        guard !closed else { return }
+        guard !closed, !cacheWriter.shouldAbort else { return }
         _ = await translatedMessage(for: identity(messageID: id, text: text))
     }
     func enqueue(
@@ -202,6 +229,7 @@ extension ConversationImmersion {
         let outgoing = epoch
         warmTask?.cancel()
         warmTask = nil
+        warmTaskToken = nil
         warmQueue.removeAll()
         warmKnown.removeAll()
         requestTimeouts.removeAll()

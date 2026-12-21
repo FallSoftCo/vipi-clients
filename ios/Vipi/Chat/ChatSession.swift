@@ -110,6 +110,7 @@ struct AuthenticatedChatProfile: Decodable {
     var lastChatAdvertisement = Date.distantPast
     var nextKeyInventoryCheckUptime: TimeInterval = 0
     var registeringChatFeatures: Task<Bool, Never>?
+    @ObservationIgnored var pendingChatFeaturesPersistDevice: UUID?
     var mediaRegistration: Task<Bool, Never>?
     var mediaOverride: CiphertextTransport?
     var mediaTransport: CiphertextTransport? { mediaOverride ?? (api as? ServiceClient)?.media }
@@ -226,6 +227,7 @@ struct AuthenticatedChatProfile: Decodable {
     var showingFundingSurvey = false
     var translationOwner: ConversationImmersion?
     var translationReplay: Task<Void, Never>?
+    @ObservationIgnored var needsTranslationReplayResume = false
     var translationOwners: [TranslationPair: ConversationImmersion] = [:]
     var translationOwnerTasks: [TranslationPair: Task<Void, Never>] = [:]
     var translationServices: MessageTranslationServices?

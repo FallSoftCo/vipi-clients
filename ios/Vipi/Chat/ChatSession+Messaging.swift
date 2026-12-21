@@ -11,9 +11,10 @@ extension ChatSession {
     func removeMessageObserver(_ id: UUID) { messageObservers.removeValue(forKey: id) }
     func messageCommitted(_ value: ChatMessageArrival) {
         guard let vault, let id = UUID(uuidString: value.id), let peer = value.peer else { return }
+        let gate = backgroundGate
         let arrival = ChatMessageArrival(id: value.id, peer: peer) { [weak vault] in
-            guard let vault else { return nil }
-            return try? vault.readTransaction {
+            guard let vault, !gate.isInBackground else { return nil }
+            return try? vault.readTransaction(shouldAbort: { gate.isInBackground }) {
                 let key = id.uuidString.lowercased()
                 if let bytes = try vault.get("draft", key) {
                     let draft = try JSONDecoder().decode(DraftChat.self, from: bytes)
@@ -32,7 +33,9 @@ extension ChatSession {
                 return nil
             }
         }
-        translationFor(.direct(peer))?.warmStored(id: arrival.id, load: arrival.load)
+        if !isInBackground && !gate.isInBackground {
+            translationFor(.direct(peer))?.warmStored(id: arrival.id, load: arrival.load)
+        }
         for observer in Array(messageObservers.values) { observer(arrival) }
     }
     func messages(_ peer: UUID, before: String? = nil) throws -> [ChatItem] {

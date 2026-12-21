@@ -469,19 +469,22 @@ final class MessageVault: @unchecked Sendable {
     /// Read-only transaction using `BEGIN DEFERRED` (never `BEGIN IMMEDIATE`).
     /// Main-app UI and sync paths must invoke `MessageVault` off `@MainActor` (e.g. via
     /// `VaultWorkRunner`) so AES-GCM decryption and WAL contention never stall frame rendering.
-    func readTransaction<T>(_ operation: () throws -> T) throws -> T {
-        try runTransaction(mode: .readOnly, beginSQL: "BEGIN DEFERRED", operation)
+    func readTransaction<T>(shouldAbort: (() -> Bool)? = nil, _ operation: () throws -> T) throws -> T {
+        try runTransaction(mode: .readOnly, beginSQL: "BEGIN DEFERRED", shouldAbort: shouldAbort, operation)
     }
-    func writeTransaction<T>(_ operation: () throws -> T) throws -> T {
-        try runTransaction(mode: .readWrite, beginSQL: "BEGIN IMMEDIATE", operation)
+    func writeTransaction<T>(shouldAbort: (() -> Bool)? = nil, _ operation: () throws -> T) throws -> T {
+        try runTransaction(mode: .readWrite, beginSQL: "BEGIN IMMEDIATE", shouldAbort: shouldAbort, operation)
     }
-    func transaction<T>(_ operation: () throws -> T) throws -> T {
-        try writeTransaction(operation)
+    func transaction<T>(shouldAbort: (() -> Bool)? = nil, _ operation: () throws -> T) throws -> T {
+        try writeTransaction(shouldAbort: shouldAbort, operation)
     }
-    private func runTransaction<T>(mode: TransactionMode, beginSQL: String, _ operation: () throws -> T) throws -> T {
+    private func runTransaction<T>(
+        mode: TransactionMode, beginSQL: String, shouldAbort: (() -> Bool)? = nil, _ operation: () throws -> T
+    ) throws -> T {
         lock.lock()
         defer { lock.unlock() }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
+        if shouldAbort?() == true { throw CancellationError() }
         try reopenIfSuspendedLocked()
         try execute(beginSQL)
         #if DEBUG

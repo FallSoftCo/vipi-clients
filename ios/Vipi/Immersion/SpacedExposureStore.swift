@@ -168,8 +168,8 @@ enum SpacedExposureStore {
         try vault.put(recordKind, key, JSONEncoder().encode(entry))
     }
 
-    static func loadAll(_ vault: MessageVault) -> [Entry] {
-        (try? vault.transaction { try loadAllInTransaction(vault) }) ?? []
+    static func loadAll(_ vault: MessageVault, shouldAbort: (() -> Bool)? = nil) -> [Entry] {
+        (try? vault.readTransaction(shouldAbort: shouldAbort) { try loadAllInTransaction(vault) }) ?? []
     }
 
     static func loadAllInTransaction(_ vault: MessageVault) throws -> [Entry] {

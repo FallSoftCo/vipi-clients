@@ -201,8 +201,10 @@ final class ConversationHistory: @unchecked Sendable {
             return nil
         }
     }
-    func messages(peer: UUID, before: String? = nil, limit: Int = 50) throws -> [ChatItem] {
-        try vault.readTransaction {
+    func messages(
+        peer: UUID, before: String? = nil, limit: Int = 50, shouldAbort: (() -> Bool)? = nil
+    ) throws -> [ChatItem] {
+        try vault.readTransaction(shouldAbort: shouldAbort) {
             try vault.pageIDs("history", prefix: peer.uuidString.lowercased() + "/", before: before, limit: limit)
                 .map(item)
                 .sorted { ChatItem.isOrderedBefore($1, $0) }
@@ -287,8 +289,8 @@ final class ConversationHistory: @unchecked Sendable {
         }
     }
 
-    func threads() throws -> [ChatThread] {
-        try vault.readTransaction {
+    func threads(shouldAbort: (() -> Bool)? = nil) throws -> [ChatThread] {
+        try vault.readTransaction(shouldAbort: shouldAbort) {
             try vault.ids("thread").map { key in
                 guard let data = try vault.get("thread", key) else { throw MessageJournal.Failure.missingMessage }
                 let value = try JSONDecoder().decode(Summary.self, from: data)

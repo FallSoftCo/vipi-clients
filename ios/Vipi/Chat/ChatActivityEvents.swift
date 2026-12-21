@@ -66,7 +66,7 @@ private actor ChatReadLedger {
     }
     func note(_ ids: [UUID], peer: UUID) throws {
         try ensureForeground()
-        try vault.transaction {
+        try vault.transaction(shouldAbort: isBackgrounded) {
             for id in ids {
                 let key = id.uuidString.lowercased()
                 guard let bytes = try vault.get("incoming", key) else { continue }
@@ -82,7 +82,7 @@ private actor ChatReadLedger {
     }
     func checking(_ ids: [UUID], peer: UUID) throws -> [UUID] {
         try ensureForeground()
-        return try vault.transaction {
+        return try vault.readTransaction(shouldAbort: isBackgrounded) {
             try ids.filter { id in
                 guard let bytes = try vault.get("outgoing", id.uuidString.lowercased()) else { return false }
                 let message = try JSONDecoder().decode(StoredChat.self, from: bytes)
@@ -93,7 +93,7 @@ private actor ChatReadLedger {
     }
     func pending(before: String?) throws -> (groups: [UUID: [UUID]], next: String?) {
         try ensureForeground()
-        return try vault.transaction {
+        return try vault.readTransaction(shouldAbort: isBackgrounded) {
             let keys = try vault.pageIDs("read-pending", prefix: "q.", before: before, limit: 64)
             var groups: [UUID: [UUID]] = [:]
             for key in keys {
@@ -111,7 +111,7 @@ private actor ChatReadLedger {
         guard Set(reply.acknowledged).isSubset(of: Set(seen)), Set(reply.read).isSubset(of: Set(check)) else {
             throw MessageVault.Failure.invalidRecord
         }
-        return try vault.transaction {
+        return try vault.transaction(shouldAbort: isBackgrounded) {
             for id in reply.acknowledged { try vault.remove("read-pending", "q." + id.uuidString.lowercased()) }
             var changed = false
             for id in reply.read {
@@ -387,21 +387,32 @@ private actor ChatReadLedger {
             var groups = page.groups
             if let peer, !check.isEmpty, groups[peer] == nil { groups[peer] = [] }
             for (recipient, pending) in groups where eligible(recipient) {
-                try Task.checkCancellation()
-                guard !paused, !closed, !isBackgrounded() else {
-                    if !closed { dirty = true }
-                    return
-                }
-                let queries = recipient == peer ? check : []
-                let reply = try await receipts(recipient, pending, queries)
-                try Task.checkCancellation()
-                guard !paused, !closed, !isBackgrounded() else {
-                    if !closed { dirty = true }
-                    return
-                }
-                if try await ledger.apply(reply, for: recipient, seen: pending, check: queries) {
-                    guard !paused, !closed, !isBackgrounded(), !Task.isCancelled else { return }
-                    changed()
+                var remainingSeen = pending
+                var queries = recipient == peer ? check : []
+                while eligible(recipient) {
+                    try Task.checkCancellation()
+                    guard !paused, !closed, !isBackgrounded() else {
+                        if !closed { dirty = true }
+                        return
+                    }
+                    let reply = try await receipts(recipient, remainingSeen, queries)
+                    try Task.checkCancellation()
+                    guard !paused, !closed, !isBackgrounded() else {
+                        if !closed { dirty = true }
+                        return
+                    }
+                    if try await ledger.apply(reply, for: recipient, seen: remainingSeen, check: queries) {
+                        guard !paused, !closed, !isBackgrounded(), !Task.isCancelled else { return }
+                        changed()
+                    }
+                    let acked = Set(reply.acknowledged)
+                    let nextRemaining = remainingSeen.filter { !acked.contains($0) }
+                    // Continue only on strict forward progress so partial caches drain without spinning.
+                    guard !acked.isEmpty, !nextRemaining.isEmpty, nextRemaining.count < remainingSeen.count else {
+                        break
+                    }
+                    remainingSeen = nextRemaining
+                    queries = []
                 }
             }
             check = []

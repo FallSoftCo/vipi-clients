@@ -18,8 +18,11 @@ extension ChatSession {
             }, identityReview: { [weak self] peer in self?.changedIdentities.contains(peer) ?? true },
             committed: { [weak self] message in
                 guard let self, !self.closed else { return }
-                self.translationFor(.group(message.groupID))?.warmStored(id: message.renderID) { [weak self] in
-                    self?.groups?.messageOriginal(message.id, group: message.groupID)
+                if !self.isInBackground && !self.backgroundGate.isInBackground {
+                    self.translationFor(.group(message.groupID))?.warmStored(id: message.renderID) { [weak self] in
+                        guard let self, !self.isInBackground, !self.backgroundGate.isInBackground else { return nil }
+                        return self.groups?.messageOriginal(message.id, group: message.groupID)
+                    }
                 }
                 self.offerGroupPreview(message)
             },
@@ -223,6 +226,17 @@ extension ChatSession {
         backgroundGate.isInBackground = true
         outboxRetryTask?.cancel()
         outboxRetryTask = nil
+        if translationReplay != nil {
+            needsTranslationReplayResume = true
+        }
+        translationReplay?.cancel()
+        translationReplay = nil
+        for owner in translationOwners.values {
+            owner.pauseForBackground()
+        }
+        if let translationOwner, !translationOwners.values.contains(where: { $0 === translationOwner }) {
+            translationOwner.pauseForBackground()
+        }
         activity?.pauseForBackground()
         if !hasActiveVoiceCall {
             events?.stop()
@@ -252,6 +266,17 @@ extension ChatSession {
         backgroundSuspendTask?.cancel()
         backgroundSuspendTask = nil
         activity?.resumeFromBackground()
+        for owner in translationOwners.values {
+            owner.resumeForegroundTranslations()
+        }
+        if let translationOwner, !translationOwners.values.contains(where: { $0 === translationOwner }) {
+            translationOwner.resumeForegroundTranslations()
+        }
+        if needsTranslationReplayResume && !closed {
+            needsTranslationReplayResume = false
+            replayTranslations()
+        }
+        persistPendingChatFeaturesIfNeeded()
     }
 
     func scheduleBackgroundSuspensionIfIdle(skipCheckpoint: Bool = false) {
@@ -546,17 +571,29 @@ extension ChatSession {
                     guard !self.closed, self.core === core, value.version == 1 else { return false }
                     self.advertisedChatDevice = core.device.id
                     self.lastChatAdvertisement = Date()
+                    let gate = self.backgroundGate
+                    if self.isInBackground || gate.isInBackground {
+                        self.pendingChatFeaturesPersistDevice = core.device.id
+                        return true
+                    }
                     if let vault = self.vault {
                         let runner = self.vaultWork
                         let generation = runner.currentGeneration
                         let deviceBytes = Data(core.device.id.uuidString.lowercased().utf8)
-                        try? await runner.run(expectedGeneration: generation) {
-                            try vault.transaction {
-                                guard !runner.isClosed, runner.currentGeneration == generation else {
-                                    throw CancellationError()
+                        let persisted =
+                            (try? await runner.run(expectedGeneration: generation) {
+                                try vault.transaction(shouldAbort: { gate.isInBackground }) {
+                                    guard !runner.isClosed, runner.currentGeneration == generation,
+                                        !gate.isInBackground
+                                    else {
+                                        throw CancellationError()
+                                    }
+                                    try vault.put("local", "chat-features-device", deviceBytes)
                                 }
-                                try vault.put("local", "chat-features-device", deviceBytes)
-                            }
+                                return true
+                            }) == true
+                        if !persisted, !self.closed, self.core === core {
+                            self.pendingChatFeaturesPersistDevice = core.device.id
                         }
                     }
                     return true
@@ -574,6 +611,31 @@ extension ChatSession {
                     self.advertisedMediaDevice = core.device.id
                     return true
                 } catch { return false }
+            }
+        }
+    }
+    func persistPendingChatFeaturesIfNeeded() {
+        guard !closed, !isInBackground, !backgroundGate.isInBackground,
+            let deviceID = pendingChatFeaturesPersistDevice, let core, core.device.id == deviceID, let vault
+        else { return }
+        pendingChatFeaturesPersistDevice = nil
+        let runner = vaultWork
+        let gate = backgroundGate
+        let generation = runner.currentGeneration
+        let deviceBytes = Data(deviceID.uuidString.lowercased().utf8)
+        Task { @MainActor [weak self] in
+            let persisted =
+                (try? await runner.run(expectedGeneration: generation) {
+                    try vault.transaction(shouldAbort: { gate.isInBackground }) {
+                        guard !runner.isClosed, runner.currentGeneration == generation, !gate.isInBackground else {
+                            throw CancellationError()
+                        }
+                        try vault.put("local", "chat-features-device", deviceBytes)
+                    }
+                    return true
+                }) == true
+            if !persisted, let self, !self.closed, self.core === core, self.pendingChatFeaturesPersistDevice == nil {
+                self.pendingChatFeaturesPersistDevice = deviceID
             }
         }
     }
@@ -757,6 +819,7 @@ extension ChatSession {
         }
         registeringChatFeatures?.cancel()
         registeringChatFeatures = nil
+        pendingChatFeaturesPersistDevice = nil
         advertisedChatDevice = nil
         mediaRegistration?.cancel()
         mediaRegistration = nil

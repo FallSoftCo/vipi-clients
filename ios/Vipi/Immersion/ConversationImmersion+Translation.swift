@@ -71,7 +71,8 @@ extension ConversationImmersion {
         return task
     }
     func translatedMessage(for identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
-        guard !closed, identity == self.identity(messageID: identity.messageID, text: identity.text), !Task.isCancelled
+        guard !closed, !cacheWriter.shouldAbort,
+            identity == self.identity(messageID: identity.messageID, text: identity.text), !Task.isCancelled
         else { return nil }
         if let saved = translations[identity] {
             lastOutcome = .init(localTranslationCalls: 0, cacheHit: true)
@@ -105,7 +106,7 @@ extension ConversationImmersion {
             let previous = needsProgression ? progressionTail : nil
             let task = Task<FullMessageTranslation?, Never> { @MainActor [weak self] in
                 if let previous { await previous.value }
-                guard let self, !Task.isCancelled else { return nil }
+                guard let self, !Task.isCancelled, !self.cacheWriter.shouldAbort else { return nil }
                 if let stored { return await restoreCachedTranslation(stored, for: identity) }
                 return await translateMessage(identity)
             }
@@ -151,8 +152,10 @@ extension ConversationImmersion {
     /// A history file contains original messages only. Reading one may repeat a
     /// known word, but restoring the archive must not count as new exposure.
     func restoredFromHistory(_ identity: ImmersionRequestIdentity) throws -> Bool {
+        let writer = cacheWriter
+        guard !writer.shouldAbort else { throw CancellationError() }
         guard let vault = cacheVault, let id = UUID(uuidString: identity.messageID) else { return false }
-        return try vault.transaction {
+        return try vault.readTransaction(shouldAbort: { writer.shouldAbort }) {
             guard let data = try vault.get("imported", id.uuidString.lowercased()) else { return false }
             let message = try JSONDecoder().decode(HistoryBackupMessage.self, from: data)
             guard message.id == id, message.text.utf8.elementsEqual(identity.text.utf8) else {
@@ -346,10 +349,7 @@ extension ConversationImmersion {
 
     func translateFullMessage(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
         let active = epoch
-        func valid() -> Bool {
-            !closed && active == epoch && !Task.isCancelled
-                && identity == self.identity(messageID: identity.messageID, text: identity.text)
-        }
+        func valid() -> Bool { isActiveIdentity(identity, active: active) }
         func fail(_ phase: Phase, calls: Int) -> FullMessageTranslation? {
             guard valid() else { return nil }
             phases[identity] = phase
@@ -604,10 +604,7 @@ extension ConversationImmersion {
     func translateMessage(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
         if mode == .fullMessages { return await translateFullMessage(identity) }
         let active = epoch
-        func valid() -> Bool {
-            !closed && active == epoch && !Task.isCancelled
-                && identity == self.identity(messageID: identity.messageID, text: identity.text)
-        }
+        func valid() -> Bool { isActiveIdentity(identity, active: active) }
         guard valid(), pair.valid, !identity.text.isEmpty, identity.text.utf8.count <= FullMessageBudget.sourceBytes
         else { return nil }
         phases[identity] = .translating
@@ -751,6 +748,7 @@ extension ConversationImmersion {
         }
         .map { message in WarmWork(id: message.id, load: { message.text }) }
         warmQueue.insert(contentsOf: unseen, at: 0)
+        guard !cacheWriter.isPausedOrBackgrounded else { return nil }
         startWarming()
         return warmTask
     }

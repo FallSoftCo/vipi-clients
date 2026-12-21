@@ -107,6 +107,7 @@ struct IntroducedWord: Codable, Equatable, Sendable {
 /// the small working cache is bounded; no product limit discards learned words.
 @MainActor final class IntroducedWords {
     weak var vault: MessageVault?
+    var shouldAbort: (@Sendable () -> Bool)?
     private var transient: [String: IntroducedWord] = [:]
     private func identity(source: String, target: String, key: String) -> String {
         let value = source + "\u{0}" + target + "\u{0}" + key
@@ -125,7 +126,10 @@ struct IntroducedWord: Codable, Equatable, Sendable {
     }
     func word(source: String, target: String, key: String) throws -> IntroducedWord? {
         guard let vault else { return transient[identity(source: source, target: target, key: key)] }
-        return try vault.transaction { try Self.storedWord(vault: vault, source: source, target: target, key: key) }
+        if shouldAbort?() == true { throw CancellationError() }
+        return try vault.readTransaction(shouldAbort: shouldAbort) {
+            try Self.storedWord(vault: vault, source: source, target: target, key: key)
+        }
     }
     /// Caller owns the vault transaction containing the immutable message plan.
     func commit(_ word: IntroducedWord) throws {
@@ -134,6 +138,7 @@ struct IntroducedWord: Codable, Equatable, Sendable {
     }
     func close() {
         vault = nil
+        shouldAbort = nil
         transient.removeAll()
     }
 }

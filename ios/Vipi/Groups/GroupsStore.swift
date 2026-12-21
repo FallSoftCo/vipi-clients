@@ -132,8 +132,8 @@ final class GroupsStore: @unchecked Sendable {
             try messageInTransaction(group, id: id)
         }
     }
-    func messages(_ group: UUID) throws -> [GroupMessage] {
-        try vault.readTransaction {
+    func messages(_ group: UUID, shouldAbort: (() -> Bool)? = nil) throws -> [GroupMessage] {
+        try vault.readTransaction(shouldAbort: shouldAbort) {
             try messagesInTransaction(group)
         }
     }
@@ -469,11 +469,11 @@ final class GroupsStore: @unchecked Sendable {
     }
     /// Paginated newest-first reader returning the next keyset cursor and whether more pages exist.
     func historyPageWithCursor(
-        group: UUID, before: String? = nil, limit: Int = 50
+        group: UUID, before: String? = nil, limit: Int = 50, shouldAbort: (() -> Bool)? = nil
     ) throws -> (messages: [GroupMessage], nextCursor: String?, hasMore: Bool) {
         let clamped = max(1, min(100, limit))
         let groupKey = key(group)
-        return try vault.readTransaction {
+        return try vault.readTransaction(shouldAbort: shouldAbort) {
             let fetchLimit = min(100, clamped + 1)
             let cursors = try vault.pageIDs(
                 Self.historyKind, prefix: groupKey + "/", before: before, limit: fetchLimit)

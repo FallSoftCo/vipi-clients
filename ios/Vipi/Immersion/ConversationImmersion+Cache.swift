@@ -18,7 +18,9 @@ extension ConversationImmersion {
         let key = planKey(identity)
         let plan: MessagePlan?
         if let vault = cacheVault {
-            plan = try vault.readTransaction {
+            guard !cacheWriter.shouldAbort else { throw CancellationError() }
+            let writer = cacheWriter
+            plan = try vault.readTransaction(shouldAbort: { writer.shouldAbort }) {
                 guard let bytes = try vault.get("message-word-plan", key) else { return nil }
                 return try JSONDecoder().decode(MessagePlan.self, from: bytes)
             }
@@ -40,7 +42,9 @@ extension ConversationImmersion {
             throw MessageVault.Failure.invalidRecord
         }
         if let vault = cacheVault {
-            try vault.transaction {
+            guard !cacheWriter.shouldAbort else { throw CancellationError() }
+            let writer = cacheWriter
+            try vault.transaction(shouldAbort: { writer.shouldAbort }) {
                 if let introduced { try introducedWords.commit(introduced) }
                 if recordExposure {
                     try SpacedExposureStore.recordChatEncountersInTransaction(
@@ -56,7 +60,7 @@ extension ConversationImmersion {
                 try vault.put("full-message-translation", durableKey(identity), bytes)
                 try vault.remove("full-message-translation-failure", durableKey(identity))
             }
-            if recordExposure {
+            if recordExposure && !cacheWriter.shouldAbort {
                 reloadEncounteredVocab()
             }
         } else {
@@ -189,10 +193,11 @@ extension ConversationImmersion {
         let phase: String
     }
     func savedFailure(_ identity: ImmersionRequestIdentity) -> Phase? {
-        guard let vault = cacheVault,
-            let data = try? vault.transaction({
-                try vault.get("full-message-translation-failure", durableKey(identity))
-            }),
+        let writer = cacheWriter
+        guard !writer.shouldAbort, let vault = cacheVault,
+            let data = try? vault.readTransaction(
+                shouldAbort: { writer.shouldAbort },
+                { try vault.get("full-message-translation-failure", durableKey(identity)) }),
             let saved = try? JSONDecoder().decode(CachedFailure.self, from: data),
             saved.policy == cachePolicy, saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
             saved.source == identity.source, saved.target == identity.target,
@@ -200,14 +205,19 @@ extension ConversationImmersion {
                 == SHA256.hash(data: Data(identity.text.utf8)).map({ String(format: "%02x", $0) }).joined()
         else { return nil }
         if saved.phase == "timedOut" {
-            try? vault.transaction { try vault.remove("full-message-translation-failure", durableKey(identity)) }
+            if !writer.shouldAbort {
+                try? vault.transaction(shouldAbort: { writer.shouldAbort }) {
+                    try vault.remove("full-message-translation-failure", durableKey(identity))
+                }
+            }
             return nil
         }
         return saved.phase == "failed" ? .failed : nil
     }
     func saveFailure(_ phase: Phase, identity: ImmersionRequestIdentity) {
         // Never durably poison timed-out messages across relaunches.
-        guard let vault = cacheVault, phase == .failed,
+        let writer = cacheWriter
+        guard !writer.shouldAbort, let vault = cacheVault, phase == .failed,
             let data = try? JSONEncoder().encode(
                 CachedFailure(
                     policy: cachePolicy, messageID: identity.messageID,
@@ -216,7 +226,9 @@ extension ConversationImmersion {
                         .joined(),
                     phase: "failed"))
         else { return }
-        try? vault.transaction { try vault.put("full-message-translation-failure", durableKey(identity), data) }
+        try? vault.transaction(shouldAbort: { writer.shouldAbort }) {
+            try vault.put("full-message-translation-failure", durableKey(identity), data)
+        }
     }
     var cachePolicy: String {
         MessageTranslationCache.policy(full: mode == .fullMessages, controlled: nativeTranslation != nil)
@@ -224,6 +236,8 @@ extension ConversationImmersion {
     func attachCache(_ vault: MessageVault) {
         cacheVault = vault
         introducedWords.vault = vault
+        let writer = cacheWriter
+        introducedWords.shouldAbort = { writer.shouldAbort }
         loadedInputLanguageKeys.removeAll()
         loadedInputLanguageMessageIDs.removeAll()
         loadedInputLanguagePair = nil
@@ -243,6 +257,8 @@ extension ConversationImmersion {
     func resolvedInputLanguageOverride(for messageID: String) -> String? {
         if let cached = inputLanguages[messageID] { return cached }
         guard let vault = cacheVault else { return nil }
+        let writer = cacheWriter
+        guard !writer.shouldAbort else { return nil }
         if loadedInputLanguagePair != pair {
             loadedInputLanguagePair = pair
             loadedInputLanguageMessageIDs.removeAll()
@@ -253,7 +269,8 @@ extension ConversationImmersion {
         guard !loadedInputLanguageKeys.contains(key) else { return nil }
         loadedInputLanguageKeys.insert(key)
         guard
-            let data = try? vault.readTransaction({ try vault.get("message-input-language", key) }),
+            let data = try? vault.readTransaction(
+                shouldAbort: { writer.shouldAbort }, { try vault.get("message-input-language", key) }),
             let code = String(data: data, encoding: .utf8),
             [pair.source, pair.target].contains(code)
         else { return nil }
@@ -266,8 +283,9 @@ extension ConversationImmersion {
         }
         let key = inputLanguageKey(for: messageID)
         loadedInputLanguageKeys.insert(key)
-        guard let vault = cacheVault else { return }
-        try? vault.transaction {
+        let writer = cacheWriter
+        guard !writer.shouldAbort, let vault = cacheVault else { return }
+        try? vault.transaction(shouldAbort: { writer.shouldAbort }) {
             if let language {
                 try vault.put("message-input-language", key, Data(language.utf8))
             } else {
@@ -340,9 +358,13 @@ extension ConversationImmersion {
         }
     }
     func savedTranslation(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
+        let writer = cacheWriter
+        guard !writer.shouldAbort else { return nil }
         let plan: MessagePlan? = mode == .fullMessages ? nil : (try? savedPlan(identity))
-        guard (mode == .fullMessages || plan != nil), let vault = cacheVault,
-            let bytes = try? vault.readTransaction({ try vault.get("full-message-translation", durableKey(identity)) }),
+        guard (mode == .fullMessages || plan != nil), !writer.shouldAbort, let vault = cacheVault,
+            let bytes = try? vault.readTransaction(
+                shouldAbort: { writer.shouldAbort },
+                { try vault.get("full-message-translation", durableKey(identity)) }),
             let saved = try? JSONDecoder().decode(MessageTranslationCache.Record.self, from: bytes),
             saved.policy == cachePolicy, saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
             saved.source == identity.source, saved.target == identity.target,
@@ -394,8 +416,9 @@ extension ConversationImmersion {
     }
     func removeStaleEmptyPlan(_ identity: ImmersionRequestIdentity) {
         transientPlans.removeValue(forKey: planKey(identity))
-        guard let vault = cacheVault else { return }
-        try? vault.transaction {
+        let writer = cacheWriter
+        guard !writer.shouldAbort, let vault = cacheVault else { return }
+        try? vault.transaction(shouldAbort: { writer.shouldAbort }) {
             try vault.remove("message-word-plan", planKey(identity))
             try vault.remove("full-message-translation", durableKey(identity))
         }
@@ -411,14 +434,16 @@ extension ConversationImmersion {
         return bytes
     }
     func saveTranslation(_ value: FullMessageTranslation, identity: ImmersionRequestIdentity) {
-        guard let vault = cacheVault, let bytes = encodedTranslation(value, identity: identity) else { return }
-        let key = durableKey(identity)
         let writer = cacheWriter
+        guard !writer.shouldAbort, let vault = cacheVault, let bytes = encodedTranslation(value, identity: identity)
+        else { return }
+        let key = durableKey(identity)
         // Derivative cache failure cannot replace or erase the committed message.
         let writeTask = Task.detached(priority: .userInitiated) {
             _ = await writer.run {
-                try? vault.transaction {
-                    guard !writer.isClosed else { throw CancellationError() }
+                guard !writer.shouldAbort else { return }
+                try? vault.transaction(shouldAbort: { writer.shouldAbort }) {
+                    guard !writer.shouldAbort else { throw CancellationError() }
                     try vault.put("full-message-translation", key, bytes)
                     try vault.remove("full-message-translation-failure", key)
                 }

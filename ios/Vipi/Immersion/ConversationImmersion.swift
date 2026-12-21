@@ -11,9 +11,27 @@ import VipiCore
 /// cancel safely on `ConversationImmersion.close()`.
 actor ImmersionCacheWriter {
     private let closed = OSAllocatedUnfairLock(initialState: false)
+    private let paused = OSAllocatedUnfairLock(initialState: false)
+    private let sessionBackgroundGate = OSAllocatedUnfairLock<VaultBackgroundGate?>(initialState: nil)
 
     nonisolated var isClosed: Bool {
         closed.withLock { $0 }
+    }
+
+    nonisolated var isPausedOrBackgrounded: Bool {
+        paused.withLock { $0 } || (sessionBackgroundGate.withLock { $0 }?.isInBackground ?? false)
+    }
+
+    nonisolated var shouldAbort: Bool {
+        isClosed || isPausedOrBackgrounded
+    }
+
+    nonisolated func setPaused(_ value: Bool) {
+        paused.withLock { $0 = value }
+    }
+
+    nonisolated func attachSessionBackgroundGate(_ gate: VaultBackgroundGate?) {
+        sessionBackgroundGate.withLock { $0 = gate }
     }
 
     nonisolated func invalidate() {
@@ -21,7 +39,7 @@ actor ImmersionCacheWriter {
     }
 
     func run<T: Sendable>(_ operation: @Sendable () -> T) -> T? {
-        guard !isClosed else { return nil }
+        guard !shouldAbort else { return nil }
         return operation()
     }
 }
@@ -168,6 +186,7 @@ struct ChatMessageArrival {
     @ObservationIgnored var warmQueue: [WarmWork] = []
     @ObservationIgnored var warmKnown = Set<String>()
     @ObservationIgnored var warmTask: Task<Void, Never>?
+    @ObservationIgnored var warmTaskToken: UUID?
     @ObservationIgnored var timedOutRequests = Set<UUID>()
     @ObservationIgnored var providerFailures: [UUID: ProviderError] = [:]
     let identify: (String) async throws -> String?
@@ -313,14 +332,33 @@ struct ChatMessageArrival {
         availability = .checking
         revision += 1
     }
+    func isActiveIdentity(_ identity: ImmersionRequestIdentity, active: UUID) -> Bool {
+        !closed && !cacheWriter.shouldAbort && active == epoch && !Task.isCancelled
+            && identity == self.identity(messageID: identity.messageID, text: identity.text)
+    }
+
+    func attachBackgroundGate(_ gate: VaultBackgroundGate) {
+        cacheWriter.attachSessionBackgroundGate(gate)
+    }
+
     func pauseForBackground() {
         guard !closed else { return }
+        cacheWriter.setPaused(true)
+        warmTask?.cancel()
+        warmTask = nil
+        warmTaskToken = nil
+        for entry in inFlight.values { entry.1.cancel() }
+        inFlight.removeAll()
+        progressionTail = nil
+        for entry in readingTasks.values { entry.1.cancel() }
+        readingTasks.removeAll()
         for task in deadlines.values { task.cancel() }
         deadlines.removeAll()
     }
 
     func resumeForegroundTranslations() {
         guard !closed else { return }
+        cacheWriter.setPaused(false)
         if let active = request {
             armDeadline(for: active)
         }
@@ -331,6 +369,9 @@ struct ChatMessageArrival {
             cleared = true
         }
         if cleared { revision += 1 }
+        if !warmQueue.isEmpty && !cacheWriter.isPausedOrBackgrounded {
+            startWarming()
+        }
     }
 
     func retryTransientTimeouts() {
@@ -376,8 +417,11 @@ struct ChatMessageArrival {
         foregroundRetryExhausted.remove(identity)
         inFlight.removeValue(forKey: identity)?.1.cancel()
         phases.removeValue(forKey: identity)
-        if let vault = cacheVault {
-            try? vault.transaction { try vault.remove("full-message-translation-failure", durableKey(identity)) }
+        if let vault = cacheVault, !cacheWriter.shouldAbort {
+            let writer = cacheWriter
+            try? vault.transaction(shouldAbort: { writer.shouldAbort }) {
+                try vault.remove("full-message-translation-failure", durableKey(identity))
+            }
         }
         revision += 1
     }
@@ -386,7 +430,9 @@ struct ChatMessageArrival {
             encounteredEntries = []
             return
         }
-        encounteredEntries = SpacedExposureStore.loadAll(vault)
+        guard !cacheWriter.shouldAbort else { return }
+        let writer = cacheWriter
+        encounteredEntries = SpacedExposureStore.loadAll(vault, shouldAbort: { writer.shouldAbort })
     }
 
     func reloadEncounteredVocabAsync() async {
@@ -394,14 +440,17 @@ struct ChatMessageArrival {
             encounteredEntries = []
             return
         }
+        guard !cacheWriter.shouldAbort else { return }
         let writer = cacheWriter
         let loaded = await Task.detached(priority: .userInitiated) {
             await writer.run {
-                guard !writer.isClosed else { return nil as [SpacedExposureStore.Entry]? }
-                return SpacedExposureStore.loadAll(vault)
+                guard !writer.shouldAbort else { return nil as [SpacedExposureStore.Entry]? }
+                return try? vault.readTransaction(shouldAbort: { writer.shouldAbort }) {
+                    try SpacedExposureStore.loadAllInTransaction(vault)
+                }
             } ?? nil
         }.value
-        guard !closed, cacheVault === vault, let loaded else { return }
+        guard !closed, !cacheWriter.shouldAbort, cacheVault === vault, let loaded else { return }
         encounteredEntries = loaded
     }
 

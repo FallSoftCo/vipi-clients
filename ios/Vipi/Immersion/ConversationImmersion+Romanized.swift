@@ -7,10 +7,7 @@ extension ConversationImmersion {
         group: ClassifiedGroup,
         active: UUID
     ) async -> FullMessageTranslation? {
-        func valid() -> Bool {
-            !closed && active == epoch && !Task.isCancelled
-                && identity == self.identity(messageID: identity.messageID, text: identity.text)
-        }
+        func valid() -> Bool { isActiveIdentity(identity, active: active) }
         func fail(_ phase: Phase, calls: Int) -> FullMessageTranslation? {
             guard valid() else { return nil }
             phases[identity] = phase
@@ -119,10 +116,7 @@ extension ConversationImmersion {
         active: UUID,
         deadline: ContinuousClock.Instant
     ) async throws -> FullMessageTranslation? {
-        func valid() -> Bool {
-            !closed && active == epoch && !Task.isCancelled
-                && identity == self.identity(messageID: identity.messageID, text: identity.text)
-        }
+        func valid() -> Bool { isActiveIdentity(identity, active: active) }
 
         let input = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
         let normalized = group.romanizedAssessment.flatMap {
@@ -324,10 +318,7 @@ extension ConversationImmersion {
         active: UUID,
         deadline: ContinuousClock.Instant
     ) async throws -> NativeCandidateOutcome {
-        func valid() -> Bool {
-            !closed && active == epoch && !Task.isCancelled
-                && identity == self.identity(messageID: identity.messageID, text: identity.text)
-        }
+        func valid() -> Bool { isActiveIdentity(identity, active: active) }
         guard !candidates.isEmpty else { return .selected(nil, calls: 0) }
         let direction = TranslationPair(source: input, target: pair.target)
         requiredPairs[identity] = direction

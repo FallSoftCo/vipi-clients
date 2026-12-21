@@ -69,6 +69,10 @@ extension ChatSession {
         guard pair.valid, let services = translationServices else { return nil }
         if let existing = translationOwners[pair] { return existing }
         let owner = services.makeOwner()
+        owner.attachBackgroundGate(backgroundGate)
+        if isInBackground || backgroundGate.isInBackground {
+            owner.pauseForBackground()
+        }
         if let vault { owner.attachCache(vault) }
         translationOwners[pair] = owner
         let mode = translationMode
@@ -81,6 +85,7 @@ extension ChatSession {
 
     func refreshActiveTranslationOwner(replay: Bool) {
         translationReplay?.cancel()
+        translationReplay = nil
         let activePair = pair(for: activeConversation)
         let owner = owner(for: activePair)
         translationOwner = owner
@@ -94,6 +99,7 @@ extension ChatSession {
     func closeTranslationOwners() {
         translationReplay?.cancel()
         translationReplay = nil
+        needsTranslationReplayResume = false
         for task in translationOwnerTasks.values { task.cancel() }
         translationOwnerTasks.removeAll()
         for owner in translationOwners.values { owner.close() }
@@ -166,7 +172,15 @@ extension ChatSession {
     /// All encrypted vault page loads run off `@MainActor` in `readTransaction`.
     func replayTranslations() {
         translationReplay?.cancel()
+        translationReplay = nil
+        guard !closed else { return }
+        guard !isInBackground, !backgroundGate.isInBackground else {
+            needsTranslationReplayResume = true
+            return
+        }
         guard let history else { return }
+        needsTranslationReplayResume = false
+        let gate = backgroundGate
         let activePeer: UUID? = if case .direct(let peer)? = activeConversation { peer } else { nil }
         let activeGroup: UUID? = if case .group(let id)? = activeConversation { id } else { nil }
         let groupStore = groups?.store
@@ -181,9 +195,10 @@ extension ChatSession {
                 []
             }
         translationReplay = Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, !gate.isInBackground else { return }
             let threadPeers: [UUID] = await Task.detached(priority: .utility) {
-                let loaded = (try? history.threads()) ?? []
+                guard !gate.isInBackground else { return [] }
+                let loaded = (try? history.threads(shouldAbort: { gate.isInBackground })) ?? []
                 return loaded.sorted { left, right in
                     if left.peer == activePeer { return true }
                     if right.peer == activePeer { return false }
@@ -191,74 +206,89 @@ extension ChatSession {
                 }.map(\.peer)
             }.value
             for peer in threadPeers {
-                guard !Task.isCancelled, !self.closed else { return }
-                let ref = ConversationRef.direct(peer)
-                guard let owner = self.translationFor(ref) else { continue }
-                var before: String?
-                repeat {
-                    guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
-                    let cursor = before
-                    let batch: (items: [(id: String, text: String)], next: String?) = await Task.detached(
-                        priority: .utility
-                    ) {
-                        let page = (try? history.messages(peer: peer, before: cursor, limit: 50)) ?? []
-                        let next = page.count == 50 ? page.map(\.cursor).min() : nil
-                        return (page.map { (id: $0.id.uuidString, text: $0.text) }, next)
-                    }.value
-                    for message in batch.items {
-                        guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
-                        await owner.prepareStoredMessage(id: message.id, text: message.text)
-                        await Task.yield()
-                    }
-                    before = batch.next
-                } while before != nil
+                guard !Task.isCancelled, !self.closed, !gate.isInBackground else { return }
+                await self.replayDirectThread(peer: peer, history: history, gate: gate)
             }
-            guard let groupStore else { return }
+            guard !Task.isCancelled, !self.closed, !gate.isInBackground, let groupStore else { return }
             for groupID in groupIDs {
-                guard !Task.isCancelled, !self.closed else { return }
-                let ref = ConversationRef.group(groupID)
-                guard let owner = self.translationFor(ref) else { continue }
-                let backfillDone: Bool = await Task.detached(priority: .utility) {
-                    (try? groupStore.vault.readTransaction {
-                        try GroupsStore.isHistoryBackfillDoneInTransaction(groupStore.vault, group: groupID)
-                    }) == true
-                }.value
-                if backfillDone {
-                    var before: String?
-                    repeat {
-                        guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
-                        let cursor = before
-                        let batch: (items: [(id: String, text: String)], next: String?) = await Task.detached(
-                            priority: .utility
-                        ) {
-                            guard
-                                let page = try? groupStore.historyPageWithCursor(
-                                    group: groupID, before: cursor, limit: 50)
-                            else { return ([], nil) }
-                            let visible = page.messages.filter { $0.delivery != .withheld }
-                            return (visible.map { (id: $0.renderID, text: $0.text) }, page.nextCursor)
-                        }.value
-                        for message in batch.items {
-                            guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
-                            await owner.prepareStoredMessage(id: message.id, text: message.text)
-                            await Task.yield()
-                        }
-                        before = batch.next
-                    } while before != nil
-                } else {
-                    let legacy: [(id: String, text: String)] = await Task.detached(priority: .utility) {
-                        let all = (try? groupStore.messages(groupID)) ?? []
-                        return all.filter {
-                            $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.delivery != .withheld
-                        }.map { (id: $0.renderID, text: $0.text) }
-                    }.value
-                    for message in legacy {
-                        guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
-                        await owner.prepareStoredMessage(id: message.id, text: message.text)
-                        await Task.yield()
-                    }
-                }
+                guard !Task.isCancelled, !self.closed, !gate.isInBackground else { return }
+                await self.replayGroupMessages(groupID: groupID, groupStore: groupStore, gate: gate)
             }
         }
+    }
+
+    private func replayDirectThread(peer: UUID, history: ConversationHistory, gate: VaultBackgroundGate) async {
+        let ref = ConversationRef.direct(peer)
+        guard let owner = translationFor(ref) else { return }
+        var before: String?
+        repeat {
+            guard !Task.isCancelled, !closed, !gate.isInBackground, translationFor(ref) === owner else { return }
+            let cursor = before
+            let batch: (items: [(id: String, text: String)], next: String?) = await Task.detached(
+                priority: .utility
+            ) {
+                guard !gate.isInBackground else { return ([], nil) }
+                let page =
+                    (try? history.messages(peer: peer, before: cursor, limit: 50, shouldAbort: { gate.isInBackground }))
+                    ?? []
+                let next = page.count == 50 ? page.map(\.cursor).min() : nil
+                return (page.map { (id: $0.id.uuidString, text: $0.text) }, next)
+            }.value
+            guard await replayBatch(batch.items, ref: ref, owner: owner, gate: gate) else { return }
+            before = batch.next
+        } while before != nil
+    }
+
+    private func replayGroupMessages(groupID: UUID, groupStore: GroupsStore, gate: VaultBackgroundGate) async {
+        let ref = ConversationRef.group(groupID)
+        guard let owner = translationFor(ref) else { return }
+        let backfillDone: Bool? = await Task.detached(priority: .utility) {
+            guard !gate.isInBackground else { return nil }
+            return
+                (try? groupStore.vault.readTransaction(shouldAbort: { gate.isInBackground }) {
+                    try GroupsStore.isHistoryBackfillDoneInTransaction(groupStore.vault, group: groupID)
+                }) == true
+        }.value
+        guard !Task.isCancelled, !closed, !gate.isInBackground, let backfillDone else { return }
+        if backfillDone {
+            var before: String?
+            repeat {
+                guard !Task.isCancelled, !closed, !gate.isInBackground, translationFor(ref) === owner else { return }
+                let cursor = before
+                let batch: (items: [(id: String, text: String)], next: String?) = await Task.detached(
+                    priority: .utility
+                ) {
+                    guard !gate.isInBackground,
+                        let page = try? groupStore.historyPageWithCursor(
+                            group: groupID, before: cursor, limit: 50, shouldAbort: { gate.isInBackground })
+                    else { return ([], nil) }
+                    let visible = page.messages.filter { $0.delivery != .withheld }
+                    return (visible.map { (id: $0.renderID, text: $0.text) }, page.nextCursor)
+                }.value
+                guard await replayBatch(batch.items, ref: ref, owner: owner, gate: gate) else { return }
+                before = batch.next
+            } while before != nil
+        } else {
+            let legacy: [(id: String, text: String)] = await Task.detached(priority: .utility) {
+                guard !gate.isInBackground else { return [] }
+                let all = (try? groupStore.messages(groupID, shouldAbort: { gate.isInBackground })) ?? []
+                return all.filter {
+                    $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.delivery != .withheld
+                }.map { (id: $0.renderID, text: $0.text) }
+            }.value
+            _ = await replayBatch(legacy, ref: ref, owner: owner, gate: gate)
+        }
+    }
+
+    private func replayBatch(
+        _ items: [(id: String, text: String)], ref: ConversationRef, owner: ConversationImmersion,
+        gate: VaultBackgroundGate
+    ) async -> Bool {
+        for message in items {
+            guard !Task.isCancelled, !closed, !gate.isInBackground, translationFor(ref) === owner else { return false }
+            await owner.prepareStoredMessage(id: message.id, text: message.text)
+            await Task.yield()
+        }
+        return true
     }
 }
