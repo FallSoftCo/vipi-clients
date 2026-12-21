@@ -19,7 +19,7 @@ struct SystemLocalReminderNotificationCenter: LocalReminderNotificationCenter {
     }
 
     func requestAlertAndSoundAuthorization() async throws -> Bool {
-        try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
     }
 
     func add(_ request: UNNotificationRequest) async throws {

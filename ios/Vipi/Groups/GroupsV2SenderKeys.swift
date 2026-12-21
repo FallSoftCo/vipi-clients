@@ -566,6 +566,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.remove("pending-claim", senderKey)
             try vault.put("identity-change", senderKey, SignalKeys.acceptedUnverifiedMarker)
             try vault.remove("pending-review-claim", senderKey)
+            try SignalKeys.purgeGroupSKDMSkipEntriesInTransaction(vault, peerKey: senderKey)
         } else if canAutoAcceptLargeGroup, item.cipher_type == 3,
             let preKeyMsg = try? PreKeySignalMessage(bytes: item.ciphertext),
             let existingIdentity = try core.store.identity(for: remote, context: context),
@@ -576,6 +577,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             try vault.remove("pending-claim", senderKey)
             try vault.put("identity-change", senderKey, SignalKeys.acceptedUnverifiedMarker)
             try vault.remove("pending-review-claim", senderKey)
+            try SignalKeys.purgeGroupSKDMSkipEntriesInTransaction(vault, peerKey: senderKey)
         }
         let clear = try decryptPairwiseSKDMInTransaction(
             item, from: remote, to: local, senderKey: senderKey, nowMs: certNowMs ?? nowMs)

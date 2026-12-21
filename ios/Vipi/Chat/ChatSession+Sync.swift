@@ -402,37 +402,78 @@ extension ChatSession {
         do {
             try await ensureSenderCertificate(core)
             for (peer, ids) in pendingSealedReceipts {
-                if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
-                    try await removeSealedDeliveryReceiptsAsync(core: core, ids: ids)
-                    continue
-                }
-                if !isTrustedLive(peer) { continue }
-                do {
-                    if let routed = try await queueSealedReceiptAsync(
-                        core: core, ids: ids, kind: "delivery", peer: peer,
-                        nowMs: now, certNowMs: certValidationNow)
-                    {
-                        let _: Status = try await request(
-                            "POST", "/v1/messages", body: routed.body, device: core.device)
-                        try await removeSealedDeliveryReceiptsAsync(core: core, ids: ids)
-                    }
-                } catch let error as ServiceFailure where error.status == 429 || error.status == 503 {
-                    break
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
-                    let errSummary = MessageVault.nonPIILogDescription(error)
-                    Self.syncLogger.warning("sealed_receipt_send_failed error=\(errSummary, privacy: .public)")
-                }
+                if try await sendSingleSealedDeliveryReceipt(core: core, peer: peer, ids: ids) { break }
             }
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
+            if needsReauthentication || needsDeviceReplacement || closed || Self.isAuthOrFatalError(error) {
+                throw error
+            }
             let errSummary = MessageVault.nonPIILogDescription(error)
             Self.syncLogger.warning("sealed_receipt_drain_failed error=\(errSummary, privacy: .public)")
         }
+    }
+
+    private func sendSingleSealedDeliveryReceipt(
+        core: MessagingCore, peer: UUID, ids: [UUID]
+    ) async throws -> Bool {
+        if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+            try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
+            return false
+        }
+        guard isTrustedLive(peer) else { return false }
+        var activeSealed: MessagingCore.CachedSealedReceipt?
+        do {
+            guard
+                let sealed = try await cachedOrQueueSealedReceiptAsync(
+                    core: core, ids: ids, kind: "delivery", peer: peer,
+                    nowMs: now, certNowMs: certValidationNow)
+            else { return false }
+            activeSealed = sealed
+            let _: Status = try await request("POST", "/v1/messages", body: sealed.body, device: core.device)
+            try await completeSealedReceiptAsync(
+                core: core, kind: "delivery", peer: peer, envelopeID: sealed.envelopeID, ids: sealed.messageIDs)
+            return false
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as ServiceFailure {
+            return try await handleSealedDeliveryFailure(
+                error, core: core, peer: peer, ids: ids, activeSealed: activeSealed)
+        } catch {
+            if needsReauthentication || needsDeviceReplacement || closed || Self.isAuthOrFatalError(error) {
+                throw error
+            }
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.syncLogger.warning("sealed_receipt_send_failed error=\(errSummary, privacy: .public)")
+            return false
+        }
+    }
+
+    private func handleSealedDeliveryFailure(
+        _ error: ServiceFailure, core: MessagingCore, peer: UUID, ids: [UUID],
+        activeSealed: MessagingCore.CachedSealedReceipt?
+    ) async throws -> Bool {
+        if needsReauthentication || needsDeviceReplacement || closed || Self.isAuthOrFatalError(error) {
+            throw error
+        }
+        if [400, 403, 404, 409, 410].contains(error.status) {
+            if error.status == 409 && error.code == "recipient_identity_changed" {
+                try await recordIdentityChangeAsync(peer)
+            }
+            if let activeSealed {
+                try await completeSealedReceiptAsync(
+                    core: core, kind: "delivery", peer: peer,
+                    envelopeID: activeSealed.envelopeID, ids: activeSealed.messageIDs)
+            } else {
+                try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
+            }
+            return false
+        }
+        if error.status == 429 || error.status == 503 { return true }
+        let errSummary = MessageVault.nonPIILogDescription(error)
+        Self.syncLogger.warning("sealed_receipt_send_failed error=\(errSummary, privacy: .public)")
+        return false
     }
 
     private func reloadAsyncRetryingBusy() async throws {
@@ -628,26 +669,35 @@ extension ChatSession {
         }
     }
 
-    private func dispatchBatchCallSignals(
-        _ batchCallSignals: [(sender: UUID, signal: CallSignalPayload)], nowMs: Int64
-    ) {
-        guard !batchCallSignals.isEmpty else { return }
-        // Pre-scan the decrypted batch for matching `(sender, call_id, HANGUP)` so a
-        // cancelled call arriving in the same inbox page never flashes CallKit ringing.
+    static func filterCancelledBatchCallSignals(
+        _ batchCallSignals: [(sender: UUID, signal: CallSignalPayload)]
+    ) -> [(sender: UUID, signal: CallSignalPayload)] {
+        guard !batchCallSignals.isEmpty else { return [] }
+        // Pre-scan the decrypted batch for matching `(sender, call_id, HANGUP/BUSY)` so a
+        // cancelled or busy call arriving in the same inbox page never flashes CallKit ringing.
         let cancelledKeys = Set(
             batchCallSignals.compactMap { entry -> SyncCallBatchKey? in
-                guard entry.signal.type == .hangup else { return nil }
+                guard entry.signal.type == .hangup || entry.signal.type == .busy else { return nil }
                 return SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
             }
         )
-        for entry in batchCallSignals {
+        return batchCallSignals.filter { entry in
             let batchKey = SyncCallBatchKey(sender: entry.sender, callID: entry.signal.callID)
             if cancelledKeys.contains(batchKey),
                 entry.signal.type == .offer || entry.signal.type == .ringing
                     || entry.signal.type == .ice
             {
-                continue
+                return false
             }
+            return true
+        }
+    }
+
+    private func dispatchBatchCallSignals(
+        _ batchCallSignals: [(sender: UUID, signal: CallSignalPayload)], nowMs: Int64
+    ) {
+        let filtered = Self.filterCancelledBatchCallSignals(batchCallSignals)
+        for entry in filtered {
             ensureVoiceCalls().handleIncomingSignal(entry.signal, from: entry.sender, nowMs: nowMs)
         }
     }

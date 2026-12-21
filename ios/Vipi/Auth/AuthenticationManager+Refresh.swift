@@ -168,14 +168,23 @@ extension AuthenticationManager {
             firstName: result.user.firstName, lastName: result.user.lastName, fullName: result.user.name)
     }
 
+    private static let terminalRefreshErrorCodes: Set<String> = [
+        "invalid_grant", "invalid_token", "session_expired"
+    ]
+
     static func refreshRequiresSignIn(_ error: Error) -> Bool {
         guard let error = error as? WorkOSError else { return false }
         switch error {
         case .authentication: return true
         case .badRequest(let payload):
-            if payload.code == "invalid_grant" { return true }
+            if let code = payload.code, Self.terminalRefreshErrorCodes.contains(code) { return true }
             // WorkOS keeps OAuth's `error` field in raw, separate from `code`.
-            if case .object(let body) = payload.raw { return body["error"] == .string("invalid_grant") }
+            if case .object(let body) = payload.raw,
+                case .string(let oauthError) = body["error"],
+                Self.terminalRefreshErrorCodes.contains(oauthError)
+            {
+                return true
+            }
             return false
         default: return false
         }

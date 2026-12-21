@@ -503,6 +503,21 @@ struct AuthenticatedChatProfile: Decodable {
         MessageVault.classify(error) == .corrupt
     }
 
+    static func isAuthOrFatalError(_ error: Error) -> Bool {
+        if isStorageFullError(error) || isDatabaseCorruptError(error) { return true }
+        if error is AuthenticationManager.SessionFailure { return true }
+        if let failure = error as? ServiceFailure {
+            if failure.status == 401 { return true }
+            if [
+                "sign_in_required", "recent_sign_in_required", "device_revoked",
+                "device_registration_conflict", "device_replacement_confirmation_required"
+            ].contains(failure.code) {
+                return true
+            }
+        }
+        return false
+    }
+
     func notice(for peer: UUID) -> String? {
         peerNotices[peer] ?? notice
     }

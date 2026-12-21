@@ -332,6 +332,46 @@ extension ChatSession {
         }
     }
 
+    func canSendSealedReceiptAsync(
+        core: MessagingCore, peer: UUID, nowMs: Int64, certNowMs: Int64
+    ) async throws -> Bool {
+        let coreBox = VaultWorkBox(core)
+        return try await runSyncVaultWork { _ in
+            try coreBox.value.canSendSealedReceipt(to: peer, now: nowMs, certNow: certNowMs)
+        }
+    }
+
+    func cachedOrQueueSealedReceiptAsync(
+        core: MessagingCore, ids: [UUID], kind: String, peer: UUID, nowMs: Int64, certNowMs: Int64
+    ) async throws -> MessagingCore.CachedSealedReceipt? {
+        let coreBox = VaultWorkBox(core)
+        return try await runSyncVaultWork { isCurrent in
+            guard isCurrent() else { throw CancellationError() }
+            return try coreBox.value.cachedOrQueueSealedReceipt(
+                ids: ids, kind: kind, peer: peer, now: nowMs, certNow: certNowMs)
+        }
+    }
+
+    func completeSealedReceiptAsync(
+        core: MessagingCore, kind: String, peer: UUID, envelopeID: UUID, ids: [UUID]
+    ) async throws {
+        let coreBox = VaultWorkBox(core)
+        try await runSyncVaultWork { isCurrent in
+            guard isCurrent() else { throw CancellationError() }
+            try coreBox.value.completeSealedReceipt(kind: kind, peer: peer, envelopeID: envelopeID, ids: ids)
+        }
+    }
+
+    func clearSealedReceiptsAndCacheAsync(
+        core: MessagingCore, peer: UUID, deliveryIDs: [UUID]
+    ) async throws {
+        let coreBox = VaultWorkBox(core)
+        try await runSyncVaultWork { isCurrent in
+            guard isCurrent() else { throw CancellationError() }
+            try coreBox.value.clearSealedReceiptsAndCache(for: peer, deliveryIDs: deliveryIDs)
+        }
+    }
+
     func queueSealedReceiptAsync(
         core: MessagingCore, ids: [UUID], kind: String, peer: UUID, nowMs: Int64, certNowMs: Int64
     ) async throws -> EncodedRoutedSend? {

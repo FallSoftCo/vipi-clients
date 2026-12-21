@@ -182,7 +182,8 @@ import os
         notice = nil
         defer { busy = false }
         do {
-            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(
+                options: [.alert, .sound, .badge])
             authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
             hasCheckedAuthorization = true
             guard allowed else {

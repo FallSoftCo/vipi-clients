@@ -189,6 +189,24 @@ enum MessageRequests {
         }
     }
 
+    private static func sweepPendingReceiptsInTransaction(
+        _ vault: MessageVault, peer: UUID, peerKey: String
+    ) throws {
+        try MessagingCore.removeCachedSealedReceiptsInTransaction(vault, peerKey: peerKey)
+        for id in try vault.ids("sealed-delivery-receipt") {
+            guard let data = try vault.get("sealed-delivery-receipt", id),
+                UUID(uuidString: String(decoding: data, as: UTF8.self)) == peer
+            else { continue }
+            try vault.remove("sealed-delivery-receipt", id)
+        }
+        for readKey in try collectPrefixedKeys(vault, kind: "read-pending", prefix: "q.") {
+            guard let data = try vault.get("read-pending", readKey),
+                UUID(uuidString: String(decoding: data, as: UTF8.self)) == peer
+            else { continue }
+            try vault.remove("read-pending", readKey)
+        }
+    }
+
     @discardableResult
     static func deleteConversationInTransaction(
         _ vault: MessageVault, peer: UUID, removeContact: Bool = true
@@ -287,19 +305,8 @@ enum MessageRequests {
             try vault.remove("notification-sync", id)
         }
 
-        // 4. Sweep any remaining sealed delivery receipts or read-pending markers keyed to peer.
-        for id in try vault.ids("sealed-delivery-receipt") {
-            guard let data = try vault.get("sealed-delivery-receipt", id),
-                UUID(uuidString: String(decoding: data, as: UTF8.self)) == peer
-            else { continue }
-            try vault.remove("sealed-delivery-receipt", id)
-        }
-        for readKey in try collectPrefixedKeys(vault, kind: "read-pending", prefix: "q.") {
-            guard let data = try vault.get("read-pending", readKey),
-                UUID(uuidString: String(decoding: data, as: UTF8.self)) == peer
-            else { continue }
-            try vault.remove("read-pending", readKey)
-        }
+        // 4. Sweep any remaining sealed delivery receipts, cached envelopes, or read-pending markers keyed to peer.
+        try sweepPendingReceiptsInTransaction(vault, peer: peer, peerKey: peerKey)
 
         // 5. Purge derivative plaintext translation caches, word plans, and cached photo vision tags.
         try purgeTranslationCachesInTransaction(vault, removedUUIDs: removedUUIDs)

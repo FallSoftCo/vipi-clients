@@ -17,13 +17,48 @@ struct RoutedMessage {
     var requiresChatFeatures = false
     var silent = false
     var urgency: String? = nil
+    /// Exact integer-millisecond UTC ISO-8601 formatter (`YYYY-MM-DDTHH:MM:SS.mmmZ`).
+    /// Eliminates `Double(ms) / 1000` IEEE-754 rounding drift across all `000...999` ms values.
+    static func formatISO8601UTC(epochMs: Int64) -> String {
+        func pad(_ value: Int64, width: Int) -> String {
+            let digits = String(value)
+            if digits.count >= width { return digits }
+            return String(repeating: "0", count: width - digits.count) + digits
+        }
+        let q = epochMs / 1_000
+        let r = epochMs % 1_000
+        let wholeSeconds: Int64 = r < 0 ? q - 1 : q
+        let millis: Int64 = r < 0 ? r + 1_000 : r
+        let daySeconds: Int64 = 86_400
+        var days = wholeSeconds / daySeconds
+        var secOfDay = wholeSeconds % daySeconds
+        if secOfDay < 0 {
+            days -= 1
+            secOfDay += daySeconds
+        }
+        // Howard Hinnant's exact civil_from_days algorithm (proleptic Gregorian, UTC).
+        let z = days + 719_468
+        let era = (z >= 0 ? z : z - 146_096) / 146_097
+        let doe = z - era * 146_097
+        let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
+        let y = yoe + era * 400
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        let mp = (5 * doy + 2) / 153
+        let day = doy - (153 * mp + 2) / 5 + 1
+        let month = mp < 10 ? mp + 3 : mp - 9
+        let year = y + (month <= 2 ? 1 : 0)
+        let hour = secOfDay / 3_600
+        let minute = (secOfDay % 3_600) / 60
+        let second = secOfDay % 60
+        return "\(pad(year, width: 4))-\(pad(month, width: 2))-\(pad(day, width: 2))T"
+            + "\(pad(hour, width: 2)):\(pad(minute, width: 2)):\(pad(second, width: 2)).\(pad(millis, width: 3))Z"
+    }
+
     func sendData() throws -> Data {
-        let date = ISO8601DateFormatter()
-        date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         var body: [String: Any] = [
             "id": envelope.id.uuidString.lowercased(), "recipient_id": envelope.recipient.uuidString.lowercased(),
             "recipient_device_id": recipientDevice.uuidString.lowercased(),
-            "created_at": date.string(from: Date(timeIntervalSince1970: Double(envelope.createdAt) / 1000)),
+            "created_at": Self.formatISO8601UTC(epochMs: envelope.createdAt),
             "cipher_type": envelope.type, "ciphertext": envelope.ciphertext.base64EncodedString()
         ]
         if requiresChatFeatures { body["required_chat_features_version"] = 1 }
@@ -181,7 +216,8 @@ final class MessagingCore {
                 "group-sk-meta", "group-sk-count", "group-sk-skip", "group-sk-quarantine",
                 "group-sk-control-quarantine", "group-sk-peer-gen", "group-skdm-envelope",
                 "group-broadcast-cursor", "group-broadcast-pending", "group-failed-control",
-                "key-directory", "pending-claim", "pending-review-claim", "identity-verification", "receipt"
+                "key-directory", "pending-claim", "pending-review-claim", "identity-verification", "receipt",
+                "sealed-receipt-cache"
             ] {
                 for id in try vault.ids(kind) { try vault.remove(kind, id) }
             }
@@ -323,6 +359,51 @@ final class MessagingCore {
         }
     }
 
+    static let sealedReceiptCacheKind = "sealed-receipt-cache"
+
+    struct CachedSealedReceipt: Codable, Equatable, Sendable {
+        let kind: String
+        let peer: UUID
+        let recipientDevice: UUID
+        let messageIDs: [UUID]
+        let envelopeID: UUID
+        let body: Data
+        let certExpiresMs: Int64?
+    }
+
+    private func sealedReceiptCacheKey(kind: String, peerKey: String) -> String {
+        "\(kind)/\(peerKey)"
+    }
+
+    private func sealReceiptInTransaction(
+        ids: [UUID], kind: String, peer: UUID, peerKey: String, now: Int64, certNow: Int64
+    ) throws -> (routed: RoutedMessage, targetDevice: UUID, certExpiresMs: Int64)? {
+        let address = try ProtocolAddress(name: peerKey, deviceId: 1)
+        guard let cachedCert = try keys.cachedSenderCertificateWithExpiryInTransaction(now: certNow),
+            let targetData = try vault.get("peer-device", peerKey),
+            let targetDevice = UUID(uuidString: String(decoding: targetData, as: UTF8.self)),
+            try store.loadSession(for: address, context: context) != nil
+        else { return nil }
+        let sortedIDs = Array(Set(ids)).sorted { $0.uuidString.lowercased() < $1.uuidString.lowercased() }
+        let envelopeID = UUID()
+        let payload = SealedReceiptPayload(
+            version: 1, kind: "receipt", sender: vault.account.uuidString.lowercased(),
+            recipient: peerKey, sender_device_id: device.id.uuidString.lowercased(),
+            receipt_type: kind, message_ids: sortedIDs.map { $0.uuidString.lowercased() }, createdAt: now)
+        let encrypted = try signalEncrypt(
+            message: try encoder.encode(payload), for: address, localAddress: local, sessionStore: store,
+            identityStore: store, context: context)
+        let content = try UnidentifiedSenderMessageContent(
+            encrypted, from: cachedCert.certificate, contentHint: .implicit, groupId: Data())
+        let sealed = try sealedSenderEncrypt(content, for: address, identityStore: store, context: context)
+        let routed = RoutedMessage(
+            envelope: ChatEnvelope(
+                id: envelopeID, sender: vault.account, recipient: peer, createdAt: now, type: 4,
+                ciphertext: sealed),
+            senderDevice: device.id, recipientDevice: targetDevice, silent: true)
+        return (routed, targetDevice, cachedCert.expiresMs)
+    }
+
     func queueSealedReceipt(
         ids: [UUID], kind: String, peer: UUID, now: Int64, certNow: Int64? = nil
     ) throws -> RoutedMessage? {
@@ -330,28 +411,82 @@ final class MessagingCore {
         let effectiveCertNow = certNow ?? now
         return try vault.transaction {
             let peerKey = peer.uuidString.lowercased()
-            let address = try ProtocolAddress(name: peerKey, deviceId: 1)
-            guard let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow),
-                let targetData = try vault.get("peer-device", peerKey),
-                let targetDevice = UUID(uuidString: String(decoding: targetData, as: UTF8.self)),
-                try store.loadSession(for: address, context: context) != nil
+            return try sealReceiptInTransaction(
+                ids: ids, kind: kind, peer: peer, peerKey: peerKey, now: now, certNow: effectiveCertNow)?.routed
+        }
+    }
+
+    /// Loads previously encrypted receipt bytes for `(kind, peer)` across transient retries so
+    /// `signalEncrypt` never advances the Double Ratchet sending chain repeatedly on `5xx`/offline.
+    /// Commits newly encrypted envelope bytes atomically with the ratchet advance.
+    func cachedOrQueueSealedReceipt(
+        ids: [UUID], kind: String, peer: UUID, now: Int64, certNow: Int64? = nil
+    ) throws -> CachedSealedReceipt? {
+        guard !ids.isEmpty, ["delivery", "read"].contains(kind) else { return nil }
+        let effectiveCertNow = certNow ?? now
+        let peerKey = peer.uuidString.lowercased()
+        let cacheKey = sealedReceiptCacheKey(kind: kind, peerKey: peerKey)
+        let pendingSet = Set(ids)
+        return try vault.transaction {
+            guard let targetData = try vault.get("peer-device", peerKey),
+                let currentDevice = UUID(uuidString: String(decoding: targetData, as: UTF8.self))
             else { return nil }
-            let envelopeID = UUID()
-            let payload = SealedReceiptPayload(
-                version: 1, kind: "receipt", sender: vault.account.uuidString.lowercased(),
-                recipient: peerKey, sender_device_id: device.id.uuidString.lowercased(),
-                receipt_type: kind, message_ids: ids.map { $0.uuidString.lowercased() }, createdAt: now)
-            let encrypted = try signalEncrypt(
-                message: try encoder.encode(payload), for: address, localAddress: local, sessionStore: store,
-                identityStore: store, context: context)
-            let content = try UnidentifiedSenderMessageContent(
-                encrypted, from: cert, contentHint: .implicit, groupId: Data())
-            let sealed = try sealedSenderEncrypt(content, for: address, identityStore: store, context: context)
-            return RoutedMessage(
-                envelope: ChatEnvelope(
-                    id: envelopeID, sender: vault.account, recipient: peer, createdAt: now, type: 4,
-                    ciphertext: sealed),
-                senderDevice: device.id, recipientDevice: targetDevice, silent: true)
+            if let existingBytes = try vault.get(Self.sealedReceiptCacheKind, cacheKey),
+                let cached = try? decoder.decode(CachedSealedReceipt.self, from: existingBytes)
+            {
+                let certExpiresMs = cached.certExpiresMs ?? 0
+                if cached.kind == kind, cached.peer == peer, cached.recipientDevice == currentDevice,
+                    now < certExpiresMs,
+                    !cached.messageIDs.isEmpty, Set(cached.messageIDs).isSubset(of: pendingSet)
+                {
+                    return cached
+                }
+                try vault.remove(Self.sealedReceiptCacheKind, cacheKey)
+            }
+            guard
+                let sealed = try sealReceiptInTransaction(
+                    ids: ids, kind: kind, peer: peer, peerKey: peerKey, now: now, certNow: effectiveCertNow)
+            else { return nil }
+            let sortedIDs = Array(pendingSet).sorted { $0.uuidString.lowercased() < $1.uuidString.lowercased() }
+            let cached = CachedSealedReceipt(
+                kind: kind,
+                peer: peer,
+                recipientDevice: sealed.targetDevice,
+                messageIDs: sortedIDs,
+                envelopeID: sealed.routed.envelope.id,
+                body: try sealed.routed.sendData(),
+                certExpiresMs: sealed.certExpiresMs)
+            try vault.put(Self.sealedReceiptCacheKind, cacheKey, try encoder.encode(cached))
+            return cached
+        }
+    }
+
+    func completeSealedReceipt(kind: String, peer: UUID, envelopeID: UUID, ids: [UUID]) throws {
+        let peerKey = peer.uuidString.lowercased()
+        let cacheKey = sealedReceiptCacheKey(kind: kind, peerKey: peerKey)
+        try vault.transaction {
+            if let existingBytes = try vault.get(Self.sealedReceiptCacheKind, cacheKey),
+                let cached = try? decoder.decode(CachedSealedReceipt.self, from: existingBytes),
+                cached.envelopeID == envelopeID
+            {
+                try vault.remove(Self.sealedReceiptCacheKind, cacheKey)
+            }
+            if kind == "delivery" {
+                for id in ids { try vault.remove("sealed-delivery-receipt", id.uuidString.lowercased()) }
+            }
+        }
+    }
+
+    static func removeCachedSealedReceiptsInTransaction(_ vault: MessageVault, peerKey: String) throws {
+        try vault.remove(sealedReceiptCacheKind, "delivery/" + peerKey)
+        try vault.remove(sealedReceiptCacheKind, "read/" + peerKey)
+    }
+
+    func clearSealedReceiptsAndCache(for peer: UUID, deliveryIDs: [UUID]) throws {
+        let peerKey = peer.uuidString.lowercased()
+        try vault.transaction {
+            try Self.removeCachedSealedReceiptsInTransaction(vault, peerKey: peerKey)
+            for id in deliveryIDs { try vault.remove("sealed-delivery-receipt", id.uuidString.lowercased()) }
         }
     }
 

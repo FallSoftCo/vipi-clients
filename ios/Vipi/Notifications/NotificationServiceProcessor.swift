@@ -42,6 +42,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
 
     private struct PendingInvocation {
         let original: UNNotificationContent
+        let isCallUrgency: Bool
         let delivery: (UNNotificationContent) -> Void
         let cancelState = OSAllocatedUnfairLock(initialState: false)
         var operation: Task<Void, Never>?
@@ -160,6 +161,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
         let isInbox = request.content.userInfo["kind"] as? String == "inbox_changed"
+        let isCallUrgency = (request.content.userInfo["urgency"] as? String) == "call"
         let candidateTicket = request.content.userInfo["preview"] as? String
         let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }
         let rawHintedID =
@@ -169,13 +171,20 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         Self.logger.notice(
             "nse_did_receive inbox=\(isInbox, privacy: .public) hasTicket=\(validTicket != nil, privacy: .public)")
         guard isInbox, let ticket = validTicket else {
+            if isInbox, isCallUrgency, request.content.body == "You have a new message.",
+                let display = request.content.mutableCopy() as? UNMutableNotificationContent
+            {
+                display.body = String(localized: "Incoming voice call")
+                contentHandler(display)
+                return
+            }
             contentHandler(request.content)
             return
         }
         let startedAt = uptimeProvider()
         let invocationID = UUID()
         let pending = PendingInvocation(
-            original: request.content, delivery: contentHandler, operation: nil)
+            original: request.content, isCallUrgency: isCallUrgency, delivery: contentHandler, operation: nil)
         let pendingCancel = pending.cancelState
         lock.lock()
         activeRequests[invocationID] = pending
@@ -260,6 +269,11 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 card: Display(
                     account: grant.account, target: card.target, message: card.id,
                     title: card.title, body: body, repeated: card.repeated, badgeCount: card.badgeCount))
+        } catch let suppression as CallNotificationSuppression {
+            let errLabel = Self.classifyNonPIIError(suppression)
+            Self.logger.notice(
+                "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
+            finish(invocationID: invocationID, suppressedCall: true)
         } catch {
             let errLabel = Self.classifyNonPIIError(error)
             Self.logger.notice(
@@ -463,7 +477,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         return card.body
     }
 
-    private func finish(invocationID: UUID, card: Display? = nil) {
+    private func finish(invocationID: UUID, card: Display? = nil, suppressedCall: Bool = false) {
         lock.lock()
         let pending = activeRequests.removeValue(forKey: invocationID)
         lock.unlock()
@@ -491,6 +505,18 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 ]
             }
             result = display
+        } else if suppressedCall,
+            pending.isCallUrgency || pending.original.body == "You have a new message.",
+            let display = pending.original.mutableCopy() as? UNMutableNotificationContent
+        {
+            display.body = String(localized: "Call ended")
+            display.sound = nil
+            result = display
+        } else if pending.isCallUrgency, pending.original.body == "You have a new message.",
+            let display = pending.original.mutableCopy() as? UNMutableNotificationContent
+        {
+            display.body = String(localized: "Incoming voice call")
+            result = display
         }
         Self.logger.notice(
             "nse_finish decrypted=\(card != nil, privacy: .public) repeated=\(card?.repeated == true, privacy: .public)"
@@ -499,6 +525,12 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     }
 
     static func classifyNonPIIError(_ error: Error) -> String {
+        if let suppression = error as? CallNotificationSuppression {
+            switch suppression {
+            case .expiredOffer: return "call_offer_expired"
+            case .nonOfferSignal: return "call_signal_non_offer"
+            }
+        }
         if let grantError = error as? NotificationAccess.GrantError {
             switch grantError {
             case .keychainInteractionNotAllowed: return "errSecInteractionNotAllowed"

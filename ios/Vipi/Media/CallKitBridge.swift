@@ -127,6 +127,7 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     var onUnboundAnswerCall: ((UUID) -> Void)?
     var onUnboundEndCall: ((UUID) -> Void)?
     var onUnboundSetMuted: ((UUID, Bool) -> Void)?
+    var onUnboundProviderDidReset: (() -> Void)?
 
     private weak var delegateOwner: AnyObject?
     nonisolated private let resetEpochLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
@@ -394,6 +395,7 @@ extension CallKitBridge: CXProviderDelegate {
         Task { @MainActor [weak self] in
             guard let self, self.currentResetEpoch() == capturedEpoch else { return }
             self.resetTransientSessionState()
+            self.onUnboundProviderDidReset?()
             self.onProviderDidReset?()
             self.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
         }

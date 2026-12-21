@@ -147,6 +147,12 @@ final class SignalKeys {
     }
 
     func cachedSenderCertificateInTransaction(now: Int64) throws -> SenderCertificate? {
+        try cachedSenderCertificateWithExpiryInTransaction(now: now)?.certificate
+    }
+
+    func cachedSenderCertificateWithExpiryInTransaction(now: Int64) throws -> (
+        certificate: SenderCertificate, expiresMs: Int64
+    )? {
         guard let raw = try vault.get("sender-cert", "current") else { return nil }
         let cached = try JSONDecoder().decode(CachedSenderCertificate.self, from: raw)
         let localIdentity = try store.identityKeyPair(context: context).identityKey.serialize()
@@ -166,7 +172,7 @@ final class SignalKeys {
             remainingMs = wallRemaining
         }
         guard remainingMs > Self.senderCertRefreshThresholdMs else { return nil }
-        return try SenderCertificate(cached.certificate)
+        return (try SenderCertificate(cached.certificate), expiresSigned)
     }
 
     func saveSenderCertificate(
@@ -403,6 +409,13 @@ final class SignalKeys {
         return marker != acceptedUnverifiedMarker
     }
 
+    static func purgeGroupSKDMSkipEntriesInTransaction(_ vault: MessageVault, peerKey: String) throws {
+        let skipSuffix = "/" + peerKey
+        for skipKey in try vault.ids("group-sk-skip") where skipKey.hasSuffix(skipSuffix) {
+            try vault.remove("group-sk-skip", skipKey)
+        }
+    }
+
     func establish(peer: UUID, requestID: UUID, response r: ClaimedKeys, replacing reviewed: PeerIdentityChange? = nil)
         throws -> UUID
     {
@@ -436,10 +449,7 @@ final class SignalKeys {
                 try vault.put("identity-change", key, Self.acceptedUnverifiedMarker)
                 try vault.remove("pending-review-claim", key)
                 // Purge per-group SKDM skip backoff entries for this reinstalled peer so v2 groups can redistribute immediately.
-                let skipSuffix = "/" + key
-                for skipKey in try vault.ids("group-sk-skip") where skipKey.hasSuffix(skipSuffix) {
-                    try vault.remove("group-sk-skip", skipKey)
-                }
+                try Self.purgeGroupSKDMSkipEntriesInTransaction(vault, peerKey: key)
                 for id in try vault.ids("draft") {
                     guard let bytes = try vault.get("draft", id) else { continue }
                     var draft = try JSONDecoder().decode(DraftChat.self, from: bytes)
@@ -488,7 +498,10 @@ final class SignalKeys {
     static func canAutoAcceptLargeGroupIdentityChangeInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
         let peerKey = peer.uuidString.lowercased()
         if try vault.get("identity-verification", peerKey) != nil { return false }
-        if try vault.get("identity-change", peerKey) != nil { return false }
+        // Distinguish previously auto-accepted unverified large-group markers (`acceptedUnverifiedMarker`)
+        // from unreviewed identity-change alerts so a group-only peer's 2nd reinstall can recover cleanly
+        // while keeping `"identity-change"` armed for payment locks until explicit verification.
+        if try hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey) { return false }
         if try vault.get("pending-review-claim", peerKey) != nil { return false }
         if try vault.get("thread", peerKey) != nil { return false }
         if try vault.get(MessageRequests.unacceptedRecord, peerKey) != nil { return false }
@@ -541,6 +554,7 @@ final class SignalKeys {
                 // Keep `"identity-change"` locked for payments until explicit `setIdentityVerified(true)`.
                 try vault.put("identity-change", peerKey, Self.acceptedUnverifiedMarker)
                 try vault.remove("pending-review-claim", peerKey)
+                try Self.purgeGroupSKDMSkipEntriesInTransaction(vault, peerKey: peerKey)
             }
             try processPreKeyBundle(
                 bundle, for: address,

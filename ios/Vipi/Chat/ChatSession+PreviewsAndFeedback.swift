@@ -171,36 +171,70 @@ extension ChatSession {
             },
             receipts: { [weak self] peer, seen, check in
                 guard let self, let core else { throw CancellationError() }
-                var acknowledgedSealed: [UUID] = []
-                var legacySeen = seen
-                if !seen.isEmpty {
-                    try? await ensureSenderCertificate(core)
-                    if (try? core.canSendSealedReceipt(to: peer, now: certValidationNow)) == true {
-                        // Never leak plaintext `seen` IDs to `/receipts` for Sealed Sender peers;
-                        // only mark `acknowledged` once `queueSealedReceipt` + send actually succeeds.
-                        legacySeen = []
-                        if let routed = try core.queueSealedReceipt(
-                            ids: seen, kind: "read", peer: peer, now: now, certNow: certValidationNow)
-                        {
-                            let _: Status = try await request(
-                                "POST", "/v1/messages", body: routed.sendData(), device: core.device)
-                            acknowledgedSealed = seen
-                        }
-                    }
-                }
-                if legacySeen.isEmpty && check.isEmpty {
-                    return ChatReadReply(acknowledged: acknowledgedSealed, read: [])
-                }
-                let serverReply: ChatReadReply = try await request(
-                    "POST", "/v1/conversations/\(peer.uuidString.lowercased())/receipts",
-                    body: body([
-                        "seen": legacySeen.map { $0.uuidString.lowercased() },
-                        "check": check.map { $0.uuidString.lowercased() }
-                    ]), device: core.device)
-                return ChatReadReply(
-                    acknowledged: Array(Set(acknowledgedSealed + serverReply.acknowledged)),
-                    read: serverReply.read)
+                return try await self.sendActivityReceipts(core: core, peer: peer, seen: seen, check: check)
             }, changed: { [weak self] in try? self?.reload() })
+    }
+    private func sendSealedReadReceiptsIfReady(
+        core: MessagingCore, peer: UUID, seen: [UUID]
+    ) async throws -> (handled: Bool, acknowledged: [UUID]) {
+        guard !seen.isEmpty else { return (false, []) }
+        do {
+            try await ensureSenderCertificate(core)
+        } catch {
+            if error is CancellationError || needsReauthentication || needsDeviceReplacement || closed
+                || Self.isAuthOrFatalError(error)
+            {
+                throw error
+            }
+        }
+        guard
+            try await canSendSealedReceiptAsync(
+                core: core, peer: peer, nowMs: now, certNowMs: certValidationNow)
+        else { return (false, []) }
+        // Never leak plaintext `seen` IDs to `/receipts` for Sealed Sender peers;
+        // persist encrypted receipt bytes across transient retries and drop only on
+        // success or terminal HTTP 400/403/404/409/410.
+        guard
+            let sealed = try await cachedOrQueueSealedReceiptAsync(
+                core: core, ids: seen, kind: "read", peer: peer, nowMs: now, certNowMs: certValidationNow)
+        else { return (true, []) }
+        do {
+            let _: Status = try await request("POST", "/v1/messages", body: sealed.body, device: core.device)
+            try await completeSealedReceiptAsync(
+                core: core, kind: "read", peer: peer, envelopeID: sealed.envelopeID, ids: sealed.messageIDs)
+            return (true, sealed.messageIDs)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as ServiceFailure {
+            if needsReauthentication || needsDeviceReplacement || closed || Self.isAuthOrFatalError(error) {
+                throw error
+            }
+            guard [400, 403, 404, 409, 410].contains(error.status) else { throw error }
+            if error.status == 409 && error.code == "recipient_identity_changed" {
+                try await recordIdentityChangeAsync(peer)
+            }
+            try await completeSealedReceiptAsync(
+                core: core, kind: "read", peer: peer, envelopeID: sealed.envelopeID, ids: sealed.messageIDs)
+            return (true, sealed.messageIDs)
+        }
+    }
+    private func sendActivityReceipts(
+        core: MessagingCore, peer: UUID, seen: [UUID], check: [UUID]
+    ) async throws -> ChatReadReply {
+        let sealed = try await sendSealedReadReceiptsIfReady(core: core, peer: peer, seen: seen)
+        let legacySeen = sealed.handled ? [] : seen
+        if legacySeen.isEmpty && check.isEmpty {
+            return ChatReadReply(acknowledged: sealed.acknowledged, read: [])
+        }
+        let serverReply: ChatReadReply = try await request(
+            "POST", "/v1/conversations/\(peer.uuidString.lowercased())/receipts",
+            body: body([
+                "seen": legacySeen.map { $0.uuidString.lowercased() },
+                "check": check.map { $0.uuidString.lowercased() }
+            ]), device: core.device)
+        return ChatReadReply(
+            acknowledged: Array(Set(sealed.acknowledged + serverReply.acknowledged)),
+            read: serverReply.read)
     }
     func dismissFundingCard() { showingFundingSurvey = false }
     func leftForeground() {

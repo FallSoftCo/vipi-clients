@@ -2,6 +2,11 @@ import Foundation
 import LibSignalClient
 import VipiCore
 
+enum CallNotificationSuppression: Error, Equatable, Sendable {
+    case expiredOffer
+    case nonOfferSignal
+}
+
 struct NotificationEnvelope: Decodable {
     /// Tolerates modest forward device clock skew when comparing server `accepted_at` against
     /// local `NotificationConsent.since`, while still excluding genuine pre-consent history.
@@ -212,15 +217,20 @@ struct NotificationEnvelope: Decodable {
             }
             guard let saved = candidate else { return nil }
             let targetPeer = saved.envelope.sender
-            guard
-                let card = try? Self.buildPreviewCardInTransaction(
+            let card: (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID)
+            do {
+                card = try Self.buildPreviewCardInTransaction(
                     saved: saved,
                     targetPeer: targetPeer,
                     vault: vault,
                     effectiveNowMs: effectiveNowMs,
                     serverDisplayName: nil
                 )
-            else { return nil }
+            } catch let suppression as CallNotificationSuppression {
+                throw suppression
+            } catch {
+                return nil
+            }
             return LocalFallbackCard(
                 id: saved.envelope.id,
                 peer: card.peer,
@@ -246,12 +256,17 @@ struct NotificationEnvelope: Decodable {
         if let callSignal = saved.callSignal {
             // Silent call signals never enter ConversationHistory; only fresh incoming offers
             // from trusted, non-blocked, non-identity-changed peers produce a call notification.
-            guard callSignal.type == .offer,
-                !callSignal.isOfferStale(nowMs: effectiveNowMs),
-                let sdp = callSignal.sdp,
-                SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp),
-                try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
+            guard try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true),
                 !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer))
+            else { throw MessageVault.Failure.invalidRecord }
+            guard callSignal.type == .offer else {
+                throw CallNotificationSuppression.nonOfferSignal
+            }
+            guard !callSignal.isOfferStale(nowMs: effectiveNowMs) else {
+                throw CallNotificationSuppression.expiredOffer
+            }
+            guard let sdp = callSignal.sdp,
+                SdpAudioPolicy.hasValidDtlsFingerprint(in: sdp)
             else { throw MessageVault.Failure.invalidRecord }
             let fingerprint = Data(idKey.utf8)
             let repeated = try vault.get("notification-shown", peerKey) == fingerprint
