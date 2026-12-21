@@ -439,6 +439,35 @@ internal class GroupsSession(
         }
     }
 
+    /**
+     * Variant of [perform] that propagates typed [ServiceFailure] errors to callers needing
+     * deterministic terminal error handling (e.g., clearing a dangling pending group invite).
+     */
+    internal suspend fun <T> performThrowingServiceFailure(
+        silent: Boolean = false,
+        action: suspend () -> T,
+    ): T? {
+        if (closed) return null
+        return operationMutex.withLock {
+            if (closed) return@withLock null
+            busy = true
+            if (!silent) notice = null
+            try {
+                action().takeUnless { closed }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: ServiceFailure) {
+                if (!silent) notice = explanation(error, appContext)
+                throw error
+            } catch (error: Exception) {
+                if (!silent) notice = explanation(error, appContext)
+                null
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     internal fun reloadSavedGroups() {
         val values = store.snapshots()
         val active = store.activeIDs()

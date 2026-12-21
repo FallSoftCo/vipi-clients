@@ -605,7 +605,12 @@ internal class MessageJournal(private val vault: VaultStore) {
                             vault,
                             envelope.sender,
                         ) &&
-                        it.creditorId == envelope.sender.toString().lowercase(java.util.Locale.ROOT)
+                        PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+                            request = it,
+                            outgoing = false,
+                            peer = envelope.sender,
+                            accountId = vault.account,
+                        )
                 },
         )
     }

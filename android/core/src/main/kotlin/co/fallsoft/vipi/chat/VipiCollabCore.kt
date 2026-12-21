@@ -1,10 +1,10 @@
 package co.fallsoft.vipi.chat
 
-import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * Pure JVM CRDT spine for Vipi's unified E2EE collaborative objects (`collab_obj`).
+ * Pure JVM CRDT spine models for Vipi's unified E2EE collaborative objects (`collab_obj`). Merge,
+ * authorization, and canonical digest algorithms live in `VipiCollabMerge.kt`.
  *
  * Exact cross-platform wire schema (matches iOS byte-for-byte):
  * ```json
@@ -204,8 +204,6 @@ object CollabFractionalIndex {
             }
             i++
         }
-        // Precision exhausted at MAX_RANK_LENGTH (e.g. lo == "z".repeat(64)); preserve monotonicity
-        // (>= lo) and length cap instead of appending MID_CHAR which would sort before lo.
         return lo?.take(MAX_RANK_LENGTH) ?: prefix.toString()
     }
 
@@ -232,11 +230,21 @@ data class CollabWireObject(
     /** Returns a copy with deterministically recomputed 8-hex SHA-256 state digest. */
     fun withComputedDigest(): CollabWireObject = copy(digest = VipiCollabCore.computeDigest(this))
 
-    /** Returns non-deleted items sorted deterministically by fractional index rank, then ID. */
+    /**
+     * Returns non-deleted items sorted deterministically by fractional index rank, then ID in
+     * Unicode scalar order.
+     */
     fun liveItems(): List<Pair<String, CollabItem>> =
         items.entries
             .filter { !it.value.deleted }
-            .sortedWith(compareBy<Map.Entry<String, CollabItem>>({ it.value.rank }, { it.key }))
+            .sortedWith(
+                compareBy<Map.Entry<String, CollabItem>, String>(
+                        CollabJsonValue.UNICODE_SCALAR_COMPARATOR
+                    ) {
+                        it.value.rank
+                    }
+                    .thenBy(CollabJsonValue.UNICODE_SCALAR_COMPARATOR) { it.key }
+            )
             .map { it.key to it.value }
 
     /** Serializes to the exact cross-platform `collab_obj` wire JSON format. */
@@ -255,40 +263,48 @@ data class CollabWireObject(
         sb.append(",\"title\":")
         CollabJsonValue.appendEscapedString(sb, normalized.title)
         sb.append(",\"fields\":{")
-        normalized.fields.keys.sorted().forEachIndexed { idx, key ->
-            if (idx > 0) sb.append(',')
-            CollabJsonValue.appendEscapedString(sb, key)
-            sb.append(':')
-            appendRegister(sb, normalized.fields.getValue(key))
-        }
-        sb.append("},\"items\":{")
-        normalized.items.keys.sorted().forEachIndexed { idx, itemId ->
-            if (idx > 0) sb.append(',')
-            val item = normalized.items.getValue(itemId)
-            CollabJsonValue.appendEscapedString(sb, itemId)
-            sb.append(":{\"rank\":")
-            CollabJsonValue.appendEscapedString(sb, item.rank)
-            sb.append(",\"deleted\":").append(item.deleted)
-            sb.append(",\"hlc\":")
-            CollabJsonValue.appendEscapedString(sb, item.hlc.format())
-            sb.append(",\"data\":")
-            CollabJsonValue.appendJson(sb, CollabJsonValue.Obj(item.data))
-            sb.append('}')
-        }
-        sb.append("},\"actor_state\":{")
-        normalized.actorState.keys.sorted().forEachIndexed { aIdx, actorId ->
-            if (aIdx > 0) sb.append(',')
-            CollabJsonValue.appendEscapedString(sb, actorId)
-            sb.append(":{")
-            val actorMap = normalized.actorState.getValue(actorId)
-            actorMap.keys.sorted().forEachIndexed { kIdx, key ->
-                if (kIdx > 0) sb.append(',')
+        normalized.fields.keys
+            .sortedWith(CollabJsonValue.UNICODE_SCALAR_COMPARATOR)
+            .forEachIndexed { idx, key ->
+                if (idx > 0) sb.append(',')
                 CollabJsonValue.appendEscapedString(sb, key)
                 sb.append(':')
-                appendRegister(sb, actorMap.getValue(key))
+                appendRegister(sb, normalized.fields.getValue(key))
             }
-            sb.append('}')
-        }
+        sb.append("},\"items\":{")
+        normalized.items.keys
+            .sortedWith(CollabJsonValue.UNICODE_SCALAR_COMPARATOR)
+            .forEachIndexed { idx, itemId ->
+                if (idx > 0) sb.append(',')
+                val item = normalized.items.getValue(itemId)
+                CollabJsonValue.appendEscapedString(sb, itemId)
+                sb.append(":{\"rank\":")
+                CollabJsonValue.appendEscapedString(sb, item.rank)
+                sb.append(",\"deleted\":").append(item.deleted)
+                sb.append(",\"hlc\":")
+                CollabJsonValue.appendEscapedString(sb, item.hlc.format())
+                sb.append(",\"data\":")
+                CollabJsonValue.appendJson(sb, CollabJsonValue.Obj(item.data))
+                sb.append('}')
+            }
+        sb.append("},\"actor_state\":{")
+        normalized.actorState.keys
+            .sortedWith(CollabJsonValue.UNICODE_SCALAR_COMPARATOR)
+            .forEachIndexed { aIdx, actorId ->
+                if (aIdx > 0) sb.append(',')
+                CollabJsonValue.appendEscapedString(sb, actorId)
+                sb.append(":{")
+                val actorMap = normalized.actorState.getValue(actorId)
+                actorMap.keys
+                    .sortedWith(CollabJsonValue.UNICODE_SCALAR_COMPARATOR)
+                    .forEachIndexed { kIdx, key ->
+                        if (kIdx > 0) sb.append(',')
+                        CollabJsonValue.appendEscapedString(sb, key)
+                        sb.append(':')
+                        appendRegister(sb, actorMap.getValue(key))
+                    }
+                sb.append('}')
+            }
         sb.append("},\"digest\":")
         CollabJsonValue.appendEscapedString(sb, normalized.digest)
         sb.append('}')
@@ -311,9 +327,10 @@ data class CollabWireObject(
         const val MAX_VALUE_STRING_LENGTH = 2_048
         const val MAX_VALUE_ARRAY_LENGTH = 256
         const val MAX_VALUE_OBJECT_ENTRIES = 128
+        const val MAX_VALUE_NESTING_DEPTH = 6
 
         fun isValueWithinBounds(value: CollabJsonValue, depth: Int = 0): Boolean {
-            if (depth > 16) return false
+            if (depth > MAX_VALUE_NESTING_DEPTH) return false
             return when (value) {
                 CollabJsonValue.Null,
                 is CollabJsonValue.Bool,
@@ -426,8 +443,147 @@ data class CollabWireObject(
             return obj.copy(digest = finalDigest)
         }
 
-        fun sanitizeTitle(raw: String): String =
-            raw.filterNot { it.isISOControl() }.trim().take(MAX_TITLE_LENGTH)
+        private fun isDisallowedTitleControl(codePoint: Int): Boolean =
+            codePoint <= 0x1F ||
+                codePoint in 0x7F..0x9F ||
+                codePoint in 0x202A..0x202E ||
+                codePoint in 0x2066..0x2069
+
+        private fun isUnicodeWhitespace(codePoint: Int): Boolean =
+            Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)
+
+        private fun isGraphemeExtender(codePoint: Int): Boolean {
+            val type = Character.getType(codePoint).toByte()
+            return type == Character.NON_SPACING_MARK ||
+                type == Character.ENCLOSING_MARK ||
+                type == Character.COMBINING_SPACING_MARK ||
+                codePoint in 0xFE00..0xFE0F ||
+                codePoint in 0xE0100..0xE01EF ||
+                codePoint in 0x1F3FB..0x1F3FF ||
+                codePoint in 0xE0020..0xE007F
+        }
+
+        private fun isRegionalIndicator(codePoint: Int): Boolean = codePoint in 0x1F1E6..0x1F1FF
+
+        private fun isEmojiBase(codePoint: Int): Boolean =
+            codePoint in 0x1F000..0x1FAFF ||
+                codePoint in 0x2600..0x27BF ||
+                codePoint in 0x2300..0x23FF ||
+                codePoint in 0x2B00..0x2BFF ||
+                codePoint in 0x25AA..0x25FE ||
+                codePoint in 0x2194..0x21AA ||
+                codePoint == 0x203C ||
+                codePoint == 0x2049 ||
+                codePoint == 0x00A9 ||
+                codePoint == 0x00AE ||
+                codePoint == 0x2122 ||
+                codePoint == 0x2139 ||
+                codePoint == 0x24C2 ||
+                codePoint == 0x2934 ||
+                codePoint == 0x2935 ||
+                codePoint == 0x3030 ||
+                codePoint == 0x303D ||
+                codePoint == 0x3297 ||
+                codePoint == 0x3299
+
+        /**
+         * Pure-JVM extended grapheme cluster stepper (UAX #29 subset covering CR+LF, surrogate
+         * pairs, regional indicator pairs, combining marks, variation selectors, skin-tone
+         * modifiers, tag sequences, and emoji ZWJ sequences) so `:core` matches Swift
+         * `String.count` identically across JDK and Android ICU versions.
+         */
+        private fun nextGraphemeEnd(text: String, start: Int): Int {
+            if (start >= text.length) return text.length
+            val firstCp = text.codePointAt(start)
+            var idx = start + Character.charCount(firstCp)
+            if (firstCp == '\r'.code && idx < text.length && text[idx] == '\n') {
+                return idx + 1
+            }
+            if (isRegionalIndicator(firstCp) && idx < text.length) {
+                val secondCp = text.codePointAt(idx)
+                if (isRegionalIndicator(secondCp)) {
+                    idx += Character.charCount(secondCp)
+                }
+            }
+            var inEmoji = isEmojiBase(firstCp)
+            while (idx < text.length) {
+                val cp = text.codePointAt(idx)
+                if (isGraphemeExtender(cp)) {
+                    idx += Character.charCount(cp)
+                } else if (cp == 0x200D && inEmoji) {
+                    val afterZwj = idx + Character.charCount(cp)
+                    if (afterZwj < text.length) {
+                        val joinedCp = text.codePointAt(afterZwj)
+                        if (isEmojiBase(joinedCp)) {
+                            idx = afterZwj + Character.charCount(joinedCp)
+                            inEmoji = true
+                            continue
+                        }
+                    }
+                    break
+                } else {
+                    break
+                }
+            }
+            return idx
+        }
+
+        /**
+         * Truncates [text] to at most [maxGraphemes] extended grapheme clusters without splitting
+         * surrogate pairs or ZWJ emoji.
+         */
+        internal fun takeGraphemes(text: String, maxGraphemes: Int): String {
+            if (maxGraphemes <= 0 || text.isEmpty()) return ""
+            var count = 0
+            var idx = 0
+            while (idx < text.length && count < maxGraphemes) {
+                idx = nextGraphemeEnd(text, idx)
+                count++
+            }
+            return if (idx >= text.length) text else text.substring(0, idx)
+        }
+
+        /** Counts extended grapheme clusters in [text] (e.g., ZWJ family emoji counts as 1). */
+        internal fun graphemeCount(text: String): Int {
+            var count = 0
+            var idx = 0
+            while (idx < text.length) {
+                idx = nextGraphemeEnd(text, idx)
+                count++
+            }
+            return count
+        }
+
+        /**
+         * Strips ISO controls and bidi overrides, trims Unicode whitespace (including U+00A0 NBSP),
+         * and clamps by grapheme clusters so surrogate pairs and ZWJ emoji are never split.
+         */
+        fun sanitizeTitle(raw: String): String {
+            val cleaned = StringBuilder(raw.length)
+            var idx = 0
+            while (idx < raw.length) {
+                val cp = raw.codePointAt(idx)
+                val step = Character.charCount(cp)
+                if (!isDisallowedTitleControl(cp)) {
+                    cleaned.appendCodePoint(cp)
+                }
+                idx += step
+            }
+            val s = cleaned.toString()
+            var start = 0
+            while (start < s.length) {
+                val cp = s.codePointAt(start)
+                if (!isUnicodeWhitespace(cp)) break
+                start += Character.charCount(cp)
+            }
+            var end = s.length
+            while (end > start) {
+                val cp = s.codePointBefore(end)
+                if (!isUnicodeWhitespace(cp)) break
+                end -= Character.charCount(cp)
+            }
+            return takeGraphemes(s.substring(start, end), MAX_TITLE_LENGTH)
+        }
 
         private fun parseRegister(value: CollabJsonValue): CollabLwwRegister? {
             val obj = value as? CollabJsonValue.Obj ?: return null
@@ -454,279 +610,4 @@ data class CollabWireObject(
             return CollabItem(rank = rank, deleted = deleted, hlc = hlc, data = dataEntries)
         }
     }
-}
-
-/** Deterministic CRDT merge & SHA-256 digest engine for [CollabWireObject]. */
-object VipiCollabCore {
-    fun mergeRegisters(a: CollabLwwRegister, b: CollabLwwRegister): CollabLwwRegister {
-        val cmp = a.hlc.compareTo(b.hlc)
-        if (cmp > 0) return a
-        if (cmp < 0) return b
-        return if (a.value.toCanonicalJson() >= b.value.toCanonicalJson()) a else b
-    }
-
-    fun mergeItems(a: CollabItem, b: CollabItem): CollabItem {
-        val cmp = a.hlc.compareTo(b.hlc)
-        if (cmp > 0) return a
-        if (cmp < 0) return b
-        if (a.deleted != b.deleted) return if (a.deleted) a else b
-        val rankCmp = a.rank.compareTo(b.rank)
-        if (rankCmp != 0) return if (rankCmp > 0) a else b
-        val aData = CollabJsonValue.Obj(a.data).toCanonicalJson()
-        val bData = CollabJsonValue.Obj(b.data).toCanonicalJson()
-        return if (aData >= bData) a else b
-    }
-
-    /**
-     * Restricts ALL incoming collaborative operations (`CREATE`, `PATCH`, and `SNAPSHOT`) so that
-     * `actor_state` updates may ONLY target [authenticatedSenderId], rejects initial `tab_split`
-     * `CREATE`/`SNAPSHOT` whose `creditor_id` does not match [authenticatedSenderId], rejects
-     * `tab_split` `PATCH` when [existing] is `null` (never persisting a creditor-less stub),
-     * forbids ALL non-creditor field/item writes on `tab_split`, and optionally clamps incoming HLC
-     * timestamps against `[nowMs] + 24h`.
-     */
-    fun sanitizeIncomingForSender(
-        incoming: CollabWireObject,
-        authenticatedSenderId: String,
-        existing: CollabWireObject? = null,
-        nowMs: Long? = null,
-    ): CollabWireObject? {
-        val normalizedSender = authenticatedSenderId.lowercase()
-        val own =
-            incoming.actorState[normalizedSender] ?: incoming.actorState[authenticatedSenderId]
-        var filteredActors = if (own != null) mapOf(normalizedSender to own) else emptyMap()
-
-        var filteredFields = incoming.fields
-        var filteredItems = incoming.items
-        var safeTitle = incoming.title
-        if (incoming.kind == CollabKind.TAB_SPLIT) {
-            if (existing == null && incoming.op == CollabOp.PATCH) {
-                return null
-            }
-            if (
-                existing == null &&
-                    (incoming.op == CollabOp.CREATE || incoming.op == CollabOp.SNAPSHOT)
-            ) {
-                val claimedCreditor = TabSplitCollabCodec.creditorId(incoming)
-                if (claimedCreditor != normalizedSender) return null
-            }
-            val existingCreditor = existing?.let { TabSplitCollabCodec.creditorId(it) }
-            val stripProtected =
-                existing != null &&
-                    (existingCreditor == null || normalizedSender != existingCreditor)
-            if (stripProtected) {
-                filteredFields = emptyMap()
-                filteredItems = emptyMap()
-                safeTitle = existing.title
-            }
-        }
-        val clampedHlc = if (nowMs != null) CollabHlc.clamp(incoming.hlc, nowMs) else incoming.hlc
-        if (nowMs != null) {
-            filteredFields = filteredFields.mapValues { (_, reg) ->
-                reg.copy(hlc = CollabHlc.clamp(reg.hlc, nowMs))
-            }
-            filteredItems = filteredItems.mapValues { (_, item) ->
-                item.copy(hlc = CollabHlc.clamp(item.hlc, nowMs))
-            }
-            filteredActors = filteredActors.mapValues { (_, regs) ->
-                regs.mapValues { (_, reg) -> reg.copy(hlc = CollabHlc.clamp(reg.hlc, nowMs)) }
-            }
-        }
-        return incoming.copy(
-            hlc = clampedHlc,
-            title = safeTitle,
-            fields = filteredFields,
-            items = filteredItems,
-            actorState = filteredActors,
-        )
-    }
-
-    /**
-     * Bounded, commutative, associative, idempotent CRDT merge returning `null` if the post-merge
-     * state exceeds `fields.size <= 128`, `items.size <= 256`, per-actor register count `<= 64`, or
-     * serialized object size `<= 64 KiB`.
-     */
-    fun mergeOrNull(
-        local: CollabWireObject,
-        remote: CollabWireObject,
-        maxActors: Int? = null,
-    ): CollabWireObject? {
-        if (local.id != remote.id || local.kind != remote.kind) return null
-        val mergedHlc = if (local.hlc >= remote.hlc) local.hlc else remote.hlc
-        val mergedTitle =
-            when {
-                local.title.isEmpty() -> remote.title
-                remote.title.isEmpty() -> local.title
-                local.hlc > remote.hlc -> local.title
-                remote.hlc > local.hlc -> remote.title
-                else -> if (local.title >= remote.title) local.title else remote.title
-            }
-
-        val mergedFields =
-            mergeRegisterMap(local.fields, remote.fields, CollabWireObject.MAX_FIELDS_COUNT)
-                ?: return null
-        val mergedItems =
-            mergeItemMap(local.items, remote.items, CollabWireObject.MAX_ITEMS_COUNT) ?: return null
-        val mergedActors =
-            mergeActorStates(local.actorState, remote.actorState, maxActors) ?: return null
-
-        val merged =
-            CollabWireObject(
-                    version = CollabWireObject.VERSION,
-                    id = local.id,
-                    kind = local.kind,
-                    op = CollabOp.SNAPSHOT,
-                    hlc = mergedHlc,
-                    title = mergedTitle,
-                    fields = mergedFields,
-                    items = mergedItems,
-                    actorState = mergedActors,
-                )
-                .withComputedDigest()
-        if (
-            merged.encodeJson().toByteArray(Charsets.UTF_8).size >
-                CollabWireObject.MAX_SERIALIZED_OBJECT_BYTES
-        ) {
-            return null
-        }
-        return merged
-    }
-
-    private fun mergeRegisterMap(
-        local: Map<String, CollabLwwRegister>,
-        remote: Map<String, CollabLwwRegister>,
-        maxEntries: Int,
-    ): LinkedHashMap<String, CollabLwwRegister>? {
-        val merged = LinkedHashMap<String, CollabLwwRegister>()
-        for (k in (local.keys + remote.keys).sorted()) {
-            val a = local[k]
-            val b = remote[k]
-            merged[k] =
-                when {
-                    a == null -> b!!
-                    b == null -> a
-                    else -> mergeRegisters(a, b)
-                }
-        }
-        return if (merged.size > maxEntries) null else merged
-    }
-
-    private fun mergeItemMap(
-        local: Map<String, CollabItem>,
-        remote: Map<String, CollabItem>,
-        maxEntries: Int,
-    ): LinkedHashMap<String, CollabItem>? {
-        val merged = LinkedHashMap<String, CollabItem>()
-        for (id in (local.keys + remote.keys).sorted()) {
-            val a = local[id]
-            val b = remote[id]
-            merged[id] =
-                when {
-                    a == null -> b!!
-                    b == null -> a
-                    else -> mergeItems(a, b)
-                }
-        }
-        return if (merged.size > maxEntries) null else merged
-    }
-
-    private fun mergeActorStates(
-        local: Map<String, Map<String, CollabLwwRegister>>,
-        remote: Map<String, Map<String, CollabLwwRegister>>,
-        maxActors: Int?,
-    ): Map<String, Map<String, CollabLwwRegister>>? {
-        val rawActors = LinkedHashMap<String, Map<String, CollabLwwRegister>>()
-        for (actor in (local.keys + remote.keys).sorted()) {
-            val combined =
-                mergeRegisterMap(
-                    local[actor].orEmpty(),
-                    remote[actor].orEmpty(),
-                    CollabWireObject.MAX_ACTOR_ENTRIES_COUNT,
-                ) ?: return null
-            if (combined.isNotEmpty()) rawActors[actor] = combined
-        }
-        if (maxActors == null || rawActors.size <= maxActors) return rawActors
-        return rawActors.entries
-            .sortedWith(
-                compareByDescending<Map.Entry<String, Map<String, CollabLwwRegister>>> { e ->
-                        e.value.values.maxOfOrNull { it.hlc }
-                    }
-                    .thenBy { it.key }
-            )
-            .take(maxActors)
-            .associateTo(LinkedHashMap(maxActors)) { it.key to it.value }
-    }
-
-    /**
-     * Commutative, associative, idempotent CRDT merge of two [CollabWireObject] states with the
-     * same `id` and `kind`. Throws [IllegalArgumentException] if the merged object exceeds CRDT
-     * bounds (`fields <= 128`, `items <= 256`, actor entries `<= 64`, serialized size `<= 64 KiB`).
-     */
-    fun merge(local: CollabWireObject, remote: CollabWireObject): CollabWireObject {
-        require(local.id == remote.id && local.kind == remote.kind) {
-            "Cannot merge different collab objects (${local.id}/${local.kind} vs ${remote.id}/${remote.kind})"
-        }
-        return requireNotNull(mergeOrNull(local, remote)) {
-            "Merged collab object exceeds CRDT bounds"
-        }
-    }
-
-    /** Computes deterministic 8-lowercase-hex SHA-256 digest over canonical sorted CRDT state. */
-    fun computeDigest(obj: CollabWireObject): String {
-        val sb = StringBuilder(256)
-        sb.append("v").append(obj.version).append('\n')
-        sb.append(obj.id).append('\n')
-        sb.append(obj.kind.wire).append('\n')
-        sb.append(obj.title).append('\n')
-        for (k in obj.fields.keys.sorted()) {
-            val reg = obj.fields.getValue(k)
-            sb.append("F:")
-                .append(k)
-                .append('=')
-                .append(reg.hlc.format())
-                .append(':')
-                .append(reg.value.toCanonicalJson())
-                .append('\n')
-        }
-        for (itemId in obj.items.keys.sorted()) {
-            val item = obj.items.getValue(itemId)
-            sb.append("I:")
-                .append(itemId)
-                .append('=')
-                .append(item.hlc.format())
-                .append(':')
-                .append(item.rank)
-                .append(':')
-                .append(item.deleted)
-                .append(':')
-                .append(CollabJsonValue.Obj(item.data).toCanonicalJson())
-                .append('\n')
-        }
-        for (actorId in obj.actorState.keys.sorted()) {
-            val actorMap = obj.actorState.getValue(actorId)
-            for (k in actorMap.keys.sorted()) {
-                val reg = actorMap.getValue(k)
-                sb.append("A:")
-                    .append(actorId)
-                    .append(':')
-                    .append(k)
-                    .append('=')
-                    .append(reg.hlc.format())
-                    .append(':')
-                    .append(reg.value.toCanonicalJson())
-                    .append('\n')
-            }
-        }
-        val hash =
-            MessageDigest.getInstance("SHA-256").digest(sb.toString().toByteArray(Charsets.UTF_8))
-        val hex = StringBuilder(8)
-        for (i in 0 until 4) {
-            val b = hash[i].toInt() and 0xFF
-            hex.append(HEX_CHARS[b ushr 4])
-            hex.append(HEX_CHARS[b and 0x0F])
-        }
-        return hex.toString()
-    }
-
-    private const val HEX_CHARS = "0123456789abcdef"
 }

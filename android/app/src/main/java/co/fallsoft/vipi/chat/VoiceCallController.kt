@@ -1177,6 +1177,9 @@ internal class VoiceCallController(
         fun hasRingingCall(): Boolean =
             sharedInstance?.activeCall?.sessionState == CallSessionState.INCOMING_RINGING
 
+        fun hasActiveCall(): Boolean =
+            sharedInstance?.activeCall?.sessionState?.isActiveSession == true
+
         fun answerIncomingCallFromNotification(callId: String) = dispatchOnMain {
             it.answerIncomingCallIfMatching(callId)
         }

@@ -495,7 +495,7 @@
         <item quantity="other">%1$s conversations</item>
     </plurals>
     <string name="backup_intent" formatted="false">Sauvegardez vos discussions avec vos amis dans un fichier chiffré.</string>
-    <string name="backup_local_exclusions_note" formatted="false">Les mots appris, votre identité de messagerie et les messages non envoyés restent sur cet appareil.</string>
+    <string name="backup_local_exclusions_note" formatted="false">Les groupes, les pièces jointes multimédias, les photos de profil, vos mots appris, votre identité de messagerie et les messages non envoyés restent sur cet appareil.</string>
     <plurals name="backup_messages">
         <item quantity="one">%1$s message</item>
         <item quantity="other">%1$s messages</item>
@@ -1168,6 +1168,7 @@
     <string name="tab_split_price_label" formatted="false">Prix</string>
     <string name="tab_split_tax_label">Taxes (%1$s)</string>
     <string name="tab_split_tip_label">Pourboire (%1$s)</string>
+    <string name="tab_split_service_label">Service (%1$s)</string>
     <string name="tab_split_summary_total">Résumé · %1$s</string>
     <string name="tab_split_no_handle_saved" formatted="false">Aucun identifiant de paiement enregistré (espèces / ardoise)</string>
     <string name="tab_split_pay_via">Payer via&#160;: %1$s</string>

@@ -221,6 +221,8 @@ internal constructor(
         return restoredScreen
             ?: when {
                 activeUserId != null && storedScreen in firstRunScreens -> Screen.HOME
+                activeUserId == null && (activeInvite != null || invitationUsername != null) ->
+                    Screen.WELCOME
                 (activeInvite != null || invitationUsername != null) &&
                     storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
                     Screen.HOME

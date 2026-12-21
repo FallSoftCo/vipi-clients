@@ -46,7 +46,9 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal data class FriendRowContext(
     val chat: ChatSession,
@@ -558,7 +560,10 @@ internal fun FriendConversationRow(
                                                         )
                                                     }
                                                     if (!blocked && onSplitReceipt != null) {
-                                                        ReceiptSplitViewerPill(
+                                                        FriendReceiptSplitViewerPill(
+                                                            chat = chat,
+                                                            conversation = conversation,
+                                                            translation = translation,
                                                             bitmap = loadedBitmap,
                                                             viewport = viewportState,
                                                             textController = textController,
@@ -618,6 +623,38 @@ internal fun FriendConversationRow(
             }
         }
     }
+}
+
+@Composable
+private fun FriendReceiptSplitViewerPill(
+    chat: ChatSession,
+    conversation: ConversationRef.Direct,
+    translation: ConversationTranslation?,
+    bitmap: android.graphics.Bitmap,
+    viewport: co.fallsoft.vipi.media.PhotoViewportState,
+    textController: co.fallsoft.vipi.immersion.PhotoTextOverlayController,
+    onSplitReceipt: (ParsedReceipt) -> Unit,
+) {
+    var ownCurrency by remember(chat.streakVault) { mutableStateOf<String?>(null) }
+    LaunchedEffect(chat.streakVault, chat.revision) {
+        ownCurrency =
+            withContext(Dispatchers.IO) {
+                chat.streakVault?.let { v ->
+                    PeerPaymentProfileStore.readOwnConfig(v)
+                        .takeIf { it.revision > 0L }
+                        ?.defaultCurrency
+                }
+            }
+    }
+    val convLang = translation?.target ?: chat.targetLanguage(conversation)
+    ReceiptSplitViewerPill(
+        bitmap = bitmap,
+        viewport = viewport,
+        textController = textController,
+        onSplitReceipt = onSplitReceipt,
+        preferredCurrency = ownCurrency,
+        conversationLanguage = convLang,
+    )
 }
 
 @Composable

@@ -493,7 +493,7 @@
         <item quantity="other">%1$s 个对话</item>
     </plurals>
     <string name="backup_intent" formatted="false">将与好友的聊天记录备份到加密文件。</string>
-    <string name="backup_local_exclusions_note" formatted="false">学过的词、聊天身份信息和未发送的消息保留在这台设备上。</string>
+    <string name="backup_local_exclusions_note" formatted="false">群组、媒体附件、头像、学过的词、聊天身份信息和未发送的消息会留在这台设备上。</string>
     <plurals name="backup_messages">
         <item quantity="other">%1$s 条消息</item>
     </plurals>
@@ -1156,6 +1156,7 @@
     <string name="tab_split_price_label" formatted="false">价格</string>
     <string name="tab_split_tax_label">税费 (%1$s)</string>
     <string name="tab_split_tip_label">小费 (%1$s)</string>
+    <string name="tab_split_service_label">服务费 (%1$s)</string>
     <string name="tab_split_summary_total">摘要 · %1$s</string>
     <string name="tab_split_no_handle_saved" formatted="false">未保存收款账号（现金/记账）</string>
     <string name="tab_split_pay_via">付款方式：%1$s</string>

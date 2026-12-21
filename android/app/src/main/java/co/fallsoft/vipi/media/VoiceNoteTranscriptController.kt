@@ -52,6 +52,7 @@ internal class VoiceNoteTranscriptController(
     private val optInStore: VoiceCaptionOptInStore,
     private val scope: CoroutineScope,
     private val isPeerTrusted: () -> Boolean = { true },
+    private val canRunTranscription: () -> Boolean = { true },
 ) {
     val candidateLanguages: List<String> =
         VoiceTranscriptCatalog.normalizeCandidateLanguages(candidateLanguages)
@@ -72,6 +73,7 @@ internal class VoiceNoteTranscriptController(
         private set
 
     private var activeJob: Job? = null
+    private var activeTaskToken = 0L
     private var pendingOpenAudio: (suspend () -> ParcelFileDescriptor)? = null
 
     /**
@@ -201,6 +203,7 @@ internal class VoiceNoteTranscriptController(
     }
 
     fun cancel() {
+        activeTaskToken++
         activeJob?.cancel()
         activeJob = null
         if (uiState == VoiceTranscriptUiState.Transcribing) {
@@ -224,136 +227,160 @@ internal class VoiceNoteTranscriptController(
         }
     }
 
+    private fun isTranscriptionPermitted(): Boolean =
+        isPeerTrusted() && optInStore.isEnabled() && canRunTranscription()
+
+    private fun resetToNonRunningState() {
+        expanded = false
+        uiState =
+            if (canShowTrigger) VoiceTranscriptUiState.Idle else VoiceTranscriptUiState.Unavailable
+    }
+
+    private fun applyUnavailableCapability(
+        cap: VoiceTranscriptCapability.Unavailable,
+        probe: VoiceTranscriptEngineProbe,
+    ) {
+        when (cap.reason) {
+            VoiceTranscriptUnavailableReason.OS_UNSUPPORTED,
+            VoiceTranscriptUnavailableReason.ENGINE_DISABLED,
+            VoiceTranscriptUnavailableReason.UNTRUSTED_PEER -> {
+                expanded = false
+                uiState = VoiceTranscriptUiState.Unavailable
+            }
+            VoiceTranscriptUnavailableReason.OFFLINE_ASSET_MISSING,
+            VoiceTranscriptUnavailableReason.LANGUAGE_UNSUPPORTED -> {
+                val downloadable =
+                    probe.supportedMatches.isNotEmpty() || probe.pendingMatches.isNotEmpty()
+                uiState =
+                    VoiceTranscriptUiState.LanguagePackMissing(
+                        missingLanguageCodes = candidateLanguages,
+                        downloadableOnDevice = downloadable,
+                    )
+            }
+            VoiceTranscriptUnavailableReason.OPT_IN_REQUIRED -> {
+                expanded = false
+                optInPromptVisible = true
+                uiState = VoiceTranscriptUiState.Idle
+            }
+            VoiceTranscriptUnavailableReason.PERMISSION_DENIED,
+            VoiceTranscriptUnavailableReason.FORMAT_UNSUPPORTED -> {
+                uiState = VoiceTranscriptUiState.Failed(cap.reason.name)
+            }
+        }
+    }
+
+    private suspend fun tryHydrateCachedBeforeTranscribe(
+        forceLanguageCode: String?,
+        isCurrentTask: () -> Boolean,
+    ): Boolean {
+        val cached = vault?.let {
+            suspendRunCatching { VoiceTranscriptCache.read(it, attachmentId) }.getOrNull()
+        }
+        if (!isCurrentTask()) return true
+        val usable =
+            cached != null &&
+                (forceLanguageCode == null || cached.languageCode == forceLanguageCode)
+        if (!usable) return false
+        if (!isPeerTrusted() || !optInStore.isEnabled()) {
+            expanded = false
+            uiState = VoiceTranscriptUiState.Idle
+            return true
+        }
+        activeLanguageCode = cached.languageCode
+        uiState = VoiceTranscriptUiState.Ready(cached)
+        refreshInstalledLanguagesInBackground()
+        return true
+    }
+
+    private suspend fun executeTranscriptionRun(
+        openAudio: suspend () -> ParcelFileDescriptor,
+        forceLanguageCode: String?,
+        bypassCache: Boolean,
+        startedToken: Long,
+        isCurrentTask: () -> Boolean,
+    ) {
+        if (!bypassCache && tryHydrateCachedBeforeTranscribe(forceLanguageCode, isCurrentTask)) {
+            return
+        }
+        val probeCandidates =
+            if (forceLanguageCode != null) {
+                listOf(forceLanguageCode) + candidateLanguages.filterNot { it == forceLanguageCode }
+            } else candidateLanguages
+        val probe = engine.probeCandidateLanguages(probeCandidates)
+        if (!isCurrentTask()) return
+        if (!isTranscriptionPermitted()) {
+            resetToNonRunningState()
+            return
+        }
+        installedCandidateLocales = probe.installedMatches
+        when (val cap = probe.capability) {
+            is VoiceTranscriptCapability.Unavailable -> applyUnavailableCapability(cap, probe)
+            is VoiceTranscriptCapability.AvailableOffline -> {
+                val targetLang =
+                    forceLanguageCode?.takeIf { requested ->
+                        probe.installedMatches.any { it.languageCode == requested }
+                    } ?: probe.installedMatches.firstOrNull()?.languageCode ?: cap.languageCode
+                val result = engine.transcribe(openAudio, targetLang, durationMs)
+                if (!isCurrentTask()) return
+                if (!isTranscriptionPermitted()) {
+                    resetToNonRunningState()
+                    return
+                }
+                if (vault != null) {
+                    val saved =
+                        VoiceTranscriptCache.writeIfNotDeleted(
+                            vault = vault,
+                            attachmentId = attachmentId,
+                            metadata = result,
+                            startedAtToken = startedToken,
+                        )
+                    if (!isCurrentTask()) return
+                    if (!saved) {
+                        expanded = false
+                        uiState = VoiceTranscriptUiState.Unavailable
+                        return
+                    }
+                }
+                activeLanguageCode = result.languageCode
+                uiState = VoiceTranscriptUiState.Ready(result)
+            }
+        }
+    }
+
     private fun startTranscription(
         openAudio: suspend () -> ParcelFileDescriptor,
         forceLanguageCode: String? = null,
         bypassCache: Boolean = false,
     ) {
         if (activeJob?.isActive == true) return
-        if (!canShowTrigger || !optInStore.isEnabled()) {
-            expanded = false
-            uiState =
-                if (canShowTrigger) VoiceTranscriptUiState.Idle
-                else VoiceTranscriptUiState.Unavailable
+        if (!canShowTrigger || !optInStore.isEnabled() || !canRunTranscription()) {
+            resetToNonRunningState()
             return
         }
         val startedToken = VoiceTranscriptCache.currentDeletionToken()
+        val taskToken = ++activeTaskToken
+        val isCurrentTask = { activeTaskToken == taskToken }
         uiState = VoiceTranscriptUiState.Transcribing
         activeJob = scope.launch {
             try {
-                if (!bypassCache) {
-                    val cached = vault?.let {
-                        suspendRunCatching { VoiceTranscriptCache.read(it, attachmentId) }
-                            .getOrNull()
-                    }
-                    if (
-                        cached != null &&
-                            (forceLanguageCode == null || cached.languageCode == forceLanguageCode)
-                    ) {
-                        if (!isPeerTrusted() || !optInStore.isEnabled()) {
-                            expanded = false
-                            uiState = VoiceTranscriptUiState.Idle
-                            return@launch
-                        }
-                        activeLanguageCode = cached.languageCode
-                        uiState = VoiceTranscriptUiState.Ready(cached)
-                        refreshInstalledLanguagesInBackground()
-                        return@launch
-                    }
-                }
-
-                val probeCandidates =
-                    if (forceLanguageCode != null) {
-                        listOf(forceLanguageCode) +
-                            candidateLanguages.filterNot { it == forceLanguageCode }
-                    } else {
-                        candidateLanguages
-                    }
-                val probe = engine.probeCandidateLanguages(probeCandidates)
-                if (!isPeerTrusted() || !optInStore.isEnabled()) {
-                    expanded = false
-                    uiState = VoiceTranscriptUiState.Idle
-                    return@launch
-                }
-                installedCandidateLocales = probe.installedMatches
-
-                when (val cap = probe.capability) {
-                    is VoiceTranscriptCapability.Unavailable -> {
-                        when (cap.reason) {
-                            VoiceTranscriptUnavailableReason.OS_UNSUPPORTED,
-                            VoiceTranscriptUnavailableReason.ENGINE_DISABLED,
-                            VoiceTranscriptUnavailableReason.UNTRUSTED_PEER -> {
-                                expanded = false
-                                uiState = VoiceTranscriptUiState.Unavailable
-                            }
-                            VoiceTranscriptUnavailableReason.OFFLINE_ASSET_MISSING,
-                            VoiceTranscriptUnavailableReason.LANGUAGE_UNSUPPORTED -> {
-                                val downloadable =
-                                    probe.supportedMatches.isNotEmpty() ||
-                                        probe.pendingMatches.isNotEmpty()
-                                uiState =
-                                    VoiceTranscriptUiState.LanguagePackMissing(
-                                        missingLanguageCodes = candidateLanguages,
-                                        downloadableOnDevice = downloadable,
-                                    )
-                            }
-                            VoiceTranscriptUnavailableReason.OPT_IN_REQUIRED -> {
-                                expanded = false
-                                optInPromptVisible = true
-                                uiState = VoiceTranscriptUiState.Idle
-                            }
-                            VoiceTranscriptUnavailableReason.PERMISSION_DENIED,
-                            VoiceTranscriptUnavailableReason.FORMAT_UNSUPPORTED -> {
-                                uiState = VoiceTranscriptUiState.Failed(cap.reason.name)
-                            }
-                        }
-                        return@launch
-                    }
-                    is VoiceTranscriptCapability.AvailableOffline -> {
-                        val targetLang =
-                            forceLanguageCode?.takeIf { requested ->
-                                probe.installedMatches.any { it.languageCode == requested }
-                            }
-                                ?: probe.installedMatches.firstOrNull()?.languageCode
-                                ?: cap.languageCode
-                        val result =
-                            engine.transcribe(
-                                openAudio = openAudio,
-                                languageCode = targetLang,
-                                audioDurationMs = durationMs,
-                            )
-                        if (!isPeerTrusted() || !optInStore.isEnabled()) {
-                            expanded = false
-                            uiState = VoiceTranscriptUiState.Idle
-                            return@launch
-                        }
-                        if (vault != null) {
-                            val saved =
-                                VoiceTranscriptCache.writeIfNotDeleted(
-                                    vault = vault,
-                                    attachmentId = attachmentId,
-                                    metadata = result,
-                                    startedAtToken = startedToken,
-                                )
-                            if (!saved) {
-                                expanded = false
-                                uiState = VoiceTranscriptUiState.Unavailable
-                                return@launch
-                            }
-                        }
-                        activeLanguageCode = result.languageCode
-                        uiState = VoiceTranscriptUiState.Ready(result)
-                    }
-                }
+                executeTranscriptionRun(
+                    openAudio = openAudio,
+                    forceLanguageCode = forceLanguageCode,
+                    bypassCache = bypassCache,
+                    startedToken = startedToken,
+                    isCurrentTask = isCurrentTask,
+                )
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                uiState =
-                    VoiceTranscriptUiState.Failed(
-                        error.message?.takeIf { it.isNotBlank() } ?: "transcription_failed"
-                    )
+                if (isCurrentTask()) {
+                    uiState =
+                        VoiceTranscriptUiState.Failed(
+                            error.message?.takeIf { it.isNotBlank() } ?: "transcription_failed"
+                        )
+                }
             } finally {
-                activeJob = null
+                if (isCurrentTask()) activeJob = null
             }
         }
     }

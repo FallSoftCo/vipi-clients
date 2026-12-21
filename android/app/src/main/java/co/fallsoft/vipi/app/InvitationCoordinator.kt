@@ -66,7 +66,7 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
             screen in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL)
     when {
         firstRunGuest ->
-            if (screen != Screen.WELCOME && screen != Screen.LANGUAGE) {
+            if (screen != Screen.WELCOME) {
                 navigateToScreen(Screen.WELCOME)
             }
         groupToken != null || token != null ->
@@ -277,7 +277,8 @@ internal suspend fun VipiModel.executePendingGroupJoin() {
     } catch (failure: Exception) {
         pendingGroupJoin = null
         when {
-            failure is ServiceFailure && failure.code == "group_invite_link_unavailable" -> {
+            failure is ServiceFailure &&
+                failure.code in setOf("group_invite_link_unavailable", "invite_unavailable") -> {
                 persistPendingInvitation(null)
                 invitationError = R.string.group_invite_link_unavailable
             }

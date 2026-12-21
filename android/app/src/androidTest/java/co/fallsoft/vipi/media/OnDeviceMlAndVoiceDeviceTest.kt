@@ -125,10 +125,12 @@ class OnDeviceMlAndVoiceDeviceTest {
         try {
             tmpFile.writeBytes(m4aBytes)
             val transcriber = AndroidOfflineVoiceTranscriber(context)
-            val decoded =
+            val decodedResult =
                 ParcelFileDescriptor.open(tmpFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                     transcriber.decodeToMono16kPcm16(pfd.fileDescriptor)
                 }
+            assertFalse("1.5s clip must not be truncated", decodedResult.truncated)
+            val decoded = decodedResult.pcmBytes
 
             // 1.5s @ 16 kHz mono 16-bit PCM = 48,000 bytes (allow AAC priming/trailing tolerance).
             assertTrue(
@@ -154,22 +156,26 @@ class OnDeviceMlAndVoiceDeviceTest {
             repeat(24_000 * 2) { oneSecStereo24k.putShort(2_000) }
             oneSecStereo24k.flip()
             val capBytes = 32_000 // 1 second cap
-            AndroidOfflineVoiceTranscriber.appendDownsampledMono16k(
-                buffer = oneSecStereo24k.duplicate(),
-                byteCount = oneSecStereo24k.remaining(),
-                srcSampleRate = 24_000,
-                channels = 2,
-                output = cappedOut,
-                maxOutputBytes = capBytes,
-            )
-            AndroidOfflineVoiceTranscriber.appendDownsampledMono16k(
-                buffer = oneSecStereo24k.duplicate(),
-                byteCount = oneSecStereo24k.remaining(),
-                srcSampleRate = 24_000,
-                channels = 2,
-                output = cappedOut,
-                maxOutputBytes = capBytes,
-            )
+            val firstClipped =
+                AndroidOfflineVoiceTranscriber.appendDownsampledMono16k(
+                    buffer = oneSecStereo24k.duplicate(),
+                    byteCount = oneSecStereo24k.remaining(),
+                    srcSampleRate = 24_000,
+                    channels = 2,
+                    output = cappedOut,
+                    maxOutputBytes = capBytes,
+                )
+            val secondClipped =
+                AndroidOfflineVoiceTranscriber.appendDownsampledMono16k(
+                    buffer = oneSecStereo24k.duplicate(),
+                    byteCount = oneSecStereo24k.remaining(),
+                    srcSampleRate = 24_000,
+                    channels = 2,
+                    output = cappedOut,
+                    maxOutputBytes = capBytes,
+                )
+            assertFalse(firstClipped)
+            assertTrue(secondClipped)
             assertEquals(capBytes, cappedOut.size())
             assertEquals(
                 120 * 16_000 * 2,

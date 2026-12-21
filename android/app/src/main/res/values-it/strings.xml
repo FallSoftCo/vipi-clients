@@ -495,7 +495,7 @@
         <item quantity="other">%1$s conversazioni</item>
     </plurals>
     <string name="backup_intent" formatted="false">Salva una copia delle chat con gli amici in un file crittografato.</string>
-    <string name="backup_local_exclusions_note" formatted="false">Le parole imparate, la tua identità di messaggistica e i messaggi non inviati rimangono su questo dispositivo.</string>
+    <string name="backup_local_exclusions_note" formatted="false">Gruppi, allegati multimediali, foto del profilo, parole imparate, identità di messaggistica e messaggi non inviati rimangono su questo dispositivo.</string>
     <plurals name="backup_messages">
         <item quantity="one">%1$s messaggio</item>
         <item quantity="other">%1$s messaggi</item>
@@ -1168,6 +1168,7 @@
     <string name="tab_split_price_label" formatted="false">Prezzo</string>
     <string name="tab_split_tax_label">Tasse (%1$s)</string>
     <string name="tab_split_tip_label">Mancia (%1$s)</string>
+    <string name="tab_split_service_label">Servizio (%1$s)</string>
     <string name="tab_split_summary_total">Riepilogo · %1$s</string>
     <string name="tab_split_no_handle_saved" formatted="false">Nessun handle di pagamento salvato (contanti / debito)</string>
     <string name="tab_split_pay_via">Paga tramite: %1$s</string>

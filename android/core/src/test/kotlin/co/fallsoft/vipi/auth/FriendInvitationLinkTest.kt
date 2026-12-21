@@ -129,6 +129,10 @@ class FriendInvitationLinkTest {
                 "https://api.mambovipi.app/invite/" + "a".repeat(25),
                 "https://api.mambovipi.app/invite/admin",
                 "https://api.mambovipi.app/invite/vBot",
+                "https://api.mambovipi.app/invite/join",
+                "https://api.mambovipi.app/invite/group",
+                "https://mambovipi.app/invite/JOIN",
+                "co.fallsoft.vipi://invite/Group",
                 "co.fallsoft.vipi://auth/callback?code=untouched&state=untouched",
                 "not a URL",
             )) assertNull(url, FriendInvitationLink.username(url))

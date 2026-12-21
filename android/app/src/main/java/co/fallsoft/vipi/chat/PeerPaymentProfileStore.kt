@@ -97,6 +97,31 @@ internal object PeerPaymentProfileStore {
             vault.get("peer-recovery-needed", key) != null
     }
 
+    /**
+     * Verifies canonical case-insensitive UUID match between a `payment_request`'s `creditorId` and
+     * the authenticated sender (`peer` for incoming cards, `accountId` for outgoing cards), plus
+     * structural payload invariants matching iOS `I11a`.
+     */
+    fun isAuthorizedPaymentRequest(
+        request: PaymentRequestPayload,
+        outgoing: Boolean,
+        peer: UUID,
+        accountId: UUID,
+    ): Boolean {
+        if (request.version != PaymentRequestPayload.VERSION) return false
+        if (request.amountMinor !in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR) return false
+        if (PaymentHandleValidator.validateCurrency(request.currency) == null) return false
+        if (request.title.isBlank()) return false
+        val splitUuid = parseCanonicalUuid(request.splitId) ?: return false
+        val groupId = request.groupId
+        if (groupId != null && parseCanonicalUuid(groupId) == null) {
+            return false
+        }
+        val creditorUuid = parseCanonicalUuid(request.creditorId) ?: return false
+        val expectedCreditor = if (outgoing) accountId else peer
+        return splitUuid.toString().isNotEmpty() && creditorUuid == expectedCreditor
+    }
+
     fun markIdentityChangeInTransaction(vault: VaultStore, peer: UUID) {
         vault.put(KIND_IDENTITY_CHANGE, peer.toString(), byteArrayOf(1))
     }

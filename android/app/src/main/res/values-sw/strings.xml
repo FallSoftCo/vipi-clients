@@ -495,7 +495,7 @@
         <item quantity="other">mazungumzo %1$s</item>
     </plurals>
     <string name="backup_intent" formatted="false">Hifadhi nakala ya mazungumzo na marafiki katika faili lililosimbwa kwa njia fiche.</string>
-    <string name="backup_local_exclusions_note" formatted="false">Maneno uliyojifunza, utambulisho wako wa kutuma ujumbe na ujumbe ambao hujatuma hubaki kwenye kifaa hiki.</string>
+    <string name="backup_local_exclusions_note" formatted="false">Vikundi, viambatisho vya midia, picha za wasifu, maneno uliyojifunza, utambulisho wako wa kutuma ujumbe na ujumbe ambao hujatuma hubaki kwenye kifaa hiki.</string>
     <plurals name="backup_messages">
         <item quantity="one">ujumbe %1$s</item>
         <item quantity="other">ujumbe %1$s</item>
@@ -1168,6 +1168,7 @@
     <string name="tab_split_price_label" formatted="false">Bei</string>
     <string name="tab_split_tax_label">Kodi (%1$s)</string>
     <string name="tab_split_tip_label">Bakshishi (%1$s)</string>
+    <string name="tab_split_service_label">Huduma (%1$s)</string>
     <string name="tab_split_summary_total">Muhtasari · %1$s</string>
     <string name="tab_split_no_handle_saved" formatted="false">Hakuna kitambulisho cha malipo kilichohifadhiwa (Fedha taslimu / Deni)</string>
     <string name="tab_split_pay_via">Lipa kupitia: %1$s</string>

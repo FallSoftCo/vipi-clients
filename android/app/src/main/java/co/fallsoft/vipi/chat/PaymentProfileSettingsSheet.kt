@@ -52,8 +52,7 @@ import co.fallsoft.vipi.crypto.VaultStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal val SUPPORTED_PAYMENT_CURRENCIES =
-    listOf("USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF", "CAD", "AUD", "KRW")
+internal val SUPPORTED_PAYMENT_CURRENCIES = PaymentDeepLinkBuilder.SUPPORTED_CURRENCIES
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

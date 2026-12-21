@@ -141,7 +141,7 @@ internal object VipiCollabStore {
                             ->
                             entry.value.values.maxOfOrNull { it.hlc }
                         }
-                        .thenBy { it.key }
+                        .thenBy(CollabJsonValue.UNICODE_SCALAR_COMPARATOR) { it.key }
                 )
                 .take(limit)
                 .associateTo(LinkedHashMap(limit)) { it.key to it.value }
@@ -200,6 +200,15 @@ internal object VipiCollabStore {
         if (sender == vault.account) return null
         if (vault.get("blocked", sender.toString()) != null) return null
         if (vault.get("peer-recovery-needed", sender.toString()) != null) return null
+        // Accepted-but-unverified identity changes (`KIND_IDENTITY_CHANGE`) permit non-payment
+        // collab objects (matching iOS `acceptedUnverifiedMarker`) while keeping financial
+        // `tab_split` mutations fail-closed until safety-number verification.
+        if (
+            incoming.kind == CollabKind.TAB_SPLIT &&
+                PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, sender)
+        ) {
+            return null
+        }
         if (ref is ConversationRef.Direct) {
             if (ref.peer != sender) return null
             if (!MessageRequests.isTrustedInTransaction(vault, ref.peer)) return null

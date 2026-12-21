@@ -120,6 +120,7 @@ internal fun rememberVoiceNoteTranscriptController(
                 optInStore = optInStore,
                 scope = scope,
                 isPeerTrusted = isPeerTrusted,
+                canRunTranscription = { !VoiceCallController.hasActiveCall() },
             )
         }
     val optInEnabled by optInStore.enabled.collectAsState()

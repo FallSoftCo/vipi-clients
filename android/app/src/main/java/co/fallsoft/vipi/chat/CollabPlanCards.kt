@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -428,16 +429,17 @@ internal fun PlanTabSplitDetailSheet(
 ) {
     var loadedObj by remember(vault, ref, splitId) { mutableStateOf<CollabWireObject?>(null) }
     var loadDone by remember(vault, ref, splitId) { mutableStateOf(false) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
     LaunchedEffect(vault, ref, revision, splitId) {
-        loadedObj = withContext(Dispatchers.IO) { VipiCollabStore.get(vault, ref, splitId) }
+        val loaded = withContext(Dispatchers.IO) { VipiCollabStore.get(vault, ref, splitId) }
+        loadedObj = loaded
         loadDone = true
+        if (loaded == null) {
+            currentOnDismiss()
+        }
     }
     if (!loadDone) return
-    val wireObj = loadedObj
-    if (wireObj == null) {
-        LaunchedEffect(Unit) { onDismiss() }
-        return
-    }
+    val wireObj = loadedObj ?: return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(

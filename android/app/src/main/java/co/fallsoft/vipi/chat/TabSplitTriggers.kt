@@ -148,13 +148,19 @@ internal fun ReceiptSplitViewerPill(
     viewport: PhotoViewportState,
     textController: PhotoTextOverlayController,
     onSplitReceipt: (ParsedReceipt) -> Unit,
+    preferredCurrency: String? = null,
+    conversationLanguage: String? = null,
 ) {
     var dismissed by remember(textController.attachmentId) { mutableStateOf(false) }
+    val fallbackCurrency =
+        remember(preferredCurrency, conversationLanguage) {
+            ReceiptLayoutParser.inferFallbackCurrency(preferredCurrency, conversationLanguage)
+        }
     val receipt =
-        remember(textController.attachmentId, textController.recognizedRawLines) {
+        remember(textController.attachmentId, textController.recognizedRawLines, fallbackCurrency) {
             val existing = textController.recognizedRawLines
             if (existing.isEmpty()) null
-            else ReceiptLayoutParser.parse(existing).takeIf { it.isLikelyReceipt }
+            else ReceiptLayoutParser.parse(existing, fallbackCurrency).takeIf { it.isLikelyReceipt }
         }
     if (receipt == null || dismissed || !viewport.chromeVisible || viewport.gestureActive) return
 

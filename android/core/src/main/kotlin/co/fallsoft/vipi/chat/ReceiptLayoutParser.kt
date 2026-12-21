@@ -1,18 +1,21 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.immersion.OcrLineInput
+import java.math.BigInteger
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToLong
+import kotlin.math.floor
 
 /**
  * Pure JVM spatial receipt OCR layout parser and exact penny-balanced tab-split calculator.
  *
  * Consumes Wave 5B-2 [OcrLineInput] boxes (`0..1000` normalized coordinates), clusters horizontal
- * rows via `|y_mid_a - y_mid_b| <= 0.55 * median_line_height`, parses multi-currency prices (`$`,
- * `€`, `£`, `¥`, `₹`, `R$`, `₩`, `CHF`, European commas `14,50`), separates
- * `SUBTOTAL`/`TAX`/`TIP`/`SERVICE`/`IVA`/`TVA`/`PROPINA`/`TOTAL` rows, and computes penny-exact
- * proportional shares across Equal, Custom/Shares, and Itemized Receipt split modes.
+ * rows via `|y_mid_a - y_mid_b| <= 0.55 * median_line_height`, parses multi-currency prices
+ * (including zero-decimal JPY/KRW/VND/CLP/ISK, 3-decimal BHD/IQD/JOD/KWD/LYD/OMR/TND, European
+ * decimal commas, and RTL Arabic/Hebrew left-side prices), separates
+ * `SUBTOTAL`/`TAX`/`TIP`/`SERVICE`/`TOTAL` rows while rejecting `discount`/`refund`/`coupon`/
+ * `credit` and negative tokens, and computes penny-exact Hamilton shares across Equal, Custom, and
+ * Itemized Receipt split modes.
  */
 enum class ReceiptRowKind {
     ITEM,
@@ -21,6 +24,7 @@ enum class ReceiptRowKind {
     TIP,
     SERVICE,
     TOTAL,
+    IGNORED,
 }
 
 data class ParsedReceiptLineItem(
@@ -42,7 +46,7 @@ data class ParsedReceipt(
     val hasAnchorKeyword: Boolean,
 ) {
     /**
-     * Matches the quiet receipt-pill trigger: `>= 2` receipt prices + total/tax/subtotal anchor.
+     * Matches the quiet receipt-pill trigger: `>= 2` non-ignored receipt prices + anchor keyword.
      */
     val isLikelyReceipt: Boolean
         get() {
@@ -60,15 +64,35 @@ data class ParsedReceipt(
 
     val computedTotalMinor: Long
         get() {
-            val fromItems = items.sumOf { it.amountMinor } + taxMinor + tipMinor + serviceMinor
+            val maxAmount = PaymentRequestPayload.MAX_AMOUNT_MINOR
+            var itemsSum = 0L
+            for (item in items) {
+                if (item.amountMinor > 0L) {
+                    itemsSum = saturatingAddCapped(itemsSum, item.amountMinor, maxAmount)
+                }
+            }
+            var fromItems = itemsSum
+            if (taxMinor > 0L) fromItems = saturatingAddCapped(fromItems, taxMinor, maxAmount)
+            if (tipMinor > 0L) fromItems = saturatingAddCapped(fromItems, tipMinor, maxAmount)
+            if (serviceMinor > 0L)
+                fromItems = saturatingAddCapped(fromItems, serviceMinor, maxAmount)
             return when {
                 items.isNotEmpty() -> fromItems
-                totalMinor != null && totalMinor > 0L -> totalMinor
-                subtotalMinor != null -> subtotalMinor + taxMinor + tipMinor + serviceMinor
+                totalMinor != null && totalMinor > 0L -> totalMinor.coerceAtMost(maxAmount)
+                subtotalMinor != null && subtotalMinor > 0L -> {
+                    var sub = subtotalMinor.coerceAtMost(maxAmount)
+                    if (taxMinor > 0L) sub = saturatingAddCapped(sub, taxMinor, maxAmount)
+                    if (tipMinor > 0L) sub = saturatingAddCapped(sub, tipMinor, maxAmount)
+                    if (serviceMinor > 0L) sub = saturatingAddCapped(sub, serviceMinor, maxAmount)
+                    sub
+                }
                 else -> 0L
             }
         }
 }
+
+private fun saturatingAddCapped(lhs: Long, rhs: Long, cap: Long): Long =
+    if (lhs >= cap || rhs >= cap - lhs) cap else lhs + rhs
 
 object ReceiptLayoutParser {
     const val ROW_CLUSTER_HEIGHT_FACTOR = 0.55f
@@ -76,7 +100,8 @@ object ReceiptLayoutParser {
     private data class ParsedPrice(
         val amountMinor: Long,
         val currency: String?,
-        val rawToken: String,
+        val matchStart: Int,
+        val matchEndExclusive: Int,
     )
 
     private data class RowCluster(
@@ -84,43 +109,173 @@ object ReceiptLayoutParser {
         var avgYMid: Float,
     )
 
-    private val SYMBOL_PRICE_RE =
-        Regex(
-            """(?:(?<pre>R\$|CHF|USD|EUR|GBP|JPY|INR|BRL|KRW|[\$€£¥₹₩])\s*(?<num1>\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(?<num2>\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?<post>€|£|¥|₹|₩|CHF|EUR|USD|GBP|JPY|INR|BRL|KRW))"""
-        )
+    private const val CURRENCY_TOKENS =
+        """R\$|CA\$|A\$|CHF|د\.ك|USD|EUR|GBP|JPY|INR|BRL|KRW|VND|CLP|ISK|BHD|IQD|JOD|KWD|LYD|OMR|TND|ILS|SAR|\$|€|£|¥|￥|₹|₩|₪"""
 
-    private val BARE_DECIMAL_PRICE_RE =
-        Regex("""(?<![\dA-Za-z:/-])(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})(?![\d%])""")
+    private val RAW_NUMBER_RE = Regex("""[0-9]+(?:[.,][0-9]+)*(?:[eE][+-]?[0-9]+)?""")
+    private val CURRENCY_SYMBOL_RE = Regex(CURRENCY_TOKENS)
 
+    private val HAS_DECIMAL_TAIL_RE = Regex("""[.,][0-9]+$""")
     private val DATE_OR_TIME_RE = Regex("""\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b|\b\d{1,2}:\d{2}\b""")
 
     private val SUBTOTAL_KEYWORDS =
-        listOf("subtotal", "sub-total", "sub total", "sous-total", "zwischensumme", "小計", "소계")
+        listOf(
+            "subtotal",
+            "sub-total",
+            "sub total",
+            "sous-total",
+            "zwischensumme",
+            "subtotale",
+            "小計",
+            "소계",
+            "المجموع الفرعي",
+            "סיכום ביניים",
+        )
     private val TAX_KEYWORDS =
-        listOf("sales tax", "tax", "vat", "gst", "hst", "iva", "tva", "mwst", "消費税", "税", "부가세")
-    private val TIP_KEYWORDS = listOf("tip", "gratuity", "propina", "pourboire", "trinkgeld")
+        listOf(
+            "sales tax",
+            "tax",
+            "vat",
+            "gst",
+            "hst",
+            "iva",
+            "tva",
+            "mwst",
+            "消費税",
+            "税",
+            "부가세",
+            "ضريبة",
+            "ضريبه",
+            "מע\"מ",
+            "מע״מ",
+        )
     private val SERVICE_KEYWORDS =
-        listOf("service charge", "service fee", "service", "svc chg", "coperto", "サービス料")
+        listOf(
+            "service charge",
+            "service fee",
+            "service",
+            "svc chg",
+            "servicio",
+            "serviço",
+            "coperto",
+            "サービス料",
+            "奉仕料",
+            "رسوم الخدمة",
+            "الخدمة",
+            "خدمة",
+            "דמי שירות",
+            "שירות",
+        )
+    private val TIP_KEYWORDS =
+        listOf(
+            "tip",
+            "gratuity",
+            "propina",
+            "pourboire",
+            "trinkgeld",
+            "إكرامية",
+            "بقشيش",
+            "טיפ",
+        )
     private val TOTAL_KEYWORDS =
         listOf(
             "grand total",
-            "total due",
             "amount due",
             "balance due",
+            "total due",
             "importe total",
             "total",
             "合計",
             "お会計",
             "합계",
+            "importe",
+            "totale",
             "gesamt",
+            "المجموع",
+            "الإجمالي",
+            "الاجمالي",
+            "סה\"כ",
+            "סה״כ",
+            "סך הכל",
         )
+    private val IGNORED_KEYWORDS =
+        listOf(
+            "visa",
+            "mastercard",
+            "amex",
+            "discover",
+            "apple pay",
+            "change",
+            "cash tendered",
+            "tendered",
+            "card",
+            "auth code",
+            "approval",
+            "merchant",
+            "terminal",
+            "thank you",
+            "receipt #",
+            "discount",
+            "refund",
+            "coupon",
+            "credit",
+        )
+    private val EXTRA_ISO_CODES =
+        listOf("CHF", "VND", "CLP", "ISK", "BHD", "IQD", "JOD", "LYD", "OMR", "TND", "SAR")
+    private val ISO_CODE_REGEXES = EXTRA_ISO_CODES.associateWith { Regex("""\b$it\b""") }
+    private val EUR_WORD_RE = Regex("""\bEUR\b""")
+    private val GBP_WORD_RE = Regex("""\bGBP\b""")
+    private val JPY_WORD_RE = Regex("""\bJPY\b""")
+    private val INR_WORD_RE = Regex("""\bINR\b""")
+    private val KRW_WORD_RE = Regex("""\bKRW\b""")
+    private val ILS_WORD_RE = Regex("""\bILS\b""")
+    private val KWD_WORD_RE = Regex("""\bKWD\b""")
+    private val USD_WORD_RE = Regex("""\bUSD\b""")
 
-    fun isLikelyReceipt(lines: List<OcrLineInput>): Boolean = parse(lines).isLikelyReceipt
+    /**
+     * Resolves fallback currency when an OCR receipt has no explicit currency symbol/code,
+     * preferring the user's configured currency, then unambiguous conversation language tags.
+     */
+    fun inferFallbackCurrency(
+        preferredCurrency: String?,
+        conversationLanguage: String? = null,
+    ): String {
+        PaymentHandleValidator.validateCurrency(preferredCurrency)?.let {
+            return it
+        }
+        val tag = conversationLanguage?.trim()?.lowercase(Locale.ROOT)?.replace('_', '-').orEmpty()
+        return when {
+            tag == "en-gb" -> "GBP"
+            tag == "en-ca" -> "CAD"
+            tag == "en-au" -> "AUD"
+            tag == "pt-br" -> "BRL"
+            tag.startsWith("ja") -> "JPY"
+            tag.startsWith("ko") -> "KRW"
+            tag.startsWith("vi") -> "VND"
+            tag.startsWith("is") -> "ISK"
+            tag.startsWith("he") || tag.startsWith("iw") -> "ILS"
+            tag.startsWith("hi") -> "INR"
+            else -> "USD"
+        }
+    }
+
+    fun isLikelyReceipt(
+        lines: List<OcrLineInput>,
+        fallbackCurrency: String = "USD",
+    ): Boolean = parse(lines, fallbackCurrency).isLikelyReceipt
+
+    fun parseRightmostPrice(text: String, defaultCurrency: String = "USD"): Pair<Long, String>? {
+        val parsed = parsePrice(text, defaultCurrency) ?: return null
+        val resolvedCurrency = parsed.currency ?: defaultCurrency.uppercase(Locale.ROOT)
+        return parsed.amountMinor to resolvedCurrency
+    }
 
     fun parse(lines: List<OcrLineInput>, fallbackCurrency: String = "USD"): ParsedReceipt {
-        if (lines.isEmpty()) {
+        val cleanFallback = PaymentHandleValidator.validateCurrency(fallbackCurrency) ?: "USD"
+        val nonEmpty = lines.filter { it.text.isNotBlank() }
+        if (nonEmpty.isEmpty()) {
             return ParsedReceipt(
-                currency = fallbackCurrency,
+                currency = cleanFallback,
                 items = emptyList(),
                 subtotalMinor = null,
                 taxMinor = 0L,
@@ -131,14 +286,16 @@ object ReceiptLayoutParser {
             )
         }
 
-        val heights = lines.map { it.quad.lineHeight }.sorted()
+        val heights = nonEmpty.map { it.quad.lineHeight }.sorted()
         val medianHeight =
             if (heights.size % 2 == 1) heights[heights.size / 2]
             else (heights[heights.size / 2 - 1] + heights[heights.size / 2]) * 0.5f
-        val yThreshold = (ROW_CLUSTER_HEIGHT_FACTOR * medianHeight.coerceAtLeast(4f))
+        val yThreshold = ROW_CLUSTER_HEIGHT_FACTOR * medianHeight.coerceAtLeast(4f)
 
         val sortedLines =
-            lines.sortedWith(compareBy<OcrLineInput>({ it.quad.center.y }, { it.quad.topLeft.x }))
+            nonEmpty.sortedWith(
+                compareBy<OcrLineInput>({ it.quad.center.y }, { it.quad.topLeft.x })
+            )
         val clusters = ArrayList<RowCluster>()
         for (line in sortedLines) {
             val yMid = line.quad.center.y
@@ -151,18 +308,23 @@ object ReceiptLayoutParser {
             }
         }
 
-        val rows = clusters.map { cluster -> cluster.lines.sortedBy { it.quad.topLeft.x } }
-        val detectedCurrencies = ArrayList<String>()
+        val rows = clusters.map { cluster -> cluster.lines.sortedBy { it.quad.center.x } }
+        val currencyCounts = LinkedHashMap<String, Int>()
         for (row in rows) {
-            for (line in row) {
-                detectCurrencyInText(line.text)?.let(detectedCurrencies::add)
+            val joined = row.joinToString(" ") { it.text }
+            for (code in detectCurrencyHints(joined)) {
+                currencyCounts[code] = (currencyCounts[code] ?: 0) + 1
             }
         }
         val dominantCurrency =
-            detectedCurrencies.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-                ?: PaymentHandleValidator.validateCurrency(fallbackCurrency)
-                ?: "USD"
+            currencyCounts.entries
+                .sortedWith(
+                    compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
+                )
+                .firstOrNull()
+                ?.key ?: cleanFallback
 
+        val maxAmount = PaymentRequestPayload.MAX_AMOUNT_MINOR
         val items = ArrayList<ParsedReceiptLineItem>()
         var subtotalMinor: Long? = null
         var taxMinor = 0L
@@ -175,48 +337,36 @@ object ReceiptLayoutParser {
         for (row in rows) {
             val combined = row.joinToString(" ") { it.text.trim() }.trim()
             if (combined.isEmpty()) continue
-            val anchorKind = classifyAnchor(combined)
-            if (anchorKind != null) hasAnchor = true
+            val rowKind = classifyRow(combined)
+            if (rowKind.isAnchor()) hasAnchor = true
 
-            // Try rightmost box first, then combined row text for rightmost price token.
-            val rightmost = row.last()
-            val priceFromRight = extractRightmostPrice(rightmost.text, dominantCurrency)
-            val priceFromCombined =
-                if (priceFromRight != null) null
-                else extractRightmostPrice(combined, dominantCurrency)
-            val parsedPrice = priceFromRight ?: priceFromCombined ?: continue
+            val extracted = extractPriceAndLabel(row, combined, dominantCurrency) ?: continue
+            val (parsedPrice, labelText) = extracted
             if (parsedPrice.amountMinor <= 0L) continue
             val rowCurrency = parsedPrice.currency ?: dominantCurrency
 
-            val label =
-                if (priceFromRight != null && row.size > 1) {
-                    val leftPart = row.dropLast(1).joinToString(" ") { it.text.trim() }.trim()
-                    val rightResidual = removePriceToken(rightmost.text, parsedPrice.rawToken)
-                    listOf(leftPart, rightResidual)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ")
-                        .trim()
-                } else {
-                    removePriceToken(combined, parsedPrice.rawToken)
-                }
+            val finalKind = classifyRow(labelText.ifBlank { combined })
+            if (finalKind.isAnchor()) hasAnchor = true
 
-            val rowKind =
-                classifyAnchor(label.ifBlank { combined }) ?: anchorKind ?: ReceiptRowKind.ITEM
-            if (rowKind != ReceiptRowKind.ITEM) hasAnchor = true
-
-            when (rowKind) {
+            when (finalKind) {
                 ReceiptRowKind.SUBTOTAL -> subtotalMinor = parsedPrice.amountMinor
-                ReceiptRowKind.TAX -> taxMinor += parsedPrice.amountMinor
-                ReceiptRowKind.TIP -> tipMinor += parsedPrice.amountMinor
-                ReceiptRowKind.SERVICE -> serviceMinor += parsedPrice.amountMinor
-                ReceiptRowKind.TOTAL -> totalMinor = parsedPrice.amountMinor
+                ReceiptRowKind.TAX ->
+                    taxMinor = saturatingAddCapped(taxMinor, parsedPrice.amountMinor, maxAmount)
+                ReceiptRowKind.SERVICE ->
+                    serviceMinor =
+                        saturatingAddCapped(serviceMinor, parsedPrice.amountMinor, maxAmount)
+                ReceiptRowKind.TIP ->
+                    tipMinor = saturatingAddCapped(tipMinor, parsedPrice.amountMinor, maxAmount)
+                ReceiptRowKind.TOTAL ->
+                    totalMinor = maxOf(totalMinor ?: 0L, parsedPrice.amountMinor)
+                ReceiptRowKind.IGNORED -> Unit
                 ReceiptRowKind.ITEM -> {
-                    val cleanLabel = label.trim(' ', '-', ':', '.', '·', '*')
+                    val cleanLabel = cleanItemLabel(labelText)
                     if (cleanLabel.isNotEmpty() && !DATE_OR_TIME_RE.matches(cleanLabel)) {
                         items.add(
                             ParsedReceiptLineItem(
                                 id = "item-${++itemIdx}",
-                                label = cleanLabel.take(80),
+                                label = CollabWireObject.takeGraphemes(cleanLabel, 80),
                                 amountMinor = parsedPrice.amountMinor,
                                 currency = rowCurrency,
                                 kind = ReceiptRowKind.ITEM,
@@ -239,45 +389,314 @@ object ReceiptLayoutParser {
         )
     }
 
-    private fun classifyAnchor(rawText: String): ReceiptRowKind? {
-        val lower = rawText.lowercase(Locale.ROOT)
-        // Check SUBTOTAL before TOTAL because "subtotal" contains "total".
-        if (SUBTOTAL_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.SUBTOTAL
-        if (TAX_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.TAX
-        if (TIP_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.TIP
-        if (SERVICE_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.SERVICE
-        if (TOTAL_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.TOTAL
+    private fun ReceiptRowKind.isAnchor(): Boolean =
+        when (this) {
+            ReceiptRowKind.SUBTOTAL,
+            ReceiptRowKind.TAX,
+            ReceiptRowKind.SERVICE,
+            ReceiptRowKind.TIP,
+            ReceiptRowKind.TOTAL -> true
+            ReceiptRowKind.ITEM,
+            ReceiptRowKind.IGNORED -> false
+        }
+
+    private fun extractPriceAndLabel(
+        row: List<OcrLineInput>,
+        combinedText: String,
+        currency: String,
+    ): Pair<ParsedPrice, String>? {
+        if (row.size >= 2) {
+            // LTR: inspect rightmost box first.
+            val lastBox = row.last()
+            parsePrice(lastBox.text, currency)?.let { price ->
+                val prefixInLast = lastBox.text.substring(0, price.matchStart).trim()
+                val leftBoxes = row.dropLast(1).map { it.text.trim() }
+                val label =
+                    (leftBoxes + listOfNotNull(prefixInLast.takeIf { it.isNotEmpty() }))
+                        .filter { it.isNotEmpty() }
+                        .joinToString(" ")
+                return price to label
+            }
+            // RTL (Arabic / Hebrew): inspect leftmost box when price sits on the left edge.
+            val firstBox = row.first()
+            parsePrice(firstBox.text, currency)?.let { price ->
+                val suffixInFirst = firstBox.text.substring(price.matchEndExclusive).trim()
+                val rightBoxes = row.drop(1).map { it.text.trim() }
+                val label =
+                    (listOfNotNull(suffixInFirst.takeIf { it.isNotEmpty() }) + rightBoxes)
+                        .filter { it.isNotEmpty() }
+                        .joinToString(" ")
+                return price to label
+            }
+        }
+        parsePrice(combinedText, currency)?.let { price ->
+            val before = combinedText.substring(0, price.matchStart).trim()
+            val after = combinedText.substring(price.matchEndExclusive).trim()
+            return price to before.ifEmpty { after }
+        }
         return null
     }
 
-    private fun containsKeyword(haystack: String, keyword: String): Boolean {
-        val isAsciiWord = keyword.all { it.code < 128 }
-        if (!isAsciiWord) return keyword in haystack
-        val idx = haystack.indexOf(keyword)
-        if (idx < 0) return false
-        val beforeOk = idx == 0 || !haystack[idx - 1].isLetter()
-        val end = idx + keyword.length
-        val afterOk = end >= haystack.length || !haystack[end].isLetter()
-        return beforeOk && afterOk
+    private fun isNegativeAdjustmentRow(lower: String): Boolean {
+        if (
+            containsKeyword(lower, "discount") ||
+                containsKeyword(lower, "refund") ||
+                containsKeyword(lower, "coupon")
+        ) {
+            return true
+        }
+        return containsKeyword(lower, "credit") && !containsKeyword(lower, "credit card")
     }
 
-    private fun detectCurrencyInText(text: String): String? =
-        when {
-            "R$" in text -> "BRL"
-            "€" in text || Regex("""\bEUR\b""").containsMatchIn(text) -> "EUR"
-            "£" in text || Regex("""\bGBP\b""").containsMatchIn(text) -> "GBP"
-            "¥" in text || Regex("""\bJPY\b""").containsMatchIn(text) -> "JPY"
-            "₹" in text || Regex("""\bINR\b""").containsMatchIn(text) -> "INR"
-            "₩" in text || Regex("""\bKRW\b""").containsMatchIn(text) -> "KRW"
-            Regex("""\bCHF\b""").containsMatchIn(text) -> "CHF"
-            "$" in text || Regex("""\bUSD\b""").containsMatchIn(text) -> "USD"
-            else -> null
-        }
+    private fun classifyRow(rawText: String): ReceiptRowKind {
+        val lower = rawText.lowercase(Locale.ROOT)
+        // Check subtotal before total, and tax/service/tip before generic total.
+        if (SUBTOTAL_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.SUBTOTAL
+        if (TAX_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.TAX
+        if (SERVICE_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.SERVICE
+        if (TIP_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.TIP
+        if (isNegativeAdjustmentRow(lower)) return ReceiptRowKind.IGNORED
+        if (TOTAL_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.TOTAL
+        if (IGNORED_KEYWORDS.any { containsKeyword(lower, it) }) return ReceiptRowKind.IGNORED
+        return ReceiptRowKind.ITEM
+    }
 
-    private fun symbolToCurrency(symbol: String): String? =
-        when (symbol.trim().uppercase(Locale.ROOT)) {
+    private fun containsKeyword(haystack: String, keyword: String): Boolean {
+        if (keyword.any { it.code > 127 }) return keyword in haystack
+        val escaped = Regex.escape(keyword)
+        return Regex("""\b$escaped\b""").containsMatchIn(haystack)
+    }
+
+    private val CURRENCY_SYMBOL_HINTS: List<Triple<String, String, List<Regex>>> =
+        listOf(
+            Triple("R$", "BRL", emptyList()),
+            Triple("CA$", "CAD", emptyList()),
+            Triple("A$", "AUD", emptyList()),
+            Triple("€", "EUR", listOf(EUR_WORD_RE)),
+            Triple("£", "GBP", listOf(GBP_WORD_RE)),
+            Triple("¥", "JPY", listOf(JPY_WORD_RE)),
+            Triple("￥", "JPY", emptyList()),
+            Triple("₹", "INR", listOf(INR_WORD_RE)),
+            Triple("₩", "KRW", listOf(KRW_WORD_RE)),
+            Triple("₪", "ILS", listOf(ILS_WORD_RE)),
+            Triple("د.ك", "KWD", listOf(KWD_WORD_RE)),
+        )
+
+    private fun detectCurrencyHints(text: String): List<String> {
+        val hints = ArrayList<String>()
+        for ((sym, code, regexes) in CURRENCY_SYMBOL_HINTS) {
+            if (sym in text || regexes.any { it.containsMatchIn(text) }) {
+                if (code !in hints) hints.add(code)
+            }
+        }
+        for ((code, regex) in ISO_CODE_REGEXES) {
+            if (regex.containsMatchIn(text)) hints.add(code)
+        }
+        val hasBareDollar = "$" in text && "R$" !in text && "CA$" !in text && "A$" !in text
+        if (hasBareDollar || USD_WORD_RE.containsMatchIn(text)) hints.add("USD")
+        return hints
+    }
+
+    private fun isAsciiAlnum(ch: Char): Boolean = ch in '0'..'9' || ch in 'A'..'Z' || ch in 'a'..'z'
+
+    private fun isHorizontalSpace(ch: Char): Boolean = ch == ' ' || ch == '\t' || ch == '\u00A0'
+
+    private fun hasPrecedingUnaryMinus(text: String, index: Int): Boolean {
+        if (index <= 0) return false
+        val immediate = text[index - 1]
+        if (immediate == '-' || immediate == '\u2212') return true
+        var i = index - 1
+        while (i >= 0 && isHorizontalSpace(text[i])) i--
+        if (i < 0) return false
+        val ch = text[i]
+        if (ch == '\u2212') return true
+        if (ch != '-') return false
+        // Space-separated ASCII '-' is unary only at start-of-string or after a delimiter so
+        // receipt separator hyphens like "Latte - $5.00" or "Total - $45.00" remain valid.
+        var j = i - 1
+        while (j >= 0 && isHorizontalSpace(text[j])) j--
+        return j < 0 || text[j] in ":([,;="
+    }
+
+    private fun isInvalidPriceContext(
+        text: String,
+        fullStart: Int,
+        fullEndExclusive: Int,
+        numStart: Int,
+        hasDecimals: Boolean,
+        hasExplicitSymbol: Boolean,
+    ): Boolean {
+        if (hasPrecedingUnaryMinus(text, fullStart) || hasPrecedingUnaryMinus(text, numStart)) {
+            return true
+        }
+        if (!hasDecimals && !hasExplicitSymbol) {
+            if (numStart > 0) {
+                val prev = text[numStart - 1]
+                if (prev in ":/-#" || isAsciiAlnum(prev)) return true
+            }
+            if (fullEndExclusive < text.length) {
+                val next = text[fullEndExclusive]
+                if (next == ':' || next == '/' || next == '-') return true
+            }
+        }
+        return false
+    }
+
+    private data class CurrencySpan(val token: String, val start: Int, val endExclusive: Int)
+
+    private fun isAsciiLetter(ch: Char): Boolean = ch in 'A'..'Z' || ch in 'a'..'z'
+
+    private fun isValidCurrencyBoundary(text: String, span: CurrencySpan): Boolean {
+        if (
+            isAsciiLetter(span.token.first()) &&
+                span.start > 0 &&
+                isAsciiLetter(text[span.start - 1])
+        ) {
+            return false
+        }
+        if (
+            isAsciiLetter(span.token.last()) &&
+                span.endExclusive < text.length &&
+                isAsciiLetter(text[span.endExclusive])
+        ) {
+            return false
+        }
+        return true
+    }
+
+    private fun isHorizontalGap(text: String, start: Int, endExclusive: Int): Boolean {
+        for (i in start until endExclusive) {
+            if (!isHorizontalSpace(text[i])) return false
+        }
+        return true
+    }
+
+    private fun bindSymbolToLeft(
+        text: String,
+        leftNum: MatchResult,
+        sym: CurrencySpan,
+        rightNum: MatchResult,
+    ): Boolean {
+        val gluedLeft = leftNum.range.last + 1 == sym.start
+        val gluedRight = sym.endExclusive == rightNum.range.first
+        if (gluedLeft && !gluedRight) return true
+        if (!gluedLeft && gluedRight) return false
+        val leftHasSep = '.' in leftNum.value || ',' in leftNum.value
+        val rightHasSep = '.' in rightNum.value || ',' in rightNum.value
+        val rightEnd = rightNum.range.last + 1
+        val rightHasQtySuffix = rightEnd < text.length && text[rightEnd] in "xX"
+        return (leftHasSep && !rightHasSep) || rightHasQtySuffix
+    }
+
+    private data class BoundNumberToken(
+        val num: MatchResult,
+        val prefix: CurrencySpan?,
+        val suffix: CurrencySpan?,
+        val rejectedSuffix: Boolean,
+    )
+
+    private fun bindCurrencyTokens(
+        text: String,
+        numbers: List<MatchResult>,
+        symbols: List<CurrencySpan>,
+    ): List<BoundNumberToken> {
+        val prefixes = arrayOfNulls<CurrencySpan>(numbers.size)
+        val suffixes = arrayOfNulls<CurrencySpan>(numbers.size)
+        val rejectedSuffix = BooleanArray(numbers.size)
+        // Iterate right-to-left so when the right number already owns a suffix currency
+        // (e.g. "10.00 USD 20.00 EUR", "100 € 200 €"), the middle symbol binds left cleanly.
+        for (sym in symbols.asReversed()) {
+            val leftIdx = numbers.indexOfLast { it.range.last < sym.start }
+            val rightIdx = numbers.indexOfFirst { it.range.first >= sym.endExclusive }
+            val adjLeft = leftIdx.takeIf {
+                it >= 0 && isHorizontalGap(text, numbers[it].range.last + 1, sym.start)
+            }
+            val adjRight = rightIdx.takeIf {
+                it >= 0 && isHorizontalGap(text, sym.endExclusive, numbers[it].range.first)
+            }
+            val valid = isValidCurrencyBoundary(text, sym)
+            if (!valid) {
+                if (adjLeft != null && adjRight == null) rejectedSuffix[adjLeft] = true
+                continue
+            }
+            when {
+                adjLeft != null && adjRight != null ->
+                    if (
+                        suffixes[adjRight] != null ||
+                            bindSymbolToLeft(text, numbers[adjLeft], sym, numbers[adjRight])
+                    ) {
+                        suffixes[adjLeft] = sym
+                    } else {
+                        prefixes[adjRight] = sym
+                    }
+                adjLeft != null -> suffixes[adjLeft] = sym
+                adjRight != null -> prefixes[adjRight] = sym
+            }
+        }
+        return numbers.indices.map { i ->
+            BoundNumberToken(numbers[i], prefixes[i], suffixes[i], rejectedSuffix[i])
+        }
+    }
+
+    private fun parsePrice(text: String, defaultCurrency: String): ParsedPrice? {
+        val numbers = RAW_NUMBER_RE.findAll(text).toList()
+        if (numbers.isEmpty()) return null
+        val symbols =
+            CURRENCY_SYMBOL_RE.findAll(text)
+                .map { CurrencySpan(it.value, it.range.first, it.range.last + 1) }
+                .toList()
+        val boundTokens = bindCurrencyTokens(text, numbers, symbols)
+        for (token in boundTokens.asReversed()) {
+            val numberRaw = token.num.value
+            if ('e' in numberRaw || 'E' in numberRaw || token.rejectedSuffix) continue
+            val fullStart = token.prefix?.start ?: token.num.range.first
+            val fullEndExclusive = token.suffix?.endExclusive ?: (token.num.range.last + 1)
+            if (token.suffix == null && fullEndExclusive < text.length) {
+                val nextChar = text[fullEndExclusive]
+                if (nextChar == '%' || isAsciiAlnum(nextChar)) continue
+            }
+            val currency =
+                currencyFromSymbol(token.prefix?.token) ?: currencyFromSymbol(token.suffix?.token)
+            val effectiveCurrency = currency ?: defaultCurrency.uppercase(Locale.ROOT)
+            val hasExplicitSymbol = currency != null
+            val hasDecimals = HAS_DECIMAL_TAIL_RE.containsMatchIn(numberRaw)
+            if (!hasDecimals) {
+                val isZero = PaymentDeepLinkBuilder.minorUnitDigits(effectiveCurrency) == 0
+                if (
+                    if (isZero) (!hasExplicitSymbol && numberRaw.length < 2) else !hasExplicitSymbol
+                ) {
+                    continue
+                }
+            }
+            if (
+                isInvalidPriceContext(
+                    text = text,
+                    fullStart = fullStart,
+                    fullEndExclusive = fullEndExclusive,
+                    numStart = token.num.range.first,
+                    hasDecimals = hasDecimals,
+                    hasExplicitSymbol = hasExplicitSymbol,
+                )
+            ) {
+                continue
+            }
+            val minor = parseNumberToMinor(numberRaw, effectiveCurrency) ?: continue
+            return ParsedPrice(
+                amountMinor = minor,
+                currency = currency,
+                matchStart = fullStart,
+                matchEndExclusive = fullEndExclusive,
+            )
+        }
+        return null
+    }
+
+    private fun currencyFromSymbol(token: String?): String? =
+        when (token) {
             "R$",
             "BRL" -> "BRL"
+            "CA$" -> "CAD"
+            "A$" -> "AUD"
             "$",
             "USD" -> "USD"
             "€",
@@ -285,81 +704,41 @@ object ReceiptLayoutParser {
             "£",
             "GBP" -> "GBP"
             "¥",
+            "￥",
             "JPY" -> "JPY"
             "₹",
             "INR" -> "INR"
             "₩",
             "KRW" -> "KRW"
-            "CHF" -> "CHF"
+            "₪",
+            "ILS" -> "ILS"
+            "د.ك",
+            "KWD" -> "KWD"
+            "CHF",
+            "VND",
+            "CLP",
+            "ISK",
+            "BHD",
+            "IQD",
+            "JOD",
+            "LYD",
+            "OMR",
+            "TND",
+            "SAR" -> token
             else -> null
         }
 
-    private fun extractRightmostPrice(text: String, defaultCurrency: String): ParsedPrice? {
-        val cleaned = DATE_OR_TIME_RE.replace(text, " ")
-        val symbolMatches = SYMBOL_PRICE_RE.findAll(cleaned).toList()
-        if (symbolMatches.isNotEmpty()) {
-            val last = symbolMatches.last()
-            val pre = last.groups["pre"]?.value
-            val post = last.groups["post"]?.value
-            val num = last.groups["num1"]?.value ?: last.groups["num2"]?.value ?: return null
-            val currency = symbolToCurrency(pre ?: post ?: "") ?: defaultCurrency
-            val minor = parseNumberToMinor(num, currency) ?: return null
-            return ParsedPrice(minor, currency, last.value)
-        }
-        val bareMatches = BARE_DECIMAL_PRICE_RE.findAll(cleaned).toList()
-        if (bareMatches.isNotEmpty()) {
-            val last = bareMatches.last()
-            val num = last.groupValues[1]
-            val minor = parseNumberToMinor(num, defaultCurrency) ?: return null
-            return ParsedPrice(minor, null, last.value)
-        }
-        return null
-    }
+    internal fun parseNumberToMinor(rawNumber: String, currency: String): Long? =
+        PaymentDeepLinkBuilder.parseDecimalToMinor(
+            raw = rawNumber,
+            currency = currency,
+            allowRounding = true,
+            allowZero = false,
+        )
 
-    internal fun parseNumberToMinor(rawNumber: String, currency: String): Long? {
-        val compact = rawNumber.replace(" ", "").trim()
-        if (compact.isEmpty()) return null
-        val zeroDecimal = PaymentDeepLinkBuilder.minorUnitDigits(currency) == 0
-        val lastDot = compact.lastIndexOf('.')
-        val lastComma = compact.lastIndexOf(',')
-
-        if (zeroDecimal) {
-            // For JPY / KRW: commas/dots are thousands separators unless trailing .00
-            val digitsOnly =
-                if (lastDot >= 0 && compact.length - lastDot - 1 == 2 && compact.endsWith("00")) {
-                    compact.substring(0, lastDot).filter { it.isDigit() }
-                } else {
-                    compact.filter { it.isDigit() }
-                }
-            return digitsOnly.toLongOrNull()
-        }
-
-        val sepIdx = maxOf(lastDot, lastComma)
-        return if (sepIdx >= 0) {
-            val frac = compact.substring(sepIdx + 1)
-            val intPart = compact.substring(0, sepIdx).filter { it.isDigit() }
-            if (frac.length in 1..2 && frac.all { it.isDigit() }) {
-                val major = intPart.toLongOrNull() ?: 0L
-                val paddedFrac = if (frac.length == 1) "${frac}0" else frac
-                val minor = paddedFrac.toLongOrNull() ?: return null
-                major * 100L + minor
-            } else {
-                // Thousands separator only (e.g. "1,200")
-                val major = compact.filter { it.isDigit() }.toLongOrNull() ?: return null
-                major * 100L
-            }
-        } else {
-            val major = compact.toLongOrNull() ?: return null
-            major * 100L
-        }
-    }
-
-    private fun removePriceToken(text: String, rawToken: String): String {
-        val idx = text.lastIndexOf(rawToken)
-        if (idx < 0) return text.trim()
-        return (text.substring(0, idx) + " " + text.substring(idx + rawToken.length))
-            .replace(Regex("""\s+"""), " ")
-            .trim()
+    private fun cleanItemLabel(raw: String): String {
+        val trimmed = raw.trim { it.isWhitespace() || it in "-:.·*,;" }
+        return if (trimmed.isNotEmpty() && trimmed.any { it.isLetter() }) trimmed else ""
     }
 }
 
@@ -377,78 +756,160 @@ data class ParticipantSplitShare(
 
 /** Exact penny-balanced share calculator for Equal, Custom/Shares, and Itemized Receipt modes. */
 object TabSplitCalculator {
+    const val MAX_PARTICIPANTS = 32
+
+    fun isValidParticipantCount(count: Int): Boolean = count in 1..MAX_PARTICIPANTS
+
     /**
-     * Splits [totalMinor] equally among [participantIds]. Remainder pennies are distributed
-     * deterministically (to [remainderAbsorberId] if provided, else 1 minor unit per participant in
-     * sorted ID order), guaranteeing `result.values.sum() == totalMinor`.
+     * Splits [totalMinor] equally among [participantIds] (deduplicated case-insensitively and
+     * ordered by ascending Unicode scalar ID). Remainder pennies go to [remainderAbsorberId] first
+     * if present, otherwise 1 minor unit per participant in sorted order.
      */
     fun computeEqualShares(
         totalMinor: Long,
         participantIds: List<String>,
         remainderAbsorberId: String? = null,
     ): Map<String, Long> {
-        val unique = participantIds.distinct()
-        if (unique.isEmpty() || totalMinor <= 0L) return emptyMap()
+        val unique =
+            participantIds
+                .map { it.lowercase(Locale.ROOT) }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sortedWith(CollabJsonValue.UNICODE_SCALAR_COMPARATOR)
+        if (unique.isEmpty() || totalMinor !in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR) {
+            return emptyMap()
+        }
         val n = unique.size.toLong()
         val base = totalMinor / n
         val rem = (totalMinor % n).toInt()
+        val orderedForRemainder = ArrayList(unique)
+        val preferred = remainderAbsorberId?.lowercase(Locale.ROOT)
+        if (preferred != null) {
+            val idx = orderedForRemainder.indexOf(preferred)
+            if (idx > 0) {
+                orderedForRemainder.removeAt(idx)
+                orderedForRemainder.add(0, preferred)
+            }
+        }
         val out = LinkedHashMap<String, Long>(unique.size)
         for (id in unique) out[id] = base
-        if (rem > 0) {
-            if (remainderAbsorberId != null && remainderAbsorberId in out) {
-                out[remainderAbsorberId] = out.getValue(remainderAbsorberId) + rem.toLong()
-            } else {
-                val sorted = unique.sorted()
-                for (i in 0 until rem) {
-                    val target = sorted[i]
-                    out[target] = out.getValue(target) + 1L
+        for (i in 0 until rem) {
+            val target = orderedForRemainder[i]
+            out[target] = out.getValue(target) + 1L
+        }
+        return out
+    }
+
+    /**
+     * Splits [totalMinor] proportionally by positive integer weights using exact BigInteger Largest
+     * Remainder (Hamilton) arithmetic, summing duplicate case-insensitive keys and breaking ties by
+     * ascending lowercase Unicode scalar participant ID.
+     */
+    fun computeSharesByIntegerWeights(
+        totalMinor: Long,
+        weightsByParticipant: Map<String, Long>,
+    ): Map<String, Long> {
+        if (totalMinor !in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR) return emptyMap()
+        val merged = LinkedHashMap<String, BigInteger>()
+        for ((key, weight) in weightsByParticipant) {
+            if (weight <= 0L) continue
+            val norm = key.lowercase(Locale.ROOT)
+            merged[norm] = (merged[norm] ?: BigInteger.ZERO) + BigInteger.valueOf(weight)
+        }
+        if (merged.isEmpty()) return emptyMap()
+        val positive =
+            merged.entries.sortedWith(
+                Comparator { a, b ->
+                    CollabJsonValue.UNICODE_SCALAR_COMPARATOR.compare(a.key, b.key)
                 }
-            }
+            )
+        var totalWeight = BigInteger.ZERO
+        for ((_, weight) in positive) totalWeight += weight
+        if (totalWeight <= BigInteger.ZERO) return emptyMap()
+
+        val totalBig = BigInteger.valueOf(totalMinor)
+        data class Bucket(val id: String, val floorVal: Long, val remainder: BigInteger)
+        val buckets = ArrayList<Bucket>(positive.size)
+        var sumFloors = 0L
+        for ((id, weight) in positive) {
+            val divRem = (totalBig * weight).divideAndRemainder(totalWeight)
+            val floorVal = divRem[0].toLong()
+            sumFloors += floorVal
+            buckets.add(Bucket(id, floorVal, divRem[1]))
+        }
+        val remaining = (totalMinor - sumFloors).coerceIn(0L, buckets.size.toLong()).toInt()
+        val byRemainder =
+            buckets.sortedWith(
+                compareByDescending<Bucket> { it.remainder }
+                    .thenComparator { a, b ->
+                        CollabJsonValue.UNICODE_SCALAR_COMPARATOR.compare(a.id, b.id)
+                    }
+            )
+        val out = LinkedHashMap<String, Long>(buckets.size)
+        for (b in buckets) out[b.id] = b.floorVal
+        for (i in 0 until remaining) {
+            val target = byRemainder[i].id
+            out[target] = out.getValue(target) + 1L
         }
         return out
     }
 
     /**
      * Splits [totalMinor] proportionally by positive [weightsByParticipant] using Largest-Remainder
-     * (Hamilton) rounding so `result.values.sum() == totalMinor` with zero penny drift.
+     * (Hamilton) rounding, summing duplicate case-insensitive keys with zero penny drift.
      */
     fun computeWeightedShares(
         totalMinor: Long,
         weightsByParticipant: Map<String, Double>,
     ): Map<String, Long> {
-        val positive = weightsByParticipant.filterValues { it.isFinite() && it > 0.0 }
-        if (positive.isEmpty() || totalMinor <= 0L) return emptyMap()
-        val totalWeight = positive.values.sum()
+        if (totalMinor !in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR) return emptyMap()
+        val merged = LinkedHashMap<String, Double>()
+        for ((key, weight) in weightsByParticipant) {
+            if (!weight.isFinite() || weight <= 0.0) continue
+            val norm = key.lowercase(Locale.ROOT)
+            val next = (merged[norm] ?: 0.0) + weight
+            if (!next.isFinite()) return emptyMap()
+            merged[norm] = next
+        }
+        if (merged.isEmpty()) return emptyMap()
+        val positive =
+            merged.entries.sortedWith(
+                Comparator { a, b ->
+                    CollabJsonValue.UNICODE_SCALAR_COMPARATOR.compare(a.key, b.key)
+                }
+            )
+        val totalWeight = positive.sumOf { it.value }
         if (!totalWeight.isFinite() || totalWeight <= 0.0) return emptyMap()
 
-        data class Bucket(val id: String, val floor: Long, val frac: Double)
-        val buckets =
-            positive.entries
-                .sortedBy { it.key }
-                .map { (id, weight) ->
-                    val exact = totalMinor.toDouble() * (weight / totalWeight)
-                    val fl = exact.toLong()
-                    Bucket(id, fl, exact - fl.toDouble())
-                }
-        var remainder = totalMinor - buckets.sumOf { it.floor }
-        val sortedForRemainder =
-            buckets.sortedWith(compareByDescending<Bucket> { it.frac }.thenBy { it.id })
+        data class Bucket(val id: String, val floorVal: Long, val frac: Double)
+        val buckets = ArrayList<Bucket>(positive.size)
+        var sumFloors = 0L
+        for ((id, weight) in positive) {
+            val ratio = weight / totalWeight
+            val exact = totalMinor.toDouble() * ratio
+            if (!ratio.isFinite() || !exact.isFinite() || exact < 0.0) return emptyMap()
+            val fl = floor(exact).toLong()
+            sumFloors += fl
+            buckets.add(Bucket(id, fl, exact - fl.toDouble()))
+        }
+        val remaining = (totalMinor - sumFloors).coerceIn(0L, buckets.size.toLong()).toInt()
+        val byRemainder = buckets.sortedWith { a, b ->
+            if (abs(a.frac - b.frac) > 1e-12) b.frac.compareTo(a.frac)
+            else CollabJsonValue.UNICODE_SCALAR_COMPARATOR.compare(a.id, b.id)
+        }
         val out = LinkedHashMap<String, Long>(buckets.size)
-        for (b in buckets) out[b.id] = b.floor
-        var idx = 0
-        while (remainder > 0L && sortedForRemainder.isNotEmpty()) {
-            val target = sortedForRemainder[idx % sortedForRemainder.size].id
+        for (b in buckets) out[b.id] = b.floorVal
+        for (i in 0 until remaining) {
+            val target = byRemainder[i].id
             out[target] = out.getValue(target) + 1L
-            remainder--
-            idx++
         }
         return out
     }
 
     /**
      * Computes itemized receipt shares: each claimed item splits equally across its claimants, and
-     * [taxMinor], [tipMinor], and [serviceMinor] distribute proportionally across each
-     * participant's claimed subtotal with exact penny-balanced Largest-Remainder rounding.
+     * [taxMinor], [tipMinor], and [serviceMinor] distribute proportionally via exact integer
+     * Hamilton largest-remainder arithmetic with ascending lowercase participant ID tie-breaks.
      */
     fun computeReceiptShares(
         items: List<ParsedReceiptLineItem>,
@@ -457,26 +918,45 @@ object TabSplitCalculator {
         tipMinor: Long = 0L,
         serviceMinor: Long = 0L,
         fallbackParticipants: List<String> = emptyList(),
+        creditorId: String? = null,
     ): Map<String, ParticipantSplitShare> {
+        val maxAmount = PaymentRequestPayload.MAX_AMOUNT_MINOR
         val subtotals = LinkedHashMap<String, Long>()
-        for (p in fallbackParticipants.distinct()) subtotals[p] = 0L
+        for (p in fallbackParticipants) {
+            val norm = p.lowercase(Locale.ROOT)
+            if (norm.isNotEmpty() && norm !in subtotals) subtotals[norm] = 0L
+        }
         for (item in items) {
+            if (item.amountMinor <= 0L) continue
             val claimants =
-                claimsByItemId[item.id]?.filter { it.isNotBlank() }?.distinct()
-                    ?: fallbackParticipants.distinct()
-            if (claimants.isEmpty() || item.amountMinor <= 0L) continue
-            val perItem = computeEqualShares(item.amountMinor, claimants)
+                claimsByItemId[item.id]
+                    ?.map { it.lowercase(Locale.ROOT) }
+                    ?.filter { it.isNotBlank() }
+                    ?.distinct()
+                    ?: fallbackParticipants
+                        .map { it.lowercase(Locale.ROOT) }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+            if (claimants.isEmpty()) continue
+            val perItem = computeEqualShares(item.amountMinor, claimants, creditorId)
             for ((pid, share) in perItem) {
-                subtotals[pid] = (subtotals[pid] ?: 0L) + share
+                val cur = subtotals[pid] ?: 0L
+                if (share > maxAmount - cur) return emptyMap()
+                subtotals[pid] = cur + share
             }
         }
         val activeSubtotals = subtotals.filterValues { it > 0L }
         if (activeSubtotals.isEmpty()) return emptyMap()
 
-        val weights = activeSubtotals.mapValues { it.value.toDouble() }
-        val taxShares = computeWeightedShares(taxMinor.coerceAtLeast(0L), weights)
-        val tipShares = computeWeightedShares(tipMinor.coerceAtLeast(0L), weights)
-        val svcShares = computeWeightedShares(serviceMinor.coerceAtLeast(0L), weights)
+        val taxShares =
+            if (taxMinor > 0L) computeSharesByIntegerWeights(taxMinor, activeSubtotals)
+            else emptyMap()
+        val tipShares =
+            if (tipMinor > 0L) computeSharesByIntegerWeights(tipMinor, activeSubtotals)
+            else emptyMap()
+        val svcShares =
+            if (serviceMinor > 0L) computeSharesByIntegerWeights(serviceMinor, activeSubtotals)
+            else emptyMap()
 
         val result = LinkedHashMap<String, ParticipantSplitShare>(activeSubtotals.size)
         for ((pid, sub) in activeSubtotals) {
@@ -492,27 +972,10 @@ object TabSplitCalculator {
         return result
     }
 
-    private val THOUSANDS_COMMA_RE = Regex("""^\d{1,3}(?:,\d{3})+$""")
-
-    /** Converts a major-unit decimal string (e.g. `"142.50"` or `"14,50"`) to minor units. */
-    fun parseMajorInputToMinor(raw: String, currency: String): Long? {
-        val trimmed = raw.trim().replace(" ", "")
-        if (trimmed.isEmpty()) return null
-        val zeroDecimal = PaymentDeepLinkBuilder.minorUnitDigits(currency) == 0
-        val normalized =
-            when {
-                zeroDecimal && THOUSANDS_COMMA_RE.matches(trimmed) -> trimmed.replace(",", "")
-                ',' in trimmed && '.' !in trimmed ->
-                    if (THOUSANDS_COMMA_RE.matches(trimmed)) trimmed.replace(",", "")
-                    else trimmed.replace(',', '.')
-                else -> trimmed.replace(",", "")
-            }
-        val d = normalized.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
-        val scaled = if (zeroDecimal) d else d * 100.0
-        if (!scaled.isFinite() || scaled > PaymentRequestPayload.MAX_AMOUNT_MINOR.toDouble()) {
-            return null
-        }
-        val minor = scaled.roundToLong()
-        return minor.takeIf { it in 1L..PaymentRequestPayload.MAX_AMOUNT_MINOR }
-    }
+    /**
+     * Converts a major-unit decimal string (e.g. `"142.50"`, `"10.500"`, `"1200.00"`) to minor
+     * units.
+     */
+    fun parseMajorInputToMinor(raw: String, currency: String): Long? =
+        PaymentDeepLinkBuilder.parseUserAmountToMinor(raw, currency)
 }

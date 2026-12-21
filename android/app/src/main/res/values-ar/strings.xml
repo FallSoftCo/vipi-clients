@@ -503,7 +503,7 @@
         <item quantity="other">%1$s من المحادثات</item>
     </plurals>
     <string name="backup_intent" formatted="false">احتفظ بنسخة احتياطية من محادثاتك مع الأصدقاء في ملف مشفّر.</string>
-    <string name="backup_local_exclusions_note" formatted="false">تبقى الكلمات التي تعلمتها وهوية المراسلة والرسائل التي لم ترسلها على هذا الجهاز.</string>
+    <string name="backup_local_exclusions_note" formatted="false">تبقى المجموعات ومرفقات الوسائط وصور الملف الشخصي والكلمات التي تعلمتها وهوية المراسلة والرسائل غير المرسلة على هذا الجهاز.</string>
     <plurals name="backup_messages">
         <item quantity="zero">%1$s من الرسائل</item>
         <item quantity="one">%1$s من الرسائل</item>
@@ -1216,6 +1216,7 @@
     <string name="tab_split_price_label" formatted="false">السعر</string>
     <string name="tab_split_tax_label">الضريبة (%1$s)</string>
     <string name="tab_split_tip_label">الإكرامية (%1$s)</string>
+    <string name="tab_split_service_label">الخدمة (%1$s)</string>
     <string name="tab_split_summary_total">الملخّص · %1$s</string>
     <string name="tab_split_no_handle_saved" formatted="false">لم يُحفظ معرّف دفع (نقداً / حساب آجل)</string>
     <string name="tab_split_pay_via">الدفع عبر: %1$s</string>

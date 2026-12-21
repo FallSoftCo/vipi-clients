@@ -403,7 +403,36 @@ data class PaymentActionSpec(
  * deep links or copy-only instructions locally.
  */
 object PaymentDeepLinkBuilder {
-    private val ZERO_DECIMAL_CURRENCIES = setOf("JPY", "KRW", "VND", "CLP", "ISK")
+    val ZERO_DECIMAL_CURRENCIES: Set<String> = setOf("JPY", "KRW", "VND", "CLP", "ISK")
+    val THREE_DECIMAL_CURRENCIES: Set<String> =
+        setOf("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND")
+    val SUPPORTED_CURRENCIES: List<String> =
+        listOf(
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY",
+            "INR",
+            "BRL",
+            "CHF",
+            "CAD",
+            "AUD",
+            "KRW",
+            "ILS",
+            "SAR",
+            "VND",
+            "CLP",
+            "ISK",
+            "BHD",
+            "IQD",
+            "JOD",
+            "KWD",
+            "LYD",
+            "OMR",
+            "TND",
+        )
+    private val THOUSANDS_COMMA_RE = Regex("""^[0-9]{1,3}(?:,[0-9]{3})+$""")
+    private val THOUSANDS_DOT_RE = Regex("""^[0-9]{1,3}(?:\.[0-9]{3})+$""")
     private val CASHAPP_CURRENCIES = setOf("USD", "GBP")
     private val PAYPAL_SUPPORTED_CURRENCIES =
         setOf(
@@ -454,17 +483,29 @@ object PaymentDeepLinkBuilder {
         }
     }
 
-    fun minorUnitDigits(currency: String): Int =
-        if (currency.uppercase(Locale.ROOT) in ZERO_DECIMAL_CURRENCIES) 0 else 2
+    fun minorUnitDigits(currency: String): Int {
+        val code = currency.uppercase(Locale.ROOT)
+        return when (code) {
+            in ZERO_DECIMAL_CURRENCIES -> 0
+            in THREE_DECIMAL_CURRENCIES -> 3
+            else -> 2
+        }
+    }
 
     fun formatDecimalAmount(amountMinor: Long, currency: String): String {
         val safeMinor = amountMinor.coerceAtLeast(0L)
-        return if (minorUnitDigits(currency) == 0) {
-            safeMinor.toString()
-        } else {
-            val major = safeMinor / 100L
-            val minor = safeMinor % 100L
-            "$major.${minor.toString().padStart(2, '0')}"
+        return when (minorUnitDigits(currency)) {
+            0 -> safeMinor.toString()
+            3 -> {
+                val major = safeMinor / 1_000L
+                val minor = safeMinor % 1_000L
+                "$major.${minor.toString().padStart(3, '0')}"
+            }
+            else -> {
+                val major = safeMinor / 100L
+                val minor = safeMinor % 100L
+                "$major.${minor.toString().padStart(2, '0')}"
+            }
         }
     }
 
@@ -483,6 +524,190 @@ object PaymentDeepLinkBuilder {
             "CAD" -> "CA$$decimal"
             "AUD" -> "A$$decimal"
             else -> "$decimal $code"
+        }
+    }
+
+    private fun allowedTokensForCurrency(code: String): List<String> =
+        when (code) {
+            "USD" -> listOf("$")
+            "CAD" -> listOf("CA$", "$")
+            "AUD" -> listOf("A$", "$")
+            "EUR" -> listOf("€")
+            "GBP" -> listOf("£")
+            "JPY" -> listOf("¥", "￥")
+            "INR" -> listOf("₹")
+            "BRL" -> listOf("R$")
+            "KRW" -> listOf("₩")
+            "CHF" -> listOf("CHF")
+            "ILS" -> listOf("₪")
+            "KWD" -> listOf("د.ك")
+            else -> emptyList()
+        }
+
+    /**
+     * Parses a manual user-entered amount string into minor units using exact overflow-checked
+     * integer arithmetic. Rejects foreign currency symbols, zero/negative values, scientific
+     * notation, non-zero fractional input for zero-decimal currencies, `>3` fractional digits for
+     * 3-decimal currencies, and values exceeding [PaymentRequestPayload.MAX_AMOUNT_MINOR].
+     */
+    fun parseUserAmountToMinor(raw: String, currency: String): Long? {
+        var cleaned = raw.trim().replace(" ", "").replace("\u00A0", "").replace("\t", "")
+        if (cleaned.isEmpty()) return null
+        val code = currency.uppercase(Locale.ROOT)
+        for (token in allowedTokensForCurrency(code)) {
+            if (cleaned.startsWith(token)) {
+                cleaned = cleaned.removePrefix(token)
+                break
+            } else if (cleaned.endsWith(token)) {
+                cleaned = cleaned.removeSuffix(token)
+                break
+            }
+        }
+        if (cleaned.startsWith(code)) {
+            cleaned = cleaned.removePrefix(code)
+        } else if (cleaned.endsWith(code)) {
+            cleaned = cleaned.removeSuffix(code)
+        }
+        if (cleaned.isEmpty()) return null
+        return parseDecimalToMinor(
+            raw = cleaned,
+            currency = code,
+            allowRounding = false,
+            allowZero = false,
+        )
+    }
+
+    /**
+     * Exact overflow-checked decimal parser shared by manual entry and OCR receipt parsing. Rejects
+     * signs, scientific notation (`5e18`), invalid grouping, values outside signed `Long`, and
+     * values exceeding [PaymentRequestPayload.MAX_AMOUNT_MINOR].
+     */
+    internal fun parseDecimalToMinor(
+        raw: String,
+        currency: String,
+        allowRounding: Boolean,
+        allowZero: Boolean,
+    ): Long? {
+        val exponent = minorUnitDigits(currency)
+        val (intDigits, fracDigits) =
+            splitDecimalDigits(raw, exponent = exponent, allowRounding = allowRounding)
+                ?: return null
+        val maxAmount = PaymentRequestPayload.MAX_AMOUNT_MINOR
+
+        var total = 0L
+        for (ch in intDigits) {
+            if (ch !in '0'..'9') return null
+            val digit = (ch - '0').toLong()
+            if (total > (maxAmount - digit) / 10L) return null
+            total = total * 10L + digit
+        }
+        repeat(exponent) {
+            if (total > maxAmount / 10L) return null
+            total *= 10L
+        }
+
+        for (ch in fracDigits) {
+            if (ch !in '0'..'9') return null
+        }
+        var fracMinor = 0L
+        var scalePlace = 0
+        val copyLen = minOf(fracDigits.length, exponent)
+        for (idx in 0 until copyLen) {
+            fracMinor = fracMinor * 10L + (fracDigits[idx] - '0').toLong()
+            scalePlace++
+        }
+        while (scalePlace < exponent) {
+            fracMinor *= 10L
+            scalePlace++
+        }
+
+        if (fracDigits.length > exponent) {
+            if (allowRounding) {
+                if (fracDigits[exponent] >= '5') {
+                    if (fracMinor == Long.MAX_VALUE) return null
+                    fracMinor += 1L
+                }
+            } else {
+                // Manual input on zero-decimal currencies permits exact zero tails ("1200.00").
+                if (exponent != 0 || !fracDigits.all { it == '0' }) return null
+            }
+        }
+
+        if (total > maxAmount - fracMinor) return null
+        val result = total + fracMinor
+        val minAllowed = if (allowZero) 0L else 1L
+        return result.takeIf { it in minAllowed..maxAmount }
+    }
+
+    private fun matchesThousandsGroup(raw: String, separator: Char): Boolean =
+        if (separator == '.') THOUSANDS_DOT_RE.matches(raw) else THOUSANDS_COMMA_RE.matches(raw)
+
+    private fun splitDecimalDigits(
+        raw: String,
+        exponent: Int,
+        allowRounding: Boolean,
+    ): Pair<String, String>? {
+        if (
+            raw.isEmpty() ||
+                raw.first() !in '0'..'9' ||
+                raw.last() !in '0'..'9' ||
+                !raw.all { it in '0'..'9' || it == '.' || it == ',' }
+        ) {
+            return null
+        }
+        val lastDot = raw.lastIndexOf('.')
+        val lastComma = raw.lastIndexOf(',')
+        return when {
+            lastDot >= 0 && lastComma >= 0 -> splitMixedSeparators(raw, lastDot, lastComma)
+            lastComma >= 0 -> splitCommaOnly(raw, lastComma)
+            lastDot >= 0 -> splitDotOnly(raw, lastDot, exponent, allowRounding)
+            else -> raw to ""
+        }
+    }
+
+    private fun splitMixedSeparators(
+        raw: String,
+        lastDot: Int,
+        lastComma: Int,
+    ): Pair<String, String>? {
+        val decIdx = maxOf(lastDot, lastComma)
+        val decChar = raw[decIdx]
+        val groupChar = if (decChar == '.') ',' else '.'
+        val intRaw = raw.substring(0, decIdx)
+        if (decChar in intRaw) return null
+        if (groupChar in intRaw && !matchesThousandsGroup(intRaw, groupChar)) return null
+        val intDigits = intRaw.filter { it != groupChar }
+        val fracDigits = raw.substring(decIdx + 1)
+        return if (intDigits.isNotEmpty() && fracDigits.isNotEmpty()) intDigits to fracDigits
+        else null
+    }
+
+    private fun splitCommaOnly(raw: String, lastComma: Int): Pair<String, String>? {
+        if (matchesThousandsGroup(raw, ',')) {
+            return raw.replace(",", "") to ""
+        }
+        if (raw.count { it == ',' } != 1) return null
+        return raw.substring(0, lastComma) to raw.substring(lastComma + 1)
+    }
+
+    private fun splitDotOnly(
+        raw: String,
+        lastDot: Int,
+        exponent: Int,
+        allowRounding: Boolean,
+    ): Pair<String, String>? {
+        if (raw.count { it == '.' } > 1) {
+            return if (matchesThousandsGroup(raw, '.')) raw.replace(".", "") to "" else null
+        }
+        val tailLen = raw.length - lastDot - 1
+        val dotIsThousands =
+            allowRounding &&
+                (exponent == 0 || (exponent == 2 && tailLen == 3)) &&
+                matchesThousandsGroup(raw, '.')
+        return if (dotIsThousands) {
+            raw.replace(".", "") to ""
+        } else {
+            raw.substring(0, lastDot) to raw.substring(lastDot + 1)
         }
     }
 
@@ -704,7 +929,11 @@ data class PaymentRequestPayload(
                     else -> return null
                 }
             val rawTitle = e["title"]?.asStringOrNull() ?: return null
-            val title = CollabWireObject.sanitizeTitle(rawTitle).take(MAX_TEXT_LENGTH)
+            val title =
+                CollabWireObject.takeGraphemes(
+                    CollabWireObject.sanitizeTitle(rawTitle),
+                    MAX_TEXT_LENGTH,
+                )
             if (title.isBlank()) return null
             val amountMinor =
                 e["amount_minor"]?.asLongOrNull()?.takeIf { it in 1L..MAX_AMOUNT_MINOR }
@@ -719,7 +948,11 @@ data class PaymentRequestPayload(
                     is CollabJsonValue.Str -> m.value
                     else -> return null
                 }
-            val memo = CollabWireObject.sanitizeTitle(rawMemo).take(MAX_TEXT_LENGTH)
+            val memo =
+                CollabWireObject.takeGraphemes(
+                    CollabWireObject.sanitizeTitle(rawMemo),
+                    MAX_TEXT_LENGTH,
+                )
             val creditorId =
                 e["creditor_id"]?.asStringOrNull()?.trim()?.let {
                     runCatching { UUID.fromString(it).toString() }.getOrNull()

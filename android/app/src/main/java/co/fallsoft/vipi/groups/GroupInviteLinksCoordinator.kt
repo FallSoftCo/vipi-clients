@@ -86,7 +86,7 @@ internal suspend fun GroupsSession.previewGroupInviteLink(
 internal suspend fun GroupsSession.joinGroupInviteLink(
     linkToken: String,
     preview: GroupInviteLinkPreview?,
-): GroupInviteLinkJoinResult? = perform {
+): GroupInviteLinkJoinResult? = performThrowingServiceFailure {
     val claim = GroupInviteLinkCrypto.claimToken(linkToken)
     val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
     val scope = "join-link/$claimHash"

@@ -112,6 +112,8 @@ object FriendInvitationLink {
             "fallsoft",
             "mambovipi",
             "system",
+            "join",
+            "group",
         )
 
     fun username(value: String): String? {

@@ -110,7 +110,7 @@ internal fun TabSplitSummaryCard(
                 text =
                     stringResource(
                         R.string.tab_split_progress_settled,
-                        merged.title,
+                        PaymentDeepLinkBuilder.formatDisplayAmount(totalMinor, currency),
                         settled,
                         totalDebtors,
                     ),
@@ -291,48 +291,25 @@ internal fun PaymentRequestDmCard(
     val context = LocalContext.current
     val vault = chat.streakVault
     val selfId = chat.profile?.id ?: return
-    val groupUuid = request.groupId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-    val isCreditor = outgoing && selfId.toString().equals(request.creditorId, ignoreCase = true)
-    val isDebtor = !outgoing && !selfId.toString().equals(request.creditorId, ignoreCase = true)
-    val debtorIdStr = if (isDebtor) selfId.toString() else peer.toString()
-
-    val identityLocked =
-        remember(chat.revision, request.creditorId, peer, isDebtor, vault) {
-            isPaymentRequestIdentityLocked(
-                vault = vault,
-                peer = peer,
-                creditorId = request.creditorId,
-                isDebtor = isDebtor,
-            )
-        }
-    val liveCollab =
-        remember(chat.revision, request.splitId, groupUuid, peer) {
-            vault?.let {
-                VipiCollabStore.findTabSplit(
-                    vault = it,
-                    splitId = request.splitId,
-                    preferredRef = ConversationRef.Direct(peer),
-                    groupId = groupUuid,
-                )
-            }
-        }
-    val settlementState =
-        liveCollab?.let { TabSplitCollabCodec.settlementState(it, debtorIdStr) }
-            ?: TabSettlementState.OPEN
-    val claimedRail = liveCollab?.let { TabSplitCollabCodec.claimedRailWire(it, debtorIdStr) }
-
-    val ownRails =
-        remember(chat.revision, vault) {
-            vault?.let { PeerPaymentProfileStore.readOwnConfig(it).rails }.orEmpty()
-        }
-    val rankedRails =
-        remember(request.creditorRails, ownRails, request.currency) {
-            PaymentDeepLinkBuilder.rankRailsForDebtor(
-                creditorRails = request.creditorRails,
-                debtorRails = ownRails,
-                splitCurrency = request.currency,
-            )
-        }
+    if (
+        !PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+            request = request,
+            outgoing = outgoing,
+            peer = peer,
+            accountId = selfId,
+        )
+    ) {
+        return
+    }
+    val isCreditor = outgoing
+    val isDebtor = !outgoing
+    val cardState = rememberPaymentRequestCardState(chat, vault, peer, selfId, request, outgoing)
+    val identityLocked = cardState.identityLocked
+    val liveCollab = cardState.liveCollab
+    val settlementState = cardState.settlementState
+    val claimedRail = cardState.claimedRail
+    val groupUuid = cardState.groupUuid
+    val rankedRails = cardState.rankedRails
     var selectedRailIdx by remember(request.splitId, rankedRails.size) { mutableStateOf(0) }
     val activeRail = rankedRails.getOrNull(selectedRailIdx)
     val activeSpec =
@@ -582,6 +559,125 @@ internal fun PaymentRequestDmCard(
     }
 }
 
+private data class PaymentRequestCardState(
+    val groupUuid: UUID?,
+    val identityLocked: Boolean,
+    val liveCollab: CollabWireObject?,
+    val settlementState: TabSettlementState,
+    val claimedRail: String?,
+    val rankedRails: List<PaymentRail>,
+)
+
+@Composable
+private fun rememberPaymentRequestCardState(
+    chat: ChatSession,
+    vault: VaultStore?,
+    peer: UUID,
+    selfId: UUID,
+    request: PaymentRequestPayload,
+    outgoing: Boolean,
+): PaymentRequestCardState {
+    val isDebtor = !outgoing
+    val debtorIdStr = if (isDebtor) selfId.toString() else peer.toString()
+    val groupUuid = request.groupId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    val identityLocked =
+        remember(chat.revision, request.creditorId, peer, isDebtor, vault) {
+            isPaymentRequestIdentityLocked(
+                vault = vault,
+                peer = peer,
+                creditorId = request.creditorId,
+                isDebtor = isDebtor,
+            )
+        }
+    val liveCollab =
+        remember(chat.revision, request.splitId, groupUuid, peer) {
+            vault?.let {
+                VipiCollabStore.findTabSplit(
+                    vault = it,
+                    splitId = request.splitId,
+                    preferredRef = ConversationRef.Direct(peer),
+                    groupId = groupUuid,
+                )
+            }
+        }
+    val settlementState =
+        resolveLivePaymentRequestStatus(request, outgoing, peer, selfId, liveCollab)
+    val claimedRail =
+        liveCollab
+            ?.takeIf { matchesAuthorizedPaymentRequestTerms(request, outgoing, peer, selfId, it) }
+            ?.let { TabSplitCollabCodec.claimedRailWire(it, debtorIdStr) }
+    val ownRails =
+        remember(chat.revision, vault) {
+            vault?.let { PeerPaymentProfileStore.readOwnConfig(it).rails }.orEmpty()
+        }
+    val rankedRails =
+        remember(request.creditorRails, ownRails, request.currency) {
+            PaymentDeepLinkBuilder.rankRailsForDebtor(
+                creditorRails = request.creditorRails,
+                debtorRails = ownRails,
+                splitCurrency = request.currency,
+            )
+        }
+    return PaymentRequestCardState(
+        groupUuid = groupUuid,
+        identityLocked = identityLocked,
+        liveCollab = liveCollab,
+        settlementState = settlementState,
+        claimedRail = claimedRail,
+        rankedRails = rankedRails,
+    )
+}
+
+internal fun matchesAuthorizedPaymentRequestTerms(
+    request: PaymentRequestPayload,
+    outgoing: Boolean,
+    peer: UUID,
+    accountId: UUID,
+    liveCollab: CollabWireObject?,
+): Boolean {
+    if (
+        !PeerPaymentProfileStore.isAuthorizedPaymentRequest(
+            request = request,
+            outgoing = outgoing,
+            peer = peer,
+            accountId = accountId,
+        ) || liveCollab == null || liveCollab.kind != CollabKind.TAB_SPLIT
+    ) {
+        return false
+    }
+    val expectedCreditor = if (outgoing) accountId else peer
+    val debtorKey = (if (outgoing) peer else accountId).toString().lowercase()
+    val liveCreditor =
+        TabSplitCollabCodec.creditorId(liveCollab)?.let(::parseCanonicalUuid) ?: return false
+    if (liveCreditor != expectedCreditor) return false
+    if (!TabSplitCollabCodec.currency(liveCollab).equals(request.currency, ignoreCase = true)) {
+        return false
+    }
+    return TabSplitCollabCodec.sharesMinor(liveCollab)[debtorKey] == request.amountMinor
+}
+
+internal fun resolveLivePaymentRequestStatus(
+    request: PaymentRequestPayload,
+    outgoing: Boolean,
+    peer: UUID,
+    accountId: UUID,
+    liveCollab: CollabWireObject?,
+): TabSettlementState {
+    if (
+        !matchesAuthorizedPaymentRequestTerms(
+            request = request,
+            outgoing = outgoing,
+            peer = peer,
+            accountId = accountId,
+            liveCollab = liveCollab,
+        )
+    ) {
+        return TabSettlementState.OPEN
+    }
+    val debtorKey = (if (outgoing) peer else accountId).toString().lowercase()
+    return TabSplitCollabCodec.settlementState(liveCollab!!, debtorKey)
+}
+
 internal fun isPaymentRequestIdentityLocked(
     vault: VaultStore?,
     peer: UUID,
@@ -589,7 +685,7 @@ internal fun isPaymentRequestIdentityLocked(
     isDebtor: Boolean,
 ): Boolean {
     if (!isDebtor) return false
-    val creditorUuid = runCatching { UUID.fromString(creditorId) }.getOrNull()
+    val creditorUuid = parseCanonicalUuid(creditorId)
     if (creditorUuid == null || creditorUuid != peer) return true
     if (vault == null) return false
     return PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, peer)

@@ -4,6 +4,7 @@ import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.Wave6BChatHooks
+import co.fallsoft.vipi.chat.parseCanonicalUuid
 import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
@@ -12,7 +13,6 @@ import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.time.Instant
 import java.util.Base64
-import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -565,11 +565,11 @@ internal class GroupsCrypto(
             text: String,
             sender: UUID,
         ): ChatFeatures {
-            val senderKey = sender.toString().lowercase(Locale.ROOT)
             val raw = ChatFeatures.parse(payload, text)
             return raw.copy(
                 callMe = null,
-                paymentRequest = raw.paymentRequest?.takeIf { it.creditorId == senderKey },
+                paymentRequest =
+                    raw.paymentRequest?.takeIf { parseCanonicalUuid(it.creditorId) == sender },
             )
         }
 

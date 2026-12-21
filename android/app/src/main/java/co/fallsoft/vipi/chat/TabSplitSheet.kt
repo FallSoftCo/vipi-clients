@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -130,9 +131,9 @@ internal fun TabSplitSheet(
     // Custom mode state (exact amounts vs share multipliers)
     var customByWeights by remember { mutableStateOf(false) }
     val customInputs =
-        remember(participants) {
+        remember(boundedParticipants) {
             mutableStateMapOf<UUID, String>().apply {
-                participants.forEach { put(it.id, if (customByWeights) "1" else "") }
+                boundedParticipants.forEach { put(it.id, if (customByWeights) "1" else "") }
             }
         }
 
@@ -160,10 +161,21 @@ internal fun TabSplitSheet(
                     } ?: ""
             )
         }
+    var serviceInput by
+        remember(initialReceipt) {
+            mutableStateOf(
+                initialReceipt
+                    ?.serviceMinor
+                    ?.takeIf { it > 0L }
+                    ?.let {
+                        PaymentDeepLinkBuilder.formatDecimalAmount(it, initialReceipt.currency)
+                    } ?: ""
+            )
+        }
     val itemClaims =
-        remember(initialReceipt, participants) {
+        remember(initialReceipt, boundedParticipants) {
             mutableStateMapOf<String, Set<String>>().apply {
-                val all = participants.map { it.id.toString() }.toSet()
+                val all = boundedParticipants.map { it.id.toString() }.toSet()
                 initialReceipt?.items.orEmpty().forEach { put(it.id, all) }
             }
         }
@@ -171,50 +183,23 @@ internal fun TabSplitSheet(
     var newItemPrice by remember { mutableStateOf("") }
 
     val computedShares: Map<String, Long> =
-        when (mode) {
-            TabSplitMode.EQUAL -> {
-                val totalMinor =
-                    TabSplitCalculator.parseMajorInputToMinor(totalInput, currency) ?: 0L
-                val chosen = participants.filter { it.id in selectedIds }.map { it.id.toString() }
-                TabSplitCalculator.computeEqualShares(totalMinor, chosen, selfId.toString())
-            }
-            TabSplitMode.CUSTOM -> {
-                if (customByWeights) {
-                    val totalMinor =
-                        TabSplitCalculator.parseMajorInputToMinor(totalInput, currency) ?: 0L
-                    val weights = participants.associate { p ->
-                        val w = customInputs[p.id]?.trim()?.toDoubleOrNull() ?: 0.0
-                        p.id.toString() to w
-                    }
-                    TabSplitCalculator.computeWeightedShares(totalMinor, weights)
-                } else {
-                    participants
-                        .mapNotNull { p ->
-                            val amt =
-                                TabSplitCalculator.parseMajorInputToMinor(
-                                    customInputs[p.id].orEmpty(),
-                                    currency,
-                                )
-                            if (amt != null && amt > 0L) p.id.toString() to amt else null
-                        }
-                        .toMap()
-                }
-            }
-            TabSplitMode.RECEIPT -> {
-                val taxMinor = TabSplitCalculator.parseMajorInputToMinor(taxInput, currency) ?: 0L
-                val tipMinor = TabSplitCalculator.parseMajorInputToMinor(tipInput, currency) ?: 0L
-                val svcMinor = initialReceipt?.serviceMinor ?: 0L
-                TabSplitCalculator.computeReceiptShares(
-                        items = receiptItems,
-                        claimsByItemId = itemClaims.toMap(),
-                        taxMinor = taxMinor,
-                        tipMinor = tipMinor,
-                        serviceMinor = svcMinor,
-                        fallbackParticipants = participants.map { it.id.toString() },
-                    )
-                    .mapValues { it.value.totalMinor }
-            }
-        }
+        computeTabSplitShares(
+            TabSplitShareInputs(
+                mode = mode,
+                totalInput = totalInput,
+                currency = currency,
+                boundedParticipants = boundedParticipants,
+                selectedIds = selectedIds,
+                selfId = selfId,
+                customByWeights = customByWeights,
+                customInputs = customInputs,
+                receiptItems = receiptItems,
+                itemClaims = itemClaims,
+                taxInput = taxInput,
+                tipInput = tipInput,
+                serviceInput = serviceInput,
+            )
+        )
     val effectiveTotalMinor = computedShares.values.sum()
     val hasDebtorShare = computedShares.any { (id, amt) -> id != selfId.toString() && amt > 0L }
     val allOwnRails =
@@ -276,15 +261,39 @@ internal fun TabSplitSheet(
                 modifier = Modifier.fillMaxWidth().testTag("tab-split-title-input"),
             )
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF").forEach { code ->
-                    FilterChip(
-                        selected = currency == code,
-                        onClick = { currency = code },
-                        label = { Text(code) },
-                    )
-                }
-            }
+            TabSplitCurrencySelectorRow(
+                currency = currency,
+                onSelectCurrency = { code ->
+                    val next =
+                        resolveCurrencySwitch(
+                            currentCurrency = currency,
+                            nextCurrency = code,
+                            receiptItems = receiptItems,
+                        )
+                    if (next.exponentChanged) {
+                        totalInput = ""
+                        taxInput = ""
+                        tipInput = ""
+                        serviceInput = ""
+                        newItemPrice = ""
+                        if (!customByWeights) {
+                            boundedParticipants.forEach { customInputs[it.id] = "" }
+                        }
+                    }
+                    if (next.clearReceiptItems) {
+                        receiptItems = emptyList()
+                        itemClaims.clear()
+                    }
+                    if (next.clearTaxAndTipInputs) {
+                        taxInput = ""
+                        tipInput = ""
+                    }
+                    if (next.clearServiceInput) {
+                        serviceInput = ""
+                    }
+                    currency = code
+                },
+            )
 
             when (mode) {
                 TabSplitMode.EQUAL -> {
@@ -302,7 +311,7 @@ internal fun TabSplitSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        participants.forEach { p ->
+                        boundedParticipants.forEach { p ->
                             val selected = p.id in selectedIds
                             FilterChip(
                                 selected = selected,
@@ -333,7 +342,7 @@ internal fun TabSplitSheet(
                             selected = customByWeights,
                             onClick = {
                                 customByWeights = true
-                                participants.forEach { p ->
+                                boundedParticipants.forEach { p ->
                                     if (customInputs[p.id].isNullOrBlank()) customInputs[p.id] = "1"
                                 }
                             },
@@ -352,7 +361,7 @@ internal fun TabSplitSheet(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    participants.forEach { p ->
+                    boundedParticipants.forEach { p ->
                         OutlinedTextField(
                             value = customInputs[p.id].orEmpty(),
                             onValueChange = { customInputs[p.id] = it },
@@ -402,7 +411,7 @@ internal fun TabSplitSheet(
                                     )
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    participants.forEach { p ->
+                                    boundedParticipants.forEach { p ->
                                         val pid = p.id.toString()
                                         val active = pid in claimants
                                         FilterChip(
@@ -458,7 +467,8 @@ internal fun TabSplitSheet(
                                 val id = "manual-${UUID.randomUUID()}"
                                 receiptItems =
                                     receiptItems + ParsedReceiptLineItem(id, lbl, minor, currency)
-                                itemClaims[id] = participants.map { it.id.toString() }.toSet()
+                                itemClaims[id] =
+                                    boundedParticipants.map { it.id.toString() }.toSet()
                                 newItemLabel = ""
                                 newItemPrice = ""
                             }
@@ -470,31 +480,15 @@ internal fun TabSplitSheet(
                             )
                         }
                     }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = taxInput,
-                            onValueChange = { taxInput = it },
-                            label = {
-                                Text(stringResource(R.string.tab_split_tax_label, currency))
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = tipInput,
-                            onValueChange = { tipInput = it },
-                            label = {
-                                Text(stringResource(R.string.tab_split_tip_label, currency))
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    TabSplitReceiptExtrasFields(
+                        currency = currency,
+                        taxInput = taxInput,
+                        onTaxChange = { taxInput = it },
+                        tipInput = tipInput,
+                        onTipChange = { tipInput = it },
+                        serviceInput = serviceInput,
+                        onServiceChange = { serviceInput = it },
+                    )
                 }
             }
 
@@ -502,7 +496,7 @@ internal fun TabSplitSheet(
                 TabSplitSummaryBlock(
                     effectiveTotalMinor = effectiveTotalMinor,
                     currency = currency,
-                    participants = participants,
+                    participants = boundedParticipants,
                     computedShares = computedShares,
                 )
             }
@@ -542,7 +536,8 @@ internal fun TabSplitSheet(
                                     )
                                 } else {
                                     val peerId =
-                                        participants.firstOrNull { !it.isSelf }?.id ?: return@launch
+                                        boundedParticipants.firstOrNull { !it.isSelf }?.id
+                                            ?: return@launch
                                     TabSplitDispatcher.dispatchDirectSplit(
                                         chat = chat,
                                         peer = peerId,
@@ -578,6 +573,154 @@ internal fun TabSplitSheet(
             onDismiss = { showManageHandles = false },
         )
     }
+}
+
+private data class TabSplitShareInputs(
+    val mode: TabSplitMode,
+    val totalInput: String,
+    val currency: String,
+    val boundedParticipants: List<TabSplitParticipant>,
+    val selectedIds: Set<UUID>,
+    val selfId: UUID,
+    val customByWeights: Boolean,
+    val customInputs: Map<UUID, String>,
+    val receiptItems: List<ParsedReceiptLineItem>,
+    val itemClaims: Map<String, Set<String>>,
+    val taxInput: String,
+    val tipInput: String,
+    val serviceInput: String,
+)
+
+private fun computeTabSplitShares(inputs: TabSplitShareInputs): Map<String, Long> =
+    with(inputs) {
+        when (mode) {
+            TabSplitMode.EQUAL -> {
+                val totalMinor =
+                    TabSplitCalculator.parseMajorInputToMinor(totalInput, currency) ?: 0L
+                val chosen =
+                    boundedParticipants.filter { it.id in selectedIds }.map { it.id.toString() }
+                TabSplitCalculator.computeEqualShares(totalMinor, chosen, selfId.toString())
+            }
+            TabSplitMode.CUSTOM -> {
+                if (customByWeights) {
+                    val totalMinor =
+                        TabSplitCalculator.parseMajorInputToMinor(totalInput, currency) ?: 0L
+                    val weights = boundedParticipants.associate { p ->
+                        val w = customInputs[p.id]?.trim()?.toDoubleOrNull() ?: 0.0
+                        p.id.toString() to w
+                    }
+                    TabSplitCalculator.computeWeightedShares(totalMinor, weights)
+                } else {
+                    boundedParticipants
+                        .mapNotNull { p ->
+                            val amt =
+                                TabSplitCalculator.parseMajorInputToMinor(
+                                    customInputs[p.id].orEmpty(),
+                                    currency,
+                                )
+                            if (amt != null && amt > 0L) p.id.toString() to amt else null
+                        }
+                        .toMap()
+                }
+            }
+            TabSplitMode.RECEIPT -> {
+                val taxMinor = TabSplitCalculator.parseMajorInputToMinor(taxInput, currency) ?: 0L
+                val tipMinor = TabSplitCalculator.parseMajorInputToMinor(tipInput, currency) ?: 0L
+                val svcMinor =
+                    TabSplitCalculator.parseMajorInputToMinor(serviceInput, currency) ?: 0L
+                TabSplitCalculator.computeReceiptShares(
+                        items = receiptItems,
+                        claimsByItemId = itemClaims,
+                        taxMinor = taxMinor,
+                        tipMinor = tipMinor,
+                        serviceMinor = svcMinor,
+                        fallbackParticipants = boundedParticipants.map { it.id.toString() },
+                        creditorId = selfId.toString(),
+                    )
+                    .mapValues { it.value.totalMinor }
+            }
+        }
+    }
+
+internal data class CurrencySwitchOutcome(
+    val exponentChanged: Boolean,
+    val clearReceiptItems: Boolean,
+    val clearTaxAndTipInputs: Boolean,
+    val clearServiceInput: Boolean,
+)
+
+internal fun resolveCurrencySwitch(
+    currentCurrency: String,
+    nextCurrency: String,
+    receiptItems: List<ParsedReceiptLineItem>,
+): CurrencySwitchOutcome {
+    val exponentChanged =
+        PaymentDeepLinkBuilder.minorUnitDigits(currentCurrency) !=
+            PaymentDeepLinkBuilder.minorUnitDigits(nextCurrency)
+    val clearReceiptItems = receiptItems.any {
+        !it.currency.equals(nextCurrency, ignoreCase = true)
+    }
+    val clearExtras = exponentChanged || clearReceiptItems
+    return CurrencySwitchOutcome(
+        exponentChanged = exponentChanged,
+        clearReceiptItems = clearReceiptItems,
+        clearTaxAndTipInputs = clearExtras,
+        clearServiceInput = clearExtras,
+    )
+}
+
+@Composable
+private fun TabSplitCurrencySelectorRow(currency: String, onSelectCurrency: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PaymentDeepLinkBuilder.SUPPORTED_CURRENCIES.forEach { code ->
+            FilterChip(
+                selected = currency == code,
+                onClick = { if (code != currency) onSelectCurrency(code) },
+                label = { Text(code) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabSplitReceiptExtrasFields(
+    currency: String,
+    taxInput: String,
+    onTaxChange: (String) -> Unit,
+    tipInput: String,
+    onTipChange: (String) -> Unit,
+    serviceInput: String,
+    onServiceChange: (String) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = taxInput,
+            onValueChange = onTaxChange,
+            label = { Text(stringResource(R.string.tab_split_tax_label, currency)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = tipInput,
+            onValueChange = onTipChange,
+            label = { Text(stringResource(R.string.tab_split_tip_label, currency)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f),
+        )
+    }
+    OutlinedTextField(
+        value = serviceInput,
+        onValueChange = onServiceChange,
+        label = { Text(stringResource(R.string.tab_split_service_label, currency)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().testTag("tab-split-service-input"),
+    )
 }
 
 @Composable

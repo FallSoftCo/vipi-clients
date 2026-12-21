@@ -23,6 +23,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
@@ -149,26 +150,59 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                     "Offline voice transcription unavailable: ${probe.capability}"
                 )
 
-        // Decode Vipi's AAC `.m4a` (24 kHz iOS / 44.1 kHz Android) into 16 kHz mono PCM16 bytes.
-        val pcm16k =
-            withContext(Dispatchers.IO) {
-                openAudio().use { pfd -> decodeToMono16kPcm16(pfd.fileDescriptor) }
+        // Decode Vipi's AAC `.m4a` (24 kHz iOS / 44.1 kHz Android) into 16 kHz mono PCM16 bytes
+        // inside a strict timeout so a malformed/stalled codec can never hang indefinitely.
+        val decoded =
+            withTimeout(DECODE_TIMEOUT_MS) {
+                withContext(Dispatchers.IO) {
+                    openAudio().use { pfd -> decodeToMono16kPcm16(pfd.fileDescriptor) }
+                }
             }
-        if (pcm16k.isEmpty()) {
+        if (decoded.pcmBytes.isEmpty()) {
             throw IllegalStateException("Decoded audio contains no PCM frames")
         }
 
-        val timeoutMs =
-            (audioDurationMs.coerceAtLeast(15_000L) + 30_000L).coerceIn(30_000L, 120_000L)
+        val timeoutMs = deriveSttTimeoutMs(decoded.pcmBytes.size)
+        val resolved =
+            resolveDurationAndTruncation(
+                reportedDurationMs = audioDurationMs,
+                decodedPcmBytes = decoded.pcmBytes.size,
+                truncationReason = decoded.truncationReason,
+            )
         return withTimeout(timeoutMs) {
             recognizePcmOnDeviceApi33(
-                pcm16k = pcm16k,
+                pcm16k = decoded.pcmBytes,
                 localeIdentifier = offline.localeIdentifier,
                 languageCode = languageCode,
-                audioDurationMs = audioDurationMs,
+                audioDurationMs = resolved.audioDurationMs,
+                truncatedAtMs = resolved.truncatedAtMs,
             )
         }
     }
+
+    private fun createPcmWriterThread(
+        writeSide: ParcelFileDescriptor,
+        pcm16k: ByteArray,
+    ): Thread =
+        Thread(
+                {
+                    try {
+                        ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { out ->
+                            var offset = 0
+                            while (offset < pcm16k.size && !Thread.currentThread().isInterrupted) {
+                                val count = minOf(8192, pcm16k.size - offset)
+                                out.write(pcm16k, offset, count)
+                                offset += count
+                            }
+                            out.flush()
+                        }
+                    } catch (_: Exception) {
+                        suspendRunCatching { writeSide.close() }
+                    }
+                },
+                "vipi-stt-pcm-pipe",
+            )
+            .apply { isDaemon = true }
 
     @RequiresApi(33)
     private suspend fun recognizePcmOnDeviceApi33(
@@ -176,49 +210,29 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         localeIdentifier: String,
         languageCode: String,
         audioDurationMs: Long,
+        truncatedAtMs: Long?,
     ): VoiceTranscriptMetadata {
         val pipe = ParcelFileDescriptor.createPipe()
         val readSide = pipe[0]
         val writeSide = pipe[1]
-        val writerThread =
-            Thread(
-                    {
-                        try {
-                            ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { out ->
-                                var offset = 0
-                                val chunkSize = 8192
-                                while (
-                                    offset < pcm16k.size && !Thread.currentThread().isInterrupted
-                                ) {
-                                    val count = minOf(chunkSize, pcm16k.size - offset)
-                                    out.write(pcm16k, offset, count)
-                                    offset += count
-                                }
-                                out.flush()
-                            }
-                        } catch (_: Exception) {
-                            suspendRunCatching { writeSide.close() }
-                        }
-                    },
-                    "vipi-stt-pcm-pipe",
-                )
-                .apply { isDaemon = true }
+        val writerThread = createPcmWriterThread(writeSide, pcm16k)
 
         val mainHandler = Handler(Looper.getMainLooper())
         return withContext(Dispatchers.Main) {
             try {
                 suspendCancellableCoroutine { cont ->
                     val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
-                    var finished = false
+                    val finished = AtomicBoolean(false)
 
                     fun cleanup() {
                         writerThread.interrupt()
                         suspendRunCatching { readSide.close() }
+                        suspendRunCatching { writeSide.close() }
                         suspendRunCatching { recognizer.destroy() }
                     }
 
                     cont.invokeOnCancellation {
-                        finished = true
+                        finished.set(true)
                         mainHandler.post {
                             suspendRunCatching { recognizer.cancel() }
                             cleanup()
@@ -242,8 +256,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             override fun onEvent(eventType: Int, params: Bundle?) = Unit
 
                             override fun onError(error: Int) {
-                                if (finished) return
-                                finished = true
+                                if (!finished.compareAndSet(false, true)) return
                                 cleanup()
                                 if (cont.isActive) {
                                     cont.resumeWithException(
@@ -253,14 +266,14 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             }
 
                             override fun onResults(results: Bundle?) {
-                                if (finished) return
-                                finished = true
+                                if (!finished.compareAndSet(false, true)) return
                                 val metadata =
                                     parseRecognitionBundle(
                                         results = results,
                                         localeIdentifier = localeIdentifier,
                                         languageCode = languageCode,
                                         audioDurationMs = audioDurationMs,
+                                        truncatedAtMs = truncatedAtMs,
                                     )
                                 cleanup()
                                 if (cont.isActive) {
@@ -280,8 +293,15 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             audioSource = readSide,
                             apiLevel = Build.VERSION.SDK_INT,
                         )
-                    writerThread.start()
-                    recognizer.startListening(intent)
+                    try {
+                        writerThread.start()
+                        recognizer.startListening(intent)
+                    } catch (error: Exception) {
+                        if (finished.compareAndSet(false, true)) {
+                            cleanup()
+                            if (cont.isActive) cont.resumeWithException(error)
+                        }
+                    }
                 }
             } finally {
                 writerThread.interrupt()
@@ -337,6 +357,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         localeIdentifier: String,
         languageCode: String,
         audioDurationMs: Long,
+        truncatedAtMs: Long? = null,
     ): VoiceTranscriptMetadata? {
         if (results == null) return null
         val text =
@@ -399,23 +420,38 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             languageCode = VoiceTranscriptCatalog.canonicalBaseCode(languageCode),
             localeIdentifier = localeIdentifier,
             audioDurationMs = audioDurationMs.coerceAtLeast(0L),
-            truncatedAtMs = null,
+            truncatedAtMs = truncatedAtMs,
             segments = segments,
             fullText = text,
             generatedAtEpochMs = System.currentTimeMillis(),
         )
     }
 
+    internal enum class TruncationReason {
+        NONE,
+        DURATION_CAP,
+        EARLY_ABORT,
+    }
+
+    internal data class DecodedPcmResult(
+        val pcmBytes: ByteArray,
+        val truncationReason: TruncationReason = TruncationReason.NONE,
+    ) {
+        val truncated: Boolean
+            get() = truncationReason != TruncationReason.NONE
+    }
+
     /**
      * Decodes AAC/M4A (or WAV/OGG supported by platform MediaCodec) from an unlinked
      * [FileDescriptor] into 16 kHz mono 16-bit signed little-endian PCM suitable for
-     * `EXTRA_AUDIO_SOURCE`.
+     * `EXTRA_AUDIO_SOURCE`, bounded by duration (`120s`), wall-clock deadline, and iteration cap.
      */
-    internal suspend fun decodeToMono16kPcm16(fd: FileDescriptor): ByteArray {
+    internal suspend fun decodeToMono16kPcm16(fd: FileDescriptor): DecodedPcmResult {
         val execution = currentCoroutineContext()
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         val pcmOut = ByteArrayOutputStream()
+        var truncationReason = TruncationReason.NONE
         try {
             extractor.setDataSource(fd)
             var trackIndex = -1
@@ -429,7 +465,9 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                     break
                 }
             }
-            if (trackIndex < 0 || trackFormat == null) return ByteArray(0)
+            if (trackIndex < 0 || trackFormat == null) {
+                return DecodedPcmResult(ByteArray(0), TruncationReason.NONE)
+            }
             extractor.selectTrack(trackIndex)
             val mime = requireNotNull(trackFormat.getString(MediaFormat.KEY_MIME))
             val activeCodec = MediaCodec.createDecoderByType(mime)
@@ -443,9 +481,15 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             var sampleRate =
                 trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, 24_000).coerceAtLeast(1)
             var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, 1).coerceAtLeast(1)
+            val deadlineNs = System.nanoTime() + DECODE_WALL_LIMIT_MS * 1_000_000L
+            var iterations = 0
 
             while (!outputDone) {
                 execution.ensureActive()
+                if (++iterations > MAX_DECODE_LOOP_ITERATIONS || System.nanoTime() >= deadlineNs) {
+                    truncationReason = TruncationReason.EARLY_ABORT
+                    break
+                }
                 if (!inputDone) {
                     val inIdx = activeCodec.dequeueInputBuffer(10_000L)
                     if (inIdx >= 0) {
@@ -481,28 +525,32 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                         outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channels).coerceAtLeast(1)
                 } else if (outIdx >= 0) {
                     val outBuf = activeCodec.getOutputBuffer(outIdx)
+                    var clipped = false
                     if (outBuf != null && info.size > 0) {
                         outBuf.position(info.offset)
                         outBuf.limit(info.offset + info.size)
-                        appendDownsampledMono16k(
-                            outBuf,
-                            info.size,
-                            sampleRate,
-                            channels,
-                            pcmOut,
-                            MAX_DECODED_PCM_BYTES,
-                        )
+                        clipped =
+                            appendDownsampledMono16k(
+                                outBuf,
+                                info.size,
+                                sampleRate,
+                                channels,
+                                pcmOut,
+                                MAX_DECODED_PCM_BYTES,
+                            )
                     }
                     activeCodec.releaseOutputBuffer(outIdx, false)
-                    if (
-                        (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0 ||
-                            pcmOut.size() >= MAX_DECODED_PCM_BYTES
-                    ) {
+                    val reachedCap = pcmOut.size() >= MAX_DECODED_PCM_BYTES
+                    val reachedEos = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
+                    if (clipped || (reachedCap && !reachedEos)) {
+                        truncationReason = TruncationReason.DURATION_CAP
+                        outputDone = true
+                    } else if (reachedCap || reachedEos) {
                         outputDone = true
                     }
                 }
             }
-            return pcmOut.toByteArray()
+            return DecodedPcmResult(pcmOut.toByteArray(), truncationReason)
         } catch (cancel: CancellationException) {
             throw cancel
         } finally {
@@ -516,7 +564,61 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         const val PCM_SAMPLE_RATE_HZ = 16_000
         const val PCM_CHANNEL_COUNT = 1
         internal const val MAX_DECODED_DURATION_SEC = 120
+        internal const val MAX_DECODED_DURATION_MS = MAX_DECODED_DURATION_SEC * 1_000L
         internal const val MAX_DECODED_PCM_BYTES = MAX_DECODED_DURATION_SEC * PCM_SAMPLE_RATE_HZ * 2
+        internal const val DECODE_TIMEOUT_MS = 30_000L
+        internal const val DECODE_WALL_LIMIT_MS = 28_000L
+        internal const val MAX_DECODE_LOOP_ITERATIONS = 60_000
+
+        /** Derives STT timeout strictly from actual decoded 16 kHz mono PCM16 byte length. */
+        internal fun deriveSttTimeoutMs(pcmByteCount: Int): Long {
+            val decodedDurationMs =
+                (pcmByteCount.toLong().coerceAtLeast(0L) * 1_000L) / (PCM_SAMPLE_RATE_HZ * 2L)
+            return (decodedDurationMs.coerceAtLeast(15_000L) + 30_000L).coerceIn(30_000L, 120_000L)
+        }
+
+        internal data class ResolvedTruncation(val audioDurationMs: Long, val truncatedAtMs: Long?)
+
+        internal fun resolveDurationAndTruncation(
+            reportedDurationMs: Long,
+            decodedPcmBytes: Int,
+            truncationReason: TruncationReason,
+        ): ResolvedTruncation {
+            val decodedDurationMs =
+                (decodedPcmBytes.toLong().coerceAtLeast(0L) * 1_000L) / (PCM_SAMPLE_RATE_HZ * 2L)
+            val base = maxOf(reportedDurationMs.coerceAtLeast(0L), decodedDurationMs)
+            return when (truncationReason) {
+                TruncationReason.NONE -> ResolvedTruncation(base, null)
+                TruncationReason.DURATION_CAP ->
+                    ResolvedTruncation(
+                        audioDurationMs = maxOf(base, MAX_DECODED_DURATION_MS + 1_000L),
+                        truncatedAtMs = MAX_DECODED_DURATION_MS,
+                    )
+                TruncationReason.EARLY_ABORT ->
+                    // Preserve actual short clip duration instead of inflating to 121s while
+                    // keeping `truncatedAtMs > 0` (`VoiceTranscriptMetadata.init`) and
+                    // `isTruncated` (`duration > cutoff + 500`) valid even for 2..31 PCM bytes.
+                    decodedDurationMs.coerceAtLeast(1L).let { cutoffMs ->
+                        ResolvedTruncation(
+                            audioDurationMs = maxOf(base, cutoffMs + 1_000L),
+                            truncatedAtMs = cutoffMs,
+                        )
+                    }
+            }
+        }
+
+        internal fun resolveEffectiveAudioDurationMs(
+            reportedDurationMs: Long,
+            decodedPcmBytes: Int,
+            truncated: Boolean,
+        ): Long =
+            resolveDurationAndTruncation(
+                    reportedDurationMs = reportedDurationMs,
+                    decodedPcmBytes = decodedPcmBytes,
+                    truncationReason =
+                        if (truncated) TruncationReason.DURATION_CAP else TruncationReason.NONE,
+                )
+                .audioDurationMs
 
         internal fun appendDownsampledMono16k(
             buffer: ByteBuffer,
@@ -525,16 +627,16 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             channels: Int,
             output: ByteArrayOutputStream,
             maxOutputBytes: Int = MAX_DECODED_PCM_BYTES,
-        ) {
+        ): Boolean {
             val remainingBytes = maxOutputBytes - output.size()
-            if (remainingBytes < 2 || byteCount < 2) return
+            if (remainingBytes < 2 || byteCount < 2) return byteCount >= 2 && remainingBytes < 2
             val safeRate = srcSampleRate.coerceAtLeast(1)
             val safeChannels = channels.coerceAtLeast(1)
             val safeBytes = byteCount.coerceAtMost(buffer.remaining())
             val little = buffer.slice().order(ByteOrder.LITTLE_ENDIAN)
             val totalShorts = safeBytes / 2
             val frameCount = totalShorts / safeChannels
-            if (frameCount <= 0) return
+            if (frameCount <= 0) return false
 
             val mono = ShortArray(frameCount)
             for (i in 0 until frameCount) {
@@ -554,13 +656,12 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                     .asShortBuffer()
                     .put(mono, 0, emitFrames)
                 output.write(bytes)
-                return
+                return frameCount > maxOutFrames
             }
 
-            val outFrames =
-                ((frameCount.toLong() * PCM_SAMPLE_RATE_HZ.toLong()) / safeRate.toLong())
-                    .coerceIn(1L, maxOutFrames.toLong())
-                    .toInt()
+            val expectedOutFrames =
+                (frameCount.toLong() * PCM_SAMPLE_RATE_HZ.toLong()) / safeRate.toLong()
+            val outFrames = expectedOutFrames.coerceIn(1L, maxOutFrames.toLong()).toInt()
             val resampled = ByteBuffer.allocate(outFrames * 2).order(ByteOrder.LITTLE_ENDIAN)
             for (i in 0 until outFrames) {
                 val srcPos = (i.toDouble() * safeRate) / PCM_SAMPLE_RATE_HZ.toDouble()
@@ -573,6 +674,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                 )
             }
             output.write(resampled.array())
+            return expectedOutFrames > maxOutFrames.toLong()
         }
 
         fun isDeviceSupported(context: Context): Boolean {

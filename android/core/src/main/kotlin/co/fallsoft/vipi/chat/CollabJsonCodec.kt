@@ -1,8 +1,20 @@
 package co.fallsoft.vipi.chat
 
 import java.math.BigDecimal
+import java.util.Locale
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.floor
+
+/**
+ * Parses a canonical 36-character UUID string, rejecting lenient JVM short forms (e.g.
+ * `"1-1-4001-8001-1"`) to match Swift `UUID(uuidString:)` exactly.
+ */
+fun parseCanonicalUuid(raw: String): UUID? {
+    if (raw.length != 36) return null
+    val parsed = runCatching { UUID.fromString(raw) }.getOrNull() ?: return null
+    return parsed.takeIf { raw.lowercase(Locale.ROOT) == it.toString() }
+}
 
 /**
  * Pure-JVM canonical JSON AST and recursive-descent parser shared across `:core` Wave 6B codecs.
@@ -50,7 +62,7 @@ sealed interface CollabJsonValue {
     }
 
     companion object {
-        private val UNICODE_SCALAR_COMPARATOR =
+        val UNICODE_SCALAR_COMPARATOR =
             Comparator<String> { a, b ->
                 val itA = a.codePoints().iterator()
                 val itB = b.codePoints().iterator()

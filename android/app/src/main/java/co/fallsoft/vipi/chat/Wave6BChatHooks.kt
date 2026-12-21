@@ -6,6 +6,7 @@ import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
+import co.fallsoft.vipi.media.VoiceTranscriptCache
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import java.util.UUID
 import org.json.JSONObject
@@ -206,6 +207,7 @@ internal object Wave6BChatHooks {
         CallMeStore.bumpGlobalPurgeEpoch()
         PeerPaymentProfileStore.bumpGlobalPurgeEpoch()
         VoicePlaybackResumeStore.bumpGlobalPurgeEpoch()
+        VoiceTranscriptCache.bumpGlobalPurgeEpoch()
     }
 
     fun onAccountEraseLocal(context: Context) {

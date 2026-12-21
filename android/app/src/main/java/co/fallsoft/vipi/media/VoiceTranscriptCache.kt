@@ -28,6 +28,14 @@ internal object VoiceTranscriptCache {
 
     fun currentDeletionToken(): Long = deletionEpoch.get()
 
+    fun currentGlobalPurgeEpoch(): Long = globalPurgeEpoch.get()
+
+    fun bumpGlobalPurgeEpoch() {
+        val token = deletionEpoch.incrementAndGet()
+        globalPurgeEpoch.set(token)
+        synchronized(purgeLock) { purgedAtEpoch.clear() }
+    }
+
     fun read(vault: VaultStore, attachmentId: String): VoiceTranscriptMetadata? =
         vault.transaction {
             readInTransaction(vault, attachmentId)
