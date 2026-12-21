@@ -200,6 +200,22 @@ SWIFT_TYPE_DECL_RE = re.compile(
     r"\b(?:struct|class|enum|actor|protocol|typealias)[ \t]+([A-Z][A-Za-z0-9_]*)\b"
 )
 UPPER_IDENT_RE = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\b")
+SCROLL_POSITION_CALL_RE = re.compile(r"\.\s*scrollPosition\s*\(")
+OBSERVABLE_CLASS_RE = re.compile(
+    r"@Observable\b(?:(?:\s+|@[A-Za-z_][A-Za-z0-9_.]*(?:\([^)]*\))?|\b(?:public|internal|private|fileprivate|final|open|nonisolated)\b))*class\s+([A-Za-z_][A-Za-z0-9_]*)[^{]*\{"
+)
+SWIFTUI_OWNED_TYPES = ("ScrollPosition", "FocusState", "ScrollViewProxy", "TextSelection")
+_SWIFTUI_OWNED_TYPE_ALT = "|".join(SWIFTUI_OWNED_TYPES)
+STORED_SWIFTUI_OWNED_RE = re.compile(
+    rf"(?:@FocusState\b[^;\n]*\bvar\s+([A-Za-z_][A-Za-z0-9_]*)|"
+    rf"\b(?:var|let)\s+([A-Za-z_][A-Za-z0-9_]*)\s*"
+    rf"(?::\s*(?:{_SWIFTUI_OWNED_TYPE_ALT})(?:<[^>]+>)?\b|"
+    rf"=(?!\s*\{{)\s*(?:{_SWIFTUI_OWNED_TYPE_ALT})(?:<[^>]+>)?\s*\())"
+)
+DEBUG_WATCHDOG_RE = re.compile(r"\bMainThreadHangWatchdog\b")
+DEBUG_XCTEST_ENV_RE = re.compile(r'"XCTestConfigurationFilePath"')
+DEBUG_LAUNCH_ARG_RE = re.compile(r'"-vipi-')
+PREPROC_DIRECTIVE_RE = re.compile(r"^\s*#(if|elseif|else|endif)\b(.*)$")
 
 
 def strip_swift_comments_and_strings(code: str) -> str:
@@ -348,6 +364,194 @@ def production_swift_roots(ios_dir: Path) -> list[Path]:
         if p.is_dir():
             roots.append(p)
     return roots
+
+
+def find_matching_paren(text: str, open_idx: int) -> int:
+    depth = 0
+    for idx in range(open_idx, len(text)):
+        ch = text[idx]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return idx
+    return -1
+
+
+def strip_swift_comments_preserving_strings(code: str) -> str:
+    """Strip Swift // and /* */ comments while preserving string literals and exact line count."""
+    out: list[str] = []
+    i = 0
+    n = len(code)
+    while i < n:
+        ch = code[i]
+        if ch == "/" and i + 1 < n and code[i + 1] == "/":
+            while i < n and code[i] != "\n":
+                i += 1
+        elif ch == "/" and i + 1 < n and code[i + 1] == "*":
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if code[i : i + 2] == "/*":
+                    depth += 1
+                    i += 2
+                elif code[i : i + 2] == "*/":
+                    depth -= 1
+                    i += 2
+                else:
+                    if code[i] == "\n":
+                        out.append("\n")
+                    i += 1
+        elif ch == '"':
+            if code[i : i + 3] == '"""':
+                out.append('"""')
+                i += 3
+                while i < n and code[i : i + 3] != '"""':
+                    out.append(code[i])
+                    i += 1
+                if i < n:
+                    out.append('"""')
+                    i += 3
+            else:
+                out.append(ch)
+                i += 1
+                while i < n and code[i] != '"' and code[i] != "\n":
+                    if code[i] == "\\" and i + 1 < n:
+                        out.append(code[i : i + 2])
+                        i += 2
+                    else:
+                        out.append(code[i])
+                        i += 1
+                if i < n:
+                    out.append(code[i])
+                    i += 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _classify_if_condition(cond: str) -> str:
+    c = cond.strip()
+    if "||" in c:
+        return "other"
+    if re.match(r"^DEBUG\b", c):
+        return "debug"
+    if re.match(r"^!\s*DEBUG\b", c):
+        return "not_debug"
+    return "other"
+
+
+def _iter_debug_unguarded_lines(text_with_strings: str) -> list[tuple[int, str]]:
+    """Return (lineno, line) pairs that are NOT strictly inside a #if DEBUG active branch."""
+    # Each stack frame is [branch_kind, active_is_debug_only]
+    stack: list[list[Any]] = []
+    out: list[tuple[int, str]] = []
+    for lineno, line in enumerate(text_with_strings.splitlines(), start=1):
+        m = PREPROC_DIRECTIVE_RE.match(line)
+        if m:
+            directive, rest = m.group(1), m.group(2)
+            if directive == "if":
+                kind = _classify_if_condition(rest)
+                stack.append([kind, kind == "debug"])
+            elif directive == "elseif" and stack:
+                kind = _classify_if_condition(rest)
+                stack[-1] = [kind, kind == "debug"]
+            elif directive == "else" and stack:
+                kind = stack[-1][0]
+                stack[-1] = ["else", kind == "not_debug"]
+            elif directive == "endif" and stack:
+                stack.pop()
+            continue
+        if not any(frame[1] for frame in stack):
+            out.append((lineno, line))
+    return out
+
+
+def check_runtime_safety_guards(
+    root: Path,
+    ios_dir: Path,
+    vipi_dir: Path,
+    stripped_cache: dict[Path, str],
+    errors: list[str],
+) -> None:
+    """Enforce general SwiftUI state-ownership and #if DEBUG harness isolation invariants."""
+    # 1. Ban .scrollPosition(Bindable(...)) and SwiftUI framework-owned layout/scroll/focus types
+    #    (ScrollPosition, FocusState, ScrollViewProxy, TextSelection) stored inside any @Observable class.
+    for path, stripped in sorted(stripped_cache.items()):
+        rel = path.relative_to(root).as_posix()
+        for m in SCROLL_POSITION_CALL_RE.finditer(stripped):
+            open_paren = m.end() - 1
+            close_paren = find_matching_paren(stripped, open_paren)
+            if close_paren < 0:
+                continue
+            args_text = stripped[open_paren + 1 : close_paren]
+            if re.search(r"\bBindable\s*\(", args_text):
+                lineno = stripped.count("\n", 0, m.start()) + 1
+                errors.append(
+                    f"{rel}:{lineno}: .scrollPosition(Bindable(...)) is forbidden; "
+                    f"keep ScrollPosition owned by a leaf View/ViewModifier @State."
+                )
+
+        for obs in OBSERVABLE_CLASS_RE.finditer(stripped):
+            cls_name = obs.group(1)
+            open_brace = obs.end() - 1
+            close_brace = find_matching_brace(stripped, open_brace)
+            if close_brace < 0:
+                continue
+            body_start_line = stripped.count("\n", 0, open_brace) + 1
+            body = stripped[open_brace + 1 : close_brace]
+            depth = 0
+            for offset, line in enumerate(body.splitlines(), start=0):
+                if depth == 0:
+                    prop = STORED_SWIFTUI_OWNED_RE.search(line)
+                    if prop:
+                        prop_name = prop.group(1) or prop.group(2)
+                        after = line[prop.end() :].lstrip()
+                        is_computed = (
+                            prop.group(1) is None
+                            and after.startswith("{")
+                            and not re.search(r"\b(?:didSet|willSet)\b", after)
+                        )
+                        if not is_computed:
+                            matched_type = next(
+                                (t for t in SWIFTUI_OWNED_TYPES if t in prop.group(0)),
+                                "FocusState",
+                            )
+                            errors.append(
+                                f"{rel}:{body_start_line + offset}: SwiftUI-owned type '{matched_type}' "
+                                f"stored as property '{prop_name}' inside @Observable class '{cls_name}' "
+                                f"is forbidden; keep layout/scroll/focus state in View @State."
+                            )
+                depth += line.count("{") - line.count("}")
+
+    # 2. Ban test/debug harness symbols outside #if DEBUG in ios/Vipi/ production files.
+    dq_dir = (vipi_dir / "DebugQualification").resolve()
+    if vipi_dir.is_dir():
+        for path in sorted(vipi_dir.rglob("*.swift")):
+            if dq_dir in path.resolve().parents:
+                continue
+            rel = path.relative_to(root).as_posix()
+            text_with_strings = strip_swift_comments_preserving_strings(
+                path.read_text(encoding="utf-8")
+            )
+            for lineno, line in _iter_debug_unguarded_lines(text_with_strings):
+                if DEBUG_WATCHDOG_RE.search(line):
+                    errors.append(
+                        f"{rel}:{lineno}: MainThreadHangWatchdog referenced outside #if DEBUG "
+                        f"in production ios/Vipi/ file"
+                    )
+                if DEBUG_XCTEST_ENV_RE.search(line):
+                    errors.append(
+                        f"{rel}:{lineno}: XCTestConfigurationFilePath check outside #if DEBUG "
+                        f"in production ios/Vipi/ file"
+                    )
+                if DEBUG_LAUNCH_ARG_RE.search(line):
+                    errors.append(
+                        f"{rel}:{lineno}: '-vipi-' debug launch-arg check outside #if DEBUG "
+                        f"in production ios/Vipi/ file"
+                    )
 
 
 def check_no_root_swift_files(vipi_dir: Path, errors: list[str]) -> None:
@@ -944,6 +1148,7 @@ def main() -> int:
     notice_count = check_third_party_notices(vipi_dir, errors)
     core_files = check_vipicore_purity(root, ios_dir, stripped_cache, errors)
     http_checked = check_pooled_http(root, ios_dir, stripped_cache, errors)
+    check_runtime_safety_guards(root, ios_dir, vipi_dir, stripped_cache, errors)
 
     if not baseline_path.is_file():
         errors.append(

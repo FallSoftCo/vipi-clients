@@ -14,6 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 IOS_SCRIPT = REPO_ROOT / "scripts/check-ios-structure.py"
 ANDROID_SCRIPT = REPO_ROOT / "scripts/check-android-architecture.py"
 PYTHON_SCRIPT = REPO_ROOT / "scripts/check-python-architecture.py"
+RED_GREEN_SCRIPT = REPO_ROOT / "scripts/verify-red-green.py"
 
 
 def write_text(path: Path, content: str) -> None:
@@ -387,6 +388,96 @@ class IosQualityGateTests(unittest.TestCase):
                 "ViewA.swift::body [view]: new over-complex function", res.stderr
             )
 
+    def test_swiftui_owned_types_in_observable_and_bindable_scroll_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scaffold_clean_ios_repo(root)
+            write_text(
+                root / "ios/Vipi/Chat/BadBindableScroll.swift",
+                "import SwiftUI\nstruct BadView: View {\n"
+                "    var store: Store\n"
+                "    var body: some View {\n"
+                "        ScrollView { EmptyView() }\n"
+                "            .scrollPosition(Bindable(store).position)\n"
+                "    }\n}\n",
+            )
+            res = run_gate(IOS_SCRIPT, root, ["--skip-swift-format"])
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn(".scrollPosition(Bindable(...)) is forbidden", res.stderr)
+
+        for label, decl, expected_type in (
+            ("scroll_pos", "var scrollPos = ScrollPosition(idType: UUID.self, edge: .bottom)", "ScrollPosition"),
+            ("focus_state", "@FocusState var editing: Bool", "FocusState"),
+            ("scroll_proxy", "var proxy: ScrollViewProxy?", "ScrollViewProxy"),
+            ("text_sel", "var selection: TextSelection?", "TextSelection"),
+        ):
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                scaffold_clean_ios_repo(root)
+                write_text(
+                    root / "ios/Vipi/Chat/BadObservableOwned.swift",
+                    "import SwiftUI\nimport Observation\n@Observable\n@MainActor final class BadStore {\n"
+                    f"    {decl}\n"
+                    "}\n",
+                )
+                res = run_gate(IOS_SCRIPT, root, ["--skip-swift-format"])
+                self.assertNotEqual(res.returncode, 0)
+                self.assertIn(f"SwiftUI-owned type '{expected_type}'", res.stderr)
+                self.assertIn("@Observable class 'BadStore'", res.stderr)
+
+        # Positive control: ViewModifier @State ScrollPosition, View @FocusState, and ScrollViewProxy param pass.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scaffold_clean_ios_repo(root)
+            write_text(
+                root / "ios/Vipi/Chat/GoodLeafOwned.swift",
+                "import SwiftUI\n"
+                "struct GoodModifier: ViewModifier {\n"
+                "    @State private var position = ScrollPosition(idType: UUID.self, edge: .bottom)\n"
+                "    @FocusState private var editing: Bool\n"
+                "    func scroll(_ proxy: ScrollViewProxy) { _ = proxy }\n"
+                "    func body(content: Content) -> some View { content.scrollPosition($position) }\n"
+                "}\n",
+            )
+            res = run_gate(IOS_SCRIPT, root, ["--skip-swift-format"])
+            self.assertEqual(res.returncode, 0, msg=res.stderr + res.stdout)
+
+    def test_debug_harness_symbols_outside_if_debug_rejected(self) -> None:
+        # MainThreadHangWatchdog, XCTestConfigurationFilePath, and "-vipi-" inside #else branch of #if DEBUG
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scaffold_clean_ios_repo(root)
+            write_text(
+                root / "ios/Vipi/App/LeakyElse.swift",
+                "import Foundation\nfunc boot() {\n"
+                "    #if DEBUG\n    let ok = true\n    #else\n"
+                "    MainThreadHangWatchdog.shared.start()\n"
+                '    let t = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"]\n'
+                '    let a = ProcessInfo.processInfo.arguments.contains("-vipi-surfaces-qa")\n'
+                "    #endif\n}\n",
+            )
+            res = run_gate(IOS_SCRIPT, root, ["--skip-swift-format"])
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("MainThreadHangWatchdog referenced outside #if DEBUG", res.stderr)
+            self.assertIn("XCTestConfigurationFilePath check outside #if DEBUG", res.stderr)
+            self.assertIn("'-vipi-' debug launch-arg check outside #if DEBUG", res.stderr)
+
+        # Positive control: wrapped inside #if DEBUG passes.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scaffold_clean_ios_repo(root)
+            write_text(
+                root / "ios/Vipi/App/GuardedDebug.swift",
+                "import Foundation\nfunc boot() {\n"
+                "    #if DEBUG\n"
+                "    MainThreadHangWatchdog.shared.start()\n"
+                '    let t = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil\n'
+                '    let a = ProcessInfo.processInfo.arguments.contains("-vipi-surfaces-qa")\n'
+                "    #endif\n}\n",
+            )
+            res = run_gate(IOS_SCRIPT, root, ["--skip-swift-format"])
+            self.assertEqual(res.returncode, 0, msg=res.stderr + res.stdout)
+
 
 class AndroidQualityGateTests(unittest.TestCase):
     def test_clean_android_passes_including_1000_loc_file_and_suspend_run_catching(
@@ -568,6 +659,30 @@ class AndroidQualityGateTests(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("creates a mutual 2-cycle", res.stderr)
 
+    def test_start_foreground_2_arg_rejected_and_typed_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scaffold_clean_android_repo(root)
+            write_text(
+                root / "android/app/src/main/java/co/fallsoft/vipi/media/BadFgs.kt",
+                "package co.fallsoft.vipi.media\nfun promote() { startForeground(1, notif) }\n",
+            )
+            res = run_gate(ANDROID_SCRIPT, root)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("untyped 2-arg startForeground() is forbidden", res.stderr)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scaffold_clean_android_repo(root)
+            write_text(
+                root / "android/app/src/main/java/co/fallsoft/vipi/media/GoodFgs.kt",
+                "package co.fallsoft.vipi.media\n"
+                "fun promoteA() { ServiceCompat.startForeground(this, 1, notif, type) }\n"
+                "fun promoteB() { startForeground(1, notif, type) }\n",
+            )
+            res = run_gate(ANDROID_SCRIPT, root)
+            self.assertEqual(res.returncode, 0, msg=res.stderr + res.stdout)
+
 
 class PythonQualityGateTests(unittest.TestCase):
     def test_clean_python_passes_including_900_loc_cohesive_file(self) -> None:
@@ -676,6 +791,302 @@ class PythonQualityGateTests(unittest.TestCase):
                 "McCabe C901 complexity regression (19 > ratcheted baseline 17)",
                 res.stderr,
             )
+
+
+def _init_git_repo(root: Path) -> str:
+    subprocess.run(["git", "init"], cwd=root, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "qa@example.com"], cwd=root, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "QA"], cwd=root, check=True, capture_output=True)
+    write_text(root / "app.py", "def filter_items(items):\n    return list(items)\n")
+    subprocess.run(["git", "add", "."], cwd=root, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "base bug"], cwd=root, check=True, capture_output=True)
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def _run_red_green(args: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(RED_GREEN_SCRIPT), *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+class VerifyRedGreenHarnessTests(unittest.TestCase):
+    def test_accepts_genuine_causal_red_green_and_cleans_worktrees(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "app.py", "def filter_items(items):\n    return [x for x in items if x >= 0]\n")
+            write_text(
+                repo / "test_app.py",
+                "import unittest\nfrom app import filter_items\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_drops_negatives(self):\n"
+                "        self.assertEqual(filter_items([1, -2, 3]), [1, 3])\n",
+            )
+            res = _run_red_green(
+                [
+                    "--repo", str(repo),
+                    "--base", base,
+                    "--test-file", "test_app.py",
+                    "--prod-file", "app.py",
+                    "--test-cmd", f"{sys.executable} -m unittest test_app.py",
+                ]
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+            payload = json.loads(res.stdout)
+            self.assertEqual(payload["verdict"], "CAUSAL_RED_GREEN_VERIFIED")
+            self.assertEqual(payload["red"]["failed"], 1)
+            self.assertEqual(payload["green"]["passed"], 1)
+            wt_list = subprocess.run(
+                ["git", "worktree", "list", "--porcelain"],
+                cwd=repo, check=True, capture_output=True, text=True,
+            ).stdout
+            self.assertEqual(wt_list.count("worktree "), 1)
+
+    def test_rejects_always_passing_fake_test(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "app.py", "def filter_items(items):\n    return [x for x in items if x >= 0]\n")
+            write_text(
+                repo / "test_fake.py",
+                "import unittest\nclass T(unittest.TestCase):\n"
+                "    def test_fake(self):\n        self.assertTrue(True)\n",
+            )
+            res = _run_red_green(
+                [
+                    "--repo", str(repo),
+                    "--base", base,
+                    "--test-file", "test_fake.py",
+                    "--prod-file", "app.py",
+                    "--test-cmd", f"{sys.executable} -m unittest test_fake.py",
+                ]
+            )
+            self.assertNotEqual(res.returncode, 0)
+            payload = json.loads(res.stdout)
+            self.assertEqual(payload["verdict"], "REJECTED")
+            self.assertTrue(any("RED phase PASSED" in r for r in payload["reasons"]))
+
+    def test_rejects_skipped_and_zero_collected_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "app.py", "def filter_items(items):\n    return [x for x in items if x >= 0]\n")
+            write_text(
+                repo / "test_empty.py",
+                "import unittest\nclass T(unittest.TestCase):\n    pass\n",
+            )
+            res = _run_red_green(
+                [
+                    "--repo", str(repo),
+                    "--base", base,
+                    "--test-file", "test_empty.py",
+                    "--prod-file", "app.py",
+                    "--test-cmd", f"{sys.executable} -m unittest test_empty.py",
+                ]
+            )
+            self.assertNotEqual(res.returncode, 0)
+            payload = json.loads(res.stdout)
+            self.assertTrue(any("0 tests" in r for r in payload["reasons"]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "app.py", "def filter_items(items):\n    return [x for x in items if x >= 0]\n")
+            write_text(
+                repo / "test_skip.py",
+                "import unittest\nfrom app import filter_items\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_real(self):\n"
+                "        self.assertEqual(filter_items([-1, 2]), [2])\n"
+                "    @unittest.skip('later')\n"
+                "    def test_skipped(self):\n"
+                "        pass\n",
+            )
+            res = _run_red_green(
+                [
+                    "--repo", str(repo),
+                    "--base", base,
+                    "--test-file", "test_skip.py",
+                    "--prod-file", "app.py",
+                    "--test-cmd", f"{sys.executable} -m unittest test_skip.py",
+                ]
+            )
+            self.assertNotEqual(res.returncode, 0)
+            payload = json.loads(res.stdout)
+            self.assertTrue(any("skipped 1 test" in r for r in payload["reasons"]))
+
+    def test_rejects_overlap_and_unchanged_prod_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "test_app.py", "import unittest\n")
+            overlap = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "app.py", "--prod-file", "app.py",
+                    "--test-cmd", "true",
+                ]
+            )
+            self.assertNotEqual(overlap.returncode, 0)
+            self.assertIn("must not overlap", overlap.stderr)
+
+            unchanged = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_app.py", "--prod-file", "app.py",
+                    "--test-cmd", "true",
+                ]
+            )
+            self.assertNotEqual(unchanged.returncode, 0)
+            self.assertIn("did not change", unchanged.stderr)
+
+    def test_rejects_unknown_runner_and_supports_gradle_junit_xml_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "app.py", "def filter_items(items):\n    return [x for x in items if x >= 0]\n")
+            write_text(repo / "test_app.py", "# opaque runner\n")
+            # Unknown runner output fails both RED and GREEN (even with --allow-import-error without compile marker).
+            res = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_app.py", "--prod-file", "app.py",
+                    "--allow-import-error",
+                    "--test-cmd", f"{sys.executable} -c 'import pathlib, sys; sys.exit(0 if \"-2\" not in pathlib.Path(\"app.py\").read_text() else 1)'",
+                ]
+            )
+            self.assertNotEqual(res.returncode, 0)
+            payload = json.loads(res.stdout)
+            self.assertTrue(any("RED phase runner output is unknown" in r for r in payload["reasons"]))
+            self.assertTrue(any("GREEN phase runner output is unknown" in r for r in payload["reasons"]))
+
+            # Gradle JUnit XML fallback parses fresh TEST-*.xml files written during each phase.
+            gradle_cmd = (
+                f"{sys.executable} -c '"
+                "import pathlib; "
+                "p = pathlib.Path(\"app/build/test-results/testDebugUnitTest\"); "
+                "p.mkdir(parents=True, exist_ok=True); "
+                "is_fixed = \"x >= 0\" in pathlib.Path(\"app.py\").read_text(); "
+                "f = 0 if is_fixed else 1; "
+                "(p / \"TEST-Sample.xml\").write_text(f\"<testsuite tests=\\\"1\\\" failures=\\\"{f}\\\" errors=\\\"0\\\" skipped=\\\"0\\\"/>\"); "
+                "raise SystemExit(f)'"
+            )
+            ok = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_app.py", "--prod-file", "app.py",
+                    "--test-cmd", gradle_cmd,
+                ]
+            )
+            self.assertEqual(ok.returncode, 0, msg=ok.stdout + ok.stderr)
+            ok_payload = json.loads(ok.stdout)
+            self.assertEqual(ok_payload["red"]["runner"], "gradle-junit-xml")
+            self.assertEqual(ok_payload["red"]["failed"], 1)
+            self.assertEqual(ok_payload["green"]["runner"], "gradle-junit-xml")
+            self.assertEqual(ok_payload["green"]["passed"], 1)
+
+    def test_rejects_unittest_import_and_syntax_errors_without_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(
+                repo / "app.py",
+                "def filter_items(items):\n    return [x for x in items if x >= 0]\n"
+                "def brand_new_helper():\n    return 42\n",
+            )
+            write_text(
+                repo / "test_import.py",
+                "import unittest\nfrom app import brand_new_helper\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_new(self):\n"
+                "        self.assertEqual(brand_new_helper(), 42)\n",
+            )
+            res = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_import.py", "--prod-file", "app.py",
+                    "--test-cmd", f"{sys.executable} -m unittest test_import.py",
+                ]
+            )
+            self.assertNotEqual(res.returncode, 0)
+            payload = json.loads(res.stdout)
+            self.assertTrue(any("import/syntax/loader error" in r for r in payload["reasons"]))
+
+    def test_rejects_missing_prod_file_partial_unchanged_and_repo_path_leak(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base = _init_git_repo(repo)
+            write_text(repo / "untouched.py", "X = 1\n")
+            subprocess.run(["git", "add", "untouched.py"], cwd=repo, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "add untouched"], cwd=repo, check=True, capture_output=True)
+            base = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+            ).stdout.strip()
+            write_text(repo / "app.py", "def filter_items(items):\n    return [x for x in items if x >= 0]\n")
+            write_text(repo / "test_app.py", "import unittest\n")
+
+            # 1. Missing required --prod-file
+            missing = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_app.py",
+                    "--test-cmd", "true",
+                ]
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("--prod-file", missing.stderr)
+
+            # 2. Partial unchanged --prod-file (app.py changed, untouched.py did not)
+            partial = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_app.py",
+                    "--prod-file", "app.py",
+                    "--prod-file", "untouched.py",
+                    "--test-cmd", "true",
+                ]
+            )
+            self.assertNotEqual(partial.returncode, 0)
+            self.assertIn("untouched.py", partial.stderr)
+
+            # 3. Fixed-repo absolute path leak in test_cmd (cd, arg, and PYTHONPATH)
+            resolved_repo = repo.resolve()
+            for bad_cmd in (
+                f"cd {resolved_repo} && pytest test_app.py",
+                f"pytest {resolved_repo}/test_app.py",
+                f"PYTHONPATH={resolved_repo} pytest test_app.py",
+            ):
+                with self.subTest(bad_cmd=bad_cmd):
+                    leak = _run_red_green(
+                        [
+                            "--repo", str(repo), "--base", base,
+                            "--test-file", "test_app.py",
+                            "--prod-file", "app.py",
+                            "--test-cmd", bad_cmd,
+                        ]
+                    )
+                    self.assertNotEqual(leak.returncode, 0)
+                    self.assertIn("leaks fixed repo path", leak.stderr)
+
+            # 4. Also reject pytest exit 3/4 even with --allow-import-error.
+            bad_pytest = _run_red_green(
+                [
+                    "--repo", str(repo), "--base", base,
+                    "--test-file", "test_app.py",
+                    "--prod-file", "app.py",
+                    "--allow-import-error",
+                    "--test-cmd", f"{sys.executable} -c 'import sys; print(\"usage: pytest\"); sys.exit(4)'",
+                ]
+            )
+            self.assertNotEqual(bad_pytest.returncode, 0)
+            payload = json.loads(bad_pytest.stdout)
+            self.assertTrue(any("pytest internal/usage error (exit 4)" in r for r in payload["reasons"]))
 
 
 if __name__ == "__main__":

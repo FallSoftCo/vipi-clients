@@ -146,6 +146,7 @@ GLOBALSCOPE_PATTERN = re.compile(r"\bGlobalScope\b")
 HTTP_URL_CONNECTION_PATTERN = re.compile(r"\b(?:Https?URLConnection)\b")
 EMPTY_CATCH_PATTERN = re.compile(r"\bcatch\s*\([^)]*\)\s*\{\s*\}")
 RUN_CATCHING_PATTERN = re.compile(r"\brunCatching\s*\{")
+START_FOREGROUND_CALL_PATTERN = re.compile(r"\bstartForeground\s*\(")
 KT_CC_TOKEN_PATTERN = re.compile(r"\b(?:if|for|while|catch)\b|&&|\|\||\?:|->")
 
 STATE_CLASS_DEF_PATTERN = re.compile(
@@ -435,6 +436,37 @@ def parse_kotlin_functions(stripped: str) -> list[dict[str, Any]]:
             }
         )
     return functions
+
+
+def check_runtime_safety_invariants(
+    repo_root: Path,
+    stripped_by_file: dict[Path, str],
+    errors: list[str],
+) -> None:
+    """Enforce general Android API-contract safety invariants across all main Kotlin files."""
+    for kt, stripped in sorted(stripped_by_file.items()):
+        rel = kt.relative_to(repo_root).as_posix()
+        # API 34+ contract: every startForeground() call must supply a typed foregroundServiceType.
+        for m in START_FOREGROUND_CALL_PATTERN.finditer(stripped):
+            open_paren = m.end() - 1
+            close_paren = find_matching_delim(stripped, open_paren, "(", ")")
+            if close_paren < 0:
+                continue
+            arg_count = count_top_level_params(stripped[open_paren + 1 : close_paren])
+            lineno = stripped.count("\n", 0, m.start()) + 1
+            prefix = stripped[: m.start()].rstrip()
+            if prefix.endswith("ServiceCompat."):
+                if arg_count < 4:
+                    errors.append(
+                        f"{rel}:{lineno}: ServiceCompat.startForeground() requires 4 args "
+                        f"including foregroundServiceType on API 34+ (found {arg_count})"
+                    )
+            elif arg_count < 3:
+                errors.append(
+                    f"{rel}:{lineno}: untyped {arg_count}-arg startForeground() is forbidden on API 34+ "
+                    f"(throws MissingForegroundServiceTypeException); use ServiceCompat.startForeground "
+                    f"or 3-arg startForeground(..., foregroundServiceType)"
+                )
 
 
 def check_directory_and_package_layout(
@@ -749,6 +781,7 @@ def collect_kotlin_quality_metrics(
         "state_class_extensions": state_class_extensions,
         "long_parameter_lists": long_parameter_lists,
         "complex_functions": complex_functions,
+        "stripped_by_file": stripped_by_file,
     }
 
 
@@ -946,6 +979,7 @@ def main() -> int:
     check_core_purity(repo_root, core_main_kotlin, errors)
     check_string_resources(repo_root, app_src, app_res, errors)
     check_abi_and_jni_parity(android_root, app_main_java, errors)
+    check_runtime_safety_invariants(repo_root, metrics["stripped_by_file"], errors)
 
     if not baseline_path.is_file():
         errors.append(
