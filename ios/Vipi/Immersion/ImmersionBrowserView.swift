@@ -177,6 +177,9 @@ struct ImmersionBrowserView: View {
                     .accessibilityHidden(model.isShowingReader)
                 } else {
                     fallbackView(message: "Only secure HTTPS pages open in Vipi’s browser.")
+                        .task(id: model.currentURL) {
+                            model.handleLoadFailure()
+                        }
                 }
 
                 if model.isShowingReader, let article = model.readerArticle {
@@ -544,8 +547,7 @@ struct ImmersionWKWebView: UIViewRepresentable {
                 guard let self, let webView, !self.invalidated, !Task.isCancelled else { return }
                 guard let ruleList else {
                     self.rulesAttached = false
-                    self.model.estimatedProgress = 0
-                    self.model.loadFailed = true
+                    self.model.handleLoadFailure()
                     return
                 }
                 webView.configuration.userContentController.add(ruleList)
@@ -666,7 +668,7 @@ struct ImmersionWKWebView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             if (error as NSError).code != NSURLErrorCancelled {
-                model.loadFailed = true
+                model.handleLoadFailure()
             }
         }
 
@@ -676,7 +678,7 @@ struct ImmersionWKWebView: UIViewRepresentable {
             withError error: Error
         ) {
             if (error as NSError).code != NSURLErrorCancelled {
-                model.loadFailed = true
+                model.handleLoadFailure()
             }
         }
 

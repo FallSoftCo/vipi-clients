@@ -298,9 +298,10 @@ extension ImmersionBrowserModel {
                     timeout: .seconds(8),
                     priority: true
                 ).trimmingCharacters(in: .whitespacesAndNewlines)
-                translatedChunks.append(output.isEmpty ? chunk : output)
+                guard !output.isEmpty else { return nil }
+                translatedChunks.append(output)
             } catch {
-                translatedChunks.append(chunk)
+                return nil
             }
         }
         let joined = translatedChunks.joined(separator: " ")

@@ -116,6 +116,12 @@ struct ImmersionReaderView: View {
                     )
                     .font(.caption)
                     .foregroundStyle(VipiDesign.secondary)
+                } else if !model.modelNotReady && model.readerTotalCount > 0 && model.readerTranslatedCount == 0
+                    && model.readerTranslatedTitle == nil
+                {
+                    Text("Translation isn’t available right now.")
+                        .font(.caption)
+                        .foregroundStyle(VipiDesign.secondary)
                 } else {
                     Text("Hold anywhere to reveal original")
                         .font(.caption)

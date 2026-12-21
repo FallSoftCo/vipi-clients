@@ -422,7 +422,10 @@ struct AuthenticatedChatProfile: Decodable {
             return "failed"
         }
         if failure.status == 400
-            && ["invalid_ciphertext", "invalid_ciphertext_size", "invalid_cipher_type"].contains(failure.code)
+            && [
+                "invalid_ciphertext", "invalid_ciphertext_size", "invalid_cipher_type",
+                "invalid_media_references", "clock_ahead", "invalid_chat_features", "invalid_urgency"
+            ].contains(failure.code)
         {
             return "failed"
         }

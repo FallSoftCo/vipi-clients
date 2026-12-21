@@ -186,6 +186,18 @@ final class ImmersionBrowserCoreTests: XCTestCase {
             translations: translations,
             revealingOriginal: true)
         XCTAssertEqual(originalRevealed, "Morning Coffee\n\nFirst paragraph.\n\nSecond paragraph.")
+
+        let missingTranslations = ImmersionBrowserPolicy.readerSpeechText(
+            article: article,
+            translatedTitle: nil,
+            translations: [:])
+        XCTAssertEqual(missingTranslations, "")
+
+        let partialTranslations = ImmersionBrowserPolicy.readerSpeechText(
+            article: article,
+            translatedTitle: nil,
+            translations: ["r_2": "Segundo párrafo."])
+        XCTAssertEqual(partialTranslations, "Segundo párrafo.")
     }
 
     func testBridgeCodecEncodesShallowTranslationsAndCyclesModes() {

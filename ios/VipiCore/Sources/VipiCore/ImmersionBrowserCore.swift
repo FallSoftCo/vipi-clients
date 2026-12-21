@@ -205,15 +205,14 @@ public enum ImmersionBrowserPolicy {
 
         var pieces: [String] = []
         if startIndex == 0 {
-            let rawTitle = revealingOriginal ? article.title : (translatedTitle ?? article.title)
-            let trimmedTitle = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedTitle.isEmpty {
+            let rawTitle = revealingOriginal ? article.title : translatedTitle
+            if let trimmedTitle = rawTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmedTitle.isEmpty {
                 pieces.append(trimmedTitle)
             }
         }
 
         for paragraph in article.paragraphs[startIndex...] {
-            let candidate = revealingOriginal ? paragraph.text : (translations[paragraph.id] ?? paragraph.text)
+            guard let candidate = revealingOriginal ? paragraph.text : translations[paragraph.id] else { continue }
             let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
             pieces.append(trimmed)

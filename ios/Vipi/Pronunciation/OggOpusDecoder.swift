@@ -21,6 +21,7 @@ enum OggOpusDecoderError: Error, Equatable, Sendable {
     case invalidOpusPacket
     case converterUnavailable
     case decodeFailed(Int)
+    case decodeBudgetExceeded
     case durationLimitExceeded(Int)
     case emptyAudio
 }
@@ -291,6 +292,8 @@ enum OggOpusDecoder: Sendable {
     static let outputSampleRate: Double = 24_000
     static let maxDurationSeconds: Double = 8.0
     static let maxOutputSamples: Int = 192_000  // 8s @ 24 kHz
+    static let maxDecodeIterations: Int = 4_096
+    static let maxDecodeWallSeconds: TimeInterval = 5.0
     private static let opusSampleRate: Double = 48_000
 
     private final class PacketFeed: @unchecked Sendable {
@@ -405,11 +408,11 @@ enum OggOpusDecoder: Sendable {
             throw OggOpusDecoderError.converterUnavailable
         }
 
-        var rawSamples: [Float] = []
         let expected24k = max(0, Int(totalFrames48k / 2))
-        rawSamples.reserveCapacity(min(expected24k + 512, maxOutputSamples + preSkip24k + 1_024))
-
-        while true {
+        let rawSamples = try runConversionLoop(
+            hardDecodedLimit: hardDecodedLimit,
+            initialCapacity: min(expected24k + 512, maxOutputSamples + preSkip24k + 1_024)
+        ) { appendFrames in
             pcmBuffer.frameLength = 0
             var convertError: NSError?
             let status = converter.convert(to: pcmBuffer, error: &convertError) { _, outStatus in
@@ -420,26 +423,9 @@ enum OggOpusDecoder: Sendable {
             }
             let framesWritten = Int(pcmBuffer.frameLength)
             if framesWritten > 0, let channelData = pcmBuffer.floatChannelData?[0] {
-                if rawSamples.count + framesWritten > hardDecodedLimit {
-                    throw OggOpusDecoderError.durationLimitExceeded(rawSamples.count + framesWritten)
-                }
-                let startCount = rawSamples.count
-                rawSamples.append(contentsOf: repeatElement(Float(0), count: framesWritten))
-                rawSamples.withUnsafeMutableBufferPointer { dst in
-                    if let base = dst.baseAddress {
-                        base.advanced(by: startCount).update(from: channelData, count: framesWritten)
-                    }
-                }
+                try appendFrames(channelData, framesWritten)
             }
-            if status == .endOfStream {
-                break
-            }
-            if status == .error {
-                throw OggOpusDecoderError.decodeFailed(-1)
-            }
-            if framesWritten == 0 && status == .inputRanDry {
-                break
-            }
+            return (status, framesWritten)
         }
 
         let startTrim = min(preSkip24k, rawSamples.count)
@@ -473,5 +459,54 @@ enum OggOpusDecoder: Sendable {
             throw OggOpusDecoderError.emptyAudio
         }
         return DecodedOpusPCM(sampleRate: outputSampleRate, samples: trimmed)
+    }
+
+    static func runConversionLoop(
+        hardDecodedLimit: Int,
+        initialCapacity: Int = 0,
+        maxIterations: Int = maxDecodeIterations,
+        maxWallSeconds: TimeInterval = maxDecodeWallSeconds,
+        clock: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        step: (_ appendFrames: (UnsafePointer<Float>, Int) throws -> Void) throws -> (
+            status: AVAudioConverterOutputStatus, framesWritten: Int
+        )
+    ) throws -> [Float] {
+        var rawSamples: [Float] = []
+        if initialCapacity > 0 {
+            rawSamples.reserveCapacity(initialCapacity)
+        }
+        var iterations = 0
+        let started = clock()
+        while true {
+            iterations += 1
+            if iterations > maxIterations || (clock() - started) > maxWallSeconds {
+                throw OggOpusDecoderError.decodeBudgetExceeded
+            }
+            let result = try step { channelData, framesWritten in
+                if rawSamples.count + framesWritten > hardDecodedLimit {
+                    throw OggOpusDecoderError.durationLimitExceeded(rawSamples.count + framesWritten)
+                }
+                let startCount = rawSamples.count
+                rawSamples.append(contentsOf: repeatElement(Float(0), count: framesWritten))
+                rawSamples.withUnsafeMutableBufferPointer { dst in
+                    if let base = dst.baseAddress {
+                        base.advanced(by: startCount).update(from: channelData, count: framesWritten)
+                    }
+                }
+            }
+            if (clock() - started) > maxWallSeconds {
+                throw OggOpusDecoderError.decodeBudgetExceeded
+            }
+            if result.status == .endOfStream {
+                break
+            }
+            if result.status == .error {
+                throw OggOpusDecoderError.decodeFailed(-1)
+            }
+            if result.framesWritten == 0 && result.status == .inputRanDry {
+                break
+            }
+        }
+        return rawSamples
     }
 }

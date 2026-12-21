@@ -104,6 +104,75 @@ extension LocalSpeechPair {
             sampleRate: file.processingFormat.sampleRate, channels: file.processingFormat.channelCount, pcm: pcm)
     }
 
+    nonisolated private static func isMissingFileError(_ error: Error) -> Bool {
+        let ns = error as NSError
+        return (ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadNoSuchFileError)
+            || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT))
+    }
+
+    nonisolated private static func isCorruptAudioError(_ error: Error) -> Bool {
+        if let speechError = error as? LocalSpeechError, case .invalidAudio = speechError {
+            return true
+        }
+        let ns = error as NSError
+        return (ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadCorruptFileError)
+            || ns.domain == "com.apple.coreaudio.avfaudio"
+            || ns.domain == NSOSStatusErrorDomain
+    }
+
+    nonisolated static func readValidatedCache(
+        output: URL, metadata: URL, spans: [(text: String, language: String)]
+    ) throws -> RenderedSpeech? {
+        try Task.checkCancellation()
+        let fm = FileManager.default
+        let hasAudio = fm.fileExists(atPath: output.path)
+        let hasMetadata = fm.fileExists(atPath: metadata.path)
+        guard hasAudio || hasMetadata else { return nil }
+        guard hasAudio, hasMetadata else {
+            try? fm.removeItem(at: output)
+            try? fm.removeItem(at: metadata)
+            return nil
+        }
+        let bytes: Data
+        do {
+            bytes = try Data(contentsOf: metadata)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch  where isMissingFileError(error) {
+            try? fm.removeItem(at: output)
+            try? fm.removeItem(at: metadata)
+            return nil
+        } catch {
+            throw error
+        }
+        try Task.checkCancellation()
+        let rawMarks: [SpeechMark]
+        do {
+            rawMarks = try JSONDecoder().decode([SpeechMark].self, from: bytes)
+        } catch is DecodingError {
+            try? fm.removeItem(at: output)
+            try? fm.removeItem(at: metadata)
+            return nil
+        } catch {
+            throw error
+        }
+        let marks = SpeechChunks.alignedNativeMarks(rawMarks, spans: spans)
+        do {
+            try Task.checkCancellation()
+            var inspected = try inspect(output, loadPCM: true)
+            inspected.marks = marks
+            return inspected
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch  where isMissingFileError(error) || isCorruptAudioError(error) {
+            try? fm.removeItem(at: output)
+            try? fm.removeItem(at: metadata)
+            return nil
+        } catch {
+            throw error
+        }
+    }
+
     nonisolated static let canonicalSampleRate: Double = 24_000
 
     nonisolated private static func convertToCanonical24kHz(
@@ -242,7 +311,8 @@ extension LocalSpeechPair {
             frames += Int(resampled.converted.frameLength)
         }
         destination = nil
-        try FileManager.default.moveItem(at: temporary, to: output)
+        MessageSpeechCache.protectFile(at: temporary)
+        try VerifiedFileDownloader.publishAtomically(from: temporary, to: output)
         MessageSpeechCache.protectFile(at: output)
         let pcm = BufferedPCM(sampleRate: format.sampleRate, channels: format.channelCount, samples: joinedSamples)
         return RenderedSpeech(

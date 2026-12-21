@@ -12,7 +12,12 @@ struct ChosenMedia: Identifiable, Sendable {
     let kind: AttachmentKind
     var isAlreadyStrippedCameraJPEG: Bool = false
     func discard() { try? FileManager.default.removeItem(at: url) }
-    static func copy(_ source: URL, kind: AttachmentKind, type: UTType) throws -> Self {
+    static func copy(
+        _ source: URL,
+        kind: AttachmentKind,
+        type: UTType,
+        copyChunkBytes: Int = 1_048_576
+    ) throws -> Self {
         let size = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard (1...AttachmentRepository.maxRawStagingBytes).contains(size) else {
             throw MediaCryptography.Failure.tooLarge
@@ -24,13 +29,38 @@ struct ChosenMedia: Identifiable, Sendable {
             ?? type.preferredFilenameExtension ?? (kind == .video ? "mp4" : "jpg")
         let staging = try AttachmentRepository.mediaStagingDirectory()
         let url = staging.appendingPathComponent(UUID().uuidString).appendingPathExtension(hint)
-        try FileManager.default.copyItem(at: source, to: url)
-        do {
-            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
-        } catch {
-            try? FileManager.default.removeItem(at: url)
-            throw error
+        let fm = FileManager.default
+        guard
+            fm.createFile(
+                atPath: url.path,
+                contents: nil,
+                attributes: [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete])
+        else {
+            throw MediaCryptography.Failure.invalidFile
         }
+        var succeeded = false
+        defer {
+            if !succeeded { try? fm.removeItem(at: url) }
+        }
+        let input = try FileHandle(forReadingFrom: source)
+        defer { try? input.close() }
+        let output = try FileHandle(forWritingTo: url)
+        defer { try? output.close() }
+        var copied = 0
+        let chunkLimit = max(4_096, copyChunkBytes)
+        while let data = try input.read(upToCount: chunkLimit), !data.isEmpty {
+            try Task.checkCancellation()
+            guard data.count <= AttachmentRepository.maxRawStagingBytes - copied else {
+                throw MediaCryptography.Failure.tooLarge
+            }
+            copied += data.count
+            try output.write(contentsOf: data)
+        }
+        guard copied > 0 else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        try output.synchronize()
+        succeeded = true
         return Self(url: url, kind: kind)
     }
 }
@@ -70,12 +100,22 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIViewController, context: Context) {
         context.coordinator.owner = self
     }
+    static func dismantleUIViewController(_ uiViewController: UIViewController, coordinator: Coordinator) {
+        coordinator.cancelPendingCopy()
+    }
     @MainActor
     final class Coordinator: NSObject, PHPickerViewControllerDelegate, UIImagePickerControllerDelegate,
         UINavigationControllerDelegate
     {
         var owner: NativeMediaPicker
+        private var pendingCopyTask: Task<Void, Never>?
+        private var pendingCopyID: UUID?
         init(_ owner: NativeMediaPicker) { self.owner = owner }
+        func cancelPendingCopy() {
+            pendingCopyID = nil
+            pendingCopyTask?.cancel()
+            pendingCopyTask = nil
+        }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             guard let provider = results.first?.itemProvider else {
                 owner.finished(.success(nil))
@@ -95,13 +135,56 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
                 Task { @MainActor in self.owner.finished(value) }
             }
         }
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { owner.finished(.success(nil)) }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            cancelPendingCopy()
+            owner.finished(.success(nil))
+        }
+        func handlePickedVideoURL(
+            _ url: URL,
+            copyOperation: @escaping @Sendable (URL) throws -> ChosenMedia = {
+                try ChosenMedia.copy($0, kind: .video, type: .quickTimeMovie)
+            }
+        ) {
+            cancelPendingCopy()
+            let copyID = UUID()
+            pendingCopyID = copyID
+            pendingCopyTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                let worker = Task.detached(priority: .userInitiated) {
+                    Result<ChosenMedia?, Error> {
+                        try Task.checkCancellation()
+                        let copied = try copyOperation(url)
+                        if Task.isCancelled {
+                            copied.discard()
+                            throw CancellationError()
+                        }
+                        return copied
+                    }
+                }
+                let result = await withTaskCancellationHandler {
+                    await worker.value
+                } onCancel: {
+                    worker.cancel()
+                }
+                guard self.pendingCopyID == copyID else {
+                    if case .success(let media) = result { media?.discard() }
+                    return
+                }
+                self.pendingCopyID = nil
+                self.pendingCopyTask = nil
+                guard !Task.isCancelled else {
+                    if case .success(let media) = result { media?.discard() }
+                    return
+                }
+                self.owner.finished(result)
+            }
+        }
         func imagePickerController(
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
         ) {
             if let url = info[.mediaURL] as? URL {
-                owner.finished(Result { try ChosenMedia.copy(url, kind: .video, type: .quickTimeMovie) })
+                handlePickedVideoURL(url)
                 return
             }
             guard let image = info[.originalImage] as? UIImage else {

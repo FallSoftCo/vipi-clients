@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import os
 import VipiCore
 
 #if canImport(onnxruntime_objc)
@@ -67,11 +68,76 @@ final class NeuralSpeech: @unchecked Sendable {
     private var loaded: LoadedModel?
     #endif
 
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "NeuralSpeech")
+
     private let queue = DispatchQueue(label: "co.fallsoft.vipi.neural-speech", qos: .userInitiated)
     private let storage: NeuralVoiceStorage
 
     init(storage: NeuralVoiceStorage = NeuralVoiceStorage()) {
         self.storage = storage
+    }
+
+    private nonisolated static func verifyFileMatchesSpec(
+        _ url: URL, expectedBytes: Int64, expectedHex: String
+    ) -> Bool? {
+        do {
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            guard values.isRegularFile == true else { return nil }
+            if let fileSize = values.fileSize, Int64(fileSize) != expectedBytes {
+                return false
+            }
+            let result = try VerifiedFileDownloader.sha256File(
+                url, maxBytes: expectedBytes, checkCancellation: false)
+            return result.bytes == expectedBytes && result.sha256Hex == expectedHex.lowercased()
+        } catch VerifiedFileDownloader.Failure.sizeExceeded {
+            return false
+        } catch {
+            return nil
+        }
+    }
+
+    /// Removes a neural voice pack ONLY when byte-size/SHA-256 verification explicitly returns
+    /// `false` (never on `CancellationError` or transient I/O errors such as `EMFILE`/`ENOMEM`/`EIO`).
+    /// Never logs text or PII.
+    @discardableResult
+    nonisolated static func removeCorruptPackIfNeeded(
+        installed: (model: URL, config: URL, spec: NeuralVoiceSpec),
+        stage: String,
+        error: Error,
+        storage: NeuralVoiceStorage,
+        onPackRemoved: (@MainActor @Sendable (String) -> Void)? = nil
+    ) -> Bool {
+        if error is CancellationError { return false }
+        let configMatches = verifyFileMatchesSpec(
+            installed.config,
+            expectedBytes: installed.spec.configBytes,
+            expectedHex: installed.spec.configSha256)
+        let modelMatches: Bool?
+        if stage == "config_parse" && configMatches == false {
+            modelMatches = nil
+        } else {
+            modelMatches = verifyFileMatchesSpec(
+                installed.model,
+                expectedBytes: installed.spec.onnxBytes,
+                expectedHex: installed.spec.onnxSha256)
+        }
+        guard configMatches == false || modelMatches == false else { return false }
+        try? storage.removeVoice(for: installed.spec)
+        let nsError = error as NSError
+        logger.error(
+            "neural_pack_removed_corrupt voice_id=\(installed.spec.id, privacy: .public) stage=\(stage, privacy: .public) domain=\(nsError.domain, privacy: .public) code=\(nsError.code, privacy: .public)"
+        )
+        let voiceID = identifier(for: installed.spec)
+        let language = installed.spec.language
+        Task { @MainActor in
+            LocalVoice.invalidateVoice(identifier: voiceID)
+            if let onPackRemoved {
+                onPackRemoved(language)
+            } else {
+                NeuralVoiceStore.shared.markCorruptPackRemoved(language: language)
+            }
+        }
+        return true
     }
 
     func evict(voiceID: String) async {
@@ -226,8 +292,20 @@ final class NeuralSpeech: @unchecked Sendable {
         if let loaded, loaded.id == installed.spec.id {
             return loaded
         }
-        let configData = try Data(contentsOf: installed.config)
-        let config = try PiperVoiceConfig.parse(data: configData)
+        let configData: Data
+        do {
+            configData = try Data(contentsOf: installed.config)
+        } catch {
+            Self.removeCorruptPackIfNeeded(installed: installed, stage: "config_read", error: error, storage: storage)
+            throw error
+        }
+        let config: PiperVoiceConfig
+        do {
+            config = try PiperVoiceConfig.parse(data: configData)
+        } catch {
+            Self.removeCorruptPackIfNeeded(installed: installed, stage: "config_parse", error: error, storage: storage)
+            throw error
+        }
         let env: ORTEnv
         if let existing = environment {
             env = existing
@@ -240,9 +318,17 @@ final class NeuralSpeech: @unchecked Sendable {
         try options.setGraphOptimizationLevel(.basic)
         // Release prior session before allocating the next one to keep peak RAM low.
         loaded = nil
-        let session = try ORTSession(env: env, modelPath: installed.model.path, sessionOptions: options)
-        let inputNames = Set(try session.inputNames())
-        let outputNames = try session.outputNames()
+        let session: ORTSession
+        let inputNames: Set<String>
+        let outputNames: [String]
+        do {
+            session = try ORTSession(env: env, modelPath: installed.model.path, sessionOptions: options)
+            inputNames = Set(try session.inputNames())
+            outputNames = try session.outputNames()
+        } catch {
+            Self.removeCorruptPackIfNeeded(installed: installed, stage: "session", error: error, storage: storage)
+            throw error
+        }
         let fresh = LoadedModel(
             id: installed.spec.id,
             spec: installed.spec,

@@ -196,22 +196,17 @@ extension PreparedSpeechPair {
             memoryOrder.append(hash)
             return cached
         }
-        // Older audio has no native timing metadata. Regenerate instead of
-        // guessing word timing or showing a whole-message highlight.
-        if FileManager.default.fileExists(atPath: output.path),
-            let bytes = try? Data(contentsOf: metadata),
-            let rawMarks = try? JSONDecoder().decode([SpeechMark].self, from: bytes)
-        {
-            let marks = SpeechChunks.alignedNativeMarks(rawMarks, spans: normalized)
-            let result = try await Task.detached(priority: .userInitiated) {
-                var inspected = try Self.inspect(output, loadPCM: true)
-                inspected.marks = marks
-                return inspected
-            }.value
-            storeInMemory(hash: hash, speech: result)
-            return result
+        // Older audio or corrupt cache/sidecar files must be removed and regenerated
+        // instead of guessing word timing or permanently bricking this utterance.
+        let cachedResult = try await Task.detached(priority: .userInitiated) {
+            try Self.readValidatedCache(output: output, metadata: metadata, spans: normalized)
+        }.value
+        if let cachedResult {
+            storeInMemory(hash: hash, speech: cachedResult)
+            return cachedResult
         }
         try? FileManager.default.removeItem(at: output)
+        try? FileManager.default.removeItem(at: metadata)
         var parts: [JoinedInput] = [], temporary: [URL] = []
         defer { for part in temporary { try? FileManager.default.removeItem(at: part) } }
         for span in normalized {
@@ -270,10 +265,16 @@ extension PreparedSpeechPair {
         let inputs = parts
         let result = try await Task.detached(priority: .userInitiated) { [inputs, output, metadata] in
             let rendered = try Self.join(inputs, to: output)
-            try JSONEncoder().encode(rendered.marks).write(
-                to: metadata, options: [.atomic, .completeFileProtectionUnlessOpen])
-            MessageSpeechCache.protectFile(at: output)
-            MessageSpeechCache.protectFile(at: metadata)
+            do {
+                try JSONEncoder().encode(rendered.marks).write(
+                    to: metadata, options: [.atomic, .completeFileProtectionUnlessOpen])
+                MessageSpeechCache.protectFile(at: output)
+                MessageSpeechCache.protectFile(at: metadata)
+            } catch {
+                try? FileManager.default.removeItem(at: output)
+                try? FileManager.default.removeItem(at: metadata)
+                throw error
+            }
             Self.pruneCache(in: output.deletingLastPathComponent(), keeping: output)
             return rendered
         }.value

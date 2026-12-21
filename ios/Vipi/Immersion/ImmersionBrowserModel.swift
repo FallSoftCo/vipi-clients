@@ -66,9 +66,12 @@ import os
     var cachedArticlesByURL: [String: BrowserReaderArticle] = [:]
     var cachedArticleOrder: [String] = []
     let maxCachedArticles = 8
+    let readerExtractTimeout: Duration
+    let readerPageLoadTimeout: Duration
     var shallowTask: Task<Void, Never>?
     var readerTask: Task<Void, Never>?
     var readerExtractTimeoutTask: Task<Void, Never>?
+    var readerExtractTimeoutID: UUID?
     var pendingReaderRequestID: String?
     var pendingSpeechRequestID: String?
     var readerQueue: [BrowserReaderParagraph] = []
@@ -80,7 +83,9 @@ import os
         speech: SpeechPlayback,
         knownLanguage: String,
         targetLanguage: String,
-        initialMode: ImmersionMode
+        initialMode: ImmersionMode,
+        readerExtractTimeout: Duration = .seconds(3),
+        readerPageLoadTimeout: Duration = .seconds(10)
     ) {
         self.currentURL = initialURL
         self.parentImmersion = immersion
@@ -88,6 +93,8 @@ import os
         self.knownLanguage = LocalLanguageCatalog.canonicalCode(knownLanguage)
         self.targetLanguage = LocalLanguageCatalog.canonicalCode(targetLanguage)
         self.mode = initialMode == .fullMessages ? .reader : .shallow
+        self.readerExtractTimeout = readerExtractTimeout
+        self.readerPageLoadTimeout = readerPageLoadTimeout
         self.browserImmersion = ConversationImmersion(
             modelStatus: immersion.modelStatus,
             fullTranslationTimeout: .seconds(8),
@@ -200,6 +207,7 @@ import os
         pendingSpeechRequestID = nil
         readerExtractTimeoutTask?.cancel()
         readerExtractTimeoutTask = nil
+        readerExtractTimeoutID = nil
         shallowTask?.cancel()
         shallowTask = nil
         cancelReaderTranslation()
@@ -213,6 +221,17 @@ import os
         shallowTranslatedHighlights = []
         shallowTranslatedHighlightKeys = []
         if isSpeaking { speech.stop() }
+    }
+
+    func handleLoadFailure() {
+        loadFailed = true
+        estimatedProgress = 0
+        readerExtracting = false
+        pendingReaderRequestID = nil
+        pendingSpeechRequestID = nil
+        readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutTask = nil
+        readerExtractTimeoutID = nil
     }
 
     func handlePageFinished(
@@ -258,6 +277,7 @@ import os
             pendingSpeechRequestID = nil
             readerExtractTimeoutTask?.cancel()
             readerExtractTimeoutTask = nil
+            readerExtractTimeoutID = nil
             shallowTask?.cancel()
             shallowTask = nil
             cancelReaderTranslation()
@@ -271,6 +291,7 @@ import os
             pendingSpeechRequestID = nil
             readerExtractTimeoutTask?.cancel()
             readerExtractTimeoutTask = nil
+            readerExtractTimeoutID = nil
             cancelReaderTranslation()
             sendLiveDomMode(.shallow, sendToPage: sendToPage)
 
@@ -280,6 +301,9 @@ import os
             if let cached = cachedArticlesByURL[currentURL.absoluteString], cached.canPresentReader {
                 mode = .reader
                 readerExtracting = false
+                readerExtractTimeoutTask?.cancel()
+                readerExtractTimeoutTask = nil
+                readerExtractTimeoutID = nil
                 readerArticle = cached
                 shallowTask?.cancel()
                 shallowTask = nil
@@ -288,8 +312,25 @@ import os
                 return
             }
             if !pageLoaded {
+                readerExtractTimeoutTask?.cancel()
+                readerExtractTimeoutTask = nil
+                readerExtractTimeoutID = nil
+                if loadFailed {
+                    mode = .shallow
+                    readerExtracting = false
+                    return
+                }
                 mode = .reader
                 readerExtracting = true
+                let waitID = UUID()
+                readerExtractTimeoutID = waitID
+                let timeout = readerPageLoadTimeout
+                readerExtractTimeoutTask = Task { @MainActor [weak self] in
+                    do { try await Task.sleep(for: timeout) } catch { return }
+                    guard let self, self.readerExtractTimeoutID == waitID, !self.pageLoaded, self.mode == .reader
+                    else { return }
+                    self.applyReaderFallback(sendToPage: sendToPage)
+                }
                 return
             }
             requestReaderExtraction(sendToPage: sendToPage)
@@ -382,7 +423,21 @@ import os
         guard canSpeak, mode != .off else { return }
         if isShowingReader {
             let spoken = activeReaderSpeechText()
-            guard !spoken.isEmpty else { return }
+            guard !spoken.isEmpty else {
+                if !readerRevealingOriginal {
+                    readerFallbackHint = String(localized: "Translation isn’t available right now.")
+                    if !modelNotReady, readerTask == nil, let article = readerArticle {
+                        let missing = article.paragraphs.filter {
+                            readerParagraphTranslations[$0.id] == nil
+                                && (visibleReaderParagraphIDs.isEmpty || visibleReaderParagraphIDs.contains($0.id))
+                        }
+                        for paragraph in missing {
+                            prioritizeReaderParagraph(paragraph)
+                        }
+                    }
+                }
+                return
+            }
             let spokenLanguage = readerRevealingOriginal ? knownLanguage : targetLanguage
             let spans = [(spoken, spokenLanguage)]
             let targetID = Self.speechTargetID(for: spans)
@@ -410,6 +465,7 @@ import os
         shallowTask = nil
         readerExtractTimeoutTask?.cancel()
         readerExtractTimeoutTask = nil
+        readerExtractTimeoutID = nil
         pendingReaderRequestID = nil
         pendingSpeechRequestID = nil
         cancelReaderTranslation()
@@ -436,8 +492,10 @@ import os
         pendingReaderRequestID = requestID
         readerExtracting = true
         readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutID = nil
+        let timeout = readerExtractTimeout
         readerExtractTimeoutTask = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            do { try await Task.sleep(for: timeout) } catch { return }
             guard let self, self.pendingReaderRequestID == requestID else { return }
             self.applyReaderFallback(sendToPage: sendToPage)
         }
@@ -459,6 +517,7 @@ import os
         pendingReaderRequestID = nil
         readerExtractTimeoutTask?.cancel()
         readerExtractTimeoutTask = nil
+        readerExtractTimeoutID = nil
         readerExtracting = false
 
         switch ImmersionBrowserPolicy.resolveReaderArticle(article) {
@@ -481,6 +540,7 @@ import os
         pendingReaderRequestID = nil
         readerExtractTimeoutTask?.cancel()
         readerExtractTimeoutTask = nil
+        readerExtractTimeoutID = nil
         readerExtracting = false
         readerArticle = nil
         mode = .shallow

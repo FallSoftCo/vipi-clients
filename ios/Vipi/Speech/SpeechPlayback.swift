@@ -684,7 +684,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 continue
             }
             rendered = true
-            while scheduled.count >= 3 { try await Task.sleep(for: .milliseconds(20)) }
+            guard try await waitForScheduledSlot(expectedEpoch: request) else {
+                throw LocalSpeechError.unavailable
+            }
             let audio =
                 if let activePair {
                     try await activePair.render(chunk)
@@ -702,6 +704,47 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             textOffset += chunkLength
         }
         return rendered
+    }
+
+    static let defaultQueueDrainTimeout: Duration = .seconds(20)
+
+    func waitForScheduledSlot(
+        maxInFlight: Int = 3,
+        timeout: Duration = defaultQueueDrainTimeout,
+        expectedEpoch: Int? = nil,
+        sampleTimeProvider: (() -> Int64?)? = nil
+    ) async throws -> Bool {
+        let clock = ContinuousClock()
+        var lastProgressAt = clock.now
+        var lastCount = scheduled.count
+        let readSampleTime: () -> Int64? =
+            sampleTimeProvider ?? { [weak self] in
+                self?.player.flatMap { node in
+                    node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0)?.sampleTime }
+                }
+            }
+        var lastSampleTime = readSampleTime()
+        while scheduled.count >= maxInFlight {
+            try Task.checkCancellation()
+            if let expectedEpoch, expectedEpoch != epoch {
+                throw CancellationError()
+            }
+            let currentCount = scheduled.count
+            let currentSampleTime = readSampleTime()
+            if currentCount < lastCount {
+                lastCount = currentCount
+                lastProgressAt = clock.now
+            } else if let currentSampleTime,
+                lastSampleTime == nil || currentSampleTime > lastSampleTime!
+            {
+                lastSampleTime = currentSampleTime
+                lastProgressAt = clock.now
+            } else if clock.now - lastProgressAt >= timeout {
+                return false
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return true
     }
 
     private func resolveSpeechPair(for spans: [(text: String, language: String)]) async throws

@@ -628,23 +628,6 @@ enum CellularDownloadPreference {
 
     func loadCoreReaderIfPresent(for code: String) -> VpackReader? {
         if let cached = coreReaders[code] { return cached }
-        if !hydratedLanguages.contains(code), storage.hasCorePackFile(language: code),
-            let loaded = storage.loadCorePack(language: code)
-        {
-            coreReaders[code] = loaded.reader
-            corePackStates[code] = .installed(termCount: loaded.reader.header.termCount, bytes: loaded.bytes)
-            if bloomFilters[code] == nil, let bloom = storage.loadBloomFilter(language: code) {
-                bloomFilters[code] = bloom
-            }
-            if let count = storage.bucketCount(for: code), PronunciationCatalogParser.isValidBucketCount(count) {
-                bucketCounts[code] = count
-            }
-            if let template = storage.bucketUrlTemplate(for: code) {
-                bucketUrlTemplates[code] = template
-            }
-            hydratedLanguages.insert(code)
-            return loaded.reader
-        }
         hydrateCorePackIfNeeded(code)
         return nil
     }

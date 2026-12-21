@@ -319,6 +319,18 @@ struct NeuralVoiceStorage: Sendable {
         }
     }
 
+    func markCorruptPackRemoved(language: String) {
+        let code = LocalLanguageCatalog.canonicalCode(language)
+        guard !code.isEmpty, activeTasks[code] == nil else { return }
+        _ = bumpEpoch(for: code)
+        hydratedLanguages.insert(code)
+        let previous = states[code]
+        states[code] = .idle
+        if previous == .installed {
+            revision += 1
+        }
+    }
+
     func remove(language: String) async {
         let code = LocalLanguageCatalog.canonicalCode(language)
         guard let spec = storage.catalog.voice(for: code) else { return }

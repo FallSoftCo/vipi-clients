@@ -22,6 +22,7 @@ import WorkOS
     var errorMessage: String?
     var canLinkFallsoft: Bool { session?.authority == .vipiProduction }
     private var webSession: ASWebAuthenticationSession?
+    private var consumingSignIn = false
     private var refreshTask: Task<String, Error>?
     private var refreshID = UUID()
     private var sessionGeneration = UUID()
@@ -356,7 +357,10 @@ import WorkOS
         guard url.scheme == "co.fallsoft.vipi", url.host == "auth", url.path == "/callback",
             url.port == nil, url.user == nil, url.password == nil, url.fragment == nil
         else { return nil }
+        guard !consumingSignIn else { return nil }
+        consumingSignIn = true
         defer {
+            consumingSignIn = false
             busy = false
             KeychainStore.delete(account: "pending-sign-in")
         }

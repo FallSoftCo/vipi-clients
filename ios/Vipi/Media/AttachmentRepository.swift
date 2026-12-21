@@ -754,10 +754,13 @@ final class AttachmentRepository: Sendable {
         let seconds = min(max(error.retryAfterSeconds ?? 1.0, 0.25), 15.0)
         try await Task.sleep(for: .milliseconds(Int64((seconds * 1_000).rounded())))
     }
-    private func matches(_ part: MediaPart, at url: URL) throws -> Bool {
+    private func hasExpectedFileSize(_ part: MediaPart, at url: URL) throws -> Bool {
         guard FileManager.default.fileExists(atPath: url.path) else { return false }
         let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard values.isRegularFile == true, values.fileSize == part.ciphertextBytes else { return false }
+        return values.isRegularFile == true && values.fileSize == part.ciphertextBytes
+    }
+    private func matches(_ part: MediaPart, at url: URL) throws -> Bool {
+        guard try hasExpectedFileSize(part, at: url) else { return false }
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         var digest = SHA256()
@@ -838,23 +841,39 @@ final class AttachmentRepository: Sendable {
         if orientation == 1, max(raw.width, raw.height) <= safeMax { return raw }
         return orientAndCapImage(raw, orientation: orientation, maxPixelSize: safeMax)
     }
-    private func obtain(_ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential) async throws -> URL {
+    private func obtain(
+        _ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential, forceDownload: Bool = false
+    ) async throws -> (url: URL, usedCachedFile: Bool) {
         let source = ciphertext(part)
-        if try matches(part, at: source) { return source }
+        if !forceDownload, try hasExpectedFileSize(part, at: source) { return (source, true) }
+        if forceDownload { try? FileManager.default.removeItem(at: source) }
         let downloaded = try await bytes.download(part, destination: source, device: device)
         pruneDirectory(
             root, limitBytes: Self.maxCiphertextDiskBytes, keeping: protectedCiphertextURLs(keeping: [downloaded]))
-        return downloaded
+        return (downloaded, false)
+    }
+    private func withVerifiedCiphertext<T>(
+        _ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential,
+        operation: (URL) async throws -> T
+    ) async throws -> T {
+        let first = try await obtain(part, bytes: bytes, device: device)
+        do {
+            return try await operation(first.url)
+        } catch MediaCryptography.Failure.authentication where first.usedCachedFile {
+            let refreshed = try await obtain(part, bytes: bytes, device: device, forceDownload: true)
+            return try await operation(refreshed.url)
+        }
     }
     func viewPhoto(_ manifest: AttachmentManifest, bytes: CiphertextTransport, device: DeviceCredential) async throws
         -> CGImage
     {
         try manifest.validate()
         guard manifest.kind == .photo else { throw MediaCryptography.Failure.invalidManifest }
-        let source = try await obtain(manifest.original, bytes: bytes, device: device)
-        let data = try await crypto.authenticatedBytes(
-            source: source, key: manifest.key,
-            attachment: manifest.id, part: manifest.original)
+        let data = try await withVerifiedCiphertext(manifest.original, bytes: bytes, device: device) { source in
+            try await crypto.authenticatedBytes(
+                source: source, key: manifest.key,
+                attachment: manifest.id, part: manifest.original)
+        }
         try Task.checkCancellation()
         guard
             let decoder = CGImageSourceCreateWithData(
@@ -884,7 +903,6 @@ final class AttachmentRepository: Sendable {
         } else {
             part = manifest.original
         }
-        let source = try await obtain(part, bytes: bytes, device: device)
         // AVFoundation relies on a file-type hint even after authenticated bytes
         // have been verified. Derive only a bounded platform MIME extension;
         // sender filenames never become paths or extensions.
@@ -893,11 +911,13 @@ final class AttachmentRepository: Sendable {
         let mediaType = thumbnail ? "image/jpeg" : manifest.contentType
         let suggested = UTType(mimeType: mediaType)?.preferredFilenameExtension ?? "bin"
         let suffix = suggested.range(of: "^[A-Za-z0-9]{1,10}$", options: .regularExpression) != nil ? suggested : "bin"
-        let opened = try await crypto.open(
-            source: source,
-            destination: verified.appendingPathComponent(
-                "\(manifest.id).\(part.role).\(UUID().uuidString.lowercased()).verified.\(suffix)"),
-            key: manifest.key, attachment: manifest.id, part: part)
+        let opened = try await withVerifiedCiphertext(part, bytes: bytes, device: device) { source in
+            try await crypto.open(
+                source: source,
+                destination: verified.appendingPathComponent(
+                    "\(manifest.id).\(part.role).\(UUID().uuidString.lowercased()).verified.\(suffix)"),
+                key: manifest.key, attachment: manifest.id, part: part)
+        }
         pruneDirectory(verified, limitBytes: Self.maxVerifiedDiskBytes, keeping: [opened])
         return opened
     }
@@ -933,11 +953,18 @@ final class AttachmentRepository: Sendable {
             : [manifest.thumbnail].compactMap { $0 }
         for part in candidates {
             let source = ciphertext(part)
-            guard (try? matches(part, at: source)) == true else { continue }
-            guard
-                let data = try? await crypto.authenticatedBytes(
-                    source: source, key: manifest.key, attachment: manifest.id, part: part),
-                !Task.isCancelled,
+            guard (try? hasExpectedFileSize(part, at: source)) == true else { continue }
+            let data: Data
+            do {
+                data = try await crypto.authenticatedBytes(
+                    source: source, key: manifest.key, attachment: manifest.id, part: part)
+            } catch MediaCryptography.Failure.authentication {
+                try? FileManager.default.removeItem(at: source)
+                continue
+            } catch {
+                continue
+            }
+            guard !Task.isCancelled,
                 let decoder = CGImageSourceCreateWithData(
                     data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
                 let image = Self.decodeSafeThumbnail(source: decoder, maxPixelSize: maxPixelSize)
@@ -970,9 +997,10 @@ final class AttachmentRepository: Sendable {
             targetPart = nil
         }
         guard let part = targetPart else { return nil }
-        let source = try await obtain(part, bytes: bytes, device: device)
-        let data = try await crypto.authenticatedBytes(
-            source: source, key: manifest.key, attachment: manifest.id, part: part)
+        let data = try await withVerifiedCiphertext(part, bytes: bytes, device: device) { source in
+            try await crypto.authenticatedBytes(
+                source: source, key: manifest.key, attachment: manifest.id, part: part)
+        }
         try Task.checkCancellation()
         guard
             let decoder = CGImageSourceCreateWithData(
