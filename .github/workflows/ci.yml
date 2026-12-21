@@ -41,6 +41,11 @@ jobs:
       - name: Run source, architecture, Python, JS, shell, website, and JNI checks
         run: make check
 
+      - name: Validate Failure KB and diff monitor
+        run: |
+          python3 scripts/query-failure-kb.py --validate
+          python3 scripts/test-failure-kb-and-monitor.py
+
       - name: Test git hooks and blast radius
         run: python3 scripts/test-hooks-and-blast-radius.py
 

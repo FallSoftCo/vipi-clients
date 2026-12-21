@@ -1,28 +1,18 @@
-# Vipi Clients — Agent Testing & Physical Device Mandate
+# Vipi Clients — Agent Testing & Failure-KB Mandate
 
-## 1. Attached Physical Devices Are 100% Dedicated to Vipi Testing
-- **All attached physical devices** — Android phones connected via `adb` on Linux (e.g., Pixel 6) and iOS/iPadOS devices attached to `apple@macbook-pro` (e.g., iPhone SE, iPad) — are **fully dedicated to Vipi testing as if they are production users**.
-- **Never hold back** from installing test/debug builds, clearing test state, or executing full unit, instrumented, UI, hardware, and live two-device E2E suites on attached phones.
-- **Use physical hardware thoroughly and ceaselessly** to test everything simulation cannot prove: real `arm64` ML Kit translation/OCR, CoreML / ONNX Runtime inference, hardware mic/speaker/`AVAudioSession`/`AudioManager`, CallKit, Secure Enclave / Android KeyStore / SQLCipher, real `WKWebView` / Chromium `WebView` SSRF & cookie wipes, real `arm64` WebRTC DTLS-SRTP calls, real touch/swipe/pager gesture physics, and live **Android ↔ `vipi-backend` ↔ iOS** device-to-device E2E runs.
-- Always discover attached devices before testing:
-  - Android: `adb devices -l` (pass `ANDROID_SERIAL=<physical-serial>`)
-  - iOS: `ssh apple@macbook-pro "xcrun xctrace list devices; xcrun devicectl list devices"` (run `scripts/test-ios.sh --scheme Vipi --configuration Debug --destination 'platform=iOS,id=<UDID>'`)
+## 1. Attached Physical Devices (100% Dedicated)
+- Use attached hardware thoroughly — Android via `adb devices -l` (`ANDROID_SERIAL=<serial>`) and iOS/iPadOS on `apple@macbook-pro` (`xcrun xctrace list devices; xcrun devicectl list devices`). Simulators alone never suffice for ML Kit/CoreML/ONNX, `AVAudioSession`/`AudioManager`, CallKit, KeyStore/Secure Enclave/SQLCipher, WebView security, WebRTC calls, or live **Android ↔ `vipi-backend` ↔ iOS** E2E.
 
-## 2. Five Repeated Model-Failure Patterns (`bug_source_attribution_rc6.md`)
-Forensic `git blame` showed **`51.6%` (`33/64`)** of RC6 bugs came from giant multi-subsystem feature waves (`12/64` on `2026-12-16` alone) and **`20.3%` (`13/64`)** were regressions introduced while fixing earlier bugs inside a weak validation loop. Anchor every change to the exact failure mode it prevents:
-1. **Patched 1 named site, missed siblings** (`I15.3` `resetEpoch` missing 3 async sites from `d7ea5fd2`; `I12a.2` class missing `#if DEBUG` from `994b4a6f`; `I15.4` `-vipi-` beside `XCTestConfigurationFilePath`; `A15b.2` `SettingsScreen.kt:335` inner `if (userID != null)` left under widened line 316 in `801a83c3`; `A15.5` `recoverRetiredRegistration` missed by `bae1f103`; `I16.1–I16.3` missed `MessageVault` callers; `I16.4`/`A15.6` partial-cache receipt loop missed by `d118f3a1`/`95972471`):
-   - **Rule**: Write a **mandatory pre-edit Sibling Inventory** accounting for EVERY caller, branch, and inverse / `1->0` / partial-batch case (using `git grep`, never `grep -rn android/`) before editing, and fix at the shared resource seam / single predicate (e.g., `VaultAccessLease`, single `canRegisterPush`, independent call-signal queue).
-2. **Added variant/field without updating all consumers** (`I12b.1`/`A15.1`/`A15.2` one-sided ports, `A12.4` unpurged `"group-sk-skip"`, `A12.1` untyped `startForeground` fallback):
-   - **Rule**: Use exhaustive switches and required parameters (no silent defaults), and ship paired `qa/protocol/*.json` updates tested on both Android and iOS (plus live Android ↔ `vipi-backend` ↔ iOS E2E proof) — never "port later".
-3. **Giant multi-concern waves & lint-driven refactors** (`2026-12-16` = `12/64` bugs; `I10b` `0a2c6054` moved `ScrollPosition` into `@Observable` -> P0 CPU spin; `A10` `f9074fee` -> guest-unsafe restore):
-   - **Rule**: Ship **1 concern per vertical slice**. Never refactor working UI-framework state ownership (`ScrollPosition`, `FocusState`, `ScrollViewProxy`, `TextSelection`) solely to hit a lint score. Any edit to UI layout, scroll, view-state ownership, or background lifecycle requires a real attached-device open/interact/background smoke checking `0` `.ips` crashes, `0` `cpu_resource` kills, `0` `exit-info` kills, and `0` ANRs before merging.
-4. **Overloaded one bool/nullable/list for two lifetimes** (`"identity-change" != nil` conflating `[1]` vs `[2]`, `pendingOutboundSignals` wiping terminal `HANGUP`s, `userID != null` hiding `Sign out`, `?? sourceText` in Reader):
-   - **Rule**: Use separate types/enums/queues for distinct states and lifetimes — never overload one flag, nullable, or buffer.
-5. **Wrote tests matching the model's assumptions**:
-   - **Rule**: Every bugfix/PR MUST pass **`scripts/verify-red-green.py`** (`--repo <repo> --base <unfixed-commit> --test-file <test> --prod-file <prod> --test-cmd "<cmd>"`) proving in an isolated temp `git worktree` that the test **FAILS** on the unfixed base commit and **PASSES** with the fix (rejects exit `0` on base, `0` collected, skipped tests, and import/syntax errors), plus state-interleaving tests. Zero fake tests, mock-theater, tautologies, or self-referential cross-platform claims; keep tests deterministic and idempotent.
+## 2. Check the Failure Knowledge Base **Before** Editing
+All **48 RC5–RC6 client bugs** (`23` iOS + `25` Android; `51.6%` feature waves, `20.3%` RC-fix regressions) live in [docs/failure-kb/](docs/failure-kb/README.md) — **query it first** instead of guessing:
+```bash
+python3 scripts/query-failure-kb.py --plan "<your proposed change>"
+python3 scripts/query-failure-kb.py --files <paths...>   # or --staged / --topic <word>
+```
+- **5 core rules** (details in `docs/failure-kb/cards/`): audit **all** siblings via `git grep` before editing; update both OSes + `qa/protocol/*.json` together (never one-sided); 1 concern per slice & never move `ScrollPosition`/`FocusState` into `@Observable`; separate enums/queues (never overload one flag/nullable/buffer); prove bugfixes fail on base and pass on fix via `scripts/verify-red-green.py`.
+- **Commit gates:** `pre-commit` runs `scripts/monitor-agent-diff.py --staged`; `commit-msg` enforces valid `KB-Checked: <matched KB-* IDs>` for matching prod commits and `Test-Change-Reason: <reason>` whenever assertions are weakened/deleted/skipped.
 
 ## 3. Repository Guardrails
-- On `apple@macbook-pro`, **NEVER open foreground `Terminal.app` windows** (`open -a Terminal` is forbidden). Run all `xcodebuild`, `codesign`, and physical-device test jobs silently in the background via the persistent Aqua-session `tmux` server (`~/Library/LaunchAgents/co.fallsoft.vipi.tmux-aqua.plist`): `/opt/homebrew/bin/tmux -L vipi-aqua new-window -d -t vipi -n <job> "<cmd> > /tmp/<job>.log 2>&1; echo \$? > /tmp/<job>.exit"`.
-- Run the general structural/API-contract gates instead of arbitrary file-splitting: Kotlin (`scripts/check-android-architecture.py`: `1,500` soft / `2,200` hard LOC sanity ceilings, pooled `VipiHttpClients`, pure `:core`, typed `foregroundServiceType` on every `startForeground(`), Swift (`scripts/check-ios-structure.py`: `1,500` soft / `2,200` hard LOC sanity ceilings, anti-`internal @State` ratchet, no SwiftUI-owned layout/scroll/focus types in `@Observable`, `#if DEBUG`-only watchdog/`XCTest` harness symbols, `xcrun swift-format lint --strict`, 0 Swift 6 warnings), `scripts/test-quality-gates.py`, plus `./gradlew checkKotlinFormat` and `:app:lintDebug` (0 errors).
-- On `apple@macbook-pro`, never touch `~/Development/vipi-invitations-ios-20261129`, and always clean up temporary staging directories and DerivedData.
-- Never run `grep -rn` across `android/` (hits `.gradle`).
+- On `apple@macbook-pro`, **never open foreground `Terminal.app` windows** — run all `xcodebuild`/`codesign`/device jobs silently via `/opt/homebrew/bin/tmux -L vipi-aqua new-window -d -t vipi -n <job> "<cmd> > /tmp/<job>.log 2>&1; echo \$? > /tmp/<job>.exit"`.
+- Keep structural gates green: `scripts/check-android-architecture.py`, `scripts/check-ios-structure.py`, `scripts/test-quality-gates.py`, `scripts/test-hooks-and-blast-radius.py`, `scripts/test-failure-kb-and-monitor.py`, `./gradlew checkKotlinFormat :app:lintDebug`, and `xcrun swift-format lint --strict` (0 Swift 6 Release WMO warnings).
+- Never touch `~/Development/vipi-invitations-ios-20261129` on macOS, always clean temp/DerivedData, and never run `grep -rn` across `android/` (hits `.gradle`).

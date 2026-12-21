@@ -25,6 +25,7 @@ IOS_TEST_PREFIXES = (
     "ios/VipiUITests/",
     "ios/VipiClipUITests/",
 )
+SCRIPT_TEST_RE = re.compile(r"^(?:scripts/test-.*\.py|ops/.+/tests/test_.*\.py)$")
 
 ANDROID_APP_FEATURE_PREFIX = "android/app/src/main/java/co/fallsoft/vipi/"
 IOS_APP_FEATURE_PREFIX = "ios/Vipi/"
@@ -35,6 +36,7 @@ MAX_FEATURE_DIRS = 2
 SCISSORS_RE = re.compile(r"^# -+ >8 -+$")
 TRAILER_RE = re.compile(r"^([A-Za-z][A-Za-z0-9-]*):[ \t]*(.*)$")
 BUGFIX_SUBJECT_RE = re.compile(r"\b(?:fix|fixes|fixed|bug|bugfix|p0|p1)\b|rc6-", re.I)
+KB_ID_TOKEN_RE = re.compile(r"\bKB-[A-Za-z0-9.-]+\b")
 TEMPLATE_PLACEHOLDER_RE = re.compile(r"<[A-Za-z][^>\n]{2,}>")
 LEADING_PLACEHOLDER_RE = re.compile(
     r"^(?:n/a|na|none|not\s+applicable|no\s+siblings?|nothing|nil|null|"
@@ -168,6 +170,10 @@ def is_test_file(path: str) -> bool:
     return bool(ANDROID_TEST_RE.match(path)) or path.startswith(IOS_TEST_PREFIXES)
 
 
+def is_script_test_file(path: str) -> bool:
+    return bool(SCRIPT_TEST_RE.match(path))
+
+
 def feature_dir_for_prod_file(path: str) -> str:
     if path.startswith(IOS_APP_FEATURE_PREFIX):
         rel = path[len(IOS_APP_FEATURE_PREFIX) :]
@@ -207,6 +213,53 @@ def run_blast_radius(repo_root: Path) -> dict[str, object]:
     return json.loads(result.stdout)
 
 
+def run_failure_kb_staged(repo_root: Path) -> dict[str, object]:
+    script = repo_root / "scripts/query-failure-kb.py"
+    if not script.is_file():
+        raise RuntimeError(f"Required failure-KB query script missing: {script}")
+    result = subprocess.run(
+        [sys.executable, str(script), "--staged", "--limit", "0", "--json"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+        raise RuntimeError(f"query-failure-kb.py failed: {detail}")
+    return json.loads(result.stdout)
+
+
+def load_valid_kb_ids(repo_root: Path) -> set[str]:
+    index_path = repo_root / "docs/failure-kb/index.json"
+    if not index_path.is_file():
+        raise RuntimeError(f"Required failure-KB index missing: {index_path}")
+    data = json.loads(index_path.read_text(encoding="utf-8"))
+    entries = data.get("entries", [])
+    return {
+        str(entry["id"])
+        for entry in entries
+        if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+    }
+
+
+def run_diff_monitor_staged(repo_root: Path) -> dict[str, object]:
+    script = repo_root / "scripts/monitor-agent-diff.py"
+    if not script.is_file():
+        raise RuntimeError(f"Required diff monitor script missing: {script}")
+    result = subprocess.run(
+        [sys.executable, str(script), "--staged", "--json"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+        raise RuntimeError(f"monitor-agent-diff.py failed: {detail}")
+    return json.loads(result.stdout)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
@@ -243,25 +296,63 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
     prod_files = [f for f in staged_files if is_prod_file(f)]
-    if not prod_files:
+    client_test_files = [f for f in staged_files if is_test_file(f)]
+    script_test_files = [f for f in staged_files if is_script_test_file(f)]
+    if not prod_files and not client_test_files and not script_test_files:
         return 0
-
-    test_files = [f for f in staged_files if is_test_file(f)]
-    feature_dirs = sorted({feature_dir_for_prod_file(f) for f in prod_files})
-
-    try:
-        blast = run_blast_radius(repo_root)
-    except (RuntimeError, json.JSONDecodeError) as exc:
-        print(f"[commit-msg] ERROR: {exc}", file=sys.stderr)
-        return 1
 
     errors: list[str] = []
     suggested_trailers: list[str] = []
 
+    try:
+        monitor = run_diff_monitor_staged(repo_root)
+    except (RuntimeError, json.JSONDecodeError) as exc:
+        print(f"[commit-msg] ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    # 0. Weakened/deleted/skipped test assertions require explicit rationale.
+    if bool(monitor.get("has_weakened_tests")):
+        if not is_concrete_value(trailers.get("test-change-reason")):
+            weak_summary = "; ".join(
+                f"{w.get('file')}:{w.get('line')} ({w.get('message')})"
+                for w in monitor.get("weakened_tests", [])  # type: ignore[union-attr]
+            )
+            errors.append(
+                f"Weakened/deleted/skipped test assertions detected [{weak_summary}] "
+                "without concrete `Test-Change-Reason: <reason>`."
+            )
+            suggested_trailers.append(
+                "Test-Change-Reason: <why assertions were removed, changed, or skipped>"
+            )
+
+    if not prod_files:
+        if errors:
+            print(
+                f"[commit-msg] Commit blocked ({len(errors)} violation(s)):",
+                file=sys.stderr,
+            )
+            for idx, err in enumerate(errors, start=1):
+                print(f"  {idx}. {err}", file=sys.stderr)
+            print("\nAdd the missing trailer(s) to the commit body:", file=sys.stderr)
+            for line in suggested_trailers:
+                print(f"  {line}", file=sys.stderr)
+            return 1
+        return 0
+
+    feature_dirs = sorted({feature_dir_for_prod_file(f) for f in prod_files})
+
+    try:
+        blast = run_blast_radius(repo_root)
+        kb_report = run_failure_kb_staged(repo_root)
+        valid_kb_ids = load_valid_kb_ids(repo_root)
+    except (RuntimeError, json.JSONDecodeError, OSError) as exc:
+        print(f"[commit-msg] ERROR: {exc}", file=sys.stderr)
+        return 1
+
     has_no_test_reason = is_concrete_value(trailers.get("no-test-reason"))
 
-    # 1. Test or explicit No-Test-Reason.
-    if not test_files and not has_no_test_reason:
+    # 1. Test or explicit No-Test-Reason (mobile client test files only).
+    if not client_test_files and not has_no_test_reason:
         errors.append(
             "Production code staged without a staged test file "
             "(android/*/src/test/, android/*/src/androidTest/, ios/VipiCryptoTests/, "
@@ -329,6 +420,49 @@ def main(argv: list[str] | None = None) -> int:
             suggested_trailers.append(
                 "Batch-Reason: <why these files must land atomically>"
             )
+
+    # 7. Failure-KB acknowledgement for matching prod files.
+    kb_matched_ids = [
+        str(kid)
+        for kid in kb_report.get("matched_ids", [])  # type: ignore[union-attr]
+        if isinstance(kid, str)
+    ]
+    if kb_matched_ids:
+        raw_kb_checked = trailers.get("kb-checked")
+        if not is_concrete_value(raw_kb_checked):
+            errors.append(
+                f"Staged prod file(s) match Failure-KB entr(ies) [{', '.join(kb_matched_ids)}]. "
+                "Check them with `python3 scripts/query-failure-kb.py --staged` and add "
+                "`KB-Checked: <matching KB-* IDs>` (placeholders rejected)."
+            )
+            suggested_trailers.append(f"KB-Checked: {', '.join(kb_matched_ids)}")
+        else:
+            found_ids = [
+                tok.rstrip(".") for tok in KB_ID_TOKEN_RE.findall(raw_kb_checked or "")
+            ]
+            invalid_ids = sorted({kid for kid in found_ids if kid not in valid_kb_ids})
+            found_set = set(found_ids)
+            missing_ids = [kid for kid in kb_matched_ids if kid not in found_set]
+            if not found_ids:
+                errors.append(
+                    "`KB-Checked:` must list valid `KB-*` ID(s) from "
+                    "docs/failure-kb/index.json "
+                    f"(expected: {', '.join(kb_matched_ids)})."
+                )
+                suggested_trailers.append(f"KB-Checked: {', '.join(kb_matched_ids)}")
+            elif invalid_ids:
+                errors.append(
+                    f"`KB-Checked:` contains unknown KB ID(s): {', '.join(invalid_ids)} "
+                    "(must exist in docs/failure-kb/index.json)."
+                )
+                suggested_trailers.append(f"KB-Checked: {', '.join(kb_matched_ids)}")
+            elif missing_ids:
+                errors.append(
+                    f"`KB-Checked:` is missing matched Failure-KB ID(s): "
+                    f"{', '.join(missing_ids)}. Review with "
+                    "`python3 scripts/query-failure-kb.py --staged`."
+                )
+                suggested_trailers.append(f"KB-Checked: {', '.join(kb_matched_ids)}")
 
     if errors:
         print(

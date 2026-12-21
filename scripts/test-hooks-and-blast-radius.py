@@ -14,6 +14,9 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BLAST_RADIUS_SCRIPT = REPO_ROOT / "scripts/check-blast-radius.py"
+QUERY_KB_SCRIPT = REPO_ROOT / "scripts/query-failure-kb.py"
+MONITOR_DIFF_SCRIPT = REPO_ROOT / "scripts/monitor-agent-diff.py"
+FAILURE_KB_DIR = REPO_ROOT / "docs/failure-kb"
 PRE_COMMIT_HOOK = REPO_ROOT / ".githooks/pre-commit"
 COMMIT_MSG_HOOK = REPO_ROOT / ".githooks/commit-msg"
 INSTALL_HOOKS_SCRIPT = REPO_ROOT / "scripts/install-hooks.sh"
@@ -65,6 +68,9 @@ def init_temp_repo(base: Path, *, install_hooks: bool = True) -> Path:
     run_cmd(["git", "config", "commit.gpgsign", "false"], cwd=repo)
 
     copy_executable(BLAST_RADIUS_SCRIPT, repo / "scripts/check-blast-radius.py")
+    copy_executable(QUERY_KB_SCRIPT, repo / "scripts/query-failure-kb.py")
+    copy_executable(MONITOR_DIFF_SCRIPT, repo / "scripts/monitor-agent-diff.py")
+    shutil.copytree(FAILURE_KB_DIR, repo / "docs/failure-kb")
     copy_executable(INSTALL_HOOKS_SCRIPT, repo / "scripts/install-hooks.sh")
     copy_executable(PRE_COMMIT_HOOK, repo / ".githooks/pre-commit")
     copy_executable(COMMIT_MSG_HOOK, repo / ".githooks/commit-msg")
@@ -449,7 +455,8 @@ class TestCommitMsgHook(unittest.TestCase):
                 files,
                 "feat(crypto): tweak helper\n\n"
                 "Siblings-Checked: SignalKeys.kt and GroupsV2SenderKeys.kt audited\n"
-                "Single-Platform-Reason: Android-only keystore wrapper refactor\n",
+                "Single-Platform-Reason: Android-only keystore wrapper refactor\n"
+                "KB-Checked: KB-IOS-I13.4, KB-XP-A15.1\n",
             )
             self.assertEqual(passed.returncode, 0, msg=passed.stderr)
 
@@ -476,7 +483,8 @@ class TestCommitMsgHook(unittest.TestCase):
                 files,
                 "chore(chat): adjust state\n\n"
                 "Siblings-Checked: FriendConversationView and Timeline checked\n"
-                "Device-Smoke: iPhone SE open/scroll/pager, 0 cpu_resource kills\n",
+                "Device-Smoke: iPhone SE open/scroll/pager, 0 cpu_resource kills\n"
+                "KB-Checked: KB-IOS-I16b.1\n",
             )
             self.assertEqual(passed_smoke.returncode, 0, msg=passed_smoke.stderr)
 
@@ -485,7 +493,8 @@ class TestCommitMsgHook(unittest.TestCase):
                 files,
                 "chore(chat): adjust state\n\n"
                 "Siblings-Checked: FriendConversationView and Timeline checked\n"
-                "Deferred-Device-Smoke: queued for iPhone SE build batch\n",
+                "Deferred-Device-Smoke: queued for iPhone SE build batch\n"
+                "KB-Checked: KB-IOS-I16b.1\n",
             )
             self.assertEqual(passed_deferred.returncode, 0, msg=passed_deferred.stderr)
 
@@ -581,7 +590,8 @@ class TestCommitMsgHook(unittest.TestCase):
                 },
                 "fix(crypto): align marker across platforms\n\n"
                 "Siblings-Checked: SignalKeys.kt and SignalKeys.swift updated together\n"
-                "Red-Green: verify-red-green.py base failed, HEAD passed\n",
+                "Red-Green: verify-red-green.py base failed, HEAD passed\n"
+                "KB-Checked: KB-IOS-I13.4, KB-XP-A15.1\n",
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 

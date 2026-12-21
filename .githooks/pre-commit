@@ -43,7 +43,7 @@ while IFS= read -r path; do
       ;;
   esac
   case "$path" in
-    scripts/* | qa/*)
+    scripts/* | qa/* | docs/failure-kb/* | .githooks/*)
       has_scripts_or_qa=1
       ;;
   esac
@@ -87,17 +87,36 @@ if [[ "$has_android_res" -eq 1 || "$has_ios_xcstrings" -eq 1 ]]; then
 fi
 
 if [[ "$has_scripts_or_qa" -eq 1 ]]; then
+  clean_git_env=(
+    env
+    -u GIT_INDEX_FILE
+    -u GIT_DIR
+    -u GIT_WORK_TREE
+    -u GIT_OBJECT_DIRECTORY
+    -u GIT_ALTERNATE_OBJECT_DIRECTORIES
+    -u GIT_COMMON_DIR
+    -u GIT_PREFIX
+  )
   if [[ -f "$REPO_ROOT/scripts/test-quality-gates.py" ]]; then
     echo "[pre-commit] Running test-quality-gates.py..."
-    python3 "$REPO_ROOT/scripts/test-quality-gates.py"
+    "${clean_git_env[@]}" python3 "$REPO_ROOT/scripts/test-quality-gates.py"
   fi
   if [[ -f "$REPO_ROOT/scripts/test-hooks-and-blast-radius.py" ]]; then
     echo "[pre-commit] Running test-hooks-and-blast-radius.py..."
-    python3 "$REPO_ROOT/scripts/test-hooks-and-blast-radius.py"
+    "${clean_git_env[@]}" python3 "$REPO_ROOT/scripts/test-hooks-and-blast-radius.py"
+  fi
+  if [[ -f "$REPO_ROOT/scripts/test-failure-kb-and-monitor.py" ]]; then
+    echo "[pre-commit] Running test-failure-kb-and-monitor.py..."
+    "${clean_git_env[@]}" python3 "$REPO_ROOT/scripts/test-failure-kb-and-monitor.py"
   fi
 fi
 
 if [[ -f "$REPO_ROOT/scripts/check-blast-radius.py" ]]; then
   echo "[pre-commit] Blast-radius summary:"
   python3 "$REPO_ROOT/scripts/check-blast-radius.py" --staged
+fi
+
+if [[ -f "$REPO_ROOT/scripts/monitor-agent-diff.py" ]]; then
+  echo "[pre-commit] Behavioral diff monitor:"
+  python3 "$REPO_ROOT/scripts/monitor-agent-diff.py" --staged
 fi

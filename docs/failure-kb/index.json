@@ -1,0 +1,1483 @@
+{
+  "schema_version": 1,
+  "source": "bug_source_attribution_rc6.md",
+  "entries": [
+    {
+      "id": "KB-IOS-I12a.1",
+      "platform": "ios",
+      "pattern": "release-hygiene",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "49b8b65c",
+      "fix_sha": "1848981c",
+      "title": "Release WMO Swift 6 warning on non-@Sendable PushKitBridge closure",
+      "paths": [
+        "ios/Vipi/Notifications/PushKitBridge.swift",
+        "ios/Vipi/Media/CallKitBridge.swift"
+      ],
+      "keywords": [
+        "pushkit",
+        "sendable",
+        "swift6",
+        "wmo",
+        "release",
+        "invokeonmain",
+        "dispatchqueue"
+      ],
+      "wrong_shortcut": "Passing a non-@Sendable closure into DispatchQueue.main.async and verifying only Debug builds.",
+      "required_invariant": "Mark cross-queue callbacks @Sendable and verify Release WMO compiles with zero Swift 6 warnings.",
+      "stop_and_check": [
+        "Is every closure passed to DispatchQueue.main.async or Task marked @Sendable?",
+        "Did you verify Release WMO (-warnings-as-errors) rather than Debug only?"
+      ],
+      "card": "docs/failure-kb/cards/release-debug-hygiene.md"
+    },
+    {
+      "id": "KB-IOS-I12a.2",
+      "platform": "ios",
+      "pattern": "release-hygiene",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "994b4a6f",
+      "fix_sha": "1848981c",
+      "title": "Unguarded MainThreadHangWatchdog class declaration compiled in Release",
+      "paths": [
+        "ios/Vipi/App/MainThreadHangWatchdog.swift",
+        "ios/Vipi/App/VipiApp.swift"
+      ],
+      "keywords": [
+        "mainthreadhangwatchdog",
+        "watchdog",
+        "debug",
+        "release",
+        "vipi_hang_watchdog",
+        "ifdef"
+      ],
+      "wrong_shortcut": "Wrapping call sites in #if DEBUG while leaving the MainThreadHangWatchdog class declaration or env opt-in outside #if DEBUG.",
+      "required_invariant": "Wrap both the watchdog class declaration and every call site/opt-in check inside #if DEBUG.",
+      "stop_and_check": [
+        "Are both the declaration and every caller of this debug helper inside #if DEBUG?",
+        "Could an env var or launch arg trigger this diagnostic code in Release?"
+      ],
+      "card": "docs/failure-kb/cards/release-debug-hygiene.md"
+    },
+    {
+      "id": "KB-IOS-I12a.3",
+      "platform": "ios",
+      "pattern": "release-hygiene",
+      "severity": "P1",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "385f4c65",
+      "fix_sha": "1848981c",
+      "title": "Unguarded XCTestConfigurationFilePath checks shipped in Release",
+      "paths": [
+        "ios/Vipi/Notifications/PushNotifications.swift",
+        "ios/Vipi/App/VipiApp.swift",
+        "ios/Vipi/Notifications/NotificationPromptCoordinator.swift"
+      ],
+      "keywords": [
+        "xctestconfigurationfilepath",
+        "xctest",
+        "debug",
+        "release",
+        "environment",
+        "test hook"
+      ],
+      "wrong_shortcut": "Checking ProcessInfo.processInfo.environment[\"XCTestConfigurationFilePath\"] without #if DEBUG (or copying an unguarded check).",
+      "required_invariant": "All XCTestConfigurationFilePath checks in production targets must reside strictly inside #if DEBUG.",
+      "stop_and_check": [
+        "Is every XCTestConfigurationFilePath check inside #if DEBUG?",
+        "Did you git grep ios/Vipi/ for sibling copies of this env-var hook?"
+      ],
+      "card": "docs/failure-kb/cards/release-debug-hygiene.md"
+    },
+    {
+      "id": "KB-XP-I12b.1",
+      "platform": "both",
+      "pattern": "one-sided-port",
+      "severity": "P1",
+      "origin_bucket": "ONE_SIDED_PORT",
+      "introducing_sha": "137c9c6e",
+      "fix_sha": "18da21d5",
+      "title": "ReceiptLayoutParser.swift drifted from Android token-adjacency fix",
+      "paths": [
+        "ios/VipiCore/Sources/VipiCore/ReceiptLayoutParser.swift",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/chat/ReceiptLayoutParser.kt",
+        "qa/protocol/receipt-currency-vectors-v1.json"
+      ],
+      "keywords": [
+        "receipt",
+        "ocr",
+        "currency",
+        "regex",
+        "yen",
+        "unary minus",
+        "token adjacency",
+        "parity"
+      ],
+      "wrong_shortcut": "Keeping greedy regex currency parsing on one platform after fixing token-adjacency on the twin.",
+      "required_invariant": "Mirror ReceiptLayoutParser logic across Kotlin and Swift and pass shared qa/protocol/receipt-currency-vectors-v1.json on both.",
+      "stop_and_check": [
+        "Did you update both ReceiptLayoutParser.kt and ReceiptLayoutParser.swift together?",
+        "Does qa/protocol/receipt-currency-vectors-v1.json cover this case and pass on both platforms?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-IOS-I13.1",
+      "platform": "ios",
+      "pattern": "queue-interleaving",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "8f54bbc7",
+      "fix_sha": "d118f3a1",
+      "title": "Cold-launch PushKit ghost ring missing TTL check and timeout cancel",
+      "paths": [
+        "ios/Vipi/Notifications/PushKitBridge.swift",
+        "ios/Vipi/Media/CallKitBridge.swift"
+      ],
+      "keywords": [
+        "pushkit",
+        "callkit",
+        "voip",
+        "cold launch",
+        "ttl",
+        "ghost ring",
+        "ring timeout"
+      ],
+      "wrong_shortcut": "Reporting a headless incoming CallKit call without validating remaining offer TTL or cancelling the ring timeout timer.",
+      "required_invariant": "Enforce remaining offer TTL on cold-launch VoIP resolution and always cancel ring timeout timers on answer, end, or reset.",
+      "stop_and_check": [
+        "What happens if an expired VoIP push arrives after a cold launch?",
+        "Is the ring-timeout timer cancelled on every terminal CallKit transition?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-IOS-I13.2",
+      "platform": "ios",
+      "pattern": "variant-consumer-drift",
+      "severity": "P2",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "385f4c65",
+      "fix_sha": "d118f3a1",
+      "title": "Notification requestAuthorization omitted .badge permission",
+      "paths": [
+        "ios/Vipi/Notifications/PushNotifications.swift",
+        "ios/Vipi/Notifications/NotificationPromptCoordinator.swift"
+      ],
+      "keywords": [
+        "badge",
+        "requestauthorization",
+        "unnotifications",
+        "notification permission",
+        "apns"
+      ],
+      "wrong_shortcut": "Requesting [.alert, .sound] without .badge and assuming app icon badges still work.",
+      "required_invariant": "Always request [.alert, .sound, .badge] in UNUserNotificationCenter authorization calls and verify on physical hardware.",
+      "stop_and_check": [
+        "Do all requestAuthorization call sites include .badge alongside .alert and .sound?",
+        "Did you verify badge authorization on a real iOS device?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-IOS-I13.3",
+      "platform": "ios",
+      "pattern": "queue-interleaving",
+      "severity": "P0",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "8f54bbc7",
+      "fix_sha": "d118f3a1",
+      "title": "Infinite sealed-receipt retry advanced Double Ratchet on failure",
+      "paths": [
+        "ios/Vipi/Chat/MessagingCore.swift",
+        "ios/Vipi/Chat/ChatSession+PreviewsAndFeedback.swift",
+        "ios/Vipi/Chat/ChatActivityEvents.swift"
+      ],
+      "keywords": [
+        "sealed receipt",
+        "double ratchet",
+        "receipt",
+        "retry",
+        "4xx",
+        "delivery receipt",
+        "cache"
+      ],
+      "wrong_shortcut": "Re-encrypting and retrying sealed receipts after send failures without persisting the encrypted envelope or dropping terminal 4xx responses.",
+      "required_invariant": "Persist the encrypted sealed-receipt envelope before sending so retries never advance the Double Ratchet, and drop terminal 4xx errors.",
+      "stop_and_check": [
+        "Does a transient send failure reuse the cached ciphertext instead of calling ratchet encrypt again?",
+        "Are permanent 4xx statuses dropped instead of retried forever?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-IOS-I13.4",
+      "platform": "both",
+      "pattern": "state-overload",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "8f54bbc7",
+      "fix_sha": "d118f3a1",
+      "title": ">25 group 2nd-reinstall lockout from overloaded identity-change marker",
+      "paths": [
+        "ios/Vipi/Crypto/SignalKeys.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/crypto/SignalKeys.kt",
+        "ios/Vipi/Groups/GroupsV2SenderKeys.swift",
+        "qa/protocol/groups-v2-vectors-v1.json"
+      ],
+      "keywords": [
+        "signalkeys",
+        "identity-change",
+        "reinstall",
+        "acceptedunverifiedmarker",
+        "large group",
+        "gv2",
+        "marker"
+      ],
+      "wrong_shortcut": "Checking \"identity-change\" != nil to block auto-accept, conflating auto-accepted unverified keys [2] with unreviewed alerts [1].",
+      "required_invariant": "Represent unreviewed [1] vs accepted-unverified [2] with explicit typed marker values on both iOS and Android and verify via groups-v2-vectors-v1.json.",
+      "stop_and_check": [
+        "Does this check distinguish unreviewed [1] from accepted-unverified [2] instead of testing marker != nil?",
+        "Are SignalKeys.swift, SignalKeys.kt, and groups-v2-vectors-v1.json aligned?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-IOS-I14.1",
+      "platform": "ios",
+      "pattern": "lifecycle-lock",
+      "severity": "P2",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "a11d3106",
+      "fix_sha": "b3955fbf",
+      "title": "Stuck Immersion Reader spinner from missing load/extract timeouts",
+      "paths": [
+        "ios/Vipi/Immersion/ImmersionBrowserModel.swift",
+        "ios/Vipi/Immersion/ImmersionBrowserView.swift",
+        "ios/Vipi/Immersion/ImmersionReaderView.swift"
+      ],
+      "keywords": [
+        "reader",
+        "spinner",
+        "timeout",
+        "wkwebview",
+        "immersion browser",
+        "extract"
+      ],
+      "wrong_shortcut": "Waiting indefinitely on WKWebView page load or JS extraction with no timeout or cancellation token.",
+      "required_invariant": "Bound page load and extraction with explicit readerPageLoadTimeout and fenced readerExtractTimeoutID tokens.",
+      "stop_and_check": [
+        "If the page hangs or redirects mid-extraction, what timer ends the spinner?",
+        "Is the timeout fenced by an ID so a stale timeout cannot cancel a newer extraction?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-IOS-I14.2",
+      "platform": "ios",
+      "pattern": "state-overload",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "a11d3106",
+      "fix_sha": "b3955fbf",
+      "title": "Immersion Reader spoke untranslated source text on translation failure",
+      "paths": [
+        "ios/VipiCore/Sources/VipiCore/ImmersionBrowserCore.swift",
+        "ios/Vipi/Immersion/ImmersionBrowserModel.swift",
+        "ios/Vipi/Immersion/ImmersionBrowserModel+Translation.swift"
+      ],
+      "keywords": [
+        "reader",
+        "untranslated",
+        "fallback",
+        "article.title",
+        "paragraph.text",
+        "chunk",
+        "translation",
+        "tts"
+      ],
+      "wrong_shortcut": "Using ?? article.title, ?? paragraph.text, or catching translation errors and returning raw source chunk text to TTS.",
+      "required_invariant": "Return a typed translation outcome/error; never silently substitute untranslated source text as target speech.",
+      "stop_and_check": [
+        "If translation throws or returns nil, could source text leak into TTS playback?",
+        "Are catch blocks returning an explicit error instead of raw input chunk text?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-IOS-I14.3",
+      "platform": "ios",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "805471f9",
+      "fix_sha": "b3955fbf",
+      "title": "Non-atomic TTS cache sidecars and missing ONNX corrupt-pack self-heal",
+      "paths": [
+        "ios/Vipi/Speech/LocalSpeechPair.swift",
+        "ios/Vipi/Speech/LocalSpeechPair+Joining.swift",
+        "ios/Vipi/Speech/NeuralSpeech.swift",
+        "ios/Vipi/Speech/NeuralVoiceStore.swift"
+      ],
+      "keywords": [
+        "tts",
+        "onnx",
+        "cache",
+        "sidecar",
+        "corrupt",
+        "atomic",
+        "markcorruptpackremoved",
+        "neuralvoice"
+      ],
+      "wrong_shortcut": "Writing TTS cache sidecars non-atomically and leaving corrupt ONNX packs permanently cached on load failure.",
+      "required_invariant": "Write cache/sidecar files atomically and evict corrupt packs via markCorruptPackRemoved so playback self-heals.",
+      "stop_and_check": [
+        "What happens if the process is killed mid-write leaving a truncated cache sidecar?",
+        "Does a corrupt ONNX pack get removed and re-download cleanly on retry?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-IOS-I14.4",
+      "platform": "ios",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "36efa2ce",
+      "fix_sha": "b3955fbf",
+      "title": "Synchronous @MainActor FileManager.copyItem for large video attachments",
+      "paths": [
+        "ios/Vipi/Media/AttachmentRepository.swift",
+        "ios/Vipi/Media/NativeMediaPicker.swift"
+      ],
+      "keywords": [
+        "copyitem",
+        "video",
+        "mainactor",
+        "main thread",
+        "attachment",
+        "0o600",
+        "streaming"
+      ],
+      "wrong_shortcut": "Calling FileManager.copyItem synchronously on @MainActor for multi-hundred-MB videos without 0o600 pre-creation.",
+      "required_invariant": "Stream/chunk large attachment copies off @MainActor and pre-create destination files with 0o600 permissions.",
+      "stop_and_check": [
+        "Does this file copy run completely off @MainActor using bounded chunked streaming?",
+        "Are newly created private media files restricted to 0o600 permissions before writing?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-IOS-I14.5",
+      "platform": "ios",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "64286451",
+      "fix_sha": "b3955fbf",
+      "title": "OggOpusDecoder unbounded while-true loop and SpeechPlayback wait",
+      "paths": [
+        "ios/Vipi/Pronunciation/OggOpusDecoder.swift",
+        "ios/Vipi/Speech/SpeechPlayback.swift",
+        "ios/Vipi/Speech/SpeechPlayback+Scheduling.swift"
+      ],
+      "keywords": [
+        "oggopusdecoder",
+        "ogg",
+        "opus",
+        "while true",
+        "unbounded loop",
+        "speechplayback",
+        "fuzz"
+      ],
+      "wrong_shortcut": "Writing while true codec decode or buffer-drain loops without iteration or wall-clock caps on malformed input.",
+      "required_invariant": "Cap codec decode loops and playback schedule waits with explicit iteration and duration budgets.",
+      "stop_and_check": [
+        "Can a malformed or truncated Ogg/Opus stream spin this loop indefinitely?",
+        "Is there an explicit iteration or wall-clock bound tested with corrupt input?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-IOS-I15.1",
+      "platform": "ios",
+      "pattern": "lifecycle-lock",
+      "severity": "P0",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "400ced34",
+      "fix_sha": "01333bbe",
+      "title": "0xdead10cc crash from handleNSEVaultCommit reopening SQLite in background",
+      "paths": [
+        "ios/Vipi/Chat/MessageVault.swift",
+        "ios/Vipi/Chat/ChatSession+Lifecycle.swift",
+        "ios/Vipi/Notifications/NotificationServiceProcessor.swift",
+        "ios/Vipi/Groups/GroupsStore.swift"
+      ],
+      "keywords": [
+        "0xdead10cc",
+        "handlensevaultcommit",
+        "messagevault",
+        "nse",
+        "sqlite",
+        "background",
+        "shouldabort"
+      ],
+      "wrong_shortcut": "Reopening SQLite/groups on NSE vault-commit notifications without checking !isInBackground or shouldAbort.",
+      "required_invariant": "Gate every background/NSE-triggered MessageVault reopen behind !isInBackground and shouldAbort transaction checks.",
+      "stop_and_check": [
+        "Did you check git grep -l MessageVault -- ios/ for every caller reopened by NSE commits?",
+        "What prevents SQLite from opening while the app is transitioning to .background?"
+      ],
+      "card": "docs/failure-kb/cards/ios-vault-and-background-locks.md"
+    },
+    {
+      "id": "KB-IOS-I15.2",
+      "platform": "ios",
+      "pattern": "lifecycle-lock",
+      "severity": "P0",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "d300fb6a",
+      "fix_sha": "01333bbe",
+      "title": "0xdead10cc in ChatReadLedger flush and rapid-scroll read-receipt drop",
+      "paths": [
+        "ios/Vipi/Chat/ChatActivityEvents.swift",
+        "ios/Vipi/Chat/MessageVault.swift"
+      ],
+      "keywords": [
+        "0xdead10cc",
+        "chatreadledger",
+        "chatactivityevents",
+        "read receipt",
+        "notedseen",
+        "pendingnoteids",
+        "messagevault"
+      ],
+      "wrong_shortcut": "Letting ChatReadLedger hold raw MessageVault with no background abort guard and no notedSeen/pendingNoteIDs fence.",
+      "required_invariant": "Guard ChatReadLedger vault flushes with background abort checks and fence seen IDs with notedSeen/pendingNoteIDs across rapid scroll.",
+      "stop_and_check": [
+        "Can ChatReadLedger access MessageVault after scenePhase enters .background?",
+        "Are rapid-scroll visible IDs fenced against duplicate or dropped flushes?"
+      ],
+      "card": "docs/failure-kb/cards/ios-vault-and-background-locks.md"
+    },
+    {
+      "id": "KB-IOS-I15.3",
+      "platform": "ios",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "d7ea5fd2",
+      "fix_sha": "01333bbe",
+      "title": "CallKit providerDidReset race: resetEpoch missed in 3 async PushKitBridge tasks",
+      "paths": [
+        "ios/Vipi/Notifications/PushKitBridge.swift",
+        "ios/Vipi/Media/CallKitBridge.swift"
+      ],
+      "keywords": [
+        "resetepoch",
+        "providerdidreset",
+        "pushkitbridge",
+        "startvoipwatchdog",
+        "startvoipresolutiontask",
+        "headless",
+        "callkit"
+      ],
+      "wrong_shortcut": "Adding resetEpoch in one path while forgetting startVoipWatchdog, startVoipResolutionTask, and handleResolvedHeadlessOffer.",
+      "required_invariant": "Capture requestResetEpoch before every async hop in PushKitBridge and re-verify it after await/dispatch before mutating CallKit.",
+      "stop_and_check": [
+        "Did you audit startVoipWatchdog, startVoipResolutionTask, and handleResolvedHeadlessOffer together?",
+        "If providerDidReset fires while an async task is suspended, does that task exit cleanly without mutating CallKit?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-IOS-I15.4",
+      "platform": "ios",
+      "pattern": "release-hygiene",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "9a23980e",
+      "fix_sha": "01333bbe",
+      "title": "Unguarded -vipi- launch-arg auth/refresh bypass in Release",
+      "paths": [
+        "ios/Vipi/App/VipiApp.swift",
+        "ios/Vipi/App/AppState.swift",
+        "ios/Vipi/Auth/IdentityModels.swift",
+        "ios/Vipi/App/ConnectedChatRoot.swift"
+      ],
+      "keywords": [
+        "-vipi-",
+        "launch arg",
+        "arguments",
+        "debug",
+        "release",
+        "auth refresh",
+        "bypass"
+      ],
+      "wrong_shortcut": "Inspecting arguments.contains { $0.hasPrefix(\"-vipi-\") } outside #if DEBUG, letting flags bypass auth refresh in Release.",
+      "required_invariant": "Guard every -vipi- launch-argument check in production code strictly inside #if DEBUG.",
+      "stop_and_check": [
+        "Is every -vipi- argument inspection in ios/Vipi/ strictly wrapped in #if DEBUG?",
+        "Did you git grep ios/Vipi/ for sibling copies before finishing?"
+      ],
+      "card": "docs/failure-kb/cards/release-debug-hygiene.md"
+    },
+    {
+      "id": "KB-IOS-I16.1",
+      "platform": "ios",
+      "pattern": "sibling-branch",
+      "severity": "P0",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "feba08a6",
+      "fix_sha": "f215abe6",
+      "title": "0xdead10cc via ConversationImmersion.warmTask accessing MessageVault in background",
+      "paths": [
+        "ios/Vipi/Immersion/ConversationImmersion.swift",
+        "ios/Vipi/Immersion/ConversationImmersion*.swift",
+        "ios/Vipi/Immersion/ConversationImmersion+Queue.swift",
+        "ios/Vipi/Immersion/ConversationImmersion+Cache.swift",
+        "ios/Vipi/Chat/MessageVault.swift"
+      ],
+      "keywords": [
+        "0xdead10cc",
+        "warmtask",
+        "conversationimmersion",
+        "messagevault",
+        "shouldabort",
+        "background"
+      ],
+      "wrong_shortcut": "Fixing named vault crashes in I5/I15 while leaving ConversationImmersion.warmTask touching MessageVault without shouldAbort.",
+      "required_invariant": "Cancel warmTask on background and guard every MessageVault transaction inside ConversationImmersion with shouldAbort.",
+      "stop_and_check": [
+        "Does ConversationImmersion.warmTask cancel immediately on .background and check shouldAbort?",
+        "Have all ConversationImmersion+*.swift extensions been audited for raw MessageVault calls?"
+      ],
+      "card": "docs/failure-kb/cards/ios-vault-and-background-locks.md"
+    },
+    {
+      "id": "KB-IOS-I16.2",
+      "platform": "ios",
+      "pattern": "sibling-branch",
+      "severity": "P0",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "feba08a6",
+      "fix_sha": "f215abe6",
+      "title": "0xdead10cc via uncancelled ChatSession.translationReplay querying MessageVault",
+      "paths": [
+        "ios/Vipi/Chat/ChatSession.swift",
+        "ios/Vipi/Chat/ChatSession+Immersion.swift",
+        "ios/Vipi/Chat/ConversationHistory.swift",
+        "ios/Vipi/Chat/MessageVault.swift"
+      ],
+      "keywords": [
+        "0xdead10cc",
+        "translationreplay",
+        "chatsession",
+        "messagevault",
+        "background",
+        "cancel"
+      ],
+      "wrong_shortcut": "Leaving long-lived replay tasks running across scenePhase transitions to .background without vault abort guards.",
+      "required_invariant": "Cancel ChatSession.translationReplay on background entry and re-check shouldAbort before every MessageVault query.",
+      "stop_and_check": [
+        "Is translationReplay cancelled on scenePhase == .background?",
+        "Can a queued iteration query MessageVault after suspension begins?"
+      ],
+      "card": "docs/failure-kb/cards/ios-vault-and-background-locks.md"
+    },
+    {
+      "id": "KB-IOS-I16.3",
+      "platform": "ios",
+      "pattern": "sibling-branch",
+      "severity": "P0",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "ae31202a",
+      "fix_sha": "f215abe6",
+      "title": "0xdead10cc via registeringChatFeatures persisting to MessageVault on background",
+      "paths": [
+        "ios/Vipi/Chat/ChatSession+Lifecycle.swift",
+        "ios/Vipi/Chat/ChatSession+Messaging.swift",
+        "ios/Vipi/Chat/MessageVault.swift"
+      ],
+      "keywords": [
+        "0xdead10cc",
+        "registeringchatfeatures",
+        "chatsession",
+        "messagevault",
+        "background"
+      ],
+      "wrong_shortcut": "Allowing background feature-registration tasks to persist directly into MessageVault without checking app background state.",
+      "required_invariant": "Gate registeringChatFeatures vault writes behind the single background-safe MessageVault capability check.",
+      "stop_and_check": [
+        "Did you audit registeringChatFeatures and every other Task inside ChatSession+Lifecycle.swift?",
+        "Can this write acquire a SQLite lock while suspended?"
+      ],
+      "card": "docs/failure-kb/cards/ios-vault-and-background-locks.md"
+    },
+    {
+      "id": "KB-IOS-I16.4",
+      "platform": "ios",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "d118f3a1",
+      "fix_sha": "f215abe6",
+      "title": "Partial-cache read-receipt stranding in ChatActivityEvents.swift",
+      "paths": [
+        "ios/Vipi/Chat/ChatActivityEvents.swift",
+        "ios/Vipi/Chat/MessagingCore.swift",
+        "ios/Vipi/Chat/ChatSession+PreviewsAndFeedback.swift"
+      ],
+      "keywords": [
+        "partial cache",
+        "read receipt",
+        "chatactivityevents",
+        "drain",
+        "sealed receipt",
+        "strict progress"
+      ],
+      "wrong_shortcut": "Adding partial-batch cached sealed acks without looping the caller on strict forward progress until all pending IDs drain.",
+      "required_invariant": "Loop sealed-receipt batch sends on strict progress (remaining shrinks each pass) until drained or blocked on a non-terminal error.",
+      "stop_and_check": [
+        "When the cache returns a partial ack (e.g. 2 of 5 IDs), does the caller loop to drain the remaining 3?",
+        "Is termination guaranteed if progress stops (strict-progress guard)?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-IOS-I16b.1",
+      "platform": "ios",
+      "pattern": "ui-ownership-refactor",
+      "severity": "P0",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "0a2c6054",
+      "fix_sha": "c45c2469",
+      "title": "P0 ScrollPosition inside @Observable FriendConversationUIState caused CPU spin",
+      "paths": [
+        "ios/Vipi/Chat/FriendConversationUIState.swift",
+        "ios/Vipi/Chat/FriendConversationTimeline.swift",
+        "ios/Vipi/Chat/FriendConversationScrolling.swift",
+        "ios/Vipi/Chat/FriendConversationView.swift",
+        "ios/Vipi/Groups/GroupConversationUIState.swift",
+        "ios/Vipi/Groups/GroupConversationView.swift"
+      ],
+      "keywords": [
+        "scrollposition",
+        "observable",
+        "uistate",
+        "bindable",
+        "cpu spin",
+        "cpu_resource",
+        "focusstate",
+        "scrollviewproxy",
+        "textselection",
+        "i10b"
+      ],
+      "wrong_shortcut": "Moving ScrollPosition (or FocusState/TextSelection) into an @Observable UIState object with .scrollPosition(Bindable(ui).position) to satisfy a lint count.",
+      "required_invariant": "Keep SwiftUI-owned view state (ScrollPosition, FocusState, ScrollViewProxy, TextSelection) as private @State on the owning View; never place it inside @Observable.",
+      "stop_and_check": [
+        "Am I declaring or moving ScrollPosition, FocusState, ScrollViewProxy, or TextSelection into @Observable?",
+        "Does any .scrollPosition(Bindable(...)) binding mutate @Observable state on every scroll frame?",
+        "Did you verify 0 cpu_resource kills and normal idle CPU on a physical iPhone SE?"
+      ],
+      "card": "docs/failure-kb/cards/ui-state-scroll-and-layout.md"
+    },
+    {
+      "id": "KB-IOS-I16b.2",
+      "platform": "ios",
+      "pattern": "ui-ownership-refactor",
+      "severity": "P2",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "c86f3721",
+      "fix_sha": "c45c2469",
+      "title": "Chatting is paused banner overlapped content on 375pt iPhone SE",
+      "paths": [
+        "ios/Vipi/App/ConnectedChatRoot.swift",
+        "ios/Vipi/App/HomeView.swift",
+        "ios/Vipi/Chat/ChatFooterModeBar.swift"
+      ],
+      "keywords": [
+        "safeareainset",
+        "banner",
+        "overlap",
+        "375pt",
+        "iphone se",
+        "hstack",
+        "chatting is paused",
+        "layout"
+      ],
+      "wrong_shortcut": "Placing non-wrapping HStack buttons inside .safeAreaInset(edge: .top) tested only on wide simulators.",
+      "required_invariant": "Design banners and insets to wrap/stack gracefully at 375pt width and large Dynamic Type, verified via real iPhone SE screenshot.",
+      "stop_and_check": [
+        "Does this .safeAreaInset or HStack wrap cleanly at 375pt width with Dynamic Type?",
+        "Did you inspect a real iPhone SE screenshot after the edit?"
+      ],
+      "card": "docs/failure-kb/cards/ui-state-scroll-and-layout.md"
+    },
+    {
+      "id": "KB-AND-A8.1",
+      "platform": "android",
+      "pattern": "ui-ownership-refactor",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "9cc03b54",
+      "fix_sha": "45dd424a",
+      "title": "ChatFooterModeBar SubcomposeLayout crash and large-font clipping",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/chat/ChatFooterModeBar.kt"
+      ],
+      "keywords": [
+        "chatfootermodebar",
+        "subcomposelayout",
+        "boxwithconstraints",
+        "intrinsicsize",
+        "fontscale",
+        "clipping",
+        "compose",
+        "layout"
+      ],
+      "wrong_shortcut": "Using rigid Box + Row sizing assumed to fit fontScale=1.0 on wide screens.",
+      "required_invariant": "Use BoxWithConstraints + IntrinsicSize.Min with stacking fallback (shouldStackModeSegment) for narrow width and fontScale >= 1.3.",
+      "stop_and_check": [
+        "Does this Compose bar stay unclipped and crash-free at narrow width and fontScale=1.3+?",
+        "Did you avoid unsafe SubcomposeLayout nesting inside intrinsic measurement?"
+      ],
+      "card": "docs/failure-kb/cards/ui-state-scroll-and-layout.md"
+    },
+    {
+      "id": "KB-XP-A11.1",
+      "platform": "both",
+      "pattern": "one-sided-port",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "7ae62642",
+      "fix_sha": "32cc3d5f",
+      "title": "Receipt OCR greedy regex bound yen symbol left to quantity (600x undercharge)",
+      "paths": [
+        "android/core/src/main/kotlin/co/fallsoft/vipi/chat/ReceiptLayoutParser.kt",
+        "ios/VipiCore/Sources/VipiCore/ReceiptLayoutParser.swift",
+        "qa/protocol/receipt-currency-vectors-v1.json"
+      ],
+      "keywords": [
+        "receipt",
+        "ocr",
+        "regex",
+        "currency",
+        "3-dec",
+        "discount",
+        "negative",
+        "undercharge",
+        "tabsplit"
+      ],
+      "wrong_shortcut": "Using greedy regex matching across whitespace (binding ¥ left to quantity 2 in \"2 ¥1,200\") without shared currency vectors.",
+      "required_invariant": "Use token-adjacency parsing covering 3-decimal currencies, unary minus, and discounts pinned in receipt-currency-vectors-v1.json.",
+      "stop_and_check": [
+        "How does this parser handle \"2 ¥1,200\", 3-decimal currencies (BHD/KWD), and negative discount rows?",
+        "Do both Kotlin and Swift pass all shared receipt-currency-vectors-v1.json cases?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A11.2",
+      "platform": "android",
+      "pattern": "state-overload",
+      "severity": "P2",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "7ae62642",
+      "fix_sha": "32cc3d5f",
+      "title": "TabSplitSheet currency-switch stale strings, serviceInput, and 32-participant cap",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/chat/TabSplitSheet.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/TabSplitCards.kt",
+        "ios/Vipi/Chat/TabSplitSheet.swift"
+      ],
+      "keywords": [
+        "tabsplit",
+        "currency switch",
+        "minor unit",
+        "serviceinput",
+        "participant cap",
+        "32"
+      ],
+      "wrong_shortcut": "Retaining raw minor-scaled strings when switching currencies between decimal exponents and omitting participant bounds.",
+      "required_invariant": "Re-format/clear minor-unit inputs cleanly on currency exponent change, keep serviceInput editable, and enforce the 32-participant cap.",
+      "stop_and_check": [
+        "When switching from JPY (0 decimals) to USD (2) or KWD (3), are input strings safely rescaled or cleared?",
+        "Is the 32-participant cap enforced consistently on both Android and iOS?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-XP-A11.3",
+      "platform": "both",
+      "pattern": "one-sided-port",
+      "severity": "P0",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "7ae62642",
+      "fix_sha": "32cc3d5f",
+      "title": "Missing canonical UUID and payment-request authorization check (spoof risk)",
+      "paths": [
+        "android/core/src/main/kotlin/co/fallsoft/vipi/chat/PaymentProfileCore.kt",
+        "ios/VipiCore/Sources/VipiCore/PaymentProfileCore.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/TabSplitCards.kt",
+        "ios/Vipi/Chat/TabSplitCards.swift"
+      ],
+      "keywords": [
+        "payment_request",
+        "spoof",
+        "parsecanonicaluuid",
+        "isauthorizedpaymentrequest",
+        "creditor",
+        "uuid"
+      ],
+      "wrong_shortcut": "Rendering or accepting incoming payment_request cards without canonical UUID validation and sender/creditor authorization.",
+      "required_invariant": "Validate every payment_request with parseCanonicalUuid and isAuthorizedPaymentRequest identically on Kotlin and Swift.",
+      "stop_and_check": [
+        "Could a non-creditor sender spoof a payment_request card or pass a non-canonical UUID?",
+        "Do Android and iOS enforce the exact same authorization predicate?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A12.1",
+      "platform": "android",
+      "pattern": "variant-consumer-drift",
+      "severity": "P0",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "55b0272a",
+      "fix_sha": "95972471",
+      "title": "P0 CallForegroundService 2-arg startForeground() crash on Android 14+",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/media/CallForegroundService.kt"
+      ],
+      "keywords": [
+        "startforeground",
+        "foregroundservicetype",
+        "callforegroundservice",
+        "missingforegroundservicetypeexception",
+        "android 14",
+        "mic permission"
+      ],
+      "wrong_shortcut": "Adding a 2-arg startForeground(id, notif) fallback when microphone permission is denied.",
+      "required_invariant": "Pass explicit foregroundServiceType on every startForeground(...) call for targetSdk >= 34 (zero 2-arg fallbacks).",
+      "stop_and_check": [
+        "Does every startForeground call pass an explicit API 34+ foregroundServiceType?",
+        "What happens on a real Pixel 6 when a call starts without RECORD_AUDIO permission?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-AND-A12.2",
+      "platform": "android",
+      "pattern": "queue-interleaving",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "55b0272a",
+      "fix_sha": "95972471",
+      "title": "Lock-screen incoming call STUN-only TURN lease failure",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceCallTurnLease.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceCallController.kt"
+      ],
+      "keywords": [
+        "turn",
+        "stun",
+        "turnfromfallback",
+        "lock screen",
+        "webrtc",
+        "ice",
+        "warmup",
+        "lease"
+      ],
+      "wrong_shortcut": "Proceeding immediately with STUN-only ICE candidates without pre-ring TURN warmup lease/await on lock-screen calls.",
+      "required_invariant": "Await pre-ring TURN warmup lease before falling back to STUN-only candidates on background/lock-screen incoming calls.",
+      "stop_and_check": [
+        "On a lock-screen call over cellular/NAT, does ICE wait for the TURN lease warmup?",
+        "Did you test real lock-screen WebRTC calling on Pixel 6?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-AND-A12.3",
+      "platform": "android",
+      "pattern": "queue-interleaving",
+      "severity": "P0",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "55b0272a",
+      "fix_sha": "95972471",
+      "title": "Infinite sealed-receipt retry advancing Double Ratchet on swallowed Exception",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSessionLifecycle.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/SealedReceiptOutbox.kt"
+      ],
+      "keywords": [
+        "sealed receipt",
+        "double ratchet",
+        "sealedreceiptoutbox",
+        "catch",
+        "swallow",
+        "4xx",
+        "retry"
+      ],
+      "wrong_shortcut": "Swallowing send exceptions without persisting the encrypted sealed-receipt envelope or dropping terminal 4xx responses.",
+      "required_invariant": "Cache the encrypted envelope in SealedReceiptOutbox before send, never swallow errors silently, and drop terminal 4xx responses.",
+      "stop_and_check": [
+        "Does a retried sealed receipt reuse the cached envelope instead of advancing the Double Ratchet?",
+        "Are permanent 4xx statuses dropped cleanly instead of spinning forever?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-AND-A12.4",
+      "platform": "android",
+      "pattern": "variant-consumer-drift",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "86595918",
+      "fix_sha": "95972471",
+      "title": "GV2 identity unblock left group-sk-skip backoff entry unpurged",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2SkdmDistributor.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2BootstrapRecovery.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2SenderKeys.kt"
+      ],
+      "keywords": [
+        "group-sk-skip",
+        "kind_sk_skip",
+        "backoff",
+        "purge",
+        "skdm",
+        "identity recovery",
+        "device swap",
+        "gv2"
+      ],
+      "wrong_shortcut": "Adding a skip backoff entry without purging it in identity-recovery and SKDM device-swap paths.",
+      "required_invariant": "Purge group-sk-skip / KIND_SK_SKIP backoff entries whenever identity recovery or SKDM device swap completes.",
+      "stop_and_check": [
+        "When a peer swaps devices or recovers identity, is every group-sk-skip backoff entry purged?",
+        "Do shared groups-v2-vectors-v1.json tests verify the post-recovery purge?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-AND-A13.1",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "f9074fee",
+      "fix_sha": "801a83c3",
+      "title": "Process restore opened authenticated screens while userID == null",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/app/VipiModel.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/app/AppNavigation.kt"
+      ],
+      "keywords": [
+        "process restore",
+        "key_nav_screen",
+        "guestsafescreens",
+        "activeuserid",
+        "userid",
+        "null",
+        "guest"
+      ],
+      "wrong_shortcut": "Returning saved KEY_NAV_SCREEN during lazy startup when activeUserId == null without filtering against guestSafeScreens.",
+      "required_invariant": "Filter every restored screen through the single guestSafeScreens predicate whenever activeUserId/userID is null.",
+      "stop_and_check": [
+        "If the OS kills the process and restores with activeUserId == null, can an auth-only screen open?",
+        "Did you test real process-death restore (am kill -> relaunch)?"
+      ],
+      "card": "docs/failure-kb/cards/auth-restore-and-escape-hatches.md"
+    },
+    {
+      "id": "KB-AND-A13.2",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "d09c8584",
+      "fix_sha": "801a83c3",
+      "title": "forceClearDeviceAndSignOut skipped sign-out on loadFailed / record == null",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/auth/AccountDeletion.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/auth/AccountDeletionScreen.kt"
+      ],
+      "keywords": [
+        "forcecleardeviceandsignout",
+        "loadfailed",
+        "record == null",
+        "sign out",
+        "escape hatch",
+        "deletion"
+      ],
+      "wrong_shortcut": "Guarding signOut(record.userID) strictly inside if (record != null), trapping users with corrupted deletion state.",
+      "required_invariant": "Always allow forceClearDeviceAndSignOut to wipe local state and sign out even when loadFailed is true or record == null.",
+      "stop_and_check": [
+        "If deletion storage fails to load (loadFailed == true, record == null), can the user still sign out and wipe the device?",
+        "Is there a unit test for the record == null escape hatch?"
+      ],
+      "card": "docs/failure-kb/cards/auth-restore-and-escape-hatches.md"
+    },
+    {
+      "id": "KB-AND-A13.3",
+      "platform": "both",
+      "pattern": "variant-consumer-drift",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "d09c8584",
+      "fix_sha": "801a83c3",
+      "title": "AccountDeletionService.probeAccount ignored HTTP 403 account_deleted",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/auth/AccountDeletion.kt",
+        "ios/Vipi/Auth/AccountDeletion.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/transport/VipiErrorCopy.kt",
+        "ios/Vipi/Transport/VipiErrorCopy.swift"
+      ],
+      "keywords": [
+        "403",
+        "account_deleted",
+        "probeaccount",
+        "404",
+        "410",
+        "account deletion"
+      ],
+      "wrong_shortcut": "Handling only HTTP 404/410 as account-deleted and leaving 403 account_deleted stuck in retry/probe loops.",
+      "required_invariant": "Treat HTTP 403 account_deleted identically to 404/410 in probeAccount on both Android and iOS.",
+      "stop_and_check": [
+        "Does probeAccount recognize HTTP 403 with code account_deleted on both Android and iOS?",
+        "Do error-code tests verify 403 account_deleted alongside 404 and 410?"
+      ],
+      "card": "docs/failure-kb/cards/auth-restore-and-escape-hatches.md"
+    },
+    {
+      "id": "KB-AND-A13.4",
+      "platform": "android",
+      "pattern": "queue-interleaving",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "a11d3106",
+      "fix_sha": "801a83c3",
+      "title": "ImmersionBrowserBridge init race from missing navigationEpoch reset",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserBridge.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/ImmersionBrowserScreen.kt"
+      ],
+      "keywords": [
+        "immersionbrowserbridge",
+        "navigationepoch",
+        "bridgehello",
+        "onpagestarted",
+        "webview",
+        "init race"
+      ],
+      "wrong_shortcut": "Accepting bridgeHello callbacks without incrementing and checking a monotonic navigationEpoch on onPageStarted.",
+      "required_invariant": "Increment navigationEpoch in onPageStarted and drop any bridgeHello/init message whose epoch does not match current.",
+      "stop_and_check": [
+        "If a previous page sends a delayed bridgeHello after navigation starts, is it ignored via navigationEpoch?",
+        "Is there a test verifying stale-epoch rejection?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A14.1",
+      "platform": "android",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "ORIGINAL_IMPL",
+      "introducing_sha": "428d6cb9",
+      "fix_sha": "4bec01ca",
+      "title": "PrivateSpeechCache.erase() ordering bug and swallowed failures",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/speech/PrivateSpeechCache.kt"
+      ],
+      "keywords": [
+        "privatespeechcache",
+        "erase",
+        "finally",
+        "swallow",
+        "runcatching",
+        "pool",
+        "lease"
+      ],
+      "wrong_shortcut": "Swallowing directory-delete errors and running pool clear / lease invalidation outside finally.",
+      "required_invariant": "Guarantee pool clear and lease invalidation in finally ordering and propagate erase failures explicitly.",
+      "stop_and_check": [
+        "If directory deletion throws, are the in-memory pool and leases still cleared in finally?",
+        "Does erase() report failures instead of swallowing them with empty catch or runCatching().getOrNull()?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A14.2",
+      "platform": "android",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "73cb873f",
+      "fix_sha": "4bec01ca",
+      "title": "VoiceNotePlaybackController clobbered active call AudioManager routing",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/media/VoiceNotePlaybackController.kt",
+        "ios/Vipi/Media/VoiceNotePlaybackController.swift"
+      ],
+      "keywords": [
+        "voicenoteplaybackcontroller",
+        "audiomanager",
+        "communicationdevice",
+        "proximity",
+        "earpiece",
+        "isvoicecallactive",
+        "call audio"
+      ],
+      "wrong_shortcut": "Changing AudioManager.mode or communicationDevice on proximity changes without checking CallAudioArbitration.isVoiceCallActive.",
+      "required_invariant": "Guard every voice-note audio-route mutation behind !CallAudioArbitration.isVoiceCallActive and verify on Pixel 6 during a call.",
+      "stop_and_check": [
+        "Does voice-note proximity switching stand down when a voice call is active?",
+        "Did you test active-call + voice-note proximity on real hardware?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A14.3",
+      "platform": "android",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "55b0272a",
+      "fix_sha": "4bec01ca",
+      "title": "MediaMetadataStripper 134 MB peak-heap spike from dual 4K ARGB_8888 bitmaps",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/media/MediaMetadataStripper.kt"
+      ],
+      "keywords": [
+        "mediametadatastripper",
+        "bitmap",
+        "png",
+        "4096",
+        "2048",
+        "argb_8888",
+        "oom",
+        "recycle",
+        "heap"
+      ],
+      "wrong_shortcut": "Holding two 4096px ARGB_8888 bitmaps resident simultaneously while flattening alpha before JPEG compression.",
+      "required_invariant": "Cap PNG decode dimensions (MAX_PNG_DIMENSION = 2048) and eagerly recycle the source bitmap as soon as flattening completes.",
+      "stop_and_check": [
+        "Can two full-resolution bitmaps remain alive simultaneously on the heap?",
+        "Is the replaced bitmap eagerly recycled in finally / right after flatten?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A14.4",
+      "platform": "android",
+      "pattern": "test-assumption",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "adc59e74",
+      "fix_sha": "4bec01ca",
+      "title": "Offline STT produced static by assuming 16-bit PCM instead of KEY_PCM_ENCODING",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/media/AndroidOfflineVoiceTranscriber.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/OggOpusDecoder.kt"
+      ],
+      "keywords": [
+        "pcm",
+        "key_pcm_encoding",
+        "encoding_pcm_float",
+        "mediacodec",
+        "stt",
+        "static",
+        "transcriber"
+      ],
+      "wrong_shortcut": "Assuming MediaCodec always emits 16-bit signed PCM without inspecting MediaFormat.KEY_PCM_ENCODING.",
+      "required_invariant": "Inspect MediaFormat.KEY_PCM_ENCODING on output format changes and convert ENCODING_PCM_FLOAT cleanly.",
+      "stop_and_check": [
+        "Does this decoder check MediaFormat.KEY_PCM_ENCODING instead of assuming 16-bit PCM?",
+        "Is there a fixture test covering ENCODING_PCM_FLOAT?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-AND-A14.5",
+      "platform": "android",
+      "pattern": "lifecycle-lock",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "41f4fc60",
+      "fix_sha": "4bec01ca",
+      "title": "MicCapture leaked AudioRecordingCallback when stop failed outside finally",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/media/MicCapture.kt"
+      ],
+      "keywords": [
+        "miccapture",
+        "audiorecordingcallback",
+        "unregister",
+        "finally",
+        "abandon",
+        "audiofocus",
+        "leak"
+      ],
+      "wrong_shortcut": "Calling unregisterAudioRecordingCallback or focus abandon only on the happy path instead of inside finally.",
+      "required_invariant": "Unregister AudioRecordingCallback and abandon audio focus inside finally across all stop, error, and cancel paths.",
+      "stop_and_check": [
+        "If recording stop/start throws, do unregisterAudioRecordingCallback and focus abandon still execute in finally?",
+        "Is there a fault-injection teardown test?"
+      ],
+      "card": "docs/failure-kb/cards/immersion-speech-media-and-ocr.md"
+    },
+    {
+      "id": "KB-XP-A15.1",
+      "platform": "both",
+      "pattern": "one-sided-port",
+      "severity": "P1",
+      "origin_bucket": "ONE_SIDED_PORT",
+      "introducing_sha": "d118f3a1",
+      "fix_sha": "b78f3259",
+      "title": "Android SignalKeys.kt missed ACCEPTED_UNVERIFIED_MARKER (byteArrayOf(2)) port",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/crypto/SignalKeys.kt",
+        "ios/Vipi/Crypto/SignalKeys.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/PeerPaymentProfileStore.kt",
+        "ios/Vipi/Chat/PeerPaymentProfileStore.swift",
+        "qa/protocol/groups-v2-vectors-v1.json"
+      ],
+      "keywords": [
+        "signalkeys",
+        "accepted_unverified_marker",
+        "bytearrayof(2)",
+        "bytearrayof(1)",
+        "reinstall",
+        "gv2",
+        "one-sided port"
+      ],
+      "wrong_shortcut": "Shipping acceptedUnverifiedMarker on iOS (RC6-I13) while leaving Android SignalKeys.kt writing byteArrayOf(1).",
+      "required_invariant": "Keep ACCEPTED_UNVERIFIED_MARKER (byteArrayOf(2)) / unreviewed (byteArrayOf(1)) identical in SignalKeys.kt and SignalKeys.swift with shared GV2 vectors.",
+      "stop_and_check": [
+        "Are SignalKeys.kt and SignalKeys.swift updated in the same commit with matching marker bytes?",
+        "Does qa/protocol/groups-v2-vectors-v1.json pass on both Kotlin and Swift?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-XP-A15.2",
+      "platform": "both",
+      "pattern": "one-sided-port",
+      "severity": "P1",
+      "origin_bucket": "ONE_SIDED_PORT",
+      "introducing_sha": "0ab85102",
+      "fix_sha": "b78f3259",
+      "title": "Android missed peer-recovery-needed guard and KIND_SK_SKIP backoff port",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2SenderKeys.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsV2SkdmDistributor.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/crypto/GroupsVaultKinds.kt",
+        "ios/Vipi/Groups/GroupsV2SenderKeys.swift",
+        "ios/Vipi/Groups/GroupsV2SenderKeys+Quarantine.swift",
+        "qa/protocol/groups-v2-vectors-v1.json"
+      ],
+      "keywords": [
+        "peer-recovery-needed",
+        "kind_sk_skip",
+        "reason_identity_changed",
+        "skdm",
+        "groupsv2senderkeys",
+        "one-sided port"
+      ],
+      "wrong_shortcut": "Landing peer-recovery-needed and KIND_SK_SKIP backoff logic on iOS alone and assuming Android matches.",
+      "required_invariant": "Mirror peer-recovery-needed skip handling and REASON_IDENTITY_CHANGED KIND_SK_SKIP backoff on both platforms via shared GV2 vectors.",
+      "stop_and_check": [
+        "Are both GroupsV2SenderKeys and GroupsV2SkdmDistributor mirrored across Android and iOS?",
+        "Are peer-recovery-needed and KIND_SK_SKIP tested via shared groups-v2-vectors-v1.json?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-AND-A15.3",
+      "platform": "android",
+      "pattern": "state-overload",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "9cc03b54",
+      "fix_sha": "b78f3259",
+      "title": "Headless lock-screen HANGUP(DECLINED/MISSED) wiped by pendingOutboundSignals.clear()",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/chat/VoiceCallController.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/HeadlessCallHangupFlush.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/IncomingCallActionReceiver.kt"
+      ],
+      "keywords": [
+        "pendingoutboundsignals",
+        "hangup",
+        "declined",
+        "missed",
+        "headless",
+        "lock screen",
+        "clear()"
+      ],
+      "wrong_shortcut": "Storing terminal HANGUP(DECLINED/MISSED) in volatile pendingOutboundSignals that gets cleared on teardown.",
+      "required_invariant": "Persist terminal headless HANGUP signals in a dedicated durable queue (HeadlessCallHangupFlush) independent of pendingOutboundSignals.",
+      "stop_and_check": [
+        "If ChatSession is absent or torn down right after Decline, does HANGUP still flush durably?",
+        "Could pendingOutboundSignals.clear() wipe an unacked terminal HANGUP?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-AND-A15.4",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "89feb870",
+      "fix_sha": "b78f3259",
+      "title": "ensurePushRegistered() unconditionally enabled FCM auto-init bypassing opt-out",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/app/VipiModel.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/PushDelivery.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/VipiMessagingService.kt"
+      ],
+      "keywords": [
+        "isautoinitenabled",
+        "ensurepushregistered",
+        "fcm",
+        "firebasemessaging",
+        "ispushregistrationallowed",
+        "opt-out"
+      ],
+      "wrong_shortcut": "Setting FirebaseMessaging.getInstance().isAutoInitEnabled = true unconditionally without checking isPushRegistrationAllowed.",
+      "required_invariant": "Gate every FCM auto-init toggle and token registration through the single isPushRegistrationAllowed predicate.",
+      "stop_and_check": [
+        "Is isAutoInitEnabled = true gated behind isPushRegistrationAllowed?",
+        "Did you check all callers in VipiModel, PushDelivery, and VipiMessagingService?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-AND-A15.5",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "bae1f103",
+      "fix_sha": "b78f3259",
+      "title": "recoverRetiredRegistration() kept allowed(context) instead of isPushRegistrationAllowed",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/PushDelivery.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/InboxWorker.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSessionLifecycle.kt"
+      ],
+      "keywords": [
+        "recoverretiredregistration",
+        "ispushregistrationallowed",
+        "allowed(context)",
+        "calls-only",
+        "push registration"
+      ],
+      "wrong_shortcut": "Introducing a stricter calls-only isPushRegistrationAllowed predicate in one caller while leaving recoverRetiredRegistration on old allowed(context).",
+      "required_invariant": "Replace every sibling allowed(context) push-registration check with the single isPushRegistrationAllowed predicate.",
+      "stop_and_check": [
+        "Did you git grep allowed(context) and isPushRegistrationAllowed across android/app/src/main/?",
+        "Does recoverRetiredRegistration match ensurePushRegistered eligibility rules?"
+      ],
+      "card": "docs/failure-kb/cards/calls-pushkit-and-fgs.md"
+    },
+    {
+      "id": "KB-AND-A15.6",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "95972471",
+      "fix_sha": "b78f3259",
+      "title": "Partial-cache read-receipt stranding calling sendBatch once instead of drain",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/chat/ChatSessionLifecycle.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/SealedReceiptOutbox.kt"
+      ],
+      "keywords": [
+        "sendbatch",
+        "drainpeerdeliveryreceipts",
+        "sealedreceiptoutbox",
+        "partial cache",
+        "read receipt",
+        "drain"
+      ],
+      "wrong_shortcut": "Calling SealedReceiptOutbox.sendBatch once instead of looping drainPeerDeliveryReceipts when cache returns partial acks.",
+      "required_invariant": "Use drainPeerDeliveryReceipts with strict-progress termination so partial-cache acks never strand remaining IDs.",
+      "stop_and_check": [
+        "If sendBatch acks only a subset of pending IDs from cache, do remaining IDs drain in the same flush?",
+        "Is this verified by a partial-ack property test mirroring iOS I16.4?"
+      ],
+      "card": "docs/failure-kb/cards/crypto-gv2-and-receipts.md"
+    },
+    {
+      "id": "KB-AND-A15b.1",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "FEATURE_WAVE_ADDITION",
+      "introducing_sha": "9a23980e",
+      "fix_sha": "cf7dfb22",
+      "title": "IdentityAuthority omitted max_age=0 and login_hint on email/magic-auth fallback",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/auth/IdentityAuthority.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/auth/Authentication.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/app/MamboAccountSheet.kt"
+      ],
+      "keywords": [
+        "max_age=0",
+        "login_hint",
+        "magic auth",
+        "oauth",
+        "identityauthority",
+        "mamboaccountsheet",
+        "reauthenticate",
+        "wrong account"
+      ],
+      "wrong_shortcut": "Emitting max_age=0 only when reauthenticate == true and dropping login_hint on Magic Auth browser fallback.",
+      "required_invariant": "Use a single auth-URL builder that preserves max_age=0 and login_hint across EMAIL, OAuth, reauth, and Magic Auth fallback paths.",
+      "stop_and_check": [
+        "Does Magic Auth browser fallback pass both max_age=0 and login_hint to prevent silent wrong-account reuse?",
+        "Are EMAIL, OAuth, reauth, and fallback all covered in unit tests?"
+      ],
+      "card": "docs/failure-kb/cards/auth-restore-and-escape-hatches.md"
+    },
+    {
+      "id": "KB-AND-A15b.2",
+      "platform": "android",
+      "pattern": "sibling-branch",
+      "severity": "P1",
+      "origin_bucket": "RC_FIX_REGRESSION",
+      "introducing_sha": "801a83c3",
+      "fix_sha": "cf7dfb22",
+      "title": "SettingsScreen.kt hid Sign out when userID == null under widened outer guard",
+      "paths": [
+        "android/app/src/main/java/co/fallsoft/vipi/app/SettingsScreen.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/app/VipiModel.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/auth/ReauthenticationCard.kt"
+      ],
+      "keywords": [
+        "settingsscreen",
+        "sign out",
+        "signout",
+        "userid",
+        "null",
+        "hide",
+        "profile",
+        "shouldshowsettingssignout",
+        "half-signed-out"
+      ],
+      "wrong_shortcut": "Widening the outer SettingsAccountSection guard to (userID == null && profile == null) while leaving the inner Sign out row gated on if (userID != null).",
+      "required_invariant": "Gate Sign out on the single shouldShowSettingsSignOut predicate so half-signed-out users (userID == null, profile != null) always see Sign out.",
+      "stop_and_check": [
+        "If userID == null while profile != null, is the Sign out action still rendered and actionable?",
+        "Did you audit every inner if (userID != null) / if (profile != null) inside SettingsAccountSection?"
+      ],
+      "card": "docs/failure-kb/cards/auth-restore-and-escape-hatches.md"
+    }
+  ]
+}
