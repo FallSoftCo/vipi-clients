@@ -1,10 +1,15 @@
 import Foundation
 import LibSignalClient
+import os
 
 enum VipiTrustRoot {
     static let productionPublicKeyBase64 = "BT2UGs9mNAgJidHFqXjfnb1RBBumyZPC8mzDUGCVRdI3"
     #if DEBUG
-    nonisolated(unsafe) static var testExtraPublicKeyBase64: String?
+    private static let testExtraPublicKeyLock = OSAllocatedUnfairLock<String?>(initialState: nil)
+    static var testExtraPublicKeyBase64: String? {
+        get { testExtraPublicKeyLock.withLock { $0 } }
+        set { testExtraPublicKeyLock.withLock { $0 = newValue } }
+    }
     #endif
 
     static let productionPublicKey: PublicKey = {

@@ -24,6 +24,11 @@ import VipiCore
             HistoryBackupStore.sweepStagedBackupsOnLaunch()
             LegacyUpgradeCleanup.scheduleLaunchCleanup()
         }
+        #if DEBUG
+        if MainThreadHangWatchdog.shouldAutoStart {
+            MainThreadHangWatchdog.shared.start()
+        }
+        #endif
     }
 
     private func recoverInvitation() {
@@ -91,8 +96,16 @@ import VipiCore
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
+                    #if DEBUG
+                    MainThreadHangWatchdog.shared.stop()
+                    #endif
                     SessionKeepAlive.shared.scheduleIfAuthenticated(authentication: authentication)
                 } else if phase == .active {
+                    #if DEBUG
+                    if MainThreadHangWatchdog.shouldAutoStart {
+                        MainThreadHangWatchdog.shared.start()
+                    }
+                    #endif
                     recoverInvitation()
                     if !QualificationLaunch.shouldIgnoreAuthSessionChange,
                         !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") }),

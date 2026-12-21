@@ -237,6 +237,12 @@ struct ChatMessageArrival {
             messageID: messageID, text: text, source: pair.source, target: pair.target,
             inputLanguage: resolvedInputLanguageOverride(for: messageID), generation: epoch)
     }
+    /// Pure in-memory identity lookup safe to call from SwiftUI `View.body` (never reads `MessageVault`).
+    func memoryIdentity(messageID: String, text: String) -> ImmersionRequestIdentity {
+        .init(
+            messageID: messageID, text: text, source: pair.source, target: pair.target,
+            inputLanguage: inputLanguages[messageID], generation: epoch)
+    }
     func selectInputLanguage(_ language: String?, for id: String) {
         guard !closed, language == nil || [pair.source, pair.target].contains(language!),
             resolvedInputLanguageOverride(for: id) != language
@@ -286,8 +292,10 @@ struct ChatMessageArrival {
     func cached(_ text: String, messageID: String? = nil) -> ImmersionPresentation? {
         cachedTranslation(text, messageID: messageID)?.presentation
     }
+    /// Pure in-memory lookup safe to invoke during `View.body` evaluation (never reads `MessageVault`).
     func cachedTranslation(_ text: String, messageID: String? = nil) -> FullMessageTranslation? {
-        translation(for: identity(messageID: messageID ?? "anonymous", text: text))
+        guard !closed else { return nil }
+        return translations[memoryIdentity(messageID: messageID ?? "anonymous", text: text)]
     }
     func configure(pair: TranslationPair, mode: ImmersionMode = .incremental) async {
         if !closed, self.pair == pair {

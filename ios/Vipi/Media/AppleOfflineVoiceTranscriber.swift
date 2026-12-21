@@ -43,6 +43,17 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
         return min(max(clampedSeconds * 0.75 + 25.0, 25.0), 160.0)
     }
 
+    static func safeTimeMilliseconds(_ time: CMTime) -> Int64 {
+        let seconds = CMTimeGetSeconds(time)
+        guard seconds.isFinite else { return 0 }
+        let millis = (seconds * 1000.0).rounded()
+        guard millis.isFinite else { return 0 }
+        if millis <= 0 { return 0 }
+        let maxAllowed = Double(Int64.max / 2)
+        if millis >= maxAllowed { return Int64.max / 2 }
+        return Int64(millis)
+    }
+
     static func clampSegments(
         _ segments: [VoiceTranscriptSegment],
         audioDurationMs: Int64,
@@ -169,8 +180,8 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
                                 .trimmingCharacters(in: .whitespacesAndNewlines)
                             guard !token.isEmpty else { continue }
                             let timeRange = run.audioTimeRange ?? result.range
-                            let startMs = max(0, Int64((CMTimeGetSeconds(timeRange.start) * 1000.0).rounded()))
-                            let durMs = max(0, Int64((CMTimeGetSeconds(timeRange.duration) * 1000.0).rounded()))
+                            let startMs = Self.safeTimeMilliseconds(timeRange.start)
+                            let durMs = Self.safeTimeMilliseconds(timeRange.duration)
                             segments.append(
                                 VoiceTranscriptSegment(
                                     index: segments.count,

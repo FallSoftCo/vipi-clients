@@ -19,13 +19,18 @@ extension ConversationImmersion {
         )
     }
 
-    private func savedLinkTitle(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
-        guard let vault = cacheVault,
-            let bytes = try? vault.transaction({
-                try vault.get("full-message-translation", linkTitleDurableKey(identity))
+    private nonisolated static func loadSavedLinkTitle(
+        vault: MessageVault,
+        policy: String,
+        durableKey: String,
+        identity: ImmersionRequestIdentity
+    ) -> FullMessageTranslation? {
+        guard
+            let bytes = try? vault.readTransaction({
+                try vault.get("full-message-translation", durableKey)
             }),
             let saved = try? JSONDecoder().decode(MessageTranslationCache.Record.self, from: bytes),
-            saved.policy == linkTitleCachePolicy,
+            saved.policy == policy,
             saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
             saved.source == identity.source,
             saved.target == identity.target,
@@ -36,6 +41,15 @@ extension ConversationImmersion {
             bytes.count <= FullMessageBudget.recordBytes
         else { return nil }
         return saved.value
+    }
+
+    private func savedLinkTitleOffMain(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
+        guard let vault = cacheVault else { return nil }
+        let policy = linkTitleCachePolicy
+        let durableKey = linkTitleDurableKey(identity)
+        return await Task.detached(priority: .userInitiated) {
+            Self.loadSavedLinkTitle(vault: vault, policy: policy, durableKey: durableKey, identity: identity)
+        }.value
     }
 
     private func saveLinkTitle(_ value: FullMessageTranslation, identity: ImmersionRequestIdentity) {
@@ -63,15 +77,38 @@ extension ConversationImmersion {
         linkTitles[identity] = value
     }
 
+    /// Pure in-memory lookup safe to invoke during `View.body` evaluation.
     func cachedLinkTitle(messageID: String, title: String) -> FullMessageTranslation? {
         guard !closed else { return nil }
-        let key = identity(messageID: messageID, text: title)
-        if let resident = linkTitles[key] { return resident }
-        if let stored = savedLinkTitle(key) {
-            rememberLinkTitle(stored, for: key)
-            return stored
+        return linkTitles[memoryIdentity(messageID: messageID, text: title)]
+    }
+
+    private func existingOrStoredLinkTitle(
+        for key: ImmersionRequestIdentity, active: UUID
+    ) async -> FullMessageTranslation? {
+        if let resident = linkTitles[key] {
+            return resident
         }
-        return nil
+        guard let stored = await savedLinkTitleOffMain(key) else { return nil }
+        guard !closed, active == epoch, !Task.isCancelled else { return nil }
+        rememberLinkTitle(stored, for: key)
+        return stored
+    }
+
+    private func isLinkTitleCurrent(_ active: UUID) -> Bool {
+        !closed && active == epoch && !Task.isCancelled
+    }
+
+    private func finalizeLinkTitle(
+        _ base: FullMessageTranslation,
+        for key: ImmersionRequestIdentity,
+        active: UUID
+    ) async -> FullMessageTranslation? {
+        let value = await refreshReading(base, for: key)
+        guard isLinkTitleCurrent(active) else { return nil }
+        saveLinkTitle(value, identity: key)
+        rememberLinkTitle(value, for: key)
+        return value
     }
 
     /// Lazily translates a link preview title strictly via offline local packs without queueing downloads.
@@ -83,19 +120,16 @@ extension ConversationImmersion {
         }
         let active = epoch
         let key = identity(messageID: messageID, text: title)
-        if let existing = cachedLinkTitle(messageID: messageID, title: title) {
+        if let existing = await existingOrStoredLinkTitle(for: key, active: active) {
+            guard isLinkTitleCurrent(active) else { return nil }
             if !hasCurrentReadingState(existing) {
-                let refreshed = await refreshReading(existing, for: key)
-                guard !closed, active == epoch, !Task.isCancelled else { return nil }
-                saveLinkTitle(refreshed, identity: key)
-                rememberLinkTitle(refreshed, for: key)
-                return refreshed
+                return await finalizeLinkTitle(existing, for: key, active: active)
             }
             return existing
         }
 
         let groups = await classifiedGroups(in: title, forcedInput: nil)
-        guard !closed, active == epoch, !Task.isCancelled else { return nil }
+        guard isLinkTitleCurrent(active) else { return nil }
         let input: String = {
             if groups.count == 1, let single = groups.first {
                 return LocalLanguageCatalog.codes.contains(single.language) ? single.language : pair.source
@@ -106,8 +140,8 @@ extension ConversationImmersion {
         if input == pair.target {
             let meaning = await resolveReverseMeaning(
                 title, active: active, timeout: min(fullTranslationTimeout, .seconds(6)), priority: false
-            ) { !closed && active == epoch && !Task.isCancelled }
-            guard !closed, active == epoch, !Task.isCancelled else { return nil }
+            ) { self.isLinkTitleCurrent(active) }
+            guard isLinkTitleCurrent(active) else { return nil }
             let base = FullMessageTranslation(
                 original: title,
                 practiceText: title,
@@ -116,16 +150,12 @@ extension ConversationImmersion {
                 practiceLanguage: pair.target,
                 meaningLanguage: pair.source
             )
-            let value = await refreshReading(base, for: key)
-            guard !closed, active == epoch, !Task.isCancelled else { return nil }
-            saveLinkTitle(value, identity: key)
-            rememberLinkTitle(value, for: key)
-            return value
+            return await finalizeLinkTitle(base, for: key, active: active)
         }
 
         let direction = TranslationPair(source: input, target: pair.target)
         guard direction.valid, await modelStatus(direction) == .installed else { return nil }
-        guard !closed, active == epoch, !Task.isCancelled else { return nil }
+        guard isLinkTitleCurrent(active) else { return nil }
         do {
             let actual = try await enqueue(
                 title,
@@ -134,8 +164,7 @@ extension ConversationImmersion {
                 timeout: min(fullTranslationTimeout, .seconds(6)),
                 priority: false
             ).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !closed, active == epoch, !Task.isCancelled,
-                !actual.isEmpty, actual.utf8.count <= FullMessageBudget.recordBytes
+            guard isLinkTitleCurrent(active), !actual.isEmpty, actual.utf8.count <= FullMessageBudget.recordBytes
             else { return nil }
             let base = FullMessageTranslation(
                 original: title,
@@ -145,11 +174,7 @@ extension ConversationImmersion {
                 practiceLanguage: pair.target,
                 meaningLanguage: pair.source
             )
-            let value = await refreshReading(base, for: key)
-            guard !closed, active == epoch, !Task.isCancelled else { return nil }
-            saveLinkTitle(value, identity: key)
-            rememberLinkTitle(value, for: key)
-            return value
+            return await finalizeLinkTitle(base, for: key, active: active)
         } catch {
             return nil
         }

@@ -284,12 +284,36 @@ import VipiCore
     /// Resolves strictly offline translation (only when the language pack is `.installed`) and
     /// optional phonetic reading for the currently ready transcript.
     func translateIfNeeded() async {
-        guard isTrusted, isEnabled, case .ready(let meta) = uiState else {
+        let ownsToken: Bool
+        let expectedToken: UUID
+        if let active = translationTaskToken {
+            expectedToken = active
+            ownsToken = false
+        } else {
+            expectedToken = UUID()
+            translationTaskToken = expectedToken
+            ownsToken = true
+        }
+        defer {
+            if ownsToken, translationTaskToken == expectedToken {
+                translationTaskToken = nil
+            }
+        }
+        await performTranslateIfNeeded(expectedToken: expectedToken)
+    }
+
+    private func isTranslationAttemptCurrent(_ expectedToken: UUID) -> Bool {
+        !Task.isCancelled && isTrusted && isEnabled && translationTaskToken == expectedToken
+    }
+
+    private func performTranslateIfNeeded(expectedToken: UUID) async {
+        guard isTranslationAttemptCurrent(expectedToken) else { return }
+        guard case .ready(let meta) = uiState else {
             translationState = .unavailable
             return
         }
-        await resolveReadingIfNeeded(for: meta)
-        guard isTrusted, isEnabled else { return }
+        await resolveReadingIfNeeded(for: meta, expectedToken: expectedToken)
+        guard isTranslationAttemptCurrent(expectedToken) else { return }
 
         let destination = translationDestinationLanguage
         let pair = TranslationPair(source: meta.languageCode, target: destination)
@@ -302,7 +326,7 @@ import VipiCore
         }
 
         let status = await immersion.modelStatus(pair)
-        guard !Task.isCancelled, isTrusted, isEnabled else { return }
+        guard isTranslationAttemptCurrent(expectedToken) else { return }
         guard status == .installed else {
             translationState = status == .downloadable ? .packNotInstalled : .unavailable
             return
@@ -318,20 +342,22 @@ import VipiCore
                 timeout: .seconds(8),
                 priority: true
             )
-            guard !Task.isCancelled, isTrusted, isEnabled else { return }
+            guard isTranslationAttemptCurrent(expectedToken) else { return }
             let trimmed = translated.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty, trimmed.utf8.count <= FullMessageBudget.recordBytes else {
                 translationState = .unavailable
                 return
             }
             let destReading = await resolveReadingText(trimmed, language: destination)
-            guard !Task.isCancelled, isTrusted, isEnabled else { return }
+            guard isTranslationAttemptCurrent(expectedToken) else { return }
             translationState = .ready(text: trimmed, destinationLanguage: destination, reading: destReading)
         } catch is CancellationError {
+            guard translationTaskToken == expectedToken else { return }
             if translationState == .translating {
                 translationState = .idle
             }
         } catch {
+            guard isTranslationAttemptCurrent(expectedToken) else { return }
             translationState = .unavailable
         }
     }
@@ -452,13 +478,13 @@ import VipiCore
                 self.attachmentID == expectedID,
                 self.activeLanguageCode == expectedLang
             else { return }
-            await self.translateIfNeeded()
+            await self.performTranslateIfNeeded(expectedToken: token)
         }
     }
 
-    private func resolveReadingIfNeeded(for metadata: VoiceTranscriptMetadata) async {
+    private func resolveReadingIfNeeded(for metadata: VoiceTranscriptMetadata, expectedToken: UUID) async {
         let reading = await resolveReadingText(metadata.fullText, language: metadata.languageCode)
-        guard !Task.isCancelled, isTrusted, isEnabled else { return }
+        guard isTranslationAttemptCurrent(expectedToken) else { return }
         transcriptReading = reading
     }
 

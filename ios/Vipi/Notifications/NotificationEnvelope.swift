@@ -308,9 +308,13 @@ struct NotificationEnvelope: Decodable {
         let fallbackName = try vault.get("sealed-sender-name", peerKey).map {
             String(decoding: $0, as: UTF8.self)
         }
-        let rawName = storedContact ?? fallbackName ?? serverDisplayName ?? String(localized: "New conversation")
-        let name = NotificationAccess.line(rawName, limit: 80)
-        return name.isEmpty ? String(localized: "New conversation") : name
+        let candidates = [storedContact, serverDisplayName, fallbackName]
+        for candidate in candidates {
+            guard let candidate else { continue }
+            let clean = NotificationAccess.line(candidate, limit: 80)
+            if !clean.isEmpty { return clean }
+        }
+        return String(localized: "New conversation")
     }
 
     #if !VIPI_NOTIFICATION_EXTENSION

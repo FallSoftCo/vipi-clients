@@ -62,6 +62,71 @@ final class VoiceNoteTranscriptTests: XCTestCase {
             generatedAtEpochMs: 1_765_500_000_000
         )
         XCTAssertTrue(clipped.isTruncated)
+
+        let toleranceClipped = VoiceTranscriptMetadata(
+            engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+            languageCode: "en",
+            localeIdentifier: "en-US",
+            audioDurationMs: 60_200,
+            truncatedAtMs: 60_000,
+            segments: sampleSegments,
+            fullText: "Within tolerance",
+            generatedAtEpochMs: 1_765_500_000_000
+        )
+        XCTAssertFalse(toleranceClipped.isTruncated)
+
+        let clampedOverCap = VoiceTranscriptMetadata(
+            engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+            languageCode: "en",
+            localeIdentifier: "en-US",
+            audioDurationMs: 186_000,
+            truncatedAtMs: VoiceTranscriptMetadata.vipiMaxVoiceDurationMs,
+            segments: sampleSegments,
+            fullText: "Clamped over cap",
+            generatedAtEpochMs: 1_765_500_000_000
+        )
+        XCTAssertEqual(clampedOverCap.audioDurationMs, 180_000)
+        XCTAssertEqual(clampedOverCap.truncatedAtMs, 180_000)
+        XCTAssertTrue(clampedOverCap.isTruncated)
+        let clampedDecoded = try JSONDecoder().decode(
+            VoiceTranscriptMetadata.self, from: JSONEncoder().encode(clampedOverCap))
+        XCTAssertTrue(clampedDecoded.isTruncated)
+
+        let clampedExactCap = VoiceTranscriptMetadata(
+            engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+            languageCode: "en",
+            localeIdentifier: "en-US",
+            audioDurationMs: 180_000,
+            truncatedAtMs: 180_000,
+            segments: sampleSegments,
+            fullText: "Exact cap segment trimmed",
+            generatedAtEpochMs: 1_765_500_000_000
+        )
+        XCTAssertTrue(clampedExactCap.isTruncated)
+
+        let fullCapUntruncated = VoiceTranscriptMetadata(
+            engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+            languageCode: "en",
+            localeIdentifier: "en-US",
+            audioDurationMs: 180_000,
+            truncatedAtMs: nil,
+            segments: sampleSegments,
+            fullText: "Full cap untruncated",
+            generatedAtEpochMs: 1_765_500_000_000
+        )
+        XCTAssertFalse(fullCapUntruncated.isTruncated)
+
+        let bogusShorterCap = VoiceTranscriptMetadata(
+            engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+            languageCode: "en",
+            localeIdentifier: "en-US",
+            audioDurationMs: 120_000,
+            truncatedAtMs: 180_000,
+            segments: sampleSegments,
+            fullText: "Invalid truncation marker",
+            generatedAtEpochMs: 1_765_500_000_000
+        )
+        XCTAssertFalse(bogusShorterCap.isTruncated)
     }
 
     func testAppleSpeechTranscriberStrictlyIntersectsVerifiedAllowlistAndLiveLocales() {

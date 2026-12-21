@@ -139,6 +139,9 @@ public struct VoiceTranscriptMetadata: Codable, Equatable, Sendable {
 
     public var isTruncated: Bool {
         guard let truncatedAtMs else { return false }
+        if truncatedAtMs >= Self.vipiMaxVoiceDurationMs {
+            return audioDurationMs >= Self.vipiMaxVoiceDurationMs
+        }
         return audioDurationMs > truncatedAtMs + 500
     }
 

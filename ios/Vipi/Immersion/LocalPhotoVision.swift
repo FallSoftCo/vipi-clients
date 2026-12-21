@@ -244,6 +244,7 @@ actor LocalPhotoVision {
         if coreMLInstalled, let packs = store.loadBundledWordPacks() {
             do {
                 objectTags = try coreMLEngine.detectAndTagObjects(in: image, packs: packs)
+                guard !isStopped() else { return nil }
                 engineName = PhotoVisionMetadata.coreMLDFineSigLIP2Engine
                 store.recordCoreMLSuccess()
             } catch CoreMLPhotoVisionEngine.EngineError.modelLoadFailed {
@@ -288,6 +289,7 @@ actor LocalPhotoVision {
         tags.reserveCapacity(min(observations.count, 12))
 
         for (index, observation) in observations.enumerated() {
+            if isStopped() { return [] }
             guard let candidate = observation.topCandidates(1).first else { continue }
             guard candidate.confidence >= 0.45 else { continue }
             let cleaned = sanitizeOCRText(candidate.string)
@@ -314,6 +316,7 @@ actor LocalPhotoVision {
                     pack: "apple-vision-ocr",
                     script: dominantScriptName(for: cleaned)))
         }
+        guard !isStopped() else { return [] }
         return tags
     }
 
@@ -653,7 +656,8 @@ actor LocalPhotoVision {
         } catch {
             return .empty
         }
-        guard !isStopped(), let observations = request.results, !observations.isEmpty else {
+        guard !isStopped() else { return .empty }
+        guard let observations = request.results, !observations.isEmpty else {
             return PhotoTextOcrSnapshot(
                 lines: [],
                 mergedBlocks: [],
@@ -693,7 +697,9 @@ actor LocalPhotoVision {
 
         guard !isStopped() else { return .empty }
         let mergedBlocks = PhotoTextOverlayLayout.mergeLines(lines)
+        guard !isStopped() else { return .empty }
         let backgroundStats = sampleBorderBackgroundStats(in: image, blocks: mergedBlocks)
+        guard !isStopped() else { return .empty }
         return PhotoTextOcrSnapshot(
             lines: lines,
             mergedBlocks: mergedBlocks,

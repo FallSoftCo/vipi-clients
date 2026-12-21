@@ -185,6 +185,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         nowMs: Int64,
         bypassBackoff: Bool
     ) throws -> PreparedDistribution {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.prepareDistribution")
         let largeGroupAutoAccept = group.largeRoomBehavior.isLargeGroup
         let ensured = try senderKeys.ensureLocalDistributionMessage(groupID: group.id, nowMs: nowMs)
         var missing = try senderKeys.recipientsNeedingDistribution(
@@ -235,6 +236,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         largeGroupAutoAccept: Bool,
         nowMs: Int64
     ) -> ClaimEstablishOutcome {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.establishClaimedBundles")
         var backoffEntries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] = []
         var identityChangedPeers: [UUID] = []
         for bundle in claimed.bundles {
@@ -295,6 +297,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         bootstrapTargets: Set<UUID>,
         nowMs: Int64
     ) throws -> (envelopes: [GroupV2SealedSKDMEnvelope], skippedPeers: [UUID]) {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.sealSKDMs")
         let skdm = try SenderKeyDistributionMessage(bytes: skdmBytes)
         let sealed = try senderKeys.sealSKDMEnvelopes(
             groupID: groupID,
@@ -333,6 +336,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         roster: GroupSnapshot,
         nowMs: Int64
     ) throws -> (ciphertext: Data, cipherType: Int) {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.encodeAndEncryptBroadcast")
         let behavior = roster.largeRoomBehavior
         let rowKey = pendingBroadcastKey(groupID: roster.id, messageID: message.id)
         return try store.vault.transaction {
@@ -370,6 +374,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         roster: GroupSnapshot,
         nowMs: Int64
     ) throws -> (ciphertext: Data, cipherType: Int) {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.encryptOrReplayCompactControlBroadcast")
         let rowKey = pendingBroadcastKey(groupID: roster.id, messageID: messageID)
         return try store.vault.transaction {
             if let existingBytes = try store.vault.get(Self.pendingBroadcastKind, rowKey),
@@ -400,6 +405,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     }
 
     func commitAcceptedBroadcast(message: GroupMessage, rosterID: UUID, seq: Int, joinedSeq: Int? = nil) throws {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.commitAcceptedBroadcast")
         try store.vault.transaction {
             var accepted = message
             accepted.delivery = .accepted
@@ -444,6 +450,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         roster: GroupSnapshot,
         newJoiners: Set<UUID>
     ) throws -> Data? {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.prepareCompactControlBootstrap")
         if control.action == .remove || control.rotateSenderKey {
             let removedIDs = control.delta.removed.compactMap(UUID.init(uuidString:))
             try store.vault.transaction {
@@ -527,6 +534,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         outboxRecord: PendingV2ControlOutboxRecord? = nil,
         controlMessageID: UUID? = nil
     ) throws {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.commitCompactControlBroadcast")
         try store.vault.transaction {
             _ = try membership.applyCompactControlInTransaction(
                 control, currentEpoch: roster.epoch, maxMembers: roster.effectiveMaxMembers,
@@ -1014,6 +1022,7 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
     // MARK: - Roster Delta Departure Detection
 
     func detectDeparturesAndMarkRotation(cached: GroupSnapshot, fresh: GroupSnapshot) throws {
+        MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.detectDeparturesAndMarkRotation")
         guard fresh.isV2, !fresh.isCompactSummary else { return }
         let newIDs = Set(fresh.members.map(\.user_id))
         try store.vault.transaction {
