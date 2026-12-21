@@ -66,10 +66,34 @@ internal object MessageRequests {
     fun isBlockedInTransaction(vault: VaultStore, peer: UUID): Boolean =
         vault.get("blocked", peer.toString()) != null
 
+    private fun collectDraftRecipientsInTransaction(vault: VaultStore): Set<UUID> {
+        val recipients = HashSet<UUID>()
+        for (id in vault.ids("draft")) {
+            val draft =
+                vault.get("draft", id)?.let { runCatching { DraftChat.parse(it) }.getOrNull() }
+                    ?: continue
+            if (!draft.features.isNonTimelineEvent) {
+                recipients += draft.recipient
+            }
+        }
+        return recipients
+    }
+
+    private fun hasTimelineDraftInTransaction(vault: VaultStore, peer: UUID): Boolean {
+        for (id in vault.ids("draft")) {
+            val draft =
+                vault.get("draft", id)?.let { runCatching { DraftChat.parse(it) }.getOrNull() }
+                    ?: continue
+            if (draft.recipient == peer && !draft.features.isNonTimelineEvent) return true
+        }
+        return false
+    }
+
     fun hasOutgoingHistoryInTransaction(
         vault: VaultStore,
         peer: UUID,
         memoize: Boolean = false,
+        preloadedDraftRecipients: (() -> Set<UUID>)? = null,
     ): Boolean {
         val key = peer.toString()
         if (vault.get(RECORD_HAS_OUTGOING, key) != null) return true
@@ -115,15 +139,15 @@ internal object MessageRequests {
             before = page.last()
         }
         // Fallback for any queued outgoing draft not yet indexed into history.
-        val draftIds = vault.ids("draft")
-        for (id in draftIds) {
-            val draft =
-                vault.get("draft", id)?.let { runCatching { DraftChat.parse(it) }.getOrNull() }
-                    ?: continue
-            if (draft.recipient == peer && !draft.features.isNonTimelineEvent) {
-                if (memoize) markHasOutgoingInTransaction(vault, peer)
-                return true
+        val hasTimelineDraft =
+            if (preloadedDraftRecipients != null) {
+                peer in preloadedDraftRecipients()
+            } else {
+                hasTimelineDraftInTransaction(vault, peer)
             }
+        if (hasTimelineDraft) {
+            if (memoize) markHasOutgoingInTransaction(vault, peer)
+            return true
         }
         if (memoize && newestCursor != null && newestCursor != scannedUpTo) {
             vault.put(
@@ -139,6 +163,7 @@ internal object MessageRequests {
         vault: VaultStore,
         peer: UUID,
         memoize: Boolean = false,
+        preloadedDraftRecipients: (() -> Set<UUID>)? = null,
     ): Boolean {
         if (peer == vault.account) return true
         val key = peer.toString()
@@ -153,7 +178,14 @@ internal object MessageRequests {
                 runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
             }
         if (thread != null && thread.optString("latest").isEmpty()) return true
-        if (hasOutgoingHistoryInTransaction(vault, peer, memoize = memoize)) {
+        if (
+            hasOutgoingHistoryInTransaction(
+                vault,
+                peer,
+                memoize = memoize,
+                preloadedDraftRecipients = preloadedDraftRecipients,
+            )
+        ) {
             if (memoize) markAcceptedInTransaction(vault, peer)
             return true
         }
@@ -195,11 +227,23 @@ internal object MessageRequests {
         for (id in vault.ids("invited-thread")) {
             runCatching { UUID.fromString(id) }.getOrNull()?.let { accepted += it }
         }
+        var cachedDraftRecipients: Set<UUID>? = null
+        val draftRecipients: () -> Set<UUID> = {
+            cachedDraftRecipients
+                ?: collectDraftRecipientsInTransaction(vault).also { cachedDraftRecipients = it }
+        }
         val pending = linkedSetOf<UUID>()
         for (thread in threads) {
             val peer = thread.peer
             if (peer == vault.account || peer in accepted) continue
-            if (isTrustedInTransaction(vault, peer, memoize = true)) {
+            if (
+                isTrustedInTransaction(
+                    vault,
+                    peer,
+                    memoize = true,
+                    preloadedDraftRecipients = draftRecipients,
+                )
+            ) {
                 accepted += peer
             } else if (
                 peer !in blocked && (thread.latest != null || hasHistoryInTransaction(vault, peer))

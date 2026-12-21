@@ -79,8 +79,25 @@ internal class DurableSignalStore(val vault: VaultStore) : SignalProtocolStore {
             loadSession(it) ?: throw NoSessionException(it, "Missing session")
         }
 
-    override fun storeSession(value: SignalProtocolAddress, record: SessionRecord) =
-        vault.put("session", address(value), record.serialize())
+    private val newSessionListener = ThreadLocal<(() -> Unit)?>()
+
+    internal fun <T> trackNewSessionCreated(onNewSession: () -> Unit, block: () -> T): T {
+        val previous = newSessionListener.get()
+        newSessionListener.set(onNewSession)
+        return try {
+            block()
+        } finally {
+            if (previous == null) newSessionListener.remove() else newSessionListener.set(previous)
+        }
+    }
+
+    override fun storeSession(value: SignalProtocolAddress, record: SessionRecord) {
+        val key = address(value)
+        val listener = newSessionListener.get()
+        val isNew = listener != null && vault.get("session", key) == null
+        vault.put("session", key, record.serialize())
+        if (isNew) listener.invoke()
+    }
 
     override fun containsSession(value: SignalProtocolAddress) =
         vault.get("session", address(value)) != null

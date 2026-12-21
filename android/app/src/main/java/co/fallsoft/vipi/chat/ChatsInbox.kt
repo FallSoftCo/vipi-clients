@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -148,10 +149,10 @@ internal fun ChatsInbox(
             val keys = matchedKeys
             if (searchQuery.isBlank() || keys == null) rows else rows.filter { it.key in keys }
         }
-    val groupStreaks =
-        streakCounts(chat?.streakVault, true, groupRows.map { it.group.id }, groups?.revision ?: 0)
-    val streaks =
-        streakCounts(chat?.streakVault, false, acceptedThreads.map { it.peer }, chat?.revision ?: 0)
+    val groupIds = remember(groupRows) { groupRows.map { it.group.id } }
+    val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
+    val groupStreaks = streakCounts(chat?.streakVault, true, groupIds, groups?.revision ?: 0)
+    val streaks = streakCounts(chat?.streakVault, false, acceptedPeerIds, chat?.revision ?: 0)
     val ready = chat?.ready == true
     val needsRecovery = chat?.needsDeviceRecovery == true
     val needsSignIn = chat?.needsReauthentication == true
@@ -203,6 +204,12 @@ internal fun ChatsInbox(
     var searchOpen by
         rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
     val searchActive = searchOpen || searchQuery.isNotEmpty()
+    val inviteCardEndPadding =
+        inboxInviteCardEndPaddingDp(
+                screenHeightDp = LocalConfiguration.current.screenHeightDp,
+                fabVisible = !searchActive && (canCompose || rows.isNotEmpty()),
+            )
+            .dp
     InboxInitialTopAnchorEffect(
         resetKey = model.authentication.userID to groups,
         listState = listState,
@@ -425,6 +432,7 @@ internal fun ChatsInbox(
                                             error = inviteError,
                                             motionEnabled = motionEnabled,
                                             modifier = vipiAnimateItem(motionEnabled),
+                                            endPadding = inviteCardEndPadding,
                                             onInvite = ::shareInvite,
                                         )
                                     }
@@ -469,6 +477,7 @@ internal fun ChatsInbox(
                                         error = inviteError,
                                         motionEnabled = motionEnabled,
                                         modifier = vipiAnimateItem(motionEnabled),
+                                        endPadding = inviteCardEndPadding,
                                         onInvite = ::shareInvite,
                                     )
                                 }

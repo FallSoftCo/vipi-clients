@@ -100,6 +100,7 @@ internal class MessagingCore(
         val chat: StoredChat?,
         val isReceipt: Boolean,
         val droppedBlocked: Boolean = false,
+        val establishedNewSession: Boolean = false,
     )
 
     val store = DurableSignalStore(vault)
@@ -516,13 +517,16 @@ internal class MessagingCore(
                 resolveCertValidationTimeMs(certNow ?: now, acceptedAtMs, PENDING_CERT_MAX_AGE_MS)
             val outerSenderDevice =
                 raw.optNonNullString("sender_device_id")?.takeIf { it.isNotEmpty() }
+            var establishedNewSession = false
             val (senderUUID, clear) =
-                decryptSealedCheckedInTransaction(
-                    sealed = ciphertext,
-                    validationTimeMs = certValidationMs,
-                    isBlocked = blockedCheckInTransaction(isBlocked),
-                    outerSenderDeviceId = outerSenderDevice,
-                )
+                store.trackNewSessionCreated({ establishedNewSession = true }) {
+                    decryptSealedCheckedInTransaction(
+                        sealed = ciphertext,
+                        validationTimeMs = certValidationMs,
+                        isBlocked = blockedCheckInTransaction(isBlocked),
+                        outerSenderDeviceId = outerSenderDevice,
+                    )
+                }
             val peerKey = senderUUID.toString()
             if (clear == null) {
                 // Dequeue the server envelope cleanly BEFORE inner SessionCipher decryption so a
@@ -575,7 +579,12 @@ internal class MessagingCore(
                     encodeHandledSealedMarker(ciphertextHash, senderUUID),
                 )
                 vault.put("receipt", msgId.toString(), byteArrayOf(1))
-                return@transaction ReceivedOutcome(senderUUID, null, true)
+                return@transaction ReceivedOutcome(
+                    senderUUID,
+                    null,
+                    true,
+                    establishedNewSession = establishedNewSession,
+                )
             }
             val env = ChatEnvelope(msgId, senderUUID, account, createdAt, 4, ciphertext)
             val saved =
@@ -585,7 +594,12 @@ internal class MessagingCore(
             if (!saved.features.isNonTimelineEvent) {
                 journal.queueSealedDeliveryReceiptInTransaction(msgId, senderUUID)
             }
-            ReceivedOutcome(senderUUID, saved, false)
+            ReceivedOutcome(
+                senderUUID,
+                saved,
+                false,
+                establishedNewSession = establishedNewSession,
+            )
         }
     }
 

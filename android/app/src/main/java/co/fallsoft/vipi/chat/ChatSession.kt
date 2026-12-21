@@ -354,6 +354,7 @@ internal class ChatSession(
     internal var importedUsernames = emptyMap<UUID, String>()
     internal val blockVersions = mutableMapOf<UUID, Int>()
     internal val changingBlocks = mutableSetOf<UUID>()
+    internal val nameLookupAfterMs = ConcurrentHashMap<UUID, Long>()
 
     internal val profileCacheKey
         get() =
@@ -1101,6 +1102,7 @@ internal class ChatSession(
         profile = null
         threads = emptyList()
         contacts = emptyMap()
+        nameLookupAfterMs.clear()
         blockedPeers = emptySet()
         pendingRequestPeers = emptySet()
         acceptedPeers = emptySet()

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
@@ -279,9 +280,19 @@ internal fun InboxInviteCard(
     error: Boolean,
     motionEnabled: Boolean,
     modifier: Modifier = Modifier,
+    endPadding: Dp = INBOX_CARD_DEFAULT_END_DP.dp,
     onInvite: () -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(
+                start = INBOX_CARD_DEFAULT_END_DP.dp,
+                end = endPadding,
+                top = 12.dp,
+                bottom = 12.dp,
+            )
+    ) {
         val interactionSource = remember { MutableInteractionSource() }
         Surface(
             onClick = onInvite,

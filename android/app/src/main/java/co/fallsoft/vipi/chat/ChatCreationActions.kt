@@ -25,9 +25,18 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPressScale
 
 internal const val COMPACT_NEW_CHAT_FAB_HEIGHT_DP = 500
+internal const val INBOX_CARD_DEFAULT_END_DP = 16
+internal const val COMPACT_FAB_CLEARANCE_END_DP = 84
 
 internal fun shouldUseCompactNewChatFab(screenHeightDp: Int): Boolean =
     screenHeightDp < COMPACT_NEW_CHAT_FAB_HEIGHT_DP
+
+internal fun inboxInviteCardEndPaddingDp(screenHeightDp: Int, fabVisible: Boolean): Int =
+    if (fabVisible && shouldUseCompactNewChatFab(screenHeightDp)) {
+        COMPACT_FAB_CLEARANCE_END_DP
+    } else {
+        INBOX_CARD_DEFAULT_END_DP
+    }
 
 @Composable
 internal fun NewChatFab(

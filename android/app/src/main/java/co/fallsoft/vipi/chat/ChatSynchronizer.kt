@@ -186,11 +186,19 @@ private suspend fun runSynchronizeCycle(
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     }
     if (!drained) completed = false
-    session.resolveUnknownSenders(activeCore, unknownSenders)
-    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
+    if (backgroundPush) {
+        session.resolveUnknownSenders(activeCore, unknownSenders, includeBackfill = false)
+        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
+    }
     if (!session.acknowledgeDirectReceipts(activeCore)) completed = false
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
-    return runRemainingSynchronizeSteps(session, activeCore, backgroundPush, completed)
+    return runRemainingSynchronizeSteps(
+        session,
+        activeCore,
+        backgroundPush,
+        completed,
+        unknownSenders,
+    )
 }
 
 private suspend fun runRemainingSynchronizeSteps(
@@ -198,6 +206,7 @@ private suspend fun runRemainingSynchronizeSteps(
     activeCore: MessagingCore,
     backgroundPush: Boolean,
     initialCompleted: Boolean,
+    unknownSenders: Set<UUID>,
 ): Boolean {
     var completed = initialCompleted
     if (backgroundPush) {
@@ -222,6 +231,10 @@ private suspend fun runRemainingSynchronizeSteps(
     if (!session.deliverPendingEnvelopes(activeCore)) completed = false
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
+    // Run foreground unknown-sender backfill after group sync so newly synced GV2 members and
+    // persisted thread peers from this cycle resolve on the very first open.
+    session.resolveUnknownSenders(activeCore, unknownSenders, includeBackfill = true)
     return completed
 }
 
@@ -362,7 +375,9 @@ internal suspend fun resolveCallCancelUnknownSenders(
         } else {
             kotlin.coroutines.EmptyCoroutineContext
         }
-    withContext(budgetContext) { session.resolveUnknownSenders(activeCore, unknownSenders) }
+    withContext(budgetContext) {
+        session.resolveUnknownSenders(activeCore, unknownSenders, includeBackfill = false)
+    }
 }
 
 private suspend fun ChatSession.drainInboxPages(
@@ -442,7 +457,7 @@ private suspend fun ChatSession.handleGroupPacket(
     val sender = incoming.routed.envelope.sender
     if (incoming.kind == "skdm") {
         controller.receiveSkdm(incoming)
-        if (sender !in contacts && unknownSenders.size < 20) unknownSenders.add(sender)
+        queueUnknownSenderIfEligible(this, unknownSenders, sender)
         return
     }
     val changedRoute =
@@ -461,7 +476,7 @@ private suspend fun ChatSession.handleGroupPacket(
     } else {
         withContext(Dispatchers.IO) { controller.receive(incoming) }
     }
-    if (sender !in contacts && unknownSenders.size < 20) unknownSenders.add(sender)
+    queueUnknownSenderIfEligible(this, unknownSenders, sender)
 }
 
 private suspend fun ChatSession.handleDirectPacket(
@@ -515,8 +530,14 @@ private suspend fun ChatSession.handleDirectPacket(
         enqueueDurableTranslation(ConversationRef.Direct(outcome.sender), msgIdStr)
         notifyNewMessage(outcome.sender, msgIdStr, received.text, true)
     }
-    if (outcome.sender !in contacts && unknownSenders.size < 20) unknownSenders.add(outcome.sender)
+    queueUnknownSenderIfEligible(this, unknownSenders, outcome.sender)
 }
+
+internal fun detectNewSessionForReceive(
+    dup: Boolean,
+    cipherType: Int,
+    establishedNewSession: Boolean,
+): Boolean = !dup && (cipherType == 3 || (cipherType == 4 && establishedNewSession))
 
 private fun receiveDirectPacketInVault(
     store: VaultStore,
@@ -534,17 +555,10 @@ private fun receiveDirectPacketInVault(
             store.get("sealed-receipt-handled", msgId.toString()) != null ||
             store.get("sealed-blocked-handled", msgId.toString()) != null
     }
-    val sessionCountBefore =
-        if (!dup && (cipherType == 3 || cipherType == 4)) {
-            store.transaction { store.ids("session").size }
-        } else 0
     val receivedOutcome =
         activeCore.receiveIncoming(raw, accountId, nowMs, certNowMs) { it in blockedSnapshot }
     val newSession =
-        !dup &&
-            (cipherType == 3 ||
-                (cipherType == 4 &&
-                    store.transaction { store.ids("session").size } > sessionCountBefore))
+        detectNewSessionForReceive(dup, cipherType, receivedOutcome.establishedNewSession)
     return Triple(dup, newSession, receivedOutcome)
 }
 
@@ -608,19 +622,212 @@ private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, Call
     }
 }
 
+internal const val UNKNOWN_SENDER_BATCH_LIMIT = 20
+internal const val UNKNOWN_SENDER_MAX_BACKFILL_CHUNKS = 25
+internal const val UNKNOWN_SENDER_RETRY_COOLDOWN_MS = 300_000L
+internal const val UNKNOWN_SENDER_NOT_FOUND_COOLDOWN_MS = 3_600_000L
+
+internal data class UnknownSenderBatchOutcome(
+    val attempted: Int,
+    val resolved: Int,
+    val haltedByTransientError: Boolean,
+)
+
+internal data class UnknownSenderBackfillRequest(
+    val directInboxSenders: Set<UUID>,
+    val threadPeers: Iterable<UUID>,
+    val knownGroupPeers: Iterable<UUID>,
+    val ownAccountId: UUID?,
+    val blockedPeers: Set<UUID>,
+    val includeBackfill: Boolean,
+    val limit: Int = UNKNOWN_SENDER_BATCH_LIMIT,
+    val maxChunks: Int = if (includeBackfill) UNKNOWN_SENDER_MAX_BACKFILL_CHUNKS else 1,
+)
+
+private fun monotonicNowMs(): Long = System.nanoTime() / 1_000_000L
+
+private fun queueUnknownSenderIfEligible(
+    session: ChatSession,
+    unknownSenders: LinkedHashSet<UUID>,
+    sender: UUID,
+    nowMs: Long = monotonicNowMs(),
+) {
+    if (unknownSenders.size >= UNKNOWN_SENDER_BATCH_LIMIT) return
+    if (
+        sender == session.profile?.id ||
+            sender in session.contacts ||
+            sender in session.blockedPeers
+    )
+        return
+    val retryAt = session.nameLookupAfterMs[sender]
+    if (retryAt != null && nowMs < retryAt) return
+    unknownSenders.add(sender)
+}
+
+internal fun selectUnknownSenderCandidates(
+    directInboxSenders: Set<UUID>,
+    threadPeers: Iterable<UUID>,
+    knownGroupPeers: Iterable<UUID>,
+    ownAccountId: UUID?,
+    contacts: Map<UUID, ChatProfile>,
+    blockedPeers: Set<UUID>,
+    lookupAfterMs: Map<UUID, Long>,
+    nowMs: Long,
+    includeBackfill: Boolean,
+    limit: Int = UNKNOWN_SENDER_BATCH_LIMIT,
+): List<UUID> {
+    val ordered = LinkedHashSet<UUID>()
+    fun tryAdd(peer: UUID) {
+        if (ordered.size >= limit) return
+        if (peer == ownAccountId || peer in contacts || peer in blockedPeers) return
+        val retryAt = lookupAfterMs[peer]
+        if (retryAt != null && nowMs < retryAt) return
+        ordered.add(peer)
+    }
+    for (peer in directInboxSenders) tryAdd(peer)
+    if (includeBackfill && ordered.size < limit) {
+        for (peer in threadPeers) tryAdd(peer)
+        for (peer in knownGroupPeers) tryAdd(peer)
+    }
+    return ordered.toList()
+}
+
+internal suspend fun resolveUnknownSenderBatch(
+    candidates: List<UUID>,
+    ownAccountId: UUID?,
+    lookupAfterMs: MutableMap<UUID, Long>,
+    nowMs: Long,
+    fetchProfile: suspend (UUID) -> ChatProfile,
+    saveContact: suspend (UUID, ChatProfile) -> Unit,
+    onStorageFault: (Exception) -> Boolean = { false },
+): UnknownSenderBatchOutcome {
+    var attempted = 0
+    var resolved = 0
+    var halted = false
+    for (peer in candidates) {
+        attempted++
+        lookupAfterMs[peer] = nowMs + UNKNOWN_SENDER_RETRY_COOLDOWN_MS
+        try {
+            val value = fetchProfile(peer)
+            require(value.id == peer && value.id != ownAccountId)
+            saveContact(peer, value)
+            lookupAfterMs.remove(peer)
+            resolved++
+        } catch (error: CancellationException) {
+            lookupAfterMs.remove(peer)
+            throw error
+        } catch (error: ServiceFailure) {
+            if (error.status == 404) {
+                lookupAfterMs[peer] = nowMs + UNKNOWN_SENDER_NOT_FOUND_COOLDOWN_MS
+                continue
+            }
+            if (error.status == 429 || error.status >= 500 || error.status == 0) {
+                halted = true
+                break
+            }
+        } catch (error: java.io.IOException) {
+            onStorageFault(error)
+            halted = true
+            break
+        } catch (error: Exception) {
+            if (onStorageFault(error)) {
+                halted = true
+                break
+            }
+            /* Keep the securely received message even when its profile is unavailable. */
+        }
+    }
+    return UnknownSenderBatchOutcome(attempted, resolved, halted)
+}
+
+internal suspend fun drainUnknownSenderBatches(
+    request: UnknownSenderBackfillRequest,
+    contactsProvider: () -> Map<UUID, ChatProfile>,
+    lookupAfterMs: MutableMap<UUID, Long>,
+    nowMsProvider: () -> Long,
+    shouldAbort: () -> Boolean,
+    fetchProfile: suspend (UUID) -> ChatProfile,
+    saveContact: suspend (UUID, ChatProfile) -> Unit,
+    onStorageFault: (Exception) -> Boolean = { false },
+) {
+    for (chunk in 0 until request.maxChunks) {
+        if (shouldAbort()) return
+        val nowMs = nowMsProvider()
+        val candidates =
+            selectUnknownSenderCandidates(
+                directInboxSenders = request.directInboxSenders,
+                threadPeers = request.threadPeers,
+                knownGroupPeers = request.knownGroupPeers,
+                ownAccountId = request.ownAccountId,
+                contacts = contactsProvider(),
+                blockedPeers = request.blockedPeers,
+                lookupAfterMs = lookupAfterMs,
+                nowMs = nowMs,
+                includeBackfill = request.includeBackfill,
+                limit = request.limit,
+            )
+        if (candidates.isEmpty()) return
+        val outcome =
+            resolveUnknownSenderBatch(
+                candidates = candidates,
+                ownAccountId = request.ownAccountId,
+                lookupAfterMs = lookupAfterMs,
+                nowMs = nowMs,
+                fetchProfile = fetchProfile,
+                saveContact = saveContact,
+                onStorageFault = onStorageFault,
+            )
+        if (outcome.haltedByTransientError || outcome.attempted == 0) return
+        if (request.includeBackfill && chunk + 1 < request.maxChunks) {
+            kotlinx.coroutines.yield()
+        }
+    }
+}
+
 private suspend fun ChatSession.resolveUnknownSenders(
     activeCore: MessagingCore,
     unknownSenders: Set<UUID>,
+    includeBackfill: Boolean = true,
 ) {
     // Names are presentation metadata, never evidence of Signal identity trust.
     val store = requireNotNull(sessionVault)
-    for (peer in unknownSenders) {
-        try {
-            val value =
-                ChatProfile.parse(
-                    sessionRequest("GET", "/v1/people/by-id/$peer", device = activeCore.device)
-                )
-            require(value.id == peer)
+    val ownId = profile?.id
+    val threadPeers: List<UUID> =
+        if (includeBackfill) {
+            val persisted =
+                withContext(Dispatchers.IO) {
+                    store.transaction { store.ids("thread").mapNotNull(::parseOptionalUuid) }
+                }
+            if (threads.isEmpty()) persisted else (threads.map { it.peer } + persisted).distinct()
+        } else {
+            emptyList()
+        }
+    val groupPeers: List<UUID> =
+        if (includeBackfill) {
+            groups?.groups.orEmpty().flatMap { group -> group.members.map { it.id } }
+        } else {
+            emptyList()
+        }
+    drainUnknownSenderBatches(
+        request =
+            UnknownSenderBackfillRequest(
+                directInboxSenders = unknownSenders,
+                threadPeers = threadPeers,
+                knownGroupPeers = groupPeers,
+                ownAccountId = ownId,
+                blockedPeers = blockedPeers,
+                includeBackfill = includeBackfill,
+            ),
+        contactsProvider = { contacts },
+        lookupAfterMs = nameLookupAfterMs,
+        nowMsProvider = ::monotonicNowMs,
+        shouldAbort = { isSessionClosed || !storageFaultLatch.canScheduleAutoRetry() },
+        fetchProfile = { peer ->
+            ChatProfile.parse(
+                sessionRequest("GET", "/v1/people/by-id/$peer", device = activeCore.device)
+            )
+        },
+        saveContact = { peer, value ->
             withContext(Dispatchers.IO) {
                 store.transaction {
                     store.put(
@@ -630,14 +837,10 @@ private suspend fun ChatSession.resolveUnknownSenders(
                     )
                 }
             }
-            contacts = contacts + (peer to value)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            if (recordStorageFault(error)) return
-            /* Keep the securely received message even when its profile is unavailable. */
-        }
-    }
+            if (!isSessionClosed) contacts = contacts + (peer to value)
+        },
+        onStorageFault = ::recordStorageFault,
+    )
 }
 
 private suspend fun ChatSession.acknowledgeDirectReceipts(activeCore: MessagingCore): Boolean {
