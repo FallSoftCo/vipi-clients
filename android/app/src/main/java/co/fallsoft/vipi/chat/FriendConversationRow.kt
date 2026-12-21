@@ -198,18 +198,25 @@ internal fun FriendConversationRow(
                     else
                         Modifier.reactionCornerAffordance(
                             outgoing = item.outgoing,
-                            showRestingCue = showReactionCornerHint && reactions.isEmpty(),
+                            showRestingCue = false,
                             arming = gestures.actions.cornerArmingId == item.id.toString(),
                         ),
                 topOuterBadge =
                     if (isMessageRequest) null
                     else {
                         {
-                            AppliedReactionsBadge(
-                                reactions = reactions,
-                                author = author,
-                                onOpenBar = { menu = true },
-                            )
+                            val arming = gestures.actions.cornerArmingId == item.id.toString()
+                            if (reactions.isNotEmpty()) {
+                                AppliedReactionsBadge(
+                                    reactions = reactions,
+                                    author = author,
+                                    onOpenBar = { menu = true },
+                                )
+                            } else {
+                                RestingReactionPlusBadge(
+                                    visible = showReactionCornerHint && !arming
+                                )
+                            }
                         }
                     },
             ) {

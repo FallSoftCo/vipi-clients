@@ -1423,4 +1423,23 @@
     <string name="group_invite_link_body_instant">Mtu yeyote mwenye kiungo hiki anaweza kujiunga mara moja (hadi watu %1$d). Ujumbe wa awali hubaki faraghani.</string>
     <string name="mic_permission_settings_title" formatted="false">Ufikiaji wa maikrofoni umezimwa</string>
     <string name="voice_playback_scrub_label" formatted="false">Maendeleo ya ujumbe wa sauti</string>
+    <string name="developer_contact_title" formatted="false">Piga gumzo na @rjuniyer (msanidi)</string>
+    <string name="developer_contact_subtitle" formatted="false">Sema habari, uliza swali, au jaribu gumzo lililosimbwa mwanzo hadi mwisho. Hakuna kinachotumwa hadi uguse Tuma.</string>
+    <string name="developer_contact_start" formatted="false">Anza gumzo</string>
+    <string name="developer_contact_not_found" formatted="false">Imeshindikana kupata akaunti ya msanidi kwa sasa. Unaweza kujaribu tena baadaye.</string>
+    <string name="developer_contact_own_account" formatted="false">Hiyo ni akaunti yako mwenyewe.</string>
+    <string name="developer_contact_blocked" formatted="false">Ondoa kizuizi kwa @rjuniyer kwenye Mipangilio ili kuanza gumzo.</string>
+    <string name="developer_contact_offline" formatted="false">Inaonekana huna mtandao. Angalia muunganisho wako kisha ujaribu tena kumfikia @rjuniyer.</string>
+    <string name="empty_inbox_your_username" formatted="false">Jina lako la mtumiaji</string>
+    <string name="empty_inbox_copy" formatted="false">Nakili</string>
+    <string name="empty_inbox_copied" formatted="false">Imenakiliwa</string>
+    <string name="empty_inbox_username_copied" formatted="false">Jina la mtumiaji limenakiliwa</string>
+    <string name="empty_inbox_create_group" formatted="false">Unda kikundi</string>
+    <string name="language_picker_title" formatted="false">Chagua lugha</string>
+    <string name="language_picker_search_hint" formatted="false">Tafuta kwa jina au msimbo</string>
+    <string name="language_picker_empty">Hakuna lugha zinazolingana na “%1$s”.</string>
+    <string name="battery_guidance_title" formatted="false">Hakikisha ujumbe unafika kwa wakati</string>
+    <string name="battery_guidance_body" formatted="false">Vikomo vya betri vya Android vilichelewesha ukaguzi wa ujumbe chinichini kwenye kifaa hiki. Ruhusu Vipi itumie betri bila vizuizi ili majibu yafike haraka.</string>
+    <string name="battery_guidance_action" formatted="false">Mipangilio ya betri</string>
+    <string name="battery_guidance_dismiss" formatted="false">Funga</string>
 </resources>

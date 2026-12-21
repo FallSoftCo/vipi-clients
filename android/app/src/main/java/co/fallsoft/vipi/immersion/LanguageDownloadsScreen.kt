@@ -568,13 +568,15 @@ internal fun LanguageChoiceMenu(
     confirmCurrent: Boolean = false,
     label: ((VipiLanguage) -> String)? = null,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        options.forEach { language ->
-            LanguageChoiceItem(language, current, label = label) {
-                onDismiss()
-                if (confirmCurrent || current != language.code) onSelect(language.code)
-            }
-        }
+    if (expanded) {
+        LanguagePickerSheet(
+            current = current,
+            options = options,
+            onDismiss = onDismiss,
+            onSelect = onSelect,
+            confirmCurrent = confirmCurrent,
+            label = label,
+        )
     }
 }
 

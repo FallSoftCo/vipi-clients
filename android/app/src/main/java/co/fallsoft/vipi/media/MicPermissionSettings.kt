@@ -32,7 +32,7 @@ internal fun openAppDetailsSettings(context: Context) {
                 Uri.fromParts("package", context.packageName, null),
             )
             .apply {
-                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (context.findActivity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
     runCatching { context.startActivity(intent) }
 }

@@ -181,13 +181,21 @@ internal fun VipiPalette.materialColors(dark: Boolean): ColorScheme {
 }
 
 /**
- * High-contrast destructive text color for dialogs so Dark Mode Delete/Remove actions stay visually
- * distinct from neutral Cancel/Keep actions.
+ * Pure destructive text color resolver tuned for >= 4.88:1 WCAG AA contrast across all 4 palettes
+ * (`Light`, `Dark`, `IncreasedContrastLight`, `IncreasedContrastDark`) against `canvas`, `surface`,
+ * `incoming`, and `subdued`, while keeping Dark Mode destructive labels vivid coral-red and
+ * visually distinct from the soft rose primary accent.
  */
-@Composable
-internal fun vipiDestructiveTextColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFFF7A78)
-    else MaterialTheme.colorScheme.error
+internal val DarkDestructiveTextColor: Color = Color(0xFFFF807D)
+
+internal fun vipiDestructiveTextColor(palette: VipiPalette): Color =
+    if (palette.canvas.luminance() < 0.5f) DarkDestructiveTextColor else palette.failed
+
+/**
+ * High-contrast destructive text color for dialogs and settings so Dark Mode Delete/Remove actions
+ * stay visually distinct from neutral Cancel/Keep actions.
+ */
+@Composable internal fun vipiDestructiveTextColor(): Color = vipiDestructiveTextColor(vipiPalette())
 
 internal fun VipiPalette.onOutgoing() =
     copy(

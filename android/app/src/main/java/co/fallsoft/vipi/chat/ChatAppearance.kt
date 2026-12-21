@@ -176,8 +176,8 @@ internal fun Modifier.topOuterReactionBadge(outgoing: Boolean): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         layout(placeable.width, placeable.height) {
-            val xShift = if (outgoing) 8.dp.roundToPx() else (-8).dp.roundToPx()
-            val yShift = -(placeable.height - 4.dp.roundToPx())
+            val xShift = if (outgoing) 6.dp.roundToPx() else (-6).dp.roundToPx()
+            val yShift = -(placeable.height - 2.dp.roundToPx())
             placeable.placeRelative(xShift, yShift)
         }
     }

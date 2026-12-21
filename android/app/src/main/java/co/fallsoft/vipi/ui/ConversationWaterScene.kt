@@ -35,6 +35,7 @@ internal fun ConversationWaterScene(
     clock: WaterClock,
     plainBackground: Boolean = false,
     listSurface: Boolean = false,
+    calmWatermark: Boolean = false,
 ) {
     val palette = vipiPalette()
     val dark = palette.canvas.luminance() < .5f
@@ -179,14 +180,16 @@ internal fun ConversationWaterScene(
                             lineTo(x + size.width * .38f, size.height)
                             close()
                         }
-                    drawPath(p, Color.White.copy(alpha = if (dark) .015f else .04f))
+                    drawPath(p, Color.White.copy(alpha = waterSceneRayOpacity(calmWatermark, dark)))
                 }
                 // Inbox text has no bubble backplate: constrain the scene's luminance
                 // rather than placing opaque cards over the shared conversation canvas.
                 val opacity =
-                    if (listSurface) {
-                        if (dark) .17f else .12f
-                    } else androidx.compose.ui.util.lerp(if (dark) .29f else .27f, .36f, depth)
+                    androidx.compose.ui.util.lerp(
+                        mackerelOpacity(listSurface, calmWatermark, deep = false, dark = dark),
+                        mackerelOpacity(listSurface, calmWatermark, deep = true, dark = dark),
+                        depth,
+                    )
                 val time = seconds % 92f
                 for (pass in passes) {
                     val progress = (time - pass.start) / pass.duration
@@ -219,9 +222,9 @@ internal fun ConversationWaterScene(
                             size.width * x + sin(fraction * 3f) * 9.dp.toPx(),
                             size.height * (1f - fraction),
                         )
+                    val bubbleScale = waterSceneBubbleScale(calmWatermark, listSurface)
                     val alpha =
-                        (sin(fraction * Math.PI).toFloat() * (if (listSurface) .12f else .3f))
-                            .coerceIn(0f, .3f)
+                        (sin(fraction * Math.PI).toFloat() * bubbleScale).coerceIn(0f, bubbleScale)
                     drawCircle(
                         bubbleColor.copy(alpha = alpha),
                         radius,

@@ -1409,4 +1409,23 @@
     <string name="group_invite_link_body_instant">このリンクを知っている人は誰でもすぐに参加できます（最大%1$d人）。それ以前のメッセージは非公開のままです。</string>
     <string name="mic_permission_settings_title" formatted="false">マイクへのアクセスがオフです</string>
     <string name="voice_playback_scrub_label" formatted="false">ボイスメッセージの再生位置</string>
+    <string name="developer_contact_title" formatted="false">@rjuniyer（開発者）とチャット</string>
+    <string name="developer_contact_subtitle" formatted="false">あいさつや質問をしたり、エンドツーエンド暗号化チャットを試せます。送信をタップするまで何も送られません。</string>
+    <string name="developer_contact_start" formatted="false">チャットを始める</string>
+    <string name="developer_contact_not_found" formatted="false">現在、開発者アカウントが見つかりませんでした。後ほどもう一度お試しください。</string>
+    <string name="developer_contact_own_account" formatted="false">これはご自身のアカウントです。</string>
+    <string name="developer_contact_blocked" formatted="false">チャットを始めるには、設定で @rjuniyer のブロックを解除してください。</string>
+    <string name="developer_contact_offline" formatted="false">オフラインのようです。接続を確認して、もう一度 @rjuniyer に連絡してみてください。</string>
+    <string name="empty_inbox_your_username" formatted="false">あなたのユーザー名</string>
+    <string name="empty_inbox_copy" formatted="false">コピー</string>
+    <string name="empty_inbox_copied" formatted="false">コピー済み</string>
+    <string name="empty_inbox_username_copied" formatted="false">ユーザー名をコピーしました</string>
+    <string name="empty_inbox_create_group" formatted="false">グループを作成</string>
+    <string name="language_picker_title" formatted="false">言語を選択</string>
+    <string name="language_picker_search_hint" formatted="false">名前またはコードで検索</string>
+    <string name="language_picker_empty">「%1$s」に一致する言語がありません。</string>
+    <string name="battery_guidance_title" formatted="false">メッセージを遅れずに受け取る</string>
+    <string name="battery_guidance_body" formatted="false">この端末の Android のバッテリー制限により、バックグラウンドでのメッセージ確認が遅れました。返信をすぐに受け取れるよう、Vipi のバッテリー使用を制限なしに設定してください。</string>
+    <string name="battery_guidance_action" formatted="false">バッテリー設定</string>
+    <string name="battery_guidance_dismiss" formatted="false">閉じる</string>
 </resources>

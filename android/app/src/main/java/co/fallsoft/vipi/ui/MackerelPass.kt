@@ -37,6 +37,29 @@ internal data class MackerelPass(
     val tailPhase: Float = 0f,
 )
 
+internal fun mackerelOpacity(
+    listSurface: Boolean,
+    calmWatermark: Boolean,
+    deep: Boolean,
+    dark: Boolean,
+): Float =
+    when {
+        calmWatermark && deep -> if (dark) 0.15f else 0.13f
+        calmWatermark -> if (dark) 0.12f else 0.10f
+        listSurface -> if (dark) 0.17f else 0.12f
+        else -> if (deep) 0.36f else if (dark) 0.29f else 0.27f
+    }
+
+internal fun waterSceneRayOpacity(calmWatermark: Boolean, dark: Boolean): Float =
+    if (calmWatermark) (if (dark) 0.01f else 0.022f) else (if (dark) 0.015f else 0.04f)
+
+internal fun waterSceneBubbleScale(calmWatermark: Boolean, listSurface: Boolean): Float =
+    when {
+        calmWatermark -> 0.16f
+        listSurface -> 0.12f
+        else -> 0.3f
+    }
+
 // Bounded windows leave quiet stretches between groups. The first pair travels in opposite
 // directions.
 private val passWindows =

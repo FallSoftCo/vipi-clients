@@ -233,6 +233,13 @@ internal class SystemVoiceNoteProximityAdapter(context: Context) : VoiceNoteProx
     }
 }
 
+internal fun canSeekVoiceAttachment(
+    activeAttachmentId: String?,
+    targetAttachmentId: String,
+    totalDurationMs: Long,
+): Boolean =
+    activeAttachmentId != null && activeAttachmentId == targetAttachmentId && totalDurationMs > 0L
+
 internal enum class VoiceNotePlayState {
     IDLE,
     LOADING,
@@ -458,14 +465,14 @@ internal class VoiceNotePlaybackController(
         }
     }
 
-    fun seekToFraction(attachmentId: String, fraction: Float, fallbackDurationMs: Long) {
-        if (activeAttachmentId != attachmentId) return
+    fun seekToFraction(attachmentId: String, fraction: Float, fallbackDurationMs: Long): Boolean {
         val total = effectiveDurationMs.takeIf { it > 0L } ?: fallbackDurationMs.coerceAtLeast(0L)
-        if (total <= 0L) return
+        if (!canSeekVoiceAttachment(activeAttachmentId, attachmentId, total)) return false
         val targetMs = (total * fraction.coerceIn(0f, 1f)).toLong().coerceIn(0L, total)
         positionMs = targetMs
         runCatching { player?.seekTo(targetMs, MediaPlayer.SEEK_CLOSEST) }
         activePersistPosition?.invoke(targetMs, total)
+        return true
     }
 
     fun persistCheckpoint() {

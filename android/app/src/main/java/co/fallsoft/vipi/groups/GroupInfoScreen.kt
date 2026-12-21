@@ -739,7 +739,7 @@ private fun GroupLeaveSection(
             Text(
                 stringResource(R.string.group_leave_action),
                 color =
-                    if (active && !soleOwnerBlocked) MaterialTheme.colorScheme.error
+                    if (active && !soleOwnerBlocked) vipiDestructiveTextColor()
                     else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

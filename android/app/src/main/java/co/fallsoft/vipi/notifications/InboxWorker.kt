@@ -675,6 +675,15 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                 ) {
                     PushDelivery.postFallbackNewMessagesAlert(applicationContext, user)
                 }
+                maybeRecordAgedBatteryRecovery(
+                    applicationContext,
+                    hasTestConfig = testConfig != null,
+                    outcome = outcome,
+                    runAttemptCount = runAttemptCount,
+                    isOutboxRetry = isOutboxRetry,
+                    enqueuedAtMs = inputData.getLong(PushDelivery.EXTRA_ENQUEUED_AT_MS, 0L),
+                    notificationsAllowed = notificationsAllowed,
+                )
                 return@withContext resolveInboxWorkerResult(outcome, runAttemptCount)
             }
             runRegistrationWork(
@@ -687,6 +696,36 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                 loadDeletion = loadDeletion,
             )
         }
+
+    private fun maybeRecordAgedBatteryRecovery(
+        context: Context,
+        hasTestConfig: Boolean,
+        outcome: SyncInboxOutcome,
+        runAttemptCount: Int,
+        isOutboxRetry: Boolean,
+        enqueuedAtMs: Long,
+        notificationsAllowed: () -> Boolean,
+    ) {
+        if (hasTestConfig || outcome != SyncInboxOutcome.COMPLETE || isOutboxRetry) return
+        val nowMs = System.currentTimeMillis()
+        if (
+            OemBatteryOptimization.shouldRecordAgedBatteryRecovery(
+                hasTestConfig = false,
+                outcomeComplete = true,
+                isOutboxRetry = false,
+                notificationsAllowed = notificationsAllowed(),
+                ignoringBatteryOptimizations =
+                    OemBatteryOptimization.isIgnoringBatteryOptimizations(context),
+                enqueuedAtMs = enqueuedAtMs,
+                completedAtMs = nowMs,
+                systemBackgroundRestricted =
+                    OemBatteryOptimization.isSystemBackgroundRestricted(context),
+                runAttemptCount = runAttemptCount,
+            )
+        ) {
+            OemBatteryOptimization.recordAgedRecoveryIfEligible(context, nowMs)
+        }
+    }
 
     private fun retryOrFail(): Result =
         if (runAttemptCount < MAX_TRANSIENT_RETRY_ATTEMPTS) Result.retry() else Result.failure()

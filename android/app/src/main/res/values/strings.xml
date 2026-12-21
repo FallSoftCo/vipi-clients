@@ -1501,4 +1501,23 @@
     <string name="group_invite_link_body_instant">Anyone with this link can join right away (up to %1$d people). Earlier messages stay private.</string>
     <string name="mic_permission_settings_title" formatted="false">Microphone access is off</string>
     <string name="voice_playback_scrub_label" formatted="false">Voice note progress</string>
+    <string name="developer_contact_title" formatted="false">Chat with @rjuniyer (developer)</string>
+    <string name="developer_contact_subtitle" formatted="false">Say hi, ask a question, or test end-to-end encrypted chat. Nothing is sent until you tap Send.</string>
+    <string name="developer_contact_start" formatted="false">Start chat</string>
+    <string name="developer_contact_not_found" formatted="false">Couldn’t find the developer account right now. You can try again later.</string>
+    <string name="developer_contact_own_account" formatted="false">That’s your own account.</string>
+    <string name="developer_contact_blocked" formatted="false">Unblock @rjuniyer in Settings to start a chat.</string>
+    <string name="developer_contact_offline" formatted="false">You appear to be offline. Check your connection and try again to reach @rjuniyer.</string>
+    <string name="empty_inbox_your_username" formatted="false">Your username</string>
+    <string name="empty_inbox_copy" formatted="false">Copy</string>
+    <string name="empty_inbox_copied" formatted="false">Copied</string>
+    <string name="empty_inbox_username_copied" formatted="false">Username copied</string>
+    <string name="empty_inbox_create_group" formatted="false">Create a group</string>
+    <string name="language_picker_title" formatted="false">Choose language</string>
+    <string name="language_picker_search_hint" formatted="false">Search by name or code</string>
+    <string name="language_picker_empty">No languages matching “%1$s”.</string>
+    <string name="battery_guidance_title" formatted="false">Keep messages arriving on time</string>
+    <string name="battery_guidance_body" formatted="false">Android battery limits delayed background message checks on this device. Allow unrestricted battery use for Vipi so replies arrive promptly.</string>
+    <string name="battery_guidance_action" formatted="false">Battery settings</string>
+    <string name="battery_guidance_dismiss" formatted="false">Dismiss</string>
 </resources>

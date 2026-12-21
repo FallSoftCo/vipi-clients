@@ -151,9 +151,11 @@ internal fun sanitizeJoinRequestText(raw: String?): String? {
     return sb.toString().trim().takeIf { it.isNotEmpty() }
 }
 
+private fun Char.isAnyUnicodeWhitespace(): Boolean = isWhitespace() || Character.isSpaceChar(this)
+
 internal fun sanitizeJoinRequestUsername(raw: String?): String? {
     val cleaned = sanitizeJoinRequestText(raw) ?: return null
-    val noAt = cleaned.trimStart('@').filterNot { it.isWhitespace() }
+    val noAt = cleaned.trimStart('@').filterNot { it.isAnyUnicodeWhitespace() }
     return noAt.takeIf { it.isNotEmpty() }
 }
 
@@ -165,7 +167,7 @@ internal fun formatJoinRequestLabel(request: GroupJoinRequest, fallbackName: Str
         cleanDisplay != null && isolatedHandle != null -> "$cleanDisplay · $isolatedHandle"
         cleanDisplay != null -> cleanDisplay
         isolatedHandle != null -> isolatedHandle
-        else -> sanitizeJoinRequestText(fallbackName) ?: fallbackName
+        else -> sanitizeJoinRequestText(fallbackName).orEmpty()
     }
 }
 
@@ -180,9 +182,9 @@ internal data class GroupInviteLinkSummary(
 ) {
     fun json(): JSONObject =
         JSONObject()
-            .put("id", id)
-            .put("group_id", groupId)
-            .put("created_by", createdBy)
+            .put("id", id.toString())
+            .put("group_id", groupId.toString())
+            .put("created_by", createdBy.toString())
             .put("created_at", createdAt)
             .put("expires_at", expiresAt)
             .put("use_count", useCount)

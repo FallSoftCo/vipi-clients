@@ -10,42 +10,32 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,10 +50,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.FeedbackInvitation
 import co.fallsoft.vipi.app.MamboAccountSheet
@@ -74,7 +64,9 @@ import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.immersion.ConversationRef
-import co.fallsoft.vipi.notifications.EmptyInboxNotificationCard
+import co.fallsoft.vipi.notifications.OemBatteryGuidanceBanner
+import co.fallsoft.vipi.notifications.OemBatteryOptimization
+import co.fallsoft.vipi.notifications.OemBatteryRecoveryTracker
 import co.fallsoft.vipi.notifications.PopulatedInboxNotificationBanner
 import co.fallsoft.vipi.ui.ConversationWaterScene
 import co.fallsoft.vipi.ui.VipiMotion
@@ -174,6 +166,16 @@ internal fun ChatsInbox(
     val inviteTitle = stringResource(R.string.nav_invite)
     var inviteBusy by remember { mutableStateOf(false) }
     var inviteError by remember { mutableStateOf(false) }
+    val batteryTracker = remember(context) { OemBatteryRecoveryTracker(context) }
+    val originActive = canCompose && !model.replayingGuide && !accountSheet && !requestsSheet
+    val devChat =
+        rememberDeveloperContactLauncher(
+            model,
+            chat,
+            enabled = canCompose,
+            isOriginActive = { originActive },
+        )
+    InboxDeveloperChatEffect(model, chat, originActive, devChat.start)
     fun shareInvite() {
         if (inviteBusy || !canInvite) return
         inviteBusy = true
@@ -254,23 +256,17 @@ internal fun ChatsInbox(
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
-                    val showPopulatedPrompt =
-                        !showingFeedbackSurvey &&
-                            requestThreads.isEmpty() &&
-                            model.notificationPrompts.shouldShowPopulatedInboxPrompt(
-                                signedInReady = canCompose,
-                                hasConversations = rows.isNotEmpty(),
-                            )
-                    AnimatedVisibility(
-                        visible = showPopulatedPrompt,
-                        enter = VipiMotion.bannerEnter(motionEnabled),
-                        exit = VipiMotion.bannerExit(motionEnabled),
-                    ) {
-                        PopulatedInboxNotificationBanner(
-                            coordinator = model.notificationPrompts,
-                            onPermissionChanged = model::notificationPermissionChanged,
-                        )
-                    }
+                    InboxTopPromptBannerSlot(
+                        model = model,
+                        canCompose = canCompose,
+                        hasRows = rows.isNotEmpty(),
+                        suppressed = showingFeedbackSurvey || requestThreads.isNotEmpty(),
+                        searchActive = searchActive,
+                        batteryTracker = batteryTracker,
+                        developerError = devChat.error,
+                        onDismissDeveloperError = devChat.clearError,
+                        motionEnabled = motionEnabled,
+                    )
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
                     val listBottomPadding =
@@ -454,16 +450,23 @@ internal fun ChatsInbox(
                                 item("empty") {
                                     InboxEmptyPrompt(
                                         model,
-                                        canCompose = canCompose,
-                                        canInvite = canInvite,
-                                        inviteBusy = inviteBusy,
-                                        inviteError = inviteError,
-                                        onInvite = ::shareInvite,
-                                        ready = ready,
-                                        newChatLabel = newChatLabel,
-                                        motionEnabled = motionEnabled,
-                                        minHeight = emptyMinHeight,
-                                        onNewChat = newChat,
+                                        emptyInboxState(
+                                            canCompose,
+                                            canInvite,
+                                            inviteBusy,
+                                            inviteError,
+                                            devChat,
+                                            ready,
+                                            newChatLabel,
+                                            motionEnabled,
+                                            emptyMinHeight,
+                                        ),
+                                        EmptyInboxActions(
+                                            ::shareInvite,
+                                            devChat.start,
+                                            { model.openGroups(create = true, query = "") },
+                                            newChat,
+                                        ),
                                     )
                                 }
                             else if (!needsRecovery && !needsSignIn && canInvite)
@@ -493,10 +496,162 @@ internal fun ChatsInbox(
         ) {
             requestsSheet = false
         }
-    if (accountSheet)
-        MamboAccountSheet(model, signIn = true, onDismiss = { accountSheet = false }) {
-            accountSheet = false
+    InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+}
+
+@Composable
+private fun InboxAccountSheetSlot(
+    visible: Boolean,
+    model: VipiModel,
+    onClose: () -> Unit,
+) {
+    if (!visible) return
+    val closeAndGuard: () -> Unit = {
+        onClose()
+        if (model.authentication.userID == null) model.pendingDeveloperChat = false
+    }
+    MamboAccountSheet(
+        model,
+        signIn = true,
+        onDismiss = closeAndGuard,
+        onContinueWithoutAccount = closeAndGuard,
+    )
+}
+
+@Composable
+private fun InboxDeveloperChatEffect(
+    model: VipiModel,
+    chat: ChatSession?,
+    readyToConsume: Boolean,
+    startLookup: () -> Unit,
+) {
+    LaunchedEffect(model.pendingDeveloperChat, readyToConsume, chat, model.screen) {
+        consumePendingDeveloperChat(
+            model = model,
+            chat = chat,
+            readyToConsume = readyToConsume,
+            hasPendingInvitation = hasActiveFriendInvitation(model),
+            startLookup = startLookup,
+        )
+    }
+}
+
+private fun emptyInboxState(
+    canCompose: Boolean,
+    canInvite: Boolean,
+    inviteBusy: Boolean,
+    inviteError: Boolean,
+    devChat: DeveloperContactLauncher,
+    ready: Boolean,
+    newChatLabel: String,
+    motionEnabled: Boolean,
+    minHeight: androidx.compose.ui.unit.Dp,
+) =
+    EmptyInboxUiState(
+        canCompose,
+        canInvite,
+        inviteBusy,
+        inviteError,
+        devChat.busy,
+        devChat.error,
+        ready,
+        newChatLabel,
+        motionEnabled,
+        minHeight,
+    )
+
+@Composable
+private fun InboxTopPromptBannerSlot(
+    model: VipiModel,
+    canCompose: Boolean,
+    hasRows: Boolean,
+    suppressed: Boolean,
+    searchActive: Boolean,
+    batteryTracker: OemBatteryRecoveryTracker,
+    developerError: String?,
+    onDismissDeveloperError: () -> Unit,
+    motionEnabled: Boolean,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var resumeTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
         }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val showPopulatedPrompt =
+        !suppressed &&
+            model.notificationPrompts.shouldShowPopulatedInboxPrompt(
+                signedInReady = canCompose,
+                hasConversations = hasRows,
+            )
+    AnimatedVisibility(
+        visible = showPopulatedPrompt,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        PopulatedInboxNotificationBanner(
+            coordinator = model.notificationPrompts,
+            onPermissionChanged = model::notificationPermissionChanged,
+        )
+    }
+    val batteryCandidate = canCompose && !searchActive && !suppressed && !showPopulatedPrompt
+    val notificationsAllowed = model.notificationPrompts.notificationsAllowed
+    var showBattery by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        context,
+        batteryTracker,
+        batteryCandidate,
+        notificationsAllowed,
+        batteryTracker.revision,
+        resumeTick,
+    ) {
+        showBattery =
+            if (!batteryCandidate || !notificationsAllowed) {
+                false
+            } else {
+                withContext(Dispatchers.IO) {
+                    batteryTracker.shouldShow(
+                        notificationsAllowed = true,
+                        ignoringBatteryOptimizations =
+                            OemBatteryOptimization.isIgnoringBatteryOptimizations(context),
+                    )
+                }
+            }
+    }
+    AnimatedVisibility(
+        visible = showBattery,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        OemBatteryGuidanceBanner(onDismiss = { batteryTracker.dismiss() })
+    }
+    AnimatedVisibility(
+        visible = shouldShowPopulatedDeveloperError(hasRows, developerError),
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        developerError?.let { message ->
+            DeveloperContactErrorBanner(message = message, onDismiss = onDismissDeveloperError)
+        }
+    }
+}
+
+internal fun consumePendingDeveloperChat(
+    model: VipiModel,
+    chat: ChatSession?,
+    readyToConsume: Boolean,
+    hasPendingInvitation: Boolean = hasActiveFriendInvitation(model),
+    startLookup: () -> Unit,
+) {
+    if (!model.pendingDeveloperChat || !readyToConsume || model.screen != Screen.HOME) return
+    model.pendingDeveloperChat = false
+    if (DeveloperContactPolicy.shouldShow(chat, hasPendingInvitation = hasPendingInvitation)) {
+        startLookup()
+    }
 }
 
 @Composable
@@ -579,148 +734,4 @@ internal data class InboxGroup(
 
     override val key
         get() = "group-${group.id}"
-}
-
-@Composable
-private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
-    model: VipiModel,
-    canCompose: Boolean,
-    canInvite: Boolean,
-    inviteBusy: Boolean,
-    inviteError: Boolean,
-    onInvite: () -> Unit,
-    ready: Boolean,
-    newChatLabel: String,
-    motionEnabled: Boolean,
-    minHeight: androidx.compose.ui.unit.Dp,
-    onNewChat: () -> Unit,
-) {
-    val showNotificationCard =
-        model.notificationPrompts.shouldShowEmptyInboxPrompt(
-            signedInReady = canCompose,
-            isEmpty = true,
-        )
-    Column(
-        (if (showNotificationCard)
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)
-            else Modifier.fillParentMaxWidth().heightIn(min = minHeight).padding(24.dp))
-            .testTag("inbox-empty"),
-        verticalArrangement = if (showNotificationCard) Arrangement.Top else Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (showNotificationCard) {
-            EmptyInboxNotificationCard(
-                coordinator = model.notificationPrompts,
-                onPermissionChanged = model::notificationPermissionChanged,
-                modifier = Modifier.widthIn(max = 380.dp),
-            )
-            Spacer(Modifier.height(20.dp))
-        }
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(
-                Icons.Outlined.Forum,
-                null,
-                Modifier.padding(18.dp).size(32.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            stringResource(R.string.inbox_find_or_invite),
-            textAlign = TextAlign.Center,
-            fontSize = 23.sp,
-            lineHeight = 29.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            stringResource(R.string.inbox_empty_any_friend),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (canInvite) {
-            Spacer(Modifier.height(20.dp))
-            val inviteInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = onInvite,
-                enabled = !inviteBusy,
-                interactionSource = inviteInteraction,
-                shape = RoundedCornerShape(18.dp),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 320.dp)
-                        .heightIn(min = 52.dp)
-                        .vipiPressScale(
-                            inviteInteraction,
-                            enabled = !inviteBusy,
-                            motionEnabled = motionEnabled,
-                        )
-                        .testTag("inbox-invite-friend"),
-            ) {
-                Icon(Icons.Outlined.PersonAdd, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.nav_invite),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            AnimatedVisibility(
-                visible = inviteError,
-                enter = VipiMotion.bannerEnter(motionEnabled),
-                exit = VipiMotion.bannerExit(motionEnabled),
-            ) {
-                Text(
-                    stringResource(R.string.invitation_share_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
-        if (canCompose) {
-            Spacer(Modifier.height(if (canInvite) 10.dp else 20.dp))
-            OutlinedButton(
-                onClick = onNewChat,
-                enabled = ready,
-                shape = RoundedCornerShape(18.dp),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 320.dp)
-                        .heightIn(min = 48.dp)
-                        .testTag("inbox-find-username"),
-            ) {
-                Icon(Icons.Outlined.Search, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.inbox_find_by_username))
-            }
-        }
-        if (!canCompose) Spacer(Modifier.height(16.dp))
-        if (!canCompose) {
-            val composeInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = onNewChat,
-                enabled = ready,
-                interactionSource = composeInteraction,
-                modifier =
-                    Modifier.heightIn(min = 48.dp)
-                        .vipiPressScale(
-                            composeInteraction,
-                            enabled = ready,
-                            motionEnabled = motionEnabled,
-                        )
-                        .testTag("inbox-compose")
-                        .semantics { contentDescription = newChatLabel },
-            ) {
-                Text(newChatLabel, style = MaterialTheme.typography.titleMedium)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = { model.openGuide() },
-            modifier = Modifier.testTag("inbox-empty-tour"),
-        ) {
-            Text(stringResource(R.string.mambo_reentry))
-        }
-    }
 }

@@ -1479,4 +1479,23 @@
     <string name="group_invite_link_body_instant">يمكن لأي شخص لديه هذا الرابط الانضمام فوراً (حتى %1$d شخصاً). وتبقى الرسائل السابقة خاصة.</string>
     <string name="mic_permission_settings_title" formatted="false">الوصول إلى الميكروفون متوقف</string>
     <string name="voice_playback_scrub_label" formatted="false">تقدّم الرسالة الصوتية</string>
+    <string name="developer_contact_title" formatted="false">دردش مع ⁦@rjuniyer⁩ (المطوّر)</string>
+    <string name="developer_contact_subtitle" formatted="false">ألقِ التحية، أو اطرح سؤالاً، أو جرّب المحادثة المشفّرة من طرف إلى طرف. لن يُرسل شيء حتى تنقر على «إرسال».</string>
+    <string name="developer_contact_start" formatted="false">بدء المحادثة</string>
+    <string name="developer_contact_not_found" formatted="false">تعذّر العثور على حساب المطوّر الآن. يمكنك المحاولة مرة أخرى لاحقاً.</string>
+    <string name="developer_contact_own_account" formatted="false">هذا حسابك الخاص.</string>
+    <string name="developer_contact_blocked" formatted="false">ألغِ حظر ⁦@rjuniyer⁩ في الإعدادات لبدء محادثة.</string>
+    <string name="developer_contact_offline" formatted="false">يبدو أنك غير متصل بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى للتواصل مع ⁦@rjuniyer⁩.</string>
+    <string name="empty_inbox_your_username" formatted="false">اسم المستخدم الخاص بك</string>
+    <string name="empty_inbox_copy" formatted="false">نسخ</string>
+    <string name="empty_inbox_copied" formatted="false">تم النسخ</string>
+    <string name="empty_inbox_username_copied" formatted="false">تم نسخ اسم المستخدم</string>
+    <string name="empty_inbox_create_group" formatted="false">إنشاء مجموعة</string>
+    <string name="language_picker_title" formatted="false">اختر اللغة</string>
+    <string name="language_picker_search_hint" formatted="false">ابحث بالاسم أو الرمز</string>
+    <string name="language_picker_empty">لا توجد لغات تطابق «%1$s».</string>
+    <string name="battery_guidance_title" formatted="false">حافظ على وصول الرسائل في وقتها</string>
+    <string name="battery_guidance_body" formatted="false">تسببت قيود البطارية في Android في تأخير فحص الرسائل في الخلفية على هذا الجهاز. اسمح باستخدام البطارية دون قيود لتطبيق Vipi لتصل الردود سريعاً.</string>
+    <string name="battery_guidance_action" formatted="false">إعدادات البطارية</string>
+    <string name="battery_guidance_dismiss" formatted="false">إغلاق</string>
 </resources>

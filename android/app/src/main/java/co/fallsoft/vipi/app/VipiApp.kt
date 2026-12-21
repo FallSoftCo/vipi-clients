@@ -143,6 +143,7 @@ private fun VipiAppContent(model: VipiModel) {
         session?.needsDeviceRecovery,
         model.pendingGroupJoin,
         model.invitationError,
+        model.invitationDeferred,
         model.invitationAttempt,
     ) {
         model.continueInvitation()

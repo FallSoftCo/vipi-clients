@@ -1423,4 +1423,23 @@
     <string name="group_invite_link_body_instant">Cualquier persona con este enlace puede unirse al instante (hasta %1$d personas). Los mensajes anteriores permanecen privados.</string>
     <string name="mic_permission_settings_title" formatted="false">El acceso al micrófono está desactivado</string>
     <string name="voice_playback_scrub_label" formatted="false">Progreso de la nota de voz</string>
+    <string name="developer_contact_title" formatted="false">Chatea con @rjuniyer (desarrollador)</string>
+    <string name="developer_contact_subtitle" formatted="false">Saluda, haz una pregunta o prueba el chat cifrado de extremo a extremo. No se envía nada hasta que pulses Enviar.</string>
+    <string name="developer_contact_start" formatted="false">Iniciar chat</string>
+    <string name="developer_contact_not_found" formatted="false">No se pudo encontrar la cuenta del desarrollador ahora mismo. Puedes intentarlo más tarde.</string>
+    <string name="developer_contact_own_account" formatted="false">Esa es tu propia cuenta.</string>
+    <string name="developer_contact_blocked" formatted="false">Desbloquea a @rjuniyer en Ajustes para iniciar un chat.</string>
+    <string name="developer_contact_offline" formatted="false">Parece que no tienes conexión. Comprueba tu red e inténtalo de nuevo para contactar con @rjuniyer.</string>
+    <string name="empty_inbox_your_username" formatted="false">Tu nombre de usuario</string>
+    <string name="empty_inbox_copy" formatted="false">Copiar</string>
+    <string name="empty_inbox_copied" formatted="false">Copiado</string>
+    <string name="empty_inbox_username_copied" formatted="false">Nombre de usuario copiado</string>
+    <string name="empty_inbox_create_group" formatted="false">Crear un grupo</string>
+    <string name="language_picker_title" formatted="false">Elegir idioma</string>
+    <string name="language_picker_search_hint" formatted="false">Buscar por nombre o código</string>
+    <string name="language_picker_empty">No hay idiomas que coincidan con “%1$s”.</string>
+    <string name="battery_guidance_title" formatted="false">Recibe mensajes a tiempo</string>
+    <string name="battery_guidance_body" formatted="false">Los límites de batería de Android retrasaron las comprobaciones de mensajes en segundo plano. Permite el uso de batería sin restricciones para Vipi para recibir respuestas a tiempo.</string>
+    <string name="battery_guidance_action" formatted="false">Ajustes de batería</string>
+    <string name="battery_guidance_dismiss" formatted="false">Descartar</string>
 </resources>

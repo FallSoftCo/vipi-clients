@@ -49,16 +49,12 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     notificationPeer = null
     notificationRequested = false
     pendingGroupJoin = null
-    persistPendingInvitation(
-        when {
-            groupToken != null ->
-                PendingInvitation(groupToken, authentication.userID, isGroup = true)
-            token != null -> PendingInvitation(token, authentication.userID, isGroup = false)
-            else -> null
-        }
-    )
+    val nextInvitation = buildPendingInvitation(groupToken, token, authentication.userID)
+    val samePendingToken = nextInvitation != null && nextInvitation == pendingInvitation
+    persistPendingInvitation(nextInvitation)
     invitationError = null
     invitationDeferred = false
+    if (samePendingToken) retryInvitation()
     invitationUsername = username
     prefs
         .edit()
@@ -85,6 +81,17 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     }
     return true
 }
+
+private fun buildPendingInvitation(
+    groupToken: String?,
+    token: String?,
+    owner: String?,
+): PendingInvitation? =
+    when {
+        groupToken != null -> PendingInvitation(groupToken, owner, isGroup = true)
+        token != null -> PendingInvitation(token, owner, isGroup = false)
+        else -> null
+    }
 
 internal suspend fun VipiModel.consumeInstallReferrerInvitation(read: suspend () -> String?) {
     if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return

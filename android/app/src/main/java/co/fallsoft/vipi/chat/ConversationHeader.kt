@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ImmersionMode
-import co.fallsoft.vipi.immersion.LanguageChoiceItem
+import co.fallsoft.vipi.immersion.LanguagePickerSheet
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import java.util.UUID
@@ -207,7 +207,6 @@ internal fun ConversationHeader(
         val secondRow = headerLayout.secondRow
         val showAvatar = headerLayout.showAvatar
         val fullLanguage = controlLabels
-        val languageMenuWidth = (maxWidth - 16.dp).coerceIn(200.dp, 340.dp)
         val availableIdentityWidth = headerLayout.availableIdentityWidthDp.dp
         val subtitleStyle = MaterialTheme.typography.labelSmall
         val resolvedSubtitle =
@@ -234,43 +233,18 @@ internal fun ConversationHeader(
                         toggle = false,
                         click = { languageMenu = true },
                     )
-                    DropdownMenu(
-                        expanded = languageMenu,
-                        onDismissRequest = { languageMenu = false },
-                        modifier = Modifier.width(languageMenuWidth),
-                    ) {
-                        Text(
-                            languageLabel,
-                            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (languageMenu) {
+                        ConversationLanguageMenu(
+                            languageSource = languageSource,
+                            languageTarget = languageTarget.orEmpty(),
+                            languageDefaultTarget = languageDefaultTarget,
+                            languageUsesDefault = languageUsesDefault,
+                            title = languageLabel,
+                            useDefaultLabel = useDefault,
+                            onUseDefaultLanguage = onUseDefaultLanguage,
+                            onSelect = onLanguage,
+                            onDismiss = { languageMenu = false },
                         )
-                        if (
-                            !languageUsesDefault &&
-                                onUseDefaultLanguage != null &&
-                                languageDefaultTarget != null
-                        ) {
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text(useDefault) },
-                                modifier = Modifier.testTag("conversation-language-default"),
-                                onClick = {
-                                    languageMenu = false
-                                    onUseDefaultLanguage()
-                                },
-                            )
-                        }
-                        rememberPracticeOptions().targets(languageSource, languageTarget).forEach {
-                            language ->
-                            LanguageChoiceItem(
-                                language,
-                                languageTarget,
-                                Modifier.testTag("conversation-language-${language.code}"),
-                            ) {
-                                languageMenu = false
-                                if (language.code != languageTarget) onLanguage(language.code)
-                            }
-                        }
                     }
                 }
             HeaderAction(
@@ -380,6 +354,33 @@ internal fun ConversationHeader(
                 )
         }
     }
+}
+
+@Composable
+private fun ConversationLanguageMenu(
+    languageSource: String?,
+    languageTarget: String,
+    languageDefaultTarget: String?,
+    languageUsesDefault: Boolean,
+    title: String,
+    useDefaultLabel: String,
+    onUseDefaultLanguage: (() -> Unit)?,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val useDefaultAction =
+        !languageUsesDefault && onUseDefaultLanguage != null && languageDefaultTarget != null
+    LanguagePickerSheet(
+        current = languageTarget,
+        options = rememberPracticeOptions().targets(languageSource, languageTarget),
+        onDismiss = onDismiss,
+        onSelect = onSelect,
+        title = title,
+        defaultActionLabel = if (useDefaultAction) useDefaultLabel else null,
+        defaultActionTag = if (useDefaultAction) "conversation-language-default" else null,
+        onSelectDefault = if (useDefaultAction) onUseDefaultLanguage else null,
+        rowTestTag = { "conversation-language-${it.code}" },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

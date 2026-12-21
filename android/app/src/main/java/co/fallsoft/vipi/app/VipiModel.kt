@@ -208,6 +208,8 @@ internal constructor(
     internal val languageDownloads: LanguageDownloads
         get() = languageDownloadsSetup.value
 
+    internal var pendingDeveloperChat by mutableStateOf(false)
+
     internal var guideReturnScreen: Screen? = null
     internal val replayingGuide: Boolean
         get() = guideReturnScreen != null
@@ -443,8 +445,12 @@ internal constructor(
         chatError = null
         if (workflow == null) SessionKeepAliveWorker.ensureScheduled(getApplication())
         try {
-            val openingAccount = chat?.userID != userID
+            val previousUser = chat?.userID
+            val openingAccount = previousUser != userID
             if (openingAccount) {
+                if (shouldClearPendingDeveloperChatOnOpen(previousUser, userID)) {
+                    pendingDeveloperChat = false
+                }
                 chat?.onPushRegistrationRetired = null
                 chat?.onVaultOpened = null
                 chat?.let(DeliverySessions::release)
@@ -697,6 +703,7 @@ internal constructor(
 
     internal fun clearAccountUiState(signedOutUser: String? = authentication.userID) {
         clearPendingNotificationPreviews()
+        pendingDeveloperChat = false
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L
         chatError = null
@@ -839,6 +846,7 @@ internal constructor(
     fun navigate(requested: Screen) = navigateToScreen(requested)
 
     fun continueWithoutAccount() {
+        pendingDeveloperChat = false
         guideReturnScreen = null
         prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
         screen = Screen.HOME
@@ -946,3 +954,8 @@ internal constructor(
         const val PUSH_RETRY_THROTTLE_MS = 60_000L
     }
 }
+
+internal fun shouldClearPendingDeveloperChatOnOpen(
+    previousUser: String?,
+    nextUser: String,
+): Boolean = previousUser != null && previousUser != nextUser

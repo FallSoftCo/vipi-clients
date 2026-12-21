@@ -57,6 +57,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+internal fun parseImportedPeerFields(row: JSONObject): Pair<String?, String?> {
+    val displayName = if (row.isNull("display_name")) null else row.optString("display_name")
+    val username =
+        if (row.isNull("username")) null else row.optString("username").takeIf { it.isNotBlank() }
+    return displayName to username
+}
+
 /*
  * ChatSession — root account-scoped messaging session and Compose state owner.
  *
@@ -343,6 +350,7 @@ internal class ChatSession(
     }
 
     private var importedNames = emptyMap<UUID, String>()
+    internal var importedUsernames = emptyMap<UUID, String>()
     internal val blockVersions = mutableMapOf<UUID, Int>()
     internal val changingBlocks = mutableSetOf<UUID>()
 
@@ -529,6 +537,7 @@ internal class ChatSession(
     internal data class ReloadedSessionSnapshot(
         val threads: List<ChatThread>,
         val importedNames: Map<UUID, String>,
+        val importedUsernames: Map<UUID, String>,
         val acceptedPeers: Set<UUID>,
         val pendingRequestPeers: Set<UUID>,
     )
@@ -540,28 +549,38 @@ internal class ChatSession(
     ): ReloadedSessionSnapshot {
         val loadedThreads = history?.threads() ?: emptyList()
         if (store == null) {
-            return ReloadedSessionSnapshot(loadedThreads, emptyMap(), emptySet(), emptySet())
+            return ReloadedSessionSnapshot(
+                loadedThreads,
+                emptyMap(),
+                emptyMap(),
+                emptySet(),
+                emptySet(),
+            )
         }
-        val (loadedImported, classified) =
+        val (loadedImported, loadedImportedUsernames, classified) =
             store.transaction {
-                val names =
-                    store
-                        .ids("imported-peer")
-                        .mapNotNull { id ->
-                            val row =
-                                JSONObject(
-                                    requireNotNull(store.get("imported-peer", id))
-                                        .toString(Charsets.UTF_8)
-                                )
-                            if (row.isNull("display_name")) null
-                            else UUID.fromString(id) to row.getString("display_name")
-                        }
-                        .toMap()
-                names to MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
+                val names = mutableMapOf<UUID, String>()
+                val usernames = mutableMapOf<UUID, String>()
+                for (id in store.ids("imported-peer")) {
+                    val row =
+                        JSONObject(
+                            requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8)
+                        )
+                    val peerId = UUID.fromString(id)
+                    val (displayName, username) = parseImportedPeerFields(row)
+                    if (displayName != null) names[peerId] = displayName
+                    if (username != null) usernames[peerId] = username
+                }
+                Triple(
+                    names.toMap(),
+                    usernames.toMap(),
+                    MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked),
+                )
             }
         return ReloadedSessionSnapshot(
             threads = loadedThreads,
             importedNames = loadedImported,
+            importedUsernames = loadedImportedUsernames,
             acceptedPeers = classified.first,
             pendingRequestPeers = classified.second,
         )
@@ -570,6 +589,7 @@ internal class ChatSession(
     internal fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
         threads = snapshot.threads
         importedNames = snapshot.importedNames
+        importedUsernames = snapshot.importedUsernames
         acceptedPeers = snapshot.acceptedPeers
         pendingRequestPeers = snapshot.pendingRequestPeers
         revision++

@@ -287,14 +287,17 @@ internal class NotePlayback(
         }
     }
 
-    fun seekToFraction(fraction: Float, fallbackDurationMs: Long) {
+    fun seekToFraction(fraction: Float, fallbackDurationMs: Long): Boolean {
         val total = effectiveDuration().takeIf { it > 0L } ?: fallbackDurationMs.coerceAtLeast(0L)
-        if (total <= 0L) return
+        if (total <= 0L) return false
+        val media = player ?: return false
         val clamped = fraction.coerceIn(0f, 1f)
         val targetMs = (total * clamped).toLong().coerceIn(0L, total)
+        val sought = runCatching { media.seekTo(targetMs, MediaPlayer.SEEK_CLOSEST) }.isSuccess
+        if (!sought) return false
         position = targetMs
-        runCatching { player?.seekTo(targetMs, MediaPlayer.SEEK_CLOSEST) }
         onPersistPosition?.invoke(targetMs, total)
+        return true
     }
 
     fun activate(open: suspend () -> ParcelFileDescriptor) {
@@ -614,7 +617,7 @@ private fun InlineVoicePlayerContent(
     motionSpecs: MediaMotionSpecs,
     modifier: Modifier,
     onToggle: () -> Unit,
-    onSeekFraction: (Float) -> Unit,
+    onSeekFraction: (Float) -> Boolean,
     onCycleSpeed: () -> Unit,
 ) {
     val action =
@@ -767,7 +770,7 @@ internal fun scrubFractionFromPointerX(pointerX: Float, widthPx: Float, rtl: Boo
 private fun VoiceNoteScrubTrack(
     progress: Float,
     enabled: Boolean,
-    onSeekFraction: (Float) -> Unit,
+    onSeekFraction: (Float) -> Boolean,
     positionMs: Long = 0L,
     totalMs: Long = 0L,
 ) {
@@ -796,10 +799,7 @@ private fun VoiceNoteScrubTrack(
                     stateDescription = scrubState
                     progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f)
                     if (enabled) {
-                        setProgress { target ->
-                            latestSeek(clampScrubFraction(target))
-                            true
-                        }
+                        setProgress { target -> latestSeek(clampScrubFraction(target)) }
                     }
                 }
                 .onGloballyPositioned { coords ->

@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -50,10 +53,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -167,7 +172,8 @@ internal fun ChatArtifactModeStrip(
                 else stringResource(R.string.chat_mode_media),
             ),
         )
-    Box(
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(
         modifier =
             modifier
                 .fillMaxWidth()
@@ -175,6 +181,8 @@ internal fun ChatArtifactModeStrip(
                 .testTag("chat-mode-bar"),
         contentAlignment = Alignment.Center,
     ) {
+        val segmentWidthDp = (maxWidth.value - 12f) / 3f
+        val stacked = shouldStackModeSegment(fontScale, segmentWidthDp)
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = palette.surface,
@@ -182,7 +190,7 @@ internal fun ChatArtifactModeStrip(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(3.dp),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -198,8 +206,9 @@ internal fun ChatArtifactModeStrip(
                         icon = icon,
                         label = label,
                         selected = selected,
+                        stacked = stacked,
                         onClick = { onSelectPage(page) },
-                        modifier = Modifier.weight(1f).testTag(tag),
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag(tag),
                     )
                 }
             }
@@ -207,11 +216,15 @@ internal fun ChatArtifactModeStrip(
     }
 }
 
+internal fun shouldStackModeSegment(fontScale: Float, segmentWidthDp: Float): Boolean =
+    fontScale >= 1.3f || segmentWidthDp < 108f
+
 @Composable
 private fun ChatArtifactModeSegment(
     icon: ImageVector,
     label: String,
     selected: Boolean,
+    stacked: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -230,27 +243,56 @@ private fun ChatArtifactModeSegment(
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = container,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = 38.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(vertical = 3.dp)
+                    .heightIn(min = 38.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (stacked) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = content,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = content,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

@@ -80,6 +80,17 @@ internal fun VipiModel.openAudioCreditsScreen() {
     navigateToScreen(Screen.LICENSES)
 }
 
+private fun clearTransientNavigationState(model: VipiModel, value: Screen) {
+    if (value == Screen.NEW_CHAT && model.screen == Screen.HOME) {
+        model.pendingDeveloperChat = false
+    }
+    if (value != Screen.GROUPS) model.inboxGroup = null
+    if (value != Screen.WELCOME) model.guideReturnScreen = null
+    if (value != Screen.GROUPS && !(model.screen == Screen.GROUPS && value == Screen.NEW_CHAT)) {
+        model.groupPickerState = null
+    }
+}
+
 internal fun VipiModel.navigateToScreen(requested: Screen) {
     val value =
         if (
@@ -90,10 +101,7 @@ internal fun VipiModel.navigateToScreen(requested: Screen) {
         )
             Screen.NEW_CHAT
         else requested
-    if (value != Screen.GROUPS) inboxGroup = null
-    if (value != Screen.WELCOME) guideReturnScreen = null
-    if (value != Screen.GROUPS && !(screen == Screen.GROUPS && value == Screen.NEW_CHAT))
-        groupPickerState = null
+    clearTransientNavigationState(this, value)
     if (value == Screen.LANGUAGE_DOWNLOAD && screen != value && screen != Screen.LICENSES) {
         languageReturnScreen = if (screen == Screen.CONVERSATION) screen else Screen.SETTINGS
     }
@@ -142,6 +150,7 @@ internal fun VipiModel.navigateBack() {
 }
 
 internal fun VipiModel.openDirectConversation(peer: UUID) {
+    pendingDeveloperChat = false
     clearInvitationUsername()
     selectedPeer = peer
     chat?.activateConversation(ConversationRef.Direct(peer))
@@ -160,6 +169,7 @@ internal fun VipiModel.openGroupFromInbox(id: UUID) {
             groups.group(id)?.role(groups.account) == null
     )
         return
+    pendingDeveloperChat = false
     inboxGroup = id
     createGroupOnEntry = false
     navigateToScreen(Screen.GROUPS)
@@ -174,7 +184,9 @@ internal fun VipiModel.openGroupsFlow(create: Boolean, query: String) {
             active.userID != authentication.userID
     )
         return
-    if (screen != Screen.NEW_CHAT || (!create && active.groups?.remoteAvailable != true)) return
+    val canEnter = screen == Screen.NEW_CHAT || (create && screen == Screen.HOME)
+    if (!canEnter || (!create && active.groups?.remoteAvailable != true)) return
+    pendingDeveloperChat = false
     inboxGroup = null
     groupPickerState = active to query
     createGroupOnEntry = create

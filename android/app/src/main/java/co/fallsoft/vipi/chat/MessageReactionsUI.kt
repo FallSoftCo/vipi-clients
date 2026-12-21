@@ -595,7 +595,7 @@ internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
                                     }
                                 }
                                 Box(
-                                    Modifier.padding(start = 2.dp)
+                                    Modifier.padding(start = 4.dp)
                                         .size(36.dp)
                                         .graphicsLayer {
                                             scaleX = plusScale.value

@@ -58,6 +58,7 @@ import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.notifications.NotificationSetup
 import co.fallsoft.vipi.ui.Appearance
 import co.fallsoft.vipi.ui.ScreenSpot
+import co.fallsoft.vipi.ui.vipiDestructiveTextColor
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -442,8 +443,7 @@ internal fun SettingsAction(
     destructive: Boolean = false,
     action: () -> Unit,
 ) {
-    val color =
-        if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val color = if (destructive) vipiDestructiveTextColor() else MaterialTheme.colorScheme.onSurface
     Row(
         modifier
             .fillMaxWidth()

@@ -1,6 +1,11 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -224,6 +229,55 @@ internal fun Modifier.reactionCornerAffordance(
                 color = plusColor,
                 start = Offset(badgeCenter.x, badgeCenter.y - arm),
                 end = Offset(badgeCenter.x, badgeCenter.y + arm),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+/**
+ * Renders the resting `+` reaction discovery mark on the outer bubble shoulder (outside `Surface`
+ * clip) so it never overlaps message text, timestamps, reaction counts, or bubble tails on compact
+ * widths or RTL layouts.
+ */
+@Composable
+internal fun RestingReactionPlusBadge(
+    visible: Boolean,
+    restingTint: Color = vipiPalette().secondary,
+) {
+    val motionEnabled = rememberVipiMotionEnabled()
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(VipiMotion.inkCrossfadeSpec(motionEnabled)),
+        exit =
+            fadeOut(if (motionEnabled) VipiMotion.exitFastSpec(true) else VipiMotion.ReducedFade),
+    ) {
+        val surfaceFill = vipiPalette().surface
+        Canvas(Modifier.size(16.dp)) {
+            val radius = 6.5.dp.toPx()
+            val center = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(color = surfaceFill.copy(alpha = 0.94f), radius = radius, center = center)
+            drawCircle(
+                color = restingTint.copy(alpha = 0.28f),
+                radius = radius,
+                center = center,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+            val plusColor = restingTint.copy(alpha = 0.68f)
+            val arm = 2.6.dp.toPx()
+            val strokePx = 1.25.dp.toPx()
+            drawLine(
+                color = plusColor,
+                start = Offset(center.x - arm, center.y),
+                end = Offset(center.x + arm, center.y),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = plusColor,
+                start = Offset(center.x, center.y - arm),
+                end = Offset(center.x, center.y + arm),
                 strokeWidth = strokePx,
                 cap = StrokeCap.Round,
             )

@@ -1409,4 +1409,23 @@
     <string name="group_invite_link_body_instant">拥有此链接的任何人均可立即加入（最多 %1$d 人）。此前的消息保持私密。</string>
     <string name="mic_permission_settings_title" formatted="false">麦克风权限已关闭</string>
     <string name="voice_playback_scrub_label" formatted="false">语音消息进度</string>
+    <string name="developer_contact_title" formatted="false">与 @rjuniyer（开发者）聊天</string>
+    <string name="developer_contact_subtitle" formatted="false">打个招呼、提问或体验端到端加密聊天。在你点击发送之前，不会发送任何消息。</string>
+    <string name="developer_contact_start" formatted="false">开始聊天</string>
+    <string name="developer_contact_not_found" formatted="false">暂时无法找到开发者账号，请稍后再试。</string>
+    <string name="developer_contact_own_account" formatted="false">这是你自己的账号。</string>
+    <string name="developer_contact_blocked" formatted="false">请在设置中取消屏蔽 @rjuniyer 后再开始聊天。</string>
+    <string name="developer_contact_offline" formatted="false">你似乎处于离线状态。请检查网络后重试联系 @rjuniyer。</string>
+    <string name="empty_inbox_your_username" formatted="false">你的用户名</string>
+    <string name="empty_inbox_copy" formatted="false">复制</string>
+    <string name="empty_inbox_copied" formatted="false">已复制</string>
+    <string name="empty_inbox_username_copied" formatted="false">用户名已复制</string>
+    <string name="empty_inbox_create_group" formatted="false">创建群组</string>
+    <string name="language_picker_title" formatted="false">选择语言</string>
+    <string name="language_picker_search_hint" formatted="false">按名称或代码搜索</string>
+    <string name="language_picker_empty">没有匹配“%1$s”的语言。</string>
+    <string name="battery_guidance_title" formatted="false">确保消息及时送达</string>
+    <string name="battery_guidance_body" formatted="false">此设备上的 Android 电池限制延迟了后台消息检查。请允许 Vipi 不受限制地使用电池，以便及时收到回复。</string>
+    <string name="battery_guidance_action" formatted="false">电池设置</string>
+    <string name="battery_guidance_dismiss" formatted="false">关闭</string>
 </resources>

@@ -61,6 +61,7 @@ import co.fallsoft.vipi.chat.MessageQuote
 import co.fallsoft.vipi.chat.PinDecisionTarget
 import co.fallsoft.vipi.chat.PlacesLinkAddToTripPill
 import co.fallsoft.vipi.chat.QuoteStrip
+import co.fallsoft.vipi.chat.RestingReactionPlusBadge
 import co.fallsoft.vipi.chat.SnapshotCard
 import co.fallsoft.vipi.chat.TabSplitAttachMenuButton
 import co.fallsoft.vipi.chat.TabSplitSummaryCard
@@ -205,7 +206,7 @@ internal fun GroupMessageRow(
             animationSpec = VipiMotion.snappyDp(motionEnabled),
             label = "group-bubble-spotlight-elevation",
         )
-    Box(rowModifier.fillMaxWidth().then(gesturesModifier).padding(top = 4.dp)) {
+    Box(rowModifier.fillMaxWidth().then(gesturesModifier).padding(top = 12.dp)) {
         Column(
             Modifier.fillMaxWidth()
                 .graphicsLayer {
@@ -229,7 +230,7 @@ internal fun GroupMessageRow(
                     else
                         Modifier.reactionCornerAffordance(
                             outgoing = outgoing,
-                            showRestingCue = showReactionCornerHint && reactions.isEmpty(),
+                            showRestingCue = false,
                             arming = gestures.actions.cornerArmingId == message.id.toString(),
                             cornerRadius = 18.dp,
                             restingTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -238,15 +239,10 @@ internal fun GroupMessageRow(
                 ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            val hasOutgoingCornerCue =
-                outgoing &&
-                    message.delivery != GroupDelivery.WITHHELD &&
-                    showReactionCornerHint &&
-                    reactions.isEmpty()
             Row(
                 Modifier.fillMaxWidth()
                     .padding(
-                        start = if (hasOutgoingCornerCue) 26.dp else 12.dp,
+                        start = 12.dp,
                         end = if (canModerate) 4.dp else 12.dp,
                         top = if (canModerate) 2.dp else 10.dp,
                     ),
@@ -470,16 +466,39 @@ internal fun GroupMessageRow(
             }
         }
         if (message.delivery != GroupDelivery.WITHHELD) {
-            Box(
-                Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
-                    .topOuterReactionBadge(outgoing)
-            ) {
-                AppliedReactionsBadge(
-                    reactions = reactions,
-                    author = author,
-                    onOpenBar = { menu = true },
-                )
-            }
+            GroupOuterReactionBadge(
+                outgoing = outgoing,
+                reactions = reactions,
+                author = author,
+                showRestingCue =
+                    showReactionCornerHint &&
+                        gestures.actions.cornerArmingId != message.id.toString(),
+                onOpenBar = { menu = true },
+                modifier =
+                    Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
+                        .topOuterReactionBadge(outgoing),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupOuterReactionBadge(
+    outgoing: Boolean,
+    reactions: Map<UUID, String>,
+    author: (UUID) -> String,
+    showRestingCue: Boolean,
+    onOpenBar: () -> Unit,
+    modifier: Modifier,
+) {
+    Box(modifier) {
+        if (reactions.isNotEmpty()) {
+            AppliedReactionsBadge(reactions = reactions, author = author, onOpenBar = onOpenBar)
+        } else {
+            RestingReactionPlusBadge(
+                visible = showRestingCue,
+                restingTint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -68,6 +68,7 @@ internal object PushDelivery {
     const val ACTION_DECLINE_CALL = "co.fallsoft.vipi.DECLINE_CALL"
     internal const val TAG_SKDM_SYNC_ONLY = "vipi-skdm-sync-only"
     internal const val EXTRA_OUTBOX_RETRY = "outbox_retry"
+    internal const val EXTRA_ENQUEUED_AT_MS = "enqueued_at_ms"
     private const val INBOX_WORK = "vipi-inbox"
     private const val OUTBOX_WORK = "vipi-outbox-drain"
     private const val REGISTER_WORK = "vipi-push-registration"
@@ -261,12 +262,19 @@ internal object PushDelivery {
         sdkInt: Int = Build.VERSION.SDK_INT,
         urgency: String? = null,
         outboxRetry: Boolean = false,
+        enqueuedAtMs: Long = System.currentTimeMillis(),
     ): OneTimeWorkRequest {
         val data =
             when {
                 outboxRetry -> workDataOf("registration" to false, EXTRA_OUTBOX_RETRY to true)
-                urgency != null -> workDataOf("registration" to registration, "urgency" to urgency)
-                else -> workDataOf("registration" to registration)
+                registration -> workDataOf("registration" to true)
+                urgency != null ->
+                    workDataOf(
+                        "registration" to false,
+                        "urgency" to urgency,
+                        EXTRA_ENQUEUED_AT_MS to enqueuedAtMs,
+                    )
+                else -> workDataOf("registration" to false, EXTRA_ENQUEUED_AT_MS to enqueuedAtMs)
             }
         val builder =
             OneTimeWorkRequestBuilder<InboxWorker>()

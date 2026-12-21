@@ -104,6 +104,7 @@ internal fun MamboOnboarding(model: VipiModel) {
             Modifier.matchParentSize(),
             waterClock,
             plainBackground = prefersIncreasedContrast(),
+            calmWatermark = true,
         )
         PredictiveBackHost(
             enabled = canStepBack,
@@ -158,6 +159,8 @@ internal fun MamboOnboarding(model: VipiModel) {
                         OnboardingPage.NOTIFICATIONS ->
                             MamboNotificationsPage(
                                 model = model,
+                                accountSheetOpen = accountSheet,
+                                onRequestSignIn = { accountSheet = true },
                                 onFinish = {
                                     if (model.authentication.userID != null || model.replayingGuide)
                                         model.finishGuide()
@@ -172,9 +175,13 @@ internal fun MamboOnboarding(model: VipiModel) {
             MamboAccountSheet(
                 model,
                 signIn = current == OnboardingPage.NAME,
-                onDismiss = { accountSheet = false },
+                onDismiss = {
+                    accountSheet = false
+                    if (model.authentication.userID == null) model.pendingDeveloperChat = false
+                },
                 onContinueWithoutAccount = {
                     accountSheet = false
+                    model.pendingDeveloperChat = false
                     if (current != OnboardingPage.NAME) model.continueWithoutAccount()
                 },
             )

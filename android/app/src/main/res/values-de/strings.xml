@@ -1423,4 +1423,23 @@
     <string name="group_invite_link_body_instant">Alle mit diesem Link können sofort beitreten (bis zu %1$d Personen). Frühere Nachrichten bleiben privat.</string>
     <string name="mic_permission_settings_title" formatted="false">Mikrofonzugriff ist deaktiviert</string>
     <string name="voice_playback_scrub_label" formatted="false">Fortschritt der Sprachnachricht</string>
+    <string name="developer_contact_title" formatted="false">Mit @rjuniyer (Entwickler) chatten</string>
+    <string name="developer_contact_subtitle" formatted="false">Sag Hallo, stell eine Frage oder teste Ende-zu-Ende-verschlüsselte Chats. Nichts wird gesendet, bis du auf Senden tippst.</string>
+    <string name="developer_contact_start" formatted="false">Chat starten</string>
+    <string name="developer_contact_not_found" formatted="false">Das Entwicklerkonto wurde gerade nicht gefunden. Du kannst es später erneut versuchen.</string>
+    <string name="developer_contact_own_account" formatted="false">Das ist dein eigenes Konto.</string>
+    <string name="developer_contact_blocked" formatted="false">Heb die Blockierung von @rjuniyer in den Einstellungen auf, um einen Chat zu starten.</string>
+    <string name="developer_contact_offline" formatted="false">Du scheinst offline zu sein. Prüfe deine Verbindung und versuche erneut, @rjuniyer zu erreichen.</string>
+    <string name="empty_inbox_your_username" formatted="false">Dein Benutzername</string>
+    <string name="empty_inbox_copy" formatted="false">Kopieren</string>
+    <string name="empty_inbox_copied" formatted="false">Kopiert</string>
+    <string name="empty_inbox_username_copied" formatted="false">Benutzername kopiert</string>
+    <string name="empty_inbox_create_group" formatted="false">Gruppe erstellen</string>
+    <string name="language_picker_title" formatted="false">Sprache wählen</string>
+    <string name="language_picker_search_hint" formatted="false">Nach Name oder Code suchen</string>
+    <string name="language_picker_empty">Keine Sprachen passend zu „%1$s“.</string>
+    <string name="battery_guidance_title" formatted="false">Nachrichten pünktlich erhalten</string>
+    <string name="battery_guidance_body" formatted="false">Android-Akkubeschränkungen haben Hintergrundprüfungen für Nachrichten auf diesem Gerät verzögert. Erlaube unbegrenzte Akkunutzung für Vipi, damit Antworten pünktlich ankommen.</string>
+    <string name="battery_guidance_action" formatted="false">Akkueinstellungen</string>
+    <string name="battery_guidance_dismiss" formatted="false">Schließen</string>
 </resources>

@@ -63,6 +63,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.DeveloperContactCard
+import co.fallsoft.vipi.chat.DeveloperContactPolicy
+import co.fallsoft.vipi.chat.rememberDeveloperContactLauncher
 import co.fallsoft.vipi.notifications.NotificationPromptSurface
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.openAndroidNotificationSettings
@@ -74,7 +77,12 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPressScale
 
 @Composable
-internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
+internal fun MamboNotificationsPage(
+    model: VipiModel,
+    accountSheetOpen: Boolean = false,
+    onRequestSignIn: () -> Unit = {},
+    onFinish: () -> Unit,
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
@@ -322,78 +330,144 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                 lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OnboardingDeveloperContactSlot(
+                model = model,
+                activeChat = activeChat,
+                showPreviews = showPreviews,
+                accountSheetOpen = accountSheetOpen,
+                onRequestSignIn = onRequestSignIn,
+                onFinishWithPreference = ::finishWithPreference,
+            )
             Spacer(Modifier.height(4.dp))
         }
-        if (allowed) {
-            val startInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = ::finishWithPreference,
-                interactionSource = startInteraction,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .vipiPressScale(startInteraction, motionEnabled = motionEnabled)
-                        .testTag("mambo-start"),
-                shape = RoundedCornerShape(18.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
-            ) {
-                Text(
-                    stringResource(R.string.mambo_start),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
-            }
-        } else {
-            permissionCheckRevision
-            val useSettings = shouldOpenNotificationSettings(context, asked)
-            val enableInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = ::requestNotifications,
-                interactionSource = enableInteraction,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .vipiPressScale(enableInteraction, motionEnabled = motionEnabled)
-                        .testTag(
-                            if (useSettings) "mambo-notification-settings"
-                            else "mambo-enable-notifications"
-                        ),
-                shape = RoundedCornerShape(18.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
-            ) {
-                Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    stringResource(
-                        if (useSettings) R.string.notification_settings_button
-                        else R.string.mambo_notifications_turn_on
-                    ),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            TextButton(
-                onClick = {
-                    model.notificationPrompts.dismissInboxPrompt(
-                        NotificationPromptSurface.EMPTY_INBOX
-                    )
-                    finishWithPreference()
-                },
-                colors =
-                    ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
-            ) {
-                Text(
-                    stringResource(R.string.notification_reply_later),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
+        MamboNotificationsFooter(
+            model = model,
+            allowed = allowed,
+            asked = asked,
+            permissionCheckRevision = permissionCheckRevision,
+            motionEnabled = motionEnabled,
+            onFinishWithPreference = ::finishWithPreference,
+            onRequestNotifications = ::requestNotifications,
+        )
         Spacer(Modifier.height(10.dp))
     }
+}
+
+@Composable
+private fun MamboNotificationsFooter(
+    model: VipiModel,
+    allowed: Boolean,
+    asked: Boolean,
+    permissionCheckRevision: Int,
+    motionEnabled: Boolean,
+    onFinishWithPreference: () -> Unit,
+    onRequestNotifications: () -> Unit,
+) {
+    val context = LocalContext.current
+    if (allowed) {
+        val startInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = onFinishWithPreference,
+            interactionSource = startInteraction,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .vipiPressScale(startInteraction, motionEnabled = motionEnabled)
+                    .testTag("mambo-start"),
+            shape = RoundedCornerShape(18.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
+        ) {
+            Text(
+                stringResource(R.string.mambo_start),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
+        }
+    } else {
+        val useSettings =
+            remember(context, asked, permissionCheckRevision) {
+                shouldOpenNotificationSettings(context, asked)
+            }
+        val enableInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = onRequestNotifications,
+            interactionSource = enableInteraction,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .vipiPressScale(enableInteraction, motionEnabled = motionEnabled)
+                    .testTag(
+                        if (useSettings) "mambo-notification-settings"
+                        else "mambo-enable-notifications"
+                    ),
+            shape = RoundedCornerShape(18.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
+        ) {
+            Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(
+                    if (useSettings) R.string.notification_settings_button
+                    else R.string.mambo_notifications_turn_on
+                ),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        TextButton(
+            onClick = {
+                model.notificationPrompts.dismissInboxPrompt(NotificationPromptSurface.EMPTY_INBOX)
+                onFinishWithPreference()
+            },
+            colors =
+                ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
+        ) {
+            Text(
+                stringResource(R.string.notification_reply_later),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingDeveloperContactSlot(
+    model: VipiModel,
+    activeChat: co.fallsoft.vipi.chat.ChatSession?,
+    showPreviews: Boolean,
+    accountSheetOpen: Boolean,
+    onRequestSignIn: () -> Unit,
+    onFinishWithPreference: () -> Unit,
+) {
+    val hasPendingInvitation = model.invitationUsername != null || model.pendingInvitation != null
+    if (
+        !DeveloperContactPolicy.shouldShow(activeChat, hasPendingInvitation = hasPendingInvitation)
+    ) {
+        return
+    }
+    val devChat =
+        rememberDeveloperContactLauncher(
+            model = model,
+            chat = activeChat,
+            enabled = activeChat != null,
+            isOriginActive = { !accountSheetOpen },
+            onUnavailableSignedOut = {
+                if (model.pendingNotificationPreviews == null) {
+                    model.selectOnboardingNotificationPreviews(showPreviews)
+                }
+                onRequestSignIn()
+            },
+            onUnavailableSignedIn = onFinishWithPreference,
+        )
+    DeveloperContactCard(
+        busy = devChat.busy,
+        errorMessage = devChat.error,
+        onStartChat = devChat.start,
+    )
 }
