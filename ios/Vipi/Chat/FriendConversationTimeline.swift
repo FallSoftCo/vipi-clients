@@ -258,7 +258,7 @@ extension FriendConversationView {
                                     if hasStructuredCard {
                                         directCollabAttachmentCards(item)
                                             .padding(.horizontal, 6).padding(.top, 6)
-                                    } else if !item.hasVoiceOnlyPlaceholder {
+                                    } else if !item.hasMediaOnlyPlaceholder {
                                         ConversationImmersionText(
                                             text: item.text, id: item.id.uuidString, immersion: ui.immersion,
                                             speech: ui.speech,
@@ -704,7 +704,9 @@ extension FriendConversationView {
     @ViewBuilder func photoAttachmentButton(item: ChatItem, photo: AttachmentManifest) -> some View {
         let senderLabel = item.outgoing ? String(localized: "You") : chat.name(peer)
         let photoTimestamp = messageDate(item)
-        let photoCaption = item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : item.text
+        let photoCaption =
+            (item.hasPhotoOnlyPlaceholder || item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            ? nil : item.text
         ImmersionPhotoButton(
             photo: photo,
             available: chat.canViewPhoto(peer: peer),

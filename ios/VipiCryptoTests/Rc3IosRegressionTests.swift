@@ -262,14 +262,14 @@ final class Rc3IosRegressionTests: XCTestCase {
             core: bob.core,
             onCommitted: { committedMessages.append($0) })
 
-        // 1. Bob syncs broadcasts BEFORE receiving Alice's SKDM -> quarantined BEFORE ack + SKDM requested.
+        // 1. Bob syncs broadcasts BEFORE receiving Alice's SKDM -> quarantined & cursor held back + SKDM requested.
         let firstSync = try await bobCoord.syncBroadcasts(for: snap)
         XCTAssertTrue(firstSync.receivedMessages.isEmpty)
-        XCTAssertEqual(ackCallCount, 1)
-        XCTAssertEqual(serverLastAcked, 1)
-        XCTAssertTrue(
+        XCTAssertEqual(ackCallCount, 0)
+        XCTAssertEqual(serverLastAcked, 0)
+        XCTAssertFalse(
             quarantinedAtExactAckMoment,
-            "Undecryptable missingSenderKey broadcast MUST be quarantined strictly BEFORE POST /broadcast/ack")
+            "Undecryptable missingSenderKey message MUST NOT be ACKed past while within bounded cursor holdback")
         XCTAssertEqual(skdmRequestedSenders, [alice.account.uuidString.lowercased()])
         XCTAssertEqual(try bob.senderKeys.quarantinedBroadcasts(groupID: groupID).map(\.message_id), [wakeMsgID])
 
@@ -291,11 +291,13 @@ final class Rc3IosRegressionTests: XCTestCase {
         XCTAssertTrue(coldReplay.isEmpty, "Cold SKDM without snapshot installs key and preserves quarantine")
         XCTAssertEqual(try bob.senderKeys.quarantinedBroadcasts(groupID: groupID).map(\.message_id), [wakeMsgID])
 
-        // 3. Subsequent syncBroadcasts receives EMPTY server page (seq 1 already ACKed) -> MUST replay & commit!
+        // 3. Subsequent syncBroadcasts decrypts seq 1, drains quarantine, and only THEN ACKs seq 1.
         try bob.store.save(snap)
         let secondSync = try await bobCoord.syncBroadcasts(for: snap)
         XCTAssertEqual(secondSync.receivedMessages.map(\.id), [wakeMsgID])
         XCTAssertEqual(secondSync.receivedMessages.first?.text, "RC2_42H_WAKE_GV2")
+        XCTAssertEqual(ackCallCount, 1)
+        XCTAssertEqual(serverLastAcked, 1)
         XCTAssertEqual(committedMessages.map(\.id), [wakeMsgID])
         XCTAssertEqual(try bob.store.message(groupID, id: wakeMsgID)?.text, "RC2_42H_WAKE_GV2")
         XCTAssertTrue(try bob.senderKeys.quarantinedBroadcasts(groupID: groupID).isEmpty)

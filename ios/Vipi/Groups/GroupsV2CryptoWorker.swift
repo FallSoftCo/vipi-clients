@@ -695,6 +695,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         do {
             return try store.vault.transaction {
                 if item.kind != "control", try store.messageInTransaction(group.id, id: item.message_id) != nil {
+                    try senderKeys.removeQuarantinedBroadcastInTransaction(
+                        groupID: group.id, seq: item.seq, messageID: item.message_id, kind: item.kind)
                     return .ignored
                 }
                 let clear = try senderKeys.decryptBroadcastInTransaction(
@@ -745,7 +747,9 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             SignalError.unrecognizedMessageVersion
         {
             // Cross-group replay, idempotent duplicate, tampered signature, or corrupt ciphertext:
-            // reject/ignore without burning ratchets, quarantining, or spamming /skdm-request.
+            // reject/ignore and evict any matching quarantine poison row without burning ratchets
+            // or spamming /skdm-request.
+            removeQuarantinedItemLogging(groupID: group.id, item: item)
             return .ignored
         } catch is SignalError {
             // Missing or rotated Sender Key generation: quarantine until refreshed SKDM arrives.
@@ -766,10 +770,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             return .conflictRecorded
         } catch {
             if Self.isFatalStorageError(error) { throw error }
-            if item.kind == "control" {
-                markRotationIfRequired(decryptedControlIfFailed, groupID: group.id)
-            }
-            return .ignored
+            return handleTerminalBroadcastError(
+                error, groupID: group.id, item: item, decryptedControl: decryptedControlIfFailed)
         }
     }
 
@@ -796,6 +798,33 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         } catch {
             let errSummary = MessageVault.nonPIILogDescription(error)
             Self.logger.error("groups_v2_mark_rotation_failed error=\(errSummary, privacy: .public)")
+        }
+    }
+
+    private func handleTerminalBroadcastError(
+        _ error: Error,
+        groupID: UUID,
+        item: GroupBroadcastItem,
+        decryptedControl: CompactGroupControl?
+    ) -> SingleItemResult {
+        if item.kind == "control" {
+            markRotationIfRequired(decryptedControl, groupID: groupID)
+        }
+        let isTransientOrVaultError =
+            error is CancellationError || error is MessageVault.Failure || MessageVault.classify(error) != nil
+        if !isTransientOrVaultError {
+            removeQuarantinedItemLogging(groupID: groupID, item: item)
+        }
+        return .ignored
+    }
+
+    private func removeQuarantinedItemLogging(groupID: UUID, item: GroupBroadcastItem) {
+        do {
+            try senderKeys.removeQuarantinedBroadcast(
+                groupID: groupID, seq: item.seq, messageID: item.message_id, kind: item.kind)
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.warning("groups_v2_quarantine_remove_failed error=\(errSummary, privacy: .public)")
         }
     }
 

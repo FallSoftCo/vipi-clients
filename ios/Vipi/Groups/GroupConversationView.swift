@@ -192,18 +192,7 @@ struct GroupConversationView: View {
                 id:
                     "\(state.knownLanguage)-\(state.targetLanguage)-\(state.immersionMode.rawValue)-\(chat.translationGeneration)"
             ) {
-                chat.activateConversation(conversationRef)
-                await chat.configureTranslation(
-                    pair: .init(source: state.knownLanguage, target: state.targetLanguage),
-                    mode: state.immersionMode, services: state.translationServices)
-                guard let owner = chat.translationFor(conversationRef) else { return }
-                guard !Task.isCancelled else { return }
-                ui.immersion = owner
-                if owner.availability != .installed {
-                    await owner.refreshAvailability()
-                }
-                guard !Task.isCancelled else { return }
-                ui.immersion.warm(messages.map { (id: $0.renderID, text: $0.text) })
+                await configureGroupImmersion()
             }
             .onChange(of: ui.immersion.missingPairs) { _, missing in
                 let configured = LanguageSwitchDownloadCoordinator.filterConfiguredPairs(
@@ -262,39 +251,41 @@ struct GroupConversationView: View {
             .onChange(of: groups.closed) { _, isClosed in
                 if isClosed { ui.draftDebouncer?.cancel() }
             }
-            .onChange(of: messages) { _, value in ui.immersion.warm(value.map { (id: $0.renderID, text: $0.text) }) }
+            .onChange(of: messages) { _, value in warmGroupImmersion(value) }
             .onChange(of: messages) { _, _ in
                 if scenePhase == .active { groups.markRead(groupID, visible: ui.visibleMessages) }
             }
-            .onChange(of: scenePhase) { _, phase in
-                ui.autoplay.sceneActive = phase == .active
-                ui.voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
-                if phase != .active {
-                    ui.draftDebouncer?.flushDetached()
-                    ui.immersion.pauseForBackground()
-                    ui.foregroundResumeTask?.cancel()
-                    ui.foregroundResumeTask = nil
-                    ui.autoplay.stop(speech: ui.speech)
-                    ui.speech.stop()
-                } else {
-                    if ui.restoreNotificationFocus {
-                        ui.composing = true
-                        ui.restoreNotificationFocus = false
-                    }
-                    groups.markRead(groupID, visible: ui.visibleMessages)
-                    ui.foregroundResumeTask?.cancel()
-                    ui.foregroundResumeTask = Task { @MainActor in
-                        await PushNotifications.shared.refresh()
-                        guard !Task.isCancelled, ui.conversationActive else { return }
-                        if PushNotifications.shared.canShowAlerts { ui.notificationPrompt = nil }
-                        ui.immersion.resumeForegroundTranslations()
-                        await ui.immersion.refreshAvailability()
-                        guard !Task.isCancelled, ui.conversationActive else { return }
-                        ui.immersion.retryTransientTimeouts()
-                    }
-                }
-            }
+            .onChange(of: scenePhase) { _, phase in handleGroupScenePhaseChanged(phase) }
             .onDisappear { handleGroupDisappear() }
+    }
+
+    private func handleGroupScenePhaseChanged(_ phase: ScenePhase) {
+        ui.autoplay.sceneActive = phase == .active
+        ui.voiceNotePlayback.handleScenePhaseChanged(active: phase == .active)
+        if phase != .active {
+            ui.draftDebouncer?.flushDetached()
+            ui.immersion.pauseForBackground()
+            ui.foregroundResumeTask?.cancel()
+            ui.foregroundResumeTask = nil
+            ui.autoplay.stop(speech: ui.speech)
+            ui.speech.stop()
+        } else {
+            if ui.restoreNotificationFocus {
+                ui.composing = true
+                ui.restoreNotificationFocus = false
+            }
+            groups.markRead(groupID, visible: ui.visibleMessages)
+            ui.foregroundResumeTask?.cancel()
+            ui.foregroundResumeTask = Task { @MainActor in
+                await PushNotifications.shared.refresh()
+                guard !Task.isCancelled, ui.conversationActive else { return }
+                if PushNotifications.shared.canShowAlerts { ui.notificationPrompt = nil }
+                ui.immersion.resumeForegroundTranslations()
+                await ui.immersion.refreshAvailability()
+                guard !Task.isCancelled, ui.conversationActive else { return }
+                ui.immersion.retryTransientTimeouts()
+            }
+        }
     }
 
     private func handleGroupDisappear() {
@@ -777,5 +768,23 @@ struct GroupConversationView: View {
                 }
             }
         }
+    }
+
+    private func configureGroupImmersion() async {
+        chat.activateConversation(conversationRef)
+        await chat.configureTranslation(
+            pair: .init(source: state.knownLanguage, target: state.targetLanguage),
+            mode: state.immersionMode, services: state.translationServices)
+        guard let owner = chat.translationFor(conversationRef), !Task.isCancelled else { return }
+        ui.immersion = owner
+        if owner.availability != .installed {
+            await owner.refreshAvailability()
+        }
+        guard !Task.isCancelled else { return }
+        warmGroupImmersion(messages)
+    }
+
+    private func warmGroupImmersion(_ items: [GroupMessage]) {
+        ui.immersion.warm(items.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.renderID, text: $0.text) })
     }
 }

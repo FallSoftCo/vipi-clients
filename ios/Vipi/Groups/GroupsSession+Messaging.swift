@@ -231,13 +231,15 @@ extension GroupsSession {
     }
     func messageOriginal(_ id: UUID, group: UUID) -> String? {
         guard !closed else { return nil }
-        guard let msg = try? store.message(group, id: id), msg.delivery != .withheld else { return nil }
+        guard let msg = try? store.message(group, id: id), msg.delivery != .withheld,
+            !msg.hasMediaOnlyPlaceholder
+        else { return nil }
         return msg.text
     }
     func historyForImmersion() -> [GroupMessage] {
         guard !closed else { return [] }
         return (groups + departedGroups).flatMap { recentMessages($0.id, limit: 100) }
-            .filter { $0.delivery != .withheld }
+            .filter { $0.delivery != .withheld && !$0.hasMediaOnlyPlaceholder }
             .sorted { ($0.createdAt, $0.renderID) < ($1.createdAt, $1.renderID) }
     }
     func pendingReceipts() throws -> [UUID] { try crypto.receipts() }

@@ -89,7 +89,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         GroupsV2CryptoWorker.cursorKind,
         GroupsV2CryptoWorker.failedControlKind
     ]
-    static let maxQuarantinedPerGroup = 100
+    static let maxQuarantinedPerGroup = 128
     static let senderKeyCipherType = 7
     static let baseBackoffMs: Int64 = 60_000
     static let maxBackoffMs: Int64 = 3_600_000

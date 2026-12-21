@@ -1,6 +1,21 @@
 import SwiftUI
 import VipiCore
 
+extension GroupMessage {
+    var hasVoiceOnlyPlaceholder: Bool {
+        ChatItem.isVoiceOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasPhotoOnlyPlaceholder: Bool {
+        ChatItem.isPhotoOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasVideoOnlyPlaceholder: Bool {
+        ChatItem.isVideoOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasMediaOnlyPlaceholder: Bool {
+        ChatItem.isMediaOnlyPlaceholder(text: text, attachments: attachments)
+    }
+}
+
 extension GroupConversationView {
     func authorName(_ id: UUID) -> String {
         id == groups.account
@@ -233,26 +248,7 @@ extension GroupConversationView {
                         }
                         VStack(alignment: .leading, spacing: 6) {
                             linkDecoration(message)
-                            if message.collabObj != nil {
-                                groupCollabAttachmentCard(message)
-                            } else {
-                                ConversationImmersionText(
-                                    text: message.text, id: message.renderID, immersion: ui.immersion,
-                                    speech: ui.speech, paused: scenePhase != .active, metadata: nil,
-                                    onVoiceHelp: { ui.voiceHelp = true },
-                                    onTranslationSetup: { pair in
-                                        requestGroupTranslationPairs([pair])
-                                    },
-                                    onReport: canReport
-                                        ? {
-                                            ui.reporting = HumanReportSelection(
-                                                peer: message.sender, peerName: sender(message), groupMessage: message)
-                                        } : nil,
-                                    playback: ui.autoplay,
-                                    accessibilityMessageContext: sender(message) + ". " + status(message)
-                                )
-                                .environment(\.vipiOutgoingMessage, outgoing)
-                            }
+                            messageBodyContent(message, outgoing: outgoing, canReport: canReport)
                             if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
                                 Button("Retry sending to everyone") { Task { await groups.retry(message) } }
                                     .font(.body).disabled(groups.busy)
@@ -373,6 +369,40 @@ extension GroupConversationView {
                 ui.overlayRegistry.items.removeValue(forKey: message.id)
             }
             if !outgoing { Spacer(minLength: 42) }
+        }
+    }
+
+    @ViewBuilder
+    private func messageBodyContent(_ message: GroupMessage, outgoing: Bool, canReport: Bool) -> some View {
+        if message.collabObj != nil {
+            groupCollabAttachmentCard(message)
+        } else if !message.hasMediaOnlyPlaceholder {
+            ConversationImmersionText(
+                text: message.text, id: message.renderID, immersion: ui.immersion,
+                speech: ui.speech, paused: scenePhase != .active, metadata: nil,
+                onVoiceHelp: { ui.voiceHelp = true },
+                onTranslationSetup: { pair in
+                    requestGroupTranslationPairs([pair])
+                },
+                onReport: canReport
+                    ? {
+                        ui.reporting = HumanReportSelection(
+                            peer: message.sender, peerName: sender(message), groupMessage: message)
+                    } : nil,
+                playback: ui.autoplay,
+                accessibilityMessageContext: sender(message) + ". " + status(message)
+            )
+            .environment(\.vipiOutgoingMessage, outgoing)
+        } else {
+            HStack(spacing: 6) {
+                Image(
+                    systemName: message.hasVoiceOnlyPlaceholder
+                        ? "waveform" : (message.hasVideoOnlyPlaceholder ? "video" : "photo"))
+                Text(verbatim: message.text)
+            }
+            .font(.body)
+            .foregroundStyle(VipiDesign.messageInk(outgoing))
+            .padding(.horizontal, 12)
         }
     }
 

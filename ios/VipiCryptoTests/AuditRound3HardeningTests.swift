@@ -296,7 +296,7 @@ final class AuditRound3HardeningTests: XCTestCase {
                 ciphertext: Data([1, 2, 3]), attachment_ids: [], silent: true,
                 created_at: "2026-12-16T00:00:00Z", expires_at: "2026-12-23T00:00:00Z",
                 quarantined_at_ms: 1_000))
-        for seq in 6...130 {
+        for seq in 6...(6 + GroupsV2SenderKeys.maxQuarantinedPerGroup + 25) {
             try sk.quarantineBroadcast(
                 GroupV2QuarantinedBroadcast(
                     group_id: gid, seq: seq, message_id: UUID(), sender_id: sender,

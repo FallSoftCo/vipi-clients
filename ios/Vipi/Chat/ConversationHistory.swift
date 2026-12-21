@@ -24,13 +24,45 @@ struct ChatItem: Identifiable, Sendable {
         if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
         return lhs.id.uuidString.lowercased() < rhs.id.uuidString.lowercased()
     }
-    // Older clients serialized a localized title as the body of an uncaptioned voice note.
-    private static let voiceTitles: Set<String> = [
+    // Older clients serialized localized titles as the body of uncaptioned media messages.
+    static let voiceTitles: Set<String> = [
         "Voice message", "Mensaje de voz", "Message vocal", "Sprachnachricht", "Messaggio vocale",
         "Mensagem de voz", "音声メッセージ", "ボイスメッセージ", "음성 메시지", "语音消息", "語音訊息", "رسالة صوتية", "Ujumbe wa sauti"
     ]
+    static let photoTitles: Set<String> = [
+        "Photo", "Foto", "Fotografia", "Bild", "写真", "사진", "照片", "相片", "صورة", "Picha"
+    ]
+    static let videoTitles: Set<String> = [
+        "Video", "Vídeo", "Vidéo", "ビデオ", "동영상", "视频", "影片", "فيديو"
+    ]
+    static func isVoiceOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
+        guard let items = attachments, items.count == 1 else { return false }
+        return items[0].kind == .voice && voiceTitles.contains(text)
+    }
+    static func isPhotoOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
+        guard let items = attachments, !items.isEmpty else { return false }
+        return items.allSatisfy { $0.kind == .photo } && photoTitles.contains(text)
+    }
+    static func isVideoOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
+        guard let items = attachments, !items.isEmpty else { return false }
+        return items.allSatisfy { $0.kind == .video } && videoTitles.contains(text)
+    }
+    static func isMediaOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
+        isVoiceOnlyPlaceholder(text: text, attachments: attachments)
+            || isPhotoOnlyPlaceholder(text: text, attachments: attachments)
+            || isVideoOnlyPlaceholder(text: text, attachments: attachments)
+    }
     var hasVoiceOnlyPlaceholder: Bool {
-        attachments.count == 1 && attachments[0].kind == .voice && Self.voiceTitles.contains(text)
+        Self.isVoiceOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasPhotoOnlyPlaceholder: Bool {
+        Self.isPhotoOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasVideoOnlyPlaceholder: Bool {
+        Self.isVideoOnlyPlaceholder(text: text, attachments: attachments)
+    }
+    var hasMediaOnlyPlaceholder: Bool {
+        Self.isMediaOnlyPlaceholder(text: text, attachments: attachments)
     }
 }
 struct ChatThread: Identifiable, Sendable {

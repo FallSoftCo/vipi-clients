@@ -18,14 +18,17 @@ extension ChatSession {
                 let key = id.uuidString.lowercased()
                 if let bytes = try vault.get("draft", key) {
                     let draft = try JSONDecoder().decode(DraftChat.self, from: bytes)
-                    guard draft.id == id, draft.recipient == peer else { return nil }
+                    guard draft.id == id, draft.recipient == peer,
+                        !ChatItem.isMediaOnlyPlaceholder(text: draft.text, attachments: draft.attachments)
+                    else { return nil }
                     return draft.text
                 }
                 for kind in ["outgoing", "incoming"] {
                     if let bytes = try vault.get(kind, key) {
                         let stored = try JSONDecoder().decode(StoredChat.self, from: bytes)
                         guard stored.envelope.id == id,
-                            (kind == "incoming" ? stored.envelope.sender : stored.envelope.recipient) == peer
+                            (kind == "incoming" ? stored.envelope.sender : stored.envelope.recipient) == peer,
+                            !ChatItem.isMediaOnlyPlaceholder(text: stored.text, attachments: stored.attachments)
                         else { return nil }
                         return stored.text
                     }

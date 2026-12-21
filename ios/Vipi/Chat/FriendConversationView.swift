@@ -461,7 +461,8 @@ struct FriendConversationView: View {
                 }
                 guard !Task.isCancelled else { return }
                 prepareVoices()
-                ui.immersion.warm(ui.messages.map { (id: $0.id.uuidString, text: $0.text) })
+                ui.immersion.warm(
+                    ui.messages.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.id.uuidString, text: $0.text) })
             }
             .onAppear {
                 ui.autoplay.sceneActive = scenePhase == .active
@@ -489,7 +490,8 @@ struct FriendConversationView: View {
                 }
             }
             .onChange(of: ui.messages.map(\.id), initial: true) { _, _ in
-                ui.immersion.warm(ui.messages.map { (id: $0.id.uuidString, text: $0.text) })
+                ui.immersion.warm(
+                    ui.messages.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.id.uuidString, text: $0.text) })
             }
             .onChange(of: ui.loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
                 if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
@@ -511,7 +513,8 @@ struct FriendConversationView: View {
                 ui.downloadCoordinator.request(pairs: configured)
             }
             .onChange(of: ui.immersion.revision) { _, _ in
-                ui.immersion.warm(ui.messages.map { (id: $0.id.uuidString, text: $0.text) })
+                ui.immersion.warm(
+                    ui.messages.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.id.uuidString, text: $0.text) })
                 ui.autoplay.resume(
                     immersion: ui.immersion, speech: ui.speech,
                     foreground: ui.autoplay.sceneActive && UIApplication.shared.applicationState == .active)

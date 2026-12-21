@@ -263,7 +263,9 @@ extension ChatSession {
                     (try? history.messages(peer: peer, before: cursor, limit: 50, shouldAbort: { gate.isInBackground }))
                     ?? []
                 let next = page.count == 50 ? page.map(\.cursor).min() : nil
-                return (page.map { (id: $0.id.uuidString, text: $0.text) }, next)
+                return (
+                    page.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.id.uuidString, text: $0.text) }, next
+                )
             }.value
             guard await replayBatch(batch.items, ref: ref, owner: owner, gate: gate) else { return }
             before = batch.next
@@ -293,7 +295,9 @@ extension ChatSession {
                         let page = try? groupStore.historyPageWithCursor(
                             group: groupID, before: cursor, limit: 50, shouldAbort: { gate.isInBackground })
                     else { return ([], nil) }
-                    let visible = page.messages.filter { $0.delivery != .withheld }
+                    let visible = page.messages.filter {
+                        $0.delivery != .withheld && !$0.hasMediaOnlyPlaceholder
+                    }
                     return (visible.map { (id: $0.renderID, text: $0.text) }, page.nextCursor)
                 }.value
                 guard await replayBatch(batch.items, ref: ref, owner: owner, gate: gate) else { return }
@@ -305,6 +309,7 @@ extension ChatSession {
                 let all = (try? groupStore.messages(groupID, shouldAbort: { gate.isInBackground })) ?? []
                 return all.filter {
                     $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.delivery != .withheld
+                        && !$0.hasMediaOnlyPlaceholder
                 }.map { (id: $0.renderID, text: $0.text) }
             }.value
             _ = await replayBatch(legacy, ref: ref, owner: owner, gate: gate)

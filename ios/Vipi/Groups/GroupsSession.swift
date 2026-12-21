@@ -749,7 +749,7 @@ import os
             else { throw GroupsFailure.unapprovedMembership }
             guard let targetMember = roster.members.first(where: { $0.id == target }),
                 targetMember.device_id != nil
-            else { throw GroupsFailure.identityChanged }
+            else { throw GroupsFailure.membershipChanged }
             let titleKey = try GroupTitleCrypto.loadRecord(for: groupID, in: store.vault)?.key
             let change = GroupRosterTransition(
                 actor_id: account, action: .resync, target_id: target, from_revision: previous.revision,

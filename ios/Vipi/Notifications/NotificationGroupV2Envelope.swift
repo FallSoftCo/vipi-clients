@@ -17,7 +17,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
     static let maxMessages = 8
     static let maxClockSkewMs: Int64 = 300_000
     static let maxBroadcastTTLMs: Int64 = 7 * 86_400_000 + 300_000
-    static let maxQuarantinedPerGroup = 100
+    static let maxQuarantinedPerGroup = 128
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "nse-group-v2")
 
     struct Item: Decodable, Sendable {
@@ -595,7 +595,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         try vault.put("group-preferences", groupKey, encoder.encode(prefs))
     }
 
-    private static func quarantineInTransaction(
+    static func quarantineInTransaction(
         _ vault: MessageVault,
         groupID: UUID,
         item: Item,
@@ -612,10 +612,31 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             silent: item.silent, created_at: item.created_at, expires_at: item.expires_at,
             quarantined_at_ms: nowMs)
         if try vault.get("group-sk-quarantine", rowKey) == nil {
-            let existingKeys = try vault.pageIDs(
-                "group-sk-quarantine", prefix: prefix, before: nil, limit: maxQuarantinedPerGroup)
-            if existingKeys.count >= maxQuarantinedPerGroup, let oldest = existingKeys.last {
-                try vault.remove("group-sk-quarantine", oldest)
+            var existingKeys: [String] = []
+            var cursor: String? = nil
+            while existingKeys.count < maxQuarantinedPerGroup {
+                let pageLimit = min(100, maxQuarantinedPerGroup - existingKeys.count)
+                let page = try vault.pageIDs(
+                    "group-sk-quarantine", prefix: prefix, before: cursor, limit: pageLimit)
+                if page.isEmpty { break }
+                existingKeys.append(contentsOf: page)
+                if page.count < pageLimit { break }
+                cursor = page.last
+            }
+            if existingKeys.count >= maxQuarantinedPerGroup {
+                let decoder = JSONDecoder()
+                for candidate in existingKeys.reversed() {
+                    guard let raw = try vault.get("group-sk-quarantine", candidate),
+                        let decoded = try? decoder.decode(StoredQuarantinedBroadcast.self, from: raw)
+                    else {
+                        try vault.remove("group-sk-quarantine", candidate)
+                        break
+                    }
+                    if decoded.kind != "control" {
+                        try vault.remove("group-sk-quarantine", candidate)
+                        break
+                    }
+                }
             }
         }
         try vault.put("group-sk-quarantine", rowKey, JSONEncoder().encode(record))

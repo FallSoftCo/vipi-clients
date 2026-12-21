@@ -579,7 +579,7 @@ extension GroupsSession {
             try put(roster)
             guard let targetMember = roster.members.first(where: { $0.id == target }),
                 let deviceID = targetMember.device_id
-            else { throw GroupsFailure.identityChanged }
+            else { throw GroupsFailure.membershipChanged }
             try await v2.respondToSKDMRequest(group: roster, requesterID: target, requesterDeviceID: deviceID)
             revision += 1
             return true

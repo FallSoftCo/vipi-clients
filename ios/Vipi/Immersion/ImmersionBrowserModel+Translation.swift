@@ -10,16 +10,42 @@ extension ImmersionBrowserModel {
         isReaderTranslating = false
     }
 
+    enum ReaderLanguageRoute: Equatable, Sendable {
+        case translate(TranslationPair)
+        case preserveOriginal
+    }
+
+    static func resolveReaderLanguageRoute(
+        detectedLanguage: String?,
+        knownLanguage: String,
+        targetLanguage: String
+    ) -> ReaderLanguageRoute {
+        let known = LocalLanguageCatalog.canonicalCode(knownLanguage)
+        let target = LocalLanguageCatalog.canonicalCode(targetLanguage)
+        let detected = detectedLanguage.map { LocalLanguageCatalog.canonicalCode($0) }
+        guard let detected, !detected.isEmpty else {
+            let fallback = TranslationPair(source: known, target: target)
+            return fallback.valid ? .translate(fallback) : .preserveOriginal
+        }
+        if detected == target {
+            return .preserveOriginal
+        }
+        let pair = TranslationPair(source: detected, target: target)
+        return pair.valid ? .translate(pair) : .preserveOriginal
+    }
+
     func startReaderTranslation(for article: BrowserReaderArticle) {
         cancelReaderTranslation()
         readerTranslatedTitle = nil
         readerParagraphTranslations = [:]
 
-        if !article.title.isEmpty, let cachedTitle = cachedReaderText(for: article.title) {
+        if !article.title.isEmpty,
+            let cachedTitle = cachedReaderText(for: article.title, source: knownLanguage)
+        {
             readerTranslatedTitle = cachedTitle
         }
         for paragraph in article.paragraphs {
-            if let cached = cachedReaderText(for: paragraph.text) {
+            if let cached = cachedReaderText(for: paragraph.text, source: knownLanguage) {
                 readerParagraphTranslations[paragraph.id] = cached
             } else if readerQueuedIDs.insert(paragraph.id).inserted {
                 readerQueue.append(paragraph)
@@ -30,8 +56,8 @@ extension ImmersionBrowserModel {
 
     func launchReaderQueueWorker(for article: BrowserReaderArticle) {
         guard knownLanguage != targetLanguage else { return }
-        let pair = TranslationPair(source: knownLanguage, target: targetLanguage)
-        guard pair.valid else { return }
+        let defaultPair = TranslationPair(source: knownLanguage, target: targetLanguage)
+        guard defaultPair.valid else { return }
         let needsTitle = !article.title.isEmpty && readerTranslatedTitle == nil
         guard needsTitle || !readerQueue.isEmpty else { return }
 
@@ -42,20 +68,18 @@ extension ImmersionBrowserModel {
                 self.isReaderTranslating = false
                 self.readerTask = nil
             }
-            let status = await self.browserImmersion.modelStatus(pair)
+            var statusCache: [TranslationPair: LocalLanguageAvailability] = [:]
+            let defaultStatus = await self.browserImmersion.modelStatus(defaultPair)
+            statusCache[defaultPair] = defaultStatus
             guard !Task.isCancelled else { return }
-            guard status == .installed else {
-                self.modelNotReady = true
-                return
-            }
-            self.modelNotReady = false
+            self.modelNotReady = (defaultStatus != .installed)
             self.isReaderTranslating = true
 
             if !article.title.isEmpty && self.readerTranslatedTitle == nil {
-                if let translated = await self.translateReaderText(article.title, pair: pair),
+                if let translated = await self.resolveAndTranslateReaderText(
+                    article.title, defaultPair: defaultPair, statusCache: &statusCache),
                     !Task.isCancelled, self.readerArticle?.requestId == article.requestId
                 {
-                    self.rememberReaderText(source: article.title, translation: translated)
                     self.readerTranslatedTitle = translated
                 }
             }
@@ -64,14 +88,10 @@ extension ImmersionBrowserModel {
                 let paragraph = self.readerQueue.removeFirst()
                 self.readerQueuedIDs.remove(paragraph.id)
                 if self.readerParagraphTranslations[paragraph.id] != nil { continue }
-                if let cached = self.cachedReaderText(for: paragraph.text) {
-                    self.readerParagraphTranslations[paragraph.id] = cached
-                    continue
-                }
-                if let translated = await self.translateReaderText(paragraph.text, pair: pair),
+                if let translated = await self.resolveAndTranslateReaderText(
+                    paragraph.text, defaultPair: defaultPair, statusCache: &statusCache),
                     !Task.isCancelled, self.readerArticle?.requestId == article.requestId
                 {
-                    self.rememberReaderText(source: paragraph.text, translation: translated)
                     self.readerParagraphTranslations[paragraph.id] = translated
                 }
             }
@@ -282,6 +302,49 @@ extension ImmersionBrowserModel {
         return beforeOK && afterOK
     }
 
+    private func resolveAndTranslateReaderText(
+        _ text: String,
+        defaultPair: TranslationPair,
+        statusCache: inout [TranslationPair: LocalLanguageAvailability]
+    ) async -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let detected: String?
+        do {
+            detected = try await Task.detached(priority: .userInitiated) {
+                try MessageLanguage.identifySync(trimmed)
+            }.value
+        } catch is CancellationError {
+            return nil
+        } catch {
+            detected = nil
+        }
+        guard !Task.isCancelled else { return nil }
+        guard
+            case .translate(let effectivePair) = Self.resolveReaderLanguageRoute(
+                detectedLanguage: detected,
+                knownLanguage: defaultPair.source,
+                targetLanguage: defaultPair.target)
+        else {
+            return nil
+        }
+        if let cached = cachedReaderText(for: text, source: effectivePair.source) {
+            return cached
+        }
+        let status: LocalLanguageAvailability
+        if let cachedStatus = statusCache[effectivePair] {
+            status = cachedStatus
+        } else {
+            let fetched = await browserImmersion.modelStatus(effectivePair)
+            statusCache[effectivePair] = fetched
+            status = fetched
+        }
+        guard !Task.isCancelled, status == .installed else { return nil }
+        guard let translated = await translateReaderText(text, pair: effectivePair) else { return nil }
+        rememberReaderText(source: text, pairSource: effectivePair.source, translation: translated)
+        return translated
+    }
+
     private func translateReaderText(_ text: String, pair: TranslationPair) async -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
@@ -396,16 +459,16 @@ extension ImmersionBrowserModel {
             highlights: highlights)
     }
 
-    private func readerCacheKey(for text: String) -> String {
-        "\(knownLanguage)|\(targetLanguage)|\(text)"
+    private func readerCacheKey(for text: String, source: String) -> String {
+        "\(LocalLanguageCatalog.canonicalCode(source))|\(targetLanguage)|\(text)"
     }
 
-    private func cachedReaderText(for text: String) -> String? {
-        readerTextCache[readerCacheKey(for: text)]
+    private func cachedReaderText(for text: String, source: String) -> String? {
+        readerTextCache[readerCacheKey(for: text, source: source)]
     }
 
-    private func rememberReaderText(source: String, translation: String) {
-        let key = readerCacheKey(for: source)
+    private func rememberReaderText(source: String, pairSource: String, translation: String) {
+        let key = readerCacheKey(for: source, source: pairSource)
         if readerTextCache[key] == nil {
             readerCacheOrder.append(key)
         }

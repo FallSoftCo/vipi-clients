@@ -563,9 +563,14 @@ extern "C" VIPI_EXPORT int32_t vipi_cld3_identify(
     }
 
     try {
-        const size_t clampedLen = std::min(
+        size_t clampedLen = std::min(
             utf8_len,
             static_cast<size_t>(chrome_lang_id::NNetLanguageIdentifier::kMaxNumInputBytesToConsider));
+        if (clampedLen < utf8_len) {
+            while (clampedLen > 0 && (static_cast<unsigned char>(utf8_text[clampedLen]) & 0xC0) == 0x80) {
+                --clampedLen;
+            }
+        }
         const std::string input(utf8_text, clampedLen);
 
         std::vector<chrome_lang_id::NNetLanguageIdentifier::Result> preds;

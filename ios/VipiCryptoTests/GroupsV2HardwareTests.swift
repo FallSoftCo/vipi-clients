@@ -569,11 +569,11 @@ import XCTest
         let iter0Env = capturedSKDMEnvelopes[0]
         try bob.senderKeys.clearSenderKey(from: alice.account, groupID: groupID)
 
-        // Bob pulls broadcasts -> M3 cannot decrypt -> quarantined + POST /skdm-request sent for Alice!
+        // Bob pulls broadcasts -> M3 cannot decrypt -> quarantined (bounded safeSeq held at 0) + POST /skdm-request sent for Alice!
         let syncResult = try await bobCoord.syncBroadcasts(for: group)
         XCTAssertEqual(syncResult.receivedMessages.count, 0)
         XCTAssertEqual(syncResult.quarantinedCount, 1)
-        XCTAssertEqual(lastAckedSeq, 1)
+        XCTAssertEqual(lastAckedSeq, 0)
         XCTAssertEqual(capturedSKDMRequestSenders, [alice.account])
         XCTAssertEqual(try bob.senderKeys.quarantinedBroadcasts(groupID: groupID).count, 1)
 

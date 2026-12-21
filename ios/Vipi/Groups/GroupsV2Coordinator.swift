@@ -455,17 +455,21 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
 
         let pruneNow = nowMs
         let groupID = group.id
-        let earliestControlGap = try await runVaultWork { worker, isCurrent in
+        let observedHighSeq = highestSeq
+        let earliestGap = try await runVaultWork { worker, isCurrent in
             guard isCurrent() else { throw CancellationError() }
             _ = try? worker.senderKeys.pruneExpiredOrBlockedControlQuarantine(
                 groupID: groupID, blockedPeers: blocked, nowMs: pruneNow)
-            return try worker.senderKeys.minUnresolvedControlSeq(
-                groupID: groupID, nowMs: pruneNow, blockedPeers: blocked)
+            _ = try? worker.senderKeys.pruneExpiredOrBlockedMessageQuarantine(
+                groupID: groupID, blockedPeers: blocked, nowMs: pruneNow)
+            return try worker.senderKeys.minUnresolvedBroadcastSeq(
+                groupID: groupID, nowMs: pruneNow, blockedPeers: blocked,
+                highestObservedSeq: observedHighSeq)
         }
         let safeSeq: Int
-        if let earliestControlGap {
-            // Never advance or ACK the server cursor past an unresolved control gap.
-            safeSeq = min(highestSeq, max(currentCursor.last_seq, earliestControlGap - 1))
+        if let earliestGap {
+            // Never advance or ACK the server cursor past an unresolved control or bounded message gap.
+            safeSeq = min(highestSeq, max(currentCursor.last_seq, earliestGap - 1))
         } else {
             safeSeq = highestSeq
         }
