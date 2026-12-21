@@ -14,7 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -51,7 +55,9 @@ import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.ui.VipiMotion
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun BoxScope.GroupConversationTimeline(
@@ -107,18 +113,27 @@ internal fun BoxScope.GroupConversationTimeline(
         remember(messages, unreadDigest) {
             buildTimelineEntries(messages, { it.createdAt }, { it.id }, unreadDigest = unreadDigest)
         }
-    val latestReactionHintId =
-        remember(messages, revision, blockedPeers, gestures.actions.reactionCornerOpens) {
+    var latestReactionHintId by remember(ref) { mutableStateOf<UUID?>(null) }
+    LaunchedEffect(
+        session.store.vault,
+        ref,
+        messages,
+        revision,
+        blockedPeers,
+        gestures.actions.reactionCornerOpens,
+    ) {
+        latestReactionHintId =
             if (gestures.actions.reactionCornerOpens >= ReactionCornerHintStore.RETIREMENT_OPENS) {
                 null
             } else {
-                latestGroupReactionCornerHintMessageId(messages, blockedPeers) { msg ->
-                    ConversationReactions(session.store.vault)
-                        .visible(ref, msg.id, msg.sender)
-                        .isNotEmpty()
+                val vault = session.store.vault
+                withContext(Dispatchers.IO) {
+                    latestGroupReactionCornerHintMessageId(messages, blockedPeers) { msg ->
+                        ConversationReactions(vault).visible(ref, msg.id, msg.sender).isNotEmpty()
+                    }
                 }
             }
-        }
+    }
     val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
     Column(Modifier.fillMaxSize()) {
         ChatGesturesFloatingBanner(

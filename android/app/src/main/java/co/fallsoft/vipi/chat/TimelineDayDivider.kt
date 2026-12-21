@@ -44,8 +44,12 @@ import java.util.Locale
 internal sealed interface TimelineDayEntry<out T> {
     val stableKey: Any
 
-    data class DayDivider(val day: LocalDate, val timestampMs: Long) : TimelineDayEntry<Nothing> {
-        override val stableKey: String = "day-$day"
+    data class DayDivider(
+        val day: LocalDate,
+        val timestampMs: Long,
+        val occurrence: Int = 0,
+    ) : TimelineDayEntry<Nothing> {
+        override val stableKey: String = if (occurrence == 0) "day-$day" else "day-$day#$occurrence"
     }
 
     data class UnreadDigestEntry(val digest: UnreadDigest) : TimelineDayEntry<Nothing> {
@@ -72,13 +76,16 @@ internal fun <T> buildTimelineEntries(
     if (items.isEmpty()) return emptyList()
     val entries = ArrayList<TimelineDayEntry<T>>(items.size + 5)
     var currentDay: LocalDate? = null
+    val seenDividerCounts = HashMap<LocalDate, Int>()
     val digestTargetId = unreadDigest?.firstUnreadMessageId
     var digestInserted = false
     for (item in items) {
         val created = timestampMs(item)
         val day = timelineDayKey(created, zoneId)
         if (day != currentDay) {
-            entries.add(TimelineDayEntry.DayDivider(day, created))
+            val occurrence = seenDividerCounts.getOrDefault(day, 0)
+            seenDividerCounts[day] = occurrence + 1
+            entries.add(TimelineDayEntry.DayDivider(day, created, occurrence))
             currentDay = day
         }
         val itemId = id(item)

@@ -16,6 +16,8 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.transport.VipiErrorContext
+import co.fallsoft.vipi.transport.VipiErrorCopy
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -126,6 +128,7 @@ internal class GroupsSession(
     private var refreshRunning = false
     private var refreshPending = false
     private var refreshDone: CompletableDeferred<Boolean>? = null
+    private val groupChangedCoalescer = GroupChangedCoalescer()
 
     fun observe(owner: Any, callback: (GroupMessage) -> Unit) {
         arrivals[owner] = callback
@@ -377,7 +380,10 @@ internal class GroupsSession(
         val value =
             if (resolved.title.isEmpty()) {
                 resolved.copy(
-                    title = group(raw.id)?.title?.takeIf { it.isNotEmpty() } ?: "Encrypted group"
+                    title =
+                        group(raw.id)?.title?.takeIf { it.isNotEmpty() }
+                            ?: appContext?.getString(R.string.group_encrypted_default_title)
+                            ?: "Encrypted group"
                 )
             } else resolved
         store.save(value)
@@ -397,7 +403,8 @@ internal class GroupsSession(
                         .filter { it != "request_id" }
                         .associateWith { o.getString(it) } == fields
                 ) {
-                    "An earlier change hasn’t been confirmed. Retry that exact change before making another."
+                    appContext?.getString(R.string.group_error_pending_change_unconfirmed)
+                        ?: "An earlier change hasn’t been confirmed. Retry that exact change before making another."
                 }
                 return@transaction o.uuid("request_id")
             }
@@ -466,7 +473,8 @@ internal class GroupsSession(
             require(
                 approved == null || hasMembershipConflict(group.id) || !approved.matches(group)
             ) {
-                "Use standard leave while authenticated group membership is present."
+                appContext?.getString(R.string.group_error_use_standard_leave)
+                    ?: "Use standard leave while authenticated group membership is present."
             }
             val opScope = "recover-leave/${group.id}"
             val requestId = operation(opScope, mapOf("epoch" to group.epoch.toString()))
@@ -688,17 +696,7 @@ internal class GroupsSession(
                         }
                     if (synced.isNotEmpty()) revision++
                 },
-                retryQueued = {
-                    val snapshotGroups = groups
-                    val queued =
-                        withContext(ioDispatcher) {
-                            snapshotGroups
-                                .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
-                                .sortedBy { it.createdAt }
-                                .take(50)
-                        }
-                    queued.forEach { if (!closed) retry(it, silent = true) }
-                },
+                retryQueued = { retryQueuedMessages() },
             )
         if (!closed) {
             val blocked = blockedPeersProvider()
@@ -747,6 +745,25 @@ internal class GroupsSession(
         }
     }
 
+    internal fun hasQueuedMessages(): Boolean =
+        !closed &&
+            store.vault.transaction {
+                store.vault.pageIDs(GroupsStore.GROUP_QUEUED_KIND, "", null, 1).isNotEmpty()
+            }
+
+    internal suspend fun retryQueuedMessages() {
+        if (closed) return
+        val snapshotGroups = groups
+        val queued =
+            withContext(ioDispatcher) {
+                snapshotGroups
+                    .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
+                    .sortedBy { it.createdAt }
+                    .take(50)
+            }
+        queued.forEach { if (!closed) retry(it, silent = true) }
+    }
+
     suspend fun onReconnected() {
         if (closed) return
         val blocked = blockedPeersProvider()
@@ -759,6 +776,7 @@ internal class GroupsSession(
             }
         }
         pollPendingSkdmRequests()
+        retryQueuedMessages()
     }
 
     suspend fun pollPendingSkdmRequests() {
@@ -810,6 +828,16 @@ internal class GroupsSession(
 
     suspend fun handleGroupChangedEvent(groupId: UUID, seq: Long, epoch: Int) {
         if (closed) return
+        groupChangedCoalescer.dispatch(
+            groupId = groupId,
+            seq = seq,
+            epoch = epoch,
+            isClosed = { closed },
+            runPass = ::runSingleGroupChangedPass,
+        )
+    }
+
+    private suspend fun runSingleGroupChangedPass(groupId: UUID, seq: Long, epoch: Int) {
         val current = group(groupId) ?: return
         val synced =
             if (epoch > current.epoch)
@@ -1039,6 +1067,7 @@ internal class GroupsSession(
                 syncPending = false
                 r to s
             }
+        groupChangedCoalescer.clear()
         pendingDone.first?.complete(false)
         pendingDone.second?.complete(false)
         recoveryReview = null
@@ -1060,52 +1089,13 @@ internal class GroupsSession(
                 )
             }
             if (error is ServiceFailure) {
-                return when {
-                    error.status == 429 && error.code == "group_limit_reached" ->
-                        text(
-                            R.string.group_error_limit_reached,
-                            "You’ve reached the limit on active groups. Leave an unused group and try again.",
-                        )
-                    error.status == 429 && error.code == "report_limit_reached" ->
-                        text(
-                            R.string.group_error_report_limit,
-                            "You’ve submitted too many reports recently. Please wait a little while before trying again.",
-                        )
-                    error.status == 429 ->
-                        text(
-                            R.string.group_error_rate_limited,
-                            "Too many requests right now. Please wait a moment and try again.",
-                        )
-                    error.code == "group_epoch_changed" ||
-                        error.code == "group_recipients_changed" ->
-                        text(
-                            R.string.group_error_changed_refresh,
-                            "The group changed. Refresh to review the people, then try again.",
-                        )
-                    error.code == "group_full" ->
-                        text(R.string.group_error_full, "This group is already full.")
-                    error.code == "groups_not_available" ->
-                        text(
-                            R.string.group_error_not_available,
-                            "Groups aren’t available on this service yet.",
-                        )
-                    error.code == "recipient_identity_changed" ||
-                        error.code == "peer_identity_review_required" ->
-                        text(
-                            R.string.group_error_identity_changed,
-                            "Someone’s encryption identity changed. Review their encryption details before sending.",
-                        )
-                    error.code == "group_member_device_unavailable" ->
-                        text(
-                            R.string.group_error_member_device_unavailable,
-                            "Someone needs to reconnect their device before this message can be sent to everyone.",
-                        )
-                    else ->
-                        text(
-                            R.string.group_error_offline_saved,
-                            "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online.",
-                        )
+                VipiErrorCopy.message(context, error, VipiErrorContext.GROUP)?.let {
+                    return it
                 }
+                return text(
+                    R.string.group_error_offline_saved,
+                    "Couldn’t connect. Your messages and draft are saved on this device. Try again when you’re online.",
+                )
             }
             return if (error is IllegalArgumentException || error is IllegalStateException) {
                 text(

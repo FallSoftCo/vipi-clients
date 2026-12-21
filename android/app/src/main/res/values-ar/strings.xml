@@ -1400,4 +1400,79 @@
     <string name="vault_storage_full_banner" formatted="false">مساحة تخزين جهازك ممتلئة. وفّر بعض المساحة لمواصلة إرسال الرسائل وحفظها.</string>
     <string name="vault_storage_corrupt_banner" formatted="false">تحتاج مساحة تخزين رسائلك المحفوظة إلى الاسترداد. تم الاحتفاظ بملف بياناتك بأمان على هذا الجهاز.</string>
     <string name="backup_wrong_password" formatted="false">كلمة المرور غير صحيحة. تحقّق من كلمة مرور النسخة الاحتياطية وحاول مرة أخرى.</string>
+    <string name="error_auth_rate_limited" formatted="false">محاولات كثيرة جداً. انتظر بضع دقائق وحاول مرة أخرى.</string>
+    <string name="error_temp_unavailable" formatted="false">Vipi غير متاح مؤقتًا. رسائلك المحفوظة آمنة على هذا الجهاز—حاول مرة أخرى بعد قليل.</string>
+    <string name="error_too_large" formatted="false">هذا العنصر كبير جدًا ولا يمكن إرساله. جرّب ملفًا أصغر أو رسالة أقصر.</string>
+    <string name="error_media_busy" formatted="false">تخزين المرفقات مشغول الآن. مسودتك محفوظة—حاول مرة أخرى بعد قليل.</string>
+    <string name="error_media_unavailable" formatted="false">هذا المرفق لم يعد متاحًا.</string>
+    <string name="error_media_already_processed" formatted="false">تمت معالجة هذا المرفق بالفعل. أرسله مرة أخرى كرسالة جديدة إذا لزم الأمر.</string>
+    <string name="error_media_not_ready" formatted="false">هذا المرفق ليس جاهزًا بعد. يُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="error_permission_denied" formatted="false">ليس لديك إذن للقيام بذلك.</string>
+    <string name="error_item_unavailable" formatted="false">هذا العنصر لم يعد متاحًا.</string>
+    <string name="error_auth_temp_unavailable" formatted="false">تسجيل الدخول غير متاح مؤقتًا. يُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="error_account_deleted" formatted="false">تم حذف هذا الحساب.</string>
+    <string name="error_account_deletion_pending" formatted="false">حذف هذا الحساب جارٍ بالفعل.</string>
+    <string name="error_account_deletion_temp_unavailable" formatted="false">حالة حذف الحساب غير متاحة مؤقتًا. يُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="error_account_restricted" formatted="false">هذا الحساب مقيّد حاليًا ولا يمكنه إكمال هذا الإجراء.</string>
+    <string name="error_account_unavailable" formatted="false">هذا الحساب غير متاح لهذا الإجراء. سجّل الدخول مرة أخرى للتحقق من حسابك.</string>
+    <string name="error_profile_required" formatted="false">أكمل إعداد ملفك الشخصي قبل المتابعة.</string>
+    <string name="error_profile_already_exists" formatted="false">تم إعداد ملف شخصي لهذا الحساب بالفعل.</string>
+    <string name="error_fallsoft_sign_in_required" formatted="false">سجّل الدخول بحسابك للمتابعة.</string>
+    <string name="error_device_registration_conflict" formatted="false">تعذّر تسجيل هذا الجهاز بسبب تعارض. سجّل الدخول مرة أخرى للمتابعة.</string>
+    <string name="error_group_unavailable" formatted="false">هذه المجموعة لم تعد متاحة.</string>
+    <string name="error_group_member_unavailable" formatted="false">هذا الشخص لم يعد في هذه المجموعة.</string>
+    <string name="error_group_invitation_unavailable" formatted="false">دعوة المجموعة هذه لم تعد متاحة.</string>
+    <string name="error_group_invite_link_invalid" formatted="false">لم يعد رابط دعوة المجموعة هذا صالحاً. اطلب رابطاً جديداً من أحد مشرفي المجموعة.</string>
+    <string name="error_group_already_member" formatted="false">هذا الشخص موجود بالفعل في هذه المجموعة.</string>
+    <string name="error_group_permission_denied" formatted="false">ليس لديك إذن لإجراء هذا التغيير في المجموعة.</string>
+    <string name="error_group_join_requests_full" formatted="false">لدى هذه المجموعة طلبات انضمام معلّقة كثيرة حاليًا. حاول مرة أخرى بعد مراجعتها من قِبل مشرف.</string>
+    <string name="error_group_limit_temporary" formatted="false">لقد وصلت إلى حد مؤقت للمجموعات. يُرجى الانتظار قليلًا قبل المحاولة مرة أخرى.</string>
+    <string name="error_group_update_required" formatted="false">حدّث تطبيق Vipi على جميع الأجهزة المشاركة لمتابعة استخدام هذه المجموعة.</string>
+    <string name="error_group_upgrade_not_ready" formatted="false">هذه المجموعة ليست جاهزة للترقية بعد. حاول مرة أخرى بعد تحديث الأعضاء لتطبيق Vipi.</string>
+    <string name="error_group_device_state_invalid" formatted="false">يحتاج جهاز أحد الأعضاء إلى إعادة الاتصال قبل إكمال هذا التغيير في المجموعة.</string>
+    <string name="error_group_conflict" formatted="false">تعارض هذا التغيير في المجموعة مع تحديث آخر. حدّث المجموعة وحاول مرة أخرى.</string>
+    <string name="error_group_invalid_title" formatted="false">اختر اسماً لمجموعتك بين 1 و80 حرفاً.</string>
+    <string name="error_group_invalid_request" formatted="false">تعذرت معالجة طلب المجموعة هذا. حدّث Vipi أو حدّث المجموعة وحاول مرة أخرى.</string>
+    <string name="error_conversation_unavailable" formatted="false">هذه المحادثة لم تعد متاحة.</string>
+    <string name="error_message_not_found" formatted="false">تلك الرسالة لم تعد متاحة على الخادم.</string>
+    <string name="error_clock_ahead" formatted="false">تحقق من إعدادات التاريخ والوقت على جهازك، ثم حاول مرة أخرى.</string>
+    <string name="error_keys_refresh_needed" formatted="false">تحتاج مفاتيح التشفير إلى التحديث قبل إرسال هذه الرسالة. أعد فتح Vipi عند الاتصال بالإنترنت وحاول مرة أخرى.</string>
+    <string name="error_invalid_recipient" formatted="false">تعذر الوصول إلى هذا المستلم. تحقق من الشخص الذي تراسله وحاول مرة أخرى.</string>
+    <string name="error_reactions_need_update" formatted="false">تتطلب التفاعلات تحديث التطبيق على الجهازين.</string>
+    <string name="error_reactions_busy" formatted="false">التفاعلات مشغولة. حاول مجددًا بعد قليل.</string>
+    <string name="error_invalid_media_refs" formatted="false">تعذر التحقق من مرفق واحد أو أكثر. حاول إرسالها مرة أخرى.</string>
+    <string name="error_notification_settings_failed" formatted="false">تعذر تحديث إعدادات الإشعارات الآن. حاول مرة أخرى بعد قليل.</string>
+    <string name="error_invitations_temp_unavailable" formatted="false">الدعوات غير متاحة مؤقتًا. يُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="error_invite_unavailable" formatted="false">هذه الدعوة غير متوفرة.</string>
+    <string name="error_calling_temp_unavailable" formatted="false">المكالمات الصوتية غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.</string>
+    <string name="error_invalid_request" formatted="false">تعذر إكمال هذا الطلب. حدّث تطبيق Vipi وحاول مرة أخرى.</string>
+    <string name="error_deletion_receipt_unavailable" formatted="false">إيصال الحذف هذا لم يعد متاحًا.</string>
+    <string name="error_deletion_conflict" formatted="false">تعارض طلب الحذف هذا مع طلب سابق.</string>
+    <string name="error_deletion_not_verified" formatted="false">تعذر التحقق من طلب الحذف. يُرجى تسجيل الدخول مرة أخرى.</string>
+    <string name="error_invalid_deletion_request" formatted="false">تعذر إرسال طلب الحذف هذا. تحقق من التفاصيل وحاول مرة أخرى.</string>
+    <string name="error_report_consent_required" formatted="false">أكّد موافقتك قبل إرسال هذا البلاغ.</string>
+    <string name="error_report_already_submitted" formatted="false">تم إرسال هذا البلاغ بالفعل.</string>
+    <string name="error_report_limit_reached" formatted="false">لقد وصلت إلى الحد الأقصى للبلاغات حاليًا. يُرجى المحاولة لاحقًا.</string>
+    <string name="error_report_unavailable" formatted="false">هذا البلاغ لم يعد متاحًا.</string>
+    <string name="error_invalid_report" formatted="false">تعذر إرسال هذا البلاغ. يُرجى التحقق من البيانات والمحاولة مرة أخرى.</string>
+    <string name="error_identity_link_failed" formatted="false">تعذر إكمال ربط الحساب هذا. سجّل الدخول بالحساب الصحيح وحاول مرة أخرى.</string>
+    <string name="error_purchase_account_mismatch" formatted="false">عملية الشراء هذه مرتبطة بحساب Vipi مختلف.</string>
+    <string name="error_purchase_environment_mismatch" formatted="false">عملية الشراء هذه لا تتطابق مع بيئة التطبيق هذه.</string>
+    <string name="error_purchase_pending" formatted="false">ما زلنا نؤكد عملية الشراء الخاصة بك. يُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="error_purchases_unavailable" formatted="false">عمليات الشراء غير متاحة الآن.</string>
+    <string name="error_subscription_required" formatted="false">تتطلب هذه الميزة اشتراكًا نشطًا.</string>
+    <string name="error_monthly_allowance_reached" formatted="false">لقد وصلت إلى حد الاستخدام لهذا الشهر.</string>
+    <string name="error_bot_temp_unavailable" formatted="false">هذا المساعد غير متاح مؤقتًا. يُرجى المحاولة مرة أخرى بعد قليل.</string>
+    <string name="error_bot_reply_in_progress" formatted="false">هناك رد جارٍ بالفعل. يُرجى الانتظار قليلًا.</string>
+    <string name="error_confirm_consent" formatted="false">أكّد موافقتك قبل المتابعة.</string>
+    <string name="error_feature_unavailable" formatted="false">هذه الميزة غير متاحة الآن.</string>
+    <string name="error_invalid_email" formatted="false">أدخل عنوان بريد إلكتروني صالحاً.</string>
+    <string name="error_invalid_magic_code" formatted="false">هذا الرمز غير صالح أو انتهت صلاحيته. حاول مرة أخرى.</string>
+    <string name="group_error_unconfirmed_members" formatted="false">لم يُؤكَّد أعضاء هذه المجموعة بأمان بعد. اطلب من أحد المشرفين الحاليين الموافقة على التغيير قبل الإرسال.</string>
+    <string name="group_error_message_too_long" formatted="false">اكتب رسالة بحجم يصل إلى 32 كيلوبايت قبل الإرسال.</string>
+    <string name="group_encrypted_default_title" formatted="false">مجموعة مشفّرة</string>
+    <string name="group_error_pending_change_unconfirmed" formatted="false">لم يتم تأكيد تغيير سابق بعد. أعد محاولة ذلك التغيير نفسه قبل إجراء تغيير آخر.</string>
+    <string name="error_purchase_invalid" formatted="false">تعذر التحقق من عملية الشراء هذه. تحقّق من حساب Google Play وحاول مرة أخرى.</string>
+    <string name="group_error_use_standard_leave" formatted="false">استخدم المغادرة العادية طالما كانت عضوية المجموعة المُتحقَّق منها قائمة.</string>
+    <string name="group_error_changed_review_info" formatted="false">تغيّرت المجموعة. راجع معلومات المجموعة ثم أعد إرسال هذه الرسالة.</string>
 </resources>

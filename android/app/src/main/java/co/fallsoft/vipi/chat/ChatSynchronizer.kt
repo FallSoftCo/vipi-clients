@@ -229,7 +229,8 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
     val hasPendingWork =
         withContext(Dispatchers.IO) {
             activeCore.journal.pendingDrafts(nowMs).isNotEmpty() ||
-                activeCore.journal.pending(nowMs).isNotEmpty()
+                activeCore.journal.pending(nowMs).isNotEmpty() ||
+                session.groups?.hasQueuedMessages() == true
         }
     if (
         !hasPendingWork ||
@@ -238,6 +239,7 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
     ) {
         return
     }
+    PushDelivery.requestOutboxDrain(session.appContext)
     val delayMs =
         PENDING_OUTBOX_RETRY_DELAYS_MS[
             attempt.coerceAtMost(PENDING_OUTBOX_RETRY_DELAYS_MS.lastIndex)]
@@ -926,21 +928,31 @@ internal fun isActionableGlobalNoticeError(error: Exception): Boolean =
 internal fun isTransientSqliteBusy(error: Throwable): Boolean =
     error is VaultBusyException || VaultSqliteDurability.isBusyOrLockedFailure(error)
 
-private suspend fun reloadSessionWithBusyRetry(session: ChatSession) {
+internal suspend fun runWithBoundedSqliteBusyRetry(
+    maxAttempts: Int = 3,
+    baseDelayMs: Long = 30L,
+    delayFn: suspend (Long) -> Unit = { delay(it) },
+    block: suspend () -> Unit,
+) {
     var attempt = 0
     while (true) {
         try {
-            session.reloadSessionAsync()
+            block()
             return
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {
-            if (!isTransientSqliteBusy(error) || attempt >= 3) throw error
+            if (!isTransientSqliteBusy(error) || attempt >= maxAttempts) throw error
             attempt++
-            delay(30L * attempt)
+            delayFn(baseDelayMs * attempt)
         }
     }
 }
+
+private suspend fun reloadSessionWithBusyRetry(session: ChatSession) =
+    runWithBoundedSqliteBusyRetry {
+        session.reloadSessionAsync()
+    }
 
 private suspend fun persistTerminalDraftFailure(
     store: VaultStore,

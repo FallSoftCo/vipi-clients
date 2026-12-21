@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.notifications
 
 import android.content.Context
+import android.os.Looper
 import android.os.UserManager
 import android.util.Log
 import co.fallsoft.vipi.BuildConfig
@@ -28,6 +29,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 class VipiMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         PushDelivery.clearPushRegistered(this)
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            PushDelivery.request(this, registration = true, synchronous = false)
+            return
+        }
         val registered = runCatching {
             runBlocking(Dispatchers.IO) {
                 registerNewTokenDirectly(applicationContext, token, TOKEN_SYNC_TIMEOUT_MS)
@@ -44,6 +49,15 @@ class VipiMessagingService : FirebaseMessagingService() {
         val urgency = message.data["urgency"]
         val isSkdmSync = message.data["kind"] == "skdm_sync" || urgency == "skdm_sync"
         val effectiveUrgency = if (isSkdmSync) "skdm_sync" else urgency
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            PushDelivery.request(
+                this,
+                immediateFallback = true,
+                synchronous = false,
+                urgency = effectiveUrgency,
+            )
+            return
+        }
         val urgent = isUrgentPush(effectiveUrgency)
         if (urgent) {
             activeNormalSyncJob.getAndSet(null)?.cancel()

@@ -1330,4 +1330,79 @@
     <string name="vault_storage_full_banner" formatted="false">设备存储空间已满。请释放空间以继续发送和保存消息。</string>
     <string name="vault_storage_corrupt_banner" formatted="false">已保存的消息存储需要恢复。现有数据文件已安全保留在此设备上。</string>
     <string name="backup_wrong_password" formatted="false">密码不正确。请检查备份密码后重试。</string>
+    <string name="error_auth_rate_limited" formatted="false">尝试次数过多，请几分钟后再试一次。</string>
+    <string name="error_temp_unavailable" formatted="false">Vipi 暂时不可用。已保存的消息仍安全地留在此设备上，请稍后再试。</string>
+    <string name="error_too_large" formatted="false">此内容过大，无法发送。请改用较小的文件或较短的消息。</string>
+    <string name="error_media_busy" formatted="false">附件存储当前繁忙。你的草稿已保存，请稍后再试。</string>
+    <string name="error_media_unavailable" formatted="false">此附件已不可用。</string>
+    <string name="error_media_already_processed" formatted="false">此附件已被处理。如有需要，请作为新消息重新发送。</string>
+    <string name="error_media_not_ready" formatted="false">此附件尚未准备就绪，请稍后再试。</string>
+    <string name="error_permission_denied" formatted="false">你没有权限执行此操作。</string>
+    <string name="error_item_unavailable" formatted="false">此项目已不可用。</string>
+    <string name="error_auth_temp_unavailable" formatted="false">登录暂时不可用，请稍后再试。</string>
+    <string name="error_account_deleted" formatted="false">此账户已被删除。</string>
+    <string name="error_account_deletion_pending" formatted="false">此账户的删除流程已在进行中。</string>
+    <string name="error_account_deletion_temp_unavailable" formatted="false">账户删除状态暂时不可用，请稍后再试。</string>
+    <string name="error_account_restricted" formatted="false">此账户当前受限，无法完成此操作。</string>
+    <string name="error_account_unavailable" formatted="false">此账户无法执行此操作。请重新登录以检查你的账户。</string>
+    <string name="error_profile_required" formatted="false">请先完成个人资料设置再继续。</string>
+    <string name="error_profile_already_exists" formatted="false">此账户已设置个人资料。</string>
+    <string name="error_fallsoft_sign_in_required" formatted="false">请使用你的账户登录以继续。</string>
+    <string name="error_device_registration_conflict" formatted="false">由于发生冲突，无法注册此设备。请重新登录以继续。</string>
+    <string name="error_group_unavailable" formatted="false">此群组已不可用。</string>
+    <string name="error_group_member_unavailable" formatted="false">该用户已不在此群组中。</string>
+    <string name="error_group_invitation_unavailable" formatted="false">此群组邀请已不可用。</string>
+    <string name="error_group_invite_link_invalid" formatted="false">此群组邀请链接已失效，请向群组管理员索取新链接。</string>
+    <string name="error_group_already_member" formatted="false">该用户已在此群组中。</string>
+    <string name="error_group_permission_denied" formatted="false">你没有权限进行此群组更改。</string>
+    <string name="error_group_join_requests_full" formatted="false">此群组当前待处理的入群请求过多。请等待管理员审核后再试。</string>
+    <string name="error_group_limit_temporary" formatted="false">已达到临时的群组操作上限，请稍后再试。</string>
+    <string name="error_group_update_required" formatted="false">请在所有参与设备上更新 Vipi 以继续使用此群组。</string>
+    <string name="error_group_upgrade_not_ready" formatted="false">此群组尚未准备好升级，请待成员更新 Vipi 后再试。</string>
+    <string name="error_group_device_state_invalid" formatted="false">有成员的设备需要重新连接后，才能完成此群组更改。</string>
+    <string name="error_group_conflict" formatted="false">此群组更改与另一项更新冲突。请刷新群组后再试。</string>
+    <string name="error_group_invalid_title" formatted="false">请为群组输入 1–80 个字符的名称。</string>
+    <string name="error_group_invalid_request" formatted="false">无法处理此群组请求。请更新 Vipi 或刷新群组后再试。</string>
+    <string name="error_conversation_unavailable" formatted="false">此对话已不可用。</string>
+    <string name="error_message_not_found" formatted="false">该消息在服务器上已不可用。</string>
+    <string name="error_clock_ahead" formatted="false">请检查设备的日期和时间设置，然后再试。</string>
+    <string name="error_keys_refresh_needed" formatted="false">发送此消息前需要刷新加密密钥。请在联网时重新打开 Vipi 后再试。</string>
+    <string name="error_invalid_recipient" formatted="false">无法联系此收件人。请检查接收对象后再试。</string>
+    <string name="error_reactions_need_update" formatted="false">两台设备均需更新应用才能使用回应。</string>
+    <string name="error_reactions_busy" formatted="false">回应请求较多，请稍后重试。</string>
+    <string name="error_invalid_media_refs" formatted="false">无法验证一个或多个附件，请重试发送。</string>
+    <string name="error_notification_settings_failed" formatted="false">暂时无法更新通知设置，请稍后再试。</string>
+    <string name="error_invitations_temp_unavailable" formatted="false">邀请功能暂时不可用，请稍后再试。</string>
+    <string name="error_invite_unavailable" formatted="false">此邀请不可用。</string>
+    <string name="error_calling_temp_unavailable" formatted="false">语音通话暂时不可用，请稍后再试。</string>
+    <string name="error_invalid_request" formatted="false">无法完成此请求。请更新 Vipi 后再试。</string>
+    <string name="error_deletion_receipt_unavailable" formatted="false">此删除回执已不可用。</string>
+    <string name="error_deletion_conflict" formatted="false">此删除请求与之前的请求冲突。</string>
+    <string name="error_deletion_not_verified" formatted="false">无法验证你的删除请求，请重新登录。</string>
+    <string name="error_invalid_deletion_request" formatted="false">无法提交此删除请求。请检查信息后再试。</string>
+    <string name="error_report_consent_required" formatted="false">提交此举报前请先确认同意。</string>
+    <string name="error_report_already_submitted" formatted="false">此举报已提交。</string>
+    <string name="error_report_limit_reached" formatted="false">当前已达到举报次数上限，请稍后再试。</string>
+    <string name="error_report_unavailable" formatted="false">此举报已不可用。</string>
+    <string name="error_invalid_report" formatted="false">无法提交此举报，请检查输入内容后再试。</string>
+    <string name="error_identity_link_failed" formatted="false">无法完成账户关联。请使用正确的账户登录后再试。</string>
+    <string name="error_purchase_account_mismatch" formatted="false">此购买已关联至其他 Vipi 账户。</string>
+    <string name="error_purchase_environment_mismatch" formatted="false">此购买与当前应用环境不匹配。</string>
+    <string name="error_purchase_pending" formatted="false">我们仍在确认你的购买，请稍后再试。</string>
+    <string name="error_purchases_unavailable" formatted="false">购买功能当前不可用。</string>
+    <string name="error_subscription_required" formatted="false">此功能需要有效的订阅。</string>
+    <string name="error_monthly_allowance_reached" formatted="false">已达到本月的用量上限。</string>
+    <string name="error_bot_temp_unavailable" formatted="false">此助手暂时不可用，请稍后再试。</string>
+    <string name="error_bot_reply_in_progress" formatted="false">回复已在生成中，请稍候。</string>
+    <string name="error_confirm_consent" formatted="false">继续前请先确认同意。</string>
+    <string name="error_feature_unavailable" formatted="false">此功能当前不可用。</string>
+    <string name="error_invalid_email" formatted="false">请输入有效的电子邮箱地址。</string>
+    <string name="error_invalid_magic_code" formatted="false">验证码无效或已过期，请再试一次。</string>
+    <string name="group_error_unconfirmed_members" formatted="false">此群组的成员尚未经过安全确认。发送前，请让现有管理员批准此更改。</string>
+    <string name="group_error_message_too_long" formatted="false">发送前请确保消息不超过 32 KB。</string>
+    <string name="group_encrypted_default_title" formatted="false">加密群组</string>
+    <string name="group_error_pending_change_unconfirmed" formatted="false">之前的更改尚未确认。请先重试该确切更改，再进行其他更改。</string>
+    <string name="error_purchase_invalid" formatted="false">无法验证此购买。请检查你的 Google Play 账号后重试。</string>
+    <string name="group_error_use_standard_leave" formatted="false">在已验证的群组成员资格仍存在时，请使用常规退出。</string>
+    <string name="group_error_changed_review_info" formatted="false">群组已变更。请查看群组信息，然后重新发送此消息。</string>
 </resources>

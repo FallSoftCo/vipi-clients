@@ -141,18 +141,24 @@ private fun prepareAccountVaultData(
     value: ChatProfile,
 ): PreparedAccountVault {
     val store = MessageVault(session.appContext, value.id)
+    var voiceDrafts: VoiceDrafts? = null
+    var groupSession: GroupsSession? = null
     try {
-        val voiceDrafts = VoiceDrafts(store, AttachmentRepository(session.appContext, value.id))
+        val createdVoiceDrafts =
+            VoiceDrafts(store, AttachmentRepository(session.appContext, value.id)).also {
+                voiceDrafts = it
+            }
         val feedback = LaunchFeedback(store)
         val holdEducation = HoldEducation(store)
         val newCore = MessagingCore(store)
         val history = ConversationHistory(store)
-        val groupSession = session.createGroupSession(value.id, store, newCore)
-        groupSession.ioDispatcher = session.ioDispatcher
+        val createdGroupSession =
+            session.createGroupSession(value.id, store, newCore).also { groupSession = it }
+        createdGroupSession.ioDispatcher = session.ioDispatcher
         var cachedProtocolPresent = false
         readCachedGroupProtocolVersion(store)?.let { cachedProtocol ->
-            groupSession.serverProtocolVersion = cachedProtocol
-            groupSession.remoteAvailable = cachedProtocol >= 1
+            createdGroupSession.serverProtocolVersion = cachedProtocol
+            createdGroupSession.remoteAvailable = cachedProtocol >= 1
             cachedProtocolPresent = true
         }
         val previews = store.transaction { store.get("local", "notification-previews") != null }
@@ -181,12 +187,12 @@ private fun prepareAccountVaultData(
         return PreparedAccountVault(
             profile = value,
             store = store,
-            voiceDrafts = voiceDrafts,
+            voiceDrafts = createdVoiceDrafts,
             feedback = feedback,
             holdEducation = holdEducation,
             core = newCore,
             history = history,
-            groups = groupSession,
+            groups = createdGroupSession,
             hasCachedGroupProtocolVersion = cachedProtocolPresent,
             notificationPreviews = previews,
             translationOverrides = overrides,
@@ -197,6 +203,8 @@ private fun prepareAccountVaultData(
             snapshot = snapshot,
         )
     } catch (error: Throwable) {
+        runCatching { groupSession?.close() }
+        runCatching { voiceDrafts?.close() }
         runCatching { store.close() }
         throw error
     }
@@ -212,6 +220,7 @@ private fun attachPreparedAccountVault(
     }
     if (session.sessionVault != null) {
         prepared.groups.close()
+        prepared.voiceDrafts.close()
         prepared.store.close()
         onOwnershipTransferred()
     } else {
@@ -274,6 +283,7 @@ internal suspend fun openAccountVaultOffMain(session: ChatSession, value: ChatPr
             },
             close = { unused ->
                 unused.groups.close()
+                unused.voiceDrafts.close()
                 unused.store.close()
             },
         )
@@ -308,6 +318,7 @@ internal fun ChatSession.openAccountVault(value: ChatProfile) {
         } finally {
             if (!ownershipTransferred) {
                 prepared.groups.close()
+                prepared.voiceDrafts.close()
                 prepared.store.close()
             }
         }

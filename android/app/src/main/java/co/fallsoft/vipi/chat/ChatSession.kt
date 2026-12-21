@@ -941,22 +941,30 @@ internal class ChatSession(
 
     internal suspend fun retryOutgoingMessage(peer: UUID, item: ChatItem) {
         if (isSessionClosed || !ready) return
+        val activeCore = sessionCore ?: return
+        clearPeerNotice(peer)
+        pendingRetryAttempts = 0
+        pendingRetryJob?.cancel()
+        pendingRetryJob = null
         if (item.state in setOf("queued", "pending")) {
-            pendingRetryAttempts = 0
-            pendingRetryJob?.cancel()
-            pendingRetryJob = null
             synchronize()
             return
         }
-        if (
-            item.state == "failed" &&
-                item.attachments.isEmpty() &&
-                item.text.isNotBlank() &&
-                item.features.reaction == null
-        ) {
-            sendWithFeatures(item.text, peer, features = item.features, silent = item.silent)
-            synchronize()
-        } else if (item.state == "failed") {
+        if (item.state != "failed" || item.features.reaction != null) return
+        if (peer in blockedPeers || peer in peersNeedingRecovery) return
+        if (item.attachments.isNotEmpty() && sessionMediaTransport == null) {
+            setPeerNotice(
+                peer,
+                ChatSession.explanation(appContext, ServiceFailure(0, "media_not_enabled")),
+            )
+            return
+        }
+        val now = effectiveServerNowMs
+        val requeued = vaultWork.run {
+            activeCore.journal.retryFailedMessage(item.id, peer, now)
+        }
+        reloadSessionAsync()
+        if (requeued != null) {
             synchronize()
         }
     }

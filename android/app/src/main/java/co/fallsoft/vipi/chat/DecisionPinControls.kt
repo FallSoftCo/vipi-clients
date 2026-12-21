@@ -61,8 +61,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Calm single-line dismissible upcoming Decision strip rendered at the top of 1:1 & Group
@@ -337,11 +339,17 @@ internal fun DecisionDetailSheet(
     onError: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val wireObj =
-        remember(decisionId, revision, ref) { VipiCollabStore.get(vault, ref, decisionId) }
+    var loadedObj by remember(vault, ref, decisionId) { mutableStateOf<CollabWireObject?>(null) }
+    var loadDone by remember(vault, ref, decisionId) { mutableStateOf(false) }
+    LaunchedEffect(vault, ref, revision, decisionId) {
+        loadedObj = withContext(Dispatchers.IO) { VipiCollabStore.get(vault, ref, decisionId) }
+        loadDone = true
+    }
+    if (!loadDone) return
+    val wireObj = loadedObj
     val decision = remember(wireObj) { wireObj?.let(CollabPlansCodec::parseDecision) }
     if (wireObj == null || decision == null) {
-        onDismiss()
+        LaunchedEffect(Unit) { onDismiss() }
         return
     }
     val viewerZone = remember { ZoneId.systemDefault() }

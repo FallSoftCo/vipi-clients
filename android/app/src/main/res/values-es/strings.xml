@@ -1344,4 +1344,79 @@
     <string name="vault_storage_full_banner" formatted="false">El almacenamiento del dispositivo está lleno. Libera espacio para seguir enviando y guardando mensajes.</string>
     <string name="vault_storage_corrupt_banner" formatted="false">El almacenamiento de tus mensajes guardados necesita recuperación. Tu archivo de datos existente se mantuvo a salvo en este dispositivo.</string>
     <string name="backup_wrong_password" formatted="false">Contraseña incorrecta. Revisa la contraseña de la copia de seguridad e inténtalo de nuevo.</string>
+    <string name="error_auth_rate_limited" formatted="false">Demasiados intentos. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="error_temp_unavailable" formatted="false">Vipi no está disponible temporalmente. Tus mensajes guardados están seguros en este dispositivo; inténtalo de nuevo en un momento.</string>
+    <string name="error_too_large" formatted="false">Este elemento es demasiado grande para enviarlo. Prueba con un archivo más pequeño o un mensaje más corto.</string>
+    <string name="error_media_busy" formatted="false">El almacenamiento de archivos adjuntos está ocupado ahora. Tu borrador está guardado; inténtalo de nuevo en un momento.</string>
+    <string name="error_media_unavailable" formatted="false">Este archivo adjunto ya no está disponible.</string>
+    <string name="error_media_already_processed" formatted="false">Este archivo adjunto ya se procesó. Envíalo de nuevo como mensaje nuevo si es necesario.</string>
+    <string name="error_media_not_ready" formatted="false">Este archivo adjunto aún no está listo. Inténtalo de nuevo en un momento.</string>
+    <string name="error_permission_denied" formatted="false">No tienes permiso para hacer eso.</string>
+    <string name="error_item_unavailable" formatted="false">Este elemento ya no está disponible.</string>
+    <string name="error_auth_temp_unavailable" formatted="false">El inicio de sesión no está disponible temporalmente. Inténtalo de nuevo en un momento.</string>
+    <string name="error_account_deleted" formatted="false">Esta cuenta se ha eliminado.</string>
+    <string name="error_account_deletion_pending" formatted="false">La eliminación de esta cuenta ya está en curso.</string>
+    <string name="error_account_deletion_temp_unavailable" formatted="false">El estado de eliminación de la cuenta no está disponible temporalmente. Inténtalo de nuevo en un momento.</string>
+    <string name="error_account_restricted" formatted="false">Esta cuenta está restringida actualmente y no puede completar esta acción.</string>
+    <string name="error_account_unavailable" formatted="false">Esta cuenta no está disponible para esta acción. Inicia sesión de nuevo para comprobarla.</string>
+    <string name="error_profile_required" formatted="false">Termina de configurar tu perfil antes de continuar.</string>
+    <string name="error_profile_already_exists" formatted="false">Ya hay un perfil configurado para esta cuenta.</string>
+    <string name="error_fallsoft_sign_in_required" formatted="false">Inicia sesión con tu cuenta para continuar.</string>
+    <string name="error_device_registration_conflict" formatted="false">No se pudo registrar este dispositivo debido a un conflicto. Inicia sesión de nuevo para continuar.</string>
+    <string name="error_group_unavailable" formatted="false">Este grupo ya no está disponible.</string>
+    <string name="error_group_member_unavailable" formatted="false">Esa persona ya no está en este grupo.</string>
+    <string name="error_group_invitation_unavailable" formatted="false">Esta invitación al grupo ya no está disponible.</string>
+    <string name="error_group_invite_link_invalid" formatted="false">Este enlace de invitación al grupo ya no es válido. Pide un nuevo enlace a un administrador del grupo.</string>
+    <string name="error_group_already_member" formatted="false">Esa persona ya está en este grupo.</string>
+    <string name="error_group_permission_denied" formatted="false">No tienes permiso para realizar ese cambio en el grupo.</string>
+    <string name="error_group_join_requests_full" formatted="false">Este grupo tiene demasiadas solicitudes para unirse pendientes. Inténtalo de nuevo cuando un administrador las revise.</string>
+    <string name="error_group_limit_temporary" formatted="false">Has alcanzado un límite temporal de grupos. Espera un poco antes de volver a intentarlo.</string>
+    <string name="error_group_update_required" formatted="false">Actualiza Vipi en todos los dispositivos participantes para seguir usando este grupo.</string>
+    <string name="error_group_upgrade_not_ready" formatted="false">Este grupo aún no está listo para actualizarse. Inténtalo de nuevo cuando los miembros actualicen Vipi.</string>
+    <string name="error_group_device_state_invalid" formatted="false">El dispositivo de alguien debe volver a conectarse antes de completar este cambio en el grupo.</string>
+    <string name="error_group_conflict" formatted="false">Este cambio en el grupo entró en conflicto con otra actualización. Actualiza el grupo e inténtalo de nuevo.</string>
+    <string name="error_group_invalid_title" formatted="false">Ponle a tu grupo un nombre de entre 1 y 80 caracteres.</string>
+    <string name="error_group_invalid_request" formatted="false">No se pudo procesar esta solicitud de grupo. Actualiza Vipi o el grupo e inténtalo de nuevo.</string>
+    <string name="error_conversation_unavailable" formatted="false">Esta conversación ya no está disponible.</string>
+    <string name="error_message_not_found" formatted="false">Ese mensaje ya no está disponible en el servidor.</string>
+    <string name="error_clock_ahead" formatted="false">Revisa la configuración de fecha y hora de tu dispositivo e inténtalo de nuevo.</string>
+    <string name="error_keys_refresh_needed" formatted="false">Las claves de cifrado deben actualizarse antes de enviar este mensaje. Vuelve a abrir Vipi con conexión e inténtalo de nuevo.</string>
+    <string name="error_invalid_recipient" formatted="false">No se pudo contactar con este destinatario. Comprueba a quién escribes e inténtalo de nuevo.</string>
+    <string name="error_reactions_need_update" formatted="false">Para reaccionar, ambos dispositivos necesitan la app actualizada.</string>
+    <string name="error_reactions_busy" formatted="false">Hay muchas reacciones. Inténtalo de nuevo en un momento.</string>
+    <string name="error_invalid_media_refs" formatted="false">No se pudieron verificar uno o más archivos adjuntos. Intenta enviarlos de nuevo.</string>
+    <string name="error_notification_settings_failed" formatted="false">No se pudieron actualizar los ajustes de notificaciones ahora. Inténtalo de nuevo en un momento.</string>
+    <string name="error_invitations_temp_unavailable" formatted="false">Las invitaciones no están disponibles temporalmente. Inténtalo de nuevo en un momento.</string>
+    <string name="error_invite_unavailable" formatted="false">Esta invitación no está disponible.</string>
+    <string name="error_calling_temp_unavailable" formatted="false">Las llamadas de voz no están disponibles temporalmente. Inténtalo de nuevo en un momento.</string>
+    <string name="error_invalid_request" formatted="false">No se pudo completar esta solicitud. Actualiza Vipi e inténtalo de nuevo.</string>
+    <string name="error_deletion_receipt_unavailable" formatted="false">Este recibo de eliminación ya no está disponible.</string>
+    <string name="error_deletion_conflict" formatted="false">Esta solicitud de eliminación entró en conflicto con una solicitud anterior.</string>
+    <string name="error_deletion_not_verified" formatted="false">No pudimos verificar tu solicitud de eliminación. Inicia sesión de nuevo.</string>
+    <string name="error_invalid_deletion_request" formatted="false">No se pudo enviar esta solicitud de eliminación. Revisa tus datos e inténtalo de nuevo.</string>
+    <string name="error_report_consent_required" formatted="false">Confirma tu consentimiento antes de enviar este informe.</string>
+    <string name="error_report_already_submitted" formatted="false">Este informe ya se ha enviado.</string>
+    <string name="error_report_limit_reached" formatted="false">Has alcanzado el límite de informes por ahora. Inténtalo más tarde.</string>
+    <string name="error_report_unavailable" formatted="false">Este informe ya no está disponible.</string>
+    <string name="error_invalid_report" formatted="false">No se pudo enviar este informe. Comprueba lo que escribiste e inténtalo de nuevo.</string>
+    <string name="error_identity_link_failed" formatted="false">No se pudo completar esa vinculación de cuenta. Inicia sesión con la cuenta correcta e inténtalo de nuevo.</string>
+    <string name="error_purchase_account_mismatch" formatted="false">Esta compra está vinculada a otra cuenta de Vipi.</string>
+    <string name="error_purchase_environment_mismatch" formatted="false">Esta compra no coincide con este entorno de la app.</string>
+    <string name="error_purchase_pending" formatted="false">Aún estamos confirmando tu compra. Inténtalo de nuevo en un momento.</string>
+    <string name="error_purchases_unavailable" formatted="false">Las compras no están disponibles ahora.</string>
+    <string name="error_subscription_required" formatted="false">Se requiere una suscripción activa para usar esta función.</string>
+    <string name="error_monthly_allowance_reached" formatted="false">Has alcanzado el límite de uso de este mes.</string>
+    <string name="error_bot_temp_unavailable" formatted="false">Este asistente no está disponible temporalmente. Inténtalo de nuevo en un momento.</string>
+    <string name="error_bot_reply_in_progress" formatted="false">Ya hay una respuesta en curso. Espera un momento.</string>
+    <string name="error_confirm_consent" formatted="false">Confirma tu consentimiento antes de continuar.</string>
+    <string name="error_feature_unavailable" formatted="false">Esta función no está disponible ahora.</string>
+    <string name="error_invalid_email" formatted="false">Introduce una dirección de correo electrónico válida.</string>
+    <string name="error_invalid_magic_code" formatted="false">Ese código no funcionó o ha caducado. Inténtalo de nuevo.</string>
+    <string name="group_error_unconfirmed_members" formatted="false">Las personas de este grupo no se han confirmado de forma segura. Pide a un administrador actual que apruebe el cambio antes de enviar.</string>
+    <string name="group_error_message_too_long" formatted="false">Escribe un mensaje de hasta 32 KB antes de enviar.</string>
+    <string name="group_encrypted_default_title" formatted="false">Grupo cifrado</string>
+    <string name="group_error_pending_change_unconfirmed" formatted="false">Un cambio anterior aún no se ha confirmado. Reintenta ese mismo cambio antes de hacer otro.</string>
+    <string name="error_purchase_invalid" formatted="false">No se pudo verificar esta compra. Revisa tu cuenta de Google Play e inténtalo de nuevo.</string>
+    <string name="group_error_use_standard_leave" formatted="false">Usa la salida estándar mientras exista una membresía autenticada del grupo.</string>
+    <string name="group_error_changed_review_info" formatted="false">El grupo cambió. Revisa la información del grupo y vuelve a enviar este mensaje.</string>
 </resources>

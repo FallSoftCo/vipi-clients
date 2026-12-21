@@ -130,8 +130,13 @@ internal class VoiceDrafts(private val vault: VaultStore, val repository: Attach
             }
         active.forEach { it.cancel() }
         scope.cancel()
-        // Wait only if a save is currently inside its brief vault commit transaction.
-        synchronized(commitLock) {}
+        // Avoid waiting on commitLock from the Main thread; @Volatile closed blocks any new vault
+        // transaction from starting, while MessageVault.close() still serializes on MessageVault's
+        // own monitor if a commit is already inside transaction().
+        val onMain = runCatching { Looper.myLooper() == Looper.getMainLooper() }.getOrDefault(false)
+        if (!onMain) {
+            synchronized(commitLock) {}
+        }
     }
 
     companion object {

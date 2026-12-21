@@ -50,6 +50,7 @@ class HistoryBackupDeviceTest {
             MessageVault(isolated, account).use { vault ->
                 val history = ConversationHistory(vault)
                 val backup = HistoryBackupStore(vault)
+                val preExistingLocal = vault.transaction { vault.ids("local").toSet() }
                 val inspected = backup.validate(file, password)
                 assertEquals(HistoryBackupCodec.Summary(1, 2), inspected.summary)
                 assertEquals(digest, inspected.sha256)
@@ -76,8 +77,8 @@ class HistoryBackupDeviceTest {
                             "receipt",
                             "draft",
                             "signal",
-                            "local",
                         )) assertTrue(vault.ids(kind).isEmpty())
+                    assertEquals(preExistingLocal, vault.ids("local").toSet())
                 }
             }
         } finally {

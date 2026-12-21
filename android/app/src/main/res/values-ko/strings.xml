@@ -1330,4 +1330,79 @@
     <string name="vault_storage_full_banner" formatted="false">기기 저장 공간이 가득 찼습니다. 메시지를 계속 보내고 저장하려면 공간을 확보하세요.</string>
     <string name="vault_storage_corrupt_banner" formatted="false">저장된 메시지 저장소를 복구해야 합니다. 기존 데이터 파일은 이 기기에 안전하게 보관되었습니다.</string>
     <string name="backup_wrong_password" formatted="false">비밀번호가 올바르지 않습니다. 백업 비밀번호를 확인하고 다시 시도하세요.</string>
+    <string name="error_auth_rate_limited" formatted="false">시도 횟수가 너무 많습니다. 몇 분 후 다시 시도하세요.</string>
+    <string name="error_temp_unavailable" formatted="false">Vipi를 일시적으로 사용할 수 없습니다. 저장된 메시지는 이 기기에 안전하게 보관되어 있으니 잠시 후 다시 시도하세요.</string>
+    <string name="error_too_large" formatted="false">항목이 너무 커서 보낼 수 없습니다. 더 작은 파일이나 짧은 메시지를 사용해 보세요.</string>
+    <string name="error_media_busy" formatted="false">첨부 파일 저장소가 현재 혼잡합니다. 초안은 저장되어 있으니 잠시 후 다시 시도하세요.</string>
+    <string name="error_media_unavailable" formatted="false">이 첨부 파일은 더 이상 사용할 수 없습니다.</string>
+    <string name="error_media_already_processed" formatted="false">이 첨부 파일은 이미 처리되었습니다. 필요하면 새 메시지로 다시 보내세요.</string>
+    <string name="error_media_not_ready" formatted="false">이 첨부 파일이 아직 준비되지 않았습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_permission_denied" formatted="false">이 작업을 수행할 권한이 없습니다.</string>
+    <string name="error_item_unavailable" formatted="false">이 항목은 더 이상 사용할 수 없습니다.</string>
+    <string name="error_auth_temp_unavailable" formatted="false">로그인을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_account_deleted" formatted="false">이 계정은 삭제되었습니다.</string>
+    <string name="error_account_deletion_pending" formatted="false">이 계정의 삭제가 이미 진행 중입니다.</string>
+    <string name="error_account_deletion_temp_unavailable" formatted="false">계정 삭제 상태를 일시적으로 확인할 수 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_account_restricted" formatted="false">이 계정은 현재 제한되어 있어 이 작업을 완료할 수 없습니다.</string>
+    <string name="error_account_unavailable" formatted="false">이 계정은 이 작업에 사용할 수 없습니다. 다시 로그인하여 계정을 확인하세요.</string>
+    <string name="error_profile_required" formatted="false">계속하기 전에 프로필 설정을 완료하세요.</string>
+    <string name="error_profile_already_exists" formatted="false">이 계정에는 이미 프로필이 설정되어 있습니다.</string>
+    <string name="error_fallsoft_sign_in_required" formatted="false">계속하려면 계정으로 로그인하세요.</string>
+    <string name="error_device_registration_conflict" formatted="false">충돌로 인해 이 기기를 등록할 수 없습니다. 계속하려면 다시 로그인하세요.</string>
+    <string name="error_group_unavailable" formatted="false">이 그룹은 더 이상 사용할 수 없습니다.</string>
+    <string name="error_group_member_unavailable" formatted="false">해당 사용자는 더 이상 이 그룹에 없습니다.</string>
+    <string name="error_group_invitation_unavailable" formatted="false">이 그룹 초대는 더 이상 사용할 수 없습니다.</string>
+    <string name="error_group_invite_link_invalid" formatted="false">이 그룹 초대 링크는 더 이상 유효하지 않습니다. 그룹 관리자에게 새 링크를 요청하세요.</string>
+    <string name="error_group_already_member" formatted="false">해당 사용자는 이미 이 그룹에 있습니다.</string>
+    <string name="error_group_permission_denied" formatted="false">이 그룹을 변경할 권한이 없습니다.</string>
+    <string name="error_group_join_requests_full" formatted="false">이 그룹에 대기 중인 가입 요청이 너무 많습니다. 관리자가 검토한 후 다시 시도하세요.</string>
+    <string name="error_group_limit_temporary" formatted="false">임시 그룹 한도에 도달했습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_group_update_required" formatted="false">이 그룹을 계속 사용하려면 참여 중인 모든 기기에서 Vipi를 업데이트하세요.</string>
+    <string name="error_group_upgrade_not_ready" formatted="false">이 그룹은 아직 업그레이드할 준비가 되지 않았습니다. 멤버들이 Vipi를 업데이트한 후 다시 시도하세요.</string>
+    <string name="error_group_device_state_invalid" formatted="false">이 그룹 변경을 완료하려면 다른 멤버의 기기를 다시 연결해야 합니다.</string>
+    <string name="error_group_conflict" formatted="false">이 그룹 변경이 다른 업데이트와 충돌했습니다. 그룹을 새로고침하고 다시 시도하세요.</string>
+    <string name="error_group_invalid_title" formatted="false">그룹 이름을 1–80자 이내로 입력하세요.</string>
+    <string name="error_group_invalid_request" formatted="false">이 그룹 요청을 처리할 수 없습니다. Vipi를 업데이트하거나 그룹을 새로고침한 뒤 다시 시도하세요.</string>
+    <string name="error_conversation_unavailable" formatted="false">이 대화는 더 이상 사용할 수 없습니다.</string>
+    <string name="error_message_not_found" formatted="false">해당 메시지는 서버에서 더 이상 사용할 수 없습니다.</string>
+    <string name="error_clock_ahead" formatted="false">기기의 날짜 및 시간 설정을 확인한 후 다시 시도하세요.</string>
+    <string name="error_keys_refresh_needed" formatted="false">이 메시지를 보내기 전에 암호화 키를 새로고침해야 합니다. 온라인 상태에서 Vipi를 다시 열고 시도하세요.</string>
+    <string name="error_invalid_recipient" formatted="false">이 수신자에게 연락할 수 없습니다. 받는 사람을 확인한 후 다시 시도하세요.</string>
+    <string name="error_reactions_need_update" formatted="false">반응을 사용하려면 두 기기 모두 앱을 업데이트해야 합니다.</string>
+    <string name="error_reactions_busy" formatted="false">반응 요청이 많습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_invalid_media_refs" formatted="false">하나 이상의 첨부 파일을 확인할 수 없습니다. 다시 보내 보세요.</string>
+    <string name="error_notification_settings_failed" formatted="false">지금은 알림 설정을 업데이트할 수 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_invitations_temp_unavailable" formatted="false">초대 기능을 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_invite_unavailable" formatted="false">이 초대는 사용할 수 없습니다.</string>
+    <string name="error_calling_temp_unavailable" formatted="false">음성 통화를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_invalid_request" formatted="false">이 요청을 완료할 수 없습니다. Vipi를 업데이트한 후 다시 시도하세요.</string>
+    <string name="error_deletion_receipt_unavailable" formatted="false">이 삭제 영수증은 더 이상 사용할 수 없습니다.</string>
+    <string name="error_deletion_conflict" formatted="false">이 삭제 요청이 이전 요청과 충돌했습니다.</string>
+    <string name="error_deletion_not_verified" formatted="false">삭제 요청을 확인할 수 없습니다. 다시 로그인하세요.</string>
+    <string name="error_invalid_deletion_request" formatted="false">이 삭제 요청을 제출할 수 없습니다. 내용을 확인한 후 다시 시도하세요.</string>
+    <string name="error_report_consent_required" formatted="false">이 신고를 제출하기 전에 동의를 확인하세요.</string>
+    <string name="error_report_already_submitted" formatted="false">이 신고는 이미 제출되었습니다.</string>
+    <string name="error_report_limit_reached" formatted="false">현재 신고 한도에 도달했습니다. 나중에 다시 시도하세요.</string>
+    <string name="error_report_unavailable" formatted="false">이 신고는 더 이상 사용할 수 없습니다.</string>
+    <string name="error_invalid_report" formatted="false">이 신고를 제출할 수 없습니다. 입력 내용을 확인한 후 다시 시도하세요.</string>
+    <string name="error_identity_link_failed" formatted="false">계정 연결을 완료할 수 없습니다. 올바른 계정으로 로그인한 후 다시 시도하세요.</string>
+    <string name="error_purchase_account_mismatch" formatted="false">이 구매는 다른 Vipi 계정에 연결되어 있습니다.</string>
+    <string name="error_purchase_environment_mismatch" formatted="false">이 구매는 이 앱 환경과 일치하지 않습니다.</string>
+    <string name="error_purchase_pending" formatted="false">구매를 확인하는 중입니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_purchases_unavailable" formatted="false">지금은 구매 기능을 사용할 수 없습니다.</string>
+    <string name="error_subscription_required" formatted="false">이 기능을 사용하려면 활성 구독이 필요합니다.</string>
+    <string name="error_monthly_allowance_reached" formatted="false">이번 달 사용 한도에 도달했습니다.</string>
+    <string name="error_bot_temp_unavailable" formatted="false">이 어시스턴트를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_bot_reply_in_progress" formatted="false">이미 답변이 생성 중입니다. 잠시만 기다려 주세요.</string>
+    <string name="error_confirm_consent" formatted="false">계속하기 전에 동의를 확인하세요.</string>
+    <string name="error_feature_unavailable" formatted="false">이 기능은 지금 사용할 수 없습니다.</string>
+    <string name="error_invalid_email" formatted="false">유효한 이메일 주소를 입력하세요.</string>
+    <string name="error_invalid_magic_code" formatted="false">코드가 올바르지 않거나 만료되었습니다. 다시 시도하세요.</string>
+    <string name="group_error_unconfirmed_members" formatted="false">이 그룹의 멤버가 아직 안전하게 확인되지 않았습니다. 메시지를 보내기 전에 기존 관리자에게 변경 승인을 요청하세요.</string>
+    <string name="group_error_message_too_long" formatted="false">보내기 전에 최대 32 KB 이내로 메시지를 작성하세요.</string>
+    <string name="group_encrypted_default_title" formatted="false">암호화된 그룹</string>
+    <string name="group_error_pending_change_unconfirmed" formatted="false">이전 변경 사항이 아직 확인되지 않았습니다. 다른 변경을 하기 전에 해당 변경을 다시 시도하세요.</string>
+    <string name="error_purchase_invalid" formatted="false">이 구매를 확인할 수 없습니다. Google Play 계정을 확인한 후 다시 시도해 주세요.</string>
+    <string name="group_error_use_standard_leave" formatted="false">인증된 그룹 멤버십이 유지되는 동안에는 일반 나가기를 사용해 주세요.</string>
+    <string name="group_error_changed_review_info" formatted="false">그룹이 변경되었습니다. 그룹 정보를 확인한 후 이 메시지를 다시 보내세요.</string>
 </resources>

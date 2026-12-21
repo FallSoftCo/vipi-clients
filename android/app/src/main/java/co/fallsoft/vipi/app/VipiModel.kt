@@ -438,6 +438,7 @@ internal constructor(
             return
         }
         val userID = authentication.userID ?: return
+        chatError = null
         if (workflow == null) SessionKeepAliveWorker.ensureScheduled(getApplication())
         try {
             val openingAccount = chat?.userID != userID
@@ -466,13 +467,7 @@ internal constructor(
             }
             // Preserve SavedStateHandle destination across cold process death for the same account;
             // navigate fresh account openings to HOME.
-            val preserveRestored =
-                openingAccount &&
-                    !restoredNavConsumed &&
-                    restoredNavMatchesAccount &&
-                    restoredScreen != null &&
-                    restoredScreen !in firstRunScreens &&
-                    (restoredScreen != Screen.CONVERSATION || selectedPeer != null)
+            val preserveRestored = shouldPreserveRestoredNav(openingAccount)
             restoredNavConsumed = true
             if (openingAccount && !preserveRestored) {
                 selectedPeer = null
@@ -500,6 +495,17 @@ internal constructor(
             throw error
         } catch (error: Exception) {
             chatError = resolveVaultOpenError(getApplication(), error)
+        }
+    }
+
+    private fun shouldPreserveRestoredNav(openingAccount: Boolean): Boolean {
+        val target = restoredScreen ?: return false
+        if (!openingAccount || restoredNavConsumed || !restoredNavMatchesAccount) return false
+        if (target in firstRunScreens) return false
+        return when (target) {
+            Screen.CONVERSATION -> selectedPeer != null
+            Screen.GROUPS -> inboxGroup != null
+            else -> true
         }
     }
 

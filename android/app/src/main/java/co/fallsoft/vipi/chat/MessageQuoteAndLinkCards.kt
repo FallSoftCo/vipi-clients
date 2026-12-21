@@ -269,6 +269,28 @@ internal fun SnapshotCard(
     }
 }
 
+internal const val LINK_PREVIEW_DEBOUNCE_MS = 450L
+
+internal suspend fun resolveDebouncedLinkPreview(
+    url: String,
+    debounceMs: Long,
+    token: Int,
+    currentToken: () -> Int,
+    fetch: suspend (String) -> LinkSnapshot?,
+): Pair<Boolean, LinkSnapshot?> {
+    if (debounceMs > 0L) kotlinx.coroutines.delay(debounceMs)
+    if (token != currentToken()) return false to null
+    val result =
+        try {
+            fetch(url)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            null
+        }
+    return (token == currentToken()) to result
+}
+
 @Composable
 internal fun ActionComposer(
     draft: MessageActionDraft,
@@ -276,6 +298,7 @@ internal fun ActionComposer(
     auto: Boolean,
     author: (UUID) -> String,
     quoteText: String? = null,
+    debounceMs: Long = LINK_PREVIEW_DEBOUNCE_MS,
     fetch: suspend (String) -> LinkSnapshot? = SenderLinkPreview::load,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
@@ -298,19 +321,22 @@ internal fun ActionComposer(
     val url = remember(text) { ChatFeatures.links(text).firstOrNull() }
     var requested by remember(url) { mutableStateOf(false) }
     var failed by remember(url) { mutableStateOf(false) }
+    val generationRef = remember { java.util.concurrent.atomic.AtomicInteger(0) }
     val actual = draft.features.preview
     LaunchedEffect(url, requested, auto) {
+        val token = generationRef.incrementAndGet()
         if (actual != null && actual.url != url) draft.preview(null)
         if (url == null || actual?.url == url || (!requested && (!auto || draft.suppressed == url)))
             return@LaunchedEffect
-        val result =
-            try {
-                fetch(url)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                null
-            }
+        val (fresh, result) =
+            resolveDebouncedLinkPreview(
+                url = url,
+                debounceMs = if (requested) 0L else debounceMs,
+                token = token,
+                currentToken = { generationRef.get() },
+                fetch = fetch,
+            )
+        if (!fresh) return@LaunchedEffect
         if (result != null) draft.preview(result) else failed = true
     }
     var lastUrl by remember { mutableStateOf(url) }

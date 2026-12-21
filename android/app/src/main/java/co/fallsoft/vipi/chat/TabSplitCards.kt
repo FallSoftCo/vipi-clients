@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +54,9 @@ import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Calm aggregate Group / Chat summary card for `collab_obj` (`kind = "tab_split"`), rendering live
@@ -74,10 +77,15 @@ internal fun TabSplitSummaryCard(
     if (wireObj.kind != CollabKind.TAB_SPLIT) return
     val vault = chat.streakVault
     val selfId = chat.profile?.id
-    val merged =
-        remember(chat.revision, groupsSession?.revision, wireObj.id, ref) {
-            vault?.let { VipiCollabStore.get(it, ref, wireObj.id) } ?: wireObj
-        }
+    var merged by remember(vault, ref, wireObj.id) { mutableStateOf(wireObj) }
+    LaunchedEffect(vault, chat.revision, groupsSession?.revision, wireObj.id, ref) {
+        merged =
+            if (vault == null) wireObj
+            else
+                withContext(Dispatchers.IO) {
+                    VipiCollabStore.get(vault, ref, wireObj.id) ?: wireObj
+                }
+    }
     val currency = TabSplitCollabCodec.currency(merged)
     val totalMinor = TabSplitCollabCodec.totalMinor(merged)
     val (settled, totalDebtors) = TabSplitCollabCodec.settlementProgress(merged)

@@ -273,6 +273,62 @@ internal class ConversationHistory(private val vault: VaultStore) {
         private fun cursorIndex(peer: UUID, createdAt: Long, id: UUID): String =
             "$peer/" + String.format(Locale.ROOT, "%019d", createdAt) + "/$id"
 
+        /**
+         * Removes [oldCursor] from `"history"` and repairs `thread` `latest` / `latestDisplay`
+         * pointers atomically if either pointed at [oldCursor], never regressing `latest` behind
+         * remaining newer history rows (e.g. under backward NTP clock step).
+         */
+        fun removeCursorAndRepairThreadInTransaction(
+            vault: VaultStore,
+            peer: UUID,
+            oldCursor: String,
+            replacementCursor: String,
+            replacementCreatedAt: Long,
+            replacementId: UUID,
+        ) {
+            vault.remove("history", oldCursor)
+            val rawSummary = vault.get("thread", peer.toString()) ?: return
+            val summary = JSONObject(rawSummary.toString(Charsets.UTF_8))
+            val priorLatest = summary.optString("latest")
+            val priorDisplay = optNonBlankString(summary, "latestDisplay") ?: priorLatest
+            if (priorLatest != oldCursor && priorDisplay != oldCursor) return
+            val remaining = vault.pageIDs("history", "$peer/", null, 50)
+            var changed = false
+            if (priorLatest == oldCursor) {
+                val maxRemaining = remaining.firstOrNull()
+                val repairedLatest =
+                    if (maxRemaining != null && maxRemaining > replacementCursor) maxRemaining
+                    else replacementCursor
+                summary.put("latest", repairedLatest)
+                changed = true
+            }
+            if (priorDisplay == oldCursor) {
+                var bestCursor = replacementCursor
+                var bestTuple =
+                    Triple(
+                        replacementCreatedAt,
+                        replacementCreatedAt,
+                        replacementId.toString().lowercase(Locale.ROOT),
+                    )
+                for (cursor in remaining) {
+                    val tuple = sortTuple(vault, cursor) ?: continue
+                    if (compareSortTuples(tuple, bestTuple) > 0) {
+                        bestTuple = tuple
+                        bestCursor = cursor
+                    }
+                }
+                summary.put("latestDisplay", bestCursor)
+                changed = true
+            }
+            if (changed) {
+                vault.put(
+                    "thread",
+                    peer.toString(),
+                    summary.toString().toByteArray(Charsets.UTF_8),
+                )
+            }
+        }
+
         private fun compareSortTuples(
             a: Triple<Long, Long, String>,
             b: Triple<Long, Long, String>,

@@ -147,6 +147,68 @@ internal object ChatMediaDrawerStore {
         )
     }
 
+    /**
+     * Atomically removes drawer index rows for a replaced/deleted 1:1 message and decrements
+     * `drawer-counts` so retrying a failed media/link message never leaves ghost rows or inflated
+     * counts.
+     */
+    fun removeDirectMessageInTransaction(
+        vault: VaultStore,
+        peer: UUID,
+        messageId: UUID,
+        timestampMs: Long,
+        outgoing: Boolean,
+        senderId: UUID?,
+        text: String,
+        preview: LinkSnapshot? = null,
+        attachments: List<AttachmentManifest> = emptyList(),
+    ): Int {
+        val candidates =
+            DrawerEntryExtractor.extractDirectCandidates(
+                messageId,
+                timestampMs,
+                outgoing,
+                senderId,
+                text,
+                preview,
+                attachments,
+            )
+        if (candidates.isEmpty()) return 0
+        val hmacKey = vault.get(KIND_HMAC_KEY, HMAC_KEY_ID)?.takeIf { it.size == 32 } ?: return 0
+        val ref = ConversationRef.Direct(peer)
+        val existingCountsBytes = vault.get(KIND_COUNTS, ref.storageKey)
+        val currentState = existingCountsBytes?.let(DrawerCountsState::parse)
+        val updatedCounts = currentState?.let { LinkedHashMap(it.counts) }
+        var removed = 0
+        for (candidate in candidates) {
+            val key =
+                entryKey(
+                    ref.storageKey,
+                    computeBucketToken(hmacKey, candidate.bucket),
+                    candidate.timestampMs,
+                    candidate.messageId,
+                    candidate.itemIndex,
+                )
+            if (vault.get(KIND_INDEX, key) != null) {
+                vault.remove(KIND_INDEX, key)
+                removed++
+                if (updatedCounts != null) {
+                    val nextCount = ((updatedCounts[candidate.bucket] ?: 0) - 1).coerceAtLeast(0)
+                    if (nextCount == 0) updatedCounts.remove(candidate.bucket)
+                    else updatedCounts[candidate.bucket] = nextCount
+                }
+            }
+        }
+        if (removed > 0 && currentState != null && updatedCounts != null) {
+            vault.put(
+                KIND_COUNTS,
+                ref.storageKey,
+                currentState.copy(counts = updatedCounts).encode(),
+            )
+        }
+        return removed
+    }
+
     /** Live incremental indexing for group messages inside an existing vault transaction. */
     fun indexGroupMessageInTransaction(vault: VaultStore, message: GroupMessage): Int {
         if (message.features.isNonTimelineEvent || message.delivery == GroupDelivery.WITHHELD)

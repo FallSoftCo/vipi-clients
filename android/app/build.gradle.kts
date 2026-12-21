@@ -70,10 +70,10 @@ val releaseUploadStorePassword =
     releaseInput("vipiUploadStorePassword", "VIPI_UPLOAD_STORE_PASSWORD")
 val releaseUploadKeyAlias = releaseInput("vipiUploadKeyAlias", "VIPI_UPLOAD_KEY_ALIAS")
 val releaseUploadKeyPassword = releaseInput("vipiUploadKeyPassword", "VIPI_UPLOAD_KEY_PASSWORD")
-val productionClientId = if (qualifyRelease) "" else releaseWorkosClientId.orNull.orEmpty()
+val productionClientId = releaseWorkosClientId.orNull.orEmpty()
 val firebaseConfigFile = releaseInput("vipiFirebaseConfigFile", "VIPI_FIREBASE_CONFIG_FILE")
 val firebaseConfig: Map<String, String> =
-    if (qualifyRelease || qualifySourceContext || !firebaseConfigFile.isPresent) emptyMap()
+    if (qualifySourceContext || !firebaseConfigFile.isPresent) emptyMap()
     else {
         val document = groovy.json.JsonSlurper().parse(file(firebaseConfigFile.get())) as Map<*, *>
         val project = document["project_info"] as Map<*, *>
@@ -190,6 +190,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             signingConfig = signingConfigs.getByName("productionUpload")
             if (qualifyRelease) {
                 applicationIdSuffix = ".qualification"

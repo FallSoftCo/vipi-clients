@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,7 +68,9 @@ import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Ephemeral QoL state holder for [GroupConversationScreen] keeping screen LOC compact. */
 internal class GroupConversationQolState {
@@ -204,10 +207,24 @@ internal fun GroupConversationTopBar(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val groupMemberContexts =
-        remember(revision, chat.revision, group, chat.blockedPeers, chat.peersNeedingRecovery) {
-            chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
+    var groupMemberContexts by
+        remember(chat, groupID) {
+            mutableStateOf<Map<UUID, co.fallsoft.vipi.chat.LearningContextPayload>>(emptyMap())
         }
+    LaunchedEffect(
+        chat,
+        groupID,
+        revision,
+        chat.revision,
+        group,
+        chat.blockedPeers,
+        chat.peersNeedingRecovery,
+    ) {
+        groupMemberContexts =
+            withContext(Dispatchers.IO) {
+                chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
+            }
+    }
     val groupLanguageCount =
         remember(groupMemberContexts) {
             groupMemberContexts.values.mapNotNull { it.practice }.distinct().size

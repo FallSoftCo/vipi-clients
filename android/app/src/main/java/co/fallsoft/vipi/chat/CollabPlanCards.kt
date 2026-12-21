@@ -32,7 +32,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +58,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Pure vault-backed check for Places-link `"+ Add to Trip"` eligibility: returns a zero-network
@@ -94,10 +100,16 @@ internal fun PlacesLinkAddToTripPill(
     onAddPlace: (TripStopDraft) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val candidate =
-        remember(vault, ref, revision, text, preview) {
-            findPlacesAddToTripCandidate(vault, ref, text, preview)
-        } ?: return
+    var candidate by remember(vault, ref, text, preview) { mutableStateOf<TripStopDraft?>(null) }
+    LaunchedEffect(vault, ref, revision, text, preview) {
+        candidate =
+            if (vault == null) null
+            else
+                withContext(Dispatchers.IO) {
+                    findPlacesAddToTripCandidate(vault, ref, text, preview)
+                }
+    }
+    val activeCandidate = candidate ?: return
 
     Surface(
         shape = CircleShape,
@@ -106,7 +118,7 @@ internal fun PlacesLinkAddToTripPill(
         modifier =
             modifier
                 .padding(horizontal = 8.dp, vertical = 3.dp)
-                .clickable { onAddPlace(candidate) }
+                .clickable { onAddPlace(activeCandidate) }
                 .testTag("add-to-trip-pill"),
     ) {
         Row(
@@ -144,11 +156,19 @@ internal fun CollabPlanInlineCard(
     modifier: Modifier = Modifier,
 ) {
     if (wireObj.kind == CollabKind.TAB_SPLIT) return
-    val merged =
-        remember(vault, ref, revision, wireObj.id) {
-            vault?.let { runCatching { VipiCollabStore.get(it, ref, wireObj.id) }.getOrNull() }
-                ?: wireObj
-        }
+    var merged by remember(vault, ref, wireObj.id) { mutableStateOf(wireObj) }
+    LaunchedEffect(vault, ref, revision, wireObj.id) {
+        merged =
+            if (vault == null) wireObj
+            else
+                withContext(Dispatchers.IO) {
+                    co.fallsoft.vipi.core
+                        .suspendRunCatching {
+                            VipiCollabStore.get(vault, ref, wireObj.id)
+                        }
+                        .getOrNull() ?: wireObj
+                }
+    }
     val viewerZone = remember { ZoneId.systemDefault() }
     val locale = LocalConfiguration.current.locales[0]
     val resources = LocalContext.current.resources
@@ -406,9 +426,16 @@ internal fun PlanTabSplitDetailSheet(
     group: GroupSnapshot? = null,
     onDismiss: () -> Unit,
 ) {
-    val wireObj = remember(splitId, revision, ref) { VipiCollabStore.get(vault, ref, splitId) }
+    var loadedObj by remember(vault, ref, splitId) { mutableStateOf<CollabWireObject?>(null) }
+    var loadDone by remember(vault, ref, splitId) { mutableStateOf(false) }
+    LaunchedEffect(vault, ref, revision, splitId) {
+        loadedObj = withContext(Dispatchers.IO) { VipiCollabStore.get(vault, ref, splitId) }
+        loadDone = true
+    }
+    if (!loadDone) return
+    val wireObj = loadedObj
     if (wireObj == null) {
-        onDismiss()
+        LaunchedEffect(Unit) { onDismiss() }
         return
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)

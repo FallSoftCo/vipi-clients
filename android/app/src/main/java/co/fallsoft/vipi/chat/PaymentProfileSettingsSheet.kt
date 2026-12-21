@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal val SUPPORTED_PAYMENT_CURRENCIES =
     listOf("USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF", "CAD", "AUD", "KRW")
@@ -104,10 +107,18 @@ internal fun PaymentProfileSettingsSheet(
     onChanged: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val initial = remember(vault) { PeerPaymentProfileStore.readOwnConfig(vault) }
-    var scope by remember(vault) { mutableStateOf(initial.scope) }
-    var defaultCurrency by remember(vault) { mutableStateOf(initial.defaultCurrency) }
-    var rails by remember(vault) { mutableStateOf(initial.rails) }
+    var scope by remember(vault) { mutableStateOf(PaymentProfileScope.OFF) }
+    var defaultCurrency by remember(vault) { mutableStateOf("USD") }
+    var rails by remember(vault) { mutableStateOf<List<PaymentRail>>(emptyList()) }
+    var loadDone by remember(vault) { mutableStateOf(false) }
+    LaunchedEffect(vault) {
+        val loaded = withContext(Dispatchers.IO) { PeerPaymentProfileStore.readOwnConfig(vault) }
+        scope = loaded.scope
+        defaultCurrency = loaded.defaultCurrency
+        rails = loaded.rails
+        loadDone = true
+    }
+    if (!loadDone) return
     var selectedKind by remember { mutableStateOf(PaymentRailKind.VENMO) }
     var handleInput by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }

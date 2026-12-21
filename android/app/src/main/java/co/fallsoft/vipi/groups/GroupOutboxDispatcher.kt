@@ -85,3 +85,87 @@ internal class GroupOutboxDispatcher(private val scope: CoroutineScope) {
         toCancel.forEach { it.cancel() }
     }
 }
+
+/**
+ * Single-flight per-group coalescer for `group_changed` WebSocket bursts. Merges queued events to
+ * `(maxSeq, maxEpoch)`, never wedges `running` on error, and never retries a failed pass in an
+ * unbounded loop.
+ */
+internal class GroupChangedCoalescer {
+    private val lock = Any()
+    private val running = mutableSetOf<UUID>()
+    private val pending = mutableMapOf<UUID, Pair<Long, Int>>()
+
+    suspend fun dispatch(
+        groupId: UUID,
+        seq: Long,
+        epoch: Int,
+        isClosed: () -> Boolean,
+        onError: ((Exception) -> Unit)? = null,
+        runPass: suspend (UUID, Long, Int) -> Unit,
+    ) {
+        val acquired =
+            synchronized(lock) {
+                if (groupId in running) {
+                    val existing = pending[groupId]
+                    pending[groupId] =
+                        if (existing == null) seq to epoch
+                        else maxOf(existing.first, seq) to maxOf(existing.second, epoch)
+                    false
+                } else {
+                    running += groupId
+                    true
+                }
+            }
+        if (!acquired) return
+        var targetSeq = seq
+        var targetEpoch = epoch
+        var firstFailure: Exception? = null
+        try {
+            while (!isClosed()) {
+                try {
+                    runPass(groupId, targetSeq, targetEpoch)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    if (firstFailure == null) firstFailure = error
+                    // Do not loop infinitely on failure; drain at most one newer coalesced event.
+                    val queued = synchronized(lock) { pending.remove(groupId) }
+                    if (queued == null || isClosed()) break
+                    targetSeq = queued.first
+                    targetEpoch = queued.second
+                    continue
+                }
+                val next =
+                    synchronized(lock) {
+                        val queued = pending.remove(groupId)
+                        if (queued != null && !isClosed()) queued
+                        else {
+                            running.remove(groupId)
+                            null
+                        }
+                    } ?: break
+                targetSeq = next.first
+                targetEpoch = next.second
+            }
+        } finally {
+            synchronized(lock) { running.remove(groupId) }
+        }
+        firstFailure?.let { error -> reportCoalescerError(error, onError) }
+    }
+
+    private fun reportCoalescerError(error: Exception, onError: ((Exception) -> Unit)?) {
+        if (onError != null) {
+            onError(error)
+        } else {
+            runCatching { android.util.Log.w("GroupChangedCoalescer", error.javaClass.simpleName) }
+        }
+    }
+
+    fun clear() {
+        synchronized(lock) {
+            running.clear()
+            pending.clear()
+        }
+    }
+}

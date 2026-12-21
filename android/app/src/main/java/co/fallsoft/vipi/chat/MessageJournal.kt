@@ -614,6 +614,85 @@ internal class MessageJournal(private val vault: VaultStore) {
         vault.get("outgoing", id.toString())?.let(StoredChat::parse)
     }
 
+    /**
+     * Atomically requeues a `"failed"` direct message (including messages with attachments) without
+     * leaving duplicate failed rows or silently no-opping:
+     * - Failed `"draft"` rows (never encrypted/sent) transition back to `"queued"` in place,
+     *   reusing their original UUID if still within [TTL].
+     * - Failed `"outgoing"` rows (rejected by server or missing ciphertext) are replaced atomically
+     *   with a fresh `"queued"` draft UUID and updated `"thread"` pointers so retrying avoids
+     *   `message_id_conflict` while preserving `text`, `attachments`, `features`, and `silent`.
+     */
+    fun retryFailedMessage(id: UUID, recipient: UUID, now: Long): UUID? = vault.transaction {
+        require(now >= 0)
+        vault.get("draft", id.toString())?.let { raw ->
+            val draft = DraftChat.parse(raw)
+            if (
+                draft.recipient != recipient ||
+                    draft.state != "failed" ||
+                    draft.features.reaction != null
+            ) {
+                return@transaction null
+            }
+            if (now >= Math.addExact(draft.createdAt, TTL)) {
+                vault.put("draft", id.toString(), draft.copy(state = "expired").encode())
+                return@transaction null
+            }
+            vault.put("draft", id.toString(), draft.copy(state = "queued").encode())
+            return@transaction draft.id
+        }
+        val rawOutgoing = vault.get("outgoing", id.toString()) ?: return@transaction null
+        val saved = StoredChat.parse(rawOutgoing)
+        if (
+            saved.envelope.recipient != recipient ||
+                saved.state != "failed" ||
+                saved.features.reaction != null
+        ) {
+            return@transaction null
+        }
+        val oldCursor =
+            "$recipient/" +
+                String.format(java.util.Locale.ROOT, "%019d", saved.envelope.createdAt) +
+                "/$id"
+        val newId = UUID.randomUUID()
+        val newCursor =
+            "$recipient/" + String.format(java.util.Locale.ROOT, "%019d", now) + "/$newId"
+        vault.remove("outgoing", id.toString())
+        vault.remove("pending", id.toString())
+        ChatMediaDrawerStore.removeDirectMessageInTransaction(
+            vault = vault,
+            peer = recipient,
+            messageId = id,
+            timestampMs = saved.envelope.createdAt,
+            outgoing = true,
+            senderId = vault.account,
+            text = saved.text,
+            preview = saved.features.preview,
+            attachments = saved.attachments,
+        )
+        ConversationHistory.removeCursorAndRepairThreadInTransaction(
+            vault = vault,
+            peer = recipient,
+            oldCursor = oldCursor,
+            replacementCursor = newCursor,
+            replacementCreatedAt = now,
+            replacementId = newId,
+        )
+        saveDraftInTransaction(
+            id = newId,
+            recipient = recipient,
+            text = saved.text,
+            createdAt = now,
+            now = now,
+            consumeCompose = false,
+            attachments = saved.attachments,
+            consumeVoiceDraft = false,
+            features = saved.features,
+            silent = saved.silent,
+        )
+        newId
+    }
+
     fun pendingReceipts(): List<UUID> = vault.transaction {
         vault.ids("receipt").map(UUID::fromString)
     }

@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageJournal
@@ -24,6 +25,16 @@ internal object GroupOutgoingPipeline {
     private const val UNCONFIRMED_GROUP_NOTICE =
         "The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending."
 
+    private fun localized(session: GroupsSession, resId: Int, fallback: String): String =
+        session.appContext?.getString(resId) ?: fallback
+
+    private suspend fun postNotice(session: GroupsSession, resId: Int, fallback: String) {
+        val message = localized(session, resId, fallback)
+        withContext(Dispatchers.Main.immediate) {
+            if (!session.closed) session.notice = message
+        }
+    }
+
     suspend fun persistOutgoingGroupMessage(
         session: GroupsSession,
         group: GroupSnapshot,
@@ -34,12 +45,20 @@ internal object GroupOutgoingPipeline {
     ): GroupMessage? {
         val hasAttachments = attachments.isNotEmpty() && group.isV2
         if ((!hasAttachments && text.isBlank()) || Utf8ByteBounds.exceeds(text, 32768)) {
-            session.notice = "Write a message up to 32 KB before sending."
+            postNotice(
+                session,
+                R.string.group_error_message_too_long,
+                "Write a message up to 32 KB before sending.",
+            )
             return null
         }
         require(features.reaction == null)
         if (!session.isActive(group.id)) {
-            session.notice = UNCONFIRMED_GROUP_NOTICE
+            postNotice(
+                session,
+                R.string.group_error_unconfirmed_members,
+                UNCONFIRMED_GROUP_NOTICE,
+            )
             return null
         }
         val approved =
@@ -60,7 +79,11 @@ internal object GroupOutgoingPipeline {
             }
         if (session.closed) return null
         if (approved == null) {
-            session.notice = UNCONFIRMED_GROUP_NOTICE
+            postNotice(
+                session,
+                R.string.group_error_unconfirmed_members,
+                UNCONFIRMED_GROUP_NOTICE,
+            )
             return null
         }
         val effectiveSilent = silent || features.isNonTimelineEvent
@@ -189,7 +212,11 @@ internal object GroupOutgoingPipeline {
         try {
             val activeGroup = session.group(message.group)
             require(session.isActive(message.group) && activeGroup?.role(session.account) != null) {
-                "You’re no longer in this group. Your saved messages remain on this device."
+                localized(
+                    session,
+                    R.string.group_error_not_member,
+                    "You’re no longer in this group. Your saved messages remain on this device.",
+                )
             }
             val now = ServerClock.shared.effectiveServerNowMs()
             if (now >= Math.addExact(message.createdAt, MessageJournal.TTL)) {
@@ -236,7 +263,7 @@ internal object GroupOutgoingPipeline {
                 nowMs = now,
             )
         } catch (failure: ServiceFailure) {
-            if (failure.code == "group_epoch_changed") {
+            if (failure.code == "group_epoch_changed" || failure.code == "stale_group_epoch") {
                 val updated = suspendRunCatching {
                     session.v2.syncRosterDelta(activeGroup)
                 }
@@ -303,7 +330,13 @@ internal object GroupOutgoingPipeline {
                     withContext(Dispatchers.Main.immediate) {
                         if (!session.closed) session.revision++
                     }
-                    error("The group changed. Review Group info, then send this message again.")
+                    error(
+                        localized(
+                            session,
+                            R.string.group_error_changed_review_info,
+                            "The group changed. Review Group info, then send this message again.",
+                        )
+                    )
                 }
                 for (member in current.members.filter { it.id != session.account }) {
                     if (session.needsIdentityReview(member.id)) {
@@ -347,6 +380,7 @@ internal object GroupOutgoingPipeline {
             failure.code in
                 setOf(
                     "group_epoch_changed",
+                    "stale_group_epoch",
                     "group_recipients_changed",
                     "group_unavailable",
                     "group_member_unavailable",

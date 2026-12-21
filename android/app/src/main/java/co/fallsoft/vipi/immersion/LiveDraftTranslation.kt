@@ -2,9 +2,12 @@ package co.fallsoft.vipi.immersion
 
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 private const val LIVE_COMPOSER_PREVIEW_ID = "__live_composer_preview__"
@@ -22,25 +25,27 @@ internal data class LiveDraftTranslation(
  * [FullMessageTranslationStore], and never requests language model downloads.
  */
 internal suspend fun ConversationTranslation.previewLiveDraft(
-    draftText: String
-): LiveDraftTranslation? {
-    if (closed || draftText.trim().length < LiveComposerLensPolicy.MIN_NON_WHITESPACE_CHARS) {
-        return null
-    }
-    if (!translator.isReady(source, target)) return null
-    val groups = classifyGroups(draftText, forcedInput = null)
-    currentCoroutineContext().ensureActive()
+    draftText: String,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+): LiveDraftTranslation? =
+    withContext(dispatcher) {
+        if (closed || draftText.trim().length < LiveComposerLensPolicy.MIN_NON_WHITESPACE_CHARS) {
+            return@withContext null
+        }
+        if (!translator.isReady(source, target)) return@withContext null
+        val groups = classifyGroups(draftText, forcedInput = null)
+        currentCoroutineContext().ensureActive()
 
-    if (groups.all { it.language == target }) {
-        return previewTargetDraftMeaning(draftText, groups)
-    }
+        if (groups.all { it.language == target }) {
+            return@withContext previewTargetDraftMeaning(draftText, groups)
+        }
 
-    if (mode == ImmersionMode.FULL_MESSAGES) {
-        return previewDeepForward(draftText, groups)
-    }
+        if (mode == ImmersionMode.FULL_MESSAGES) {
+            return@withContext previewDeepForward(draftText, groups)
+        }
 
-    return previewShallowReadOnly(draftText, groups)
-}
+        previewShallowReadOnly(draftText, groups)
+    }
 
 private suspend fun ConversationTranslation.previewTargetDraftMeaning(
     draftText: String,

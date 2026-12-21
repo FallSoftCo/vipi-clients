@@ -55,6 +55,7 @@ import co.fallsoft.vipi.media.CallForegroundService
 import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
+import co.fallsoft.vipi.transport.OutboxNetworkMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,6 +187,29 @@ internal fun VipiForegroundLifecycleBridge(
         }
         lifecycle.addObserver(observer)
 
+        val networkMonitor =
+            chat
+                ?.takeIf {
+                    it.ready &&
+                        !it.needsReauthentication &&
+                        it.userID == model.authentication.userID
+                }
+                ?.let { activeChat ->
+                    OutboxNetworkMonitor.create(appContext) {
+                            syncScope.launch {
+                                if (
+                                    !activeChat.isSessionClosed &&
+                                        activeChat.ready &&
+                                        !activeChat.needsReauthentication &&
+                                        activeChat.userID == model.authentication.userID
+                                ) {
+                                    activeChat.requestSynchronize()
+                                    activeChat.groups?.onReconnected()
+                                }
+                            }
+                        }
+                        ?.also { it.start() }
+                }
         val initiallyStarted = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         val initiallyVisible = initiallyStarted && isScreenInteractive()
         PushDelivery.setActivityVisible(initiallyVisible)
@@ -197,6 +221,7 @@ internal fun VipiForegroundLifecycleBridge(
             PushDelivery.setActivityVisible(false)
             lifecycle.removeObserver(observer)
             runCatching { appContext.unregisterReceiver(screenReceiver) }
+            networkMonitor?.close()
             if (activeForegroundEvents === events) activeForegroundEvents = null
             events?.close()
         }

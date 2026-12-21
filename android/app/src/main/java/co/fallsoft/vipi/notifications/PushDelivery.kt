@@ -67,7 +67,9 @@ internal object PushDelivery {
     const val ACTION_ANSWER_CALL = "co.fallsoft.vipi.ANSWER_CALL"
     const val ACTION_DECLINE_CALL = "co.fallsoft.vipi.DECLINE_CALL"
     internal const val TAG_SKDM_SYNC_ONLY = "vipi-skdm-sync-only"
+    internal const val EXTRA_OUTBOX_RETRY = "outbox_retry"
     private const val INBOX_WORK = "vipi-inbox"
+    private const val OUTBOX_WORK = "vipi-outbox-drain"
     private const val REGISTER_WORK = "vipi-push-registration"
     private const val GROUP = "vipi-delivery"
     private val enqueueExecutor = Executors.newSingleThreadExecutor { runnable ->
@@ -258,12 +260,13 @@ internal object PushDelivery {
         immediateFallback: Boolean = false,
         sdkInt: Int = Build.VERSION.SDK_INT,
         urgency: String? = null,
+        outboxRetry: Boolean = false,
     ): OneTimeWorkRequest {
         val data =
-            if (urgency != null) {
-                workDataOf("registration" to registration, "urgency" to urgency)
-            } else {
-                workDataOf("registration" to registration)
+            when {
+                outboxRetry -> workDataOf("registration" to false, EXTRA_OUTBOX_RETRY to true)
+                urgency != null -> workDataOf("registration" to registration, "urgency" to urgency)
+                else -> workDataOf("registration" to registration)
             }
         val builder =
             OneTimeWorkRequestBuilder<InboxWorker>()
@@ -276,15 +279,38 @@ internal object PushDelivery {
         // Immediate non-registration fallback wakeups from VipiMessagingService omit
         // NetworkType.CONNECTED on the first expedited attempt so Doze connectivity gating cannot
         // stall recovery while Play Services' high-priority network allowlist is active.
-        if (registration || !immediateFallback) {
+        if (registration || outboxRetry || !immediateFallback) {
             builder.setConstraints(
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             )
         }
-        if (sdkInt >= 31) {
+        if (sdkInt >= 31 && !outboxRetry) {
             builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
         return builder.build()
+    }
+
+    /**
+     * Enqueues a `CONNECTED`-constrained durable WorkManager pass so queued DM and group outbox
+     * messages drain automatically when connectivity returns (including builds without FCM).
+     */
+    fun requestOutboxDrain(context: Context) {
+        val appContext = context.applicationContext ?: context
+        val request = buildInboxWorkRequest(outboxRetry = true)
+        val capturedEpoch = currentCancelEpoch()
+        enqueueExecutor.execute {
+            if (shouldProceedWithEnqueue(capturedEpoch, currentCancelEpoch())) {
+                runCatching {
+                    enqueueUniqueCoalesced(
+                        WorkManager.getInstance(appContext),
+                        OUTBOX_WORK,
+                        request,
+                        awaitCommit = false,
+                        capturedEpoch = capturedEpoch,
+                    )
+                }
+            }
+        }
     }
 
     fun request(

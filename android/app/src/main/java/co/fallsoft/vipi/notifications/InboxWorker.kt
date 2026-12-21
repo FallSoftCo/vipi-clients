@@ -172,7 +172,52 @@ private enum class BackgroundSyncOutcome {
     RAN,
     RETRY,
     NOT_READY_TERMINAL,
+    STORAGE_FAULT,
 }
+
+internal enum class SyncInboxOutcome {
+    COMPLETE,
+    RETRY,
+    STORAGE_FAULT,
+}
+
+internal fun shouldPostFallbackAlert(
+    outcome: SyncInboxOutcome,
+    runAttemptCount: Int,
+    urgency: String?,
+    expectedUser: String,
+    startedGeneration: UUID,
+    currentGeneration: UUID,
+    notificationsAllowed: Boolean,
+    isCurrentAccount: (String) -> Boolean,
+    hasPendingDeletion: () -> Boolean,
+): Boolean =
+    outcome == SyncInboxOutcome.RETRY &&
+        shouldPostFallbackAlert(
+            synced = false,
+            runAttemptCount = runAttemptCount,
+            urgency = urgency,
+            expectedUser = expectedUser,
+            startedGeneration = startedGeneration,
+            currentGeneration = currentGeneration,
+            notificationsAllowed = notificationsAllowed,
+            isCurrentAccount = isCurrentAccount,
+            hasPendingDeletion = hasPendingDeletion,
+        )
+
+internal fun resolveInboxWorkerResult(
+    outcome: SyncInboxOutcome,
+    runAttemptCount: Int,
+    maxTransientRetryAttempts: Int = InboxWorker.MAX_TRANSIENT_RETRY_ATTEMPTS,
+): androidx.work.ListenableWorker.Result =
+    when (outcome) {
+        SyncInboxOutcome.COMPLETE -> androidx.work.ListenableWorker.Result.success()
+        SyncInboxOutcome.STORAGE_FAULT -> androidx.work.ListenableWorker.Result.failure()
+        SyncInboxOutcome.RETRY ->
+            if (runAttemptCount < maxTransientRetryAttempts)
+                androidx.work.ListenableWorker.Result.retry()
+            else androidx.work.ListenableWorker.Result.failure()
+    }
 
 private suspend fun executePushSessionSync(
     app: Context,
@@ -184,13 +229,16 @@ private suspend fun executePushSessionSync(
     urgency: String?,
     debugNotificationsAllowed: ((Context) -> Boolean)?,
     onNotified: () -> Unit,
-): Boolean {
+): SyncInboxOutcome {
     // Push must never register a replacement phone or create a profile.
     var protocolVerified = true
     var deferredProtocolRefresh = false
     var previousGroupProtocol = 0
     val syncOutcome =
         withContext(Dispatchers.Main.immediate) {
+            if (!active.storageFaultLatch.canScheduleAutoRetry()) {
+                return@withContext BackgroundSyncOutcome.STORAGE_FAULT
+            }
             if (!active.ready) {
                 return@withContext if (
                     shouldRetryWhenSessionNotReady(
@@ -210,11 +258,16 @@ private suspend fun executePushSessionSync(
                 protocolVerified = active.checkInboxProtocol()
             }
             active.synchronize(backgroundPush = true)
-            BackgroundSyncOutcome.RAN
+            if (!active.storageFaultLatch.canScheduleAutoRetry()) {
+                BackgroundSyncOutcome.STORAGE_FAULT
+            } else {
+                BackgroundSyncOutcome.RAN
+            }
         }
     when (syncOutcome) {
-        BackgroundSyncOutcome.RETRY -> return false
-        BackgroundSyncOutcome.NOT_READY_TERMINAL -> return true
+        BackgroundSyncOutcome.STORAGE_FAULT -> return SyncInboxOutcome.STORAGE_FAULT
+        BackgroundSyncOutcome.RETRY -> return SyncInboxOutcome.RETRY
+        BackgroundSyncOutcome.NOT_READY_TERMINAL -> return SyncInboxOutcome.COMPLETE
         BackgroundSyncOutcome.RAN -> Unit
     }
     notifyIfEligible(
@@ -235,7 +288,12 @@ private suspend fun executePushSessionSync(
                 nextProtocol > previousGroupProtocol
             }
         if (upgraded) {
-            withContext(Dispatchers.Main.immediate) { active.synchronize(backgroundPush = true) }
+            val faulted =
+                withContext(Dispatchers.Main.immediate) {
+                    active.synchronize(backgroundPush = true)
+                    !active.storageFaultLatch.canScheduleAutoRetry()
+                }
+            if (faulted) return SyncInboxOutcome.STORAGE_FAULT
             notifyIfEligible(
                 app,
                 active,
@@ -248,7 +306,13 @@ private suspend fun executePushSessionSync(
             )
         }
     }
-    return withContext(Dispatchers.Main.immediate) { protocolVerified && active.lastSyncComplete }
+    return withContext(Dispatchers.Main.immediate) {
+        when {
+            !active.storageFaultLatch.canScheduleAutoRetry() -> SyncInboxOutcome.STORAGE_FAULT
+            protocolVerified && active.lastSyncComplete -> SyncInboxOutcome.COMPLETE
+            else -> SyncInboxOutcome.RETRY
+        }
+    }
 }
 
 private suspend fun notifyIfEligible(
@@ -335,35 +399,99 @@ internal suspend fun syncInboxAndNotify(
     debugForceFirebaseConfigured: Boolean = false,
     debugNotificationsAllowed: ((Context) -> Boolean)? = null,
     urgency: String? = null,
+    allowWithoutFirebase: Boolean = false,
 ): Boolean =
+    syncInboxAndNotifyOutcome(
+        context = context,
+        timeoutMs = timeoutMs,
+        preloadedAuth = preloadedAuth,
+        preloadedUser = preloadedUser,
+        preloadedGeneration = preloadedGeneration,
+        debugTransport = debugTransport,
+        debugForceFirebaseConfigured = debugForceFirebaseConfigured,
+        debugNotificationsAllowed = debugNotificationsAllowed,
+        urgency = urgency,
+        allowWithoutFirebase = allowWithoutFirebase,
+    ) == SyncInboxOutcome.COMPLETE
+
+private fun budgetContextForTimeout(timeoutMs: Long): kotlin.coroutines.CoroutineContext =
+    if (timeoutMs <= VipiMessagingService.FAST_PATH_TIMEOUT_MS) {
+        BackgroundPushBudget.forFastPath(timeoutMs)
+    } else {
+        kotlin.coroutines.EmptyCoroutineContext
+    }
+
+private fun effectiveUrgencyForPush(
+    firebaseConfigured: Boolean,
+    allowWithoutFirebase: Boolean,
+    urgency: String?,
+): String? = if (!firebaseConfigured && allowWithoutFirebase) "skdm_sync" else urgency
+
+private suspend fun finishPushSessionLease(
+    app: Context,
+    leased: ChatSession?,
+    notified: Boolean,
+    storageFault: Boolean,
+    auth: Authentication,
+    user: String,
+    startedGeneration: UUID,
+    effectiveUrgency: String?,
+    debugNotificationsAllowed: ((Context) -> Boolean)?,
+) {
+    if (leased == null) return
+    if (!notified && !storageFault) {
+        postPendingNotificationsBestEffort(
+            app,
+            leased,
+            auth,
+            user,
+            startedGeneration,
+            effectiveUrgency,
+            debugNotificationsAllowed,
+        )
+    }
+    withContext(NonCancellable + Dispatchers.Main.immediate) { DeliverySessions.release(leased) }
+}
+
+internal suspend fun syncInboxAndNotifyOutcome(
+    context: Context,
+    timeoutMs: Long,
+    preloadedAuth: Authentication? = null,
+    preloadedUser: String? = null,
+    preloadedGeneration: UUID? = null,
+    debugTransport: co.fallsoft.vipi.transport.ChatTransport? = null,
+    debugForceFirebaseConfigured: Boolean = false,
+    debugNotificationsAllowed: ((Context) -> Boolean)? = null,
+    urgency: String? = null,
+    allowWithoutFirebase: Boolean = false,
+): SyncInboxOutcome =
     withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val firebaseConfigured =
             BuildConfig.FIREBASE_CONFIGURED || (BuildConfig.DEBUG && debugForceFirebaseConfigured)
-        if (!firebaseConfigured) return@withContext true
+        if (!firebaseConfigured && !allowWithoutFirebase)
+            return@withContext SyncInboxOutcome.COMPLETE
+        val effectiveUrgency =
+            effectiveUrgencyForPush(firebaseConfigured, allowWithoutFirebase, urgency)
         check(debugTransport == null || BuildConfig.DEBUG)
         check(debugNotificationsAllowed == null || BuildConfig.DEBUG)
         val userUnlocked = isDeviceUserUnlocked(app)
-        if (preloadedUser == null && !userUnlocked) return@withContext false
+        if (preloadedUser == null && !userUnlocked) return@withContext SyncInboxOutcome.RETRY
         val auth = preloadedAuth ?: Authentication(app)
-        val user = preloadedUser ?: auth.userID ?: return@withContext true
+        val user = preloadedUser ?: auth.userID ?: return@withContext SyncInboxOutcome.COMPLETE
         val startedGeneration = preloadedGeneration ?: auth.generation
         if (
             preloadedAuth == null &&
                 suspendRunCatching { PrivateDeletionStore(app).load() }
                     .getOrElse {
-                        return@withContext false
+                        return@withContext SyncInboxOutcome.RETRY
                     } != null
         )
-            return@withContext true
+            return@withContext SyncInboxOutcome.COMPLETE
         var chat: ChatSession? = null
         var notified = false
-        val budgetContext: kotlin.coroutines.CoroutineContext =
-            if (timeoutMs <= VipiMessagingService.FAST_PATH_TIMEOUT_MS) {
-                BackgroundPushBudget.forFastPath(timeoutMs)
-            } else {
-                kotlin.coroutines.EmptyCoroutineContext
-            }
+        var storageFault = false
+        val budgetContext = budgetContextForTimeout(timeoutMs)
         try {
             withTimeout(timeoutMs) {
                 withContext(budgetContext) {
@@ -373,45 +501,42 @@ internal suspend fun syncInboxAndNotify(
                                 .also { chat = it }
                         }
                     executePushSessionSync(
-                        app,
-                        active,
-                        auth,
-                        user,
-                        startedGeneration,
-                        userUnlocked,
-                        urgency,
-                        debugNotificationsAllowed,
-                    ) {
-                        notified = true
-                    }
+                            app,
+                            active,
+                            auth,
+                            user,
+                            startedGeneration,
+                            userUnlocked,
+                            effectiveUrgency,
+                            debugNotificationsAllowed,
+                        ) {
+                            notified = true
+                        }
+                        .also { result ->
+                            if (result == SyncInboxOutcome.STORAGE_FAULT) storageFault = true
+                        }
                 }
             }
         } catch (cancelled: CancellationException) {
             if (cancelled is TimeoutCancellationException) {
                 Log.w("VipiPush", "syncInboxAndNotify timed out after ${timeoutMs}ms")
-                false
+                SyncInboxOutcome.RETRY
             } else throw cancelled
         } catch (failure: Exception) {
             Log.w("VipiPush", "syncInboxAndNotify failed: ${failure.javaClass.simpleName}")
-            false
+            SyncInboxOutcome.RETRY
         } finally {
-            val leased = chat
-            if (leased != null) {
-                if (!notified) {
-                    postPendingNotificationsBestEffort(
-                        app,
-                        leased,
-                        auth,
-                        user,
-                        startedGeneration,
-                        urgency,
-                        debugNotificationsAllowed,
-                    )
-                }
-                withContext(NonCancellable + Dispatchers.Main.immediate) {
-                    DeliverySessions.release(leased)
-                }
-            }
+            finishPushSessionLease(
+                app = app,
+                leased = chat,
+                notified = notified,
+                storageFault = storageFault,
+                auth = auth,
+                user = user,
+                startedGeneration = startedGeneration,
+                effectiveUrgency = effectiveUrgency,
+                debugNotificationsAllowed = debugNotificationsAllowed,
+            )
         }
     }
 
@@ -479,9 +604,10 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             val testConfig = if (BuildConfig.DEBUG) debugTestConfig else null
+            val isOutboxRetry = inputData.getBoolean(PushDelivery.EXTRA_OUTBOX_RETRY, false)
             val firebaseConfigured =
                 BuildConfig.FIREBASE_CONFIGURED || testConfig?.forceFirebaseConfigured == true
-            if (!firebaseConfigured) return@withContext Result.success()
+            if (!firebaseConfigured && !isOutboxRetry) return@withContext Result.success()
             val auth =
                 testConfig?.authFactory?.invoke(applicationContext)
                     ?: Authentication(applicationContext)
@@ -515,11 +641,13 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
             }
             if (!inputData.getBoolean("registration", false)) {
                 val urgency = inputData.getString("urgency")
-                val synced =
+                val outcome =
                     if (testConfig?.syncExecutor != null) {
-                        testConfig.syncExecutor.invoke(applicationContext, 90_000L, auth, user)
+                        if (testConfig.syncExecutor.invoke(applicationContext, 90_000L, auth, user))
+                            SyncInboxOutcome.COMPLETE
+                        else SyncInboxOutcome.RETRY
                     } else {
-                        syncInboxAndNotify(
+                        syncInboxAndNotifyOutcome(
                             applicationContext,
                             timeoutMs = 90_000,
                             preloadedAuth = auth,
@@ -527,25 +655,27 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                             preloadedGeneration = startedGeneration,
                             debugNotificationsAllowed = testConfig?.notificationsAllowed,
                             urgency = urgency,
+                            allowWithoutFirebase = isOutboxRetry,
                         )
                     }
                 val postSyncDeletionPending = loadDeletion()
                 if (
-                    shouldPostFallbackAlert(
-                        synced = synced,
-                        runAttemptCount = runAttemptCount,
-                        urgency = urgency,
-                        expectedUser = user,
-                        startedGeneration = startedGeneration,
-                        currentGeneration = auth.generation,
-                        notificationsAllowed = notificationsAllowed(),
-                        isCurrentAccount = auth::isCurrentAccount,
-                        hasPendingDeletion = { postSyncDeletionPending },
-                    )
+                    firebaseConfigured &&
+                        shouldPostFallbackAlert(
+                            outcome = outcome,
+                            runAttemptCount = runAttemptCount,
+                            urgency = urgency,
+                            expectedUser = user,
+                            startedGeneration = startedGeneration,
+                            currentGeneration = auth.generation,
+                            notificationsAllowed = notificationsAllowed(),
+                            isCurrentAccount = auth::isCurrentAccount,
+                            hasPendingDeletion = { postSyncDeletionPending },
+                        )
                 ) {
                     PushDelivery.postFallbackNewMessagesAlert(applicationContext, user)
                 }
-                return@withContext if (synced) Result.success() else retryOrFail()
+                return@withContext resolveInboxWorkerResult(outcome, runAttemptCount)
             }
             runRegistrationWork(
                 auth = auth,

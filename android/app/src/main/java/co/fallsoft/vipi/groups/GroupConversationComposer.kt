@@ -143,13 +143,20 @@ internal fun GroupMessageRow(
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val density = LocalDensity.current
+    val knownMemberName =
+        group?.members?.firstOrNull { it.id == message.sender }?.name
+            ?: people.firstOrNull { it.id == message.sender }?.displayName
+    var savedSenderName by
+        remember(session, groupID, message.sender) { mutableStateOf<String?>(null) }
+    LaunchedEffect(session, groupID, message.sender, knownMemberName, revision) {
+        if (message.sender != session.account && knownMemberName == null) {
+            savedSenderName =
+                withContext(Dispatchers.IO) { session.savedSenderName(groupID, message.sender) }
+        }
+    }
     val name =
         if (message.sender == session.account) stringResource(R.string.message_self)
-        else
-            group?.members?.firstOrNull { it.id == message.sender }?.name
-                ?: people.firstOrNull { it.id == message.sender }?.displayName
-                ?: session.savedSenderName(groupID, message.sender)
-                ?: stringResource(R.string.group_member_fallback)
+        else knownMemberName ?: savedSenderName ?: stringResource(R.string.group_member_fallback)
     val status = groupDelivery(message)
     var menu by remember(message.id) { mutableStateOf(false) }
     val outgoing = message.sender == session.account

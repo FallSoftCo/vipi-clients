@@ -63,6 +63,7 @@ class VipiApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        StrictModeGuard.installIfDebug()
         BergamotRuntimeContext.init(this)
         if (BuildConfig.FIREBASE_CONFIGURED && FirebaseApp.getApps(this).isEmpty()) {
             FirebaseApp.initializeApp(

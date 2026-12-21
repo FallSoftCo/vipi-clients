@@ -14,6 +14,8 @@ import co.fallsoft.vipi.media.MediaActionFailure
 import co.fallsoft.vipi.media.PhotoTooLarge
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.transport.VipiErrorContext
+import co.fallsoft.vipi.transport.VipiErrorCopy
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -472,56 +474,20 @@ internal fun explainChatFailure(context: Context, error: Exception): String {
     explainVaultStorageFailure(context, error)?.let {
         return it
     }
-    if (error is ServiceFailure && error.code == "chat_features_unavailable")
-        return context.getString(R.string.message_react_unavailable)
-    if (
-        error is ServiceFailure &&
-            error.code in
-                setOf(
-                    "media_peer_unavailable",
-                    "media_not_enabled",
-                    "recipient_media_unsupported",
-                )
-    )
-        return context.getString(R.string.media_peer_unavailable)
     if (error is MediaActionFailure) return context.getString(error.label)
     if (error is PhotoTooLarge) return context.getString(R.string.photo_too_large)
     if (error is PeerIdentityChanged)
         return context.getString(R.string.security_peer_identity_changed_notice)
     if (error is ServiceFailure) {
-        when (error.code) {
-            "username_unavailable",
-            "username_taken" -> return context.getString(R.string.profile_username_taken)
-            "username_change_cooldown" ->
-                return context.getString(R.string.profile_username_cooldown)
-            "person_not_found" -> return context.getString(R.string.chat_username_not_found)
-            "invalid_username" -> return context.getString(R.string.profile_username_invalid_short)
-            "invalid_display_name",
-            "display_name_too_long" ->
-                return context.getString(R.string.profile_invalid_display_name)
-            "own_username" -> return context.getString(R.string.chat_self_username_error)
-            "service_not_available" -> return context.getString(R.string.auth_preview_not_enabled)
-            "device_replacement_confirmation_required",
-            "device_registration_conflict" ->
-                return context.getString(R.string.device_recovery_active_elsewhere)
-            "recent_sign_in_required",
-            "sign_in_required",
-            "device_revoked" -> return context.getString(R.string.auth_reconnect_required)
-            "call_conversation_required" ->
-                return context.getString(R.string.call_conversation_required_notice)
-            "recipient_keys_unavailable" ->
-                return context.getString(R.string.chat_friend_needs_open_vipi)
-            "device_not_ready" -> return context.getString(R.string.chat_connect_finish_setup)
-            "contact_blocked" -> return context.getString(R.string.chat_unblock_to_send)
-            "message_expired" -> return context.getString(R.string.chat_message_expired_notice)
-            "recipient_unavailable",
-            "recipient_identity_changed",
-            "message_id_conflict",
-            "invalid_ciphertext",
-            "invalid_ciphertext_size",
-            "invalid_cipher_type" -> return context.getString(R.string.chat_message_delivery_failed)
+        if (error.code == "device_registration_conflict") {
+            return context.getString(R.string.device_recovery_active_elsewhere)
         }
-        if (error.status == 429) return context.getString(R.string.chat_rate_limited_notice)
+        if (error.code == "chat_features_unavailable") {
+            return context.getString(R.string.message_react_unavailable)
+        }
+        VipiErrorCopy.message(context, error, VipiErrorContext.DIRECT)?.let {
+            return it
+        }
     }
     return context.getString(R.string.chat_offline_saved_notice)
 }

@@ -1344,4 +1344,79 @@
     <string name="vault_storage_full_banner" formatted="false">Hifadhi ya kifaa chako imejaa. Futa nafasi ili uendelee kutuma na kuhifadhi ujumbe.</string>
     <string name="vault_storage_corrupt_banner" formatted="false">Hifadhi yako ya ujumbe uliohifadhiwa inahitaji kurejeshwa. Faili yako ya data iliyopo imehifadhiwa salama kwenye kifaa hiki.</string>
     <string name="backup_wrong_password" formatted="false">Nenosiri si sahihi. Kagua nenosiri la nakala rudufu kisha ujaribu tena.</string>
+    <string name="error_auth_rate_limited" formatted="false">Majaribio mengi mno. Subiri dakika chache kisha ujaribu tena.</string>
+    <string name="error_temp_unavailable" formatted="false">Vipi haipatikani kwa muda. Ujumbe wako uliohifadhiwa uko salama kwenye kifaa hiki—jaribu tena baada ya muda mfupi.</string>
+    <string name="error_too_large" formatted="false">Kipengee hiki ni kikubwa mno kutuma. Jaribu faili ndogo au ujumbe mfupi zaidi.</string>
+    <string name="error_media_busy" formatted="false">Hifadhi ya viambatisho ina shughuli sasa. Rasimu yako imehifadhiwa—jaribu tena baada ya muda mfupi.</string>
+    <string name="error_media_unavailable" formatted="false">Kiambatisho hiki hakipatikani tena.</string>
+    <string name="error_media_already_processed" formatted="false">Kiambatisho hiki tayari kimeshughulikiwa. Kitume tena kama ujumbe mpya ikihitajika.</string>
+    <string name="error_media_not_ready" formatted="false">Kiambatisho hiki bado hakiko tayari. Tafadhali jaribu tena baada ya muda mfupi.</string>
+    <string name="error_permission_denied" formatted="false">Huna ruhusa ya kufanya hivyo.</string>
+    <string name="error_item_unavailable" formatted="false">Kipengee hiki hakipatikani tena.</string>
+    <string name="error_auth_temp_unavailable" formatted="false">Kuingia hakupatikani kwa muda. Tafadhali jaribu tena baada ya muda mfupi.</string>
+    <string name="error_account_deleted" formatted="false">Akaunti hii imefutwa.</string>
+    <string name="error_account_deletion_pending" formatted="false">Ufutaji wa akaunti hii tayari unaendelea.</string>
+    <string name="error_account_deletion_temp_unavailable" formatted="false">Hali ya ufutaji wa akaunti haipatikani kwa muda. Tafadhali jaribu tena baada ya muda mfupi.</string>
+    <string name="error_account_restricted" formatted="false">Akaunti hii imewekewa vikwazo kwa sasa na haiwezi kukamilisha hatua hii.</string>
+    <string name="error_account_unavailable" formatted="false">Akaunti hii haipatikani kwa hatua hii. Ingia tena ili uangalie akaunti yako.</string>
+    <string name="error_profile_required" formatted="false">Maliza kuweka wasifu wako kabla ya kuendelea.</string>
+    <string name="error_profile_already_exists" formatted="false">Wasifu tayari umewekwa kwa akaunti hii.</string>
+    <string name="error_fallsoft_sign_in_required" formatted="false">Ingia na akaunti yako ili uendelee.</string>
+    <string name="error_device_registration_conflict" formatted="false">Kifaa hiki hakikuweza kusajiliwa kwa sababu ya mgongano. Ingia tena ili uendelee.</string>
+    <string name="error_group_unavailable" formatted="false">Kikundi hiki hakipatikani tena.</string>
+    <string name="error_group_member_unavailable" formatted="false">Mtu huyo hayupo tena kwenye kikundi hiki.</string>
+    <string name="error_group_invitation_unavailable" formatted="false">Mwaliko huu wa kikundi haupatikani tena.</string>
+    <string name="error_group_invite_link_invalid" formatted="false">Kiungo hiki cha mwaliko wa kikundi hakitumiki tena. Mwombe msimamizi wa kikundi kiungo kipya.</string>
+    <string name="error_group_already_member" formatted="false">Mtu huyo tayari yupo kwenye kikundi hiki.</string>
+    <string name="error_group_permission_denied" formatted="false">Huna ruhusa ya kufanya mabadiliko hayo kwenye kikundi.</string>
+    <string name="error_group_join_requests_full" formatted="false">Kikundi hiki kina maombi mengi mno ya kujiunga yanayosubiri. Jaribu tena baada ya msimamizi kuyakagua.</string>
+    <string name="error_group_limit_temporary" formatted="false">Umefikia kikomo cha muda cha kikundi. Tafadhali subiri kidogo kabla ya kujaribu tena.</string>
+    <string name="error_group_update_required" formatted="false">Sasisha Vipi kwenye vifaa vyote vinavyoshiriki ili kuendelea kutumia kikundi hiki.</string>
+    <string name="error_group_upgrade_not_ready" formatted="false">Kikundi hiki bado hakiko tayari kuboreshwa. Jaribu tena baada ya wanachama kusasisha Vipi.</string>
+    <string name="error_group_device_state_invalid" formatted="false">Kifaa cha mtu fulani kinahitaji kuunganishwa tena kabla mabadiliko haya ya kikundi hayajakamilika.</string>
+    <string name="error_group_conflict" formatted="false">Mabadiliko haya ya kikundi yaligongana na sasisho jingine. Onyesha upya kikundi kisha jaribu tena.</string>
+    <string name="error_group_invalid_title" formatted="false">Kipe kikundi chako jina lenye herufi 1–80.</string>
+    <string name="error_group_invalid_request" formatted="false">Ombi hili la kikundi halikuweza kushughulikiwa. Sasisha Vipi au onyesha upya kikundi kisha jaribu tena.</string>
+    <string name="error_conversation_unavailable" formatted="false">Mazungumzo haya hayapatikani tena.</string>
+    <string name="error_message_not_found" formatted="false">Ujumbe huo haupatikani tena kwenye seva.</string>
+    <string name="error_clock_ahead" formatted="false">Angalia mipangilio ya tarehe na saa kwenye kifaa chako, kisha jaribu tena.</string>
+    <string name="error_keys_refresh_needed" formatted="false">Funguo za usimbaji fiche zinahitaji kusasishwa kabla ujumbe huu haujatumwa. Fungua Vipi tena ukiwa mtandaoni kisha jaribu tena.</string>
+    <string name="error_invalid_recipient" formatted="false">Mpokeaji huyu hakupatikana. Hakikisha mtu unayemtumia ujumbe kisha jaribu tena.</string>
+    <string name="error_reactions_need_update" formatted="false">Miitikio inahitaji programu iliyosasishwa kwenye vifaa vyote viwili.</string>
+    <string name="error_reactions_busy" formatted="false">Kuna miitikio mingi. Jaribu tena baada ya muda mfupi.</string>
+    <string name="error_invalid_media_refs" formatted="false">Kiambatisho kimoja au zaidi havikuweza kuthibitishwa. Jaribu kuvituma tena.</string>
+    <string name="error_notification_settings_failed" formatted="false">Mipangilio ya arifa haikuweza kusasishwa sasa. Jaribu tena baada ya muda mfupi.</string>
+    <string name="error_invitations_temp_unavailable" formatted="false">Mialiko haipatikani kwa muda. Tafadhali jaribu tena baada ya muda mfupi.</string>
+    <string name="error_invite_unavailable" formatted="false">Mwaliko huu haupatikani.</string>
+    <string name="error_calling_temp_unavailable" formatted="false">Simu za sauti hazipatikani kwa muda. Jaribu tena baada ya muda mfupi.</string>
+    <string name="error_invalid_request" formatted="false">Ombi hili halikuweza kukamilika. Sasisha Vipi kisha jaribu tena.</string>
+    <string name="error_deletion_receipt_unavailable" formatted="false">Risiti hii ya ufutaji haipatikani tena.</string>
+    <string name="error_deletion_conflict" formatted="false">Ombi hili la kufuta liligongana na ombi la awali.</string>
+    <string name="error_deletion_not_verified" formatted="false">Hatukuweza kuthibitisha ombi lako la kufuta. Tafadhali ingia tena.</string>
+    <string name="error_invalid_deletion_request" formatted="false">Ombi hili la kufuta halikuweza kutumwa. Kagua maelezo yako kisha jaribu tena.</string>
+    <string name="error_report_consent_required" formatted="false">Thibitisha idhini yako kabla ya kutuma ripoti hii.</string>
+    <string name="error_report_already_submitted" formatted="false">Ripoti hii tayari imetumwa.</string>
+    <string name="error_report_limit_reached" formatted="false">Umefikia kikomo cha ripoti kwa sasa. Tafadhali jaribu tena baadaye.</string>
+    <string name="error_report_unavailable" formatted="false">Ripoti hii haipatikani tena.</string>
+    <string name="error_invalid_report" formatted="false">Ripoti hii haikuweza kutumwa. Tafadhali kagua ulichoandika kisha jaribu tena.</string>
+    <string name="error_identity_link_failed" formatted="false">Kiungo hicho cha akaunti hakikuweza kukamilika. Ingia na akaunti sahihi kisha jaribu tena.</string>
+    <string name="error_purchase_account_mismatch" formatted="false">Ununuzi huu umeunganishwa na akaunti nyingine ya Vipi.</string>
+    <string name="error_purchase_environment_mismatch" formatted="false">Ununuzi huu haulingani na mazingira ya programu hii.</string>
+    <string name="error_purchase_pending" formatted="false">Bado tunathibitisha ununuzi wako. Tafadhali jaribu tena baada ya muda mfupi.</string>
+    <string name="error_purchases_unavailable" formatted="false">Ununuzi haupatikani kwa sasa.</string>
+    <string name="error_subscription_required" formatted="false">Usajili unaoendelea unahitajika kwa kipengele hiki.</string>
+    <string name="error_monthly_allowance_reached" formatted="false">Umefikia kikomo cha matumizi cha mwezi huu.</string>
+    <string name="error_bot_temp_unavailable" formatted="false">Msaidizi huyu hapatikani kwa muda. Tafadhali jaribu tena baada ya muda mfupi.</string>
+    <string name="error_bot_reply_in_progress" formatted="false">Jibu tayari linaendelea. Tafadhali subiri kidogo.</string>
+    <string name="error_confirm_consent" formatted="false">Thibitisha idhini yako kabla ya kuendelea.</string>
+    <string name="error_feature_unavailable" formatted="false">Kipengele hiki hakipatikani kwa sasa.</string>
+    <string name="error_invalid_email" formatted="false">Weka anwani sahihi ya barua pepe.</string>
+    <string name="error_invalid_magic_code" formatted="false">Msimbo huo haukufanya kazi au muda wake umekwisha. Jaribu tena.</string>
+    <string name="group_error_unconfirmed_members" formatted="false">Watu walio katika kikundi hiki bado hawajathibitishwa kwa usalama. Mwombe msimamizi aliyepo aidhinishe mabadiliko kabla ya kutuma.</string>
+    <string name="group_error_message_too_long" formatted="false">Andika ujumbe usiozidi KB 32 kabla ya kutuma.</string>
+    <string name="group_encrypted_default_title" formatted="false">Kikundi kilichosimbwa fiche</string>
+    <string name="group_error_pending_change_unconfirmed" formatted="false">Mabadiliko ya awali bado hayajathibitishwa. Jaribu tena mabadiliko hayo hayo kabla ya kufanya mengine.</string>
+    <string name="error_purchase_invalid" formatted="false">Ununuzi huu haukuweza kuthibitishwa. Angalia akaunti yako ya Google Play kisha ujaribu tena.</string>
+    <string name="group_error_use_standard_leave" formatted="false">Tumia kuondoka kwa kawaida wakati uanachama wa kikundi uliothibitishwa bado upo.</string>
+    <string name="group_error_changed_review_info" formatted="false">Kikundi kimebadilika. Kagua maelezo ya kikundi kisha utume ujumbe huu tena.</string>
 </resources>

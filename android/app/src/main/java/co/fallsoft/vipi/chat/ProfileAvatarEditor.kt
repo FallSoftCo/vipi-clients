@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -13,9 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.media.PickedPhoto
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -25,16 +28,53 @@ import kotlinx.coroutines.withContext
 
 internal val LocalAvatarChat = staticCompositionLocalOf<ChatSession?> { null }
 
+private const val MAX_AVATAR_PREVIEW_PX = 256
+
+private fun decodeSampledAvatarPreview(bytes: ByteArray, targetPx: Int): Bitmap? {
+    val maxPx = targetPx.coerceIn(1, MAX_AVATAR_PREVIEW_PX)
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sampleSize = 1
+    while (
+        bounds.outWidth / (sampleSize * 2) >= maxPx && bounds.outHeight / (sampleSize * 2) >= maxPx
+    ) {
+        sampleSize *= 2
+    }
+    val opts =
+        BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+}
+
 @Composable
 internal fun ProfileAvatarEditor(chat: ChatSession, owner: UUID) {
     key(owner) {
         val context = LocalContext.current
+        val density = LocalDensity.current
         val scope = rememberCoroutineScope()
         var preview by remember { mutableStateOf<ByteArray?>(null) }
         var confirmRemoval by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
         var loading by remember { mutableStateOf(false) }
-        val hasAvatar = remember(chat, owner, chat.revision) { chat.avatar(owner)?.jpeg != null }
+        var hasAvatar by remember(chat, owner) { mutableStateOf(false) }
+        LaunchedEffect(chat, owner, chat.revision) {
+            hasAvatar =
+                withContext(chat.ioDispatcher) {
+                    suspendRunCatching { chat.avatar(owner)?.jpeg != null }.getOrDefault(false)
+                }
+        }
+        val targetPreviewPx = with(density) { 96.dp.roundToPx() }
+        var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+        LaunchedEffect(preview, targetPreviewPx) {
+            previewBitmap = preview?.let { bytes ->
+                withContext(Dispatchers.Default) {
+                    decodeSampledAvatarPreview(bytes, targetPreviewPx)
+                }
+            }
+        }
         val picker =
             rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
                 if (uri != null)
@@ -84,11 +124,9 @@ internal fun ProfileAvatarEditor(chat: ChatSession, owner: UUID) {
                 },
                 text = {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                        bytes?.let {
+                        previewBitmap?.let { bitmap ->
                             Image(
-                                remember(it) {
-                                    BitmapFactory.decodeByteArray(it, 0, it.size).asImageBitmap()
-                                },
+                                bitmap.asImageBitmap(),
                                 stringResource(R.string.avatar_preview),
                                 Modifier.size(96.dp).clip(CircleShape),
                             )

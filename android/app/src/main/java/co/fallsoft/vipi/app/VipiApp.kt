@@ -286,7 +286,22 @@ private fun VipiAppContent(model: VipiModel) {
                             initialJumpMessageId = model.pendingJumpMessageId,
                             onConsumeInitialJumpMessage = { model.pendingJumpMessageId = null },
                         )
-                    } else LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
+                    } else {
+                        val shouldExitGroups =
+                            model.authentication.userID == null ||
+                                model.chatError != null ||
+                                (activeChat != null &&
+                                    activeChat.userID == model.authentication.userID &&
+                                    (activeChat.needsProfile ||
+                                        activeChat.needsReauthentication ||
+                                        activeChat.needsDeviceRecovery ||
+                                        (activeChat.ready && groups == null)))
+                        if (shouldExitGroups) {
+                            LaunchedEffect(activeChat, activeChat?.ready, model.chatError) {
+                                model.navigate(Screen.HOME)
+                            }
+                        }
+                    }
                 }
                 else ->
                     PredictiveBackHost(

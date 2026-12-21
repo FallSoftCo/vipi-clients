@@ -59,12 +59,11 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
     val scope = rememberCoroutineScope()
     val writeMutex = remember(vault) { Mutex() }
 
-    var shareLanguage by
-        remember(vault) { mutableStateOf(PeerLearningContextStore.isGlobalSharingEnabled(vault)) }
+    var loadDone by remember(vault) { mutableStateOf(false) }
+    var shareLanguage by remember(vault) { mutableStateOf(true) }
     var shareLanguageError by remember(vault) { mutableStateOf(false) }
 
-    var shareLocalTime by
-        remember(vault) { mutableStateOf(PeerTimezoneStore.isSharingEnabled(vault)) }
+    var shareLocalTime by remember(vault) { mutableStateOf(true) }
     var shareLocalTimeError by remember(vault) { mutableStateOf(false) }
 
     LaunchedEffect(vault, chat.revision) {
@@ -82,6 +81,7 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
             }
         shareLanguage = langEnabled
         shareLocalTime = tzEnabled
+        loadDone = true
     }
 
     Column(Modifier.fillMaxWidth()) {
@@ -95,8 +95,10 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
         PrivacySwitchRow(
             title = stringResource(R.string.settings_share_learning_language),
             checked = shareLanguage,
+            enabled = loadDone,
             tag = "settings-share-learning-language",
         ) { value ->
+            if (!loadDone) return@PrivacySwitchRow
             val previous = shareLanguage
             shareLanguage = value
             shareLanguageError = false
@@ -132,8 +134,10 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
         PrivacySwitchRow(
             title = stringResource(R.string.settings_share_local_time),
             checked = shareLocalTime,
+            enabled = loadDone,
             tag = "settings-share-local-time",
         ) { value ->
+            if (!loadDone) return@PrivacySwitchRow
             val previous = shareLocalTime
             shareLocalTime = value
             shareLocalTimeError = false
@@ -226,18 +230,19 @@ private fun PrivacySwitchRow(
     title: String,
     checked: Boolean,
     tag: String,
+    enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth()
             .testTag(tag)
-            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 52.dp)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onCheckedChange = null)
+        Switch(checked, onCheckedChange = null, enabled = enabled)
     }
 }

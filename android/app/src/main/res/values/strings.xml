@@ -1422,4 +1422,79 @@
     <string name="vault_storage_full_banner" formatted="false">Your device storage is full. Free up space to keep sending and saving messages.</string>
     <string name="vault_storage_corrupt_banner" formatted="false">Your saved message storage needs recovery. Your existing data file was kept safe on this device.</string>
     <string name="backup_wrong_password" formatted="false">Incorrect password. Check your backup password and try again.</string>
+    <string name="error_auth_rate_limited" formatted="false">Too many attempts. Wait a few minutes and try again.</string>
+    <string name="error_temp_unavailable" formatted="false">Vipi is temporarily unavailable. Your saved messages are safe on this device—try again shortly.</string>
+    <string name="error_too_large" formatted="false">This item is too large to send. Try a smaller file or shorter message.</string>
+    <string name="error_media_busy" formatted="false">Attachment storage is busy right now. Your draft is saved—try again in a moment.</string>
+    <string name="error_media_unavailable" formatted="false">This attachment is no longer available.</string>
+    <string name="error_media_already_processed" formatted="false">This attachment was already processed. Send it again as a new message if needed.</string>
+    <string name="error_media_not_ready" formatted="false">This attachment isn’t ready yet. Please try again in a moment.</string>
+    <string name="error_permission_denied" formatted="false">You don’t have permission to do that.</string>
+    <string name="error_item_unavailable" formatted="false">This item is no longer available.</string>
+    <string name="error_auth_temp_unavailable" formatted="false">Sign-in is temporarily unavailable. Please try again in a moment.</string>
+    <string name="error_account_deleted" formatted="false">This account has been deleted.</string>
+    <string name="error_account_deletion_pending" formatted="false">Account deletion is already in progress for this account.</string>
+    <string name="error_account_deletion_temp_unavailable" formatted="false">Account deletion status is temporarily unavailable. Please try again in a moment.</string>
+    <string name="error_account_restricted" formatted="false">This account is currently restricted and can’t complete this action.</string>
+    <string name="error_account_unavailable" formatted="false">This account isn’t available for this action. Sign in again to check your account.</string>
+    <string name="error_profile_required" formatted="false">Finish setting up your profile before continuing.</string>
+    <string name="error_profile_already_exists" formatted="false">A profile is already set up for this account.</string>
+    <string name="error_fallsoft_sign_in_required" formatted="false">Sign in with your account to continue.</string>
+    <string name="error_device_registration_conflict" formatted="false">This device couldn’t be registered because of a conflict. Sign in again to continue.</string>
+    <string name="error_group_unavailable" formatted="false">This group is no longer available.</string>
+    <string name="error_group_member_unavailable" formatted="false">That person is no longer in this group.</string>
+    <string name="error_group_invitation_unavailable" formatted="false">This group invitation is no longer available.</string>
+    <string name="error_group_invite_link_invalid" formatted="false">This group invite link is no longer valid. Ask a group admin for a new link.</string>
+    <string name="error_group_already_member" formatted="false">That person is already in this group.</string>
+    <string name="error_group_permission_denied" formatted="false">You don’t have permission to make that group change.</string>
+    <string name="error_group_join_requests_full" formatted="false">This group has too many pending join requests right now. Try again after an admin reviews them.</string>
+    <string name="error_group_limit_temporary" formatted="false">You’ve reached a temporary group limit. Please wait a bit before trying again.</string>
+    <string name="error_group_update_required" formatted="false">Update Vipi on all participating devices to continue using this group.</string>
+    <string name="error_group_upgrade_not_ready" formatted="false">This group isn’t ready to upgrade yet. Try again after members update Vipi.</string>
+    <string name="error_group_device_state_invalid" formatted="false">Someone’s device needs to reconnect before this group change can finish.</string>
+    <string name="error_group_conflict" formatted="false">This group change conflicted with another update. Refresh the group and try again.</string>
+    <string name="error_group_invalid_title" formatted="false">Give your group a name with 1–80 characters.</string>
+    <string name="error_group_invalid_request" formatted="false">This group request couldn’t be processed. Update Vipi or refresh the group and try again.</string>
+    <string name="error_conversation_unavailable" formatted="false">This conversation is no longer available.</string>
+    <string name="error_message_not_found" formatted="false">That message is no longer available on the server.</string>
+    <string name="error_clock_ahead" formatted="false">Check your device’s date and time settings, then try again.</string>
+    <string name="error_keys_refresh_needed" formatted="false">Encryption keys need to refresh before this message can be sent. Reopen Vipi when online and try again.</string>
+    <string name="error_invalid_recipient" formatted="false">This recipient couldn’t be reached. Check who you’re messaging and try again.</string>
+    <string name="error_reactions_need_update" formatted="false">Reactions require an updated app on both devices.</string>
+    <string name="error_reactions_busy" formatted="false">Reactions are busy. Try again shortly.</string>
+    <string name="error_invalid_media_refs" formatted="false">One or more attachments couldn’t be verified. Try sending them again.</string>
+    <string name="error_notification_settings_failed" formatted="false">Notification settings couldn’t be updated right now. Try again in a moment.</string>
+    <string name="error_invitations_temp_unavailable" formatted="false">Invitations are temporarily unavailable. Please try again in a moment.</string>
+    <string name="error_invite_unavailable" formatted="false">This invitation is unavailable.</string>
+    <string name="error_calling_temp_unavailable" formatted="false">Voice calling is temporarily unavailable. Try again in a moment.</string>
+    <string name="error_invalid_request" formatted="false">This request couldn’t be completed. Update Vipi and try again.</string>
+    <string name="error_deletion_receipt_unavailable" formatted="false">This deletion receipt is no longer available.</string>
+    <string name="error_deletion_conflict" formatted="false">This deletion request conflicted with an earlier request.</string>
+    <string name="error_deletion_not_verified" formatted="false">We couldn’t verify your deletion request. Please sign in again.</string>
+    <string name="error_invalid_deletion_request" formatted="false">This deletion request couldn’t be submitted. Check your details and try again.</string>
+    <string name="error_report_consent_required" formatted="false">Confirm your consent before submitting this report.</string>
+    <string name="error_report_already_submitted" formatted="false">This report was already submitted.</string>
+    <string name="error_report_limit_reached" formatted="false">You’ve reached the report limit for now. Please try again later.</string>
+    <string name="error_report_unavailable" formatted="false">This report is no longer available.</string>
+    <string name="error_invalid_report" formatted="false">This report couldn’t be submitted. Please check your entry and try again.</string>
+    <string name="error_identity_link_failed" formatted="false">That account link couldn’t be completed. Sign in with the right account and try again.</string>
+    <string name="error_purchase_account_mismatch" formatted="false">This purchase is linked to a different Vipi account.</string>
+    <string name="error_purchase_environment_mismatch" formatted="false">This purchase doesn’t match this app environment.</string>
+    <string name="error_purchase_pending" formatted="false">We’re still confirming your purchase. Please try again in a moment.</string>
+    <string name="error_purchases_unavailable" formatted="false">Purchases aren’t available right now.</string>
+    <string name="error_subscription_required" formatted="false">An active subscription is required for this feature.</string>
+    <string name="error_monthly_allowance_reached" formatted="false">You’ve reached this month’s usage limit.</string>
+    <string name="error_bot_temp_unavailable" formatted="false">This assistant is temporarily unavailable. Please try again in a moment.</string>
+    <string name="error_bot_reply_in_progress" formatted="false">A reply is already in progress. Please wait a moment.</string>
+    <string name="error_confirm_consent" formatted="false">Confirm your consent before continuing.</string>
+    <string name="error_feature_unavailable" formatted="false">This feature isn’t available right now.</string>
+    <string name="error_invalid_email" formatted="false">Enter a valid email address.</string>
+    <string name="error_invalid_magic_code" formatted="false">That code didn’t work or expired. Try again.</string>
+    <string name="group_error_unconfirmed_members" formatted="false">The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending.</string>
+    <string name="group_error_message_too_long" formatted="false">Write a message up to 32 KB before sending.</string>
+    <string name="group_encrypted_default_title" formatted="false">Encrypted group</string>
+    <string name="group_error_pending_change_unconfirmed" formatted="false">An earlier change hasn’t been confirmed. Retry that exact change before making another.</string>
+    <string name="error_purchase_invalid" formatted="false">This purchase couldn’t be verified. Check your Google Play account and try again.</string>
+    <string name="group_error_use_standard_leave" formatted="false">Use standard leave while authenticated group membership is present.</string>
+    <string name="group_error_changed_review_info" formatted="false">The group changed. Review Group info, then send this message again.</string>
 </resources>
