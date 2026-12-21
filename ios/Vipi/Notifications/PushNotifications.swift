@@ -4,9 +4,23 @@ import UIKit
 import UserNotifications
 import os
 
+struct NotificationSettingsSnapshot: Equatable, Sendable {
+    let authorizationStatus: UNAuthorizationStatus
+    let badgeSetting: UNNotificationSetting
+
+    init(
+        authorizationStatus: UNAuthorizationStatus,
+        badgeSetting: UNNotificationSetting = .enabled
+    ) {
+        self.authorizationStatus = authorizationStatus
+        self.badgeSetting = badgeSetting
+    }
+}
+
 @MainActor @Observable final class PushNotifications {
     static let shared = PushNotifications()
     static let serverPushRecoveryThrottle: TimeInterval = 60
+    nonisolated static let badgeUpgradeDefaultsKey = "notifications-badge-upgrade-requested-version"
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "push")
     private weak var chat: ChatSession?
     private var token: String?
@@ -15,21 +29,34 @@ import os
     private var optOutEpoch: UInt64 = 0
     private var publishingTokenID: UUID?
     private var publishingEpoch: UInt64?
+    private var attemptedBadgeUpgrade = false
+    private var upgradingBadgeAuthorization = false
     @ObservationIgnored private var lastServerPushRecoveryUptime: TimeInterval?
-    @ObservationIgnored private let authorizationStatusProvider: @MainActor () async -> UNAuthorizationStatus
+    @ObservationIgnored private let notificationSettingsProvider: @MainActor () async -> NotificationSettingsSnapshot
+    @ObservationIgnored private let requestAuthorizationHandler: @MainActor () async throws -> Bool
     @ObservationIgnored private let registerRemoteNotificationsHandler: @MainActor () -> Void
     @ObservationIgnored private let removeDeliveredNotificationsHandler: @MainActor () -> Void
     @ObservationIgnored private let resetBadgeCountHandler: @MainActor () -> Void
     @ObservationIgnored private let pushEnvironmentProvider: () -> String?
     @ObservationIgnored private let uptimeProvider: () -> TimeInterval
+    @ObservationIgnored private let badgeUpgradeDefaults: UserDefaults
+    @ObservationIgnored private let appVersionProvider: () -> String
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
+    private(set) var badgeSetting: UNNotificationSetting = .notSupported
     private(set) var hasCheckedAuthorization = false
     private(set) var enabled = true
     private(set) var busy = false
 
     init(
-        authorizationStatusProvider: @escaping @MainActor () async -> UNAuthorizationStatus = {
-            await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        notificationSettingsProvider: @escaping @MainActor () async -> NotificationSettingsSnapshot = {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            return NotificationSettingsSnapshot(
+                authorizationStatus: settings.authorizationStatus,
+                badgeSetting: settings.badgeSetting
+            )
+        },
+        requestAuthorizationHandler: @escaping @MainActor () async throws -> Bool = {
+            try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
         },
         registerRemoteNotificationsHandler: @escaping @MainActor () -> Void = {
             UIApplication.shared.registerForRemoteNotifications()
@@ -43,14 +70,43 @@ import os
         pushEnvironmentProvider: @escaping () -> String? = {
             Bundle.main.object(forInfoDictionaryKey: "VipiPushEnvironment") as? String
         },
-        uptimeProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        uptimeProvider: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        badgeUpgradeDefaults: UserDefaults = .standard,
+        appVersionProvider: @escaping () -> String = { PushNotifications.currentAppVersion() }
     ) {
-        self.authorizationStatusProvider = authorizationStatusProvider
+        self.notificationSettingsProvider = notificationSettingsProvider
+        self.requestAuthorizationHandler = requestAuthorizationHandler
         self.registerRemoteNotificationsHandler = registerRemoteNotificationsHandler
         self.removeDeliveredNotificationsHandler = removeDeliveredNotificationsHandler
         self.resetBadgeCountHandler = resetBadgeCountHandler
         self.pushEnvironmentProvider = pushEnvironmentProvider
         self.uptimeProvider = uptimeProvider
+        self.badgeUpgradeDefaults = badgeUpgradeDefaults
+        self.appVersionProvider = appVersionProvider
+    }
+
+    nonisolated static func currentAppVersion(bundle: Bundle = .main) -> String {
+        let short = (bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
+        let build = (bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? ""
+        if !short.isEmpty && !build.isEmpty { return "\(short)+\(build)" }
+        if !build.isEmpty { return build }
+        if !short.isEmpty { return short }
+        return "0"
+    }
+
+    nonisolated static func shouldRequestBadgeUpgrade(
+        enabled: Bool,
+        authorization: UNAuthorizationStatus,
+        badgeSetting: UNNotificationSetting,
+        currentVersion: String,
+        lastAttemptedVersion: String?
+    ) -> Bool {
+        guard enabled,
+            authorization == .authorized || authorization == .provisional || authorization == .ephemeral,
+            badgeSetting == .notSupported,
+            lastAttemptedVersion != currentVersion
+        else { return false }
+        return true
     }
 
     #if DEBUG
@@ -127,7 +183,12 @@ import os
         detach()
     }
     func refresh() async {
-        authorization = await authorizationStatusProvider()
+        let startEpoch = sessionEpoch
+        let startOptOutEpoch = optOutEpoch
+        let settings = await notificationSettingsProvider()
+        guard sessionEpoch == startEpoch, optOutEpoch == startOptOutEpoch else { return }
+        authorization = settings.authorizationStatus
+        badgeSetting = settings.badgeSetting
         hasCheckedAuthorization = true
         if canShowAlerts { notice = nil }
         if let chat { try? chat.reconcileOutsidePreviews(allowed: canShowAlerts) }
@@ -137,10 +198,42 @@ import os
             if let chat { try? await chat.removePushRegistration() }
             return
         }
+        await upgradeBadgeAuthorizationIfNeeded()
+        guard sessionEpoch == startEpoch, optOutEpoch == startOptOutEpoch, enabled else { return }
         await PushKitBridge.shared.setRegistrationEnabled(true)
         guard authorization == .authorized || authorization == .provisional else { return }
         registerRemoteNotificationsHandler()
         await publish()
+    }
+
+    private func upgradeBadgeAuthorizationIfNeeded() async {
+        let startEpoch = sessionEpoch
+        let startOptOutEpoch = optOutEpoch
+        let version = appVersionProvider()
+        guard !busy, !upgradingBadgeAuthorization, !attemptedBadgeUpgrade,
+            Self.shouldRequestBadgeUpgrade(
+                enabled: enabled,
+                authorization: authorization,
+                badgeSetting: badgeSetting,
+                currentVersion: version,
+                lastAttemptedVersion: badgeUpgradeDefaults.string(forKey: Self.badgeUpgradeDefaultsKey))
+        else { return }
+        attemptedBadgeUpgrade = true
+        upgradingBadgeAuthorization = true
+        badgeUpgradeDefaults.set(version, forKey: Self.badgeUpgradeDefaultsKey)
+        defer { upgradingBadgeAuthorization = false }
+        do {
+            _ = try await requestAuthorizationHandler()
+        } catch {
+            let errSummary = MessageVault.nonPIILogDescription(error)
+            Self.logger.notice("badge_upgrade_request_failed error=\(errSummary, privacy: .public)")
+            return
+        }
+        guard sessionEpoch == startEpoch, optOutEpoch == startOptOutEpoch, enabled else { return }
+        let updated = await notificationSettingsProvider()
+        guard sessionEpoch == startEpoch, optOutEpoch == startOptOutEpoch, enabled else { return }
+        authorization = updated.authorizationStatus
+        badgeSetting = updated.badgeSetting
     }
 
     /// Immediately clears any cached registration and re-registers APNs (`PUT /v1/devices/push`)
@@ -161,7 +254,12 @@ import os
         }
         targetChat.serverReportedPushUnregistered = false
         if !hasCheckedAuthorization {
-            authorization = await authorizationStatusProvider()
+            let startEpoch = sessionEpoch
+            let startOptOutEpoch = optOutEpoch
+            let settings = await notificationSettingsProvider()
+            guard sessionEpoch == startEpoch, optOutEpoch == startOptOutEpoch else { return false }
+            authorization = settings.authorizationStatus
+            badgeSetting = settings.badgeSetting
             hasCheckedAuthorization = true
         }
         guard enabled, authorization == .authorized || authorization == .provisional else {
@@ -177,14 +275,17 @@ import os
         return true
     }
     func enable() async {
-        guard !busy else { return }
+        guard !busy, !upgradingBadgeAuthorization else { return }
         busy = true
         notice = nil
         defer { busy = false }
         do {
-            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(
-                options: [.alert, .sound, .badge])
-            authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            let allowed = try await requestAuthorizationHandler()
+            attemptedBadgeUpgrade = true
+            badgeUpgradeDefaults.set(appVersionProvider(), forKey: Self.badgeUpgradeDefaultsKey)
+            let settings = await notificationSettingsProvider()
+            authorization = settings.authorizationStatus
+            badgeSetting = settings.badgeSetting
             hasCheckedAuthorization = true
             guard allowed else {
                 notice = String(localized: "Notifications are off. Turn them on in Settings.")

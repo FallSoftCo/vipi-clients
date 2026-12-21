@@ -194,22 +194,43 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> PreviewCard? {
+        try previewWithDropReason(
+            grant: grant,
+            vault: vault,
+            device: device,
+            trustRoots: trustRoots,
+            nowMs: nowMs,
+            onStage: onStage,
+            checkGrant: checkGrant
+        ).card
+    }
+
+    func previewWithDropReason(
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        nowMs: Int64? = nil,
+        onStage: ((String) -> Void)? = nil,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> (card: PreviewCard?, dropReason: String?) {
         guard kind == "group_v2", grant.account == vault.account, messages.count <= Self.maxMessages else {
             throw MessageVault.Failure.invalidRecord
         }
         let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
         onStage?("check_base")
-        let context = try vault.readTransaction {
+        let initialCheck = try vault.readTransaction {
             try Self.validateGroupAccessInTransaction(
                 groupID: group_id, acceptedAt: accepted_at, grant: grant, vault: vault,
                 device: device, checkGrant: checkGrant)
         }
-        guard let context else { return nil }
+        guard let context = initialCheck.context else { return (nil, initialCheck.dropReason) }
 
         let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
         guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
 
         var committedNew = false
+        var targetDropReason: String? = nil
         var serverSenderNameByID: [UUID: String] = [:]
         if already_delivered != true && !messages.isEmpty {
             onStage?("receive")
@@ -218,41 +239,45 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 if let name = item.sender_display_name, !name.isEmpty {
                     serverSenderNameByID[item.sender_id] = name
                 }
-                let inserted = try decryptOrQuarantineItem(
+                let itemResult = try decryptOrQuarantineItem(
                     item, roster: context.roster, approvedIDs: context.approvedIDs,
                     grant: grant, vault: vault, device: device, core: core,
                     nowMs: effectiveNowMs, checkGrant: checkGrant)
-                if inserted { committedNew = true }
+                if itemResult.inserted { committedNew = true }
+                if item.message_id == broadcast_id, let reason = itemResult.dropReason {
+                    targetDropReason = reason
+                }
             }
         }
 
         onStage?("build_card")
         return try vault.transaction {
-            guard
-                let checked = try Self.validateGroupAccessInTransaction(
-                    groupID: group_id, acceptedAt: accepted_at, grant: grant, vault: vault,
-                    device: device, checkGrant: checkGrant)
-            else { return nil }
+            let recheck = try Self.validateGroupAccessInTransaction(
+                groupID: group_id, acceptedAt: accepted_at, grant: grant, vault: vault,
+                device: device, checkGrant: checkGrant)
+            guard let checked = recheck.context else { return (nil, recheck.dropReason) }
             let groupKey = group_id.uuidString.lowercased()
             let broadcastKey = broadcast_id.uuidString.lowercased()
             guard let msgBytes = try vault.get("group-message", groupKey + "/" + broadcastKey),
                 let saved = try? JSONDecoder().decode(StoredGroupMessage.self, from: msgBytes),
-                saved.groupID == group_id, saved.id == broadcast_id,
-                saved.delivery == "received", saved.sender != grant.account,
-                !saved.isNonTimelineEvent,
-                saved.silent != true,
-                checked.approvedIDs.contains(saved.sender)
-            else { return nil }
+                saved.groupID == group_id, saved.id == broadcast_id
+            else { return (nil, targetDropReason ?? "group_msg_missing") }
+            guard saved.delivery == "received" else { return (nil, "group_msg_not_received") }
+            guard saved.sender != grant.account else { return (nil, "group_msg_from_self") }
+            guard !saved.isNonTimelineEvent else { return (nil, "group_msg_non_timeline") }
+            guard saved.silent != true else { return (nil, "group_msg_silent") }
+            guard checked.approvedIDs.contains(saved.sender) else { return (nil, "group_sender_not_approved") }
 
             let senderKey = saved.sender.uuidString.lowercased()
-            guard try vault.get("blocked", senderKey) == nil,
-                !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey))
-            else { return nil }
+            guard try vault.get("blocked", senderKey) == nil else { return (nil, "group_sender_blocked") }
+            guard !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: senderKey)) else {
+                return (nil, "group_sender_identity_changed")
+            }
 
             if already_delivered == true, checked.preferences.isRead(id: saved.id, createdAt: saved.createdAt) {
-                return nil
+                return (nil, "group_already_read")
             }
-            guard let previewBody = Self.previewBody(for: saved) else { return nil }
+            guard let previewBody = Self.previewBody(for: saved) else { return (nil, "group_empty_preview_body") }
             let groupTitle = Self.resolveGroupTitleInTransaction(roster: checked.roster, vault: vault)
             let senderName = try Self.resolveGroupSenderNameInTransaction(
                 vault: vault, groupKey: groupKey, senderKey: senderKey,
@@ -264,14 +289,17 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             if !repeated { try vault.put("notification-shown", shownKey, fingerprint) }
 
             let badge = try Self.totalUnreadCountInTransaction(vault, account: grant.account)
-            return PreviewCard(
-                groupID: group_id,
-                messageID: broadcast_id,
-                title: groupTitle,
-                body: "\(senderName): \(previewBody)",
-                repeated: repeated,
-                didCommitNewMessage: committedNew,
-                badgeCount: badge)
+            return (
+                PreviewCard(
+                    groupID: group_id,
+                    messageID: broadcast_id,
+                    title: groupTitle,
+                    body: "\(senderName): \(previewBody)",
+                    repeated: repeated,
+                    didCommitNewMessage: committedNew,
+                    badgeCount: badge),
+                nil
+            )
         }
     }
 
@@ -290,29 +318,33 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         vault: MessageVault,
         device: DeviceCredential,
         checkGrant: () throws -> NotificationGrant?
-    ) throws -> ValidatedGroupContext? {
+    ) throws -> (context: ValidatedGroupContext?, dropReason: String?) {
         try NotificationEnvelope.checkAccess(
             grant, acceptedAt: acceptedAt, vault: vault, device: device, peer: nil, checkGrant: checkGrant)
         let groupKey = groupID.uuidString.lowercased()
         let decoder = JSONDecoder()
-        guard try vault.get("group-membership-conflict", groupKey) == nil,
-            let rosterData = try vault.get("group-roster", groupKey),
+        guard try vault.get("group-membership-conflict", groupKey) == nil else { return (nil, "group_conflict") }
+        guard let rosterData = try vault.get("group-roster", groupKey),
             let roster = try? decoder.decode(StoredRoster.self, from: rosterData),
-            roster.id == groupID, roster.state == "active", roster.effectiveProtocolVersion >= 2,
-            roster.resolvedPushLevel != .muted,
-            let approvedData = try vault.get("group-approved", groupKey),
+            roster.id == groupID
+        else { return (nil, "group_roster_missing") }
+        guard roster.state == "active", roster.effectiveProtocolVersion >= 2 else {
+            return (nil, "group_inactive_or_v1")
+        }
+        guard roster.resolvedPushLevel != .muted else { return (nil, "group_push_muted") }
+        guard let approvedData = try vault.get("group-approved", groupKey),
             let approved = try? decoder.decode(StoredApprovedRoster.self, from: approvedData)
-        else { return nil }
+        else { return (nil, "group_approved_missing") }
 
         let approvedIDs = Set(approved.members.map(\.user_id))
-        guard approvedIDs.contains(grant.account) else { return nil }
+        guard approvedIDs.contains(grant.account) else { return (nil, "group_self_not_approved") }
 
         let prefs =
             try vault.get("group-preferences", groupKey).flatMap {
                 try? decoder.decode(StoredPreferences.self, from: $0)
             } ?? StoredPreferences()
-        guard !prefs.muted else { return nil }
-        return ValidatedGroupContext(roster: roster, approvedIDs: approvedIDs, preferences: prefs)
+        guard !prefs.muted else { return (nil, "group_prefs_muted") }
+        return (ValidatedGroupContext(roster: roster, approvedIDs: approvedIDs, preferences: prefs), nil)
     }
 
     private func decryptOrQuarantineItem(
@@ -325,14 +357,14 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         core: MessagingCore,
         nowMs: Int64,
         checkGrant: () throws -> NotificationGrant?
-    ) throws -> Bool {
+    ) throws -> (inserted: Bool, dropReason: String?) {
         // Never consume `kind == "control"` Sender Key iterations in NSE; leave controls for full app sync.
         guard item.kind == "message",
             item.sender_id != grant.account,
             item.cipher_type == Self.senderKeyCipherType,
             (32...65_536).contains(item.ciphertext.count),
             approvedIDs.contains(item.sender_id)
-        else { return false }
+        else { return (false, "group_item_filtered") }
 
         do {
             return try vault.transaction {
@@ -342,25 +374,26 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 let groupKey = group_id.uuidString.lowercased()
                 let msgKey = item.message_id.uuidString.lowercased()
                 if try vault.get("group-message", groupKey + "/" + msgKey) != nil {
-                    return false
+                    return (false, nil)
                 }
                 let skm = try SenderKeyMessage(bytes: item.ciphertext)
-                guard skm.distributionId == group_id else { return false }
+                guard skm.distributionId == group_id else { return (false, "group_dist_id_mismatch") }
                 let remote = try ProtocolAddress(name: item.sender_id.uuidString.lowercased(), deviceId: 1)
                 let ctx = NullContext()
                 guard try core.store.loadSenderKey(from: remote, distributionId: group_id, context: ctx) != nil else {
                     try Self.quarantineInTransaction(vault, groupID: group_id, item: item, nowMs: nowMs)
-                    return false
+                    return (false, "group_quarantined_missing_sender_key")
                 }
                 let clear = try groupDecrypt(item.ciphertext, from: remote, store: core.store, context: ctx)
-                return try Self.applyDecryptedBroadcastInTransaction(
+                let applied = try Self.applyDecryptedBroadcastInTransaction(
                     clear, item: item, roster: roster, vault: vault, nowMs: nowMs)
+                return (applied, applied ? nil : "group_ignored_reaction")
             }
         } catch SignalError.duplicatedMessage, SignalError.invalidSignature, SignalError.protobufError,
             SignalError.legacyCiphertextVersion, SignalError.unknownCiphertextVersion,
             SignalError.unrecognizedMessageVersion
         {
-            return false
+            return (false, "group_signal_drop")
         } catch let signalError as SignalError {
             let errSummary = MessageVault.nonPIILogDescription(signalError)
             Self.logger.notice("nse_group_v2_quarantine error=\(errSummary, privacy: .public)")
@@ -372,11 +405,11 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 let qErr = MessageVault.nonPIILogDescription(error)
                 Self.logger.error("nse_group_v2_quarantine_write_failed error=\(qErr, privacy: .public)")
             }
-            return false
+            return (false, "group_quarantined_signal_error")
         } catch {
             let errSummary = MessageVault.nonPIILogDescription(error)
             Self.logger.warning("nse_group_v2_item_failed error=\(errSummary, privacy: .public)")
-            return false
+            return (false, "group_item_error")
         }
     }
 

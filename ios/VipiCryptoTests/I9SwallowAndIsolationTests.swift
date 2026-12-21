@@ -238,7 +238,7 @@ import XCTest
         let savedGrant = try? NotificationAccess.grant()
         var clearCount = 0
         let push = PushNotifications(
-            authorizationStatusProvider: { .authorized },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .authorized) },
             registerRemoteNotificationsHandler: {},
             removeDeliveredNotificationsHandler: { clearCount += 1 },
             resetBadgeCountHandler: {}

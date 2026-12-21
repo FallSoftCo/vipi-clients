@@ -175,7 +175,7 @@ extension I4AuthIsolationPrivacyTests {
         addTeardownBlock { try? chat.close() }
 
         let push = PushNotifications(
-            authorizationStatusProvider: { .authorized },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .authorized) },
             registerRemoteNotificationsHandler: {},
             removeDeliveredNotificationsHandler: {},
             resetBadgeCountHandler: {},

@@ -526,7 +526,7 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
         // B) verifyServerPushRegistration() sends lowercase X-Vipi-Device-ID AND self-heals apns_voip!
         var fakeUptime: TimeInterval = 500
         let push = PushNotifications(
-            authorizationStatusProvider: { .authorized },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .authorized) },
             registerRemoteNotificationsHandler: {},
             pushEnvironmentProvider: { "production" },
             uptimeProvider: { fakeUptime })
@@ -1019,7 +1019,7 @@ private final class Rc4DummyEventSocket: ForegroundEventSocket {
         XCTAssertEqual(bobChat.groupNotificationDestination(account: bobID, group: groupID), groupID)
 
         let push = PushNotifications(
-            authorizationStatusProvider: { .authorized },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .authorized) },
             registerRemoteNotificationsHandler: {},
             pushEnvironmentProvider: { "production" })
         await push.attach(bobChat)

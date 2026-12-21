@@ -473,7 +473,7 @@ import XCTest
 
         // APNs alert push race: A starts PUT, switches to B, B succeeds, A fails late.
         let push = PushNotifications(
-            authorizationStatusProvider: { .authorized },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .authorized) },
             registerRemoteNotificationsHandler: {},
             removeDeliveredNotificationsHandler: {},
             resetBadgeCountHandler: {},

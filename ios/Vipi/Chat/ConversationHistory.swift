@@ -154,6 +154,30 @@ final class ConversationHistory: @unchecked Sendable {
         if existing == nil && unread { summary.unread += 1 }
         try vault.put("thread", peerKey, JSONEncoder().encode(summary))
     }
+
+    /// Re-evaluates `thread.latestDisplay` inside the caller's vault transaction once an outgoing
+    /// message receives its authoritative `serverAcceptedAtMs`, keeping `latest` cursor-monotonic.
+    static func refreshDisplayLatest(
+        _ vault: MessageVault, peer: UUID, id: UUID, createdAt: Int64, serverAcceptedAtMs: Int64
+    ) throws {
+        guard serverAcceptedAtMs > 0 else { return }
+        let key = index(peer: peer, createdAt: createdAt, id: id)
+        guard try vault.get("history", key) != nil else { return }
+        let peerKey = peer.uuidString.lowercased()
+        guard let data = try vault.get("thread", peerKey) else { return }
+        var summary = try JSONDecoder().decode(Summary.self, from: data)
+        let incomingTuple = (serverAcceptedAtMs, createdAt, id.uuidString.lowercased())
+        let displayPointer = summary.latestDisplay ?? summary.latest
+        if let displayPointer, let currentTuple = sortTuple(vault, cursor: displayPointer) {
+            if incomingTuple > currentTuple {
+                summary.latestDisplay = key
+                try vault.put("thread", peerKey, JSONEncoder().encode(summary))
+            }
+        } else {
+            summary.latestDisplay = key
+            try vault.put("thread", peerKey, JSONEncoder().encode(summary))
+        }
+    }
     private func item(_ cursor: String) throws -> ChatItem {
         guard let data = try vault.get("history", cursor) else { throw MessageJournal.Failure.missingMessage }
         let ref = try JSONDecoder().decode(Reference.self, from: data)

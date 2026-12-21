@@ -576,7 +576,9 @@ extension ChatSession {
                 "POST", "/v1/messages", body: routed.body, device: core.device)
             if status.state == "identity_changed" { try await recordIdentityChangeAsync(snapshot.recipient) }
             let state = ["unavailable", "identity_changed"].contains(status.state) ? "failed" : status.state
-            try await applyOutgoingStatusAsync(core: core, id: snapshot.id, state: state)
+            let acceptedAtMs = status.accepted_at_ms.flatMap { $0 > 0 ? $0 : nil }
+            try await applyOutgoingStatusAsync(
+                core: core, id: snapshot.id, state: state, serverAcceptedAtMs: acceptedAtMs)
             if !snapshot.hasReaction, !["accepted", "delivered", "read"].contains(snapshot.state),
                 ["accepted", "delivered"].contains(state)
             {

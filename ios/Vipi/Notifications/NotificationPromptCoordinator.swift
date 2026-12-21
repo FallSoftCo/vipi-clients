@@ -51,14 +51,17 @@ import UserNotifications
         self.now = now
     }
 
-    static func resolveEnableAction(authorization: UNAuthorizationStatus) -> EnableAction {
+    static func resolveEnableAction(
+        authorization: UNAuthorizationStatus,
+        badgeSetting: UNNotificationSetting = .enabled
+    ) -> EnableAction {
         switch authorization {
         case .notDetermined:
             return .requestAuthorization
         case .denied:
             return .openSettings
         case .authorized, .provisional, .ephemeral:
-            return .alreadyEnabled
+            return badgeSetting == .notSupported ? .requestAuthorization : .alreadyEnabled
         @unknown default:
             return .openSettings
         }

@@ -76,7 +76,10 @@ struct AuthenticatedChatProfile: Decodable {
         let remaining: Int
         var has_last_resort_kem: Bool? = nil
     }
-    struct Status: Decodable { let state: String }
+    struct Status: Decodable {
+        let state: String
+        var accepted_at_ms: Int64? = nil
+    }
     struct CertificateResult: Decodable {
         let certificate: String
         let expires_ms: UInt64

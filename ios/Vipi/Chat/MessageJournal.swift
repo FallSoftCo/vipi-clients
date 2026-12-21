@@ -680,11 +680,15 @@ final class MessageJournal {
         #endif
         return cancelledSnoozeIDs
     }
-    func applyStatus(_ id: UUID, state: String) throws {
-        try vault.transaction { try applyStatusInTransaction(id, state: state) }
+    func applyStatus(_ id: UUID, state: String, serverAcceptedAtMs: Int64? = nil) throws {
+        try vault.transaction {
+            try applyStatusInTransaction(id, state: state, serverAcceptedAtMs: serverAcceptedAtMs)
+        }
     }
 
-    func applyStatusInTransaction(_ id: UUID, state: String, expectedRecipient: UUID? = nil) throws {
+    func applyStatusInTransaction(
+        _ id: UUID, state: String, expectedRecipient: UUID? = nil, serverAcceptedAtMs: Int64? = nil
+    ) throws {
         guard ["accepted", "delivered", "failed", "expired"].contains(state) else { throw Failure.invalidMessage }
         guard let bytes = try vault.get("outgoing", key(id)) else {
             try vault.remove("pending", key(id))
@@ -747,11 +751,36 @@ final class MessageJournal {
                 vault, scope: .direct, id: saved.envelope.recipient, sender: vault.account,
                 at: saved.envelope.createdAt)
         }
+        let hadAccepted = saved.serverAcceptedAtMs != nil
         saved.state = state
+        saved.serverAcceptedAtMs = Self.nextServerAcceptedAtMs(
+            existing: saved.serverAcceptedAtMs, incoming: serverAcceptedAtMs, state: state)
         try vault.put("outgoing", key(id), encoder.encode(saved))
+        try refreshDisplayAfterAcceptIfNeeded(saved, id: id, hadAccepted: hadAccepted)
         // Sealed-sender (cipher_type == 4) rows are deleted on the server upon recipient receipt,
         // so once accepted they must leave the retry queue and advance via sealed receipts only.
         if state != "accepted" || saved.envelope.type == 4 { try vault.remove("pending", key(id)) }
+    }
+
+    private static func nextServerAcceptedAtMs(
+        existing: Int64?, incoming: Int64?, state: String
+    ) -> Int64? {
+        if let existing { return existing }
+        guard let incoming, incoming > 0, ["accepted", "delivered", "read"].contains(state) else { return nil }
+        return incoming
+    }
+
+    private func refreshDisplayAfterAcceptIfNeeded(
+        _ saved: StoredChat, id: UUID, hadAccepted: Bool
+    ) throws {
+        guard !hadAccepted, let effectiveAccepted = saved.serverAcceptedAtMs,
+            !Self.isSilentControlMessage(
+                features: saved.features, collabObj: saved.collabObj, callMe: saved.callMe,
+                callSignal: saved.callSignal, ignoredReactionEvent: saved.ignoredReactionEvent == true)
+        else { return }
+        try ConversationHistory.refreshDisplayLatest(
+            vault, peer: saved.envelope.recipient, id: id,
+            createdAt: saved.envelope.createdAt, serverAcceptedAtMs: effectiveAccepted)
     }
 
     func markOutgoingReadInTransaction(_ ids: [UUID], from peer: UUID) throws -> Bool {

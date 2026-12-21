@@ -472,11 +472,13 @@ extension ChatSession {
         }
     }
 
-    func applyOutgoingStatusAsync(core: MessagingCore, id: UUID, state: String) async throws {
+    func applyOutgoingStatusAsync(
+        core: MessagingCore, id: UUID, state: String, serverAcceptedAtMs: Int64? = nil
+    ) async throws {
         let coreBox = VaultWorkBox(core)
         try await runSyncVaultWork { isCurrent in
             guard isCurrent() else { throw CancellationError() }
-            try coreBox.value.journal.applyStatus(id, state: state)
+            try coreBox.value.journal.applyStatus(id, state: state, serverAcceptedAtMs: serverAcceptedAtMs)
         }
     }
 

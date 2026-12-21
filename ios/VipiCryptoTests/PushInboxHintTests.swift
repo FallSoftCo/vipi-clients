@@ -8,6 +8,8 @@ import UIKit
         // actual APNs provider request body in both provider environments.
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "APNsInboxChanged", withExtension: "json"))
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let aps = try XCTUnwrap(payload["aps"] as? [String: Any])
+        XCTAssertNil(aps["content-available"], "APNs alert fixture must omit content-available (RC6-B15)")
         var calls = 0
         var expected: UIBackgroundFetchResult = .newData
         let delegate = VipiAppDelegate(backgroundInboxSync: {

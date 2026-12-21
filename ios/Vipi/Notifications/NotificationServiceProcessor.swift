@@ -25,6 +25,14 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     static let expirationDrainBudgetMilliseconds: Int = 250
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "nse")
 
+    enum FinishOutcome: String, Sendable {
+        case decryptedDM = "decrypted_dm"
+        case decryptedGroup = "decrypted_group"
+        case suppressedCall = "suppressed_call"
+        case callUrgencyFallback = "call_urgency_fallback"
+        case fallback
+    }
+
     private enum DisplayTarget: Sendable {
         case direct(peer: UUID)
         case group(groupID: UUID)
@@ -106,6 +114,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private let uptimeProvider: @Sendable () -> TimeInterval
     private let onVaultCommitted: @Sendable () -> Void
     private let onVaultCheckpointDecision: (@Sendable (_ skippedForCancellation: Bool) -> Void)?
+    private let onFinish:
+        (@Sendable (_ outcome: FinishOutcome, _ reason: String, _ decrypted: Bool, _ repeated: Bool) -> Void)?
 
     private let serialGate = SerialGate()
     private let lock = NSLock()
@@ -123,7 +133,10 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         expirationDrainBudgetMs: Int = NotificationServiceProcessor.expirationDrainBudgetMilliseconds,
         uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
         onVaultCommitted: @escaping @Sendable () -> Void = { NotificationAccess.postNSECommittedNotification() },
-        onVaultCheckpointDecision: (@Sendable (_ skippedForCancellation: Bool) -> Void)? = nil
+        onVaultCheckpointDecision: (@Sendable (_ skippedForCancellation: Bool) -> Void)? = nil,
+        onFinish:
+            (@Sendable (_ outcome: FinishOutcome, _ reason: String, _ decrypted: Bool, _ repeated: Bool) -> Void)? =
+            nil
     ) {
         self.endpoint = endpoint
         self.sessionFactory = sessionFactory
@@ -136,6 +149,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         self.uptimeProvider = uptimeProvider
         self.onVaultCommitted = onVaultCommitted
         self.onVaultCheckpointDecision = onVaultCheckpointDecision
+        self.onFinish = onFinish
     }
 
     static func makeDefaultSession() -> URLSession {
@@ -175,9 +189,14 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 let display = request.content.mutableCopy() as? UNMutableNotificationContent
             {
                 display.body = String(localized: "Incoming voice call")
+                logFinish(
+                    outcome: .callUrgencyFallback, reason: "call_urgency_missing_ticket", decrypted: false,
+                    repeated: false)
                 contentHandler(display)
                 return
             }
+            let reason = !isInbox ? "non_inbox" : "missing_or_invalid_ticket"
+            logFinish(outcome: .fallback, reason: reason, decrypted: false, repeated: false)
             contentHandler(request.content)
             return
         }
@@ -229,20 +248,20 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
             guard remainingBudgetSeconds(since: startedAt) >= Self.minimumRemainingBudgetSeconds else {
                 Self.logger.notice("nse_error stage=budget err=budget_exhausted")
-                finish(invocationID: invocationID)
+                finish(invocationID: invocationID, outcome: .fallback, reason: "budget_exhausted")
                 return
             }
             stage.set("grant")
             guard let grant = try grantProvider(), let root = rootProvider() else {
                 Self.logger.notice("nse_error stage=grant err=missing_grant_or_root")
-                finish(invocationID: invocationID)
+                finish(invocationID: invocationID, outcome: .fallback, reason: "missing_grant_or_root")
                 return
             }
-            let card = try await resolveNotificationCard(
+            let resolution = try await resolveNotificationCard(
                 ticket: ticket, hintedMessageID: hintedMessageID, grant: grant, root: root,
                 stage: stage, cancelState: cancelState)
-            guard let card else {
-                finish(invocationID: invocationID)
+            guard let card = resolution.card else {
+                finish(invocationID: invocationID, outcome: .fallback, reason: resolution.reason)
                 return
             }
             if card.didCommitNewMessage {
@@ -261,24 +280,26 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             stage.set("grant_recheck")
             guard try grantProvider() == grant else {
                 Self.logger.notice("nse_error stage=grant_recheck err=grant_changed")
-                finish(invocationID: invocationID)
+                finish(invocationID: invocationID, outcome: .fallback, reason: "grant_changed")
                 return
             }
             finish(
                 invocationID: invocationID,
                 card: Display(
                     account: grant.account, target: card.target, message: card.id,
-                    title: card.title, body: body, repeated: card.repeated, badgeCount: card.badgeCount))
+                    title: card.title, body: body, repeated: card.repeated, badgeCount: card.badgeCount),
+                outcome: resolution.outcome,
+                reason: resolution.reason)
         } catch let suppression as CallNotificationSuppression {
             let errLabel = Self.classifyNonPIIError(suppression)
             Self.logger.notice(
                 "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
-            finish(invocationID: invocationID, suppressedCall: true)
+            finish(invocationID: invocationID, suppressedCall: true, outcome: .suppressedCall, reason: errLabel)
         } catch {
             let errLabel = Self.classifyNonPIIError(error)
             Self.logger.notice(
                 "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
-            finish(invocationID: invocationID)
+            finish(invocationID: invocationID, outcome: .fallback, reason: "\(stage.value):\(errLabel)")
         }
     }
 
@@ -293,6 +314,12 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let device: DeviceCredential
         let didCommitNewMessage: Bool
         let badgeCount: Int?
+    }
+
+    private struct CardResolution: Sendable {
+        let card: ResolvedCard?
+        let outcome: FinishOutcome
+        let reason: String
     }
 
     private enum EnvelopeFetchResult {
@@ -337,7 +364,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private func resolveNotificationCard(
         ticket: String, hintedMessageID: UUID?, grant: NotificationGrant, root: URL,
         stage: StageBox, cancelState: OSAllocatedUnfairLock<Bool>
-    ) async throws -> ResolvedCard? {
+    ) async throws -> CardResolution {
         // Phase 1: Read registered device credentials and CLOSE MessageVault BEFORE HTTPS!
         stage.set("vault_open")
         let device: DeviceCredential = try withVaultCriticalSection(cancelState: cancelState) {
@@ -370,9 +397,16 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             case .direct(let match):
                 if match.already_delivered == true || match.messages.isEmpty {
                     stage.set("build_card")
-                    return try resolveDirectLocalFallback(
+                    let fallback = try resolveDirectLocalFallback(
                         grant: grant, vault: vault, device: device,
                         hintedMessageID: match.effectiveMessageID, cancelState: cancelState)
+                    if let card = fallback.card {
+                        return CardResolution(
+                            card: card, outcome: .decryptedDM, reason: "local_fallback_already_delivered")
+                    }
+                    return CardResolution(
+                        card: nil, outcome: .fallback,
+                        reason: "already_delivered:\(fallback.dropReason ?? "fallback_nil")")
                 }
                 let card = try match.previewWithPeer(
                     grant: grant, vault: vault, device: device, trustRoots: trustRoots,
@@ -385,31 +419,45 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 let badge = try? vault.readTransaction {
                     try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
                 }
-                return ResolvedCard(
-                    id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
-                    title: card.sender, body: card.body, repeated: card.repeated,
-                    immersion: card.immersion, device: device, didCommitNewMessage: true, badgeCount: badge)
+                return CardResolution(
+                    card: ResolvedCard(
+                        id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
+                        title: card.sender, body: card.body, repeated: card.repeated,
+                        immersion: card.immersion, device: device, didCommitNewMessage: true, badgeCount: badge),
+                    outcome: .decryptedDM,
+                    reason: "ok")
             case .groupV2(let groupMatch):
-                guard
-                    let card = try groupMatch.preview(
-                        grant: grant, vault: vault, device: device, trustRoots: trustRoots,
-                        nowMs: nowMs?(), onStage: { stage.set($0) },
-                        checkGrant: {
-                            try Task.checkCancellation()
-                            guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
-                            return try self.grantProvider()
-                        })
-                else { return nil }
-                return ResolvedCard(
-                    id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
-                    title: card.title, body: card.body, repeated: card.repeated,
-                    immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
-                    badgeCount: card.badgeCount)
+                let result = try groupMatch.previewWithDropReason(
+                    grant: grant, vault: vault, device: device, trustRoots: trustRoots,
+                    nowMs: nowMs?(), onStage: { stage.set($0) },
+                    checkGrant: {
+                        try Task.checkCancellation()
+                        guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
+                        return try self.grantProvider()
+                    })
+                guard let card = result.card else {
+                    return CardResolution(
+                        card: nil, outcome: .fallback, reason: result.dropReason ?? "group_preview_nil")
+                }
+                return CardResolution(
+                    card: ResolvedCard(
+                        id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
+                        title: card.title, body: card.body, repeated: card.repeated,
+                        immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
+                        badgeCount: card.badgeCount),
+                    outcome: .decryptedGroup,
+                    reason: "ok")
             case .notFound(let responseHintID):
                 stage.set("build_card")
-                return try resolveDirectLocalFallback(
+                let fallback = try resolveDirectLocalFallback(
                     grant: grant, vault: vault, device: device,
                     hintedMessageID: responseHintID ?? hintedMessageID, cancelState: cancelState)
+                if let card = fallback.card {
+                    return CardResolution(card: card, outcome: .decryptedDM, reason: "local_fallback_404")
+                }
+                return CardResolution(
+                    card: nil, outcome: .fallback,
+                    reason: "http_404:\(fallback.dropReason ?? "fallback_nil")")
             }
         }
     }
@@ -420,28 +468,30 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         device: DeviceCredential,
         hintedMessageID: UUID?,
         cancelState: OSAllocatedUnfairLock<Bool>
-    ) throws -> ResolvedCard? {
-        guard
-            let fallback = try NotificationEnvelope.localVaultFallbackPreview(
-                grant: grant,
-                vault: vault,
-                device: device,
-                hintedMessageID: hintedMessageID,
-                nowMs: nowMs?(),
-                checkGrant: {
-                    try Task.checkCancellation()
-                    guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
-                    return try self.grantProvider()
-                }
-            )
-        else { return nil }
+    ) throws -> (card: ResolvedCard?, dropReason: String?) {
+        let result = try NotificationEnvelope.localVaultFallbackPreviewWithReason(
+            grant: grant,
+            vault: vault,
+            device: device,
+            hintedMessageID: hintedMessageID,
+            nowMs: nowMs?(),
+            checkGrant: {
+                try Task.checkCancellation()
+                guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
+                return try self.grantProvider()
+            }
+        )
+        guard let fallback = result.card else { return (nil, result.dropReason) }
         let badge = try? vault.readTransaction {
             try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
         }
-        return ResolvedCard(
-            id: fallback.id, target: .direct(peer: fallback.peer), acceptedAt: fallback.acceptedAt,
-            title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
-            immersion: fallback.immersion, device: device, didCommitNewMessage: false, badgeCount: badge)
+        return (
+            ResolvedCard(
+                id: fallback.id, target: .direct(peer: fallback.peer), acceptedAt: fallback.acceptedAt,
+                title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
+                immersion: fallback.immersion, device: device, didCommitNewMessage: false, badgeCount: badge),
+            nil
+        )
     }
 
     private func applyBoundedImmersion(
@@ -477,12 +527,26 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         return card.body
     }
 
-    private func finish(invocationID: UUID, card: Display? = nil, suppressedCall: Bool = false) {
+    private func logFinish(outcome: FinishOutcome, reason: String, decrypted: Bool, repeated: Bool) {
+        Self.logger.notice(
+            "nse_finish outcome=\(outcome.rawValue, privacy: .public) reason=\(reason, privacy: .public) decrypted=\(decrypted, privacy: .public) repeated=\(repeated, privacy: .public)"
+        )
+        onFinish?(outcome, reason, decrypted, repeated)
+    }
+
+    private func finish(
+        invocationID: UUID,
+        card: Display? = nil,
+        suppressedCall: Bool = false,
+        outcome: FinishOutcome = .fallback,
+        reason: String = "unspecified"
+    ) {
         lock.lock()
         let pending = activeRequests.removeValue(forKey: invocationID)
         lock.unlock()
         guard let pending else { return }
         var result = pending.original
+        var resolvedOutcome = outcome
         if let card, let display = pending.original.mutableCopy() as? UNMutableNotificationContent {
             display.title = card.title
             display.body = card.body
@@ -512,15 +576,15 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             display.body = String(localized: "Call ended")
             display.sound = nil
             result = display
+            resolvedOutcome = .suppressedCall
         } else if pending.isCallUrgency, pending.original.body == "You have a new message.",
             let display = pending.original.mutableCopy() as? UNMutableNotificationContent
         {
             display.body = String(localized: "Incoming voice call")
             result = display
+            resolvedOutcome = .callUrgencyFallback
         }
-        Self.logger.notice(
-            "nse_finish decrypted=\(card != nil, privacy: .public) repeated=\(card?.repeated == true, privacy: .public)"
-        )
+        logFinish(outcome: resolvedOutcome, reason: reason, decrypted: card != nil, repeated: card?.repeated == true)
         pending.delivery(result)
     }
 
@@ -581,6 +645,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             "nse_time_will_expire_drain timedOut=\(timedOut, privacy: .public) elapsedMs=\(elapsedMs, privacy: .public)"
         )
         for item in pending {
+            logFinish(outcome: .fallback, reason: "extension_time_expired", decrypted: false, repeated: false)
             item.delivery(item.original)
         }
     }

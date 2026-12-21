@@ -146,16 +146,34 @@ struct NotificationEnvelope: Decodable {
         nowMs: Int64? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> LocalFallbackCard? {
-        guard grant.account == vault.account else { return nil }
+        try localVaultFallbackPreviewWithReason(
+            grant: grant,
+            vault: vault,
+            device: device,
+            hintedMessageID: hintedMessageID,
+            nowMs: nowMs,
+            checkGrant: checkGrant
+        ).card
+    }
+
+    static func localVaultFallbackPreviewWithReason(
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        hintedMessageID: UUID? = nil,
+        nowMs: Int64? = nil,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> (card: LocalFallbackCard?, dropReason: String?) {
+        guard grant.account == vault.account else { return (nil, "fallback_account_mismatch") }
         let effectiveNowMs = nowMs ?? Int64(Date().timeIntervalSince1970 * 1000)
         return try vault.transaction {
-            guard try checkGrant() == grant,
-                let consent = try vault.notificationConsent(),
-                consent.epoch == grant.epoch,
-                try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
+            guard try checkGrant() == grant else { return (nil, "fallback_grant_mismatch") }
+            guard let consent = try vault.notificationConsent() else { return (nil, "fallback_no_consent") }
+            guard consent.epoch == grant.epoch else { return (nil, "fallback_epoch_mismatch") }
+            guard try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
                 try vault.get("local", "replacement-consent") == nil,
                 try vault.get("local", "initialized") != nil
-            else { return nil }
+            else { return (nil, "fallback_device_mismatch") }
             let decoder = JSONDecoder()
             let candidate: StoredChat?
             if let hintedMessageID {
@@ -171,9 +189,10 @@ struct NotificationEnvelope: Decodable {
                     let peerOK =
                         try vault.get("blocked", peerKey) == nil
                         && !(try SignalKeys.hasUnreviewedIdentityChangeInTransaction(vault, peerKey: peerKey))
-                    candidate = peerOK ? saved : nil
+                    guard peerOK else { return (nil, "fallback_hint_peer_blocked_or_identity") }
+                    candidate = saved
                 } else {
-                    candidate = nil
+                    return (nil, "fallback_hint_missing_or_ineligible")
                 }
             } else {
                 let unreadHeads = try ConversationHistory.latestUnreadIncomingInTransaction(vault)
@@ -215,7 +234,7 @@ struct NotificationEnvelope: Decodable {
                 }
                 candidate = best
             }
-            guard let saved = candidate else { return nil }
+            guard let saved = candidate else { return (nil, "fallback_no_unread_head") }
             let targetPeer = saved.envelope.sender
             let card: (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID)
             do {
@@ -229,16 +248,19 @@ struct NotificationEnvelope: Decodable {
             } catch let suppression as CallNotificationSuppression {
                 throw suppression
             } catch {
-                return nil
+                return (nil, "fallback_build_card_rejected")
             }
-            return LocalFallbackCard(
-                id: saved.envelope.id,
-                peer: card.peer,
-                acceptedAt: Double(saved.envelope.createdAt) / 1000.0,
-                sender: card.sender,
-                body: card.body,
-                repeated: card.repeated,
-                immersion: card.immersion
+            return (
+                LocalFallbackCard(
+                    id: saved.envelope.id,
+                    peer: card.peer,
+                    acceptedAt: Double(saved.envelope.createdAt) / 1000.0,
+                    sender: card.sender,
+                    body: card.body,
+                    repeated: card.repeated,
+                    immersion: card.immersion
+                ),
+                nil
             )
         }
     }

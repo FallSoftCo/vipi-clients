@@ -742,7 +742,7 @@ final class Rc3IosRegressionTests: XCTestCase {
         var remoteRegisterCalls = 0
         var authStatus: UNAuthorizationStatus = .authorized
         let push = PushNotifications(
-            authorizationStatusProvider: { authStatus },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: authStatus) },
             registerRemoteNotificationsHandler: { remoteRegisterCalls += 1 },
             pushEnvironmentProvider: { "production" },
             uptimeProvider: { fakeUptime })
@@ -793,7 +793,7 @@ final class Rc3IosRegressionTests: XCTestCase {
         fakeUptime += 120
         authStatus = .denied
         let deniedPush = PushNotifications(
-            authorizationStatusProvider: { .denied },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .denied) },
             registerRemoteNotificationsHandler: { XCTFail("Must not register when OS auth denied") },
             pushEnvironmentProvider: { "production" },
             uptimeProvider: { fakeUptime })
@@ -837,7 +837,7 @@ final class Rc3IosRegressionTests: XCTestCase {
         let notReadyChat = try ChatSession(api: transport, userID: UUID().uuidString)
         notReadyChat.ready = false
         let push = PushNotifications(
-            authorizationStatusProvider: { .authorized },
+            notificationSettingsProvider: { NotificationSettingsSnapshot(authorizationStatus: .authorized) },
             registerRemoteNotificationsHandler: {},
             pushEnvironmentProvider: { "production" })
         await push.attach(notReadyChat)
