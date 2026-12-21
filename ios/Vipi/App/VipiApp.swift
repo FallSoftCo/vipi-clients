@@ -22,6 +22,14 @@ import VipiCore
         #endif
     }
 
+    private static var hasDebugLaunchArg: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
+        #else
+        false
+        #endif
+    }
+
     init() {
         let bootstrap = QualificationLaunch.prepareBootstrap()
         _state = State(initialValue: bootstrap.state)
@@ -116,7 +124,7 @@ import VipiCore
                     #endif
                     recoverInvitation()
                     if !QualificationLaunch.shouldIgnoreAuthSessionChange,
-                        !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") }),
+                        !Self.hasDebugLaunchArg,
                         !Self.isRunningXCTest
                     {
                         Task { await authentication.refreshSessionIfNeeded() }
@@ -130,7 +138,7 @@ import VipiCore
                 _ = deletion.reloadIfNeeded()
                 if authentication.reloadSessionIfNeeded(),
                     !QualificationLaunch.shouldIgnoreAuthSessionChange,
-                    !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
+                    !Self.hasDebugLaunchArg
                 {
                     ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
                     deletion.reconcileStoreAfterInstallRecovery()

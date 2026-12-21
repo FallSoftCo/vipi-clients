@@ -128,16 +128,16 @@ extension ChatSession {
     }
 
     func handleNSEVaultCommit() async {
-        guard !closed, vault != nil else { return }
-        try? await reloadAsync()
-        if let groups, !groups.closed {
-            await groups.reloadSavedGroupsAsync()
-            guard !closed, !groups.closed else { return }
-            for group in groups.groups {
-                groups.store.invalidateInbox(group.id)
-            }
-            groups.revision += 1
+        guard !closed, !isInBackground, vault != nil else { return }
+        let gate = backgroundGate
+        try? await reloadAsync(abortIfBackgrounded: true)
+        guard !closed, !isInBackground, let groups, !groups.closed else { return }
+        await groups.reloadSavedGroupsAsync(shouldAbort: { gate.isInBackground })
+        guard !closed, !isInBackground, !groups.closed else { return }
+        for group in groups.groups {
+            groups.store.invalidateInbox(group.id)
         }
+        groups.revision += 1
     }
 
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
@@ -181,18 +181,21 @@ extension ChatSession {
 
     /// Executes `reload()` read-only SQLite queries off the main thread so foreground resume
     /// and sync completion never block the UI thread behind WAL/NSE contention.
-    func reloadAsync() async throws {
-        guard !closed else { return }
+    func reloadAsync(abortIfBackgrounded: Bool = false) async throws {
+        guard !closed, !(abortIfBackgrounded && isInBackground) else { return }
         let history = self.history
         let vault = self.vault
         let blocked = self.blockedPeers
         let runner = vaultWork
+        let gate = backgroundGate
         let generation = runner.currentGeneration
-        let loaded: (threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>) = try await runner.run(
+        let loaded: (threads: [ChatThread], accepted: Set<UUID>, pending: Set<UUID>)? = try await runner.run(
             expectedGeneration: generation
         ) {
+            guard !(abortIfBackgrounded && gate.isInBackground) else { return nil }
             let loadedThreads = try history?.threads() ?? []
             if let vault {
+                guard !(abortIfBackgrounded && gate.isInBackground) else { return nil }
                 let classified = try vault.readTransaction {
                     try MessageRequests.classifyPeersInTransaction(
                         vault, threads: loadedThreads, blocked: blocked, memoize: false)
@@ -201,7 +204,7 @@ extension ChatSession {
             }
             return (loadedThreads, [], [])
         }
-        guard !closed, self.vault === vault else { return }
+        guard !closed, !(abortIfBackgrounded && isInBackground), let loaded, self.vault === vault else { return }
         threads = loaded.threads
         acceptedPeers = loaded.accepted
         pendingRequestPeers = loaded.pending
@@ -220,6 +223,7 @@ extension ChatSession {
         backgroundGate.isInBackground = true
         outboxRetryTask?.cancel()
         outboxRetryTask = nil
+        activity?.pauseForBackground()
         if !hasActiveVoiceCall {
             events?.stop()
         }
@@ -247,6 +251,7 @@ extension ChatSession {
         backgroundGate.isInBackground = false
         backgroundSuspendTask?.cancel()
         backgroundSuspendTask = nil
+        activity?.resumeFromBackground()
     }
 
     func scheduleBackgroundSuspensionIfIdle(skipCheckpoint: Bool = false) {

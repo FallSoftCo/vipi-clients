@@ -280,6 +280,10 @@ import os
         pendingColdLaunchCalls.removeAll()
         for entry in ordered {
             cancelColdLaunchRingTimeout(for: entry.provisionalUUID)
+            if abortedProvisionalUUIDs[entry.provisionalUUID] != nil {
+                callKit.discardQueuedActions(for: entry.provisionalUUID)
+                continue
+            }
             if let resolved = entry.resolvedOffer, isCallIDCancelled(resolved.callID, nowMs: nowMs) {
                 if let peer = resolved.peer {
                     calls.recordCallTombstone(peer: peer, callID: resolved.callID)
@@ -381,8 +385,14 @@ import os
 
     func handleCallKitProviderDidReset() {
         resetEpoch &+= 1
+        let nowMs = monotonicClockMs()
+        let resetUUIDs = Array(pendingColdLaunchCalls.keys)
         cancelAllColdLaunchRingTimeouts()
         pendingColdLaunchCalls.removeAll()
+        for uuid in resetUUIDs {
+            recordAbortedProvisionalUUID(uuid, nowMs: nowMs)
+            callKit.discardQueuedActions(for: uuid)
+        }
     }
 
     private func cancelColdLaunchRingTimeout(for provisionalUUID: UUID) {
@@ -641,6 +651,7 @@ import os
         }
         let nowMs = monotonicClockMs()
         let requestEpoch = sessionEpoch
+        let requestResetEpoch = resetEpoch
         _ = pruneStaleColdLaunchCalls(nowMs: nowMs)
         pruneExpiredCancelledCallIDs(nowMs: nowMs)
         pruneAbortedProvisionalUUIDs(nowMs: nowMs)
@@ -681,24 +692,25 @@ import os
         }
 
         let watchdog = startVoipWatchdog(
-            provisionalUUID: provisionalUUID, requestEpoch: requestEpoch,
+            provisionalUUID: provisionalUUID, requestEpoch: requestEpoch, requestResetEpoch: requestResetEpoch,
             completionState: completionState, timeout: self.offerFetchTimeout)
         startVoipResolutionTask(
             ticket: ticket, provisionalUUID: provisionalUUID, requestEpoch: requestEpoch,
-            completionState: completionState, watchdog: watchdog,
+            requestResetEpoch: requestResetEpoch, completionState: completionState, watchdog: watchdog,
             fetcher: self.headlessOfferFetcher, baseEndpoint: self.serviceBaseEndpoint)
         return provisionalUUID
     }
 
     private func startVoipWatchdog(
-        provisionalUUID: UUID, requestEpoch: UInt64, completionState: PushCompletionState, timeout: Duration
+        provisionalUUID: UUID, requestEpoch: UInt64, requestResetEpoch: UInt64,
+        completionState: PushCompletionState, timeout: Duration
     ) -> Task<Void, Never> {
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: timeout)
             guard !Task.isCancelled, completionState.markTimedOut(), let self else { return }
             Self.logger.notice("pushkit_headless_timeout")
             self.recordAbortedProvisionalUUID(provisionalUUID, nowMs: self.monotonicClockMs())
-            guard self.sessionEpoch == requestEpoch else { return }
+            guard self.sessionEpoch == requestEpoch, self.resetEpoch == requestResetEpoch else { return }
             let removedCold = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID) != nil
             self.cancelColdLaunchRingTimeout(for: provisionalUUID)
             let clearedLive = self.chat?.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true
@@ -713,6 +725,7 @@ import os
         ticket: String?,
         provisionalUUID: UUID,
         requestEpoch: UInt64,
+        requestResetEpoch: UInt64,
         completionState: PushCompletionState,
         watchdog: Task<Void, Never>,
         fetcher: (@Sendable (String) async -> HeadlessVoipOffer?)?,
@@ -723,7 +736,9 @@ import os
                 watchdog.cancel()
                 completionState.finish()
             }
-            guard let self, !completionState.isAborted, self.sessionEpoch == requestEpoch else { return }
+            guard let self, !completionState.isAborted,
+                self.sessionEpoch == requestEpoch, self.resetEpoch == requestResetEpoch
+            else { return }
             if let liveChat = self.chat, !liveChat.closed {
                 self.cancelColdLaunchRingTimeout(for: provisionalUUID)
                 if let entry = self.pendingColdLaunchCalls.removeValue(forKey: provisionalUUID) {
@@ -737,7 +752,9 @@ import os
                     )
                 }
                 await liveChat.synchronizeWaitingForCompletion()
-                guard !completionState.isAborted, self.sessionEpoch == requestEpoch else { return }
+                guard !completionState.isAborted,
+                    self.sessionEpoch == requestEpoch, self.resetEpoch == requestResetEpoch
+                else { return }
                 if liveChat.voiceCalls?.clearUnadoptedPushKitCall(uuid: provisionalUUID) == true {
                     self.callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
                 }
@@ -759,16 +776,21 @@ import os
                 } else {
                     await Self.fetchHeadlessOffer(ticket: ticket, baseEndpoint: baseEndpoint)
                 }
-            guard !completionState.isAborted, self.sessionEpoch == requestEpoch else { return }
-            self.handleResolvedHeadlessOffer(resolved, provisionalUUID: provisionalUUID)
+            guard !completionState.isAborted,
+                self.sessionEpoch == requestEpoch, self.resetEpoch == requestResetEpoch
+            else { return }
+            self.handleResolvedHeadlessOffer(
+                resolved, provisionalUUID: provisionalUUID, requestResetEpoch: requestResetEpoch)
         }
     }
 
-    private func handleResolvedHeadlessOffer(_ resolved: HeadlessVoipOffer?, provisionalUUID: UUID) {
+    private func handleResolvedHeadlessOffer(
+        _ resolved: HeadlessVoipOffer?, provisionalUUID: UUID, requestResetEpoch: UInt64
+    ) {
         let nowMs = monotonicClockMs()
         pruneExpiredCancelledCallIDs(nowMs: nowMs)
         pruneAbortedProvisionalUUIDs(nowMs: nowMs)
-        guard abortedProvisionalUUIDs[provisionalUUID] == nil else { return }
+        guard self.resetEpoch == requestResetEpoch, abortedProvisionalUUIDs[provisionalUUID] == nil else { return }
         if let liveChat = self.chat, !liveChat.closed {
             handoffResolvedOfferToLiveChat(resolved, liveChat: liveChat, provisionalUUID: provisionalUUID, nowMs: nowMs)
             return

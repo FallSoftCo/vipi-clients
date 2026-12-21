@@ -55,8 +55,17 @@ struct ChatReadReply: Decodable, Sendable {
 }
 private actor ChatReadLedger {
     let vault: MessageVault
-    init(_ vault: MessageVault) { self.vault = vault }
+    private let isBackgrounded: @Sendable () -> Bool
+    init(_ vault: MessageVault, isBackgrounded: @escaping @Sendable () -> Bool) {
+        self.vault = vault
+        self.isBackgrounded = isBackgrounded
+    }
+    private func ensureForeground() throws {
+        try Task.checkCancellation()
+        guard !isBackgrounded() else { throw CancellationError() }
+    }
     func note(_ ids: [UUID], peer: UUID) throws {
+        try ensureForeground()
         try vault.transaction {
             for id in ids {
                 let key = id.uuidString.lowercased()
@@ -72,7 +81,8 @@ private actor ChatReadLedger {
         }
     }
     func checking(_ ids: [UUID], peer: UUID) throws -> [UUID] {
-        try vault.transaction {
+        try ensureForeground()
+        return try vault.transaction {
             try ids.filter { id in
                 guard let bytes = try vault.get("outgoing", id.uuidString.lowercased()) else { return false }
                 let message = try JSONDecoder().decode(StoredChat.self, from: bytes)
@@ -82,7 +92,8 @@ private actor ChatReadLedger {
         }
     }
     func pending(before: String?) throws -> (groups: [UUID: [UUID]], next: String?) {
-        try vault.transaction {
+        try ensureForeground()
+        return try vault.transaction {
             let keys = try vault.pageIDs("read-pending", prefix: "q.", before: before, limit: 64)
             var groups: [UUID: [UUID]] = [:]
             for key in keys {
@@ -96,6 +107,7 @@ private actor ChatReadLedger {
         }
     }
     func apply(_ reply: ChatReadReply, for peer: UUID, seen: [UUID], check: [UUID]) throws -> Bool {
+        try ensureForeground()
         guard Set(reply.acknowledged).isSubset(of: Set(seen)), Set(reply.read).isSubset(of: Set(check)) else {
             throw MessageVault.Failure.invalidRecord
         }
@@ -127,30 +139,40 @@ private actor ChatReadLedger {
     private let sendTyping: (UUID, Bool) async throws -> Void
     private let receipts: (UUID, [UUID], [UUID]) async throws -> ChatReadReply
     private let changed: () -> Void
+    private let isBackgrounded: @Sendable () -> Bool
     private var remote: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var currentPeer: UUID?
     @ObservationIgnored private var seen: [UUID] = []
+    @ObservationIgnored private var notedPeer: UUID?
+    @ObservationIgnored private var notedSeen: Set<UUID> = []
+    @ObservationIgnored private var pendingNoteIDs: Set<UUID> = []
     @ObservationIgnored private var checking: [UUID] = []
     @ObservationIgnored private var typingPeer: UUID?
     @ObservationIgnored private var activeAt = Date.distantPast
     @ObservationIgnored private var idle: Task<Void, Never>?
     @ObservationIgnored private var sender: Task<Void, Never>?
+    @ObservationIgnored private var noteTask: Task<Void, Never>?
+    @ObservationIgnored private var noteGeneration: UInt64 = 0
     @ObservationIgnored private var worker: Task<Void, Never>?
+    @ObservationIgnored private var workerGeneration: UInt64 = 0
     @ObservationIgnored private var typing: [UUID: Bool] = [:]
     @ObservationIgnored private var dirty = false
+    @ObservationIgnored private var paused = false
     @ObservationIgnored private var closed = false
     init(
         vault: MessageVault, eligible: @escaping (UUID) -> Bool,
         sendTyping: @escaping (UUID, Bool) async throws -> Void,
-        receipts: @escaping (UUID, [UUID], [UUID]) async throws -> ChatReadReply, changed: @escaping () -> Void
+        receipts: @escaping (UUID, [UUID], [UUID]) async throws -> ChatReadReply, changed: @escaping () -> Void,
+        isBackgrounded: @escaping @Sendable () -> Bool = { false }
     ) {
-        ledger = ChatReadLedger(vault)
+        ledger = ChatReadLedger(vault, isBackgrounded: isBackgrounded)
         self.eligible = eligible
         self.sendTyping = sendTyping
         self.receipts = receipts
         self.changed = changed
+        self.isBackgrounded = isBackgrounded
     }
-    func isTyping(_ peer: UUID) -> Bool { remote[peer] != nil && eligible(peer) }
+    func isTyping(_ peer: UUID) -> Bool { !paused && remote[peer] != nil && eligible(peer) }
     func event(_ event: ChatForegroundEvent) {
         guard !closed else { return }
         switch event {
@@ -158,6 +180,7 @@ private actor ChatReadLedger {
         case let .receipts(peer): if peer == currentPeer { wake() }
         case .groupChanged, .skdmRequested: break
         case let .typing(peer, active):
+            guard !paused, !isBackgrounded() else { return }
             remote.removeValue(forKey: peer)?.cancel()
             if active && peer == currentPeer && eligible(peer) {
                 remote[peer] = Task { [weak self] in
@@ -170,7 +193,7 @@ private actor ChatReadLedger {
         }
     }
     func composer(_ peer: UUID, active: Bool) {
-        guard !closed, active ? eligible(peer) : typingPeer == peer else { return }
+        guard !closed, !paused, !isBackgrounded(), active ? eligible(peer) : typingPeer == peer else { return }
         if active && typingPeer == peer {
             if Date().timeIntervalSince(activeAt) >= 4 {
                 typing[peer] = true
@@ -197,7 +220,7 @@ private actor ChatReadLedger {
             sender = Task { [weak self] in
                 guard let self else { return }
                 defer { sender = nil }
-                while !Task.isCancelled, let (peer, value) = typing.first {
+                while !Task.isCancelled, !paused, !isBackgrounded(), let (peer, value) = typing.first {
                     typing.removeValue(forKey: peer)
                     if eligible(peer) { try? await sendTyping(peer, value) }
                 }
@@ -206,58 +229,180 @@ private actor ChatReadLedger {
     }
     func visible(_ peer: UUID, incoming: [UUID], outgoing: [UUID]) {
         let ids = Array(incoming.prefix(64)), candidates = Array(outgoing.prefix(64))
-        guard !closed, !(currentPeer == peer && seen == ids && checking == candidates) else { return }
-        let existing = currentPeer == peer ? Set(seen) : []
+        guard !closed, !paused, !isBackgrounded(),
+            !(currentPeer == peer && seen == ids && checking == candidates)
+        else { return }
         if currentPeer != peer {
             remote.values.forEach { $0.cancel() }
             remote.removeAll()
+            notedPeer = nil
+            notedSeen.removeAll()
+            pendingNoteIDs.removeAll()
+            noteGeneration &+= 1
+            noteTask?.cancel()
+            noteTask = nil
         }
         currentPeer = peer
         seen = ids
         checking = candidates
         guard eligible(peer), !ids.isEmpty || !candidates.isEmpty else { return }
-        Task { [weak self] in
-            guard let self, !closed else { return }
-            do {
-                try await ledger.note(ids.filter { !existing.contains($0) }, peer: peer)
+        let newIDs = ids.filter { !(notedPeer == peer && notedSeen.contains($0)) }
+        if newIDs.isEmpty {
+            if !candidates.isEmpty { wake() }
+            return
+        }
+        pendingNoteIDs.formUnion(newIDs)
+        drainPendingNotesIfNeeded()
+    }
+    private func drainPendingNotesIfNeeded() {
+        guard !closed, !paused, !isBackgrounded(), noteTask == nil,
+            let peer = currentPeer, eligible(peer), !pendingNoteIDs.isEmpty
+        else { return }
+        let gen = noteGeneration
+        noteTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if self.noteGeneration == gen {
+                    self.noteTask = nil
+                }
+            }
+            var notedAny = false
+            while !closed, !paused, !isBackgrounded(), !Task.isCancelled,
+                noteGeneration == gen, currentPeer == peer
+            {
+                let remaining = pendingNoteIDs.subtracting(notedPeer == peer ? notedSeen : [])
+                if remaining.isEmpty {
+                    pendingNoteIDs.removeAll()
+                    break
+                }
+                let batch = Array(remaining)
+                do {
+                    try await ledger.note(batch, peer: peer)
+                    guard !closed, !Task.isCancelled, noteGeneration == gen, currentPeer == peer else { return }
+                    if notedPeer != peer {
+                        notedPeer = peer
+                        notedSeen.removeAll()
+                    }
+                    notedSeen.formUnion(batch)
+                    pendingNoteIDs.subtract(batch)
+                    notedAny = true
+                } catch {
+                    return
+                }
+            }
+            if notedAny || !checking.isEmpty {
+                guard !closed, !Task.isCancelled, noteGeneration == gen, currentPeer == peer else { return }
                 wake()
-            } catch {}
+            }
         }
     }
     func outgoingAccepted(_ id: UUID, peer: UUID) {
         if peer == currentPeer && checking.contains(id) { wake() }
     }
+    func pauseForBackground() {
+        guard !paused else { return }
+        paused = true
+        if worker != nil || noteTask != nil {
+            dirty = true
+        }
+        workerGeneration &+= 1
+        worker?.cancel()
+        worker = nil
+        noteGeneration &+= 1
+        noteTask?.cancel()
+        noteTask = nil
+        idle?.cancel()
+        idle = nil
+        sender?.cancel()
+        sender = nil
+        remote.values.forEach { $0.cancel() }
+        remote.removeAll()
+        typing.removeAll()
+        typingPeer = nil
+    }
+    func resumeFromBackground() {
+        guard !closed, paused else { return }
+        paused = false
+        guard !isBackgrounded() else { return }
+        drainPendingNotesIfNeeded()
+        if dirty {
+            wake()
+        }
+    }
     func wake() {
         guard !closed else { return }
         dirty = true
-        guard worker == nil else { return }
+        guard !paused, !isBackgrounded(), worker == nil else { return }
+        let gen = workerGeneration
         worker = Task { [weak self] in
             guard let self else { return }
-            defer { worker = nil }
-            while dirty && !Task.isCancelled {
+            defer {
+                if self.workerGeneration == gen {
+                    self.worker = nil
+                }
+            }
+            while dirty && !paused && !closed && !isBackgrounded() && !Task.isCancelled {
                 do {
                     try await Task.sleep(for: .milliseconds(175))
+                    guard !paused, !closed, !isBackgrounded(), !Task.isCancelled else {
+                        if !closed { dirty = true }
+                        return
+                    }
                     dirty = false
                     try await flush()
-                } catch { if Task.isCancelled { return } }
+                } catch is CancellationError {
+                    if !closed { dirty = true }
+                    return
+                } catch {
+                    if Task.isCancelled || paused || closed || isBackgrounded() {
+                        if !closed { dirty = true }
+                        return
+                    }
+                }
             }
         }
     }
     private func flush() async throws {
+        guard !paused, !closed, !isBackgrounded() else {
+            if !closed { dirty = true }
+            return
+        }
+        try Task.checkCancellation()
         let peer = currentPeer
         var check: [UUID] = []
         if let peer, eligible(peer) { check = try await ledger.checking(checking, peer: peer) }
+        try Task.checkCancellation()
+        guard !paused, !closed, !isBackgrounded() else {
+            if !closed { dirty = true }
+            return
+        }
         var before: String?
         repeat {
             try Task.checkCancellation()
+            guard !paused, !closed, !isBackgrounded() else {
+                if !closed { dirty = true }
+                return
+            }
             let page = try await ledger.pending(before: before)
             var groups = page.groups
             if let peer, !check.isEmpty, groups[peer] == nil { groups[peer] = [] }
             for (recipient, pending) in groups where eligible(recipient) {
+                try Task.checkCancellation()
+                guard !paused, !closed, !isBackgrounded() else {
+                    if !closed { dirty = true }
+                    return
+                }
                 let queries = recipient == peer ? check : []
                 let reply = try await receipts(recipient, pending, queries)
                 try Task.checkCancellation()
-                if try await ledger.apply(reply, for: recipient, seen: pending, check: queries) { changed() }
+                guard !paused, !closed, !isBackgrounded() else {
+                    if !closed { dirty = true }
+                    return
+                }
+                if try await ledger.apply(reply, for: recipient, seen: pending, check: queries) {
+                    guard !paused, !closed, !isBackgrounded(), !Task.isCancelled else { return }
+                    changed()
+                }
             }
             check = []
             before = page.next
@@ -265,9 +410,20 @@ private actor ChatReadLedger {
     }
     func close() {
         closed = true
+        paused = true
+        workerGeneration &+= 1
+        noteGeneration &+= 1
+        notedPeer = nil
+        notedSeen.removeAll()
+        pendingNoteIDs.removeAll()
+        noteTask?.cancel()
+        noteTask = nil
         idle?.cancel()
+        idle = nil
         sender?.cancel()
+        sender = nil
         worker?.cancel()
+        worker = nil
         remote.values.forEach { $0.cancel() }
         remote.removeAll()
     }

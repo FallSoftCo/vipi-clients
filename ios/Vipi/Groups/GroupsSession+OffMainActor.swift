@@ -55,8 +55,8 @@ extension GroupsSession {
         unbootstrappedCache[id] = value
     }
 
-    func reloadSavedGroupsAsync() async {
-        guard !closed else { return }
+    func reloadSavedGroupsAsync(shouldAbort: (@Sendable () -> Bool)? = nil) async {
+        guard !closed, shouldAbort?() != true else { return }
         let store = self.store
         let membership = self.membership
         let latch = closedState
@@ -69,18 +69,21 @@ extension GroupsSession {
                 preferences: [UUID: GroupLocalPreferences]
             )? =
                 try? await runner.run(expectedGeneration: generation) {
-                    guard !latch.withLock({ $0 }) else { throw CancellationError() }
+                    guard !latch.withLock({ $0 }), shouldAbort?() != true else { throw CancellationError() }
                     let cached = try store.snapshots()
+                    guard !latch.withLock({ $0 }), shouldAbort?() != true else { throw CancellationError() }
                     let active = try store.activeIDs()
                     let activeGroups = cached.filter { active?.contains($0.id) ?? true }
                     let departed = cached.filter { active?.contains($0.id) == false }
+                    guard !latch.withLock({ $0 }), shouldAbort?() != true else { throw CancellationError() }
                     let unboot = Self.computeUnbootstrappedMap(
                         groups: activeGroups, membership: membership, vault: store.vault)
+                    guard !latch.withLock({ $0 }), shouldAbort?() != true else { throw CancellationError() }
                     let prefs = Self.computePreferencesMap(
                         groups: activeGroups + departed, vault: store.vault)
                     return (activeGroups, departed, unboot, prefs)
                 }
-        guard !closed, let loaded else { return }
+        guard !closed, shouldAbort?() != true, let loaded else { return }
         applyReloadedGroups(
             groups: loaded.groups, departed: loaded.departed, unbootstrapped: loaded.unbootstrapped,
             preferences: loaded.preferences, expectedPrefVersions: expectedPrefVersions)

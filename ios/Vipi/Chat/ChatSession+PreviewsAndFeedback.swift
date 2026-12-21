@@ -156,6 +156,7 @@ extension ChatSession {
         }
     }
     func configureActivity(_ vault: MessageVault) {
+        let gate = backgroundGate
         activity = ChatActivityEvents(
             vault: vault,
             eligible: { [weak self] peer in
@@ -172,7 +173,12 @@ extension ChatSession {
             receipts: { [weak self] peer, seen, check in
                 guard let self, let core else { throw CancellationError() }
                 return try await self.sendActivityReceipts(core: core, peer: peer, seen: seen, check: check)
-            }, changed: { [weak self] in try? self?.reload() })
+            },
+            changed: { [weak self] in
+                guard let self, !self.isInBackground else { return }
+                try? self.reload()
+            },
+            isBackgrounded: { gate.isInBackground })
     }
     private func sendSealedReadReceiptsIfReady(
         core: MessagingCore, peer: UUID, seen: [UUID]
