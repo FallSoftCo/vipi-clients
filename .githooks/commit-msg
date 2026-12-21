@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""Enforce Vipi commit-msg quality, sibling-audit, parity, smoke, and scope gates."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+PROD_PREFIXES = (
+    "android/app/src/main/",
+    "android/core/src/main/",
+    "ios/Vipi/",
+    "ios/VipiCore/Sources/",
+    "ios/VipiClip/",
+    "ios/VipiNotificationService/",
+)
+
+ANDROID_TEST_RE = re.compile(r"^android/[^/]+/src/(test|androidTest)/")
+IOS_TEST_PREFIXES = (
+    "ios/VipiCryptoTests/",
+    "ios/VipiCore/Tests/",
+    "ios/VipiUITests/",
+    "ios/VipiClipUITests/",
+)
+
+ANDROID_APP_FEATURE_PREFIX = "android/app/src/main/java/co/fallsoft/vipi/"
+IOS_APP_FEATURE_PREFIX = "ios/Vipi/"
+
+MAX_PROD_FILES = 12
+MAX_FEATURE_DIRS = 2
+
+SCISSORS_RE = re.compile(r"^# -+ >8 -+$")
+TRAILER_RE = re.compile(r"^([A-Za-z][A-Za-z0-9-]*):[ \t]*(.*)$")
+BUGFIX_SUBJECT_RE = re.compile(r"\b(?:fix|fixes|fixed|bug|bugfix|p0|p1)\b|rc6-", re.I)
+TEMPLATE_PLACEHOLDER_RE = re.compile(r"<[A-Za-z][^>\n]{2,}>")
+LEADING_PLACEHOLDER_RE = re.compile(
+    r"^(?:n/a|na|none|not\s+applicable|no\s+siblings?|nothing|nil|null|"
+    r"todo|tbd|wip|fixme|skip(?:ped)?|placeholder)\b",
+    re.I,
+)
+
+PLACEHOLDER_VALUES = frozenset(
+    {
+        "all",
+        "checked",
+        "done",
+        "everything",
+        "fixme",
+        "n/a",
+        "na",
+        "nil",
+        "no",
+        "no siblings",
+        "none",
+        "none needed",
+        "nope",
+        "not applicable",
+        "null",
+        "ok",
+        "pending",
+        "placeholder",
+        "same",
+        "same as above",
+        "see above",
+        "see diff",
+        "skip",
+        "skipped",
+        "tbd",
+        "todo",
+        "unknown",
+        "wip",
+        "xxx",
+        "yes",
+    }
+)
+
+
+def run_git(repo_root: Path | None, args: list[str]) -> str:
+    cmd = ["git"]
+    if repo_root is not None:
+        cmd.extend(["-C", str(repo_root)])
+    cmd.extend(args)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or "git command failed"
+        raise RuntimeError(f"{' '.join(cmd)} failed: {detail}")
+    return result.stdout
+
+
+def strip_git_comments(raw_message: str) -> list[str]:
+    kept: list[str] = []
+    for line in raw_message.splitlines():
+        if SCISSORS_RE.match(line):
+            break
+        if line.startswith("#"):
+            continue
+        kept.append(line.rstrip("\r"))
+    return kept
+
+
+def parse_message(raw_message: str) -> tuple[str, dict[str, str]]:
+    lines = strip_git_comments(raw_message)
+    subject = ""
+    subject_idx = -1
+    for idx, line in enumerate(lines):
+        if line.strip():
+            subject = line.strip()
+            subject_idx = idx
+            break
+
+    trailers: dict[str, str] = {}
+    if subject_idx >= 0:
+        for line in lines[subject_idx + 1 :]:
+            match = TRAILER_RE.match(line)
+            if match:
+                key = match.group(1).lower()
+                trailers[key] = match.group(2).strip()
+    return subject, trailers
+
+
+def is_concrete_value(value: str | None) -> bool:
+    if value is None:
+        return False
+    stripped = value.strip()
+    if not stripped:
+        return False
+    if stripped.startswith("<") and stripped.endswith(">"):
+        return False
+    if TEMPLATE_PLACEHOLDER_RE.search(stripped):
+        return False
+    normalized = re.sub(r"\s+", " ", stripped.lower()).strip(" .:-_!?()[];,/\\")
+    if not normalized or normalized in PLACEHOLDER_VALUES:
+        return False
+    if LEADING_PLACEHOLDER_RE.match(normalized):
+        return False
+    compact = re.sub(r"\s+", "", stripped)
+    alnum_count = sum(1 for ch in stripped if ch.isalnum())
+    return len(compact) >= 4 and alnum_count >= 3
+
+
+def is_merge_or_revert(repo_root: Path, subject: str) -> bool:
+    for ref_file in ("MERGE_HEAD", "REVERT_HEAD"):
+        result = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "--git-path", ref_file],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode == 0:
+            candidate = Path(result.stdout.strip())
+            if not candidate.is_absolute():
+                candidate = repo_root / candidate
+            if candidate.exists():
+                return True
+    if subject.startswith("Merge ") or subject.startswith('Revert "'):
+        return True
+    return False
+
+
+def is_prod_file(path: str) -> bool:
+    return path.startswith(PROD_PREFIXES)
+
+
+def is_test_file(path: str) -> bool:
+    return bool(ANDROID_TEST_RE.match(path)) or path.startswith(IOS_TEST_PREFIXES)
+
+
+def feature_dir_for_prod_file(path: str) -> str:
+    if path.startswith(IOS_APP_FEATURE_PREFIX):
+        rel = path[len(IOS_APP_FEATURE_PREFIX) :]
+        if "/" in rel:
+            return f"ios/Vipi/{rel.split('/', 1)[0]}"
+        return "ios/Vipi"
+    if path.startswith(ANDROID_APP_FEATURE_PREFIX):
+        rel = path[len(ANDROID_APP_FEATURE_PREFIX) :]
+        if "/" in rel:
+            return f"{ANDROID_APP_FEATURE_PREFIX}{rel.split('/', 1)[0]}"
+        return ANDROID_APP_FEATURE_PREFIX.rstrip("/")
+    if path.startswith("android/core/src/main/"):
+        return "android/core"
+    if path.startswith("ios/VipiCore/Sources/"):
+        return "ios/VipiCore"
+    if path.startswith("ios/VipiClip/"):
+        return "ios/VipiClip"
+    if path.startswith("ios/VipiNotificationService/"):
+        return "ios/VipiNotificationService"
+    return path.rsplit("/", 1)[0] if "/" in path else path
+
+
+def run_blast_radius(repo_root: Path) -> dict[str, object]:
+    script = repo_root / "scripts/check-blast-radius.py"
+    if not script.is_file():
+        raise RuntimeError(f"Required blast-radius script missing: {script}")
+    result = subprocess.run(
+        [sys.executable, str(script), "--staged", "--json"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or "unknown error"
+        raise RuntimeError(f"check-blast-radius.py failed: {detail}")
+    return json.loads(result.stdout)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print("Usage: commit-msg <path-to-commit-msg-file>", file=sys.stderr)
+        return 2
+
+    msg_path = Path(args[0])
+    try:
+        raw_message = msg_path.read_text(encoding="utf-8")
+        repo_root = Path(
+            run_git(None, ["rev-parse", "--show-toplevel"]).strip()
+        ).resolve()
+    except (OSError, RuntimeError) as exc:
+        print(f"[commit-msg] ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    subject, trailers = parse_message(raw_message)
+    if is_merge_or_revert(repo_root, subject):
+        return 0
+
+    try:
+        staged_output = run_git(
+            repo_root, ["diff", "--cached", "--name-only", "--no-renames"]
+        )
+    except RuntimeError as exc:
+        print(f"[commit-msg] ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    staged_files = sorted(
+        {
+            line.strip().replace("\\", "/")
+            for line in staged_output.splitlines()
+            if line.strip()
+        }
+    )
+    prod_files = [f for f in staged_files if is_prod_file(f)]
+    if not prod_files:
+        return 0
+
+    test_files = [f for f in staged_files if is_test_file(f)]
+    feature_dirs = sorted({feature_dir_for_prod_file(f) for f in prod_files})
+
+    try:
+        blast = run_blast_radius(repo_root)
+    except (RuntimeError, json.JSONDecodeError) as exc:
+        print(f"[commit-msg] ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    errors: list[str] = []
+    suggested_trailers: list[str] = []
+
+    has_no_test_reason = is_concrete_value(trailers.get("no-test-reason"))
+
+    # 1. Test or explicit No-Test-Reason.
+    if not test_files and not has_no_test_reason:
+        errors.append(
+            "Production code staged without a staged test file "
+            "(android/*/src/test/, android/*/src/androidTest/, ios/VipiCryptoTests/, "
+            "ios/VipiCore/Tests/, ios/VipiUITests/) or `No-Test-Reason: <reason>`."
+        )
+        suggested_trailers.append("No-Test-Reason: <why no test file changed>")
+
+    # 2. Concrete Siblings-Checked inventory.
+    if not is_concrete_value(trailers.get("siblings-checked")):
+        errors.append(
+            "Missing concrete non-placeholder `Siblings-Checked: <sites/branches>` "
+            "trailer (empty, N/A, none, todo, etc. are rejected)."
+        )
+        suggested_trailers.append("Siblings-Checked: <callers, branches, 1->0 audited>")
+
+    # 3. Single-platform parity risk.
+    if bool(blast.get("is_single_platform_parity_risk")):
+        if not is_concrete_value(trailers.get("single-platform-reason")):
+            risk_seams = ", ".join(str(s) for s in blast.get("parity_risk_seams", []))
+            errors.append(
+                f"Single-platform edit in cross-platform seam(s) [{risk_seams}] "
+                "without twin platform / qa/protocol/ changes or "
+                "`Single-Platform-Reason: <reason>`."
+            )
+            suggested_trailers.append(
+                "Single-Platform-Reason: <why twin platform / vectors unchanged>"
+            )
+
+    # 4. Real-device smoke requirement.
+    if bool(blast.get("requires_device_smoke")):
+        has_smoke = is_concrete_value(trailers.get("device-smoke"))
+        has_deferred = is_concrete_value(trailers.get("deferred-device-smoke"))
+        if not (has_smoke or has_deferred):
+            smoke_seams = ", ".join(str(s) for s in blast.get("device_smoke_seams", []))
+            errors.append(
+                f"UI/lifecycle seam(s) [{smoke_seams}] require "
+                "`Device-Smoke: <device + flow + result>` or "
+                "`Deferred-Device-Smoke: <reason>`."
+            )
+            suggested_trailers.append(
+                "Device-Smoke: <device + flow + 0 crashes/cpu_resource/ANRs>"
+            )
+
+    # 5. Bugfix causal red-green proof.
+    if BUGFIX_SUBJECT_RE.search(subject):
+        has_red_green = is_concrete_value(trailers.get("red-green"))
+        if not (has_red_green or has_no_test_reason):
+            errors.append(
+                "Bugfix subject requires `Red-Green: <result>` "
+                "(e.g. from scripts/verify-red-green.py) or `No-Test-Reason: <reason>`."
+            )
+            suggested_trailers.append(
+                "Red-Green: <verify-red-green.py base-fail / fix-pass summary>"
+            )
+
+    # 6. Anti-mega-commit cap.
+    if len(prod_files) > MAX_PROD_FILES or len(feature_dirs) > MAX_FEATURE_DIRS:
+        if not is_concrete_value(trailers.get("batch-reason")):
+            errors.append(
+                f"Mega-commit cap exceeded: {len(prod_files)} prod file(s) "
+                f"(max {MAX_PROD_FILES}) across {len(feature_dirs)} feature dir(s) "
+                f"(max {MAX_FEATURE_DIRS}: {', '.join(feature_dirs)}). "
+                "Split into vertical slices or add `Batch-Reason: <reason>`."
+            )
+            suggested_trailers.append(
+                "Batch-Reason: <why these files must land atomically>"
+            )
+
+    if errors:
+        print(
+            f"[commit-msg] Commit blocked ({len(errors)} violation(s)):",
+            file=sys.stderr,
+        )
+        for idx, err in enumerate(errors, start=1):
+            print(f"  {idx}. {err}", file=sys.stderr)
+        print("\nAdd the missing trailer(s) to the commit body:", file=sys.stderr)
+        for line in suggested_trailers:
+            print(f"  {line}", file=sys.stderr)
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

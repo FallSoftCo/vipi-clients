@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+has_android=0
+has_android_res=0
+has_ios=0
+has_ios_xcstrings=0
+has_scripts_or_qa=0
+staged_existing=()
+staged_ios_swift=()
+
+while IFS= read -r path; do
+  [[ -z "$path" ]] && continue
+  if [[ -e "$path" || -L "$path" ]]; then
+    staged_existing+=("$path")
+  fi
+  case "$path" in
+    android/*)
+      has_android=1
+      case "$path" in
+        android/*/res/* | android/res/* | */src/*/res/*)
+          has_android_res=1
+          ;;
+      esac
+      ;;
+  esac
+  case "$path" in
+    ios/*)
+      has_ios=1
+      case "$path" in
+        *.xcstrings)
+          has_ios_xcstrings=1
+          ;;
+        *.swift)
+          if [[ -f "$path" ]]; then
+            staged_ios_swift+=("$path")
+          fi
+          ;;
+      esac
+      ;;
+  esac
+  case "$path" in
+    scripts/* | qa/*)
+      has_scripts_or_qa=1
+      ;;
+  esac
+done < <(git diff --cached --name-only --no-renames)
+
+if [[ "${#staged_existing[@]}" -gt 0 ]]; then
+  unstaged_drift="$(git diff --name-only -- "${staged_existing[@]}")"
+  if [[ -n "$unstaged_drift" ]]; then
+    echo "[pre-commit] ERROR: Partial staging detected on staged file(s):" >&2
+    while IFS= read -r drift_path; do
+      [[ -n "$drift_path" ]] && printf '  - %s\n' "$drift_path" >&2
+    done <<< "$unstaged_drift"
+    echo "[pre-commit] Stage all hunks with 'git add' so checks validate the exact commit snapshot (read-only guard; never auto-stashing)." >&2
+    exit 1
+  fi
+fi
+
+if [[ "$has_android" -eq 1 ]]; then
+  echo "[pre-commit] Running check-android-architecture.py..."
+  python3 "$REPO_ROOT/scripts/check-android-architecture.py"
+fi
+
+if [[ "$has_ios" -eq 1 ]]; then
+  echo "[pre-commit] Running check-ios-structure.py --skip-swift-format..."
+  python3 "$REPO_ROOT/scripts/check-ios-structure.py" --skip-swift-format
+
+  if [[ "${#staged_ios_swift[@]}" -gt 0 ]] \
+    && [[ -f "$REPO_ROOT/ios/.swift-format" ]] \
+    && command -v xcrun >/dev/null 2>&1 \
+    && xcrun --find swift-format >/dev/null 2>&1; then
+    echo "[pre-commit] Running xcrun swift-format lint --strict on staged Swift files..."
+    xcrun swift-format lint --strict \
+      --configuration "$REPO_ROOT/ios/.swift-format" \
+      "${staged_ios_swift[@]}"
+  fi
+fi
+
+if [[ "$has_android_res" -eq 1 || "$has_ios_xcstrings" -eq 1 ]]; then
+  echo "[pre-commit] Running check-i18n-parity.py..."
+  python3 "$REPO_ROOT/scripts/check-i18n-parity.py"
+fi
+
+if [[ "$has_scripts_or_qa" -eq 1 ]]; then
+  if [[ -f "$REPO_ROOT/scripts/test-quality-gates.py" ]]; then
+    echo "[pre-commit] Running test-quality-gates.py..."
+    python3 "$REPO_ROOT/scripts/test-quality-gates.py"
+  fi
+  if [[ -f "$REPO_ROOT/scripts/test-hooks-and-blast-radius.py" ]]; then
+    echo "[pre-commit] Running test-hooks-and-blast-radius.py..."
+    python3 "$REPO_ROOT/scripts/test-hooks-and-blast-radius.py"
+  fi
+fi
+
+if [[ -f "$REPO_ROOT/scripts/check-blast-radius.py" ]]; then
+  echo "[pre-commit] Blast-radius summary:"
+  python3 "$REPO_ROOT/scripts/check-blast-radius.py" --staged
+fi
