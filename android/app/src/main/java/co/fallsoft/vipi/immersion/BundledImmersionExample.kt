@@ -245,6 +245,13 @@ internal fun BundledImmersionExample(
             }
         }
         ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
-        SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmup) }
+        SpeechPreparationHelp(
+            speech.state,
+            speech.error,
+            target = target,
+            downloadsEnabled = downloadsEnabled,
+        ) {
+            speech.prepare(warmup)
+        }
     }
 }

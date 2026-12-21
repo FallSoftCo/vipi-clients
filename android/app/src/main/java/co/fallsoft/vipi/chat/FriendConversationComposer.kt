@@ -61,6 +61,7 @@ import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.SpeechNoticeDedupe
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
+import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.MediaComposer
@@ -68,7 +69,6 @@ import co.fallsoft.vipi.media.VoiceComposer
 import co.fallsoft.vipi.notifications.ReplyNotificationCard
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.SpeechPlayback
-import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.VipiPalettes
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -299,8 +299,7 @@ internal fun FriendConversationComposer(
                     Text(stringResource(R.string.lookup_download))
                 }
             ConversationVoiceUpgradeBanner(target, speech, compact, downloadsEnabled)
-            if (showVoiceHelp || speech.state == SpeechState.UNAVAILABLE)
-                SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+            FriendSpeechPreparationBanner(target, downloadsEnabled, speech, showVoiceHelp, warmups)
             FriendSpeechStatusNotice(speech, showVoiceHelp, state.bubbleFailures, compact)
             // A failed security check must not hide the current connection or
             // persistence explanation. Keep distinct actionable errors clearly
@@ -579,6 +578,34 @@ internal fun FriendConversationComposer(
             }
         }
     }
+}
+
+@Composable
+private fun FriendSpeechPreparationBanner(
+    target: String,
+    downloadsEnabled: Boolean,
+    speech: SpeechPlayback,
+    showVoiceHelp: Boolean,
+    warmups: Map<String, String>,
+) {
+    val context = LocalContext.current
+    if (
+        shouldShowSpeechPreparationHelp(
+            context = context,
+            target = target,
+            showVoiceHelp = showVoiceHelp,
+            speechState = speech.state,
+            downloadsEnabled = downloadsEnabled,
+        )
+    )
+        SpeechPreparationHelp(
+            speech.state,
+            speech.error,
+            target = target,
+            downloadsEnabled = downloadsEnabled,
+        ) {
+            speech.prepare(warmups)
+        }
 }
 
 @Composable

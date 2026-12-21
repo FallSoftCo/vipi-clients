@@ -280,7 +280,7 @@ internal fun ImmersionTutorialContent(
             stringResource(R.string.tutorial_preparing_voice),
             style = MaterialTheme.typography.bodyMedium,
         )
-    SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+    SpeechPreparationHelp(speech.state, speech.error, target = target) { speech.prepare(warmups) }
 }
 
 @Composable

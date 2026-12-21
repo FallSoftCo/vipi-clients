@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -226,6 +227,7 @@ internal object NeuralVoiceStore {
         synchronized(stateLock) {
             if (activeJobs[language]?.isActive == true) return true
             val epoch = nextEpochLocked(language)
+            publishState(language, NeuralVoiceState.Downloading(0f), epoch)
             activeJobs[language] = scope.launch {
                 val alreadyInstalled =
                     withContext(Dispatchers.IO) { installedFiles(app, language) != null }
@@ -238,7 +240,6 @@ internal object NeuralVoiceStore {
                     )
                     return@launch
                 }
-                publishState(language, NeuralVoiceState.Downloading(0f), epoch)
                 try {
                     downloadSpec(app, spec, language, epoch) { progress ->
                         publishState(language, NeuralVoiceState.Downloading(progress), epoch)
@@ -364,6 +365,37 @@ internal object NeuralVoiceStore {
     fun hasGoogleTtsEngine(context: Context): Boolean =
         GOOGLE_TTS_ENGINE in installedTtsEnginePackages(context.applicationContext)
 
+    internal var isMainLooperForTest: (() -> Boolean)? = null
+
+    internal fun publishStateForTest(
+        language: String,
+        state: NeuralVoiceState,
+        bumpRevision: Boolean = false,
+    ) {
+        val epoch = synchronized(stateLock) { nextEpochLocked(language) }
+        publishState(language, state, epoch, bumpRevision)
+    }
+
+    internal fun resetLanguageStateForTest(language: String) {
+        synchronized(stateLock) {
+            nextEpochLocked(language)
+            hydratedLanguages.remove(language)
+            hydratingLanguages.remove(language)
+            _statesFlow.value = _statesFlow.value - language
+        }
+        states.remove(language)
+    }
+
+    private fun isOnMainLooper(): Boolean =
+        isMainLooperForTest?.invoke()
+            ?: try {
+                val mainLooper = Looper.getMainLooper()
+                mainLooper != null && Looper.myLooper() == mainLooper
+            } catch (_: RuntimeException) {
+                // Plain JVM unit tests do not stub android.os.Looper.
+                false
+            }
+
     private fun publishState(
         language: String,
         state: NeuralVoiceState,
@@ -375,10 +407,16 @@ internal object NeuralVoiceStore {
             hydratedLanguages.add(language)
             _statesFlow.value = _statesFlow.value + (language to state)
         }
-        scope.launch(uiDispatcher) {
-            if (!isEpochCurrent(language, expectedEpoch)) return@launch
+        if (isOnMainLooper()) {
+            if (!isEpochCurrent(language, expectedEpoch)) return
             states[language] = state
             if (bumpRevision) revision++
+        } else {
+            scope.launch(uiDispatcher) {
+                if (!isEpochCurrent(language, expectedEpoch)) return@launch
+                states[language] = state
+                if (bumpRevision) revision++
+            }
         }
     }
 

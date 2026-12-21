@@ -74,6 +74,48 @@ internal class SpeechPrewarmQueue(private val maxSize: Int = 12) {
     }
 }
 
+/**
+ * Whether missing-voice copy/controls should prompt the user to download a system TTS voice.
+ * Suppressed while Vipi's curated Piper neural voice pack for the language is actively downloading.
+ */
+internal fun shouldShowSystemVoiceDownloadNeeded(
+    hasNeuralVoiceCatalogEntry: Boolean,
+    neuralVoiceState: NeuralVoiceState,
+    downloadsEnabled: Boolean = true,
+): Boolean =
+    !(downloadsEnabled &&
+        hasNeuralVoiceCatalogEntry &&
+        neuralVoiceState is NeuralVoiceState.Downloading)
+
+internal fun shouldShowSystemVoiceDownloadNeeded(
+    context: Context,
+    target: String,
+    downloadsEnabled: Boolean = true,
+): Boolean =
+    shouldShowSystemVoiceDownloadNeeded(
+        hasNeuralVoiceCatalogEntry = NeuralVoiceCatalog.forLanguage(target) != null,
+        neuralVoiceState = NeuralVoiceStore.stateFor(context, target),
+        downloadsEnabled = downloadsEnabled,
+    )
+
+internal fun resolveSpeechPlaybackError(
+    rawError: String?,
+    isSystemVoicePrompt: Boolean,
+    hasNeuralVoiceCatalogEntry: Boolean,
+    neuralVoiceState: NeuralVoiceState,
+): String? =
+    if (
+        isSystemVoicePrompt &&
+            !shouldShowSystemVoiceDownloadNeeded(
+                hasNeuralVoiceCatalogEntry = hasNeuralVoiceCatalogEntry,
+                neuralVoiceState = neuralVoiceState,
+            )
+    ) {
+        null
+    } else {
+        rawError
+    }
+
 /** Conversation-scoped: one prepared pair, one player, never a player per word. */
 internal class SpeechPlayback(
     context: Context,
@@ -138,8 +180,24 @@ internal class SpeechPlayback(
     override var state by mutableStateOf(SpeechState.PREPARING)
         private set
 
-    override var error by mutableStateOf<String?>(null)
-        private set
+    private var rawError by mutableStateOf<String?>(null)
+    private var rawErrorIsSystemVoicePrompt by mutableStateOf(false)
+
+    override val error: String?
+        get() =
+            if (!rawErrorIsSystemVoicePrompt) rawError
+            else
+                resolveSpeechPlaybackError(
+                    rawError = rawError,
+                    isSystemVoicePrompt = true,
+                    hasNeuralVoiceCatalogEntry = NeuralVoiceCatalog.forLanguage(target) != null,
+                    neuralVoiceState = NeuralVoiceStore.stateFor(context, target),
+                )
+
+    private fun setError(message: String?, isSystemVoicePrompt: Boolean = false) {
+        rawError = message
+        rawErrorIsSystemVoicePrompt = message != null && isSystemVoicePrompt
+    }
 
     var needsBetterVoice by mutableStateOf(false)
         private set
@@ -238,7 +296,7 @@ internal class SpeechPlayback(
             pair = LocalSpeechPair(context, target, target)
         }
         state = SpeechState.PREPARING
-        error = null
+        setError(null)
         preparation =
             scope.launch(Dispatchers.Main.immediate) {
                 if (autoDownloadNeuralVoice) {
@@ -268,7 +326,10 @@ internal class SpeechPlayback(
                         }
                     }
                 }
-                suspend fun tryEnableHumanOnlyFallback(unavailableError: String) {
+                suspend fun tryEnableHumanOnlyFallback(
+                    unavailableError: String,
+                    isSystemVoiceDownloadPrompt: Boolean = false,
+                ) {
                     val humanInstalled =
                         withContext(Dispatchers.IO) {
                             NativePronunciationStore.isCoreInstalled(context, target)
@@ -278,12 +339,15 @@ internal class SpeechPlayback(
                     if (humanInstalled) {
                         hasNeuralTts = false
                         ready = true
-                        error = null
+                        setError(null)
                         state = SpeechState.READY
                     } else {
                         hasNeuralTts = false
                         ready = false
-                        error = unavailableError
+                        setError(
+                            unavailableError,
+                            isSystemVoicePrompt = isSystemVoiceDownloadPrompt,
+                        )
                         state = SpeechState.UNAVAILABLE
                     }
                 }
@@ -309,7 +373,8 @@ internal class SpeechPlayback(
                         context.getString(
                             R.string.voice_download_needed,
                             languageName(missing.language),
-                        )
+                        ),
+                        isSystemVoiceDownloadPrompt = true,
                     )
                 } catch (_: Exception) {
                     tryEnableHumanOnlyFallback(context.getString(R.string.voices_not_ready))
@@ -322,6 +387,12 @@ internal class SpeechPlayback(
             require(BuildConfig.DEBUG)
             field = value
         }
+
+    private fun setMissingSystemVoiceError() =
+        setError(
+            context.getString(R.string.voice_download_needed, languageName(target)),
+            isSystemVoicePrompt = true,
+        )
 
     override fun failureMessage(): String = error ?: context.getString(R.string.audio_play_failed)
 
@@ -541,7 +612,7 @@ internal class SpeechPlayback(
         activePronunciationLabel = null
         activePronunciationMessageId = null
         state = SpeechState.RENDERING
-        error = null
+        setError(null)
         rendering =
             scope.launch(Dispatchers.Main.immediate) {
                 try {
@@ -561,8 +632,7 @@ internal class SpeechPlayback(
                     if (closed || request != epoch) throw CancellationException("Playback stopped")
                     if (planned == null && !hasNeuralTts) {
                         stopInternal(resetCadence = false)
-                        error =
-                            context.getString(R.string.voice_download_needed, languageName(target))
+                        setMissingSystemVoiceError()
                         return@launch
                     }
                     val playbackRate =
@@ -658,11 +728,7 @@ internal class SpeechPlayback(
                         if (first == null) {
                             if (request == epoch && !hasNeuralTts) {
                                 stopInternal(resetCadence = false)
-                                error =
-                                    context.getString(
-                                        R.string.voice_download_needed,
-                                        languageName(target),
-                                    )
+                                setMissingSystemVoiceError()
                             }
                             return@coroutineScope
                         }
@@ -670,7 +736,7 @@ internal class SpeechPlayback(
                             throw CancellationException("Playback stopped")
                         if (!requestFocus(request)) {
                             stop()
-                            error = context.getString(R.string.audio_busy)
+                            setError(context.getString(R.string.audio_busy))
                             return@coroutineScope
                         }
                         val requireHumanSlow =
@@ -756,7 +822,7 @@ internal class SpeechPlayback(
                 } catch (_: TimeoutCancellationException) {
                     if (request == epoch) {
                         stop()
-                        error = context.getString(R.string.audio_play_failed)
+                        setError(context.getString(R.string.audio_play_failed))
                     }
                 } catch (cancelled: CancellationException) {
                     if (request == epoch) stop()
@@ -769,7 +835,7 @@ internal class SpeechPlayback(
                     )
                     if (request == epoch) {
                         stop()
-                        error = context.getString(R.string.audio_play_failed)
+                        setError(context.getString(R.string.audio_play_failed))
                     }
                 }
             }

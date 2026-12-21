@@ -38,6 +38,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner
+import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -457,9 +458,14 @@ internal fun hasFriendConversationStatus(
     hasReplyInvitation ||
         rejectedDraftEdit ||
         messageTooLong ||
-        showVoiceHelp ||
+        shouldShowSpeechPreparationHelp(
+            context = context,
+            target = target,
+            showVoiceHelp = showVoiceHelp,
+            speechState = speech.state,
+            downloadsEnabled = downloadsEnabled,
+        ) ||
         hasConversationVoiceUpgradeBanner(context, target, speech, downloadsEnabled) ||
-        speech.state == SpeechState.UNAVAILABLE ||
         error != null ||
         chat.notice != null ||
         translation?.preparationFailed == true ||

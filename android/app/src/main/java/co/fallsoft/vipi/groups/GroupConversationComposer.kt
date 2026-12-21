@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -86,11 +87,11 @@ import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
-import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -196,6 +197,7 @@ internal fun GroupMessageRow(
     chat: ChatSession? = null,
     plans: CollabPlanSheetState? = null,
 ) {
+    val context = LocalContext.current
     val motionEnabled = rememberVipiMotionEnabled()
     val density = LocalDensity.current
     val knownMemberName =
@@ -606,6 +608,7 @@ internal fun GroupConversationComposer(
     onOpenTabSplit: (() -> Unit)? = null,
     plans: CollabPlanSheetState? = null,
 ) {
+    val context = LocalContext.current
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
     val lensController =
@@ -618,8 +621,23 @@ internal fun GroupConversationComposer(
     }
     Column {
         ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
-        if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
-            SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+        if (
+            shouldShowSpeechPreparationHelp(
+                context = context,
+                target = target,
+                showVoiceHelp = voiceHelp,
+                speechState = speech.state,
+                downloadsEnabled = downloadsEnabled,
+            )
+        )
+            SpeechPreparationHelp(
+                speech.state,
+                speech.error,
+                target = target,
+                downloadsEnabled = downloadsEnabled,
+            ) {
+                speech.prepare(warmups)
+            }
         if (actionError)
             Text(
                 stringResource(R.string.message_react_unavailable),

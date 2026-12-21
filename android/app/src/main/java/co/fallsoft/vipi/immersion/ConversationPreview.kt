@@ -15,7 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.speech.NeuralVoiceState
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.speech.shouldShowSystemVoiceDownloadNeeded
 
 /**
  * Authored onboarding UI inputs, selected by the language the user speaks. These are not practice
@@ -153,15 +155,54 @@ internal object SpeechNoticeDedupe {
     }
 }
 
+internal fun shouldShowSpeechPreparationHelp(
+    showVoiceHelp: Boolean,
+    speechState: SpeechState,
+    hasNeuralVoiceCatalogEntry: Boolean,
+    neuralVoiceState: NeuralVoiceState,
+    downloadsEnabled: Boolean = true,
+): Boolean =
+    (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) &&
+        shouldShowSystemVoiceDownloadNeeded(
+            hasNeuralVoiceCatalogEntry = hasNeuralVoiceCatalogEntry,
+            neuralVoiceState = neuralVoiceState,
+            downloadsEnabled = downloadsEnabled,
+        )
+
+internal fun shouldShowSpeechPreparationHelp(
+    context: Context,
+    target: String,
+    showVoiceHelp: Boolean,
+    speechState: SpeechState,
+    downloadsEnabled: Boolean = true,
+): Boolean =
+    (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) &&
+        shouldShowSystemVoiceDownloadNeeded(
+            context = context,
+            target = target,
+            downloadsEnabled = downloadsEnabled,
+        )
+
 /** Actionable recovery when a selected pair cannot prepare offline speech. */
 @Composable
 internal fun SpeechPreparationHelp(
     state: SpeechState,
     error: String?,
     openSettings: (() -> Boolean)? = null,
+    target: String? = null,
+    downloadsEnabled: Boolean = true,
     retry: () -> Unit,
 ) {
     val context = LocalContext.current
+    if (
+        target != null &&
+            !shouldShowSystemVoiceDownloadNeeded(
+                context = context,
+                target = target,
+                downloadsEnabled = downloadsEnabled,
+            )
+    )
+        return
     var settingsError by remember { mutableStateOf(false) }
     error?.let { Text(it, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     if (state == SpeechState.UNAVAILABLE) {
