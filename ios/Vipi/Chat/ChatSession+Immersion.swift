@@ -66,7 +66,7 @@ extension ChatSession {
     }
 
     func owner(for pair: TranslationPair) -> ConversationImmersion? {
-        guard pair.valid, let services = translationServices else { return nil }
+        guard !closed, pair.valid, let services = translationServices else { return nil }
         if let existing = translationOwners[pair] { return existing }
         let owner = services.makeOwner()
         owner.attachBackgroundGate(backgroundGate)
@@ -75,23 +75,39 @@ extension ChatSession {
         }
         if let vault { owner.attachCache(vault) }
         translationOwners[pair] = owner
-        let mode = translationMode
-        translationOwnerTasks[pair] = Task { @MainActor [weak self, weak owner] in
-            guard let self, let owner, !self.closed else { return }
-            await owner.configure(pair: pair, mode: mode)
-        }
+        scheduleOwnerConfigureAndRefresh(owner, pair: pair, mode: translationMode)
         return owner
+    }
+
+    private func scheduleOwnerConfigureAndRefresh(
+        _ owner: ConversationImmersion, pair: TranslationPair, mode: ImmersionMode
+    ) {
+        translationOwnerTasks[pair]?.cancel()
+        translationOwnerTasks[pair] = Task { @MainActor [weak self, weak owner] in
+            guard let self, let owner, !self.closed, !Task.isCancelled else { return }
+            await owner.configure(pair: pair, mode: mode)
+            guard !self.closed, !Task.isCancelled else { return }
+            await owner.refreshAvailability()
+        }
     }
 
     func refreshActiveTranslationOwner(replay: Bool) {
         translationReplay?.cancel()
         translationReplay = nil
         let activePair = pair(for: activeConversation)
+        let existed = translationOwners[activePair] != nil
         let owner = owner(for: activePair)
         translationOwner = owner
-        if let owner {
+        if let owner, existed {
             let mode = translationMode
-            Task { @MainActor [weak owner] in await owner?.configure(pair: activePair, mode: mode) }
+            if owner.pair != activePair || owner.mode != mode {
+                scheduleOwnerConfigureAndRefresh(owner, pair: activePair, mode: mode)
+            } else if owner.availability == .checking, translationOwnerTasks[activePair] == nil {
+                translationOwnerTasks[activePair] = Task { @MainActor [weak self, weak owner] in
+                    guard let self, let owner, !self.closed, !Task.isCancelled else { return }
+                    await owner.refreshAvailability()
+                }
+            }
         }
         if replay { replayTranslations() }
     }
@@ -116,6 +132,23 @@ extension ChatSession {
             let language = NotificationLanguage(
                 source: translationSource, target: translationDefaultTarget, full: translationMode == .fullMessages)
             try vault.put("local", "notification-language", JSONEncoder().encode(language))
+        }
+    }
+
+    private func syncActiveTranslationOwner(
+        activePair: TranslationPair, mode: ImmersionMode, forceRefresh: Bool
+    ) async {
+        let owner = owner(for: activePair)
+        translationOwner = owner
+        guard let owner else { return }
+        if owner.pair != activePair || owner.mode != mode {
+            translationOwnerTasks.removeValue(forKey: activePair)?.cancel()
+            await owner.configure(pair: activePair, mode: mode)
+            guard !closed, !Task.isCancelled else { return }
+            await owner.refreshAvailability()
+        } else if forceRefresh || owner.availability == .checking || owner.availability == .downloadable {
+            translationOwnerTasks.removeValue(forKey: activePair)?.cancel()
+            await owner.refreshAvailability()
         }
     }
 
@@ -152,18 +185,16 @@ extension ChatSession {
                 translationOwners.removeValue(forKey: key)
             }
         }
+        let activePair = self.pair(for: activeConversation)
         if modeChanged {
-            for (key, owner) in translationOwners {
-                Task { @MainActor [weak owner] in await owner?.configure(pair: key, mode: mode) }
+            for (key, owner) in translationOwners where key != activePair {
+                scheduleOwnerConfigureAndRefresh(owner, pair: key, mode: mode)
             }
         }
-        if sourceChanged || defaultChanged || modeChanged || servicesChanged { translationGeneration += 1 }
-        let activePair = self.pair(for: activeConversation)
-        let owner = owner(for: activePair)
-        if let owner, owner.pair != activePair || owner.mode != mode {
-            await owner.configure(pair: activePair, mode: mode)
-        }
-        translationOwner = owner
+        let changed = sourceChanged || defaultChanged || modeChanged || servicesChanged
+        if changed { translationGeneration += 1 }
+        await syncActiveTranslationOwner(activePair: activePair, mode: mode, forceRefresh: changed)
+        guard !closed, !Task.isCancelled else { return }
         replayTranslations()
     }
     /// Catch up each thread through its own conversation language owner. The

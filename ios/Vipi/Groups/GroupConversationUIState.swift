@@ -84,4 +84,11 @@ import VipiCore
     init(immersion: ConversationImmersion) {
         self.immersion = immersion
     }
+
+    func bindDownloadCompletion() {
+        downloadCoordinator.onCompleted = { [weak self] in
+            guard let immersion = self?.immersion else { return }
+            Task { await immersion.refreshAvailability() }
+        }
+    }
 }

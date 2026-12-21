@@ -739,6 +739,23 @@ public enum TabSplitCurrency: Sendable {
         prefixSymbol(for: currency) ?? (currency.uppercased() + " ")
     }
 
+    /// Picker display label avoiding doubled ISO codes (e.g. `"$ USD"`, `"KWD"`, `"CHF"`, `"SAR"`).
+    public static func pickerLabel(for currency: String) -> String {
+        let code = currency.uppercased()
+        let sym = symbol(for: code).trimmingCharacters(in: .whitespaces)
+        return sym.caseInsensitiveCompare(code) == .orderedSame ? code : "\(sym) \(code)"
+    }
+
+    /// Zero-value decimal input placeholder matching the currency's minor exponent
+    /// (`"0"` for JPY, `"0.000"` for KWD, `"0.00"` for USD).
+    public static func amountPlaceholder(for currency: String) -> String {
+        switch minorExponent(for: currency) {
+        case 0: return "0"
+        case 3: return "0.000"
+        default: return "0.00"
+        }
+    }
+
     /// Plain ASCII decimal string (`"35.50"`, `"1200"` for JPY, `"10.500"` for KWD) without thousands separators.
     public static func decimalString(minor: Int64, currency: String) -> String {
         let sign = minor < 0 ? "-" : ""

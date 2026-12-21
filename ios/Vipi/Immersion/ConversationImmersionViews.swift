@@ -45,8 +45,12 @@ private struct TranslationDirectionTask: View {
                             prepared = true
                             while !Task.isCancelled, let active = await immersion.waitForNextRequest(for: pair) {
                                 immersion.armDeadline(for: active)
-                                let result = try await session.translate(active.text)
-                                await immersion.finish(active, translation: result.targetText)
+                                let translated = try await BergamotTextGuard.translatePreservingLiterals(
+                                    active.text
+                                ) {
+                                    try await session.translate($0).targetText
+                                }
+                                await immersion.finish(active, translation: translated)
                             }
                         } catch is CancellationError {
                             if let active = immersion.activeRequest(for: pair) {

@@ -250,6 +250,7 @@ struct FriendConversationView: View {
                         viewportWidth: ui.headerViewport, mode: state.immersionMode, autoplay: ui.autoplay.enabled,
                         toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection,
                         onDownloadRequested: { target in
+                            ui.bindDownloadCompletion()
                             ui.downloadCoordinator.request(
                                 languages: [state.knownLanguage, target],
                                 source: state.knownLanguage, target: target,
@@ -447,22 +448,24 @@ struct FriendConversationView: View {
                     await chat.configureTranslation(
                         pair: .init(source: state.knownLanguage, target: state.targetLanguage),
                         mode: state.immersionMode, services: state.translationServices)
-                    guard let owner = chat.translationFor(conversationRef) else { return }
+                    guard !Task.isCancelled, let owner = chat.translationFor(conversationRef) else { return }
                     ui.immersion = owner
+                    if owner.availability != .installed {
+                        await owner.refreshAvailability()
+                    }
                 } else {
                     await ui.immersion.configure(
                         pair: .init(source: state.knownLanguage, target: languageSelection.target),
                         mode: state.immersionMode)
+                    await ui.immersion.refreshAvailability()
                 }
+                guard !Task.isCancelled else { return }
                 prepareVoices()
                 ui.immersion.warm(ui.messages.map { (id: $0.id.uuidString, text: $0.text) })
             }
             .onAppear {
                 ui.autoplay.sceneActive = scenePhase == .active
-                ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
-                    guard let immersion else { return }
-                    Task { await immersion.refreshAvailability() }
-                }
+                ui.bindDownloadCompletion()
                 ui.gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
                 ui.reactionCornerRetired = ReactionCornerHintStore.isRetired(chat.feedbackVault)
                 ui.conversationActive = true
@@ -504,10 +507,7 @@ struct FriendConversationView: View {
                 let fresh = configured.filter { !ui.autoRequestedPairs.contains($0) }
                 guard !fresh.isEmpty else { return }
                 ui.autoRequestedPairs.formUnion(fresh)
-                ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
-                    guard let immersion else { return }
-                    Task { await immersion.refreshAvailability() }
-                }
+                ui.bindDownloadCompletion()
                 ui.downloadCoordinator.request(pairs: configured)
             }
             .onChange(of: ui.immersion.revision) { _, _ in

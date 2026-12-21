@@ -244,7 +244,7 @@ struct TabSplitSheet: View {
 
                     Picker("Currency", selection: $currency) {
                         ForEach(TabSplitCurrency.supportedCurrencies, id: \.self) { code in
-                            Text("\(TabSplitCurrency.symbol(for: code).trimmingCharacters(in: .whitespaces)) \(code)")
+                            Text(TabSplitCurrency.pickerLabel(for: code))
                                 .tag(code)
                         }
                     }
@@ -322,7 +322,7 @@ struct TabSplitSheet: View {
 
     @ViewBuilder private var equalModeSection: some View {
         Section("Total amount") {
-            TextField("0.00", text: $totalText)
+            TextField(TabSplitCurrency.amountPlaceholder(for: currency), text: $totalText)
                 .keyboardType(.decimalPad)
                 .accessibilityIdentifier("tabsplit-total-field")
         }
@@ -381,7 +381,7 @@ struct TabSplitSheet: View {
                     Text(person.isSelf ? String(localized: "You") : person.displayName)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     TextField(
-                        "0.00",
+                        TabSplitCurrency.amountPlaceholder(for: currency),
                         text: Binding(
                             get: { customAmountTexts[person.id] ?? "" },
                             set: { nextValue in
@@ -530,7 +530,7 @@ struct TabSplitSheet: View {
             HStack {
                 Text("Tax")
                 Spacer()
-                TextField("0.00", text: $taxText)
+                TextField(TabSplitCurrency.amountPlaceholder(for: currency), text: $taxText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
@@ -538,7 +538,7 @@ struct TabSplitSheet: View {
             HStack {
                 Text("Service")
                 Spacer()
-                TextField("0.00", text: $serviceText)
+                TextField(TabSplitCurrency.amountPlaceholder(for: currency), text: $serviceText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)
@@ -546,7 +546,7 @@ struct TabSplitSheet: View {
             HStack {
                 Text("Tip")
                 Spacer()
-                TextField("0.00", text: $tipText)
+                TextField(TabSplitCurrency.amountPlaceholder(for: currency), text: $tipText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 110)

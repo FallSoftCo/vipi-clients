@@ -199,6 +199,10 @@ struct GroupConversationView: View {
                 guard let owner = chat.translationFor(conversationRef) else { return }
                 guard !Task.isCancelled else { return }
                 ui.immersion = owner
+                if owner.availability != .installed {
+                    await owner.refreshAvailability()
+                }
+                guard !Task.isCancelled else { return }
                 ui.immersion.warm(messages.map { (id: $0.renderID, text: $0.text) })
             }
             .onChange(of: ui.immersion.missingPairs) { _, missing in
@@ -207,19 +211,13 @@ struct GroupConversationView: View {
                 let fresh = configured.filter { !ui.autoRequestedPairs.contains($0) }
                 guard !fresh.isEmpty else { return }
                 ui.autoRequestedPairs.formUnion(fresh)
-                ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
-                    guard let immersion else { return }
-                    Task { await immersion.refreshAvailability() }
-                }
+                ui.bindDownloadCompletion()
                 ui.downloadCoordinator.request(pairs: configured)
             }
             .onAppear {
                 ui.autoplay.sceneActive = scenePhase == .active
                 ui.conversationActive = true
-                ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
-                    guard let immersion else { return }
-                    Task { await immersion.refreshAvailability() }
-                }
+                ui.bindDownloadCompletion()
                 ui.gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
                 ui.reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
                 bindGroupPlayback()
@@ -746,10 +744,7 @@ struct GroupConversationView: View {
                     viewportWidth: ui.headerViewport, mode: state.immersionMode, autoplay: ui.autoplay.enabled,
                     toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection,
                     onDownloadRequested: { target in
-                        ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
-                            guard let immersion else { return }
-                            Task { await immersion.refreshAvailability() }
-                        }
+                        ui.bindDownloadCompletion()
                         ui.downloadCoordinator.request(
                             languages: [state.knownLanguage, target],
                             source: state.knownLanguage, target: target,

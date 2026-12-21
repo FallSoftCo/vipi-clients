@@ -83,7 +83,7 @@ struct PaymentProfileSettingsView: View {
             Section("Default currency") {
                 Picker("Currency", selection: $defaultCurrency) {
                     ForEach(TabSplitCurrency.supportedCurrencies, id: \.self) { code in
-                        Text("\(TabSplitCurrency.symbol(for: code).trimmingCharacters(in: .whitespaces)) \(code)")
+                        Text(TabSplitCurrency.pickerLabel(for: code))
                             .tag(code)
                     }
                 }

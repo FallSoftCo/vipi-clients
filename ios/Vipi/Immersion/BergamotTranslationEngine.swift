@@ -107,29 +107,13 @@ actor BergamotTranslationEngine {
         }
         let key = DirectionKey(languageCode: languageCode, enToXx: enToXx)
         let handle = try ensureLoaded(key: key)
-        var translatedCores: [String] = []
-        translatedCores.reserveCapacity(segments.count)
-        for seg in segments {
-            try Task.checkCancellation()
-            if seg.needsTranslation {
-                let rawOut = try BergamotNative.translate(handle: handle, text: seg.core)
-                translatedCores.append(rawOut.trimmingCharacters(in: .whitespacesAndNewlines))
-            } else {
-                translatedCores.append(seg.core)
-            }
+        let result = try await BergamotTextGuard.translatePreservingLiterals(
+            text, masked: masked, segments: segments
+        ) { core in
+            try BergamotNative.translate(handle: handle, text: core)
         }
         scheduleIdleUnload()
-        let reassembled = BergamotTextGuard.reassemble(segments: segments, translatedCores: translatedCores)
-        if masked.placeholders.isEmpty {
-            return reassembled
-        }
-        if let restored = BergamotTextGuard.restoreLiterals(reassembled, placeholders: masked.placeholders) {
-            return restored
-        }
-        // Fallback: translate raw without placeholders if SentencePiece garbled a placeholder token.
-        let fallback = try BergamotNative.translate(handle: handle, text: text)
-        scheduleIdleUnload()
-        return fallback
+        return result
     }
 
     private func ensureLoaded(key: DirectionKey) throws -> UInt64 {

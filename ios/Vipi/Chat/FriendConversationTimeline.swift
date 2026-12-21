@@ -118,10 +118,7 @@ extension FriendConversationView {
     }
 
     private func requestDirectTranslationPairs(_ pairs: [TranslationPair]) {
-        ui.downloadCoordinator.onCompleted = { [weak immersion = ui.immersion] in
-            guard let immersion else { return }
-            Task { await immersion.refreshAvailability() }
-        }
+        ui.bindDownloadCompletion()
         ui.downloadCoordinator.request(pairs: pairs)
     }
 

@@ -390,6 +390,7 @@ extension FriendConversationView {
             ),
             onMatchLanguage: { target in
                 languageSelection.select(target)
+                ui.bindDownloadCompletion()
                 ui.downloadCoordinator.request(
                     languages: [state.knownLanguage, target],
                     source: state.knownLanguage,

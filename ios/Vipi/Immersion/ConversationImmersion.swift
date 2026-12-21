@@ -18,6 +18,14 @@ actor ImmersionCacheWriter {
         closed.withLock { $0 }
     }
 
+    nonisolated var isPaused: Bool {
+        paused.withLock { $0 }
+    }
+
+    nonisolated var currentSessionBackgroundGate: VaultBackgroundGate? {
+        sessionBackgroundGate.withLock { $0 }
+    }
+
     nonisolated var isPausedOrBackgrounded: Bool {
         paused.withLock { $0 } || (sessionBackgroundGate.withLock { $0 }?.isInBackground ?? false)
     }
@@ -138,7 +146,7 @@ struct ChatMessageArrival {
     var encounteredEntries: [SpacedExposureStore.Entry] = []
     @ObservationIgnored var exposureClock: @MainActor () -> TimeInterval = { Date().timeIntervalSince1970 }
     @ObservationIgnored weak var cacheVault: MessageVault?
-    @ObservationIgnored let cacheWriter = ImmersionCacheWriter()
+    @ObservationIgnored var cacheWriter = ImmersionCacheWriter()
     @ObservationIgnored var cacheWriteTail: (id: UUID, task: Task<Void, Never>)?
 
     func trackCacheWrite(_ task: Task<Void, Never>) {
@@ -324,9 +332,20 @@ struct ChatMessageArrival {
             invalidateOutstanding(switchingMode: true)
             progressionTail = nil
         } else {
+            let previousVault = cacheVault
+            let previousGate = cacheWriter.currentSessionBackgroundGate
+            let wasPaused = cacheWriter.isPaused
             close()
+            // Replace the invalidated writer so pair changes never strand `shouldAbort == true`,
+            // while preserving active background-lock state and any attached vault.
+            let nextWriter = ImmersionCacheWriter()
+            nextWriter.attachSessionBackgroundGate(previousGate)
+            if wasPaused { nextWriter.setPaused(true) }
+            cacheWriter = nextWriter
             closed = false
             self.pair = pair
+            Self.registerActive(self)
+            if let previousVault { attachCache(previousVault) }
         }
         self.mode = mode
         availability = .checking

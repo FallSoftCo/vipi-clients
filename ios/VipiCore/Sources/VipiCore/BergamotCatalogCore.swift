@@ -394,7 +394,8 @@ public struct BergamotLineSegment: Equatable, Sendable {
 public enum BergamotTextGuard {
     private static let fencedCodeRegex = try! NSRegularExpression(pattern: #"```[\s\S]*?```"#)
     private static let inlineCodeRegex = try! NSRegularExpression(pattern: #"`[^`\r\n]+`"#)
-    private static let urlRegex = try! NSRegularExpression(pattern: #"https?://[\x21\x23-\x26\x28-\x3B\x3D\x3F-\x7E]+"#)
+    private static let urlRegex = try! NSRegularExpression(
+        pattern: #"https?://[\x21\x23-\x26\x28-\x3B\x3D\x3F-\x7E]+"#, options: [.caseInsensitive])
     private static let handleRegex = try! NSRegularExpression(pattern: #"(?<![A-Za-z0-9_])@[A-Za-z0-9_]+"#)
     private static let existingTokenRegex = try! NSRegularExpression(
         pattern: #"V(?:COD|URL|USR|TAG)\d+V"#, options: [.caseInsensitive])
@@ -451,6 +452,49 @@ public enum BergamotTextGuard {
         }
         working = replaceAll(working, regex: handleRegex) { allocate(prefix: "VUSR", original: $0) }
         return BergamotMaskedText(masked: working, placeholders: placeholders)
+    }
+
+    /// Masks URLs, code blocks, and `@handles` around an on-device translation call, skipping
+    /// literal-only lines and preserving the original text if a placeholder token is garbled.
+    /// Never falls back to translating raw unmasked text.
+    public static func translatePreservingLiterals(
+        _ text: String,
+        isolation: isolated (any Actor)? = #isolation,
+        translateSegment: (String) async throws -> String
+    ) async throws -> String {
+        let masked = maskLiterals(text)
+        let segments = splitPreservingLayout(masked.masked, placeholders: masked.placeholders)
+        return try await translatePreservingLiterals(
+            text, masked: masked, segments: segments, isolation: isolation, translateSegment: translateSegment)
+    }
+
+    public static func translatePreservingLiterals(
+        _ text: String,
+        masked: BergamotMaskedText,
+        segments: [BergamotLineSegment],
+        isolation: isolated (any Actor)? = #isolation,
+        translateSegment: (String) async throws -> String
+    ) async throws -> String {
+        if segments.allSatisfy({ !$0.needsTranslation }) {
+            return text
+        }
+        var translatedCores: [String] = []
+        translatedCores.reserveCapacity(segments.count)
+        for seg in segments {
+            try Task.checkCancellation()
+            if seg.needsTranslation {
+                let rawOut = try await translateSegment(seg.core)
+                translatedCores.append(rawOut.trimmingCharacters(in: .whitespacesAndNewlines))
+            } else {
+                translatedCores.append(seg.core)
+            }
+        }
+        let reassembled = reassemble(segments: segments, translatedCores: translatedCores)
+        if masked.placeholders.isEmpty {
+            return reassembled
+        }
+        // Preserve original literals safely when a placeholder token is garbled; never translate raw unmasked text.
+        return restoreLiterals(reassembled, placeholders: masked.placeholders) ?? text
     }
 
     public static func splitPreservingLayout(

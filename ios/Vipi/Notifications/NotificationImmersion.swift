@@ -289,6 +289,19 @@ struct NotificationImmersion: Sendable {
         return NotificationAccess.line(built, preserveIsolates: true)
     }
 
+    static func translatePredictionText(
+        _ text: String,
+        full: Bool,
+        isolation: isolated (any Actor)? = #isolation,
+        translateSegment: (String) async throws -> String
+    ) async throws -> String {
+        guard full else {
+            return try await translateSegment(text)
+        }
+        return try await BergamotTextGuard.translatePreservingLiterals(
+            text, isolation: isolation, translateSegment: translateSegment)
+    }
+
     func installedPrediction(
         availableMemoryBytes: () -> Int = currentAvailableMemoryBytes
     ) async -> String? {
@@ -305,8 +318,11 @@ struct NotificationImmersion: Sendable {
         }
         let session = TranslationSession(installedSource: source, target: target)
         guard !session.canRequestDownloads else { return nil }
+        let isFull = language.full
         return await withTaskCancellationHandler {
-            try? await session.translate(request).targetText
+            try? await Self.translatePredictionText(request, full: isFull) {
+                try await session.translate($0).targetText
+            }
         } onCancel: {
             session.cancel()
         }

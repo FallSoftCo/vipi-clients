@@ -116,31 +116,34 @@ extension ConversationImmersion {
         }
     }
 
-    private func persistShallowSeedOffMain(
+    func persistShallowSeedOffMain(
         prepared: LiveComposerPreview,
         targetIdentity: ImmersionRequestIdentity,
         plan: MessagePlan,
         shallowSeed: LiveComposerShallowSeed,
         vault: MessageVault
     ) {
-        guard let encoded = encodedTranslation(prepared.translation, identity: targetIdentity),
+        let writer = cacheWriter
+        guard !writer.shouldAbort,
+            let encoded = encodedTranslation(prepared.translation, identity: targetIdentity),
             let encodedPlan = try? JSONEncoder().encode(plan)
         else { return }
         let planStorageKey = planKey(targetIdentity)
         let translationKey = durableKey(targetIdentity)
         let now = exposureClock()
-        let writer = cacheWriter
         let activePair = pair
         let activeMode = mode
         let translationValue = prepared.translation
         let messageIDValue = targetIdentity.messageID
         let introducedCandidate = shallowSeed.introduced
         let writeTask = Task.detached(priority: .userInitiated) { [weak self] in
+            guard !writer.shouldAbort else { return }
             let committed =
                 await writer.run { () -> Bool in
+                    guard !writer.shouldAbort else { return false }
                     do {
-                        return try vault.transaction {
-                            guard !writer.isClosed else { throw CancellationError() }
+                        return try vault.transaction(shouldAbort: { writer.shouldAbort }) {
+                            guard !writer.shouldAbort else { throw CancellationError() }
                             var introducedToCommit = introducedCandidate
                             if let introduced = introducedCandidate {
                                 let existing = try IntroducedWords.storedWord(
@@ -177,7 +180,8 @@ extension ConversationImmersion {
                 } == true
             if committed {
                 await MainActor.run { [weak self] in
-                    guard let self, !self.closed, self.pair == activePair, self.mode == activeMode else { return }
+                    guard let self, !self.closed, !writer.shouldAbort, self.pair == activePair, self.mode == activeMode
+                    else { return }
                     if self.translations[targetIdentity] == nil {
                         self.remember(translationValue, for: targetIdentity)
                         self.readingRevision += 1
