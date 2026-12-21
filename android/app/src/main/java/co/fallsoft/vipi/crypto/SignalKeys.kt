@@ -387,7 +387,7 @@ internal class SignalKeys(
                 .forEach {
                     vault.remove("group-sk-skip", it)
                 }
-            recordPeerIdentityRecoveredInTransaction(vault, peer)
+            recordPeerIdentityRecoveredInTransaction(vault, peer, ACCEPTED_UNVERIFIED_MARKER)
         }
         SessionBuilder(store, address, SignalProtocolAddress(vault.account.toString(), 1))
             .process(bundle)
@@ -516,7 +516,7 @@ internal class SignalKeys(
                 if (item.recipient == peer && item.state == "queued")
                     vault.put("draft", id, item.copy(state = "cancelled").encode())
             }
-            recordPeerIdentityRecoveredInTransaction(vault, peer)
+            recordPeerIdentityRecoveredInTransaction(vault, peer, ACCEPTED_UNVERIFIED_MARKER)
             device
         }
 
@@ -603,10 +603,25 @@ internal class SignalKeys(
             .getOrElse { System.nanoTime() / 1_000_000L }
 
         /**
+         * Persisted under `"identity-change"` after a peer's new keys are auto-accepted in a large
+         * group (`> 25`) so payment locks stay hard-armed while allowing a group-only peer's 2nd
+         * reinstall to auto-accept until explicit verification clears `"identity-change"`.
+         */
+        internal val ACCEPTED_UNVERIFIED_MARKER: ByteArray = byteArrayOf(2)
+
+        internal fun hasUnreviewedIdentityChangeInTransaction(
+            vault: VaultStore,
+            peer: UUID,
+        ): Boolean {
+            val marker = vault.get("identity-change", peer.toString()) ?: return false
+            return !marker.contentEquals(ACCEPTED_UNVERIFIED_MARKER)
+        }
+
+        /**
          * Returns true when [peer] MUST NEVER be silently auto-accepted during a large-group (`>
          * 25`) key claim or SKDM device swap: explicitly verified contacts, any peer with an
          * existing 1:1 thread or conversation history, accepted/invited message requests, or active
-         * `identity-change` / `pending-recovery` / `peer-recovery-needed` safety locks.
+         * unreviewed `identity-change` / `pending-recovery` / `peer-recovery-needed` safety locks.
          */
         internal fun isProtectedFromLargeGroupAutoAcceptInTransaction(
             vault: VaultStore,
@@ -619,12 +634,19 @@ internal class SignalKeys(
                 vault.get("accepted-peer", peerKey) != null ||
                 vault.get("peer-has-outgoing", peerKey) != null ||
                 vault.get("invited-thread", peerKey) != null ||
-                vault.get("identity-change", peerKey) != null ||
+                hasUnreviewedIdentityChangeInTransaction(vault, peer) ||
                 vault.get("pending-recovery", peerKey) != null ||
                 vault.get("peer-recovery-needed", peerKey) != null
         }
 
-        internal fun recordPeerIdentityRecoveredInTransaction(vault: VaultStore, peer: UUID) {
+        internal fun recordPeerIdentityRecoveredInTransaction(vault: VaultStore, peer: UUID) =
+            recordPeerIdentityRecoveredInTransaction(vault, peer, byteArrayOf(1))
+
+        internal fun recordPeerIdentityRecoveredInTransaction(
+            vault: VaultStore,
+            peer: UUID,
+            identityChangeMarker: ByteArray,
+        ) {
             vault.remove("pending-recovery", peer.toString())
             vault.remove("peer-recovery-needed", peer.toString())
             val skipSuffix = "/${peer.toString().lowercase(java.util.Locale.ROOT)}"
@@ -634,7 +656,11 @@ internal class SignalKeys(
                 .forEach {
                     vault.remove("group-sk-skip", it)
                 }
-            PeerPaymentProfileStore.markIdentityChangeInTransaction(vault, peer)
+            PeerPaymentProfileStore.markIdentityChangeInTransaction(
+                vault,
+                peer,
+                identityChangeMarker,
+            )
         }
     }
 }

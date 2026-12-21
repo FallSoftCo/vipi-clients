@@ -123,7 +123,20 @@ internal object PeerPaymentProfileStore {
     }
 
     fun markIdentityChangeInTransaction(vault: VaultStore, peer: UUID) {
-        vault.put(KIND_IDENTITY_CHANGE, peer.toString(), byteArrayOf(1))
+        markIdentityChangeInTransaction(vault, peer, byteArrayOf(1))
+    }
+
+    fun markIdentityChangeInTransaction(vault: VaultStore, peer: UUID, marker: ByteArray) {
+        val key = peer.toString()
+        val existing = vault.get(KIND_IDENTITY_CHANGE, key)
+        if (
+            existing != null &&
+                existing.contentEquals(byteArrayOf(1)) &&
+                !marker.contentEquals(existing)
+        ) {
+            return
+        }
+        vault.put(KIND_IDENTITY_CHANGE, key, marker.copyOf())
     }
 
     fun clearIdentityChangeInTransaction(vault: VaultStore, peer: UUID) {

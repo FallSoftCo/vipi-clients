@@ -28,8 +28,6 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.CallAudioArbitration
 import co.fallsoft.vipi.transport.TurnCredentialsResult
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +55,7 @@ internal class VoiceCallController(
     private val autoStartTimers: Boolean = true,
     private val onClearIncomingCallNotification: (String?) -> Unit = {},
     private val onCallForegroundServiceChanged: (Boolean) -> Unit = {},
+    private val onHeadlessHangupFlush: ((PendingTerminalHangup) -> Unit)? = null,
 ) {
     var activeCall by mutableStateOf<ActiveVoiceCallState?>(null)
         private set
@@ -91,6 +90,8 @@ internal class VoiceCallController(
     internal val turnLease = VoiceCallTurnLeaseCoordinator(scope, monoClockMs, wallClockMs)
     @Volatile private var cachedMuted = false
     private val pendingOutboundSignals = ArrayDeque<Pair<UUID, CallSignalPayload>>()
+    internal val pendingTerminalHangups = PendingTerminalHangupQueue()
+    @Volatile internal var accountEpoch = 0L
 
     internal val currentAccountId: UUID?
         get() = activeAccountId ?: activeBridge?.accountId
@@ -117,6 +118,7 @@ internal class VoiceCallController(
 
     internal fun reattachBridge(bridge: CallSignalingBridge) {
         activeBridge = bridge
+        pendingTerminalHangups.flushTo(bridge)
         flushPendingOutboundSignals()
         val current = activeCall
         if (
@@ -160,14 +162,16 @@ internal class VoiceCallController(
 
     /** Explicit account sign-out / deletion tear-down: terminates any active call and clears UI. */
     fun onAccountSignedOut() {
+        accountEpoch++
         onClearIncomingCallNotification(null)
         activeBridge?.invalidate()
         turnLease.reset()
         if (activeCall?.sessionState?.isActiveSession == true) {
-            endCall(CallEndReason.COMPLETED)
+            endCall(CallEndReason.COMPLETED, flushHeadless = false)
         } else {
             tearDownResources()
         }
+        pendingTerminalHangups.clear()
         activeCall = null
         cachedMuted = false
         pendingNotificationAnswerCallId = null
@@ -486,19 +490,19 @@ internal class VoiceCallController(
         scheduleConnectingTimeout(current.callId)
     }
 
-    fun declineIncomingCall() {
-        val current = activeCall ?: return
+    fun declineIncomingCall(triggerHeadlessFlush: Boolean = true): PendingTerminalHangup? {
+        val current = activeCall ?: return null
         onClearIncomingCallNotification(current.callId)
-        sendOrBufferSignal(
-            current.peer,
+        val hangup =
             CallSignalPayload(
                 callId = current.callId,
                 type = CallSignalType.HANGUP,
                 sentAtMs = wallClockMs(),
                 reason = CallEndReason.DECLINED,
-            ),
-        )
+            )
+        val queued = sendOrBufferTerminalHangup(current.peer, hangup, triggerHeadlessFlush)
         finishLocally(CallEndReason.DECLINED, offerLeaveCallMe = false)
+        return queued
     }
 
     fun requestNotificationAnswer(callId: String) {
@@ -535,8 +539,11 @@ internal class VoiceCallController(
         pendingNotificationAnswerCallId = callId
     }
 
-    fun declineIncomingCallIfMatching(callId: String) {
-        if (callId.isBlank()) return
+    fun declineIncomingCallIfMatching(
+        callId: String,
+        triggerHeadlessFlush: Boolean = true,
+    ): PendingTerminalHangup? {
+        if (callId.isBlank()) return null
         val current = activeCall
         if (current == null || !current.sessionState.isActiveSession || current.callId == callId) {
             onClearIncomingCallNotification(callId)
@@ -548,20 +555,20 @@ internal class VoiceCallController(
             callId,
             monoClockMs(),
         )
-        if (
+        return if (
             current != null &&
                 current.callId == callId &&
                 current.sessionState == CallSessionState.INCOMING_RINGING
         ) {
-            declineIncomingCall()
-        }
+            declineIncomingCall(triggerHeadlessFlush)
+        } else null
     }
 
-    fun endCall(reason: CallEndReason = CallEndReason.COMPLETED) {
+    fun endCall(reason: CallEndReason = CallEndReason.COMPLETED, flushHeadless: Boolean = true) {
         val current = activeCall ?: return
         onClearIncomingCallNotification(current.callId)
         if (current.sessionState.isActiveSession) {
-            sendOrBufferSignal(
+            sendOrBufferTerminalHangup(
                 current.peer,
                 CallSignalPayload(
                     callId = current.callId,
@@ -569,6 +576,7 @@ internal class VoiceCallController(
                     sentAtMs = wallClockMs(),
                     reason = reason,
                 ),
+                flushHeadless,
             )
         }
         finishLocally(reason, offerLeaveCallMe = false)
@@ -910,6 +918,22 @@ internal class VoiceCallController(
         startHealthLoop()
     }
 
+    internal fun sendOrBufferTerminalHangup(
+        peer: UUID,
+        signal: CallSignalPayload,
+        triggerHeadlessFlush: Boolean,
+    ): PendingTerminalHangup? {
+        val bridge = activeBridge
+        if (bridge != null && bridge.isUsable) {
+            bridge.sendSignal(peer, signal)
+            return null
+        }
+        val pending = PendingTerminalHangup(currentAccountId, peer, signal, accountEpoch)
+        pendingTerminalHangups.enqueue(pending)
+        if (triggerHeadlessFlush) onHeadlessHangupFlush?.invoke(pending)
+        return pending
+    }
+
     internal fun sendOrBufferSignal(peer: UUID, signal: CallSignalPayload) {
         val bridge = activeBridge
         if (bridge != null && bridge.isUsable) {
@@ -932,6 +956,9 @@ internal class VoiceCallController(
             if (activeId == null || signal.callId == activeId) bridge.sendSignal(peer, signal)
         }
     }
+
+    internal fun isCallTombstonedOrDeclined(peer: UUID, callId: String): Boolean =
+        signalBuffer.isTombstonedOrLocalDeclined(peer, callId, monoClockMs())
 
     internal fun cancelRingTimeout() {
         ringTimeoutJob?.cancel()
@@ -976,7 +1003,7 @@ internal class VoiceCallController(
                             CallSessionState.INCOMING_RINGING,
                         )
             ) {
-                sendOrBufferSignal(
+                sendOrBufferTerminalHangup(
                     current.peer,
                     CallSignalPayload(
                         callId = callId,
@@ -984,6 +1011,7 @@ internal class VoiceCallController(
                         sentAtMs = wallClockMs(),
                         reason = CallEndReason.MISSED,
                     ),
+                    triggerHeadlessFlush = true,
                 )
                 finishLocally(CallEndReason.MISSED, offerLeaveCallMe = outgoing)
             }
@@ -1128,6 +1156,8 @@ internal class VoiceCallController(
                                 if (active) CallForegroundService.start(app)
                                 else CallForegroundService.stop(app)
                             },
+                            onHeadlessHangupFlush =
+                                HeadlessCallHangupFlush.callbackFor(app) { sharedInstance },
                         )
                         .also { sharedInstance = it }
             }
@@ -1150,25 +1180,7 @@ internal class VoiceCallController(
 
         fun onAccountSignedOutSynchronously() {
             val instance = sharedInstance ?: return
-            val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
-            if (mainLooper == null || Looper.myLooper() == mainLooper) {
-                instance.onAccountSignedOut()
-            } else {
-                val latch = CountDownLatch(1)
-                val posted =
-                    Handler(mainLooper).post {
-                        try {
-                            instance.onAccountSignedOut()
-                        } finally {
-                            latch.countDown()
-                        }
-                    }
-                if (posted) {
-                    runCatching { latch.await(2, TimeUnit.SECONDS) }
-                } else {
-                    instance.onAccountSignedOut()
-                }
-            }
+            HeadlessCallHangupFlush.runOnMainSync { instance.onAccountSignedOut() }
         }
 
         fun evaluatePeerCallGate(bridge: CallSignalingBridge, peer: UUID): CallTrustGateResult =
@@ -1194,5 +1206,19 @@ internal class VoiceCallController(
         fun declineIncomingCallFromNotification(callId: String) = dispatchOnMain {
             it.declineIncomingCallIfMatching(callId)
         }
+
+        suspend fun declineIncomingCallFromNotificationAndFlush(
+            context: Context,
+            callId: String,
+            expectedAccount: String? = null,
+            peerHint: UUID? = null,
+        ): Boolean =
+            HeadlessCallHangupFlush.declineAndFlush(
+                context,
+                sharedInstance,
+                callId,
+                expectedAccount,
+                peerHint,
+            )
     }
 }

@@ -296,6 +296,14 @@ internal class GroupsV2SkdmDistributor(
                                             byteArrayOf(1),
                                         )
                                     }
+                                    deviceByMember[peerId]?.let { dev ->
+                                        backoffSkips +=
+                                            Triple(
+                                                peerId,
+                                                dev,
+                                                SkdmPeerSkipState.REASON_IDENTITY_CHANGED,
+                                            )
+                                    }
                                     onPeerRecoveryNeeded(peerId)
                                 } else {
                                     deviceByMember[peerId]?.let { dev ->

@@ -69,6 +69,7 @@ internal data class SkdmPeerSkipState(
         const val REASON_STALE_DEVICE = "stale_device"
         const val REASON_QUEUE_FULL = "queue_full"
         const val REASON_LOCAL_ERROR = "local_error"
+        const val REASON_IDENTITY_CHANGED = "identity_changed"
         const val BASE_BACKOFF_MS = 60_000L
         const val MAX_BACKOFF_MS = 3_600_000L
 

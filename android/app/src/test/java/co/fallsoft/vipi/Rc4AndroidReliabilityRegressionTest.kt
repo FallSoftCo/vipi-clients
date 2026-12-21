@@ -902,10 +902,13 @@ class Rc4AndroidReliabilityRegressionTest {
             )
             assertTrue(charlieId in recoveryCallbacks)
             val charlieSkipKey = "$gid2Lower/${charlieId.toString().lowercase(Locale.ROOT)}"
-            assertNull(
-                "PeerIdentityChanged must NOT be silenced by group-sk-skip",
-                vault.rawValue(GroupsV2SenderKeys.KIND_SK_SKIP, charlieSkipKey),
+            val charlieSkipRaw = vault.rawValue(GroupsV2SenderKeys.KIND_SK_SKIP, charlieSkipKey)
+            assertNotNull(
+                "PeerIdentityChanged must persist group-sk-skip backoff to prevent PQXDH prekey exhaustion",
+                charlieSkipRaw,
             )
+            val charlieSkipJson = JSONObject(charlieSkipRaw!!.toString(Charsets.UTF_8))
+            assertEquals("identity_changed", charlieSkipJson.getString("reason"))
         }
 
     // ---------------------------------------------------------------------------------------------

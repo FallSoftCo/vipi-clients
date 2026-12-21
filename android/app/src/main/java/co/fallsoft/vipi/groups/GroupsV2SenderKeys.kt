@@ -373,6 +373,7 @@ internal class GroupsV2SenderKeys(
                     deviceId == null ||
                     member.id in blockedPeers ||
                     vault.get("blocked", member.id.toString()) != null ||
+                    vault.get("peer-recovery-needed", member.id.toString()) != null ||
                     (onlyTargets != null && member.id !in onlyTargets) ||
                     delivered[member.id] == deviceId
             ) {
@@ -678,7 +679,11 @@ internal class GroupsV2SenderKeys(
             vault.remove("identity", "${env.sender}/1")
             vault.remove("peer-device", env.sender.toString())
             vault.put("retired-peer-device", "${env.sender}/$savedDevice", byteArrayOf(1))
-            SignalKeys.recordPeerIdentityRecoveredInTransaction(vault, env.sender)
+            SignalKeys.recordPeerIdentityRecoveredInTransaction(
+                vault,
+                env.sender,
+                SignalKeys.ACCEPTED_UNVERIFIED_MARKER,
+            )
         }
         val clear = backend.openPairwiseInTransaction(env.sender, env.type, env.ciphertext)
         val payload = GroupV2SKDMPayload.decode(clear)

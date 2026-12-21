@@ -536,6 +536,7 @@ internal object PushDelivery {
         deviceLocked: Boolean =
             runCatching { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked }
                 .getOrNull() ?: false,
+        callerPeer: UUID? = null,
     ): Notification {
         ensureIncomingCallChannel(context)
         val genericCaller = context.getString(R.string.notification_incoming_call_title)
@@ -583,6 +584,11 @@ internal object PushDelivery {
                 .setIdentifier(incomingCallIdentifier("decline", callId))
                 .putExtra("notification_account", account)
                 .putExtra("notification_call_id", callId)
+                .apply {
+                    if (callerPeer != null) {
+                        putExtra("notification_call_peer", callerPeer.toString())
+                    }
+                }
         val declinePending =
             PendingIntent.getBroadcast(
                 context,
@@ -648,6 +654,7 @@ internal object PushDelivery {
                 callId = callId,
                 callerName = callerName,
                 notificationPreviews = notificationPreviews,
+                callerPeer = callerPeer,
             )
         synchronized(incomingCallLock) {
             try {
@@ -1098,10 +1105,15 @@ internal object PushDelivery {
         }
     }
 
+    private fun isPushRegistrationAllowedSafely(context: Context): Boolean {
+        val result = runCatching { isPushRegistrationAllowed(context) }
+        return result.getOrDefault(false)
+    }
+
     internal fun recoverRetiredRegistration(
         context: Context,
         nowMs: Long = SystemClock.elapsedRealtime(),
-        notificationsAllowed: Boolean = runCatching { allowed(context) }.getOrDefault(false),
+        notificationsAllowed: Boolean = isPushRegistrationAllowedSafely(context),
         clearRegistered: (Context) -> Unit = ::clearPushRegistered,
         enqueueRegistration: (Context) -> Unit = { ctx -> request(ctx, registration = true) },
     ): Boolean =

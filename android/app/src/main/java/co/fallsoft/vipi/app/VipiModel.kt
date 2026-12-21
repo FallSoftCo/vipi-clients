@@ -48,6 +48,7 @@ import co.fallsoft.vipi.media.VoiceNotePlaybackController
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
+import co.fallsoft.vipi.notifications.isPushRegistrationAllowed
 import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.transport.DeliverySessions
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -707,6 +708,7 @@ internal constructor(
             return
         }
         if (!BuildConfig.FIREBASE_CONFIGURED) return
+        if (!isPushRegistrationAllowed(appContext)) return
         runCatching { FirebaseMessaging.getInstance().isAutoInitEnabled = true }
         val user = current.userID
         val startedGeneration = authentication.generation

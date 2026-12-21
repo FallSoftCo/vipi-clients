@@ -331,6 +331,60 @@ internal fun ChatSession.openAccountVault(value: ChatProfile) {
     }
 }
 
+private suspend fun sendSealedReadReceipts(
+    session: ChatSession,
+    store: MessageVault,
+    activeCore: MessagingCore,
+    peer: UUID,
+    seenIds: List<UUID>,
+): List<UUID> {
+    val ackedIds = mutableListOf<UUID>()
+    try {
+        session.ensureSenderCertificateFor(activeCore)
+        val seenSet = seenIds.toSet()
+        SealedReceiptOutbox.drainPeerDeliveryReceipts(
+            vault = store,
+            peer = peer,
+            ids = seenIds,
+            isPeerBlockedOrNeedsRecovery = {
+                peer in session.blockedPeers || peer in session.peersNeedingRecovery
+            },
+            sendAttempt = { batchIds, onHandled ->
+                SealedReceiptOutbox.sendBatch(
+                    vault = store,
+                    core = activeCore,
+                    kind = "read",
+                    peer = peer,
+                    ids = batchIds,
+                    nowMs = session.effectiveServerNowMs,
+                    certNowMs = session.certValidationNowMs,
+                    post = { body ->
+                        session.sessionRequest("POST", "/v1/messages", body, activeCore.device)
+                    },
+                    onAcknowledge = { ackIds ->
+                        ackedIds.addAll(ackIds.filter { it in seenSet })
+                        onHandled(ackIds)
+                    },
+                    onMarkPeerRecoveryNeeded = session::markPeerRecoveryNeeded,
+                    onRecordStorageFault = session::recordStorageFault,
+                )
+            },
+            removePendingIds = { staleIds -> ackedIds.addAll(staleIds.filter { it in seenSet }) },
+        )
+    } catch (error: CancellationException) {
+        throw error
+    } catch (auth: Authentication.SignInRequired) {
+        throw auth
+    } catch (failure: ServiceFailure) {
+        if (isSessionFatalSendFailure(failure)) throw failure
+        // Never fall back to plaintext /receipts and never acknowledge
+        // read-pending until sealed delivery succeeds or fails terminally.
+    } catch (error: Exception) {
+        if (session.recordStorageFault(error)) throw error
+    }
+    return ackedIds
+}
+
 private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: MessagingCore) =
     ChatActivityEvents(
         store,
@@ -356,38 +410,7 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
                 val activeCore = sessionCore
                 val sealedCapable = activeCore != null && activeCore.hasSession(peer)
                 if (seenIds.isNotEmpty() && sealedCapable) {
-                    val ackedIds = mutableListOf<UUID>()
-                    try {
-                        ensureSenderCertificateFor(activeCore)
-                        val seenSet = seenIds.toSet()
-                        SealedReceiptOutbox.sendBatch(
-                            vault = store,
-                            core = activeCore,
-                            kind = "read",
-                            peer = peer,
-                            ids = seenIds,
-                            nowMs = effectiveServerNowMs,
-                            certNowMs = certValidationNowMs,
-                            post = { body ->
-                                sessionRequest("POST", "/v1/messages", body, activeCore.device)
-                            },
-                            onAcknowledge = { ackIds ->
-                                ackedIds.addAll(ackIds.filter { it in seenSet })
-                            },
-                            onMarkPeerRecoveryNeeded = ::markPeerRecoveryNeeded,
-                            onRecordStorageFault = ::recordStorageFault,
-                        )
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (auth: Authentication.SignInRequired) {
-                        throw auth
-                    } catch (failure: ServiceFailure) {
-                        if (isSessionFatalSendFailure(failure)) throw failure
-                        // Never fall back to plaintext /receipts and never acknowledge
-                        // read-pending until sealed delivery succeeds or fails terminally.
-                    } catch (error: Exception) {
-                        if (recordStorageFault(error)) throw error
-                    }
+                    val ackedIds = sendSealedReadReceipts(this, store, activeCore, peer, seenIds)
                     val acknowledged = JSONArray(ackedIds.map(UUID::toString))
                     val read =
                         if (checkArray.length() > 0) {
