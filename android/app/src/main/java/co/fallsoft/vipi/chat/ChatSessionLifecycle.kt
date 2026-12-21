@@ -708,13 +708,28 @@ internal fun ChatSession.lookupMessageOriginal(id: String): String? {
     }
     return store.transaction {
         store.get("incoming", id)?.let {
-            StoredChat.parse(it).takeIf { value -> !value.features.isNonTimelineEvent }?.text
+            StoredChat.parse(it)
+                .takeIf { value ->
+                    !value.features.isNonTimelineEvent &&
+                        !isMediaOnlyPlaceholder(value.text, value.attachments)
+                }
+                ?.text
         }
             ?: store.get("outgoing", id)?.let {
-                StoredChat.parse(it).takeIf { value -> !value.features.isNonTimelineEvent }?.text
+                StoredChat.parse(it)
+                    .takeIf { value ->
+                        !value.features.isNonTimelineEvent &&
+                            !isMediaOnlyPlaceholder(value.text, value.attachments)
+                    }
+                    ?.text
             }
             ?: store.get("draft", id)?.let {
-                DraftChat.parse(it).takeIf { value -> !value.features.isNonTimelineEvent }?.text
+                DraftChat.parse(it)
+                    .takeIf { value ->
+                        !value.features.isNonTimelineEvent &&
+                            !isMediaOnlyPlaceholder(value.text, value.attachments)
+                    }
+                    ?.text
             }
     }
 }
@@ -733,9 +748,11 @@ internal fun ChatSession.savedMessagesSequence(
             val page = index.messages(peer, cursors[peer], limit = 16)
             if (page.size < 16) cursors.remove(peer)
             else cursors[peer] = page.minOfOrNull { it.cursor }
-            for (message in page) yield(
-                ConversationTranslation.SavedMessage(message.id.toString(), message.text)
-            )
+            for (message in page) {
+                if (!message.hasMediaOnlyPlaceholder) {
+                    yield(ConversationTranslation.SavedMessage(message.id.toString(), message.text))
+                }
+            }
         }
     }
     val groupSessions = groups
@@ -749,7 +766,7 @@ internal fun ChatSession.savedMessagesSequence(
                 if (page.size < 16) groupCursors.remove(groupId)
                 else groupCursors[groupId] = page.minOfOrNull { it.first }
                 for ((_, message) in page) {
-                    if (!message.features.isNonTimelineEvent) {
+                    if (!message.features.isNonTimelineEvent && !message.hasMediaOnlyPlaceholder) {
                         yield(ConversationTranslation.SavedMessage(message.renderID, message.text))
                     }
                 }

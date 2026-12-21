@@ -458,18 +458,19 @@ internal fun GroupInfoScreen(
                             learningContext = memberLearningContext,
                             actions =
                                 buildGroupMemberRowActions(
-                                    context = chat.appContext,
-                                    session = session,
-                                    group = group,
-                                    member = member,
-                                    isUnbootstrapped = isUnbootstrapped,
-                                    scope = scope,
-                                    onReviewIdentity = { reviewIdentity(member.id) },
-                                    onReport = { reportTarget = it },
-                                    onBlock = { blockTarget = it },
-                                    onConfirm = { confirmation = it },
-                                    onSafetyNotice = { safetyNotice = it },
-                                ),
+                                        context = chat.appContext,
+                                        session = session,
+                                        group = group,
+                                        member = member,
+                                        isUnbootstrapped = isUnbootstrapped,
+                                        scope = scope,
+                                        onReviewIdentity = { reviewIdentity(member.id) },
+                                        onReport = { reportTarget = it },
+                                        onBlock = { blockTarget = it },
+                                        onConfirm = { confirmation = it },
+                                        onSafetyNotice = { safetyNotice = it },
+                                    )
+                                    .withoutResyncIfBlocked(member.id in chat.blockedPeers),
                         )
                     }
                     if (
@@ -745,6 +746,9 @@ private fun GroupLeaveSection(
         }
     }
 }
+
+private fun GroupMemberRowActions.withoutResyncIfBlocked(blocked: Boolean): GroupMemberRowActions =
+    if (blocked) copy(onResync = null) else this
 
 private fun buildGroupMemberRowActions(
     context: android.content.Context,

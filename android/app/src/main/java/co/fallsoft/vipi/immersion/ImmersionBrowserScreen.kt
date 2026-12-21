@@ -271,13 +271,27 @@ internal fun ImmersionBrowserSheet(
             if (translation == null) HybridLocalTranslation(context.applicationContext) else null
         }
     DisposableEffect(fallbackTranslator) { onDispose { fallbackTranslator?.close() } }
+    val fallbackLanguageIdentifier =
+        remember(translation) {
+            if (translation == null) NativeMessageTranslationLanguage() else null
+        }
+    DisposableEffect(fallbackLanguageIdentifier) {
+        onDispose { fallbackLanguageIdentifier?.close() }
+    }
     val browserTranslator =
-        remember(sourceLanguage, targetLanguage, translation, fallbackTranslator) {
+        remember(
+            sourceLanguage,
+            targetLanguage,
+            translation,
+            fallbackTranslator,
+            fallbackLanguageIdentifier,
+        ) {
             ImmersionBrowserTranslator(
                 sourceLanguage = sourceLanguage,
                 targetLanguage = targetLanguage,
                 translator = translation?.translator ?: requireNotNull(fallbackTranslator),
                 vocabulary = translation?.vocabulary,
+                languageIdentifier = translation?.language ?: fallbackLanguageIdentifier,
             )
         }
     val domScript = remember(context) { ImmersionBrowserBridge.loadDomScript(context) }

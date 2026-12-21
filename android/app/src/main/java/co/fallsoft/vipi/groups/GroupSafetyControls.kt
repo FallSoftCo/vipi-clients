@@ -83,7 +83,10 @@ internal object GroupSafetyFilter {
         message: GroupMessage,
         groupID: UUID,
         blockedPeers: Set<UUID>,
-    ): Boolean = message.group == groupID && message.sender !in blockedPeers
+    ): Boolean =
+        message.group == groupID &&
+            message.sender !in blockedPeers &&
+            !message.hasMediaOnlyPlaceholder
 }
 
 internal data class GroupMemberBlockTarget(val id: UUID, val name: String)

@@ -2,6 +2,10 @@ package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.isMediaOnlyPlaceholder
+import co.fallsoft.vipi.chat.isPhotoOnlyPlaceholder
+import co.fallsoft.vipi.chat.isVideoOnlyPlaceholder
+import co.fallsoft.vipi.chat.isVoiceOnlyPlaceholder
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MessageAttachments
 import java.util.UUID
@@ -529,6 +533,18 @@ internal data class GroupMessage(
                         GroupDelivery.MEMBERSHIP_CHANGED,
                         GroupDelivery.IDENTITY_CHANGED,
                     )
+
+    val hasVoiceOnlyPlaceholder: Boolean
+        get() = isVoiceOnlyPlaceholder(text, attachments)
+
+    val hasPhotoOnlyPlaceholder: Boolean
+        get() = isPhotoOnlyPlaceholder(text, attachments)
+
+    val hasVideoOnlyPlaceholder: Boolean
+        get() = isVideoOnlyPlaceholder(text, attachments)
+
+    val hasMediaOnlyPlaceholder: Boolean
+        get() = isMediaOnlyPlaceholder(text, attachments)
 
     fun json() =
         JSONObject()

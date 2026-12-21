@@ -653,7 +653,9 @@ internal class GroupsSession(
             store
                 .message(group, id)
                 ?.takeIf {
-                    !it.features.isNonTimelineEvent && it.delivery != GroupDelivery.WITHHELD
+                    !it.features.isNonTimelineEvent &&
+                        it.delivery != GroupDelivery.WITHHELD &&
+                        !it.hasMediaOnlyPlaceholder
                 }
                 ?.text
 

@@ -54,13 +54,11 @@ internal val generatedVoiceTitles =
         "رسالة صوتية",
         "Ujumbe wa sauti",
     )
-internal val ChatItem.hasVoiceOnlyPlaceholder: Boolean
-    get() = attachments.singleOrNull()?.kind == AttachmentKind.VOICE && text in generatedVoiceTitles
-
 internal val generatedPhotoTitles =
     setOf(
         "Photo",
         "Foto",
+        "Fotografia",
         "Bild",
         "写真",
         "사진",
@@ -70,8 +68,48 @@ internal val generatedPhotoTitles =
         "Picha",
     )
 
+internal val generatedVideoTitles =
+    setOf(
+        "Video",
+        "Vídeo",
+        "Vidéo",
+        "動画",
+        "ビデオ",
+        "동영상",
+        "视频",
+        "影片",
+        "فيديو",
+    )
+
+internal fun isVoiceOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
+    attachments.singleOrNull()?.kind == AttachmentKind.VOICE && text in generatedVoiceTitles
+
+internal fun isPhotoOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
+    attachments.isNotEmpty() &&
+        attachments.all { it.kind == AttachmentKind.PHOTO } &&
+        text in generatedPhotoTitles
+
+internal fun isVideoOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
+    attachments.isNotEmpty() &&
+        attachments.all { it.kind == AttachmentKind.VIDEO } &&
+        text in generatedVideoTitles
+
+internal fun isMediaOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
+    isVoiceOnlyPlaceholder(text, attachments) ||
+        isPhotoOnlyPlaceholder(text, attachments) ||
+        isVideoOnlyPlaceholder(text, attachments)
+
+internal val ChatItem.hasVoiceOnlyPlaceholder: Boolean
+    get() = isVoiceOnlyPlaceholder(text, attachments)
+
 internal val ChatItem.hasPhotoOnlyPlaceholder: Boolean
-    get() = attachments.singleOrNull()?.kind == AttachmentKind.PHOTO && text in generatedPhotoTitles
+    get() = isPhotoOnlyPlaceholder(text, attachments)
+
+internal val ChatItem.hasVideoOnlyPlaceholder: Boolean
+    get() = isVideoOnlyPlaceholder(text, attachments)
+
+internal val ChatItem.hasMediaOnlyPlaceholder: Boolean
+    get() = isMediaOnlyPlaceholder(text, attachments)
 
 internal data class ChatThread(val peer: UUID, val latest: ChatItem?, val unread: Int)
 

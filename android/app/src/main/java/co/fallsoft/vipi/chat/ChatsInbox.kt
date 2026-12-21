@@ -399,6 +399,8 @@ internal fun ChatsInbox(
                                                         message.renderID,
                                                         message.text,
                                                         row.unread > 0,
+                                                        skipTranslation =
+                                                            message.hasMediaOnlyPlaceholder,
                                                     )
                                                 }
                                                     ?: Text(

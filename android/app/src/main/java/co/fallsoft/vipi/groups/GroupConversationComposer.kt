@@ -16,8 +16,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -39,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
@@ -100,6 +105,55 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+@Composable
+private fun GroupMessageBodyContent(
+    message: GroupMessage,
+    name: String,
+    status: String,
+    translation: ConversationTranslation,
+    gestures: FullMessageGestures,
+    audio: ConversationAutoplay,
+) {
+    val topPadding = if (message.features.reply != null) 6.dp else 8.dp
+    if (message.hasMediaOnlyPlaceholder) {
+        Row(
+            modifier =
+                Modifier.padding(start = 12.dp, end = 12.dp, top = topPadding, bottom = 2.dp)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "${message.text}. $name. $status"
+                    }
+                    .testTag("group-media-placeholder"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector =
+                    when {
+                        message.hasVoiceOnlyPlaceholder -> Icons.Outlined.GraphicEq
+                        message.hasVideoOnlyPlaceholder -> Icons.Outlined.Videocam
+                        else -> Icons.Outlined.Photo
+                    },
+                contentDescription = null,
+                tint = LocalContentColor.current.copy(alpha = 0.78f),
+                modifier = Modifier.size(18.dp),
+            )
+            Text(text = message.text, style = MaterialTheme.typography.bodyLarge)
+        }
+    } else {
+        FullMessageBubble(
+            message.text,
+            message.renderID,
+            translation,
+            gestures,
+            audio,
+            "$name. $status",
+            horizontalPadding = 12.dp,
+            topPadding = topPadding,
+            bottomPadding = 2.dp,
+        ) {}
+    }
+}
 
 @Composable
 internal fun GroupMessageRow(
@@ -372,17 +426,14 @@ internal fun GroupMessageRow(
                                 onOpenPlan = { plans?.openExisting(it) },
                             )
                         }
-                        FullMessageBubble(
-                            message.text,
-                            message.renderID,
-                            translation,
-                            gestures,
-                            audio,
-                            "$name. $status",
-                            horizontalPadding = 12.dp,
-                            topPadding = if (message.features.reply != null) 6.dp else 8.dp,
-                            bottomPadding = 2.dp,
-                        ) {}
+                        GroupMessageBodyContent(
+                            message = message,
+                            name = name,
+                            status = status,
+                            translation = translation,
+                            gestures = gestures,
+                            audio = audio,
+                        )
                     },
                     footer = {
                         Box(

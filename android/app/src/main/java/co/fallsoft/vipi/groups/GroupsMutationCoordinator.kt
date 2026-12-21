@@ -508,6 +508,13 @@ internal suspend fun GroupsSession.approveGroupJoin(group: GroupSnapshot, person
 internal suspend fun GroupsSession.resyncGroupMember(groupId: UUID, targetUserId: UUID): Boolean =
     perform {
         require(targetUserId != account) { "Choose another group member to resync." }
+        val blockedPeers = blockedPeersProvider()
+        require(targetUserId !in blockedPeers) { "Unblock this person before resyncing." }
+        val blockedInVault =
+            store.vault.transaction {
+                store.vault.get("blocked", targetUserId.toString()) != null
+            }
+        require(!blockedInVault) { "Unblock this person before resyncing." }
         val roster = api.detail(groupId)
         put(roster)
         val previous =
@@ -525,7 +532,8 @@ internal suspend fun GroupsSession.resyncGroupMember(groupId: UUID, targetUserId
             "This person needs to reconnect their device before resyncing."
         }
         if (roster.isV2) {
-            v2.handleSkdmRequested(roster, targetUserId, blockedPeersProvider())
+            val delivered = v2.handleSkdmRequested(roster, targetUserId, blockedPeers)
+            if (!delivered) return@perform false
             revision++
             return@perform true
         }

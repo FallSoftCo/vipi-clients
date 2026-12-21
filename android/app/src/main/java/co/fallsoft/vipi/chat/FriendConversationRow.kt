@@ -147,7 +147,7 @@ internal fun FriendConversationRow(
             val quote = {
                 val media = item.attachments.firstOrNull()?.kind
                 val excerpt =
-                    if (media != null && item.hasVoiceOnlyPlaceholder)
+                    if (media != null && item.hasMediaOnlyPlaceholder)
                         context.getString(media.mediaLabel())
                     else item.text
                 draftActions.quote(
@@ -355,8 +355,7 @@ internal fun FriendConversationRow(
                                 status
                         val messageContent: @Composable () -> Unit = {
                             if (
-                                !item.hasVoiceOnlyPlaceholder &&
-                                    !item.hasPhotoOnlyPlaceholder &&
+                                !item.hasMediaOnlyPlaceholder &&
                                     translation != null &&
                                     audio != null
                             )

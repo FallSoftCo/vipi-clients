@@ -35,6 +35,7 @@ internal class ImmersionBrowserTranslator(
     private val vocabulary: IntroducedWords? = null,
     private val maxSegmentCacheEntries: Int = 256,
     private val maxReaderCacheEntries: Int = 256,
+    private val languageIdentifier: MessageTranslationLanguage? = null,
 ) {
     private val lock = Any()
     private val sessionVocabulary = mutableMapOf<String, String>()
@@ -65,7 +66,7 @@ internal class ImmersionBrowserTranslator(
             )
         }
 
-        if (!isTranslatorReady()) {
+        if (!isTranslatorReady(sourceLanguage, targetLanguage)) {
             return BrowserTranslationBatchResult(
                 segments = segments.map { BrowserTranslatedSegment(it.id, it.text, it.text) },
                 modelNotReady = true,
@@ -90,9 +91,12 @@ internal class ImmersionBrowserTranslator(
     }
 
     /** Returns an already-cached Reader translation for [text], if available in this session. */
-    fun cachedReaderTranslation(text: String): String? {
+    fun cachedReaderTranslation(
+        text: String,
+        effectiveSource: String = sourceLanguage,
+    ): String? {
         if (text.isBlank()) return null
-        val key = readerCacheKey(text)
+        val key = readerCacheKey(text, effectiveSource)
         return synchronized(lock) { readerCache[key] }
     }
 
@@ -122,14 +126,15 @@ internal class ImmersionBrowserTranslator(
             return@flow
         }
 
-        if (!isTranslatorReady()) {
+        if (!isTranslatorReady(sourceLanguage, targetLanguage)) {
             emit(ReaderTranslationUpdate.ModelNotReady)
             return@flow
         }
+        val readinessCache = mutableMapOf((sourceLanguage to targetLanguage) to true)
 
         if (article.title.isNotBlank()) {
             currentCoroutineContext().ensureActive()
-            val translatedTitle = translateReaderTextCached(article.title)
+            val translatedTitle = translateReaderTextCached(article.title, readinessCache)
             if (!translatedTitle.isNullOrBlank()) {
                 emit(ReaderTranslationUpdate.TitleReady(translatedTitle))
             }
@@ -137,7 +142,7 @@ internal class ImmersionBrowserTranslator(
 
         article.paragraphs.forEachIndexed { index, paragraph ->
             currentCoroutineContext().ensureActive()
-            val translated = translateReaderTextCached(paragraph.text)
+            val translated = translateReaderTextCached(paragraph.text, readinessCache)
             val updated =
                 if (!translated.isNullOrBlank()) {
                     TranslatedReaderParagraph(
@@ -156,36 +161,76 @@ internal class ImmersionBrowserTranslator(
         }
     }
 
-    private suspend fun isTranslatorReady(): Boolean =
+    private suspend fun isTranslatorReady(source: String, target: String): Boolean =
         try {
-            translator.isReady(sourceLanguage, targetLanguage)
+            translator.isReady(source, target)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             false
         }
 
-    private fun readerCacheKey(text: String): String =
-        "reader\u0000$sourceLanguage\u0000$targetLanguage\u0000$text"
+    private suspend fun isPairReady(
+        source: String,
+        target: String,
+        readinessCache: MutableMap<Pair<String, String>, Boolean>,
+    ): Boolean {
+        val pair = source to target
+        readinessCache[pair]?.let {
+            return it
+        }
+        val ready = isTranslatorReady(source, target)
+        readinessCache[pair] = ready
+        return ready
+    }
 
-    private suspend fun translateReaderTextCached(raw: String): String? {
+    private suspend fun detectSource(raw: String): String {
+        val identifier = languageIdentifier ?: return sourceLanguage
+        val detected =
+            try {
+                identifier.identify(raw)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        return detected?.let(::translationCode) ?: sourceLanguage
+    }
+
+    private fun readerCacheKey(
+        text: String,
+        effectiveSource: String = sourceLanguage,
+    ): String = "reader\u0000$effectiveSource\u0000$targetLanguage\u0000$text"
+
+    private suspend fun translateReaderTextCached(
+        raw: String,
+        readinessCache: MutableMap<Pair<String, String>, Boolean>,
+    ): String? {
         if (!MessageSegmentation.containsAnyLetter(raw)) return raw
-        val key = readerCacheKey(raw)
+        val effectiveSource = detectSource(raw)
+        if (effectiveSource == targetLanguage) return raw
+        val key = readerCacheKey(raw, effectiveSource)
         synchronized(lock) { readerCache[key] }
             ?.let {
                 return it
             }
+        if (
+            effectiveSource != sourceLanguage &&
+                !isPairReady(effectiveSource, targetLanguage, readinessCache)
+        ) {
+            return null
+        }
 
-        val translated = translateDeepText(raw) ?: return null
+        val translated = translateDeepText(raw, effectiveSource) ?: return null
         synchronized(lock) { readerCache[key] = translated }
         return translated
     }
 
-    private suspend fun translateDeepText(raw: String): String? {
+    private suspend fun translateDeepText(raw: String, effectiveSource: String): String? {
         val masked = LiteralMasking.mask(raw, maskWrapperTags = false)
         val translated =
             try {
-                translator.translate(masked.masked, sourceLanguage, targetLanguage).trim()
+                translator.translate(masked.masked, effectiveSource, targetLanguage).trim()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

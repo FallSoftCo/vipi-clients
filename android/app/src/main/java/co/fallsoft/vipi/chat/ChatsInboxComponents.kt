@@ -551,6 +551,7 @@ internal fun HomeTranslationPreview(
         message.id.toString(),
         message.text,
         unread,
+        skipTranslation = message.hasMediaOnlyPlaceholder,
     )
 }
 
@@ -561,7 +562,14 @@ internal fun InboxMessagePreview(
     id: String,
     text: String,
     unread: Boolean,
+    skipTranslation: Boolean = false,
 ) {
+    if (skipTranslation) {
+        Box(Modifier.fillMaxWidth()) {
+            AnimatedInboxPreviewText(messageId = id, preview = text, unread = unread)
+        }
+        return
+    }
     val owner = chat.translationFor(ref)
     var visible by remember(owner, id, text) { mutableStateOf(false) }
     DisposableEffect(owner, id, text, visible) {

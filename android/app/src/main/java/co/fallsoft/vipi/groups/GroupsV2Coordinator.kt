@@ -765,15 +765,15 @@ internal class GroupsV2Coordinator(
         group: GroupSnapshot,
         requesterId: UUID,
         blockedPeers: Set<UUID> = emptySet(),
-    ) {
-        if (!group.isV2 || requesterId == account || requesterId in blockedPeers) return
+    ): Boolean {
+        if (!group.isV2 || requesterId == account || requesterId in blockedPeers) return false
         val blockedInVault =
             withContext(workDispatcher) {
                 store.vault.transaction {
                     store.vault.get("blocked", requesterId.toString()) != null
                 }
             }
-        if (blockedInVault) return
+        if (blockedInVault) return false
         withContext(workDispatcher) { senderKeys.invalidateDistributedPeer(group.id, requesterId) }
         val refreshed = suspendRunCatching {
             syncRosterDelta(group)
@@ -782,12 +782,15 @@ internal class GroupsV2Coordinator(
                 logGroupsV2Warn("skdm_delta_refresh_failed:${error.javaClass.simpleName}")
             }
             .getOrDefault(group)
-        distributeMissingSkdms(
-            group = refreshed,
-            blockedPeers = blockedPeers,
-            onlyTargets = setOf(requesterId),
-            bootstrapTargets = if (refreshed.manages(account)) setOf(requesterId) else emptySet(),
-        )
+        val summary =
+            distributeMissingSkdms(
+                group = refreshed,
+                blockedPeers = blockedPeers,
+                onlyTargets = setOf(requesterId),
+                bootstrapTargets =
+                    if (refreshed.manages(account)) setOf(requesterId) else emptySet(),
+            )
+        return summary.deliveredCount > 0
     }
 
     /**

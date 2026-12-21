@@ -162,8 +162,6 @@ internal data class DrawerBackfillChunkResult(
 )
 
 internal object DrawerEntryExtractor {
-    private val generatedVideoTitles = setOf("Video", "Vídeo", "Vidéo", "動画", "동영상", "视频", "影片")
-
     fun extractDirectCandidates(
         messageId: UUID,
         timestampMs: Long,
