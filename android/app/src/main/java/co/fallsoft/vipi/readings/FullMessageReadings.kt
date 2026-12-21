@@ -2,8 +2,6 @@ package co.fallsoft.vipi.readings
 
 import android.content.Context
 import android.icu.text.Transliterator
-import co.fallsoft.vipi.speech.MessageSpeech
-import co.fallsoft.vipi.speech.PlayingWord
 import kotlinx.coroutines.CancellationException
 
 internal enum class FullMessageReadingStatus {
@@ -413,7 +411,7 @@ internal object FullMessageReadings {
         language: String,
     ): List<PlayingWord> {
         if (text == displayed)
-            return MessageSpeech.lexicalRanges(text, language).map { PlayingWord(it, it) }
+            return LexicalWordSegmentation.lexicalRanges(text, language).map { PlayingWord(it, it) }
         val pieces: List<Pair<IntRange, String>> =
             when (language) {
                 "zh" ->

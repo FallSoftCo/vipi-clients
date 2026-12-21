@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -72,55 +73,121 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
 
+internal data class FriendComposerContext(
+    val chat: ChatSession,
+    val peer: UUID,
+    val photoOwner: UUID?,
+    val photoRepository: AttachmentRepository?,
+    val source: String,
+    val target: String,
+    val translation: ConversationTranslation?,
+    val switcher: PracticeLanguageSwitcher,
+    val speech: SpeechPlayback,
+    val warmups: Map<String, String>,
+    val draftActions: MessageActionDraft,
+    val author: (UUID) -> String,
+)
+
+internal data class FriendComposerState(
+    val text: String,
+    val loaded: Boolean,
+    val blocked: Boolean,
+    val blockBusy: Boolean,
+    val isMessageRequest: Boolean = false,
+    val requestDialogs: MessageRequestDialogState? = null,
+    val voiceActive: Boolean,
+    val rejectedDraftEdit: Boolean,
+    val messageTooLong: Boolean,
+    val showVoiceHelp: Boolean,
+    val downloadsEnabled: Boolean = true,
+    val error: String?,
+)
+
+internal data class FriendComposerLayout(
+    val compact: Boolean,
+    val footerMaxHeight: Dp,
+    val minimumComposerHeight: Dp,
+    val composerMaxHeight: Dp,
+    val composerStatusScroll: ScrollState,
+    val inputFocus: FocusRequester,
+)
+
+@Immutable
+internal data class FriendComposerInputActions(
+    val onTextChange: (String) -> Unit,
+    val onVoiceActiveChange: (Boolean) -> Unit,
+    val onRejectedDraftEditChange: (Boolean) -> Unit,
+    val onErrorChange: (String?) -> Unit,
+    val onComposingChange: (Boolean) -> Unit,
+    val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
+    val onSendText: (FullMessageTranslation?, Boolean) -> Unit,
+)
+
+@Immutable
+internal data class FriendComposerNavActions(
+    val onNotificationPermission: () -> Unit,
+    val onAcceptRequest: () -> Unit = {},
+    val onConfirmBlock: () -> Unit,
+    val onShowSecurityNumber: () -> Unit,
+    val onBack: () -> Unit,
+    val onBeforeSpeak: () -> Unit = {},
+    val onOpenTabSplit: (() -> Unit)? = null,
+)
+
 @Composable
 internal fun FriendConversationComposer(
-    chat: ChatSession,
-    peer: UUID,
-    photoOwner: UUID?,
-    photoRepository: AttachmentRepository?,
-    source: String,
-    target: String,
-    translation: ConversationTranslation?,
-    switcher: PracticeLanguageSwitcher,
-    speech: SpeechPlayback,
-    warmups: Map<String, String>,
-    draftActions: MessageActionDraft,
-    author: (UUID) -> String,
+    composerContext: FriendComposerContext,
+    state: FriendComposerState,
+    layout: FriendComposerLayout,
+    inputActions: FriendComposerInputActions,
+    navActions: FriendComposerNavActions,
     notificationEducation: ReplyNotificationEducation?,
-    onNotificationPermission: () -> Unit,
-    text: String,
-    onTextChange: (String) -> Unit,
-    loaded: Boolean,
-    blocked: Boolean,
-    blockBusy: Boolean,
-    isMessageRequest: Boolean = false,
-    requestDialogs: MessageRequestDialogState? = null,
-    onAcceptRequest: () -> Unit = {},
-    voiceActive: Boolean,
-    onVoiceActiveChange: (Boolean) -> Unit,
-    rejectedDraftEdit: Boolean,
-    onRejectedDraftEditChange: (Boolean) -> Unit,
-    messageTooLong: Boolean,
-    showVoiceHelp: Boolean,
-    downloadsEnabled: Boolean = true,
-    error: String?,
-    onErrorChange: (String?) -> Unit,
-    compact: Boolean,
-    footerMaxHeight: Dp,
-    minimumComposerHeight: Dp,
-    composerMaxHeight: Dp,
-    composerStatusScroll: ScrollState,
-    inputFocus: FocusRequester,
-    onComposingChange: (Boolean) -> Unit,
-    onConfirmBlock: () -> Unit,
-    onShowSecurityNumber: () -> Unit,
-    onBack: () -> Unit,
-    onBeforeSpeak: () -> Unit = {},
-    onOpenTabSplit: (() -> Unit)? = null,
     plans: CollabPlanSheetState? = null,
-    sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
-    onSendText: (FullMessageTranslation?, Boolean) -> Unit,
 ) {
+    val chat = composerContext.chat
+    val peer = composerContext.peer
+    val photoOwner = composerContext.photoOwner
+    val photoRepository = composerContext.photoRepository
+    val source = composerContext.source
+    val target = composerContext.target
+    val translation = composerContext.translation
+    val switcher = composerContext.switcher
+    val speech = composerContext.speech
+    val warmups = composerContext.warmups
+    val draftActions = composerContext.draftActions
+    val author = composerContext.author
+    val text = state.text
+    val loaded = state.loaded
+    val blocked = state.blocked
+    val blockBusy = state.blockBusy
+    val isMessageRequest = state.isMessageRequest
+    val requestDialogs = state.requestDialogs
+    val voiceActive = state.voiceActive
+    val rejectedDraftEdit = state.rejectedDraftEdit
+    val messageTooLong = state.messageTooLong
+    val showVoiceHelp = state.showVoiceHelp
+    val downloadsEnabled = state.downloadsEnabled
+    val error = state.error
+    val compact = layout.compact
+    val footerMaxHeight = layout.footerMaxHeight
+    val minimumComposerHeight = layout.minimumComposerHeight
+    val composerMaxHeight = layout.composerMaxHeight
+    val composerStatusScroll = layout.composerStatusScroll
+    val inputFocus = layout.inputFocus
+    val onTextChange = inputActions.onTextChange
+    val onVoiceActiveChange = inputActions.onVoiceActiveChange
+    val onRejectedDraftEditChange = inputActions.onRejectedDraftEditChange
+    val onErrorChange = inputActions.onErrorChange
+    val onComposingChange = inputActions.onComposingChange
+    val sendMedia = inputActions.sendMedia
+    val onSendText = inputActions.onSendText
+    val onNotificationPermission = navActions.onNotificationPermission
+    val onAcceptRequest = navActions.onAcceptRequest
+    val onConfirmBlock = navActions.onConfirmBlock
+    val onShowSecurityNumber = navActions.onShowSecurityNumber
+    val onBack = navActions.onBack
+    val onBeforeSpeak = navActions.onBeforeSpeak
+    val onOpenTabSplit = navActions.onOpenTabSplit
     val context = LocalContext.current
     val motionEnabled = rememberVipiMotionEnabled()
     var quietArmed by remember(peer) { mutableStateOf(false) }

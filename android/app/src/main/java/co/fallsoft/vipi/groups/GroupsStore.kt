@@ -716,7 +716,7 @@ internal class GroupsStore(val vault: VaultStore) {
         const val GROUP_QUEUED_KIND = "group-queued"
         const val GROUP_QUARANTINE_KIND = "group-quarantine"
         const val GROUP_DRAFT_KIND = "group-draft"
-        const val GROUP_V2_CURSOR_KIND = "group-broadcast-cursor"
+        const val GROUP_V2_CURSOR_KIND = co.fallsoft.vipi.crypto.GroupsVaultKinds.V2_CURSOR
         private const val GROUP_STATUS_INDEX_PREFIX = "group-status-idx-"
         private const val GROUP_LATEST_SEQ_PREFIX = "group-latest-seq-"
         private const val MAX_RETAINED_GAP_READ_IDS = 2048

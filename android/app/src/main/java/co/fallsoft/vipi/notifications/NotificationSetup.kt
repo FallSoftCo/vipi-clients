@@ -14,10 +14,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.app.SettingsAction
 
 @Composable
-internal fun NotificationSetup(notificationPrompts: NotificationPromptCoordinator? = null) {
+internal fun NotificationSetup(
+    notificationPrompts: NotificationPromptCoordinator? = null,
+    actionRow: @Composable (title: String, value: String, onClick: () -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var allowed by remember { mutableStateOf(PushDelivery.allowed(context)) }
@@ -46,9 +48,9 @@ internal fun NotificationSetup(notificationPrompts: NotificationPromptCoordinato
                 PushDelivery.request(context, registration = true)
             }
         }
-    SettingsAction(
+    actionRow(
         stringResource(R.string.settings_delivery),
-        value = stringResource(if (allowed) R.string.settings_on else R.string.settings_off),
+        stringResource(if (allowed) R.string.settings_on else R.string.settings_off),
     ) {
         unavailable = false
         if (!shouldOpenNotificationSettings(context, asked)) {

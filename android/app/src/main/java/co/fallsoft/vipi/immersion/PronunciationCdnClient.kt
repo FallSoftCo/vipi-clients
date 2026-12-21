@@ -11,32 +11,19 @@ import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import co.fallsoft.vipi.pronunciation.VpackPackKind
 import co.fallsoft.vipi.pronunciation.VpackReader
 import co.fallsoft.vipi.pronunciation.normalizeAttributionBaseUrl
+import co.fallsoft.vipi.transport.VerifiedFileDownloader
 import co.fallsoft.vipi.transport.VipiHttpClients
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.channels.FileChannel
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
-import java.security.MessageDigest
 import java.util.Locale
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 
 /*
  * PronunciationCdnClient — strictly unauthenticated, cookie-free CDN transport for Vipi's Stage 1
@@ -61,6 +48,18 @@ internal class PronunciationCdnClient(
 ) {
     private val normalizedBaseUrl: String = baseUrl.trim().trimEnd('/')
     private val corePackHttp: OkHttpClient = VipiHttpClients.pronunciationCorePackClient(http)
+    private val metadataDownloader =
+        VerifiedFileDownloader(
+            client = http,
+            allowLoopbackHttp = allowCleartextLoopback,
+            redirectPolicy = VerifiedFileDownloader.RedirectPolicy.RefuseAll,
+        )
+    private val corePackDownloader =
+        VerifiedFileDownloader(
+            client = corePackHttp,
+            allowLoopbackHttp = allowCleartextLoopback,
+            redirectPolicy = VerifiedFileDownloader.RedirectPolicy.RefuseAll,
+        )
 
     internal val metadataHttpClient: OkHttpClient
         get() = http
@@ -89,85 +88,57 @@ internal class PronunciationCdnClient(
         targetFile: File,
         onProgress: (Float) -> Unit = {},
         shouldCommit: () -> Boolean = { true },
+        onTempFile: ((File?) -> Unit)? = null,
     ): VpackReader =
         withContext(Dispatchers.IO) {
             val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
             require(isSafeLangCode(baseLang)) { "Invalid language code: $language" }
             val safePath = sanitizeRelativePath(spec.path)
             val url = buildSafeUrl(safePath)
-            val parent = targetFile.parentFile ?: throw IOException("Invalid core pack target")
-            check(parent.isDirectory || parent.mkdirs()) {
-                "Unable to create core pack directory ${parent.path}"
-            }
-            val tempFile = File(parent, "${targetFile.name}.partial")
-            val request = Request.Builder().url(url).get().build()
-            try {
-                executeCancellable(request, client = corePackHttp).use { response ->
-                    if (!response.isSuccessful) {
-                        throw IOException("Core pack HTTP ${response.code}")
-                    }
-                    val body = response.body ?: throw IOException("Empty core pack response body")
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    var total = 0L
-                    var lastPct = -1
-                    body.byteStream().use { input ->
-                        FileOutputStream(tempFile).use { output ->
-                            val buf = ByteArray(65_536)
-                            while (true) {
-                                ensureActive()
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                total += n
-                                if (total > spec.bytes || total > MAX_CORE_PACK_BYTES) {
-                                    throw IOException("Core pack download exceeded expected size")
-                                }
-                                digest.update(buf, 0, n)
-                                output.write(buf, 0, n)
-                                if (spec.bytes > 0L) {
-                                    val pct = ((total * 100L) / spec.bytes).toInt().coerceIn(0, 100)
-                                    if (pct != lastPct) {
-                                        lastPct = pct
-                                        onProgress(pct / 100f)
-                                    }
+            var lastPct = -1
+            corePackDownloader.downloadFile(
+                url = url,
+                target = targetFile,
+                options =
+                    VerifiedFileDownloader.RequestOptions(
+                        maxBytes = MAX_CORE_PACK_BYTES,
+                        expectedBytes = spec.bytes,
+                        expectedSha256 = spec.sha256,
+                        onProgress = { total ->
+                            if (spec.bytes > 0L) {
+                                val pct = ((total * 100L) / spec.bytes).toInt().coerceIn(0, 100)
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    onProgress(pct / 100f)
                                 }
                             }
-                            output.flush()
-                            output.fd.sync()
+                        },
+                    ),
+                onTempFile = onTempFile,
+                beforeCommit = { tempFile ->
+                    // Full CRC32C + exhaustive structural validation over mmap'd tempFile (zero
+                    // heap copy!)
+                    val verifiedTemp =
+                        FileChannel.open(tempFile.toPath(), StandardOpenOption.READ).use { ch ->
+                            val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
+                            VpackReader.parse(ByteBufferSource(mapped))
                         }
+                    if (verifiedTemp.header.packKind != VpackPackKind.CORE) {
+                        throw IOException("Downloaded pack is not a CORE pack")
                     }
-                    if (total != spec.bytes) {
-                        throw IOException("Incomplete core pack download ($total != ${spec.bytes})")
+                    if (verifiedTemp.header.language != baseLang) {
+                        throw IOException(
+                            "Downloaded pack language mismatch (${verifiedTemp.header.language} != $baseLang)"
+                        )
                     }
-                    val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (actualSha != spec.sha256.lowercase()) {
-                        throw IOException("Core pack SHA-256 mismatch")
+                    if (!shouldCommit()) {
+                        throw CancellationException("Core pack download aborted by store purge")
                     }
-                }
-                // Full CRC32C + exhaustive structural validation over mmap'd tempFile (zero heap
-                // copy!)
-                val verifiedTemp =
-                    FileChannel.open(tempFile.toPath(), StandardOpenOption.READ).use { ch ->
-                        val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
-                        VpackReader.parse(ByteBufferSource(mapped))
-                    }
-                if (verifiedTemp.header.packKind != VpackPackKind.CORE) {
-                    throw IOException("Downloaded pack is not a CORE pack")
-                }
-                if (verifiedTemp.header.language != baseLang) {
-                    throw IOException(
-                        "Downloaded pack language mismatch (${verifiedTemp.header.language} != $baseLang)"
-                    )
-                }
-                if (!shouldCommit()) {
-                    throw CancellationException("Core pack download aborted by store purge")
-                }
-                atomicReplaceFile(tempFile, targetFile)
-                FileChannel.open(targetFile.toPath(), StandardOpenOption.READ).use { ch ->
-                    val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
-                    VpackReader.openVerified(ByteBufferSource(mapped))
-                }
-            } finally {
-                if (tempFile.exists()) tempFile.delete()
+                },
+            )
+            FileChannel.open(targetFile.toPath(), StandardOpenOption.READ).use { ch ->
+                val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
+                VpackReader.openVerified(ByteBufferSource(mapped))
             }
         }
 
@@ -206,73 +177,16 @@ internal class PronunciationCdnClient(
             getBytes(relativePath = relativePath, maxBytes = MAX_BUCKET_BYTES, allow404 = true)
         }
 
-    private suspend fun executeCancellable(
-        request: Request,
-        client: OkHttpClient = http,
-    ): Response = suspendCancellableCoroutine { cont ->
-        val call = client.newCall(request)
-        cont.invokeOnCancellation { call.cancel() }
-        call.enqueue(
-            object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (cont.isActive) cont.resumeWithException(e)
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    if (cont.isActive) {
-                        cont.resume(response)
-                    } else {
-                        response.close()
-                    }
-                }
-            }
-        )
-    }
-
     private suspend fun getBytes(
         relativePath: String,
         maxBytes: Long,
         allow404: Boolean,
-    ): ByteArray? {
-        val url = buildSafeUrl(relativePath)
-        val request = Request.Builder().url(url).get().build()
-        executeCancellable(request).use { response ->
-            if (allow404 && response.code == 404) return null
-            if (!response.isSuccessful) {
-                throw IOException("Pronunciation CDN HTTP ${response.code} for $relativePath")
-            }
-            val body = response.body ?: throw IOException("Empty response body for $relativePath")
-            val out = ByteArrayOutputStream()
-            body.byteStream().use { input ->
-                val buf = ByteArray(16_384)
-                var total = 0L
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    total += n
-                    if (total > maxBytes) {
-                        throw IOException("CDN payload exceeded $maxBytes bytes for $relativePath")
-                    }
-                    out.write(buf, 0, n)
-                }
-            }
-            return out.toByteArray()
-        }
-    }
-
-    private fun atomicReplaceFile(source: File, target: File) {
-        try {
-            Files.move(
-                source.toPath(),
-                target.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        }
-    }
+    ): ByteArray? =
+        metadataDownloader.fetchBytesOrNull(
+            url = buildSafeUrl(relativePath),
+            options =
+                VerifiedFileDownloader.RequestOptions(maxBytes = maxBytes, allow404 = allow404),
+        )
 
     private fun buildSafeUrl(relativePath: String): String {
         val cleanPath = sanitizeRelativePath(relativePath)
@@ -307,10 +221,7 @@ internal class PronunciationCdnClient(
             }
         }
 
-        internal fun sha256Hex(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
-                "%02x".format(it)
-            }
+        internal fun sha256Hex(bytes: ByteArray): String = VerifiedFileDownloader.sha256Hex(bytes)
     }
 }
 
@@ -339,16 +250,7 @@ internal object PronunciationPackDiskOps {
                 out.flush()
                 out.fd.sync()
             }
-            try {
-                Files.move(
-                    tmp.toPath(),
-                    target.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE,
-                )
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
+            VerifiedFileDownloader.atomicReplaceFile(tmp, target)
         } finally {
             if (tmp.exists()) tmp.delete()
         }

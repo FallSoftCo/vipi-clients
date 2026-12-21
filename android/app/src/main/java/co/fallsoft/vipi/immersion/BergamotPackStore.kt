@@ -3,6 +3,7 @@ package co.fallsoft.vipi.immersion
 import android.content.Context
 import android.net.ConnectivityManager
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.transport.VerifiedFileDownloader
 import com.google.android.play.core.assetpacks.AssetPackException
 import com.google.android.play.core.assetpacks.AssetPackManager
 import com.google.android.play.core.assetpacks.AssetPackManagerFactory
@@ -11,7 +12,6 @@ import com.google.android.play.core.assetpacks.AssetPackStateUpdateListener
 import com.google.android.play.core.assetpacks.model.AssetPackErrorCode
 import com.google.android.play.core.assetpacks.model.AssetPackStatus
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -469,18 +469,7 @@ internal constructor(
             return BergamotPackException(kind, "$message (code=$errorCode)", cause)
         }
 
-        private fun sha256Hex(file: File): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            file.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    digest.update(buffer, 0, read)
-                }
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
-        }
+        private fun sha256Hex(file: File): String = VerifiedFileDownloader.sha256Hex(file)
 
         internal fun loadManifest(context: Context): BergamotManifest {
             val raw =

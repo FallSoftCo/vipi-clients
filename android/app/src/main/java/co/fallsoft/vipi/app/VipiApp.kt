@@ -94,6 +94,10 @@ private data class VipiNavDestination(val screen: Screen, val peer: UUID?, val d
  */
 @Composable
 internal fun VipiApp(model: VipiModel) {
+    if (!model.initialStateReady) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
     val swipeExclusions = remember { SwipeExclusionRegistry() }
     CompositionLocalProvider(
         LocalLanguageDownloadScope provides model.downloadScope,

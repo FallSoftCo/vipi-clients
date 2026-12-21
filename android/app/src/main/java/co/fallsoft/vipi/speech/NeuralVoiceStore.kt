@@ -9,10 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.transport.VerifiedFileDownloader
+import co.fallsoft.vipi.transport.VipiHttpClients
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -20,8 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +28,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
-import okhttp3.Request
 
 internal sealed interface NeuralVoiceState {
     data object Idle : NeuralVoiceState
@@ -69,11 +66,15 @@ internal object NeuralVoiceStore {
     internal fun isSafeVoiceUrl(url: String): Boolean = url.toHttpUrlOrNull()?.isHttps == true
 
     internal fun createHttpClient(): OkHttpClient =
-        co.fallsoft.vipi.transport.VipiHttpClients.modelDownloadClient(
-            enforceHttpsNetworkInterceptor = false
-        )
+        VipiHttpClients.modelDownloadClient(enforceHttpsNetworkInterceptor = true)
 
     private val http: OkHttpClient by lazy { createHttpClient() }
+    private val downloader: VerifiedFileDownloader by lazy {
+        VerifiedFileDownloader(
+            client = http,
+            redirectPolicy = VerifiedFileDownloader.RedirectPolicy.HttpsOnly(),
+        )
+    }
 
     var revision by mutableIntStateOf(0)
         private set
@@ -374,90 +375,46 @@ internal object NeuralVoiceStore {
                 onBytes(expectedBytes)
                 return@withContext
             }
-            val temp = File(target.parentFile, "${target.name}.partial")
             if (!isSafeVoiceUrl(url)) {
                 throw IOException("Refusing non-HTTPS neural voice URL")
             }
-            val req = Request.Builder().url(url).get().build()
-            if (!req.url.isHttps) {
-                throw IOException("Refusing non-HTTPS neural voice URL")
-            }
-            val call = http.newCall(req)
-            synchronized(stateLock) {
-                if ((stateEpochs[language] ?: 0L) != epoch) {
-                    call.cancel()
-                    throw CancellationException("Neural voice download superseded")
-                }
-                activeCalls[language] = call
-            }
-            val cancelHandle =
-                currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
-                    if (cause != null) call.cancel()
-                }
             try {
-                call.execute().use { response ->
-                    if (!response.request.url.isHttps) {
-                        throw IOException("Refusing HTTPS downgrade redirect")
-                    }
-                    if (!response.isSuccessful) {
-                        throw IOException("Voice download HTTP ${response.code}")
-                    }
-                    val body = response.body ?: throw IOException("Empty voice download body")
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    var total = 0L
-                    body.byteStream().use { input ->
-                        FileOutputStream(temp).use { output ->
-                            val buffer = ByteArray(65536)
-                            while (true) {
-                                ensureActive()
-                                val n = input.read(buffer)
-                                if (n < 0) break
-                                total += n
-                                if (total > expectedBytes) {
-                                    throw IOException("Voice download exceeded expected size")
+                downloader.downloadFile(
+                    url = url,
+                    target = target,
+                    options =
+                        VerifiedFileDownloader.RequestOptions(
+                            maxBytes = expectedBytes,
+                            expectedBytes = expectedBytes,
+                            expectedSha256 = expectedSha256,
+                            retry = VerifiedFileDownloader.RetryPolicy(maxRetries = 1),
+                            onProgress = onBytes,
+                            onCallCreated = { call ->
+                                synchronized(stateLock) {
+                                    if ((stateEpochs[language] ?: 0L) != epoch) {
+                                        call.cancel()
+                                        throw CancellationException(
+                                            "Neural voice download superseded"
+                                        )
+                                    }
+                                    activeCalls[language] = call
                                 }
-                                digest.update(buffer, 0, n)
-                                output.write(buffer, 0, n)
-                                onBytes(total)
-                            }
-                            output.flush()
-                            output.fd.sync()
+                            },
+                        ),
+                    beforeCommit = {
+                        if (!isEpochCurrent(language, epoch)) {
+                            throw CancellationException(
+                                "Neural voice download superseded before rename"
+                            )
                         }
-                    }
-                    if (total != expectedBytes) {
-                        throw IOException("Voice download incomplete ($total != $expectedBytes)")
-                    }
-                    val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (actualSha != expectedSha256) {
-                        throw IOException("Voice download SHA-256 mismatch")
-                    }
-                }
-                if (!isEpochCurrent(language, epoch)) {
-                    throw CancellationException("Neural voice download superseded before rename")
-                }
-                if (target.exists()) target.delete()
-                if (!temp.renameTo(target)) {
-                    throw IOException("Could not publish verified neural voice file")
-                }
+                    },
+                )
             } finally {
-                cancelHandle?.dispose()
                 synchronized(stateLock) {
-                    if (activeCalls[language] === call) activeCalls.remove(language)
+                    if ((stateEpochs[language] ?: 0L) == epoch) activeCalls.remove(language)
                 }
-                if (temp.exists()) temp.delete()
             }
         }
 
-    private fun sha256Of(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(65536)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
+    private fun sha256Of(file: File): String = VerifiedFileDownloader.sha256Hex(file)
 }

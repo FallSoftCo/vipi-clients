@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,6 +39,24 @@ class SessionKeepAliveWorker(context: Context, parameters: WorkerParameters) :
         internal const val UNIQUE_WORK_NAME = "vipi-session-keepalive"
         internal const val KEEP_ALIVE_INTERVAL_HOURS = 12L
         internal const val MAX_RETRY_ATTEMPTS = 5
+        private val scheduleLock = Any()
+        private val scheduleEpoch = AtomicLong(0L)
+
+        internal fun currentScheduleEpoch(): Long = scheduleEpoch.get()
+
+        internal fun invalidatePendingSchedule(): Long =
+            synchronized(scheduleLock) { scheduleEpoch.incrementAndGet() }
+
+        internal fun ensureScheduledIfUnchanged(
+            context: Context,
+            expectedEpoch: Long,
+            enqueue: (Context) -> Unit = ::ensureScheduled,
+        ): Boolean =
+            synchronized(scheduleLock) {
+                if (scheduleEpoch.get() != expectedEpoch) return false
+                enqueue(context)
+                true
+            }
 
         internal suspend fun executeKeepAlive(
             runAttemptCount: Int,
@@ -96,11 +115,14 @@ class SessionKeepAliveWorker(context: Context, parameters: WorkerParameters) :
         }
 
         fun cancel(context: Context) {
-            try {
-                WorkManager.getInstance(context.applicationContext)
-                    .cancelUniqueWork(UNIQUE_WORK_NAME)
-            } catch (_: RuntimeException) {
-                // Uninitialized WorkManager or unit-test environments skip cancellation.
+            synchronized(scheduleLock) {
+                scheduleEpoch.incrementAndGet()
+                try {
+                    WorkManager.getInstance(context.applicationContext)
+                        .cancelUniqueWork(UNIQUE_WORK_NAME)
+                } catch (_: RuntimeException) {
+                    // Uninitialized WorkManager or unit-test environments skip cancellation.
+                }
             }
         }
     }

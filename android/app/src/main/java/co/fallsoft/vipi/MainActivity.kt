@@ -18,6 +18,7 @@ import co.fallsoft.vipi.debug.PersistenceProbe
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.ui.VipiTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -25,17 +26,20 @@ import kotlinx.coroutines.launch
  * shortcuts, OAuth/invite deep links, and external UI qualification. Delegates all UI to [VipiApp].
  */
 class MainActivity : ComponentActivity() {
-    private val model: VipiModel by viewModels()
+    private val model: VipiModel by viewModels { VipiModel.deferredStartupFactory(application) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Consume deep links, notifications, and reminders only on fresh launch (never on
         // configuration-change recreation); new deliveries arrive via onNewIntent.
+        // Queue plain Intents (never Activity-capturing lambdas) in VipiModel while hydrating.
         if (savedInstanceState == null) {
-            handleCallback(intent)
+            dispatchOrQueueCallback(intent)
         }
         lifecycleScope.launch {
+            model.initialStateReadyFlow.first { it }
+            model.drainStartupIntents().forEach(::handleCallback)
             model.readInstallInvitation { playInstallReferrer(applicationContext) }
         }
         if (BuildConfig.DEBUG)
@@ -68,27 +72,46 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleCallback(intent)
+        dispatchOrQueueCallback(intent)
+    }
+
+    private fun dispatchOrQueueCallback(targetIntent: Intent) {
+        if ((targetIntent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
+        if (targetIntent.getBooleanExtra(EXTRA_CALLBACK_CONSUMED, false)) return
+        if (!model.initialStateReady) {
+            model.enqueueStartupIntent(targetIntent)
+            return
+        }
+        handleCallback(targetIntent)
     }
 
     private fun handleCallback(intent: Intent) {
         if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
         if (intent.getBooleanExtra(EXTRA_CALLBACK_CONSUMED, false)) return
+        val deletionActive = model.deletion.active
         var consumed = false
         if (intent.action == Intent.ACTION_VIEW) {
             intent.data?.let { uri ->
                 consumed = true
-                if (!model.acceptInvitation(uri.toString()))
+                val isOAuthCallback = uri.scheme == "co.fallsoft.vipi" && uri.host == "auth"
+                if (deletionActive) {
+                    if (isOAuthCallback) {
+                        lifecycleScope.launch { model.authentication.complete(uri) }
+                    }
+                } else if (!model.acceptInvitation(uri.toString())) {
                     lifecycleScope.launch { model.authentication.complete(uri) }
+                }
             }
         }
         if (intent.action == PushDelivery.ACTION) {
             consumed = true
-            model.openNotification(
-                intent.getStringExtra("notification_peer"),
-                intent.getStringExtra("notification_account"),
-                intent.getStringExtra("notification_group"),
-            )
+            if (!deletionActive) {
+                model.openNotification(
+                    intent.getStringExtra("notification_peer"),
+                    intent.getStringExtra("notification_account"),
+                    intent.getStringExtra("notification_group"),
+                )
+            }
         }
         if (intent.action == PushDelivery.ACTION_OPEN_CALL) {
             consumed = true
@@ -104,19 +127,23 @@ class MainActivity : ComponentActivity() {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { callId ->
                     PushDelivery.clearIncomingCall(applicationContext, callId)
-                    VoiceCallController.ensureInitialized(applicationContext)
-                        .requestNotificationAnswer(callId)
+                    if (!deletionActive) {
+                        VoiceCallController.ensureInitialized(applicationContext)
+                            .requestNotificationAnswer(callId)
+                    }
                 }
         }
         if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER) {
             consumed = true
-            model.openReminderNotification(
-                conversationType =
-                    intent.getStringExtra(MessageReminderWorker.EXTRA_CONVERSATION_TYPE),
-                targetId = intent.getStringExtra(MessageReminderWorker.EXTRA_TARGET_ID),
-                messageId = intent.getStringExtra(MessageReminderWorker.EXTRA_MESSAGE_ID),
-                account = intent.getStringExtra(MessageReminderWorker.EXTRA_ACCOUNT),
-            )
+            if (!deletionActive) {
+                model.openReminderNotification(
+                    conversationType =
+                        intent.getStringExtra(MessageReminderWorker.EXTRA_CONVERSATION_TYPE),
+                    targetId = intent.getStringExtra(MessageReminderWorker.EXTRA_TARGET_ID),
+                    messageId = intent.getStringExtra(MessageReminderWorker.EXTRA_MESSAGE_ID),
+                    account = intent.getStringExtra(MessageReminderWorker.EXTRA_ACCOUNT),
+                )
+            }
         }
         if (consumed) {
             // Mark in place rather than replacing with ACTION_MAIN so callers/ActivityScenario

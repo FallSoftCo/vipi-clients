@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
@@ -122,7 +121,7 @@ internal class ConversationAutoplay(
     fun offer(id: String, text: String) = offerStored(id) { text }
 
     fun offerStored(id: String, load: () -> String?) {
-        MessageAudioQualification.emit(
+        AudioQualificationHooks.emit(
             "offer",
             id,
             "enabled" to enabled,
@@ -140,7 +139,7 @@ internal class ConversationAutoplay(
         presented: FullMessageTranslation? = null,
         focusedWordIndex: Int? = null,
     ) {
-        MessageAudioQualification.emit("translation_wait", message.id, "automatic" to automatic)
+        AudioQualificationHooks.emit("translation_wait", message.id, "automatic" to automatic)
         val text =
             message.inlineText
                 ?: kotlinx.coroutines.withContext(Dispatchers.IO) { message.load() }
@@ -163,16 +162,16 @@ internal class ConversationAutoplay(
                 MessageSpeech.lexicalRanges(value.original, value.practiceLanguage).size == 1
         if ((value.words?.isEmpty() == true && !singleWordFallback) || value.practiceText.isBlank())
             return
-        MessageAudioQualification.emit(
+        AudioQualificationHooks.emit(
             "translation_ready",
             message.id,
             "automatic" to automatic,
             "practice_language" to value.practiceLanguage,
         )
-        MessageAudioQualification.emit("voice_wait", message.id, "state" to speech.state.name)
+        AudioQualificationHooks.emit("voice_wait", message.id, "state" to speech.state.name)
         if (speech.state == SpeechState.PREPARING)
             snapshotFlow { speech.state }.first { it != SpeechState.PREPARING }
-        MessageAudioQualification.emit("voice_state", message.id, "state" to speech.state.name)
+        AudioQualificationHooks.emit("voice_state", message.id, "state" to speech.state.name)
         if (speech.state == SpeechState.UNAVAILABLE) {
             speech.error?.let { failures[message.id] = it }
             enabled = false
@@ -221,7 +220,7 @@ internal class ConversationAutoplay(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
-                        MessageAudioQualification.emit(
+                        AudioQualificationHooks.emit(
                             "auto_failure",
                             message.id,
                             "failure" to failure.javaClass.name,
@@ -283,7 +282,7 @@ internal class ConversationAutoplay(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    MessageAudioQualification.emit(
+                    AudioQualificationHooks.emit(
                         "manual_failure",
                         id,
                         "failure" to failure.javaClass.name,

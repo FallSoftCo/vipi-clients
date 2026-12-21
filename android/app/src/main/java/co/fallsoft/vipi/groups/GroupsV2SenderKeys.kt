@@ -1048,38 +1048,27 @@ internal class GroupsV2SenderKeys(
 
         const val SENDER_KEY_CIPHER_TYPE = CiphertextMessage.SENDERKEY_TYPE
         const val SKDM_PAYLOAD_KIND = GroupV2SKDMPayload.WIRE_KIND
-        const val KIND_SENDER_KEY = "sender-key"
-        const val KIND_SK_META = "group-sk-meta"
-        const val KIND_SK_COUNT = "group-sk-count"
-        const val KIND_SK_PEER = "group-sk-peer"
-        const val KIND_SK_PEER_GEN = "group-sk-peer-gen"
-        const val KIND_SK_SKIP = "group-sk-skip"
-        const val KIND_SKDM_ENVELOPE = "group-skdm-envelope"
-        const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
-        const val KIND_V2_CONTROL_OUTBOX = "group-control-outbox"
-        const val KIND_V2_PENDING_BROADCAST = "group-broadcast-pending"
-        const val KIND_BROADCAST_ACKED_CURSOR = "group-broadcast-acked-cursor"
-        const val KIND_PENDING_BOOTSTRAP = "group-pending-bootstrap"
+        const val KIND_SENDER_KEY = co.fallsoft.vipi.crypto.GroupsVaultKinds.SENDER_KEY
+        const val KIND_SK_META = co.fallsoft.vipi.crypto.GroupsVaultKinds.SK_META
+        const val KIND_SK_COUNT = co.fallsoft.vipi.crypto.GroupsVaultKinds.SK_COUNT
+        const val KIND_SK_PEER = co.fallsoft.vipi.crypto.GroupsVaultKinds.SK_PEER
+        const val KIND_SK_PEER_GEN = co.fallsoft.vipi.crypto.GroupsVaultKinds.SK_PEER_GEN
+        const val KIND_SK_SKIP = co.fallsoft.vipi.crypto.GroupsVaultKinds.SK_SKIP
+        const val KIND_SKDM_ENVELOPE = co.fallsoft.vipi.crypto.GroupsVaultKinds.SKDM_ENVELOPE
+        const val KIND_V2_QUARANTINE = co.fallsoft.vipi.crypto.GroupsVaultKinds.V2_QUARANTINE
+        const val KIND_V2_CONTROL_OUTBOX =
+            co.fallsoft.vipi.crypto.GroupsVaultKinds.V2_CONTROL_OUTBOX
+        const val KIND_V2_PENDING_BROADCAST =
+            co.fallsoft.vipi.crypto.GroupsVaultKinds.V2_PENDING_BROADCAST
+        const val KIND_BROADCAST_ACKED_CURSOR =
+            co.fallsoft.vipi.crypto.GroupsVaultKinds.BROADCAST_ACKED_CURSOR
+        const val KIND_PENDING_BOOTSTRAP =
+            co.fallsoft.vipi.crypto.GroupsVaultKinds.PENDING_BOOTSTRAP
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
         const val MAX_QUARANTINED_PER_GROUP = 128
         const val QUARANTINE_TTL_MS = 7L * 24L * 60L * 60L * 1_000L
 
-        val ALL_VAULT_KINDS: List<String> =
-            listOf(
-                KIND_SENDER_KEY,
-                KIND_SK_META,
-                KIND_SK_COUNT,
-                KIND_SK_PEER,
-                KIND_SK_PEER_GEN,
-                KIND_SK_SKIP,
-                KIND_SKDM_ENVELOPE,
-                KIND_V2_QUARANTINE,
-                KIND_V2_CONTROL_OUTBOX,
-                KIND_V2_PENDING_BROADCAST,
-                KIND_PENDING_BOOTSTRAP,
-                GroupsStore.GROUP_V2_CURSOR_KIND,
-                KIND_BROADCAST_ACKED_CURSOR,
-            )
+        val ALL_VAULT_KINDS: List<String> = co.fallsoft.vipi.crypto.GroupsVaultKinds.ALL
 
         internal fun isMissingSenderKeyStateMessage(message: String?): Boolean {
             if (message.isNullOrBlank()) return false

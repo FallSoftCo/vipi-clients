@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.chat
 
-import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -765,7 +765,7 @@ internal class MessageJournal(private val vault: VaultStore) {
                 state in setOf("accepted", "delivered", "read") &&
                 saved.envelope.sender == vault.account
         )
-            LaunchFeedback.directAccepted(vault, id.toString(), saved.envelope.createdAt)
+            ChatUsageCounter.directAccepted(vault, id.toString(), saved.envelope.createdAt)
         vault.avatarStatus(id, state)
         PeerLearningContextStore.recordOutgoingStatusInTransaction(
             vault = vault,

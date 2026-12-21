@@ -502,108 +502,115 @@ internal fun GroupConversationScreen(
                             scope = scope,
                             chatContent = {
                                 GroupConversationTimeline(
-                                    session = session,
-                                    groupID = groupID,
-                                    group = group,
-                                    messages = messages,
-                                    heldMessages = heldMessages,
-                                    people = people,
-                                    revision = revision,
-                                    ref = ref,
-                                    translation = translation,
-                                    gestures = gestures,
-                                    audio = audio,
-                                    draftActions = draftActions,
-                                    inputFocus = inputFocus,
-                                    list = list,
-                                    blockedPeers = blockedPeers,
-                                    highlight = highlight,
-                                    followingLatest = followingLatest,
-                                    newMessagesBelow = newMessagesBelow,
-                                    motionEnabled = motionEnabled,
-                                    gesturesGuideDismissed = gesturesGuideDismissed,
-                                    composerFocused = composerFocused,
-                                    deferGesturesBanner = revealCueVisible || !foreground,
-                                    author = ::author,
-                                    onHighlight = { highlight = it },
-                                    onCopyDraft = ::updateDraftText,
-                                    onInfo = onInfo,
-                                    onActionError = { actionError = it },
-                                    onJumpToLatest = {
-                                        followingLatest = true
-                                        newMessagesBelow = 0
-                                        qol.jumpBackAnchor = null
-                                    },
-                                    onOpenGesturesGuide = { showGesturesGuide = true },
-                                    onDismissGesturesGuide = { gesturesGuideDismissed = true },
-                                    onReportMessage = { selected ->
-                                        reportTarget =
-                                            GroupReportTarget(
-                                                peer = selected.sender,
-                                                peerName = author(selected.sender),
-                                                message = selected,
+                                    GroupTimelineData(
+                                        session,
+                                        groupID,
+                                        group,
+                                        messages,
+                                        heldMessages,
+                                        people,
+                                        revision,
+                                        ref,
+                                        translation,
+                                        gestures,
+                                        audio,
+                                        draftActions,
+                                    ),
+                                    GroupTimelineState(
+                                        blockedPeers,
+                                        highlight,
+                                        followingLatest,
+                                        newMessagesBelow,
+                                        motionEnabled,
+                                        gesturesGuideDismissed,
+                                        composerFocused,
+                                        revealCueVisible || !foreground,
+                                        savedMessageIds,
+                                        qol.activeDigest,
+                                        qol.jumpBackAnchor,
+                                    ),
+                                    GroupTimelineHost(
+                                        inputFocus,
+                                        list,
+                                        scope,
+                                        chat,
+                                        qol.plans,
+                                        ::author,
+                                    ),
+                                    GroupTimelineActions(
+                                        { highlight = it },
+                                        ::updateDraftText,
+                                        onInfo,
+                                        { actionError = it },
+                                        {
+                                            followingLatest = true
+                                            newMessagesBelow = 0
+                                            qol.jumpBackAnchor = null
+                                        },
+                                        { showGesturesGuide = true },
+                                        { gesturesGuideDismissed = true },
+                                        { selected ->
+                                            reportTarget =
+                                                GroupReportTarget(
+                                                    selected.sender,
+                                                    author(selected.sender),
+                                                    selected,
+                                                )
+                                        },
+                                        { senderId, senderName ->
+                                            reportTarget =
+                                                GroupReportTarget(senderId, senderName, null)
+                                        },
+                                        { senderId, senderName ->
+                                            audio.stopPlayback()
+                                            blockTarget =
+                                                GroupMemberBlockTarget(senderId, senderName)
+                                        },
+                                    ),
+                                    GroupTimelineQolActions(
+                                        { qol.unreadDigestDismissed = true },
+                                        {
+                                            jumpBackInGroupConversation(
+                                                qol,
+                                                messages,
+                                                heldMessages.size,
+                                                list,
+                                                {
+                                                    followingLatest = true
+                                                    newMessagesBelow = 0
+                                                },
+                                                { highlight = it },
+                                                motionEnabled,
+                                                scope,
                                             )
-                                    },
-                                    onReportPerson = { senderId, senderName ->
-                                        reportTarget =
-                                            GroupReportTarget(
-                                                peer = senderId,
-                                                peerName = senderName,
-                                                message = null,
-                                            )
-                                    },
-                                    onBlockSender = { senderId, senderName ->
-                                        audio.stopPlayback()
-                                        blockTarget = GroupMemberBlockTarget(senderId, senderName)
-                                    },
-                                    unreadDigest = qol.activeDigest,
-                                    onDismissUnreadDigest = { qol.unreadDigestDismissed = true },
-                                    jumpBackAnchor = qol.jumpBackAnchor,
-                                    onJumpBack = {
-                                        jumpBackInGroupConversation(
-                                            qol,
-                                            messages,
-                                            heldMessages.size,
-                                            list,
-                                            {
-                                                followingLatest = true
-                                                newMessagesBelow = 0
-                                            },
-                                            { highlight = it },
-                                            motionEnabled,
-                                            scope,
-                                        )
-                                    },
-                                    onDismissJumpBack = { qol.jumpBackAnchor = null },
-                                    savedMessageIds = savedMessageIds,
-                                    onToggleSaveMessage = { msg ->
-                                        toggleSavedMessageWithFeedback(
-                                            context,
-                                            session.store.vault,
-                                            ref,
-                                            msg.id,
-                                            msg.sender,
-                                            msg.text,
-                                            msg.createdAt,
-                                        ) {
-                                            session.revision++
-                                        }
-                                    },
-                                    onRemindMessage = { msg ->
-                                        qol.remindTarget =
-                                            MessageReminderTarget(
+                                        },
+                                        { qol.jumpBackAnchor = null },
+                                        { msg ->
+                                            toggleSavedMessageWithFeedback(
+                                                context,
+                                                session.store.vault,
+                                                ref,
                                                 msg.id,
                                                 msg.sender,
                                                 msg.text,
                                                 msg.createdAt,
-                                            )
-                                    },
-                                    onJumpToMessageWithSource = { targetId, jumpSource ->
-                                        jumpFromArtifact(targetId, jumpSource)
-                                    },
-                                    chat = chat,
-                                    plans = qol.plans,
-                                    scope = scope,
+                                            ) {
+                                                session.revision++
+                                            }
+                                        },
+                                        { msg ->
+                                            qol.remindTarget =
+                                                MessageReminderTarget(
+                                                    msg.id,
+                                                    msg.sender,
+                                                    msg.text,
+                                                    msg.createdAt,
+                                                )
+                                        },
+                                        { targetId, jumpSource ->
+                                            jumpFromArtifact(targetId, jumpSource)
+                                        },
+                                    ),
                                 )
                             },
                             plansContent = {

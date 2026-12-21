@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import co.fallsoft.vipi.immersion.ImmersionMode
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -29,7 +28,7 @@ import kotlinx.coroutines.isActive
  */
 @Composable
 internal fun ConversationWaterScene(
-    mode: ImmersionMode,
+    deep: Boolean,
     motionEnabled: Boolean,
     modifier: Modifier,
     clock: WaterClock,
@@ -39,7 +38,6 @@ internal fun ConversationWaterScene(
 ) {
     val palette = vipiPalette()
     val dark = palette.canvas.luminance() < .5f
-    val deep = mode == ImmersionMode.FULL_MESSAGES
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var foreground by
         remember(lifecycle) {

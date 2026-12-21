@@ -1,8 +1,8 @@
 package co.fallsoft.vipi.groups
 
 import android.util.Log
-import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.transport.ServerClock
@@ -255,7 +255,7 @@ internal class GroupsV2Coordinator(
             store.vault.transaction {
                 senderKeys.clearPendingBroadcastInTransaction(current.id, message.id)
                 if (!message.features.isNonTimelineEvent) {
-                    LaunchFeedback.groupAccepted(
+                    ChatUsageCounter.groupAccepted(
                         store.vault,
                         message.id.toString(),
                         message.createdAt,

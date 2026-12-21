@@ -99,7 +99,7 @@ internal fun MamboOnboarding(model: VipiModel) {
     val stepBack: () -> Unit = { if (page > 0) page-- else model.closeGuide() }
     Box(Modifier.fillMaxSize().testTag("mambo-background")) {
         ConversationWaterScene(
-            sceneMode,
+            deep = sceneMode == ImmersionMode.FULL_MESSAGES,
             model.animateConversationBackground,
             Modifier.matchParentSize(),
             waterClock,

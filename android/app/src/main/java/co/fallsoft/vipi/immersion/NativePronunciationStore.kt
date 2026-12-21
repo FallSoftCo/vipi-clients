@@ -373,8 +373,7 @@ internal class PronunciationStoreInstance(
             catalog.entry(baseLang)
                 ?: throw IOException("No human pronunciation pack available for '$baseLang'")
         val target = corePackFile(baseLang)
-        val partialPath = File(coreDir, "${target.name}.partial").absolutePath
-        activeTempPaths.add(partialPath)
+        var partialPath: String? = null
         val reader =
             try {
                 cdnClient.downloadVerifiedCorePack(
@@ -383,9 +382,15 @@ internal class PronunciationStoreInstance(
                     targetFile = target,
                     onProgress = onProgress,
                     shouldCommit = { purgeEpoch.get() == epoch },
+                    onTempFile = { file ->
+                        val prev = partialPath
+                        if (prev != null) activeTempPaths.remove(prev)
+                        partialPath = file?.absolutePath
+                        if (partialPath != null) activeTempPaths.add(partialPath!!)
+                    },
                 )
             } finally {
-                activeTempPaths.remove(partialPath)
+                partialPath?.let(activeTempPaths::remove)
             }
         val committed =
             synchronized(coreLock) {

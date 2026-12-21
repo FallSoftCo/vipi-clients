@@ -300,5 +300,14 @@ internal fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
 
 @Composable
 internal fun DownloadView(model: VipiModel) {
-    LanguageDownloadsScreen(model)
+    LanguageDownloadsScreen(
+        knownLanguage = model.knownLanguage,
+        targetLanguage = model.targetLanguage,
+        immersionMode = model.immersionMode,
+        downloads = model.languageDownloads,
+        onSelectImmersionMode = model::selectImmersionMode,
+        onSelectKnown = model::selectKnown,
+        onSelectTarget = model::selectTarget,
+        onOpenAudioCredits = model::openAudioCredits,
+    )
 }

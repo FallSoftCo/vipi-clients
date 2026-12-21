@@ -209,7 +209,7 @@ internal fun ChatsInbox(
         contentAlignment = Alignment.TopCenter,
     ) {
         ConversationWaterScene(
-            model.immersionMode,
+            deep = model.immersionMode == co.fallsoft.vipi.immersion.ImmersionMode.FULL_MESSAGES,
             model.animateConversationBackground,
             Modifier.matchParentSize(),
             waterClock,

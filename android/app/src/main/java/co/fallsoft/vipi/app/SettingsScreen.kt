@@ -185,7 +185,7 @@ internal fun SettingsView(model: VipiModel) {
         )
     if (chat?.ready == true)
         SettingsGroup(stringResource(R.string.settings_notifications)) {
-            NotificationSetup(model.notificationPrompts)
+            NotificationSetup(model.notificationPrompts, ::NotificationSettingsActionRow)
             var previewError by remember(chat) { mutableStateOf(false) }
             SettingsSwitch(
                 stringResource(R.string.settings_message_previews),
@@ -551,4 +551,9 @@ internal fun InviteFriendButton(model: VipiModel, settings: Boolean = false) {
             stringResource(R.string.invitation_share_failed),
             style = MaterialTheme.typography.bodySmall,
         )
+}
+
+@Composable
+private fun NotificationSettingsActionRow(title: String, value: String, onClick: () -> Unit) {
+    SettingsAction(title, value = value, action = onClick)
 }

@@ -48,6 +48,66 @@ import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private data class DirectTopBarMenuEnv(
+    val dialogs: FriendConversationDialogState,
+    val requestDialogs: MessageRequestDialogState,
+    val qol: DirectConversationQolState,
+    val keyboardInsets: WindowInsets,
+    val viewDensity: androidx.compose.ui.unit.Density,
+    val composing: Boolean,
+    val audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+    val focusManager: androidx.compose.ui.focus.FocusManager,
+    val isMessageRequest: Boolean,
+    val blocked: Boolean,
+    val drawerAllowed: Boolean,
+)
+
+private fun buildFriendTopBarMenuActions(
+    env: DirectTopBarMenuEnv,
+    onOpenLanguageBridge: () -> Unit,
+    menuOption: (() -> Unit) -> () -> Unit,
+): FriendTopBarMenuActions {
+    val dialogs = env.dialogs
+    val requestDialogs = env.requestDialogs
+    return FriendTopBarMenuActions(
+        onOpenOptions = {
+            dialogs.copyOriginImeVisible = env.keyboardInsets.getBottom(env.viewDensity) > 0
+            dialogs.copyOriginComposerFocused = env.composing
+            dialogs.options = true
+        },
+        onDismissOptions = { dialogs.options = false },
+        onCopyOriginal =
+            menuOption {
+                env.audio?.setAutoplayEnabled(false)
+                if (!dialogs.copyOriginImeVisible && dialogs.copyOriginComposerFocused)
+                    env.focusManager.clearFocus(force = true)
+                dialogs.chooseCopy = true
+            },
+        onOpenGesturesGuide = menuOption { dialogs.showGesturesGuide = true },
+        onOpenReport = menuOption { dialogs.chooseReport = true },
+        onOpenSecurityNumber = menuOption { dialogs.showSecurityNumber = true },
+        onOpenBlockConfirm =
+            menuOption {
+                if (env.isMessageRequest) requestDialogs.confirmBlockRequest = true
+                else dialogs.confirmBlock = true
+            },
+        onOpenDeleteChat =
+            menuOption {
+                if (env.isMessageRequest) requestDialogs.confirmDeleteRequest = true
+                else requestDialogs.confirmDeleteChat = true
+            },
+        onOpenLanguageBridge =
+            if (!env.isMessageRequest && !env.blocked) onOpenLanguageBridge else null,
+        onOpenMediaDrawer =
+            if (env.drawerAllowed) menuOption { dialogs.showMediaDrawer = true } else null,
+        onOpenSearch =
+            if (env.drawerAllowed) menuOption { env.qol.showSearchSheet = true } else null,
+        onOpenCallMe =
+            if (env.drawerAllowed && !env.blocked) menuOption { dialogs.showCallMeSheet = true }
+            else null,
+    )
+}
+
 @Composable
 internal fun FriendConversationScreen(
     chat: ChatSession,
@@ -417,77 +477,52 @@ internal fun FriendConversationScreen(
                 topBar = {
                     Column {
                         FriendConversationTopBar(
-                            chat = chat,
-                            peer = peer,
-                            messages = messages,
-                            source = source,
-                            target = target,
-                            targetUsesDefault = targetUsesDefault,
-                            blocked = blocked,
-                            blockBusy = dialogs.blockBusy,
-                            options = dialogs.options,
-                            isMessageRequest = isMessageRequest,
-                            compact = metrics.compact,
-                            compactBarHeight = metrics.compactBarHeight,
-                            translation = translation,
-                            switcher = switcher,
-                            audio = audio,
-                            onConversationLanguage = onConversationLanguage,
-                            onUseDefaultConversationLanguage = onUseDefaultConversationLanguage,
-                            onImmersionMode = onImmersionMode,
-                            onTopBarHeightChanged = { topBarHeightPx = it },
-                            onOpenOptions = {
-                                dialogs.copyOriginImeVisible =
-                                    keyboardInsets.getBottom(viewDensity) > 0
-                                dialogs.copyOriginComposerFocused = composing
-                                dialogs.options = true
-                            },
-                            onDismissOptions = { dialogs.options = false },
-                            onCopyOriginal =
-                                menuOption {
-                                    audio?.setAutoplayEnabled(false)
-                                    // A hidden keyboard must not reopen when the modal returns
-                                    // focus to
-                                    // the
-                                    // composer. Keep its text/selection; active typing restores
-                                    // normally.
-                                    if (
-                                        !dialogs.copyOriginImeVisible &&
-                                            dialogs.copyOriginComposerFocused
-                                    )
-                                        focusManager.clearFocus(force = true)
-                                    dialogs.chooseCopy = true
-                                },
-                            onOpenGesturesGuide = menuOption { dialogs.showGesturesGuide = true },
-                            onOpenReport = menuOption { dialogs.chooseReport = true },
-                            onOpenSecurityNumber = menuOption { dialogs.showSecurityNumber = true },
-                            onOpenBlockConfirm =
-                                menuOption {
-                                    if (isMessageRequest) requestDialogs.confirmBlockRequest = true
-                                    else dialogs.confirmBlock = true
-                                },
-                            onOpenDeleteChat =
-                                menuOption {
-                                    if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
-                                    else requestDialogs.confirmDeleteChat = true
-                                },
-                            onOpenLanguageBridge =
-                                if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
-                                else null,
-                            onOpenMediaDrawer =
-                                if (drawerAllowed) menuOption { dialogs.showMediaDrawer = true }
-                                else null,
-                            onOpenSearch =
-                                if (drawerAllowed) menuOption { qol.showSearchSheet = true }
-                                else null,
-                            onOpenCallMe =
-                                if (drawerAllowed && !blocked)
-                                    menuOption { dialogs.showCallMeSheet = true }
-                                else null,
-                            plans = if (drawerAllowed && !blocked) dialogs.plans else null,
-                            scope = scope,
-                            onError = { error = it },
-                            onBack = back,
+                            FriendTopBarContext(
+                                chat,
+                                peer,
+                                messages,
+                                source,
+                                target,
+                                targetUsesDefault,
+                                translation,
+                                switcher,
+                                audio,
+                                if (drawerAllowed && !blocked) dialogs.plans else null,
+                                scope,
+                            ),
+                            FriendTopBarState(
+                                blocked,
+                                dialogs.blockBusy,
+                                dialogs.options,
+                                isMessageRequest,
+                                metrics.compact,
+                                metrics.compactBarHeight,
+                            ),
+                            buildFriendTopBarMenuActions(
+                                DirectTopBarMenuEnv(
+                                    dialogs,
+                                    requestDialogs,
+                                    qol,
+                                    keyboardInsets,
+                                    viewDensity,
+                                    composing,
+                                    audio,
+                                    focusManager,
+                                    isMessageRequest,
+                                    blocked,
+                                    drawerAllowed,
+                                ),
+                                onOpenLanguageBridge = { showLanguageBridge = true },
+                                menuOption = ::menuOption,
+                            ),
+                            FriendTopBarActions(
+                                onConversationLanguage,
+                                onUseDefaultConversationLanguage,
+                                onImmersionMode,
+                                { topBarHeightPx = it },
+                                { error = it },
+                                back,
+                            ),
                         )
                         voicePlayback?.let {
                             co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it)
@@ -505,56 +540,65 @@ internal fun FriendConversationScreen(
                                 )
                             }
                             FriendConversationComposer(
-                                chat = chat,
-                                peer = peer,
-                                photoOwner = photoOwner,
-                                photoRepository = photoRepository,
-                                source = source,
-                                target = target,
-                                translation = translation,
-                                switcher = switcher,
-                                speech = speech,
-                                warmups = warmups,
-                                draftActions = draftActions,
-                                author = ::author,
-                                notificationEducation = notificationEducation,
-                                onNotificationPermission = onNotificationPermission,
-                                text = text,
-                                onTextChange = { text = it },
-                                loaded = loaded,
-                                blocked = blocked,
-                                blockBusy = dialogs.blockBusy,
-                                isMessageRequest = isMessageRequest,
-                                requestDialogs = requestDialogs,
-                                onAcceptRequest = ::acceptRequest,
-                                voiceActive = voiceActive,
-                                onVoiceActiveChange = { voiceActive = it },
-                                rejectedDraftEdit = rejectedDraftEdit,
-                                onRejectedDraftEditChange = { rejectedDraftEdit = it },
-                                messageTooLong = messageTooLong,
-                                showVoiceHelp = dialogs.showVoiceHelp,
-                                downloadsEnabled = downloadsEnabled,
-                                error = error,
-                                onErrorChange = { error = it },
-                                compact = metrics.compact,
-                                footerMaxHeight = metrics.footerMaxHeight,
-                                minimumComposerHeight = metrics.minimumComposerHeight,
-                                composerMaxHeight = metrics.composerMaxHeight,
-                                composerStatusScroll = composerStatusScroll,
-                                inputFocus = inputFocus,
-                                onComposingChange = { composing = it },
-                                onConfirmBlock = { dialogs.confirmBlock = true },
-                                onShowSecurityNumber = { dialogs.showSecurityNumber = true },
-                                onBack = back,
-                                onBeforeSpeak = {
-                                    if (audio?.enabled == true || audio?.manualMessage != null)
-                                        audio.stopPlayback()
-                                },
-                                onOpenTabSplit =
+                                FriendComposerContext(
+                                    chat,
+                                    peer,
+                                    photoOwner,
+                                    photoRepository,
+                                    source,
+                                    target,
+                                    translation,
+                                    switcher,
+                                    speech,
+                                    warmups,
+                                    draftActions,
+                                    ::author,
+                                ),
+                                FriendComposerState(
+                                    text,
+                                    loaded,
+                                    blocked,
+                                    dialogs.blockBusy,
+                                    isMessageRequest,
+                                    requestDialogs,
+                                    voiceActive,
+                                    rejectedDraftEdit,
+                                    messageTooLong,
+                                    dialogs.showVoiceHelp,
+                                    downloadsEnabled,
+                                    error,
+                                ),
+                                FriendComposerLayout(
+                                    metrics.compact,
+                                    metrics.footerMaxHeight,
+                                    metrics.minimumComposerHeight,
+                                    metrics.composerMaxHeight,
+                                    composerStatusScroll,
+                                    inputFocus,
+                                ),
+                                FriendComposerInputActions(
+                                    { text = it },
+                                    { voiceActive = it },
+                                    { rejectedDraftEdit = it },
+                                    { error = it },
+                                    { composing = it },
+                                    sendMedia,
+                                    ::sendText,
+                                ),
+                                FriendComposerNavActions(
+                                    onNotificationPermission,
+                                    ::acceptRequest,
+                                    { dialogs.confirmBlock = true },
+                                    { dialogs.showSecurityNumber = true },
+                                    back,
+                                    {
+                                        if (audio?.enabled == true || audio?.manualMessage != null)
+                                            audio.stopPlayback()
+                                    },
                                     if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
-                                plans = if (artifactsEnabled) dialogs.plans else null,
-                                sendMedia = sendMedia,
-                                onSendText = ::sendText,
+                                ),
+                                notificationEducation,
+                                if (artifactsEnabled) dialogs.plans else null,
                             )
                         }
                     } else {
@@ -605,57 +649,64 @@ internal fun FriendConversationScreen(
                         onRevealCueVisibilityChanged = { revealCueVisit = revealCueVisit.seen(it) },
                     ) {
                         FriendConversationTimeline(
-                            chat = chat,
-                            peer = peer,
-                            conversation = conversation,
-                            messages = messages,
-                            earlierAvailable = earlierAvailable,
-                            peerTyping = peerTyping,
-                            followingLatest = followingLatest,
-                            newMessagesBelow = newMessagesBelow,
-                            photoOwner = photoOwner,
-                            photoRepository = photoRepository,
-                            blocked = blocked,
-                            isMessageRequest = isMessageRequest,
-                            onAcceptRequest = ::acceptRequest,
-                            highlight = highlight,
-                            animateBackground = animateBackground,
-                            waterClock = waterClock,
-                            list = list,
-                            translation = translation,
-                            gestures = gestures,
-                            audio = audio,
-                            draftActions = draftActions,
-                            inputFocus = inputFocus,
-                            scope = scope,
-                            gesturesGuideDismissed = gesturesGuideDismissed,
-                            composing = composing,
-                            deferGesturesBanner =
+                            FriendTimelineData(
+                                chat,
+                                peer,
+                                conversation,
+                                messages,
+                                earlierAvailable,
+                                photoOwner,
+                                photoRepository,
+                                translation,
+                                gestures,
+                                audio,
+                                draftActions,
+                                ::author,
+                            ),
+                            FriendTimelineState(
+                                peerTyping,
+                                followingLatest,
+                                newMessagesBelow,
+                                blocked,
+                                isMessageRequest,
+                                highlight,
+                                animateBackground,
+                                gesturesGuideDismissed,
+                                composing,
                                 revealCueVisit.deferBanner(
                                     metrics.compact,
                                     foreground,
                                     overlayOpen,
                                 ),
-                            author = ::author,
-                            onFollowingLatestChange = { followingLatest = it },
-                            onJumpToLatest = {
-                                followingLatest = true
-                                newMessagesBelow = 0
-                                qol.jumpBackAnchor = null
-                                jumpRevision++
-                            },
-                            onLoadEarlier = ::earlier,
-                            onReportMessage = dialogs::openReport,
-                            onJumpToQuote = { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
-                            onError = { error = it },
-                            onOpenGesturesGuide = { dialogs.showGesturesGuide = true },
-                            onDismissGesturesGuide = { gesturesGuideDismissed = true },
-                            qol = qol,
-                            qolActions = qolActions,
-                            savedMessageIds = savedIds,
-                            onOpenSecurityNumber = { dialogs.showSecurityNumber = true },
-                            onSplitReceipt = if (artifactsEnabled) dialogs::openTabSplit else null,
-                            plans = if (artifactsEnabled) dialogs.plans else null,
+                                savedIds,
+                            ),
+                            FriendTimelineHost(
+                                waterClock,
+                                list,
+                                inputFocus,
+                                scope,
+                                qol,
+                                qolActions,
+                                if (artifactsEnabled) dialogs.plans else null,
+                            ),
+                            FriendTimelineActions(
+                                ::acceptRequest,
+                                { followingLatest = it },
+                                {
+                                    followingLatest = true
+                                    newMessagesBelow = 0
+                                    qol.jumpBackAnchor = null
+                                    jumpRevision++
+                                },
+                                ::earlier,
+                                dialogs::openReport,
+                                { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
+                                { error = it },
+                                { dialogs.showGesturesGuide = true },
+                                { gesturesGuideDismissed = true },
+                                { dialogs.showSecurityNumber = true },
+                                if (artifactsEnabled) dialogs::openTabSplit else null,
+                            ),
                         )
                     }
                 }

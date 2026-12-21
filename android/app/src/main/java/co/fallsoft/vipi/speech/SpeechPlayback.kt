@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
-import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HumanPronunciationBridge
 import co.fallsoft.vipi.immersion.NativePronunciationStore
@@ -426,7 +425,7 @@ internal class SpeechPlayback(
                                 audioTrackSupportsSpeed = false
                             }
                             state = SpeechState.PLAYING
-                            MessageAudioQualification.emit("pcm_started", message)
+                            AudioQualificationHooks.emit("pcm_started", message)
                         }
                     }
                 }
@@ -455,7 +454,7 @@ internal class SpeechPlayback(
         require(spans.all { it.language == target }) {
             "Message playback uses only the practice language"
         }
-        MessageAudioQualification.emit(
+        AudioQualificationHooks.emit(
             "speech_request",
             message,
             "closed" to closed,
@@ -537,7 +536,7 @@ internal class SpeechPlayback(
                             fullUtterance = value?.words == null || value.words.isEmpty(),
                             speechRate = rate,
                             onFirstRender = { rendered ->
-                                MessageAudioQualification.emit(
+                                AudioQualificationHooks.emit(
                                     "speech_rendered",
                                     message,
                                     "path" to rendered.file.absolutePath,
@@ -691,7 +690,7 @@ internal class SpeechPlayback(
                         }
                     }
                     if (request == epoch && playbackCompleted) {
-                        MessageAudioQualification.emit("pcm_completed", message)
+                        AudioQualificationHooks.emit("pcm_completed", message)
                         stopInternal(resetCadence = false, preserveModeLabel = true)
                         pronunciationBridge.onPlaybackEnded(cycleTargetId)
                         scheduleModeLabelFade(message, activePronunciationLabel)
@@ -705,7 +704,7 @@ internal class SpeechPlayback(
                     if (request == epoch) stop()
                     throw cancelled
                 } catch (failure: Exception) {
-                    MessageAudioQualification.emit(
+                    AudioQualificationHooks.emit(
                         "speech_failure",
                         message,
                         "failure" to failure.javaClass.name,
@@ -758,7 +757,7 @@ internal class SpeechPlayback(
         keepFocus: Boolean = false,
     ) {
         activeMessage?.let {
-            MessageAudioQualification.emit("speech_stopped", it, "state" to state.name)
+            AudioQualificationHooks.emit("speech_stopped", it, "state" to state.name)
         }
         epoch++
         cancelPrewarm()

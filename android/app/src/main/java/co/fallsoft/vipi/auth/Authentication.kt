@@ -80,9 +80,13 @@ internal constructor(
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val authenticateUrl: String = WORKOS_AUTHENTICATE_URL,
     private val onKeepAliveChanged: (Boolean) -> Unit = {},
+    deferInitialSessionRead: Boolean = false,
 ) {
-    constructor(
-        context: Context
+    constructor(context: Context) : this(context = context, deferInitialSessionRead = false)
+
+    internal constructor(
+        context: Context,
+        deferInitialSessionRead: Boolean,
     ) : this(
         appContextOrNull = context.applicationContext,
         records = PrivateRecords(context),
@@ -94,6 +98,7 @@ internal constructor(
             if (active) SessionKeepAliveWorker.ensureScheduled(app)
             else SessionKeepAliveWorker.cancel(app)
         },
+        deferInitialSessionRead = deferInitialSessionRead,
     )
 
     internal val appContext: Context
@@ -105,7 +110,10 @@ internal constructor(
     class SignInRequired : Exception("Sign-in required")
 
     private val callback = "co.fallsoft.vipi://auth/callback"
-    private val coordinator = storeCoordinators.getOrPut(records.storeKey) { StoreCoordinator() }
+    private val coordinator: StoreCoordinator by
+        lazy(LazyThreadSafetyMode.PUBLICATION) {
+            storeCoordinators.getOrPut(records.storeKey) { StoreCoordinator() }
+        }
     internal var generation: UUID
         get() = coordinator.generation.get()
         set(value) {
@@ -134,20 +142,27 @@ internal constructor(
     private val cachedToken = AtomicReference<CachedAccessToken?>(null)
     internal val publicHTTP: OkHttpClient = VipiHttpClients.authClient
     internal val authRequestTag = Any()
-    var userID by
-        mutableStateOf(
-            runCatching {
-                records.read("session")?.let {
-                    IdentityAuthority.read(it)
-                    it.getString("userID")
-                }
-            }
-                .onFailure { failure ->
-                    logAuthWarn("session_init_read_failed:${failure.javaClass.simpleName}")
-                }
-                .getOrNull()
-        )
-        internal set
+
+    @Volatile private var deferredSessionReadActive: Boolean = deferInitialSessionRead
+    @Volatile private var initialUserModified: Boolean = false
+    private var _userID by
+        mutableStateOf(if (deferInitialSessionRead) null else readPersistedSessionUserId(records))
+    var userID: String?
+        get() = _userID
+        internal set(value) {
+            initialUserModified = true
+            _userID = value
+        }
+
+    internal fun readPersistedSessionUserIdOrNull(): String? = readPersistedSessionUserId(records)
+
+    internal fun applyDeferredInitialUserId(persistedUserId: String?) {
+        if (!deferredSessionReadActive) return
+        deferredSessionReadActive = false
+        if (!initialUserModified && _userID == null) {
+            _userID = persistedUserId
+        }
+    }
 
     var busy by mutableStateOf(false)
         internal set
@@ -823,6 +838,7 @@ internal constructor(
         // session resurrection against any concurrent refresh commit.
         generation = UUID.randomUUID()
         coordinator.tokenRevision.incrementAndGet()
+        SessionKeepAliveWorker.invalidatePendingSchedule()
         cachedToken.set(null)
         VipiHttpClients.cancelByTag(publicHTTP, authRequestTag)
         synchronized(coordinator.sessionStateLock) {
@@ -955,6 +971,20 @@ internal constructor(
             val combined = listOf(first, last).filter { it.isNotEmpty() }.joinToString(" ").trim()
             return combined.takeIf { it.isNotEmpty() }
         }
+
+        internal fun hasPersistedSession(context: Context): Boolean =
+            readPersistedSessionUserId(PrivateRecords(context)) != null
+
+        internal fun readPersistedSessionUserId(records: PrivateRecords): String? = runCatching {
+            records.read("session")?.let {
+                IdentityAuthority.read(it)
+                it.getString("userID")
+            }
+        }
+            .onFailure { failure ->
+                logAuthWarn("session_init_read_failed:${failure.javaClass.simpleName}")
+            }
+            .getOrNull()
 
         private fun logAuthWarn(detail: String) {
             runCatching { Log.w("VipiAuth", detail) }

@@ -181,45 +181,100 @@ internal fun computeFriendConversationMetrics(
     )
 }
 
+internal data class FriendTopBarContext(
+    val chat: ChatSession,
+    val peer: UUID,
+    val messages: List<ChatItem>,
+    val source: String,
+    val target: String,
+    val targetUsesDefault: Boolean,
+    val translation: ConversationTranslation?,
+    val switcher: PracticeLanguageSwitcher,
+    val audio: ConversationAutoplay?,
+    val plans: CollabPlanSheetState? = null,
+    val scope: CoroutineScope,
+)
+
+@androidx.compose.runtime.Immutable
+internal data class FriendTopBarState(
+    val blocked: Boolean,
+    val blockBusy: Boolean,
+    val options: Boolean,
+    val isMessageRequest: Boolean = false,
+    val compact: Boolean,
+    val compactBarHeight: Dp,
+)
+
+@androidx.compose.runtime.Immutable
+internal data class FriendTopBarMenuActions(
+    val onOpenOptions: () -> Unit,
+    val onDismissOptions: () -> Unit,
+    val onCopyOriginal: () -> Unit,
+    val onOpenGesturesGuide: () -> Unit,
+    val onOpenReport: () -> Unit,
+    val onOpenSecurityNumber: () -> Unit,
+    val onOpenBlockConfirm: () -> Unit,
+    val onOpenDeleteChat: () -> Unit = {},
+    val onOpenLanguageBridge: (() -> Unit)? = null,
+    val onOpenMediaDrawer: (() -> Unit)? = null,
+    val onOpenSearch: (() -> Unit)? = null,
+    val onOpenCallMe: (() -> Unit)? = null,
+)
+
+@androidx.compose.runtime.Immutable
+internal data class FriendTopBarActions(
+    val onConversationLanguage: ((String) -> Unit)?,
+    val onUseDefaultConversationLanguage: (() -> Unit)?,
+    val onImmersionMode: ((ImmersionMode) -> Unit)?,
+    val onTopBarHeightChanged: (Int) -> Unit,
+    val onError: (String) -> Unit = {},
+    val onBack: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FriendConversationTopBar(
-    chat: ChatSession,
-    peer: UUID,
-    messages: List<ChatItem>,
-    source: String,
-    target: String,
-    targetUsesDefault: Boolean,
-    blocked: Boolean,
-    blockBusy: Boolean,
-    options: Boolean,
-    isMessageRequest: Boolean = false,
-    compact: Boolean,
-    compactBarHeight: Dp,
-    translation: ConversationTranslation?,
-    switcher: PracticeLanguageSwitcher,
-    audio: ConversationAutoplay?,
-    onConversationLanguage: ((String) -> Unit)?,
-    onUseDefaultConversationLanguage: (() -> Unit)?,
-    onImmersionMode: ((ImmersionMode) -> Unit)?,
-    onTopBarHeightChanged: (Int) -> Unit,
-    onOpenOptions: () -> Unit,
-    onDismissOptions: () -> Unit,
-    onCopyOriginal: () -> Unit,
-    onOpenGesturesGuide: () -> Unit,
-    onOpenReport: () -> Unit,
-    onOpenSecurityNumber: () -> Unit,
-    onOpenBlockConfirm: () -> Unit,
-    onOpenDeleteChat: () -> Unit = {},
-    onOpenLanguageBridge: (() -> Unit)? = null,
-    onOpenMediaDrawer: (() -> Unit)? = null,
-    onOpenSearch: (() -> Unit)? = null,
-    onOpenCallMe: (() -> Unit)? = null,
-    plans: CollabPlanSheetState? = null,
-    scope: CoroutineScope = androidx.compose.runtime.rememberCoroutineScope(),
-    onError: (String) -> Unit = {},
-    onBack: () -> Unit,
+    topBarContext: FriendTopBarContext,
+    state: FriendTopBarState,
+    menuActions: FriendTopBarMenuActions,
+    actions: FriendTopBarActions,
 ) {
+    val (
+        chat,
+        peer,
+        messages,
+        source,
+        target,
+        targetUsesDefault,
+        translation,
+        switcher,
+        audio,
+        plans,
+        scope) =
+        topBarContext
+    val (blocked, blockBusy, options, isMessageRequest, compact, compactBarHeight) = state
+    val (
+        onOpenOptions,
+        onDismissOptions,
+        onCopyOriginal,
+        onOpenGesturesGuide,
+        onOpenReport,
+        onOpenSecurityNumber,
+        onOpenBlockConfirm,
+        onOpenDeleteChat,
+        onOpenLanguageBridge,
+        onOpenMediaDrawer,
+        onOpenSearch,
+        onOpenCallMe,
+    ) = menuActions
+    val (
+        onConversationLanguage,
+        onUseDefaultConversationLanguage,
+        onImmersionMode,
+        onTopBarHeightChanged,
+        onError,
+        onBack,
+    ) = actions
     val context = LocalContext.current
     val mode = translation?.mode ?: ImmersionMode.NEW_WORD
     val requestHandle =
@@ -319,70 +374,15 @@ internal fun FriendConversationTopBar(
                             stringResource(R.string.chat_options_content_desc),
                         )
                 }
-                DropdownMenu(options, onDismissRequest = onDismissOptions) {
-                    if (!isMessageRequest && !blocked && onOpenCallMe != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.callme_menu_action)) },
-                            modifier = Modifier.testTag("conversation-call-me"),
-                            onClick = onOpenCallMe,
-                        )
-                    }
-                    if (!isMessageRequest && onOpenMediaDrawer != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.drawer_title_direct)) },
-                            modifier = Modifier.testTag("conversation-media-drawer"),
-                            onClick = onOpenMediaDrawer,
-                        )
-                    }
-                    if (!isMessageRequest && onOpenSearch != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.conversation_search_action)) },
-                            modifier = Modifier.testTag("conversation-search"),
-                            onClick = onOpenSearch,
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.full_translation_copy_original)) },
-                        enabled = messages.isNotEmpty(),
-                        modifier = Modifier.testTag("conversation-copy"),
-                        onClick = onCopyOriginal,
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.chat_gestures_banner_short)) },
-                        modifier = Modifier.testTag("conversation-gestures-guide"),
-                        onClick = onOpenGesturesGuide,
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.report_message)) },
-                        enabled = messages.any { !it.outgoing && it.state != "imported" },
-                        modifier = Modifier.testTag("conversation-report"),
-                        onClick = onOpenReport,
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.security_verify_title)) },
-                        onClick = onOpenSecurityNumber,
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                if (blocked) stringResource(R.string.chat_unblock_action)
-                                else stringResource(R.string.chat_block_action)
-                            )
-                        },
-                        onClick = onOpenBlockConfirm,
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.delete_chat_action),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                        enabled = messages.isNotEmpty() || chat.threads.any { it.peer == peer },
-                        modifier = Modifier.testTag("conversation-delete-chat"),
-                        onClick = onOpenDeleteChat,
-                    )
-                }
+                FriendConversationOptionsMenu(
+                    chat = chat,
+                    peer = peer,
+                    messages = messages,
+                    blocked = blocked,
+                    isMessageRequest = isMessageRequest,
+                    options = options,
+                    menuActions = menuActions,
+                )
             }
         }
         CallMeBanner(chat, peer, blocked, isMessageRequest, scope, onError)
@@ -399,49 +399,183 @@ internal fun FriendConversationTopBar(
 }
 
 @Composable
-internal fun BoxScope.FriendConversationTimeline(
+private fun FriendConversationOptionsMenu(
     chat: ChatSession,
     peer: UUID,
-    conversation: ConversationRef.Direct,
     messages: List<ChatItem>,
-    earlierAvailable: Boolean,
-    peerTyping: Boolean,
-    followingLatest: Boolean,
-    newMessagesBelow: Int,
-    photoOwner: UUID?,
-    photoRepository: AttachmentRepository?,
     blocked: Boolean,
-    isMessageRequest: Boolean = false,
-    onAcceptRequest: (() -> Unit)? = null,
-    highlight: UUID?,
-    animateBackground: Boolean,
-    waterClock: WaterClock,
-    list: LazyListState,
-    translation: ConversationTranslation?,
-    gestures: FullMessageGestures,
-    audio: ConversationAutoplay?,
-    draftActions: MessageActionDraft,
-    inputFocus: FocusRequester,
-    scope: CoroutineScope,
-    gesturesGuideDismissed: Boolean,
-    composing: Boolean,
-    deferGesturesBanner: Boolean,
-    author: (UUID) -> String,
-    onFollowingLatestChange: (Boolean) -> Unit,
-    onJumpToLatest: () -> Unit,
-    onLoadEarlier: () -> Unit,
-    onReportMessage: (ChatItem) -> Unit,
-    onJumpToQuote: (ChatItem) -> Unit,
-    onError: (String) -> Unit,
-    onOpenGesturesGuide: () -> Unit,
-    onDismissGesturesGuide: () -> Unit,
-    qol: DirectConversationQolState = remember(peer) { DirectConversationQolState() },
-    qolActions: DirectQolActions? = null,
-    savedMessageIds: Set<UUID> = emptySet(),
-    onOpenSecurityNumber: () -> Unit = {},
-    onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
-    plans: CollabPlanSheetState? = null,
+    isMessageRequest: Boolean,
+    options: Boolean,
+    menuActions: FriendTopBarMenuActions,
 ) {
+    DropdownMenu(options, onDismissRequest = menuActions.onDismissOptions) {
+        if (!isMessageRequest && !blocked && menuActions.onOpenCallMe != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.callme_menu_action)) },
+                modifier = Modifier.testTag("conversation-call-me"),
+                onClick = menuActions.onOpenCallMe,
+            )
+        }
+        if (!isMessageRequest && menuActions.onOpenMediaDrawer != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.drawer_title_direct)) },
+                modifier = Modifier.testTag("conversation-media-drawer"),
+                onClick = menuActions.onOpenMediaDrawer,
+            )
+        }
+        if (!isMessageRequest && menuActions.onOpenSearch != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.conversation_search_action)) },
+                modifier = Modifier.testTag("conversation-search"),
+                onClick = menuActions.onOpenSearch,
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.full_translation_copy_original)) },
+            enabled = messages.isNotEmpty(),
+            modifier = Modifier.testTag("conversation-copy"),
+            onClick = menuActions.onCopyOriginal,
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.chat_gestures_banner_short)) },
+            modifier = Modifier.testTag("conversation-gestures-guide"),
+            onClick = menuActions.onOpenGesturesGuide,
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.report_message)) },
+            enabled = messages.any { !it.outgoing && it.state != "imported" },
+            modifier = Modifier.testTag("conversation-report"),
+            onClick = menuActions.onOpenReport,
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.security_verify_title)) },
+            onClick = menuActions.onOpenSecurityNumber,
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    if (blocked) stringResource(R.string.chat_unblock_action)
+                    else stringResource(R.string.chat_block_action)
+                )
+            },
+            onClick = menuActions.onOpenBlockConfirm,
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    stringResource(R.string.delete_chat_action),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            },
+            enabled = messages.isNotEmpty() || chat.threads.any { it.peer == peer },
+            modifier = Modifier.testTag("conversation-delete-chat"),
+            onClick = menuActions.onOpenDeleteChat,
+        )
+    }
+}
+
+internal data class FriendTimelineData(
+    val chat: ChatSession,
+    val peer: UUID,
+    val conversation: ConversationRef.Direct,
+    val messages: List<ChatItem>,
+    val earlierAvailable: Boolean,
+    val photoOwner: UUID?,
+    val photoRepository: AttachmentRepository?,
+    val translation: ConversationTranslation?,
+    val gestures: FullMessageGestures,
+    val audio: ConversationAutoplay?,
+    val draftActions: MessageActionDraft,
+    val author: (UUID) -> String,
+)
+
+internal data class FriendTimelineState(
+    val peerTyping: Boolean,
+    val followingLatest: Boolean,
+    val newMessagesBelow: Int,
+    val blocked: Boolean,
+    val isMessageRequest: Boolean = false,
+    val highlight: UUID?,
+    val animateBackground: Boolean,
+    val gesturesGuideDismissed: Boolean,
+    val composing: Boolean,
+    val deferGesturesBanner: Boolean,
+    val savedMessageIds: Set<UUID> = emptySet(),
+)
+
+internal data class FriendTimelineHost(
+    val waterClock: WaterClock,
+    val list: LazyListState,
+    val inputFocus: FocusRequester,
+    val scope: CoroutineScope,
+    val qol: DirectConversationQolState,
+    val qolActions: DirectQolActions? = null,
+    val plans: CollabPlanSheetState? = null,
+)
+
+@androidx.compose.runtime.Immutable
+internal data class FriendTimelineActions(
+    val onAcceptRequest: (() -> Unit)? = null,
+    val onFollowingLatestChange: (Boolean) -> Unit,
+    val onJumpToLatest: () -> Unit,
+    val onLoadEarlier: () -> Unit,
+    val onReportMessage: (ChatItem) -> Unit,
+    val onJumpToQuote: (ChatItem) -> Unit,
+    val onError: (String) -> Unit,
+    val onOpenGesturesGuide: () -> Unit,
+    val onDismissGesturesGuide: () -> Unit,
+    val onOpenSecurityNumber: () -> Unit = {},
+    val onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
+)
+
+@Composable
+internal fun BoxScope.FriendConversationTimeline(
+    data: FriendTimelineData,
+    state: FriendTimelineState,
+    host: FriendTimelineHost,
+    actions: FriendTimelineActions,
+) {
+    val (
+        chat,
+        peer,
+        conversation,
+        messages,
+        earlierAvailable,
+        photoOwner,
+        photoRepository,
+        translation,
+        gestures,
+        audio,
+        draftActions,
+        author,
+    ) = data
+    val (
+        peerTyping,
+        followingLatest,
+        newMessagesBelow,
+        blocked,
+        isMessageRequest,
+        highlight,
+        animateBackground,
+        gesturesGuideDismissed,
+        composing,
+        deferGesturesBanner,
+        savedMessageIds,
+    ) = state
+    val (waterClock, list, inputFocus, scope, qol, qolActions, plans) = host
+    val (
+        onAcceptRequest,
+        onFollowingLatestChange,
+        onJumpToLatest,
+        onLoadEarlier,
+        onReportMessage,
+        onJumpToQuote,
+        onError,
+        onOpenGesturesGuide,
+        onDismissGesturesGuide,
+        onOpenSecurityNumber,
+        onSplitReceipt,
+    ) = actions
     val motionEnabled = rememberVipiMotionEnabled()
     val blur = rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled)
     val backgroundBlurModifier = blur.backgroundModifier
@@ -480,7 +614,7 @@ internal fun BoxScope.FriendConversationTimeline(
     val typingVisibleState = remember { MutableTransitionState(false) }
     typingVisibleState.targetState = peerTyping
     ConversationWaterScene(
-        translation?.mode ?: ImmersionMode.NEW_WORD,
+        deep = (translation?.mode ?: ImmersionMode.NEW_WORD) == ImmersionMode.FULL_MESSAGES,
         animateBackground,
         Modifier.matchParentSize().then(backgroundBlurModifier),
         waterClock,
@@ -545,33 +679,7 @@ internal fun BoxScope.FriendConversationTimeline(
                             ) {
                                 Text(stringResource(R.string.chat_earlier_messages))
                             }
-                        if (messages.isEmpty())
-                            Column(
-                                Modifier.fillMaxWidth()
-                                    .background(
-                                        MaterialTheme.colorScheme.background,
-                                        RoundedCornerShape(20.dp),
-                                    )
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Icon(Icons.Outlined.Lock, null)
-                                Text(
-                                    stringResource(R.string.chat_empty_title),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    stringResource(R.string.chat_empty_encrypted_prompt),
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    stringResource(R.string.chat_gestures_inline_summary),
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                        if (messages.isEmpty()) FriendEmptyTimelineCard()
                     }
                 }
             }
@@ -603,43 +711,47 @@ internal fun BoxScope.FriendConversationTimeline(
                         val item = entry.item
                         val isSelected = gestures.actions.overlay?.id == item.id.toString()
                         FriendConversationRow(
-                            chat = chat,
-                            peer = peer,
-                            conversation = conversation,
-                            item = item,
-                            photoOwner = photoOwner,
-                            photoRepository = photoRepository,
-                            blocked = blocked,
-                            isMessageRequest = isMessageRequest,
-                            onAcceptRequest = onAcceptRequest,
-                            highlighted = highlight == item.id,
-                            spotlight = isSelected,
-                            showReactionCornerHint = item.id == latestReactionHintId,
-                            rowModifier =
-                                itemAnimModifier.then(
-                                    if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
-                                ),
-                            isScrolling = list.isScrollInProgress,
-                            translation = translation,
-                            gestures = gestures,
-                            audio = audio,
-                            draftActions = draftActions,
-                            inputFocus = inputFocus,
-                            scope = scope,
-                            author = author,
-                            saved = item.id in savedMessageIds,
-                            onToggleSave = qolActions?.toggleSave,
-                            onRemindMe = qolActions?.remind,
-                            autoPlayVoiceTrigger =
+                            FriendRowContext(
+                                chat,
+                                peer,
+                                conversation,
+                                photoOwner,
+                                photoRepository,
+                                translation,
+                                gestures,
+                                audio,
+                                draftActions,
+                                inputFocus,
+                                scope,
+                                author,
+                            ),
+                            FriendRowState(
+                                item,
+                                blocked,
+                                isMessageRequest,
+                                highlight == item.id,
+                                isSelected,
+                                item.id == latestReactionHintId,
+                                list.isScrollInProgress,
+                                item.id in savedMessageIds,
                                 if (qol.autoPlayVoiceMessageId == item.id) qol.autoPlayVoiceTrigger
                                 else 0,
-                            onVoiceNoteCompleted = { qolActions?.onVoiceCompleted?.invoke(it) },
-                            onReportMessage = onReportMessage,
-                            onJumpToQuote = onJumpToQuote,
-                            onOpenSecurityNumber = onOpenSecurityNumber,
-                            onSplitReceipt = onSplitReceipt,
-                            plans = plans,
-                            onError = onError,
+                                plans,
+                            ),
+                            FriendRowActions(
+                                onAcceptRequest,
+                                qolActions?.toggleSave,
+                                qolActions?.remind,
+                                { qolActions?.onVoiceCompleted?.invoke(it) },
+                                onReportMessage,
+                                onJumpToQuote,
+                                onOpenSecurityNumber,
+                                onSplitReceipt,
+                                onError,
+                            ),
+                            itemAnimModifier.then(
+                                if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
+                            ),
                         )
                     }
                 }
@@ -685,4 +797,28 @@ internal fun BoxScope.FriendConversationTimeline(
         modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
     )
+}
+
+@Composable
+private fun FriendEmptyTimelineCard() {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background, RoundedCornerShape(20.dp))
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(Icons.Outlined.Lock, null)
+        Text(stringResource(R.string.chat_empty_title), fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.chat_empty_encrypted_prompt),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(R.string.chat_gestures_inline_summary),
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

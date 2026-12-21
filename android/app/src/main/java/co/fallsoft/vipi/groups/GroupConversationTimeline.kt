@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,54 +60,121 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal data class GroupTimelineData(
+    val session: GroupsSession,
+    val groupID: UUID,
+    val group: GroupSnapshot?,
+    val messages: List<GroupMessage>,
+    val heldMessages: List<GroupIncoming>,
+    val people: List<ChatProfile>,
+    val revision: Int,
+    val ref: ConversationRef.Group,
+    val translation: ConversationTranslation,
+    val gestures: FullMessageGestures,
+    val audio: ConversationAutoplay,
+    val draftActions: MessageActionDraft,
+)
+
+internal data class GroupTimelineState(
+    val blockedPeers: Set<UUID> = emptySet(),
+    val highlight: UUID?,
+    val followingLatest: Boolean,
+    val newMessagesBelow: Int,
+    val motionEnabled: Boolean,
+    val gesturesGuideDismissed: Boolean,
+    val composerFocused: Boolean,
+    val deferGesturesBanner: Boolean,
+    val savedMessageIds: Set<UUID> = emptySet(),
+    val unreadDigest: UnreadDigest? = null,
+    val jumpBackAnchor: JumpBackAnchor? = null,
+)
+
+internal data class GroupTimelineHost(
+    val inputFocus: FocusRequester,
+    val list: LazyListState,
+    val scope: CoroutineScope,
+    val chat: ChatSession? = null,
+    val plans: CollabPlanSheetState? = null,
+    val author: (UUID) -> String,
+)
+
+@Immutable
+internal data class GroupTimelineActions(
+    val onHighlight: (UUID?) -> Unit,
+    val onCopyDraft: (String) -> Unit,
+    val onInfo: () -> Unit,
+    val onActionError: (Boolean) -> Unit,
+    val onJumpToLatest: () -> Unit,
+    val onOpenGesturesGuide: () -> Unit,
+    val onDismissGesturesGuide: () -> Unit,
+    val onReportMessage: (GroupMessage) -> Unit,
+    val onReportPerson: (UUID, String) -> Unit,
+    val onBlockSender: (UUID, String) -> Unit,
+)
+
+@Immutable
+internal data class GroupTimelineQolActions(
+    val onDismissUnreadDigest: () -> Unit = {},
+    val onJumpBack: () -> Unit = {},
+    val onDismissJumpBack: () -> Unit = {},
+    val onToggleSaveMessage: ((GroupMessage) -> Unit)? = null,
+    val onRemindMessage: ((GroupMessage) -> Unit)? = null,
+    val onJumpToMessageWithSource: (UUID, JumpBackSource) -> Unit = { _, _ -> },
+)
+
 @Composable
 internal fun BoxScope.GroupConversationTimeline(
-    session: GroupsSession,
-    groupID: UUID,
-    group: GroupSnapshot?,
-    messages: List<GroupMessage>,
-    heldMessages: List<GroupIncoming>,
-    people: List<ChatProfile>,
-    revision: Int,
-    ref: ConversationRef.Group,
-    translation: ConversationTranslation,
-    gestures: FullMessageGestures,
-    audio: ConversationAutoplay,
-    draftActions: MessageActionDraft,
-    inputFocus: FocusRequester,
-    list: LazyListState,
-    blockedPeers: Set<UUID> = emptySet(),
-    highlight: UUID?,
-    followingLatest: Boolean,
-    newMessagesBelow: Int,
-    motionEnabled: Boolean,
-    gesturesGuideDismissed: Boolean,
-    composerFocused: Boolean,
-    deferGesturesBanner: Boolean,
-    author: (UUID) -> String,
-    onHighlight: (UUID?) -> Unit,
-    onCopyDraft: (String) -> Unit,
-    onInfo: () -> Unit,
-    onActionError: (Boolean) -> Unit,
-    onJumpToLatest: () -> Unit,
-    onOpenGesturesGuide: () -> Unit,
-    onDismissGesturesGuide: () -> Unit,
-    onReportMessage: (GroupMessage) -> Unit,
-    onReportPerson: (UUID, String) -> Unit,
-    onBlockSender: (UUID, String) -> Unit,
-    unreadDigest: UnreadDigest? = null,
-    onDismissUnreadDigest: () -> Unit = {},
-    jumpBackAnchor: JumpBackAnchor? = null,
-    onJumpBack: () -> Unit = {},
-    onDismissJumpBack: () -> Unit = {},
-    savedMessageIds: Set<UUID> = emptySet(),
-    onToggleSaveMessage: ((GroupMessage) -> Unit)? = null,
-    onRemindMessage: ((GroupMessage) -> Unit)? = null,
-    onJumpToMessageWithSource: (UUID, JumpBackSource) -> Unit = { _, _ -> },
-    chat: ChatSession? = null,
-    plans: CollabPlanSheetState? = null,
-    scope: CoroutineScope,
+    data: GroupTimelineData,
+    state: GroupTimelineState,
+    host: GroupTimelineHost,
+    actions: GroupTimelineActions,
+    qolActions: GroupTimelineQolActions = GroupTimelineQolActions(),
 ) {
+    val session = data.session
+    val groupID = data.groupID
+    val group = data.group
+    val messages = data.messages
+    val heldMessages = data.heldMessages
+    val people = data.people
+    val revision = data.revision
+    val ref = data.ref
+    val translation = data.translation
+    val gestures = data.gestures
+    val audio = data.audio
+    val draftActions = data.draftActions
+    val blockedPeers = state.blockedPeers
+    val highlight = state.highlight
+    val followingLatest = state.followingLatest
+    val newMessagesBelow = state.newMessagesBelow
+    val motionEnabled = state.motionEnabled
+    val gesturesGuideDismissed = state.gesturesGuideDismissed
+    val composerFocused = state.composerFocused
+    val deferGesturesBanner = state.deferGesturesBanner
+    val savedMessageIds = state.savedMessageIds
+    val unreadDigest = state.unreadDigest
+    val jumpBackAnchor = state.jumpBackAnchor
+    val inputFocus = host.inputFocus
+    val list = host.list
+    val scope = host.scope
+    val chat = host.chat
+    val plans = host.plans
+    val author = host.author
+    val onHighlight = actions.onHighlight
+    val onCopyDraft = actions.onCopyDraft
+    val onInfo = actions.onInfo
+    val onActionError = actions.onActionError
+    val onJumpToLatest = actions.onJumpToLatest
+    val onOpenGesturesGuide = actions.onOpenGesturesGuide
+    val onDismissGesturesGuide = actions.onDismissGesturesGuide
+    val onReportMessage = actions.onReportMessage
+    val onReportPerson = actions.onReportPerson
+    val onBlockSender = actions.onBlockSender
+    val onDismissUnreadDigest = qolActions.onDismissUnreadDigest
+    val onJumpBack = qolActions.onJumpBack
+    val onDismissJumpBack = qolActions.onDismissJumpBack
+    val onToggleSaveMessage = qolActions.onToggleSaveMessage
+    val onRemindMessage = qolActions.onRemindMessage
+    val onJumpToMessageWithSource = qolActions.onJumpToMessageWithSource
     val rowBlurModifier =
         rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled).rowModifier
     val timelineEntries =

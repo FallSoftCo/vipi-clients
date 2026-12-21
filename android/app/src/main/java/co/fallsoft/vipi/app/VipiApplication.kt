@@ -29,12 +29,17 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.NeuralSpeech
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Process entry point owning Firebase bootstrap, message notification channel creation, and
  * WorkManager upgrade compatibility for persisted `"co.fallsoft.vipi.InboxWorker"` jobs.
  */
 class VipiApplication : Application(), Configuration.Provider {
+    private val bootstrapScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var debugWorkerFactory: WorkerFactory? = null
 
     /** Debug-only DI hook for instrumentation tests running against the process WorkManager. */
@@ -106,11 +111,17 @@ class VipiApplication : Application(), Configuration.Provider {
                 }
         )
         PushDelivery.ensureIncomingCallChannel(this)
-        if (
-            getSystemService(UserManager::class.java)?.isUserUnlocked != false &&
-                Authentication(this).userID != null
-        ) {
-            SessionKeepAliveWorker.ensureScheduled(this)
+        val keepAliveEpoch = SessionKeepAliveWorker.currentScheduleEpoch()
+        bootstrapScope.launch {
+            if (
+                getSystemService(UserManager::class.java)?.isUserUnlocked != false &&
+                    Authentication.hasPersistedSession(this@VipiApplication)
+            ) {
+                SessionKeepAliveWorker.ensureScheduledIfUnchanged(
+                    this@VipiApplication,
+                    keepAliveEpoch,
+                )
+            }
         }
     }
 

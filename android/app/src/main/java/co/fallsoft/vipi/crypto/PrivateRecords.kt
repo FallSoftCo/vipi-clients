@@ -124,20 +124,30 @@ internal class PrivateRecordWriteFailure(
  */
 internal class PrivateRecords
 internal constructor(
-    private val directory: File,
+    private val directoryProvider: () -> File,
     private val keyProvider: PrivateRecordKeyProvider = AndroidPrivateRecordKeyProvider,
     private val storage: PrivateRecordStorage = AndroidPrivateRecordStorage,
 ) {
+    internal constructor(
+        directory: File,
+        keyProvider: PrivateRecordKeyProvider = AndroidPrivateRecordKeyProvider,
+        storage: PrivateRecordStorage = AndroidPrivateRecordStorage,
+    ) : this(directoryProvider = { directory }, keyProvider = keyProvider, storage = storage)
+
     constructor(
         context: Context
-    ) : this(File(context.noBackupFilesDir, "private-records").apply { mkdirs() })
+    ) : this(directoryProvider = { File(context.noBackupFilesDir, "private-records") })
 
     private val alias = "co.fallsoft.vipi.private.v1"
-    internal val storeKey: String = directory.canonicalPath
-    private val recordLock = locks.getOrPut(storeKey) { Any() }
+    private val resolvedDirectory: File by
+        lazy(LazyThreadSafetyMode.PUBLICATION) { directoryProvider() }
+    internal val storeKey: String by
+        lazy(LazyThreadSafetyMode.PUBLICATION) { resolvedDirectory.canonicalPath }
 
-    init {
-        directory.mkdirs()
+    private inline fun <T> withRecordLock(block: (File) -> T): T {
+        val dir = resolvedDirectory
+        val lock = locks.getOrPut(storeKey) { Any() }
+        return synchronized(lock) { block(dir) }
     }
 
     companion object {
@@ -159,14 +169,14 @@ internal constructor(
         return baseFile.readBytes()
     }
 
-    private fun hasEncryptedRecords(): Boolean =
+    private fun hasEncryptedRecords(directory: File): Boolean =
         directory.listFiles()?.any { it.isFile && !it.name.endsWith(".new") } == true
 
-    private fun key(): SecretKey {
+    private fun key(directory: File): SecretKey {
         keyProvider.getKey(alias)?.let {
             return it
         }
-        if (hasEncryptedRecords()) {
+        if (hasEncryptedRecords(directory)) {
             throw PrivateRecordKeyLostException(
                 "Keystore key '$alias' is unavailable while encrypted private records exist"
             )
@@ -179,112 +189,108 @@ internal constructor(
      * an unrecoverable Android KeyStore loss (`AEADBadTagException`, invalidated alias, or missing
      * alias), ONLY when no readable `account-deletion` receipt blocks reset.
      */
-    fun recoverLostKeyStore(): Boolean =
-        synchronized(recordLock) {
-            val deletionBase = recordFile("account-deletion")
-            val deletionBackup = File("${deletionBase.path}.bak")
-            if (deletionBase.exists() || deletionBackup.exists()) {
-                val readableDeletion = runCatching { read("account-deletion") }.getOrNull()
-                if (readableDeletion != null) return@synchronized false
-            }
-            for (file in directory.listFiles().orEmpty()) {
-                if (file.isFile) {
-                    Files.deleteIfExists(file.toPath())
-                }
-            }
-            runCatching { storage.syncDirectory(directory) }
-            val existingKey = runCatching { keyProvider.getKey(alias) }.getOrNull()
-            val usable =
-                existingKey != null &&
-                    runCatching {
-                            Cipher.getInstance("AES/GCM/NoPadding")
-                                .init(Cipher.ENCRYPT_MODE, existingKey)
-                            true
-                        }
-                        .getOrDefault(false)
-            if (!usable) {
-                keyProvider.deleteKey(alias)
-                keyProvider.generateKey(alias)
-            }
-            true
+    fun recoverLostKeyStore(): Boolean = withRecordLock { directory ->
+        val deletionBase = recordFile(directory, "account-deletion")
+        val deletionBackup = File("${deletionBase.path}.bak")
+        if (deletionBase.exists() || deletionBackup.exists()) {
+            val readableDeletion = runCatching { read("account-deletion") }.getOrNull()
+            if (readableDeletion != null) return@withRecordLock false
         }
+        for (file in directory.listFiles().orEmpty()) {
+            if (file.isFile) {
+                Files.deleteIfExists(file.toPath())
+            }
+        }
+        runCatching { storage.syncDirectory(directory) }
+        val existingKey = runCatching { keyProvider.getKey(alias) }.getOrNull()
+        val usable =
+            existingKey != null &&
+                runCatching {
+                        Cipher.getInstance("AES/GCM/NoPadding")
+                            .init(Cipher.ENCRYPT_MODE, existingKey)
+                        true
+                    }
+                    .getOrDefault(false)
+        if (!usable) {
+            keyProvider.deleteKey(alias)
+            keyProvider.generateKey(alias)
+        }
+        true
+    }
 
-    private fun recordFile(name: String): File {
+    private fun recordFile(directory: File, name: String): File {
         require(name.matches(Regex("[a-z0-9-]{1,80}")))
         return File(directory, name)
     }
 
-    fun write(name: String, value: JSONObject): Unit =
-        synchronized(recordLock) {
-            val cipher =
-                Cipher.getInstance("AES/GCM/NoPadding").apply {
-                    init(Cipher.ENCRYPT_MODE, key())
-                    updateAAD(name.toByteArray())
-                }
-            val bytes =
-                byteArrayOf(1) +
-                    cipher.iv +
-                    cipher.doFinal(value.toString().toByteArray(Charsets.UTF_8))
-            require(bytes.size in 30..65_536)
-            val baseFile = recordFile(name)
-            val previous = currentBytes(baseFile)
-            try {
-                storage.writeAtomic(baseFile, bytes) { storage.syncDirectory(directory) }
-                check(currentBytes(baseFile)?.contentEquals(bytes) == true) {
-                    "Private record activation readback failed"
-                }
-            } catch (failure: Exception) {
-                val observation = runCatching { currentBytes(baseFile) }
-                val current = observation.getOrNull()
-                val state =
-                    when {
-                        observation.isFailure -> PrivateRecordCommitState.UNKNOWN
-                        current?.contentEquals(bytes) == true ->
-                            PrivateRecordCommitState.COMMITTED_DURABILITY_UNCERTAIN
-                        (current == null && previous == null) ||
-                            (current != null &&
-                                previous != null &&
-                                current.contentEquals(previous)) ->
-                            PrivateRecordCommitState.NOT_COMMITTED
-                        else -> PrivateRecordCommitState.UNKNOWN
-                    }
-                throw PrivateRecordWriteFailure(state, failure)
+    fun write(name: String, value: JSONObject): Unit = withRecordLock { directory ->
+        if (!directory.isDirectory) directory.mkdirs()
+        val cipher =
+            Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.ENCRYPT_MODE, key(directory))
+                updateAAD(name.toByteArray())
             }
+        val bytes =
+            byteArrayOf(1) +
+                cipher.iv +
+                cipher.doFinal(value.toString().toByteArray(Charsets.UTF_8))
+        require(bytes.size in 30..65_536)
+        val baseFile = recordFile(directory, name)
+        val previous = currentBytes(baseFile)
+        try {
+            storage.writeAtomic(baseFile, bytes) { storage.syncDirectory(directory) }
+            check(currentBytes(baseFile)?.contentEquals(bytes) == true) {
+                "Private record activation readback failed"
+            }
+        } catch (failure: Exception) {
+            val observation = runCatching { currentBytes(baseFile) }
+            val current = observation.getOrNull()
+            val state =
+                when {
+                    observation.isFailure -> PrivateRecordCommitState.UNKNOWN
+                    current?.contentEquals(bytes) == true ->
+                        PrivateRecordCommitState.COMMITTED_DURABILITY_UNCERTAIN
+                    (current == null && previous == null) ||
+                        (current != null && previous != null && current.contentEquals(previous)) ->
+                        PrivateRecordCommitState.NOT_COMMITTED
+                    else -> PrivateRecordCommitState.UNKNOWN
+                }
+            throw PrivateRecordWriteFailure(state, failure)
         }
+    }
 
-    fun read(name: String): JSONObject? =
-        synchronized(recordLock) {
-            val baseFile = recordFile(name)
-            val backupFile = File("${baseFile.path}.bak")
-            if (!baseFile.exists() && !backupFile.exists()) return@synchronized null
-            val bytes = storage.readAtomic(baseFile)
-            require(bytes.size in 30..65_536 && bytes[0] == 1.toByte())
-            val cipher =
-                Cipher.getInstance("AES/GCM/NoPadding").apply {
-                    init(
-                        Cipher.DECRYPT_MODE,
-                        key(),
-                        GCMParameterSpec(128, bytes.copyOfRange(1, 13)),
-                    )
-                    updateAAD(name.toByteArray())
-                }
-            JSONObject(cipher.doFinal(bytes.copyOfRange(13, bytes.size)).toString(Charsets.UTF_8))
-        }
+    fun read(name: String): JSONObject? = withRecordLock { directory ->
+        val baseFile = recordFile(directory, name)
+        val backupFile = File("${baseFile.path}.bak")
+        if (!baseFile.exists() && !backupFile.exists()) return@withRecordLock null
+        val bytes = storage.readAtomic(baseFile)
+        require(bytes.size in 30..65_536 && bytes[0] == 1.toByte())
+        val cipher =
+            Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(
+                    Cipher.DECRYPT_MODE,
+                    key(directory),
+                    GCMParameterSpec(128, bytes.copyOfRange(1, 13)),
+                )
+                updateAAD(name.toByteArray())
+            }
+        JSONObject(cipher.doFinal(bytes.copyOfRange(13, bytes.size)).toString(Charsets.UTF_8))
+    }
 
-    fun remove(name: String): Unit =
-        synchronized(recordLock) {
-            val base = recordFile(name)
-            // A failed sidecar deletion must leave the authoritative record available
-            // to a newly opened account-deletion coordinator so it can retry.
-            val paths =
-                listOf(File(base.path + ".new"), File(base.path + ".bak"), base).map { it.toPath() }
-            for (path in paths) {
-                Files.deleteIfExists(path)
-                check(!Files.exists(path, NOFOLLOW_LINKS)) { "Private record could not be removed" }
-            }
-            storage.syncDirectory(directory)
-            check(paths.none { Files.exists(it, NOFOLLOW_LINKS) }) {
-                "Private record removal could not be confirmed"
-            }
+    fun remove(name: String): Unit = withRecordLock { directory ->
+        val base = recordFile(directory, name)
+        if (!directory.exists()) return@withRecordLock
+        // A failed sidecar deletion must leave the authoritative record available
+        // to a newly opened account-deletion coordinator so it can retry.
+        val paths =
+            listOf(File(base.path + ".new"), File(base.path + ".bak"), base).map { it.toPath() }
+        for (path in paths) {
+            Files.deleteIfExists(path)
+            check(!Files.exists(path, NOFOLLOW_LINKS)) { "Private record could not be removed" }
         }
+        storage.syncDirectory(directory)
+        check(paths.none { Files.exists(it, NOFOLLOW_LINKS) }) {
+            "Private record removal could not be confirmed"
+        }
+    }
 }

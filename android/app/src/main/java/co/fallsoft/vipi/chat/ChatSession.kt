@@ -17,7 +17,6 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.crypto.VaultWorkRunner
-import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -31,6 +30,7 @@ import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.speech.AudioQualificationHooks
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.CiphertextTransport
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -453,7 +453,7 @@ internal class ChatSession(
 
     internal fun observeNewMessages(owner: Any, peer: UUID, action: (String, String) -> Unit) {
         newMessageObservers[owner] = peer to action
-        MessageAudioQualification.emit(
+        AudioQualificationHooks.emit(
             "observer_attached",
             fields = arrayOf("observers" to newMessageObservers.size),
         )
@@ -461,7 +461,7 @@ internal class ChatSession(
 
     internal fun removeNewMessageObserver(owner: Any) {
         newMessageObservers.remove(owner)
-        MessageAudioQualification.emit(
+        AudioQualificationHooks.emit(
             "observer_detached",
             fields = arrayOf("observers" to newMessageObservers.size),
         )
@@ -488,11 +488,11 @@ internal class ChatSession(
 
     internal fun notifyNewMessage(peer: UUID, id: String, text: String, incoming: Boolean = false) {
         val matches = newMessageObservers.values.toList().filter { it.first == peer }
-        MessageAudioQualification.emit("durable_message", id, "observer_matches" to matches.size)
+        AudioQualificationHooks.emit("durable_message", id, "observer_matches" to matches.size)
         matches.forEach {
             runCatching { it.second(id, text) }
                 .onFailure {
-                    MessageAudioQualification.emit(
+                    AudioQualificationHooks.emit(
                         "observer_failure",
                         id,
                         "failure" to it.javaClass.name,

@@ -2,8 +2,8 @@ package co.fallsoft.vipi.auth
 
 import co.fallsoft.vipi.chat.DraftChat
 import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.GroupsVaultKinds
 import co.fallsoft.vipi.crypto.VaultStore
-import co.fallsoft.vipi.groups.GroupsV2SenderKeys
 import co.fallsoft.vipi.transport.DeviceCredential
 import java.security.SecureRandom
 import java.util.Base64
@@ -102,7 +102,7 @@ internal object DeviceRecovery {
                     "pending-claim",
                     "pending-recovery",
                     "receipt",
-                ) + GroupsV2SenderKeys.ALL_VAULT_KINDS) vault.ids(kind).forEach {
+                ) + GroupsVaultKinds.ALL) vault.ids(kind).forEach {
                 vault.remove(kind, it)
             }
             for ((key, value) in preservedLocalPrefs) {

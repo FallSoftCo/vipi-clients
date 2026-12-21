@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,41 +48,85 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+internal data class FriendRowContext(
+    val chat: ChatSession,
+    val peer: UUID,
+    val conversation: ConversationRef.Direct,
+    val photoOwner: UUID?,
+    val photoRepository: AttachmentRepository?,
+    val translation: ConversationTranslation?,
+    val gestures: FullMessageGestures,
+    val audio: ConversationAutoplay?,
+    val draftActions: MessageActionDraft,
+    val inputFocus: FocusRequester,
+    val scope: CoroutineScope,
+    val author: (UUID) -> String,
+)
+
+internal data class FriendRowState(
+    val item: ChatItem,
+    val blocked: Boolean,
+    val isMessageRequest: Boolean = false,
+    val highlighted: Boolean,
+    val spotlight: Boolean = false,
+    val showReactionCornerHint: Boolean = false,
+    val isScrolling: Boolean,
+    val saved: Boolean = false,
+    val autoPlayVoiceTrigger: Int = 0,
+    val plans: CollabPlanSheetState? = null,
+)
+
+@Immutable
+internal data class FriendRowActions(
+    val onAcceptRequest: (() -> Unit)? = null,
+    val onToggleSave: ((ChatItem) -> Unit)? = null,
+    val onRemindMe: ((ChatItem) -> Unit)? = null,
+    val onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
+    val onReportMessage: (ChatItem) -> Unit,
+    val onJumpToQuote: (ChatItem) -> Unit,
+    val onOpenSecurityNumber: () -> Unit = {},
+    val onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
+    val onError: (String) -> Unit,
+)
+
 @Composable
 internal fun FriendConversationRow(
-    chat: ChatSession,
-    peer: UUID,
-    conversation: ConversationRef.Direct,
-    item: ChatItem,
-    photoOwner: UUID?,
-    photoRepository: AttachmentRepository?,
-    blocked: Boolean,
-    isMessageRequest: Boolean = false,
-    onAcceptRequest: (() -> Unit)? = null,
-    highlighted: Boolean,
-    spotlight: Boolean = false,
-    showReactionCornerHint: Boolean = false,
+    rowContext: FriendRowContext,
+    state: FriendRowState,
+    actions: FriendRowActions,
     rowModifier: Modifier = Modifier,
-    isScrolling: Boolean,
-    translation: ConversationTranslation?,
-    gestures: FullMessageGestures,
-    audio: ConversationAutoplay?,
-    draftActions: MessageActionDraft,
-    inputFocus: FocusRequester,
-    scope: CoroutineScope,
-    author: (UUID) -> String,
-    saved: Boolean = false,
-    onToggleSave: ((ChatItem) -> Unit)? = null,
-    onRemindMe: ((ChatItem) -> Unit)? = null,
-    autoPlayVoiceTrigger: Int = 0,
-    onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
-    onReportMessage: (ChatItem) -> Unit,
-    onJumpToQuote: (ChatItem) -> Unit,
-    onOpenSecurityNumber: () -> Unit = {},
-    onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
-    plans: CollabPlanSheetState? = null,
-    onError: (String) -> Unit,
 ) {
+    val chat = rowContext.chat
+    val peer = rowContext.peer
+    val conversation = rowContext.conversation
+    val photoOwner = rowContext.photoOwner
+    val photoRepository = rowContext.photoRepository
+    val translation = rowContext.translation
+    val gestures = rowContext.gestures
+    val audio = rowContext.audio
+    val draftActions = rowContext.draftActions
+    val inputFocus = rowContext.inputFocus
+    val scope = rowContext.scope
+    val author = rowContext.author
+    val item = state.item
+    val blocked = state.blocked
+    val isMessageRequest = state.isMessageRequest
+    val highlighted = state.highlighted
+    val spotlight = state.spotlight
+    val showReactionCornerHint = state.showReactionCornerHint
+    val isScrolling = state.isScrolling
+    val saved = state.saved
+    val autoPlayVoiceTrigger = state.autoPlayVoiceTrigger
+    val plans = state.plans
+    val onAcceptRequest = actions.onAcceptRequest
+    val onToggleSave = actions.onToggleSave
+    val onRemindMe = actions.onRemindMe
+    val onVoiceNoteCompleted = actions.onVoiceNoteCompleted
+    val onReportMessage = actions.onReportMessage
+    val onJumpToQuote = actions.onJumpToQuote
+    val onOpenSecurityNumber = actions.onOpenSecurityNumber
+    val onSplitReceipt = actions.onSplitReceipt
+    val onError = actions.onError
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     ConversationTranscriptItem(rowModifier) {

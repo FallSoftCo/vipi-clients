@@ -2,6 +2,7 @@ package co.fallsoft.vipi.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -10,7 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletion
@@ -56,8 +60,12 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val ONBOARDING_VERSION = 3
@@ -78,6 +86,7 @@ internal constructor(
     private val tourStore: () -> LanguageDownloadStore = {
         NativeLanguageDownloadStore(application.applicationContext)
     },
+    private val deferInitialDiskRead: Boolean = false,
 ) : AndroidViewModel(application) {
     constructor(
         application: Application,
@@ -127,15 +136,44 @@ internal constructor(
             application,
             authentication,
             workflow?.deletionTransport(authentication) ?: AccountDeletionService(authentication),
+            deferInitialLoad = deferInitialDiskRead,
         )
     internal val prefs = application.getSharedPreferences("preferences", 0)
-    internal var pendingInvitation by
+    private var pendingInvitationModified = false
+    private var _pendingInvitation by
         mutableStateOf(
-            runCatching {
-                inviteRecords.read("pending-invitation")?.let(PendingInvitation::from)
-            }
-                .getOrNull()
+            if (deferInitialDiskRead) null
+            else
+                runCatching {
+                    inviteRecords.read("pending-invitation")?.let(PendingInvitation::from)
+                }
+                    .getOrNull()
         )
+    internal var pendingInvitation: PendingInvitation?
+        get() = _pendingInvitation
+        set(value) {
+            pendingInvitationModified = true
+            _pendingInvitation = value
+        }
+
+    private val _initialStateReadyFlow = MutableStateFlow(!deferInitialDiskRead)
+    internal val initialStateReadyFlow: StateFlow<Boolean> = _initialStateReadyFlow.asStateFlow()
+
+    internal var initialStateReady by mutableStateOf(!deferInitialDiskRead)
+        private set
+
+    private val pendingStartupIntents = ArrayDeque<Intent>()
+
+    internal fun enqueueStartupIntent(intent: Intent) {
+        pendingStartupIntents.addLast(intent)
+    }
+
+    internal fun drainStartupIntents(): List<Intent> {
+        if (pendingStartupIntents.isEmpty()) return emptyList()
+        val drained = pendingStartupIntents.toList()
+        pendingStartupIntents.clear()
+        return drained
+    }
 
     internal var invitationError by mutableStateOf<Int?>(null)
     internal var invitationStatus by mutableStateOf<Int?>(null)
@@ -167,30 +205,48 @@ internal constructor(
     private val firstRunScreens =
         setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL, Screen.ACCOUNT)
     private val restoredUserId: String? = savedStateHandle.get<String>(KEY_NAV_USER_ID)
-    private val restoredNavMatchesAccount: Boolean =
-        restoredUserId != null && restoredUserId == authentication.userID
-    private val restoredScreen: Screen? =
-        if (restoredNavMatchesAccount || authentication.userID == null) {
-            savedStateHandle.get<String>(KEY_NAV_SCREEN)?.let {
-                runCatching { Screen.valueOf(it) }.getOrNull()
-            }
-        } else null
-    private var _screen by
-        mutableStateOf(
-            restoredScreen
-                ?: when {
-                    authentication.userID != null && storedScreen in firstRunScreens -> Screen.HOME
-                    (pendingInvitation != null || invitationUsername != null) &&
-                        storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
-                        Screen.HOME
-                    prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
-                        storedScreen in firstRunScreens -> Screen.WELCOME
-                    else -> storedScreen
+    private var screenExplicitlySet = false
+
+    private fun resolveInitialScreen(
+        activeUserId: String?,
+        activeInvite: PendingInvitation?,
+    ): Screen {
+        val restoredNavMatchesAccount = restoredUserId != null && restoredUserId == activeUserId
+        val restoredScreen =
+            if (restoredNavMatchesAccount || activeUserId == null) {
+                savedStateHandle.get<String>(KEY_NAV_SCREEN)?.let {
+                    runCatching { Screen.valueOf(it) }.getOrNull()
                 }
-        )
+            } else null
+        return restoredScreen
+            ?: when {
+                activeUserId != null && storedScreen in firstRunScreens -> Screen.HOME
+                (activeInvite != null || invitationUsername != null) &&
+                    storedScreen !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL) ->
+                    Screen.HOME
+                prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
+                    storedScreen in firstRunScreens -> Screen.WELCOME
+                else -> storedScreen
+            }
+    }
+
+    private val restoredNavMatchesAccount: Boolean
+        get() = restoredUserId != null && restoredUserId == authentication.userID
+
+    private val restoredScreen: Screen?
+        get() =
+            if (restoredNavMatchesAccount || authentication.userID == null) {
+                savedStateHandle.get<String>(KEY_NAV_SCREEN)?.let {
+                    runCatching { Screen.valueOf(it) }.getOrNull()
+                }
+            } else null
+
+    private var _screen by
+        mutableStateOf(resolveInitialScreen(authentication.userID, _pendingInvitation))
     var screen: Screen
         get() = _screen
         internal set(value) {
+            screenExplicitlySet = true
             _screen = value
             savedStateHandle[KEY_NAV_SCREEN] = value.name
             savedStateHandle[KEY_NAV_USER_ID] = authentication.userID
@@ -233,22 +289,97 @@ internal constructor(
         it::translationClient
     }
 
+    internal fun completeDeferredHydration(
+        deletionResult: Pair<co.fallsoft.vipi.auth.DeletionRecord?, Boolean>,
+        persistedUser: String?,
+        persistedInvite: PendingInvitation?,
+    ) {
+        try {
+            deletion.applyDeferredInitialLoad(deletionResult)
+            authentication.applyDeferredInitialUserId(persistedUser)
+            if (!pendingInvitationModified) {
+                _pendingInvitation = persistedInvite
+            }
+            val effectiveUser = authentication.userID
+            val effectiveInvite = _pendingInvitation
+            if (restoredUserId != null && restoredUserId == effectiveUser) {
+                if (!inboxGroupModified) {
+                    _inboxGroup = parseSavedUuid(KEY_INBOX_GROUP)
+                }
+                if (!selectedPeerModified) {
+                    _selectedPeer = parseSavedUuid(KEY_SELECTED_PEER)
+                }
+                if (!pendingJumpMessageIdModified) {
+                    _pendingJumpMessageId = parseSavedUuid(KEY_PENDING_JUMP_MESSAGE_ID)
+                }
+            }
+            if (!screenExplicitlySet) {
+                val resolved = resolveInitialScreen(effectiveUser, effectiveInvite)
+                _screen = resolved
+                savedStateHandle[KEY_NAV_SCREEN] = resolved.name
+                savedStateHandle[KEY_NAV_USER_ID] = effectiveUser
+            }
+            val stepToPersist =
+                when {
+                    effectiveUser != null && storedScreen in firstRunScreens -> Screen.HOME.name
+                    onboardingNeedsWelcomeStep && _screen == Screen.WELCOME -> Screen.WELCOME.name
+                    else -> null
+                }
+            if (stepToPersist != null) {
+                prefs.edit().putString("onboardingStep", stepToPersist).apply()
+            }
+        } finally {
+            initialStateReady = true
+            _initialStateReadyFlow.value = true
+        }
+    }
+
+    private fun parseSavedUuid(key: String): UUID? =
+        savedStateHandle.get<String>(key)?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+    private val onboardingNeedsWelcomeStep =
+        prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION
+
     init {
-        if (prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION) {
+        if (onboardingNeedsWelcomeStep) {
             prefs
                 .edit()
                 .putInt("onboardingVersion", ONBOARDING_VERSION)
                 .putString("knownLanguage", knownLanguage)
                 .putString("targetLanguage", targetLanguage)
                 .apply()
-            if (screen == Screen.WELCOME)
+            if (!deferInitialDiskRead && _screen == Screen.WELCOME) {
                 prefs.edit().putString("onboardingStep", Screen.WELCOME.name).apply()
+            }
         }
-        if (authentication.userID != null && storedScreen in firstRunScreens) {
+        if (deferInitialDiskRead) {
+            viewModelScope.launch(Dispatchers.IO) {
+                var deletionResult: Pair<co.fallsoft.vipi.auth.DeletionRecord?, Boolean> =
+                    null to false
+                var persistedUser: String? = null
+                var persistedInvite: PendingInvitation? = null
+                try {
+                    deletionResult = deletion.loadInitialRecordOffMain()
+                    persistedUser = authentication.readPersistedSessionUserIdOrNull()
+                    persistedInvite =
+                        runCatching {
+                            inviteRecords.read("pending-invitation")?.let(PendingInvitation::from)
+                        }
+                            .getOrNull()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    deletionResult = null to true
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    completeDeferredHydration(deletionResult, persistedUser, persistedInvite)
+                }
+            }
+        } else if (authentication.userID != null && storedScreen in firstRunScreens) {
             prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
         }
-        HistoryTransferFiles.sweepStranded(application.applicationContext)
         viewModelScope.launch(Dispatchers.IO) {
+            HistoryTransferFiles.sweepStranded(application.applicationContext)
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(application.applicationContext)
         }
     }
@@ -326,15 +457,13 @@ internal constructor(
         groupPickerState?.takeIf { it.first === session }?.second ?: invitationUsername.orEmpty()
 
     internal var createGroupOnEntry = false
+    private var inboxGroupModified = false
     private var _inboxGroup: UUID? =
-        if (restoredNavMatchesAccount) {
-            savedStateHandle.get<String>(KEY_INBOX_GROUP)?.let {
-                runCatching { UUID.fromString(it) }.getOrNull()
-            }
-        } else null
+        if (restoredNavMatchesAccount) parseSavedUuid(KEY_INBOX_GROUP) else null
     internal var inboxGroup: UUID?
         get() = _inboxGroup
         set(value) {
+            inboxGroupModified = true
             _inboxGroup = value
             savedStateHandle[KEY_INBOX_GROUP] = value?.toString()
         }
@@ -392,17 +521,13 @@ internal constructor(
     var chatError by mutableStateOf<String?>(null)
         private set
 
+    private var selectedPeerModified = false
     private var _selectedPeer by
-        mutableStateOf(
-            if (restoredNavMatchesAccount) {
-                savedStateHandle.get<String>(KEY_SELECTED_PEER)?.let {
-                    runCatching { UUID.fromString(it) }.getOrNull()
-                }
-            } else null
-        )
+        mutableStateOf(if (restoredNavMatchesAccount) parseSavedUuid(KEY_SELECTED_PEER) else null)
     var selectedPeer: UUID?
         get() = _selectedPeer
         internal set(value) {
+            selectedPeerModified = true
             _selectedPeer = value
             savedStateHandle[KEY_SELECTED_PEER] = value?.toString()
         }
@@ -412,17 +537,15 @@ internal constructor(
     internal var notificationMessageId: UUID? = null
     internal var notificationRequested = false
     internal var notificationAccount: String? = null
+    private var pendingJumpMessageIdModified = false
     private var _pendingJumpMessageId by
         mutableStateOf(
-            if (restoredNavMatchesAccount) {
-                savedStateHandle.get<String>(KEY_PENDING_JUMP_MESSAGE_ID)?.let {
-                    runCatching { UUID.fromString(it) }.getOrNull()
-                }
-            } else null
+            if (restoredNavMatchesAccount) parseSavedUuid(KEY_PENDING_JUMP_MESSAGE_ID) else null
         )
     internal var pendingJumpMessageId: UUID?
         get() = _pendingJumpMessageId
         set(value) {
+            pendingJumpMessageIdModified = true
             _pendingJumpMessageId = value
             savedStateHandle[KEY_PENDING_JUMP_MESSAGE_ID] = value?.toString()
         }
@@ -945,13 +1068,35 @@ internal constructor(
         chat?.let(DeliverySessions::release)
     }
 
-    private companion object {
-        const val KEY_NAV_SCREEN = "nav_screen"
-        const val KEY_NAV_USER_ID = "nav_user_id"
-        const val KEY_SELECTED_PEER = "nav_selected_peer"
-        const val KEY_INBOX_GROUP = "nav_inbox_group"
-        const val KEY_PENDING_JUMP_MESSAGE_ID = "nav_pending_jump_message_id"
-        const val PUSH_RETRY_THROTTLE_MS = 60_000L
+    companion object {
+        private const val KEY_NAV_SCREEN = "nav_screen"
+        private const val KEY_NAV_USER_ID = "nav_user_id"
+        private const val KEY_SELECTED_PEER = "nav_selected_peer"
+        private const val KEY_INBOX_GROUP = "nav_inbox_group"
+        private const val KEY_PENDING_JUMP_MESSAGE_ID = "nav_pending_jump_message_id"
+        private const val PUSH_RETRY_THROTTLE_MS = 60_000L
+
+        fun deferredStartupFactory(application: Application): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(
+                    modelClass: Class<T>,
+                    extras: CreationExtras,
+                ): T {
+                    require(modelClass.isAssignableFrom(VipiModel::class.java))
+                    return VipiModel(
+                        application = application,
+                        savedStateHandle = extras.createSavedStateHandle(),
+                        translator = HybridLocalTranslation(application.applicationContext),
+                        workflow = null,
+                        inviteRecords = PrivateRecords(application),
+                        authentication =
+                            Authentication(application, deferInitialSessionRead = true),
+                        deferInitialDiskRead = true,
+                    )
+                        as T
+                }
+            }
     }
 }
 

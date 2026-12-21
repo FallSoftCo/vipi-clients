@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.transport.VerifiedFileDownloader
+import co.fallsoft.vipi.transport.VipiHttpClients
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -23,8 +23,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.OkHttpClient
-import okhttp3.Request
 
 internal sealed interface PhotoVisionPackState {
     data object Idle : PhotoVisionPackState
@@ -85,11 +82,15 @@ internal object PhotoVisionStore {
     private var activeJob: Job? = null
 
     internal fun buildHttpClient(): OkHttpClient =
-        co.fallsoft.vipi.transport.VipiHttpClients.modelDownloadClient(
-            enforceHttpsNetworkInterceptor = true
-        )
+        VipiHttpClients.modelDownloadClient(enforceHttpsNetworkInterceptor = true)
 
     private val http: OkHttpClient by lazy { buildHttpClient() }
+    private val downloader: VerifiedFileDownloader by lazy {
+        VerifiedFileDownloader(
+            client = http,
+            redirectPolicy = VerifiedFileDownloader.RedirectPolicy.HttpsOnly(),
+        )
+    }
 
     private val _stateFlow = MutableStateFlow<PhotoVisionPackState>(PhotoVisionPackState.Idle)
     val stateFlow: StateFlow<PhotoVisionPackState> = _stateFlow.asStateFlow()
@@ -415,74 +416,29 @@ internal object PhotoVisionStore {
                 return@withContext
             }
             ensureWifi()
-            val temp = File(target.parentFile, "${target.name}.${UUID.randomUUID()}.partial")
-            val req = Request.Builder().url(url).get().build()
-            val call = http.newCall(req)
-            activeCall.set(call)
-            val cancelHandle =
-                currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
-                    if (cause != null) call.cancel()
-                }
+            var latestCall: Call? = null
             try {
-                ensureActive()
-                ensureWifi()
-                call.execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw IOException("Vision model download HTTP ${response.code}")
-                    }
-                    val body = response.body ?: throw IOException("Empty vision download body")
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    var total = 0L
-                    body.byteStream().use { input ->
-                        FileOutputStream(temp).use { output ->
-                            val buffer = ByteArray(65_536)
-                            while (true) {
-                                ensureActive()
-                                ensureWifi()
-                                val n = input.read(buffer)
-                                if (n < 0) break
-                                total += n
-                                if (total > expectedBytes) {
-                                    throw IOException("Vision download exceeded expected size")
-                                }
-                                digest.update(buffer, 0, n)
-                                output.write(buffer, 0, n)
-                                onBytes(total)
-                            }
-                            output.flush()
-                            output.fd.sync()
-                        }
-                    }
-                    if (total != expectedBytes) {
-                        throw IOException("Vision download incomplete ($total != $expectedBytes)")
-                    }
-                    val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (actualSha != expectedSha256) {
-                        throw IOException("Vision download SHA-256 mismatch")
-                    }
-                }
-                ensureActive()
-                if (target.exists()) target.delete()
-                if (!temp.renameTo(target)) {
-                    throw IOException("Could not publish verified vision model file")
-                }
+                downloader.downloadFile(
+                    url = url,
+                    target = target,
+                    options =
+                        VerifiedFileDownloader.RequestOptions(
+                            maxBytes = expectedBytes,
+                            expectedBytes = expectedBytes,
+                            expectedSha256 = expectedSha256,
+                            retry = VerifiedFileDownloader.RetryPolicy(maxRetries = 1),
+                            onProgress = onBytes,
+                            beforeChunk = ensureWifi,
+                            onCallCreated = { call ->
+                                latestCall = call
+                                activeCall.set(call)
+                            },
+                        ),
+                )
             } finally {
-                activeCall.compareAndSet(call, null)
-                cancelHandle?.dispose()
-                if (temp.exists()) temp.delete()
+                latestCall?.let { activeCall.compareAndSet(it, null) }
             }
         }
 
-    private fun sha256Of(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(65_536)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
+    private fun sha256Of(file: File): String = VerifiedFileDownloader.sha256Hex(file)
 }

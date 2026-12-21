@@ -1,10 +1,10 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.Wave6BChatHooks
+import co.fallsoft.vipi.crypto.ChatUsageCounter
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RoutedMessage
@@ -299,7 +299,7 @@ internal class GroupsCrypto(
                     else -> GroupDelivery.FAILED
                 }
             if (!message.features.isNonTimelineEvent && state == GroupDelivery.ACCEPTED)
-                LaunchFeedback.groupAccepted(vault, message.id.toString(), message.createdAt)
+                ChatUsageCounter.groupAccepted(vault, message.id.toString(), message.createdAt)
             storage.saveMessageInTransaction(message.copy(delivery = state))
             deliveries.forEach { delivery ->
                 PeerLearningContextStore.recordOutgoingStatusInTransaction(

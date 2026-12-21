@@ -1,7 +1,7 @@
 package co.fallsoft.vipi.debug
 
-import android.os.SystemClock
 import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.speech.AudioQualificationHooks
 import org.json.JSONObject
 
 /**
@@ -19,25 +19,13 @@ internal object MessageAudioQualification {
                         "co.fallsoft.vipi.groupsqa",
                     )
 
-    @Volatile private var observer: ((JSONObject) -> Unit)? = null
-
     fun attach(value: ((JSONObject) -> Unit)?) {
         check(allowed)
-        observer = value
+        AudioQualificationHooks.attach(value)
     }
 
     fun emit(stage: String, id: String? = null, vararg fields: Pair<String, Any?>) {
         if (!allowed) return
-        val sink = observer ?: return
-        runCatching {
-            val event =
-                JSONObject()
-                    .put("stage", stage)
-                    .put("id", id ?: JSONObject.NULL)
-                    .put("uptime_ms", SystemClock.uptimeMillis())
-                    .put("thread", Thread.currentThread().name)
-            fields.forEach { (key, value) -> event.put(key, value ?: JSONObject.NULL) }
-            sink(event)
-        }
+        AudioQualificationHooks.emit(stage, id, *fields)
     }
 }

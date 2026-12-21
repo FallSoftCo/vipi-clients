@@ -29,7 +29,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
@@ -72,16 +71,24 @@ internal class PracticeLanguageSwitcherHost(
 }
 
 @Composable
-internal fun LanguageDownloadsScreen(model: VipiModel) {
+internal fun LanguageDownloadsScreen(
+    knownLanguage: String,
+    targetLanguage: String,
+    immersionMode: ImmersionMode,
+    downloads: LanguageDownloads,
+    onSelectImmersionMode: (ImmersionMode) -> Unit,
+    onSelectKnown: (String) -> Unit,
+    onSelectTarget: (String) -> Unit,
+    onOpenAudioCredits: () -> Unit,
+) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     BergamotRuntimeContext.init(context)
-    val downloads = model.languageDownloads
     Text(
         stringResource(R.string.immersion_mode_title),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() },
     )
-    val targetName = languageName(model.targetLanguage)
+    val targetName = languageName(targetLanguage)
     listOf(
             Triple(
                 ImmersionMode.NEW_WORD,
@@ -99,15 +106,15 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
                 Modifier.fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .selectable(
-                        selected = model.immersionMode == mode,
+                        selected = immersionMode == mode,
                         role = Role.RadioButton,
-                        onClick = { model.selectImmersionMode(mode) },
+                        onClick = { onSelectImmersionMode(mode) },
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                RadioButton(selected = model.immersionMode == mode, onClick = null)
+                RadioButton(selected = immersionMode == mode, onClick = null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
                     Text(
@@ -119,12 +126,12 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
             }
         }
     LanguageDownloadsContent(
-        model.knownLanguage,
-        model.targetLanguage,
-        model::selectKnown,
-        model::selectTarget,
+        knownLanguage,
+        targetLanguage,
+        onSelectKnown,
+        onSelectTarget,
         downloads,
-        onOpenAudioCredits = model::openAudioCredits,
+        onOpenAudioCredits = onOpenAudioCredits,
     )
 }
 

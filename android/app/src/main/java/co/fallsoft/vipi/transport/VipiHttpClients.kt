@@ -203,7 +203,8 @@ internal object RetryAfterHeader {
     fun parseDelayMs(headerValue: String?, nowMs: Long = System.currentTimeMillis()): Long? {
         val raw = headerValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         raw.toLongOrNull()?.let { seconds ->
-            return if (seconds <= 0L) 0L else (seconds * 1000L).coerceAtMost(MAX_RETRY_AFTER_MS)
+            return if (seconds <= 0L) 0L
+            else seconds.coerceAtMost(MAX_RETRY_AFTER_MS / 1000L) * 1000L
         }
         return runCatching {
             val targetMs =

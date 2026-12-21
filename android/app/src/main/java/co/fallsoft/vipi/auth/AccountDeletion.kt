@@ -173,7 +173,10 @@ internal class AccountDeletion(
     private val service: DeletionTransport,
     private val erase: (DeletionRecord) -> Unit,
     private val signOut: (String) -> Unit,
+    deferInitialLoad: Boolean = false,
 ) {
+    private var initialLoadModified = false
+
     var pending by mutableStateOf<DeletionRecord?>(null)
         private set
 
@@ -196,12 +199,27 @@ internal class AccountDeletion(
         get() = pending != null || loadFailed
 
     init {
+        if (!deferInitialLoad) {
+            applyDeferredInitialLoad(loadInitialRecordOffMain())
+        }
+    }
+
+    internal fun loadInitialRecordOffMain(): Pair<DeletionRecord?, Boolean> =
         try {
-            pending = store.load()
+            store.load() to false
         } catch (_: Exception) {
+            null to true
+        }
+
+    internal fun applyDeferredInitialLoad(result: Pair<DeletionRecord?, Boolean>) {
+        if (initialLoadModified) return
+        val (record, failed) = result
+        if (failed) {
             loadFailed = true
             terminalRecoveryAvailable = true
             notice = R.string.deletion_receipt_open_failed
+        } else {
+            pending = record
         }
     }
 
@@ -209,6 +227,7 @@ internal class AccountDeletion(
         context: Context,
         authentication: Authentication,
         service: DeletionTransport = AccountDeletionService(authentication),
+        deferInitialLoad: Boolean = false,
     ) : this(
         PrivateDeletionStore(context),
         service,
@@ -225,10 +244,12 @@ internal class AccountDeletion(
                 authentication.markForceFreshAuthNextSignIn()
             }
         },
+        deferInitialLoad = deferInitialLoad,
     )
 
     fun begin(account: UUID, userID: String, closeChat: () -> Unit) {
         check(!active && !busy)
+        initialLoadModified = true
         val random = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val secret = Base64.getUrlEncoder().withoutPadding().encodeToString(random)
         closeChat()
