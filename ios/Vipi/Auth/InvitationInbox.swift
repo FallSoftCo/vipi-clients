@@ -136,22 +136,39 @@ struct OutgoingInvitation: Codable {
         notice = nil
     }
 
+    private static let terminalInvitationCodes: Set<String> = [
+        "invite_unavailable",
+        "group_invite_link_unavailable",
+        "group_unavailable",
+        "own_username",
+        "contact_blocked",
+        "invalid_group_invite_link"
+    ]
+    private static let groupUnavailableCodes: Set<String> = [
+        "group_invite_link_unavailable",
+        "group_unavailable",
+        "invalid_group_invite_link"
+    ]
+
     func claimFailed(_ error: Error, id: UUID) {
         guard pending?.id == id else { return }
         if let failure = error as? ServiceFailure,
-            (failure.status == 404
-                && ["invite_unavailable", "group_invite_link_unavailable", "group_unavailable"].contains(failure.code))
-                || ["own_username", "contact_blocked", "invalid_group_invite_link"].contains(failure.code)
+            failure.status != 429, failure.status < 500, failure.status != 0,
+            Self.terminalInvitationCodes.contains(failure.code)
         {
-            let wasGroup = pending?.kind == .group
+            let isGroupError =
+                pending?.kind == .group || Self.groupUnavailableCodes.contains(failure.code)
             cancel()
             if pending == nil {
                 notice =
-                    wasGroup
+                    isGroupError
                     ? String(localized: "This group invite link is no longer valid. Ask a group admin for a new link.")
                     : String(localized: "This invitation is unavailable.")
             }
-        } else if let failure = error as? ServiceFailure, failure.code == "group_full" {
+        } else if let failure = error as? ServiceFailure,
+            failure.status != 429, failure.status < 500, failure.status != 0,
+            failure.code == "group_full"
+        {
             cancel()
             if pending == nil {
                 notice = String(

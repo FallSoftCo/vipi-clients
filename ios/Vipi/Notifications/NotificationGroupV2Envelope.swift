@@ -625,7 +625,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         return plain.isEmpty ? String(localized: "Group") : plain
     }
 
-    private static func resolveGroupSenderNameInTransaction(
+    static func resolveGroupSenderNameInTransaction(
         vault: MessageVault,
         groupKey: String,
         senderKey: String,
@@ -644,12 +644,12 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             let clean = NotificationAccess.line(member.display_name, limit: 80)
             if !clean.isEmpty { return clean }
         }
-        if let sealedBytes = try vault.get("sealed-sender-name", senderKey) {
-            let clean = NotificationAccess.line(String(decoding: sealedBytes, as: UTF8.self), limit: 80)
-            if !clean.isEmpty { return clean }
-        }
         if let serverDisplayName {
             let clean = NotificationAccess.line(serverDisplayName, limit: 80)
+            if !clean.isEmpty { return clean }
+        }
+        if let sealedBytes = try vault.get("sealed-sender-name", senderKey) {
+            let clean = NotificationAccess.line(String(decoding: sealedBytes, as: UTF8.self), limit: 80)
             if !clean.isEmpty { return clean }
         }
         return String(localized: "Member")

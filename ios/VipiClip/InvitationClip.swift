@@ -112,19 +112,22 @@ struct InvitationClipView: View {
     }
 
     private func receive(_ url: URL?) {
-        let incomingGroup = url.flatMap(InvitationContinuation.groupToken)
-        let incomingFriend = incomingGroup == nil ? url.flatMap(InvitationContinuation.token) : nil
-        let incomingToken = incomingGroup ?? incomingFriend
-        let incomingKind: InvitationContinuation.Kind = incomingGroup != nil ? .group : .friend
-        let incomingInvalid = incomingToken == nil && url.map(InvitationContinuation.isInviteEndpoint) == true
-        if token != incomingToken || kind != incomingKind || invalidLink != incomingInvalid {
-            token = incomingToken
-            kind = incomingKind
-            invalidLink = incomingInvalid
-            saved = false
-            failed = false
-            showStore = false
-        }
+        let current = InvitationContinuation.ClipReceiveState(
+            token: token,
+            kind: kind,
+            invalidLink: invalidLink,
+            saved: saved,
+            failed: failed,
+            showStore: showStore
+        )
+        let next = InvitationContinuation.resolveClipReceive(url: url, current: current)
+        guard next != current else { return }
+        token = next.token
+        kind = next.kind
+        invalidLink = next.invalidLink
+        saved = next.saved
+        failed = next.failed
+        showStore = next.showStore
     }
 }
 

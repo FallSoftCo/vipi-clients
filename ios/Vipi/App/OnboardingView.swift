@@ -85,6 +85,16 @@ struct OnboardingView: View {
         return DeveloperContactPolicy.shouldShow(for: chat)
     }
 
+    static func pendingInvitationCopy(for pending: InvitationContinuation?) -> String {
+        if pending?.kind == .group {
+            return String(
+                localized:
+                    "Your group invitation is ready. Sign in to review the group before joining; an admin may need to approve your request."
+            )
+        }
+        return String(localized: "Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.")
+    }
+
     var body: some View {
         ZStack {
             ConversationWaterScene(
@@ -223,7 +233,7 @@ struct OnboardingView: View {
                 if let username = state.invitationUsername {
                     PendingFriendInvitation(username: username)
                 } else {
-                    Text("Your invitation is ready. Sign in to start private, end-to-end encrypted messaging.")
+                    Text(verbatim: Self.pendingInvitationCopy(for: state.invitations.pending))
                     Button("Dismiss invitation") { state.invitations.cancel() }
                 }
                 Spacer(minLength: 10)

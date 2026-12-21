@@ -15,6 +15,9 @@ struct DeleteAccountView: View {
                     "If you signed in with Apple, you can also remove Vipi under iOS Settings > Apple Account > Sign in with Apple after deleting."
                 )
                 Text("This won’t erase friends’ copies or backups you saved elsewhere.")
+                Text(
+                    "Deleting your Vipi account does not cancel any active Apple App Store subscription. Manage or cancel subscriptions in your Apple Account settings."
+                )
                 Link(
                     "Manage FallSoft account deletion online",
                     destination: URL(string: "https://api.mambovipi.app/delete-account")!
@@ -117,6 +120,10 @@ struct AccountDeletionProgressView: View {
                     .font(.body).foregroundStyle(VipiDesign.secondary)
                     Text("Friends’ copies and backups saved elsewhere remain.")
                         .font(.body).foregroundStyle(VipiDesign.secondary)
+                    Text(
+                        "Deleting your Vipi account does not cancel any active Apple App Store subscription. Manage or cancel subscriptions in your Apple Account settings."
+                    )
+                    .font(.body).foregroundStyle(VipiDesign.secondary)
                 }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }.background(VipiDesign.canvas)
         }

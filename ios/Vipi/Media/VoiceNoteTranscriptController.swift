@@ -48,8 +48,11 @@ import VipiCore
     private weak var immersion: ConversationImmersion?
     private let engine: any VoiceNoteTranscriptEngine
     private let coordinator: VoiceTranscriptCoordinator
+    private let canRunTranscription: () -> Bool
     private var activeTask: Task<Void, Never>?
+    private var activeTaskToken: UUID?
     private var translationTask: Task<Void, Never>?
+    private var translationTaskToken: UUID?
 
     init(
         attachmentID: String,
@@ -61,7 +64,8 @@ import VipiCore
         vault: MessageVault?,
         immersion: ConversationImmersion? = nil,
         engine: any VoiceNoteTranscriptEngine = AppleOfflineVoiceTranscriber(),
-        coordinator: VoiceTranscriptCoordinator = .shared
+        coordinator: VoiceTranscriptCoordinator = .shared,
+        canRunTranscription: @escaping () -> Bool = { AudioSessionCoordinator.canStartNonCallAudio() }
     ) {
         self.attachmentID = attachmentID
         let canonicalTarget = VoiceTranscriptCatalog.canonicalBaseCode(languageCode)
@@ -76,6 +80,7 @@ import VipiCore
         self.immersion = immersion
         self.engine = engine
         self.coordinator = coordinator
+        self.canRunTranscription = canRunTranscription
     }
 
     var languageCode: String { activeLanguageCode }
@@ -167,17 +172,19 @@ import VipiCore
         }
 
         let probed = await engine.capability(for: activeLanguageCode)
-        guard isTrusted, isEnabled else { return }
+        guard !Task.isCancelled, isTrusted, isEnabled else { return }
 
         let candidateAlternate = activeLanguageCode == targetLanguage ? knownLanguage : targetLanguage
         if !candidateAlternate.isEmpty && candidateAlternate != activeLanguageCode {
             let altCap = await engine.capability(for: candidateAlternate)
-            guard isTrusted, isEnabled else { return }
+            guard !Task.isCancelled, isTrusted, isEnabled else { return }
             alternateLanguageCode = altCap.isAvailable ? candidateAlternate : nil
         } else {
             alternateLanguageCode = nil
         }
 
+        capability = probed
+        guard activeTask == nil else { return }
         if probed.isAvailable,
             let vault,
             let cached = VoiceTranscriptCache.load(
@@ -186,7 +193,6 @@ import VipiCore
                 languageCode: activeLanguageCode
             )
         {
-            capability = probed
             uiState = .ready(cached)
             if expanded {
                 scheduleTranslationAndReading(for: cached)
@@ -194,7 +200,7 @@ import VipiCore
             return
         }
 
-        capability = probed
+        if case .ready = uiState, probed.isAvailable { return }
         uiState = probed.isAvailable ? .idle : .unavailable
         if !probed.isAvailable {
             expanded = false
@@ -331,8 +337,10 @@ import VipiCore
     }
 
     func cancel() {
+        activeTaskToken = nil
         activeTask?.cancel()
         activeTask = nil
+        translationTaskToken = nil
         translationTask?.cancel()
         translationTask = nil
         if uiState == .transcribing {
@@ -357,6 +365,11 @@ import VipiCore
 
     private func startTranscription(loadAudio: @escaping @MainActor () async throws -> URL) {
         guard isTrusted, isEnabled, activeTask == nil else { return }
+        guard canRunTranscription() else {
+            expanded = false
+            uiState = capability.isAvailable ? .idle : .unavailable
+            return
+        }
         uiState = .transcribing
         translationState = .idle
         showingTranslation = false
@@ -370,9 +383,16 @@ import VipiCore
         let vaultRef = vault
         let engineRef = engine
         let coord = coordinator
+        let taskToken = UUID()
+        activeTaskToken = taskToken
 
         activeTask = Task { @MainActor [weak self] in
-            defer { self?.activeTask = nil }
+            defer {
+                if self?.activeTaskToken == taskToken {
+                    self?.activeTaskToken = nil
+                    self?.activeTask = nil
+                }
+            }
             do {
                 let result = try await coord.transcribeIfNeeded(
                     attachmentID: id,
@@ -383,30 +403,52 @@ import VipiCore
                     engine: engineRef,
                     loadAudio: loadAudio
                 )
-                guard !Task.isCancelled, let self, self.isTrusted, self.isEnabled else { return }
+                guard !Task.isCancelled,
+                    let self,
+                    self.activeTaskToken == taskToken,
+                    self.isTrusted,
+                    self.isEnabled,
+                    self.canRunTranscription()
+                else {
+                    if let self, self.activeTaskToken == taskToken, !self.canRunTranscription() {
+                        self.expanded = false
+                        self.uiState =
+                            self.capability.isAvailable && self.isTrusted && self.isEnabled ? .idle : .unavailable
+                    }
+                    return
+                }
                 self.uiState = .ready(result)
                 self.scheduleTranslationAndReading(for: result)
             } catch is CancellationError {
-                guard let self else { return }
+                guard let self, self.activeTaskToken == taskToken else { return }
                 if self.isTrusted && self.isEnabled {
                     self.uiState = self.capability.isAvailable ? .idle : .unavailable
                 } else {
                     self.uiState = .unavailable
                 }
             } catch {
-                guard let self else { return }
+                guard let self, self.activeTaskToken == taskToken else { return }
                 self.uiState = .failed(error.localizedDescription)
             }
         }
     }
 
     private func scheduleTranslationAndReading(for metadata: VoiceTranscriptMetadata) {
+        translationTaskToken = nil
         translationTask?.cancel()
         let expectedID = attachmentID
         let expectedLang = metadata.languageCode
+        let token = UUID()
+        translationTaskToken = token
         translationTask = Task { @MainActor [weak self] in
-            defer { self?.translationTask = nil }
+            defer {
+                if self?.translationTaskToken == token {
+                    self?.translationTaskToken = nil
+                    self?.translationTask = nil
+                }
+            }
             guard let self,
+                self.translationTaskToken == token,
                 self.attachmentID == expectedID,
                 self.activeLanguageCode == expectedLang
             else { return }
@@ -415,7 +457,9 @@ import VipiCore
     }
 
     private func resolveReadingIfNeeded(for metadata: VoiceTranscriptMetadata) async {
-        transcriptReading = await resolveReadingText(metadata.fullText, language: metadata.languageCode)
+        let reading = await resolveReadingText(metadata.fullText, language: metadata.languageCode)
+        guard !Task.isCancelled, isTrusted, isEnabled else { return }
+        transcriptReading = reading
     }
 
     private func resolveReadingText(_ text: String, language: String) async -> String? {

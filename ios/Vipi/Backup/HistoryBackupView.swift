@@ -144,8 +144,10 @@ struct HistoryBackupView: View {
                 Section {
                     Text("Save your friend chat history in an encrypted file, wherever you choose to keep it.")
                         .font(.body).foregroundStyle(VipiDesign.secondary)
-                    Text("Your learned words, messaging identity and unsent messages stay on this device.")
-                        .font(.body).foregroundStyle(VipiDesign.secondary)
+                    Text(
+                        "Groups, media attachments, profile photos, your learned words, messaging identity and unsent messages stay on this device."
+                    )
+                    .font(.body).foregroundStyle(VipiDesign.secondary)
                 }
             }
             .scrollContentBackground(.hidden).background(VipiDesign.canvas)

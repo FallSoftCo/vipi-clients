@@ -620,7 +620,10 @@ import WorkOS
         }
         signOutLocally()
     }
-    func signOutLocally(pronunciationStore: any PronunciationStorage = NativePronunciationStore.shared) {
+    func signOutLocally(
+        pronunciationStore: any PronunciationStorage = NativePronunciationStore.shared,
+        wipeClipHandoff: () -> Void = { ClipInvitationHandoff.wipeAll() }
+    ) {
         ServerClock.shared.reset()
         VoiceTranscriptCoordinator.bumpPurgeEpochSync()
         ChatMediaDrawerThumbnailCache.bumpPurgeEpochSync()
@@ -635,6 +638,7 @@ import WorkOS
         AttachmentRepository.sweepCachesOnLaunch()
         AttachmentRepository.sweepTemporaryFiles()
         HistoryBackupStore.sweepStagedBackupsOnLaunch()
+        wipeClipHandoff()
         ConversationImmersion.evictActiveMemoryCaches()
         UserDefaults.standard.removeObject(forKey: "invitationUsername")
         UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")

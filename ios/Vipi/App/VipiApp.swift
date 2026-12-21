@@ -32,6 +32,10 @@ import VipiCore
             try state.invitations.restore()
             try state.invitations.importClip(owner: authentication.session?.userID)
             if let user = authentication.session?.userID { _ = try state.invitations.bind(to: user) }
+        } catch ClipInvitationHandoff.ReadError.locked {
+            if state.invitations.pending == nil {
+                state.invitations.notice = String(localized: "Unlock your device and reopen the invitation.")
+            }
         } catch {
             state.invitations.notice = String(localized: "Reopen your original invitation link to continue.")
         }
@@ -88,12 +92,14 @@ import VipiCore
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
                     SessionKeepAlive.shared.scheduleIfAuthenticated(authentication: authentication)
-                } else if phase == .active,
-                    !QualificationLaunch.shouldIgnoreAuthSessionChange,
-                    !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") }),
-                    ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
-                {
-                    Task { await authentication.refreshSessionIfNeeded() }
+                } else if phase == .active {
+                    recoverInvitation()
+                    if !QualificationLaunch.shouldIgnoreAuthSessionChange,
+                        !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") }),
+                        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+                    {
+                        Task { await authentication.refreshSessionIfNeeded() }
+                    }
                 }
             }
             .task { recoverInvitation() }

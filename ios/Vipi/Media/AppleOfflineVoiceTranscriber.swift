@@ -26,6 +26,58 @@ protocol VoiceNoteTranscriptEngine: Sendable {
 /// (`de, en, es, fr, it, ja, ko, pt, zh`) with live `SpeechTranscriber.supportedLocales`, and
 /// the offline model asset is already `.installed`.
 struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
+    enum Failure: LocalizedError, Equatable {
+        case timedOut
+
+        var errorDescription: String? {
+            switch self {
+            case .timedOut:
+                return String(localized: "Captions unavailable offline.")
+            }
+        }
+    }
+
+    static func transcriptionTimeoutSeconds(forAudioDurationMs durationMs: Int64) -> TimeInterval {
+        let clampedSeconds =
+            Double(min(max(durationMs, 0), VoiceTranscriptMetadata.vipiMaxVoiceDurationMs)) / 1000.0
+        return min(max(clampedSeconds * 0.75 + 25.0, 25.0), 160.0)
+    }
+
+    static func clampSegments(
+        _ segments: [VoiceTranscriptSegment],
+        audioDurationMs: Int64,
+        maxDurationMs: Int64 = VoiceTranscriptMetadata.vipiMaxVoiceDurationMs
+    ) -> (segments: [VoiceTranscriptSegment], truncatedAtMs: Int64?) {
+        let cap = max(1, maxDurationMs)
+        var clamped: [VoiceTranscriptSegment] = []
+        clamped.reserveCapacity(segments.count)
+        var truncated = audioDurationMs > cap
+        for seg in segments {
+            guard seg.startMs < cap else {
+                truncated = true
+                continue
+            }
+            let maxAllowedDuration = cap - seg.startMs
+            let nextDuration: Int64
+            if seg.durationMs > maxAllowedDuration {
+                nextDuration = maxAllowedDuration
+                truncated = true
+            } else {
+                nextDuration = seg.durationMs
+            }
+            clamped.append(
+                VoiceTranscriptSegment(
+                    index: clamped.count,
+                    text: seg.text,
+                    startMs: seg.startMs,
+                    durationMs: nextDuration,
+                    confidence: seg.confidence
+                )
+            )
+        }
+        return (clamped, truncated ? cap : nil)
+    }
+
     func capability(for languageCode: String) async -> VoiceTranscriptCapability {
         #if canImport(Speech)
         if #available(iOS 26.0, *) {
@@ -94,49 +146,66 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
             audioFile.fileFormat.sampleRate > 0
             ? Int64((Double(audioFile.length) / audioFile.fileFormat.sampleRate) * 1000.0)
             : audioDurationMs
+        let effectiveDurationMs = max(audioDurationMs, measuredDurationMs)
+        let timeoutSeconds = Self.transcriptionTimeoutSeconds(forAudioDurationMs: effectiveDurationMs)
 
         let results = transcriber.results
-        let collector = Task<([VoiceTranscriptSegment], [String]), Error> {
-            var segments: [VoiceTranscriptSegment] = []
-            var finalizedChunks: [String] = []
-            for try await result in results where result.isFinal {
-                try Task.checkCancellation()
-                let chunkText = String(result.text.characters)
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                if !chunkText.isEmpty {
-                    finalizedChunks.append(chunkText)
+        let (rawSegments, finalizedChunks): ([VoiceTranscriptSegment], [String]) = try await withThrowingTaskGroup(
+            of: ([VoiceTranscriptSegment], [String]).self
+        ) { group in
+            group.addTask {
+                let collector = Task<([VoiceTranscriptSegment], [String]), Error> {
+                    var segments: [VoiceTranscriptSegment] = []
+                    var chunks: [String] = []
+                    for try await result in results where result.isFinal {
+                        try Task.checkCancellation()
+                        let chunkText = String(result.text.characters)
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !chunkText.isEmpty {
+                            chunks.append(chunkText)
+                        }
+                        for run in result.text.runs {
+                            let token = String(result.text[run.range].characters)
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !token.isEmpty else { continue }
+                            let timeRange = run.audioTimeRange ?? result.range
+                            let startMs = max(0, Int64((CMTimeGetSeconds(timeRange.start) * 1000.0).rounded()))
+                            let durMs = max(0, Int64((CMTimeGetSeconds(timeRange.duration) * 1000.0).rounded()))
+                            segments.append(
+                                VoiceTranscriptSegment(
+                                    index: segments.count,
+                                    text: token,
+                                    startMs: startMs,
+                                    durationMs: durMs,
+                                    confidence: run.transcriptionConfidence.map { Float($0) }
+                                )
+                            )
+                        }
+                    }
+                    return (segments, chunks)
                 }
-                for run in result.text.runs {
-                    let token = String(result.text[run.range].characters)
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !token.isEmpty else { continue }
-                    let timeRange = run.audioTimeRange ?? result.range
-                    let startMs = max(0, Int64((CMTimeGetSeconds(timeRange.start) * 1000.0).rounded()))
-                    let durMs = max(0, Int64((CMTimeGetSeconds(timeRange.duration) * 1000.0).rounded()))
-                    segments.append(
-                        VoiceTranscriptSegment(
-                            index: segments.count,
-                            text: token,
-                            startMs: startMs,
-                            durationMs: durMs,
-                            confidence: run.transcriptionConfidence.map { Float($0) }
-                        )
-                    )
-                }
+                defer { collector.cancel() }
+                let analyzer = SpeechAnalyzer(modules: [transcriber])
+                try await analyzer.start(inputAudioFile: audioFile, finishAfterFile: true)
+                return try await collector.value
             }
-            return (segments, finalizedChunks)
+            group.addTask {
+                try await Task.sleep(for: .milliseconds(Int64((timeoutSeconds * 1000.0).rounded())))
+                throw Failure.timedOut
+            }
+            guard let first = try await group.next() else {
+                throw Failure.timedOut
+            }
+            group.cancelAll()
+            return first
         }
-        defer { collector.cancel() }
-
-        let analyzer = SpeechAnalyzer(modules: [transcriber])
-        try await analyzer.start(inputAudioFile: audioFile, finishAfterFile: true)
-        let (segments, finalizedChunks) = try await collector.value
+        let (segments, truncatedAtMs) = Self.clampSegments(rawSegments, audioDurationMs: effectiveDurationMs)
         guard !segments.isEmpty else { throw MediaCryptography.Failure.invalidFile }
 
         let canonicalLang = VoiceTranscriptCatalog.canonicalBaseCode(languageCode)
         let separator = VoiceTranscriptCatalog.usesSpacesBetweenSegments(languageCode: canonicalLang) ? " " : ""
         let fullText: String
-        if !finalizedChunks.isEmpty {
+        if truncatedAtMs == nil, !finalizedChunks.isEmpty {
             fullText = finalizedChunks.joined(separator: separator)
         } else {
             fullText = segments.map(\.text).joined(separator: separator)
@@ -146,8 +215,8 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
             engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
             languageCode: canonicalLang,
             localeIdentifier: localeIdentifier,
-            audioDurationMs: max(audioDurationMs, measuredDurationMs),
-            truncatedAtMs: nil,
+            audioDurationMs: effectiveDurationMs,
+            truncatedAtMs: truncatedAtMs,
             segments: segments,
             fullText: fullText,
             generatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000)

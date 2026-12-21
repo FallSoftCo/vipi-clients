@@ -96,6 +96,35 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         guard isValidToken(token) else { return nil }
         return URL(string: groupPrefix + token)
     }
+
+    struct ClipReceiveState: Equatable, Sendable {
+        var token: String?
+        var kind: Kind
+        var invalidLink: Bool
+        var saved: Bool
+        var failed: Bool
+        var showStore: Bool
+    }
+
+    static func resolveClipReceive(url: URL?, current: ClipReceiveState) -> ClipReceiveState {
+        guard let url else { return current }
+        let incomingGroup = groupToken(in: url)
+        let incomingFriend = incomingGroup == nil ? token(in: url) : nil
+        let incomingToken = incomingGroup ?? incomingFriend
+        let incomingKind: Kind = incomingGroup != nil ? .group : .friend
+        let incomingInvalid = incomingToken == nil && isInviteEndpoint(url)
+        if current.token != incomingToken || current.kind != incomingKind || current.invalidLink != incomingInvalid {
+            return ClipReceiveState(
+                token: incomingToken,
+                kind: incomingKind,
+                invalidLink: incomingInvalid,
+                saved: false,
+                failed: false,
+                showStore: false
+            )
+        }
+        return current
+    }
 }
 
 /// The shared container carries only a receipt ID. The Clip writes to its own
@@ -107,6 +136,10 @@ enum ClipInvitationHandoff {
     private static let receiptName = "saved-invitation"
     private static let groupPayloadPrefix = "group:"
     enum Failure: Error { case unavailable }
+    enum ReadError: Error, Equatable, Sendable {
+        case locked
+        case corruptOrMissing
+    }
 
     private static func recordURL() throws -> URL {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
@@ -119,6 +152,20 @@ enum ClipInvitationHandoff {
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: id.uuidString, kSecAttrSynchronizable as String: false
         ]
+    }
+
+    private static func isProtectedDataError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError {
+            return true
+        }
+        if nsError.domain == NSPOSIXErrorDomain && (nsError.code == EPERM || nsError.code == EACCES) {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isProtectedDataError(underlying)
+        }
+        return false
     }
 
     static func save(token: String, kind: InvitationContinuation.Kind = .friend) throws {
@@ -145,21 +192,74 @@ enum ClipInvitationHandoff {
     }
 
     static func read() throws -> InvitationContinuation? {
-        let url = try recordURL()
+        let url: URL
+        do {
+            url = try recordURL()
+        } catch {
+            // If the shared App Group container is temporarily unavailable, preserve any pending receipt.
+            throw ReadError.locked
+        }
+        return try read(
+            receiptURL: url,
+            readKeychain: { id in
+                var request = query(id)
+                request[kSecReturnData as String] = true
+                var result: CFTypeRef?
+                let status = SecItemCopyMatching(request as CFDictionary, &result)
+                return (status, result as? Data)
+            },
+            deleteKeychain: { id in
+                SecItemDelete(query(id) as CFDictionary)
+            }
+        )
+    }
+
+    static func read(
+        receiptURL url: URL,
+        readKeychain: (UUID) -> (OSStatus, Data?),
+        deleteKeychain: (UUID) -> Void
+    ) throws -> InvitationContinuation? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        guard let id = UUID(uuidString: try String(contentsOf: url, encoding: .utf8)) else { throw Failure.unavailable }
-        var request = query(id)
-        request[kSecReturnData as String] = true
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-            let data = result as? Data, let raw = String(data: data, encoding: .utf8)
-        else { throw Failure.unavailable }
+        let rawReceipt: String
+        do {
+            rawReceipt = try String(contentsOf: url, encoding: .utf8)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return nil
+        } catch {
+            if isProtectedDataError(error) {
+                throw ReadError.locked
+            }
+            try? FileManager.default.removeItem(at: url)
+            throw ReadError.corruptOrMissing
+        }
+        guard let id = UUID(uuidString: rawReceipt.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            try? FileManager.default.removeItem(at: url)
+            throw ReadError.corruptOrMissing
+        }
+        let (status, data) = readKeychain(id)
+        if status == errSecInteractionNotAllowed || status == errSecNotAvailable {
+            throw ReadError.locked
+        }
+        guard status == errSecSuccess, let data, let raw = String(data: data, encoding: .utf8) else {
+            // Orphaned or permanently corrupt receipt: wipe both sides so recovery never loops forever.
+            try? FileManager.default.removeItem(at: url)
+            deleteKeychain(id)
+            throw ReadError.corruptOrMissing
+        }
         if raw.hasPrefix(groupPayloadPrefix) {
             let token = String(raw.dropFirst(groupPayloadPrefix.count))
-            guard InvitationContinuation.isValidToken(token) else { throw Failure.unavailable }
+            guard InvitationContinuation.isValidToken(token) else {
+                try? FileManager.default.removeItem(at: url)
+                deleteKeychain(id)
+                throw ReadError.corruptOrMissing
+            }
             return .init(id: id, token: token, kind: .group)
         }
-        guard InvitationContinuation.isValidToken(raw) else { throw Failure.unavailable }
+        guard InvitationContinuation.isValidToken(raw) else {
+            try? FileManager.default.removeItem(at: url)
+            deleteKeychain(id)
+            throw ReadError.corruptOrMissing
+        }
         return .init(id: id, token: raw, kind: .friend)
     }
 

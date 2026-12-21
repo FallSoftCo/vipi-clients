@@ -45453,6 +45453,94 @@
         }
       }
     },
+    "Groups, media attachments, profile photos, your learned words, messaging identity and unsent messages stay on this device." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى المجموعات ومرفقات الوسائط وصور الملف الشخصي والكلمات التي تعلمتها وهوية المراسلة والرسائل غير المرسلة على هذا الجهاز."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen, Medienanhänge, Profilfotos, deine gelernten Wörter, deine Chat-Identität und ungesendete Nachrichten bleiben auf diesem Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groups, media attachments, profile photos, your learned words, messaging identity and unsent messages stay on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los grupos, los archivos multimedia, las fotos de perfil, las palabras aprendidas, tu identidad de mensajería y los mensajes sin enviar se quedan en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les groupes, les pièces jointes multimédias, les photos de profil, vos mots appris, votre identité de messagerie et les messages non envoyés restent sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppi, allegati multimediali, foto del profilo, parole imparate, identità di messaggistica e messaggi non inviati rimangono su questo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ、メディア添付ファイル、プロフィール写真、学習した単語、メッセージ用の識別情報、未送信のメッセージはこの端末に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그룹, 미디어 첨부 파일, 프로필 사진, 배운 단어, 메시징 식별 정보, 보내지 않은 메시지는 이 기기에 남아요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos, anexos de mídia, fotos de perfil, suas palavras aprendidas, sua identidade no chat e mensagens não enviadas ficam neste dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos, anexos de mídia, fotos de perfil, suas palavras aprendidas, sua identidade no chat e mensagens não enviadas ficam neste dispositivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos, anexos multimédia, fotos de perfil, palavras aprendidas, a tua identidade no chat e mensagens por enviar ficam neste dispositivo."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vikundi, viambatisho vya midia, picha za wasifu, maneno uliyojifunza, utambulisho wako wa kutuma ujumbe na ujumbe ambao hujatuma hubaki kwenye kifaa hiki."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群组、媒体附件、头像、学过的词、聊天身份信息和未发送的消息会留在这台设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群組、媒體附件、個人檔案照片、學過的詞、聊天身分資訊與尚未傳送的訊息會留在此裝置上。"
+          }
+        }
+      }
+    },
     "Guide" : {
       "localizations" : {
         "ar" : {
@@ -140252,6 +140340,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "熟悉的朋友。\n新的語言。"
+          }
+        }
+      }
+    },
+    "Your group invitation is ready. Sign in to review the group before joining; an admin may need to approve your request." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة المجموعة جاهزة. سجّل الدخول لمراجعة المجموعة قبل الانضمام؛ قد يحتاج أحد المشرفين إلى الموافقة على طلبك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Gruppeneinladung ist bereit. Melde dich an, um die Gruppe vor dem Beitritt zu prüfen; ein Admin muss deine Anfrage möglicherweise genehmigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your group invitation is ready. Sign in to review the group before joining; an admin may need to approve your request."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu invitación de grupo está lista. Inicia sesión para revisar el grupo antes de unirte; es posible que un administrador deba aprobar tu solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre invitation de groupe est prête. Connectez-vous pour consulter le groupe avant de le rejoindre ; un administrateur devra peut-être approuver votre demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo invito di gruppo è pronto. Accedi per controllare il gruppo prima di unirti; un amministratore potrebbe dover approvare la tua richiesta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループへの招待の準備ができました。参加前にグループを確認するためサインインしてください。管理者の承認が必要な場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그룹 초대가 준비되었습니다. 참여하기 전에 그룹을 확인하려면 로그인하세요. 관리자가 요청을 승인해야 할 수 있습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu convite de grupo está pronto. Entre para revisar o grupo antes de participar; um administrador pode precisar aprovar sua solicitação."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu convite de grupo está pronto. Entre para revisar o grupo antes de participar; um administrador pode precisar aprovar sua solicitação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teu convite de grupo está pronto. Inicia sessão para rever o grupo antes de entrares; um administrador pode precisar de aprovar o teu pedido."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mwaliko wako wa kikundi uko tayari. Ingia ili ukague kikundi kabla ya kujiunga; huenda msimamizi akahitaji kuidhinisha ombi lako."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的群组邀请已准备好。请登录后在加入前查看群组信息；管理员可能需要批准你的申请。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的群組邀請已準備好。請登入並在加入前檢視群組資訊；管理員可能需要核准你的申請。"
           }
         }
       }

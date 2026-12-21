@@ -48,16 +48,29 @@ actor LocalPhotoVision {
     private let store: PhotoVisionStore
     private let coreMLEngine: CoreMLPhotoVisionEngine
     private let pipelineYield: (@Sendable () async -> Void)?
+    private let cancellationCheck: (@Sendable () -> Bool)?
     private var observedGlobalEpoch: UInt64 = 0
     private var inFlight: [String: (token: UUID, task: Task<PhotoVisionMetadata?, Never>)] = [:]
     private var ocrInFlight: [String: (token: UUID, task: Task<PhotoTextOcrSnapshot, Never>)] = [:]
     private var purgedIDs: Set<String> = []
     private var purgedOrder: [String] = []
 
-    init(store: PhotoVisionStore = .shared, pipelineYield: (@Sendable () async -> Void)? = nil) {
+    init(
+        store: PhotoVisionStore = .shared,
+        pipelineYield: (@Sendable () async -> Void)? = nil,
+        cancellationCheck: (@Sendable () -> Bool)? = nil
+    ) {
         self.store = store
         self.coreMLEngine = CoreMLPhotoVisionEngine(store: store)
         self.pipelineYield = pipelineYield
+        self.cancellationCheck = cancellationCheck
+    }
+
+    private static func isCancelled(
+        capturedGlobalEpoch: UInt64,
+        cancellationCheck: (@Sendable () -> Bool)?
+    ) -> Bool {
+        Task.isCancelled || (cancellationCheck?() ?? false) || capturedGlobalEpoch != currentPurgeEpoch()
     }
 
     private func evictIfEpochAdvanced() {
@@ -159,6 +172,10 @@ actor LocalPhotoVision {
         guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return emptyResult }
 
         let capturedGlobalEpoch = Self.currentPurgeEpoch()
+        let cancelHook = cancellationCheck
+        guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook) else {
+            return emptyResult
+        }
         let coreMLInstalled = store.isCoreMLPackInstalled()
         if let vault, let cached = PhotoVisionCache.load(attachmentID: attachmentID, vault: vault),
             !PhotoVisionCache.shouldUpgrade(cached: cached, coreMLAvailable: coreMLInstalled)
@@ -167,8 +184,7 @@ actor LocalPhotoVision {
         }
         if let existing = inFlight[attachmentID] {
             let existingResult = await existing.task.value
-            guard !Task.isCancelled,
-                capturedGlobalEpoch == Self.currentPurgeEpoch(),
+            guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook),
                 !purgedIDs.contains(attachmentID)
             else {
                 return emptyResult
@@ -184,8 +200,13 @@ actor LocalPhotoVision {
                 image: image,
                 store: storeRef,
                 coreMLEngine: coreMLRef,
-                coreMLInstalled: coreMLInstalled)
+                coreMLInstalled: coreMLInstalled,
+                capturedGlobalEpoch: capturedGlobalEpoch,
+                cancellationCheck: cancelHook)
             if let yieldHook { await yieldHook() }
+            guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook) else {
+                return nil
+            }
             return output
         }
         inFlight[attachmentID] = (token, task)
@@ -193,8 +214,8 @@ actor LocalPhotoVision {
         if inFlight[attachmentID]?.token == token {
             inFlight.removeValue(forKey: attachmentID)
         }
-        guard let result, !Task.isCancelled,
-            capturedGlobalEpoch == Self.currentPurgeEpoch(),
+        guard let result,
+            !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook),
             !purgedIDs.contains(attachmentID)
         else {
             return emptyResult
@@ -209,11 +230,14 @@ actor LocalPhotoVision {
         image: CGImage,
         store: PhotoVisionStore,
         coreMLEngine: CoreMLPhotoVisionEngine,
-        coreMLInstalled: Bool
+        coreMLInstalled: Bool,
+        capturedGlobalEpoch: UInt64 = currentPurgeEpoch(),
+        cancellationCheck: (@Sendable () -> Bool)? = nil
     ) -> PhotoVisionMetadata? {
-        guard !Task.isCancelled else { return nil }
-        let ocrTags = recognizeText(in: image)
-        guard !Task.isCancelled else { return nil }
+        let isStopped = { isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancellationCheck) }
+        guard !isStopped() else { return nil }
+        let ocrTags = recognizeText(in: image, isStopped: isStopped)
+        guard !isStopped() else { return nil }
         var objectTags: [PhotoVisionTag] = []
         var engineName = PhotoVisionMetadata.appleVisionEngine
 
@@ -225,15 +249,15 @@ actor LocalPhotoVision {
             } catch CoreMLPhotoVisionEngine.EngineError.modelLoadFailed {
                 coreMLEngine.unloadModels()
                 store.recordCoreMLFailure(isModelLoadFailure: true)
-                objectTags = detectObjectsWithAppleVision(in: image)
+                objectTags = detectObjectsWithAppleVision(in: image, isStopped: isStopped)
             } catch {
                 store.recordCoreMLFailure(isModelLoadFailure: false)
-                objectTags = detectObjectsWithAppleVision(in: image)
+                objectTags = detectObjectsWithAppleVision(in: image, isStopped: isStopped)
             }
         } else {
-            objectTags = detectObjectsWithAppleVision(in: image)
+            objectTags = detectObjectsWithAppleVision(in: image, isStopped: isStopped)
         }
-        guard !Task.isCancelled else { return nil }
+        guard !isStopped() else { return nil }
 
         let finalTags = PhotoVisionPipelineCore.finalizeTags(objects: objectTags, texts: ocrTags)
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
@@ -246,7 +270,8 @@ actor LocalPhotoVision {
 
     // MARK: - Apple Vision OCR (0 MB Built-In)
 
-    private static func recognizeText(in image: CGImage) -> [PhotoVisionTag] {
+    private static func recognizeText(in image: CGImage, isStopped: () -> Bool) -> [PhotoVisionTag] {
+        guard !isStopped() else { return [] }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.automaticallyDetectsLanguage = true
@@ -257,7 +282,7 @@ actor LocalPhotoVision {
         } catch {
             return []
         }
-        guard let observations = request.results, !observations.isEmpty else { return [] }
+        guard !isStopped(), let observations = request.results, !observations.isEmpty else { return [] }
 
         var tags: [PhotoVisionTag] = []
         tags.reserveCapacity(min(observations.count, 12))
@@ -357,7 +382,10 @@ actor LocalPhotoVision {
         "food and drink", "prepared food", "cuisine", "dishware", "tableware"
     ]
 
-    private static func detectObjectsWithAppleVision(in image: CGImage) -> [PhotoVisionTag] {
+    private static func detectObjectsWithAppleVision(
+        in image: CGImage, isStopped: () -> Bool = { Task.isCancelled }
+    ) -> [PhotoVisionTag] {
+        guard !isStopped() else { return [] }
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         let maskRequest = VNGenerateForegroundInstanceMaskRequest()
         var tags: [PhotoVisionTag] = []
@@ -367,7 +395,7 @@ actor LocalPhotoVision {
             !maskObservation.allInstances.isEmpty
         {
             for (offset, instanceIndex) in maskObservation.allInstances.prefix(8).enumerated() {
-                if Task.isCancelled { return [] }
+                if isStopped() { return [] }
                 guard
                     let maskBuffer = try? maskObservation.generateScaledMaskForImage(
                         forInstances: IndexSet(integer: instanceIndex), from: handler),
@@ -376,7 +404,7 @@ actor LocalPhotoVision {
                     let cropped = cropImage(image, normalizedRect: expandRect(rect, padding: 0.08))
                 else { continue }
 
-                if let match = classifyConcreteLabel(in: cropped, minConfidence: 0.25) {
+                if let match = classifyConcreteLabel(in: cropped, minConfidence: 0.25, isStopped: isStopped) {
                     tags.append(
                         PhotoVisionTag(
                             id: "av-\(offset)",
@@ -391,8 +419,9 @@ actor LocalPhotoVision {
 
         // Clean fallback for flat scenes or Simulator environments where foreground instance masks
         // are unavailable: classify the full image and emit up to 2 high-confidence concrete tags.
-        if tags.isEmpty {
-            let fullMatches = classifyConcreteLabels(in: image, minConfidence: 0.42, limit: 2)
+        if tags.isEmpty && !isStopped() {
+            let fullMatches = classifyConcreteLabels(
+                in: image, minConfidence: 0.42, limit: 2, isStopped: isStopped)
             for (index, match) in fullMatches.enumerated() {
                 let offsetY = index == 0 ? 0 : 120
                 let box = PhotoVisionBox(x1: 260, y1: 280 + offsetY, x2: 740, y2: 640 + offsetY)
@@ -410,14 +439,15 @@ actor LocalPhotoVision {
     }
 
     private static func classifyConcreteLabel(
-        in image: CGImage, minConfidence: Float
+        in image: CGImage, minConfidence: Float, isStopped: () -> Bool = { Task.isCancelled }
     ) -> (label: String, score: Int)? {
-        classifyConcreteLabels(in: image, minConfidence: minConfidence, limit: 1).first
+        classifyConcreteLabels(in: image, minConfidence: minConfidence, limit: 1, isStopped: isStopped).first
     }
 
     private static func classifyConcreteLabels(
-        in image: CGImage, minConfidence: Float, limit: Int
+        in image: CGImage, minConfidence: Float, limit: Int, isStopped: () -> Bool = { Task.isCancelled }
     ) -> [(label: String, score: Int)] {
+        guard !isStopped() else { return [] }
         let request = VNClassifyImageRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
@@ -425,7 +455,7 @@ actor LocalPhotoVision {
         } catch {
             return []
         }
-        guard let results = request.results, !results.isEmpty else { return [] }
+        guard !isStopped(), let results = request.results, !results.isEmpty else { return [] }
         let ordered = results.sorted { $0.confidence > $1.confidence }
         var concrete: [(label: String, score: Int)] = []
         for observation in ordered where observation.confidence >= minConfidence {
@@ -551,13 +581,16 @@ actor LocalPhotoVision {
         evictIfEpochAdvanced()
         guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return .empty }
         let capturedGlobalEpoch = Self.currentPurgeEpoch()
+        let cancelHook = cancellationCheck
+        guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook) else {
+            return .empty
+        }
         let practice = PhotoTextOverlayLayout.canonicalLanguageCode(practiceLanguage)
         let native = PhotoTextOverlayLayout.canonicalLanguageCode(nativeLanguage)
         let cacheKey = "\(attachmentID)|\(practice)|\(native)"
         if let existing = ocrInFlight[cacheKey] {
             let existingSnapshot = await existing.task.value
-            guard !Task.isCancelled,
-                capturedGlobalEpoch == Self.currentPurgeEpoch(),
+            guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook),
                 !purgedIDs.contains(attachmentID)
             else { return .empty }
             return existingSnapshot
@@ -568,8 +601,13 @@ actor LocalPhotoVision {
             let output = Self.runScopedAccurateOCR(
                 in: image,
                 practiceLanguage: practice,
-                nativeLanguage: native)
+                nativeLanguage: native,
+                capturedGlobalEpoch: capturedGlobalEpoch,
+                cancellationCheck: cancelHook)
             if let yieldHook { await yieldHook() }
+            guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook) else {
+                return .empty
+            }
             return output
         }
         ocrInFlight[cacheKey] = (token, task)
@@ -577,8 +615,7 @@ actor LocalPhotoVision {
         if ocrInFlight[cacheKey]?.token == token {
             ocrInFlight.removeValue(forKey: cacheKey)
         }
-        guard !Task.isCancelled,
-            capturedGlobalEpoch == Self.currentPurgeEpoch(),
+        guard !Self.isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancelHook),
             !purgedIDs.contains(attachmentID)
         else { return .empty }
         return snapshot
@@ -590,15 +627,18 @@ actor LocalPhotoVision {
         in image: CGImage,
         practiceLanguage: String,
         nativeLanguage: String,
-        supportedLanguagesOverride: [String]? = nil
+        supportedLanguagesOverride: [String]? = nil,
+        capturedGlobalEpoch: UInt64 = currentPurgeEpoch(),
+        cancellationCheck: (@Sendable () -> Bool)? = nil
     ) -> PhotoTextOcrSnapshot {
-        guard !Task.isCancelled else { return .empty }
+        let isStopped = { isCancelled(capturedGlobalEpoch: capturedGlobalEpoch, cancellationCheck: cancellationCheck) }
+        guard !isStopped() else { return .empty }
         let supported = supportedLanguagesOverride ?? supportedAccurateRecognitionLanguages()
         let support = PhotoTextOverlayLayout.assessScriptSupport(
             practiceLanguage: practiceLanguage,
             nativeLanguage: nativeLanguage,
             supportedVisionLanguages: supported)
-        guard support.canRunOcr else { return .empty }
+        guard support.canRunOcr, !isStopped() else { return .empty }
 
         let request = VNRecognizeTextRequest()
         request.revision = VNRecognizeTextRequest.currentRevision
@@ -613,7 +653,7 @@ actor LocalPhotoVision {
         } catch {
             return .empty
         }
-        guard !Task.isCancelled, let observations = request.results, !observations.isEmpty else {
+        guard !isStopped(), let observations = request.results, !observations.isEmpty else {
             return PhotoTextOcrSnapshot(
                 lines: [],
                 mergedBlocks: [],
@@ -624,6 +664,7 @@ actor LocalPhotoVision {
         var lines: [OcrLineInput] = []
         lines.reserveCapacity(observations.count)
         for (index, observation) in observations.enumerated() {
+            if isStopped() { return .empty }
             guard let candidate = observation.topCandidates(1).first else { continue }
             guard candidate.confidence >= 0.30 else { continue }
             let collapsed =
@@ -650,6 +691,7 @@ actor LocalPhotoVision {
                     script: dominantScriptName(for: collapsed)))
         }
 
+        guard !isStopped() else { return .empty }
         let mergedBlocks = PhotoTextOverlayLayout.mergeLines(lines)
         let backgroundStats = sampleBorderBackgroundStats(in: image, blocks: mergedBlocks)
         return PhotoTextOcrSnapshot(

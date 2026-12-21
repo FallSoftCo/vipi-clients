@@ -773,7 +773,43 @@ final class AttachmentRepository: Sendable {
             throw PhotoFailure.dimensions
         }
     }
+    static func orientAndCapImage(_ image: CGImage, orientation: UInt32, maxPixelSize: Int) -> CGImage? {
+        let safeMax = max(1, maxPixelSize)
+        let swapsAxes = (5...8).contains(orientation)
+        let uprightW = swapsAxes ? image.height : image.width
+        let uprightH = swapsAxes ? image.width : image.height
+        guard uprightW > 0, uprightH > 0 else { return nil }
+        let longest = max(uprightW, uprightH)
+        let scale = longest > safeMax ? CGFloat(safeMax) / CGFloat(longest) : 1.0
+        let dstW = max(1, Int((CGFloat(uprightW) * scale).rounded()))
+        let dstH = max(1, Int((CGFloat(uprightH) * scale).rounded()))
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        guard
+            let context = CGContext(
+                data: nil, width: dstW, height: dstH, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: bitmapInfo)
+        else { return nil }
+        let w = CGFloat(dstW)
+        let h = CGFloat(dstH)
+        let transform: CGAffineTransform
+        switch orientation {
+        case 2: transform = CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+        case 3: transform = CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: w, ty: h)
+        case 4: transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: h)
+        case 5: transform = CGAffineTransform(a: 0, b: -1, c: -1, d: 0, tx: w, ty: h)
+        case 6: transform = CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: h)
+        case 7: transform = CGAffineTransform(a: 0, b: 1, c: 1, d: 0, tx: 0, ty: 0)
+        case 8: transform = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: w, ty: 0)
+        default: transform = .identity
+        }
+        context.interpolationQuality = .high
+        context.concatenate(transform)
+        let drawSize = swapsAxes ? CGSize(width: h, height: w) : CGSize(width: w, height: h)
+        context.draw(image, in: CGRect(origin: .zero, size: drawSize))
+        return context.makeImage()
+    }
     static func decodeSafeThumbnail(source: CGImageSource, maxPixelSize: Int) -> CGImage? {
+        let safeMax = max(1, maxPixelSize)
         guard let type = CGImageSourceGetType(source),
             UTType(type as String)?.conforms(to: .image) == true,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
@@ -787,13 +823,20 @@ final class AttachmentRepository: Sendable {
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceShouldCacheImmediately: true,
-                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+                kCGImageSourceThumbnailMaxPixelSize: safeMax
             ] as CFDictionary)
         {
-            return thumb
+            if max(thumb.width, thumb.height) <= safeMax { return thumb }
+            return orientAndCapImage(thumb, orientation: 1, maxPixelSize: safeMax)
         }
-        return CGImageSourceCreateImageAtIndex(
-            source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        // Fail closed on oversized images if thumbnail decode fails so a 64 MP bitmap never hits RAM.
+        guard max(width.intValue, height.intValue) <= safeMax,
+            let raw = CGImageSourceCreateImageAtIndex(
+                source, 0, [kCGImageSourceShouldCacheImmediately: false] as CFDictionary)
+        else { return nil }
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
+        if orientation == 1, max(raw.width, raw.height) <= safeMax { return raw }
+        return orientAndCapImage(raw, orientation: orientation, maxPixelSize: safeMax)
     }
     private func obtain(_ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential) async throws -> URL {
         let source = ciphertext(part)
@@ -824,17 +867,9 @@ final class AttachmentRepository: Sendable {
             throw MediaCryptography.Failure.invalidFile
         }
         try Self.checkPhotoDimensions(width: width.intValue, height: height.intValue)
-        let image =
-            CGImageSourceCreateThumbnailAtIndex(
-                decoder, 0,
-                [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: 1536
-                ] as CFDictionary)
-            ?? CGImageSourceCreateImageAtIndex(
-                decoder, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
-        guard let image else { throw MediaCryptography.Failure.invalidFile }
+        guard let image = Self.decodeSafeThumbnail(source: decoder, maxPixelSize: 1536) else {
+            throw MediaCryptography.Failure.invalidFile
+        }
         try Task.checkCancellation()
         return image
     }
@@ -853,12 +888,15 @@ final class AttachmentRepository: Sendable {
         // AVFoundation relies on a file-type hint even after authenticated bytes
         // have been verified. Derive only a bounded platform MIME extension;
         // sender filenames never become paths or extensions.
+        // Always decrypt to a unique per-job URL so concurrent playback/transcription
+        // jobs can never delete or overwrite each other's file in `defer`.
         let mediaType = thumbnail ? "image/jpeg" : manifest.contentType
         let suggested = UTType(mimeType: mediaType)?.preferredFilenameExtension ?? "bin"
         let suffix = suggested.range(of: "^[A-Za-z0-9]{1,10}$", options: .regularExpression) != nil ? suggested : "bin"
         let opened = try await crypto.open(
             source: source,
-            destination: verified.appendingPathComponent("\(manifest.id).\(part.role).verified.\(suffix)"),
+            destination: verified.appendingPathComponent(
+                "\(manifest.id).\(part.role).\(UUID().uuidString.lowercased()).verified.\(suffix)"),
             key: manifest.key, attachment: manifest.id, part: part)
         pruneDirectory(verified, limitBytes: Self.maxVerifiedDiskBytes, keeping: [opened])
         return opened
