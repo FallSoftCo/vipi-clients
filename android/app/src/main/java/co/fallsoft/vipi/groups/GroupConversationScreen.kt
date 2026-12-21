@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +50,7 @@ import co.fallsoft.vipi.chat.ChatInlineMediaPane
 import co.fallsoft.vipi.chat.ChatInlinePlansPane
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.ConversationWindowInsets
 import co.fallsoft.vipi.chat.JumpBackAutoClearEffect
 import co.fallsoft.vipi.chat.JumpBackSource
 import co.fallsoft.vipi.chat.MessageActionDraft
@@ -453,6 +457,8 @@ internal fun GroupConversationScreen(
         ) {
             Scaffold(
                 modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+                contentWindowInsets =
+                    WindowInsets.systemBars.only(ConversationWindowInsets.scaffoldSides),
                 topBar = {
                     GroupConversationTopBar(
                         chat = chat,
@@ -483,6 +489,7 @@ internal fun GroupConversationScreen(
                     Modifier.fillMaxSize()
                         .padding(padding)
                         .consumeWindowInsets(padding)
+                        .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
                         .imePadding()
                 ) {
                     GroupConversationStatusBanners(

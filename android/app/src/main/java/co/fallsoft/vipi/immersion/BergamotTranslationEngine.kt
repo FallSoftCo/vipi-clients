@@ -352,14 +352,9 @@ internal class BergamotTranslationEngine(
         val restored = BergamotTextGuard.restoreLiterals(reassembled, masked.placeholders)
         if (restored != null) return restored
 
-        // Safe fallback if SentencePiece dropped/mangled an opaque placeholder token: translate
-        // line-by-line unmasked so Bergamot-only languages never fail or drop user text.
-        val unmaskedSegments = BergamotTextGuard.splitPreservingLayout(text, emptyList())
-        val unmaskedCores = unmaskedSegments.map { seg ->
-            currentCoroutineContext().ensureActive()
-            if (!seg.needsTranslation) seg.core else translateRawLocked(cached, seg.core)
-        }
-        return BergamotTextGuard.reassemble(unmaskedSegments, unmaskedCores)
+        // Never fall back to translating raw unmasked text when SentencePiece drops or mangles a
+        // placeholder token; return the original text so URLs, @handles, and code stay intact.
+        return text
     }
 
     private suspend fun translateRawLocked(cached: CachedModel, text: String): String {

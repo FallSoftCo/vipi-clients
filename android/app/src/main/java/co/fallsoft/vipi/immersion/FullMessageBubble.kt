@@ -444,6 +444,7 @@ internal fun FullMessageBubble(
                     }
                     view.script = if (alternateReading) ({ gestures.toggleScript() }) else null
                     view.switchLanguage = if (!alternateReading) switchLanguage else null
+                    view.onLongClick = gestures.actions.actionFor(id)
                     val activeWords =
                         when {
                             shownMeaning || faceWords == null -> emptyList()
@@ -534,13 +535,19 @@ internal fun FullMessageBubble(
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            audio.failures[id]?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+            SpeechNoticeDedupe.bubbleFailureText(
+                    bubbleFailure = audio.failures[id],
+                    speechState = speech.state,
+                    speechError = speech.error,
+                    composerHelpVisible = speech.state == SpeechState.UNAVAILABLE,
                 )
-            }
+                ?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             Row(
                 Modifier.align(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

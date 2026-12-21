@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -312,7 +313,11 @@ internal fun ChatArtifactFooterOnly(
     if (imeVisible) return
     val palette = vipiPalette()
     Surface(color = palette.canvas, tonalElevation = 0.dp) {
-        Box(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        Box(
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
+                .navigationBarsPadding()
+        ) {
             ChatArtifactModeStrip(
                 currentPage = currentPage,
                 counts = counts,
@@ -578,14 +583,16 @@ internal fun DirectConversationChatPaneShell(
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
                 if (showTranscript && loaded) timeline()
             }
-            FullMessageGestureCue(
-                gestures,
-                holdEducation,
-                composing,
-                deferGestureCue,
-                foreground = foreground,
-                onVisibilityChanged = onRevealCueVisibilityChanged,
-            )
+            Box(Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent())) {
+                FullMessageGestureCue(
+                    gestures,
+                    holdEducation,
+                    composing,
+                    deferGestureCue,
+                    foreground = foreground,
+                    onVisibilityChanged = onRevealCueVisibilityChanged,
+                )
+            }
         }
     }
 }
@@ -660,6 +667,8 @@ internal fun DirectConversationArtifactPager(
                 canCreate = artifactsEnabled,
                 plans = dialogs.plans,
                 onOpenTabSplit = if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
+                modifier =
+                    Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent()),
             )
         },
         mediaContent = {
@@ -671,6 +680,8 @@ internal fun DirectConversationArtifactPager(
                 translation,
                 author,
                 onJumpFromMedia,
+                modifier =
+                    Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent()),
             )
         },
     )

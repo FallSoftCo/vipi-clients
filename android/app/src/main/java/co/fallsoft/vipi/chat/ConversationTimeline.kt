@@ -2,7 +2,13 @@ package co.fallsoft.vipi.chat
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -419,6 +425,20 @@ internal fun loadEarlierTimelineMessages(
     }
 }
 
+/**
+ * Shared edge-to-edge inset policy for conversation screens: `Scaffold` applies only vertical
+ * insets so water/canvas backgrounds bleed horizontally behind landscape gesture/nav bars, while
+ * interactive chrome and message rows apply horizontal system-bar + cutout insets.
+ */
+internal object ConversationWindowInsets {
+    val scaffoldSides: WindowInsetsSides = WindowInsetsSides.Vertical
+    val horizontalContentSides: WindowInsetsSides = WindowInsetsSides.Horizontal
+
+    @Composable
+    fun horizontalContent(): WindowInsets =
+        WindowInsets.systemBars.union(WindowInsets.displayCutout).only(horizontalContentSides)
+}
+
 internal fun hasFriendConversationStatus(
     context: Context,
     chat: ChatSession,
@@ -440,7 +460,6 @@ internal fun hasFriendConversationStatus(
         showVoiceHelp ||
         hasConversationVoiceUpgradeBanner(context, target, speech, downloadsEnabled) ||
         speech.state == SpeechState.UNAVAILABLE ||
-        (speech.state != SpeechState.UNAVAILABLE && speech.error != null) ||
         error != null ||
         chat.notice != null ||
         translation?.preparationFailed == true ||

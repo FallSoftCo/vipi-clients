@@ -19,6 +19,13 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+internal fun shouldClearUnavailableSpeechFailures(
+    previousState: SpeechState,
+    nextState: SpeechState,
+): Boolean =
+    previousState == SpeechState.UNAVAILABLE &&
+        (nextState == SpeechState.PREPARING || nextState == SpeechState.READY)
+
 /**
  * Foreground conversation-owned playback. Only durable NEW-message events are offered here; history
  * loading/cache changes never enqueue speech.
@@ -64,10 +71,16 @@ internal class ConversationAutoplay(
     var manualMessage by mutableStateOf<String?>(null)
         private set
 
+    private var previousSpeechState = speech.state
     private val voiceObservation =
         scope.launch(Dispatchers.Main.immediate) {
             snapshotFlow { speech.state to enabled }
                 .collect { (state, _) ->
+                    val prev = previousSpeechState
+                    previousSpeechState = state
+                    if (!closed && shouldClearUnavailableSpeechFailures(prev, state)) {
+                        failures.clear()
+                    }
                     if (
                         !closed &&
                             state == SpeechState.UNAVAILABLE &&

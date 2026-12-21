@@ -69,6 +69,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
     var practice: (() -> Unit)? = null
     var script: (() -> Unit)? = null
     var switchLanguage: (() -> Unit)? = null
+    var onLongClick: (() -> Unit)? = null
 
     init {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
@@ -406,6 +407,8 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         super.onInitializeAccessibilityNodeInfo(info)
         if (info.contentDescription == null) info.contentDescription = contentDescription
         info.isClickable = play != null
+        val longClickSpec = FullMessageTextAccessibility.longClickSpec(onLongClick)
+        info.isLongClickable = longClickSpec.isLongClickable
         if (play != null)
             info.addAction(
                 AccessibilityNodeInfo.AccessibilityAction(
@@ -415,6 +418,13 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                         else if (fullMode) R.string.lookup_play_message
                         else R.string.full_translation_play
                     ),
+                )
+            )
+        if (longClickSpec.exposeLongClickAction)
+            info.addAction(
+                AccessibilityNodeInfo.AccessibilityAction(
+                    AccessibilityNodeInfo.ACTION_LONG_CLICK,
+                    context.getString(R.string.message_actions),
                 )
             )
         info.addAction(
@@ -464,6 +474,8 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                 callback()
                 return true
             }
+            AccessibilityNodeInfo.ACTION_LONG_CLICK ->
+                return FullMessageTextAccessibility.handleLongClick(onLongClick)
             REVEAL -> {
                 reveal?.invoke()
                 return true
@@ -548,6 +560,29 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         private const val PRACTICE = 0x02010002
         private const val SCRIPT = 0x02010003
         private const val LANGUAGE = 0x02010004
+    }
+}
+
+/**
+ * Pure accessibility action policy for [FullMessageTextView] so long-click exposure and dispatch
+ * stay JVM-testable without overriding Compose touch arbitration (`onTouchEvent == false`).
+ */
+internal data class FullMessageLongClickSpec(
+    val isLongClickable: Boolean,
+    val exposeLongClickAction: Boolean,
+)
+
+internal object FullMessageTextAccessibility {
+    fun longClickSpec(onLongClick: (() -> Unit)?): FullMessageLongClickSpec =
+        FullMessageLongClickSpec(
+            isLongClickable = onLongClick != null,
+            exposeLongClickAction = onLongClick != null,
+        )
+
+    fun handleLongClick(onLongClick: (() -> Unit)?): Boolean {
+        val callback = onLongClick ?: return false
+        callback()
+        return true
     }
 }
 

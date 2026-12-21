@@ -6,10 +6,12 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -74,6 +76,7 @@ internal class TranscriptActions {
     )
 
     val hits = mutableMapOf<String, Hit>()
+    private val actionCallbacks = mutableStateMapOf<String, () -> Unit>()
     var active by mutableStateOf<String?>(null)
     var travel by mutableFloatStateOf(0f)
     var armed by mutableStateOf(false)
@@ -81,6 +84,25 @@ internal class TranscriptActions {
     var reactionCornerOpens by mutableIntStateOf(0)
     internal var onOverlayOpened: (() -> Unit)? = null
     var overlay by mutableStateOf<MessageOverlayRequest?>(null)
+
+    fun registerAction(id: String, callback: () -> Unit) {
+        actionCallbacks[id] = callback
+    }
+
+    fun unregisterAction(id: String) {
+        hits.remove(id)
+        actionCallbacks.remove(id)
+    }
+
+    fun actionFor(messageId: String): (() -> Unit)? {
+        actionCallbacks[messageId]?.let {
+            return it
+        }
+        if (messageId.startsWith("group:")) {
+            return actionCallbacks[messageId.substringAfterLast(':')]
+        }
+        return null
+    }
 
     fun notifyOverlayOpened() {
         onOverlayOpened?.invoke()
@@ -173,6 +195,14 @@ internal fun nextSwipeArmedState(
     return if (currentlyArmed) valid >= disarmThresholdPx else valid >= armThresholdPx
 }
 
+@Composable
+private fun BindTranscriptAction(targets: TranscriptActions, id: String, onActions: () -> Unit) {
+    DisposableEffect(targets, id) {
+        targets.registerAction(id, onActions)
+        onDispose { targets.unregisterAction(id) }
+    }
+}
+
 internal fun Modifier.messageSwipes(
     state: FullMessageGestures,
     id: String,
@@ -183,7 +213,7 @@ internal fun Modifier.messageSwipes(
     val onReply by rememberUpdatedState(reply)
     val onActions by rememberUpdatedState(actions)
     val targets = state.actions
-    DisposableEffect(targets, id) { onDispose { targets.hits.remove(id) } }
+    BindTranscriptAction(targets, id) { onActions() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val replyLabel = stringResource(R.string.message_reply_action)
     val reactLabel = stringResource(R.string.message_react_action)

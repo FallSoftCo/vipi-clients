@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +39,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.SpeechNoticeDedupe
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -366,6 +370,7 @@ internal fun FriendConversationScreen(
             val keyboardInsets = WindowInsets.ime
             val hasReplyInvitation =
                 hasDirectReplyInvitation(blocked, isMessageRequest, notificationEducation)
+            val bubbleFailures = audio?.failures?.values?.toList().orEmpty()
             val hasStatus =
                 hasFriendConversationStatus(
                     context,
@@ -381,7 +386,7 @@ internal fun FriendConversationScreen(
                     error,
                     translation,
                     switcher,
-                )
+                ) || hasStandaloneSpeechError(speech, dialogs.showVoiceHelp, bubbleFailures)
             fun acceptRequest() {
                 chat.acceptMessageRequest(peer)
                 refresh()
@@ -474,6 +479,8 @@ internal fun FriendConversationScreen(
             }
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets =
+                    WindowInsets.systemBars.only(ConversationWindowInsets.scaffoldSides),
                 topBar = {
                     Column {
                         FriendConversationTopBar(
@@ -533,7 +540,7 @@ internal fun FriendConversationScreen(
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
                         Column {
                             if (artifactsEnabled && !imeVisible && !voiceActive) {
-                                ChatArtifactModeStrip(
+                                DirectChatModeStrip(
                                     pagerState.currentPage,
                                     artifactCounts,
                                     selectArtifactPage,
@@ -567,6 +574,7 @@ internal fun FriendConversationScreen(
                                     dialogs.showVoiceHelp,
                                     downloadsEnabled,
                                     error,
+                                    bubbleFailures,
                                 ),
                                 FriendComposerLayout(
                                     metrics.compact,
@@ -741,6 +749,32 @@ internal fun FriendConversationScreen(
         }
     }
 }
+
+@Composable
+private fun DirectChatModeStrip(
+    currentPage: Int,
+    counts: ChatArtifactCounts,
+    onSelectPage: (ChatArtifactPage) -> Unit,
+) {
+    ChatArtifactModeStrip(
+        currentPage,
+        counts,
+        onSelectPage,
+        Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent()),
+    )
+}
+
+private fun hasStandaloneSpeechError(
+    speech: co.fallsoft.vipi.speech.SpeechPlayback,
+    showVoiceHelp: Boolean,
+    bubbleFailures: Collection<String>,
+): Boolean =
+    SpeechNoticeDedupe.standaloneComposerError(
+        speech.state,
+        speech.error,
+        showVoiceHelp,
+        bubbleFailures,
+    ) != null
 
 private fun syncDirectConversation(
     scope: kotlinx.coroutines.CoroutineScope,

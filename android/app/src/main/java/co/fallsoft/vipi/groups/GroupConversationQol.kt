@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -43,6 +44,7 @@ import co.fallsoft.vipi.chat.CollabPlansOverlaysHost
 import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.ConversationSearch
 import co.fallsoft.vipi.chat.ConversationSearchSheet
+import co.fallsoft.vipi.chat.ConversationWindowInsets
 import co.fallsoft.vipi.chat.JumpBackAnchor
 import co.fallsoft.vipi.chat.JumpBackAnchorPolicy
 import co.fallsoft.vipi.chat.JumpBackSource
@@ -267,7 +269,10 @@ internal fun GroupConversationTopBar(
                 )
             },
             minHeight = 56.dp,
-            modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
+                    .statusBarsPadding(),
             languageSource = source,
             languageTarget = target,
             languageDefaultTarget = defaultTarget,

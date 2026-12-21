@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +59,7 @@ import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
+import co.fallsoft.vipi.immersion.SpeechNoticeDedupe
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -101,6 +103,7 @@ internal data class FriendComposerState(
     val showVoiceHelp: Boolean,
     val downloadsEnabled: Boolean = true,
     val error: String?,
+    val bubbleFailures: Collection<String> = emptyList(),
 )
 
 internal data class FriendComposerLayout(
@@ -225,6 +228,7 @@ internal fun FriendConversationComposer(
     Column(
         Modifier.heightIn(max = footerMaxHeight)
             .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
             .navigationBarsPadding()
             .imePadding()
     ) {
@@ -297,19 +301,7 @@ internal fun FriendConversationComposer(
             ConversationVoiceUpgradeBanner(target, speech, compact, downloadsEnabled)
             if (showVoiceHelp || speech.state == SpeechState.UNAVAILABLE)
                 SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
-            if (speech.state != SpeechState.UNAVAILABLE)
-                speech.error?.let {
-                    Text(
-                        it,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier =
-                            Modifier.padding(
-                                horizontal = 18.dp,
-                                vertical = if (compact) 0.dp else 8.dp,
-                            ),
-                    )
-                }
+            FriendSpeechStatusNotice(speech, showVoiceHelp, state.bubbleFailures, compact)
             // A failed security check must not hide the current connection or
             // persistence explanation. Keep distinct actionable errors clearly
             // visible in error color without transient background noise.
@@ -587,4 +579,28 @@ internal fun FriendConversationComposer(
             }
         }
     }
+}
+
+@Composable
+private fun FriendSpeechStatusNotice(
+    speech: SpeechPlayback,
+    showVoiceHelp: Boolean,
+    bubbleFailures: Collection<String>,
+    compact: Boolean,
+) {
+    SpeechNoticeDedupe.standaloneComposerError(
+            speechState = speech.state,
+            speechError = speech.error,
+            showVoiceHelp = showVoiceHelp,
+            bubbleFailures = bubbleFailures,
+        )
+        ?.let {
+            Text(
+                it,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier.padding(horizontal = 18.dp, vertical = if (compact) 0.dp else 8.dp),
+            )
+        }
 }

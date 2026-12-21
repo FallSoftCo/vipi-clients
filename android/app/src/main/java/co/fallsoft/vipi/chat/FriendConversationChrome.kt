@@ -348,6 +348,7 @@ internal fun FriendConversationTopBar(
             modifier =
                 Modifier.fillMaxWidth()
                     .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
                     .windowInsetsPadding(TopAppBarDefaults.windowInsets)
                     .padding(horizontal = 4.dp),
             callButton =
@@ -620,7 +621,9 @@ internal fun BoxScope.FriendConversationTimeline(
         waterClock,
         plainBackground = prefersIncreasedContrast(),
     )
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier.fillMaxSize().windowInsetsPadding(ConversationWindowInsets.horizontalContent())
+    ) {
         ChatGesturesFloatingBanner(
             dismissed = gesturesGuideDismissed,
             composing = composing,

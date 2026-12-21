@@ -119,6 +119,40 @@ internal object OnboardingPreviewSource {
     }
 }
 
+/**
+ * Deduplicates speech failure copy across the composer help banner, plain status text, and bubbles.
+ */
+internal object SpeechNoticeDedupe {
+    fun standaloneComposerError(
+        speechState: SpeechState,
+        speechError: String?,
+        showVoiceHelp: Boolean,
+        bubbleFailures: Collection<String>,
+    ): String? {
+        val error = speechError?.takeIf { it.isNotBlank() } ?: return null
+        if (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) return null
+        if (bubbleFailures.any { it == error }) return null
+        return error
+    }
+
+    fun bubbleFailureText(
+        bubbleFailure: String?,
+        speechState: SpeechState,
+        speechError: String?,
+        composerHelpVisible: Boolean,
+    ): String? {
+        val failure = bubbleFailure?.takeIf { it.isNotBlank() } ?: return null
+        if (
+            (composerHelpVisible || speechState == SpeechState.UNAVAILABLE) &&
+                !speechError.isNullOrBlank() &&
+                failure == speechError
+        ) {
+            return null
+        }
+        return failure
+    }
+}
+
 /** Actionable recovery when a selected pair cannot prepare offline speech. */
 @Composable
 internal fun SpeechPreparationHelp(

@@ -334,6 +334,37 @@ class BergamotHybridTranslationTest {
     }
 
     @Test
+    fun bergamotEnginePreservesOriginalTextWhenPlaceholderIsGarbledWithoutRawFallback() =
+        runBlocking {
+            val repo = FakePackRepo(mutableSetOf("es"))
+            val calls = mutableListOf<String>()
+            val runtime =
+                FakeNativeRuntime(
+                    onTranslate = { _, input ->
+                        calls += input
+                        if (input.contains("VURL")) {
+                            // Simulate SentencePiece mangling an opaque URL placeholder token.
+                            "Visita VURX y escribe"
+                        } else {
+                            input
+                                .replace("Visit", "Visita")
+                                .replace("https://example.com/docs", "Https://ejemplo.com/docs")
+                                .replace("@alice", "@alicia")
+                        }
+                    }
+                )
+            val bergamot = BergamotTranslationEngine(repo, runtime)
+            val original = "Visit https://example.com/docs and ping @alice about `git status`"
+            val out = bergamot.translateLeg(original, "en", "es")
+            assertEquals(original, out)
+            assertEquals(
+                "Garbled placeholder must not trigger raw unmasked translation fallback",
+                1,
+                calls.size,
+            )
+        }
+
+    @Test
     fun parseManifestJsonLoadsAll56PinnedLanguagesIncludingSplitVocabs() {
         val manifestFile =
             listOf(
